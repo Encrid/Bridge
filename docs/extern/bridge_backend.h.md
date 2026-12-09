@@ -71,7 +71,7 @@ It gives null, and writes `err`, if the backend cannot start.
 `backend_destroy` destroys the backend `b`.
 Bridge calls it after it destroyed each instance and image of the backend, and released each memory.
 
-A setting of a backend is a `backend_setting_t`, with a value of one of four kinds:
+A setting of a backend is a `backend_setting_t`, with a value of one of five kinds:
 
 | Field | Content |
 | --- | --- |
@@ -86,6 +86,10 @@ A setting of a backend is a `backend_setting_t`, with a value of one of four kin
 | `BACKEND_INT` | `i` | An `int64_t`. |
 | `BACKEND_FLOAT` | `f` | A `double`. |
 | `BACKEND_STRING` | `s` | A text that ends with a zero. |
+| `BACKEND_LIST` | `l` | A `backend_setting_list_t`: `item`, the kind of each item, `count`, and `items`, the values. |
+
+A backend that takes no list refuses it as a value of the wrong kind.
+`backend_setting_list_t` is the type of `struct backend_setting_list`.
 
 The settings are the own settings of the backend, for example a folder for a cache. Bridge gives them unread.
 Refuse a key that the backend does not know, by its name: a key that nobody reads is a fault that nobody finds.

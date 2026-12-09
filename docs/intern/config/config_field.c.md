@@ -6,6 +6,7 @@ This file finds the field that the key of a setting names, and writes the settin
 
 The key of a setting is the name of a field of the config component.
 A key that names no field is refused: `docs/intern/config/config.c.md`, *The settings component*.
+A list goes to `config_seed_list`, which writes each item by the seeder of the field: `docs/intern/config/config_list.c.md`.
 A field with more than one element is an inline array, and `config_seed_array` writes it.
 Any other field is written by the seeder of its kind.
 
@@ -22,14 +23,12 @@ Any other field is written by the seeder of its kind.
 | A struct | `config_seed_struct`, which refuses | `src/config/config_text.c` |
 
 Each field of a config has one of these kinds, since `schema_set_type` refuses any other: `docs/intern/schema/schema_type.c.md`.
-Each kind has its seeder in `CONFIG_SEEDERS`. `seed_field` guards the call: a field of a kind past the table, or with no seeder, is refused, so no bad index calls through it.
+Each kind has its seeder in `CONFIG_SEEDERS`. `config_seed_field` guards the call: a field of a kind past the table, or with no seeder, is refused, so no bad index calls through it.
 
 ## Functions
 
 | Function | Result |
 | --- | --- |
-| `is_repeated` | Gives whether setting `i` has the key of a setting before it. |
-| `config_check_settings` | Refuses a setting with no key, of no kind, with a null text, or with a key that comes twice. Gives 1 with a reason. |
-| `find_field` | Gives the field of the config component that a key names, or `nullptr`. |
-| `seed_field` | Writes a setting into a field: an inline array by itself, and any other by the seeder of its kind. Refuses a field of a kind with no seeder. |
+| `config_find_field` | Gives the field of the config component that a key names, or `nullptr`. |
+| `config_seed_field` | Writes a setting into a field: a list by `config_seed_list`, an inline array by itself, and any other by the seeder of its kind. Refuses a field of a kind with no seeder. |
 | `config_seed_setting` | Writes one setting into the field of its key. Gives 1 if no field has that name, or the field does not take it. |

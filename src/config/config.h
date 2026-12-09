@@ -43,13 +43,23 @@ kept_text_t *config_find_kept(bridge_world_t *w, const char *stem);
 int config_say_misfit(config_seed_t *seed, const bridge_setting_t *s,
     const char *field);
 
-int config_check_settings(config_seed_t *seed);
-
 int config_place_text(config_seed_t *seed);
 
 void config_keep_text(const config_seed_t *seed);
 
 int config_seed_setting(config_seed_t *seed, const bridge_setting_t *s);
+
+const schema_field_t *config_find_field(const config_seed_t *seed,
+    const char *key);
+
+int config_seed_field(config_seed_t *seed, const schema_field_t *field,
+    const bridge_setting_t *s);
+
+int config_seed_list(config_seed_t *seed, const schema_field_t *field,
+    const bridge_setting_t *s);
+
+uint32_t config_size_list_text(const schema_field_t *field,
+    const bridge_setting_t *s);
 
 int config_seed_bool(config_seed_t *seed, const schema_field_t *field,
     const bridge_setting_t *s);
