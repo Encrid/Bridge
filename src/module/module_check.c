@@ -76,7 +76,7 @@ int module_check(module_check_t *k)
     if (check_whose(k) || module_check_flags(k) || module_check_phases(k))
         return (1);
     if (module_check_stated(k) || module_check_fit(k)
-        || module_check_backend(k))
+        || module_check_settings(k) || module_check_backend(k))
         return (1);
     if (cfg->work_limit > 0)
         k->demands |= BACKEND_WORK_LIMIT;

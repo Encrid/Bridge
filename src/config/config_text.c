@@ -50,8 +50,8 @@ int config_seed_array(config_seed_t *seed, const schema_field_t *field,
     uint32_t len = get_text_len(s);
 
     if (field->kind != SCHEMA_CHAR || s->kind != BRIDGE_STRING)
-        return (config_say_misfit(seed, s, "an array, which only text into "
-            "a char array fills"));
+        return (config_say_misfit(seed, s, "an array, which only a list, or "
+            "text into a char array, fills"));
     if (len + 1 > field->count)
         return (config_refuse(seed, "its setting '%.80s' is %u bytes of "
             "text, and the field it names holds %d with the zero that ends "

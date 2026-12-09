@@ -76,9 +76,10 @@ static int check_spans(const module_t *m, backend_err_t *err)
 
 int module_start(module_t *m, const module_start_t *st, backend_err_t *err)
 {
-    if (module_make_instance(m, st, err) || call_first(m, st, err))
+    if (module_make_instance(m, st, err))
         return (1);
-    if (find_exports(m, err))
+    module_give_settings(m, &st->a->cfg);
+    if (call_first(m, st, err) || find_exports(m, err))
         return (1);
     return (check_losses(m, err) || check_spans(m, err));
 }

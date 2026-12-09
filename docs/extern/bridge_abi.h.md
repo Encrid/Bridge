@@ -122,6 +122,8 @@ Bridge writes it. The module writes only `scratch_used` and `ring_head`.
 | `arena_lo` | The low bound of the shared arena that the module can read, in the shared memory. |
 | `arena_hi` | The high bound of the shared arena that the module can read, in the shared memory. |
 | `changes_left` | What is left of the room of `changes` until the next barrier, in bytes: `docs/extern/bridge.h.md`, *The reservations*. |
+| `settings` | Where the list of the settings of the module begins: *The settings*. 0 when the list is empty, and after the first barrier. |
+| `setting_count` | How many settings the list holds. 0 after the first barrier. |
 
 Bridge writes `barriers`, `place`, `system` and `observer` before each dispatch.
 `system` is `0xFFFFFFFF` and `observer` is 0 while no system runs, for example in `init`.
@@ -155,6 +157,39 @@ A module writes the bytes there, and gives where they are.
 
 An entry reads what it gets during the call. Thus a module can put a value above `scratch_used` for one call, and not count it.
 The text of a log line stays until the barrier. Count it in `scratch_used`.
+
+## The settings
+
+Before `init`, and before `reload`, Bridge writes the settings of the config into the scratch arena. A module reads them there, and declares from them.
+The list starts at `settings`, the start of the scratch arena, and holds `setting_count` items of `bridge_given_t`.
+`scratch_used` starts at the end of the list, rounded up to a multiple of 8. Thus the bytes that the module puts in the scratch arena go above it.
+
+The first barrier sets `settings` and `setting_count` to 0, as it sets `scratch_used` to 0. A module that needs a setting later keeps it.
+A module reads the list, and does not write it.
+
+| Field | Content |
+| --- | --- |
+| `key` | Where the key is, in the private memory. |
+| `key_len` | How many bytes the key has. |
+| `kind` | The item of `enum bridge_given_kind` that tells the field of `v`. |
+| `item` | For a list, the kind of each item. 0 for a list of no item, and for a value that is no list. |
+| `v` | The value: a `bridge_given_value_t`. |
+
+`bridge_given_value_t` is a union of 8 bytes. `kind` tells which field holds the value:
+
+| `kind` | Field of `v` | Value |
+| --- | --- | --- |
+| `BRIDGE_GIVEN_BOOL` | `b` | 1 for true, and 0 for false. |
+| `BRIDGE_GIVEN_INT` | `i` | An `int64_t`. |
+| `BRIDGE_GIVEN_FLOAT` | `f` | A `double`. |
+| `BRIDGE_GIVEN_TEXT` | `text` | `at`, where the text is in the private memory, and `len`, its bytes. |
+| `BRIDGE_GIVEN_LIST` | `list` | `at`, where the items are in the private memory, and `count`, how many there are. Each item is a `bridge_given_value_t` of the kind `item`. |
+
+The kinds have the values of `enum bridge_setting_kind` of `include/bridge.h`. No text ends with a zero byte.
+The size of `bridge_given_t` is 24 bytes, and its alignment 8.
+
+The order is stated. The entries come first, in the order of the config. The items of each list follow, in the order of the settings.
+Then come the texts: for each setting, its key, then its text or the texts of its items.
 
 ## The log
 

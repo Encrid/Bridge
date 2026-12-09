@@ -51,7 +51,7 @@ static void hand_wrong(host_t *h, bridge_setting_t *s)
     if (!strcmp(h->arg, "nullkey"))
         s[9].key = nullptr;
     if (!strcmp(h->arg, "nokind"))
-        s[0].kind = (enum bridge_setting_kind)5;
+        s[0].kind = (enum bridge_setting_kind)6;
     if (!strcmp(h->arg, "negative"))
         s[7].v.i = -1;
 }

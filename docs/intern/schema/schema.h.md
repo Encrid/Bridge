@@ -97,6 +97,7 @@ A field of a struct.
 | `kind` | What the field holds. |
 | `type` | The declared type of an enum, a bitmask or a struct field: what `find` gave for it. |
 | `array` | Whether the field is an inline array. Thus an array of 1 item is not a field of 1 value. |
+| `size` | The size of one item, in bytes: of the field, or of one item of an inline array. A list setting steps by it: `docs/intern/config/config_list.c.md`. |
 
 ### schema_named_t
 

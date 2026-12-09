@@ -67,10 +67,6 @@ static const char *const TEST_TICK_LOSS[] = {
     "game:Tick.n"
 };
 
-static const bridge_setting_t TEST_STRAY[] = {
-    { .key = "stray", .kind = BRIDGE_INT, .v = { .i = 1 } }
-};
-
 void test_hear_counts(void *ud, const bridge_record_t *r);
 
 test_counts_t *test_get_counts(const host_t *h);
@@ -312,6 +308,8 @@ void test_load_rival(host_t *h);
 void test_declare_other_size(host_t *h);
 
 void test_describe(host_t *h);
+
+void test_give_settings(host_t *h);
 
 void test_load_long_identity(host_t *h);
 

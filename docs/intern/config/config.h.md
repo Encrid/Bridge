@@ -40,10 +40,13 @@ The fields of `config_seed_t`:
 | `config_find_kept` | `src/config/config_kept.c` | Finds a kept share: `docs/intern/config/config_kept.c.md`, *Functions*. |
 | `config_refuse` | `src/config/config_say.c` | Says why the settings are refused: `docs/intern/config/config_say.c.md`, *Functions*. |
 | `config_say_misfit` | `src/config/config_say.c` | Refuses a setting of the wrong kind: `docs/intern/config/config_say.c.md`, *Functions*. |
-| `config_check_settings` | `src/config/config_field.c` | Refuses a wrong setting: `docs/intern/config/config_field.c.md`, *Functions*. |
 | `config_place_text` | `src/config/config_room.c` | Finds the room of the settings text: `docs/intern/config/config_room.c.md`, *Functions*. |
 | `config_keep_text` | `src/config/config_room.c` | Copies the texts into their block: `docs/intern/config/config_room.c.md`, *Functions*. |
 | `config_seed_setting` | `src/config/config_field.c` | Writes one setting: `docs/intern/config/config_field.c.md`, *Functions*. |
+| `config_find_field` | `src/config/config_field.c` | Finds the field of a key: `docs/intern/config/config_field.c.md`, *Functions*. |
+| `config_seed_field` | `src/config/config_field.c` | Writes a setting into a field: `docs/intern/config/config_field.c.md`, *Functions*. |
+| `config_seed_list` | `src/config/config_list.c` | Writes a list into an array: `docs/intern/config/config_list.c.md`, *Functions*. |
+| `config_size_list_text` | `src/config/config_list.c` | Gives the room of the texts of a list: `docs/intern/config/config_list.c.md`, *Functions*. |
 | `config_seed_bool` | `src/config/config_scalar.c` | Writes a bool field: `docs/intern/config/config_scalar.c.md`, *Functions*. |
 | `config_seed_float` | `src/config/config_scalar.c` | Writes a float field: `docs/intern/config/config_scalar.c.md`, *Functions*. |
 | `config_seed_integer` | `src/config/config_scalar.c` | Writes an integer field: `docs/intern/config/config_scalar.c.md`, *Functions*. |
