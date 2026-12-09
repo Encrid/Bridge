@@ -46,6 +46,18 @@ static void say_wide(void)
         BRIDGE_GET(settings_t, path.at, settings, 0, 0), 0);
 }
 
+static void say_more(void)
+{
+#ifdef MORE
+    BRIDGE_LOG(BRIDGE_LOG_INFO, "names",
+        BRIDGE_GET(settings_t, names[0].len, settings, 0, 0),
+        BRIDGE_GET(settings_t, names[1].len, settings, 0, 0));
+    BRIDGE_LOG(BRIDGE_LOG_INFO, "levels",
+        (uint32_t)(BRIDGE_GET(settings_t, levels[0], settings, 0, 0) + 10),
+        (uint32_t)(BRIDGE_GET(settings_t, levels[1], settings, 0, 0) + 10));
+#endif
+}
+
 BRIDGE_EXPORT(show) int show(void)
 {
     BRIDGE_LOG(BRIDGE_LOG_INFO, "vsync width",
@@ -57,5 +69,6 @@ BRIDGE_EXPORT(show) int show(void)
     say_title();
     say_path();
     say_wide();
+    say_more();
     return (0);
 }

@@ -50,8 +50,7 @@ void test_time_out_failed_load(host_t *h)
     if (host_open(h))
         return;
     state_hang(&a, h->arg);
-    a.cfg.settings = TEST_STRAY;
-    a.cfg.setting_count = 1;
+    a.cfg.config = "test:Nope";
     host_load(h, &a);
     test_say_modules(h);
     host_close(h);

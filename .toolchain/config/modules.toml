@@ -599,6 +599,10 @@ sources = ["tests/modules/kinds.c"]
 variants = [{ name = "kinds-other", defines = ["OTHER"] }, { name = "kinds-wide", defines = ["WIDE"] }]
 
 [[modules]]
+name = "given"
+sources = ["tests/modules/given.c", "tests/modules/given_tell.c"]
+
+[[modules]]
 name = "look"
 sources = ["tests/modules/look.c", "tests/modules/look_cases.c", "tests/modules/look_say.c", "tests/modules/look_tell.c"]
 variants = [{ name = "look-roomy", defines = ["LOOK_SHORT=0"] }, { name = "look-nonzero", defines = ["LOOK_ZERO=11"] }, { name = "look-bad-at", defines = ["LOOK_BAD=1", "LOOK_AT_ZERO=1"] }, { name = "look-bad-long", defines = ["LOOK_BAD=1", "LOOK_NAME_LEN=128"] }, { name = "look-long", defines = ["LOOK_BAD=1", "LOOK_NAME_LEN=127"] }, { name = "look-bad-name", defines = ["LOOK_BAD=1", "LOOK_NAME_LEN=5", "LOOK_NAME_AT_ZERO=1"] }, { name = "look-bad-room", defines = ["LOOK_BAD=1", "LOOK_OUT_AT_ZERO=1"] }, { name = "look-bad-align", defines = ["LOOK_BAD=1", "LOOK_OUT_SHIFT=4"] }]

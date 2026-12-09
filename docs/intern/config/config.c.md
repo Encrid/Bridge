@@ -37,13 +37,14 @@ This matters for a block that the last load of the module left: a row that stays
 
 The steps:
 
-1. If `config` is `BRIDGE_NO_CONFIG`, refuse any setting, and stop.
+1. If `config` is `BRIDGE_NO_CONFIG`, stop: the module read its settings in `init`, and no component takes them.
 2. Find the component among the types that `init` declared.
 3. Refuse it if it is not a struct, not a singleton, or already the settings of another module.
-4. Refuse the settings that `config_check_settings` refuses: `src/config/config_field.c`.
-5. Find where the text of the settings goes: `docs/intern/config/config_room.c.md`.
-6. Write each setting into one value, in order, and stop at the first refusal. Each text goes into the private copy of the texts.
-7. If no setting is refused, copy the texts into their block, and give the singleton that value. Then record the component as the settings of the module.
+4. Find where the text of the settings goes: `docs/intern/config/config_room.c.md`.
+5. Write each setting into one value, in order, and stop at the first refusal. Each text goes into the private copy of the texts.
+6. If no setting is refused, copy the texts into their block, and give the singleton that value. Then record the component as the settings of the module.
+
+The checks of each setting alone ran before the module existed: `docs/intern/module/module_check_given.c.md`.
 
 The reason of a refusal goes into the error of the load.
 `docs/extern/bridge.h.md`, *The settings of a module*, tells what a reload does with the settings.
@@ -52,7 +53,6 @@ The reason of a refusal goes into the error of the load.
 
 | Function | Result |
 | --- | --- |
-| `check_none` | Refuses settings handed to a module that states it has no config component. |
 | `check_taken` | Refuses a config component that is already the settings of another module: it is one value, so it is one module's. |
 | `find_config` | Finds the component that the config of the module names, among what its `init` declared. It must be a struct and a singleton that is no other module's settings. |
 | `seed_all` | Writes each setting into one value of the config component, and its texts into the private copy after the value. When no setting was refused, copies the texts into their block, and gives the singleton that value. Refuses, with a reason, if there is no memory for the value. |

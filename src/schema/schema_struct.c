@@ -63,6 +63,7 @@ static int read_field(schema_reader_t *r)
     schema_read_next(r);
     if (!schema_is_name(r))
         return (schema_refuse(r, "says '%s' where a field's name belongs"));
+    laid.field.size = laid.size;
     if (add_field(r, &laid.field))
         return (1);
     schema_read_next(r);

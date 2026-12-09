@@ -5,8 +5,9 @@ This file finds where the text of the settings of a module goes, before any of i
 ## The room
 
 Only a text for a `bridge_text_t` field takes room in the persistent arena.
+So does a list of texts for an array of `bridge_text_t` of its count.
 Each such text takes its length rounded up to 8 bytes.
-A text for a char array, and any other setting, takes no room there.
+A text for a char array, and any other setting, takes no room there. A list that the field refuses takes none either, since the load stops.
 
 ## Where the text goes
 
@@ -28,7 +29,7 @@ A refusal frees the copy with the value, and the block keeps its old text.
 
 | Function | Result |
 | --- | --- |
-| `get_text_size` | Gives how many bytes of the arena one setting takes: its text rounded up to 8 for a `bridge_text_t` field, and 0 for any other. |
+| `get_text_size` | Gives how many bytes of the arena one setting takes. A text for a `bridge_text_t` field takes its length rounded up to 8. A list takes what `config_size_list_text` gives. |
 | `count_text` | Gives how many bytes of the arena all the settings take. |
 | `reuse_kept` | Takes the block that the text of the module had at its last load, if `total` bytes still fit there. |
 | `config_place_text` | Finds where the text of the settings goes, before any is written: the block it had, or the persistent share of the module. Gives 1 if there is no room. |

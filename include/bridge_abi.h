@@ -276,8 +276,10 @@ typedef struct {
     uint32_t arena_lo;
     uint32_t arena_hi;
     uint32_t changes_left;
+    uint32_t settings;
+    uint32_t setting_count;
 } bridge_header_t;
-static_assert(sizeof(bridge_header_t) == 120);
+static_assert(sizeof(bridge_header_t) == 128);
 static_assert(alignof(bridge_header_t) == 4);
 static_assert(offsetof(bridge_header_t, abi) == 0);
 static_assert(offsetof(bridge_header_t, scratch) == 4);
@@ -309,6 +311,51 @@ static_assert(offsetof(bridge_header_t, owned) == 104);
 static_assert(offsetof(bridge_header_t, arena_lo) == 108);
 static_assert(offsetof(bridge_header_t, arena_hi) == 112);
 static_assert(offsetof(bridge_header_t, changes_left) == 116);
+static_assert(offsetof(bridge_header_t, settings) == 120);
+static_assert(offsetof(bridge_header_t, setting_count) == 124);
+
+enum bridge_given_kind : uint32_t {
+    BRIDGE_GIVEN_BOOL = 1,
+    BRIDGE_GIVEN_INT = 2,
+    BRIDGE_GIVEN_FLOAT = 3,
+    BRIDGE_GIVEN_TEXT = 4,
+    BRIDGE_GIVEN_LIST = 5
+};
+
+typedef union {
+    uint64_t b;
+    int64_t i;
+    double f;
+    struct {
+        uint32_t at;
+        uint32_t len;
+    } text;
+    struct {
+        uint32_t at;
+        uint32_t count;
+    } list;
+} bridge_given_value_t;
+static_assert(sizeof(bridge_given_value_t) == 8);
+static_assert(alignof(bridge_given_value_t) == 8);
+static_assert(offsetof(bridge_given_value_t, text.at) == 0);
+static_assert(offsetof(bridge_given_value_t, text.len) == 4);
+static_assert(offsetof(bridge_given_value_t, list.at) == 0);
+static_assert(offsetof(bridge_given_value_t, list.count) == 4);
+
+typedef struct {
+    uint32_t key;
+    uint32_t key_len;
+    enum bridge_given_kind kind;
+    enum bridge_given_kind item;
+    bridge_given_value_t v;
+} bridge_given_t;
+static_assert(sizeof(bridge_given_t) == 24);
+static_assert(alignof(bridge_given_t) == 8);
+static_assert(offsetof(bridge_given_t, key) == 0);
+static_assert(offsetof(bridge_given_t, key_len) == 4);
+static_assert(offsetof(bridge_given_t, kind) == 8);
+static_assert(offsetof(bridge_given_t, item) == 12);
+static_assert(offsetof(bridge_given_t, v) == 16);
 
 constexpr uint32_t BRIDGE_CHANGE_HEAD = 24;
     #define BRIDGE_CHANGE_BYTES(n) \

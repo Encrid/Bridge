@@ -14,10 +14,16 @@ static_assert((int)BRIDGE_BOOL == (int)BACKEND_BOOL);
 static_assert((int)BRIDGE_INT == (int)BACKEND_INT);
 static_assert((int)BRIDGE_FLOAT == (int)BACKEND_FLOAT);
 static_assert((int)BRIDGE_STRING == (int)BACKEND_STRING);
+static_assert((int)BRIDGE_LIST == (int)BACKEND_LIST);
 static_assert(sizeof(bridge_setting_t) == sizeof(backend_setting_t));
 static_assert(sizeof(bridge_value_t) == sizeof(backend_value_t));
 static_assert(offsetof(bridge_setting_t, kind)
     == offsetof(backend_setting_t, kind));
+static_assert(sizeof(bridge_setting_list_t) == sizeof(backend_setting_list_t));
+static_assert(offsetof(bridge_setting_list_t, count)
+    == offsetof(backend_setting_list_t, count));
+static_assert(offsetof(bridge_setting_list_t, items)
+    == offsetof(backend_setting_list_t, items));
 static_assert(offsetof(bridge_setting_t, v) == offsetof(backend_setting_t, v));
 
 static int check_backend(bridge_world_t *w, const bridge_config_t *cfg,

@@ -47,7 +47,7 @@ A `reload` that fails is said once too, and is not tried again.
 
 | Constant | Value |
 | --- | --- |
-| `MODULE_SCRATCH_AT` | 128: the offset of the scratch arena in the private memory of a module, after the header. |
+| `MODULE_SCRATCH_AT` | 128: the offset of the scratch arena in the private memory of a module, after the header. A static assertion holds the header to it. |
 
 ## Types
 
@@ -73,6 +73,16 @@ The place of each region in the private memory of a module, at a multiple of 8.
 | `ring` | The offset of the log ring. |
 | `spans` | The offset of the spans. |
 | `end` | The end of the spans, which is the length of the regions. |
+
+### module_given_t
+
+Where the next bytes of the settings go, while a start writes them into the scratch arena: `docs/intern/module/module_given.c.md`.
+
+| Field | Content |
+| --- | --- |
+| `base` | The start of the private memory. |
+| `items` | The offset of the next item of a list. |
+| `texts` | The offset of the next text. |
 
 ### module_pointing_t
 
@@ -119,6 +129,10 @@ What a module starts from.
 | `module_check_fit` | `src/module/module_check_fit.c` | Refuses the amounts that do not fit: `docs/intern/module/module_check_fit.c.md`, *The budget of a module*. |
 | `module_check_identity` | `src/module/module_identity.c` | Refuses a wrong identity: `docs/intern/module/module_identity.c.md`, *Functions*. |
 | `module_check_backend` | `src/module/module_check_backend.c` | Refuses what the backend cannot keep: `docs/intern/module/module_check_backend.c.md`, *Functions*. |
+| `module_check_settings` | `src/module/module_check_given.c` | Refuses a wrong setting: `docs/intern/module/module_check_given.c.md`, *Functions*. |
+| `module_count_items` | `src/module/module_size_given.c` | Counts the items of the lists: `docs/intern/module/module_size_given.c.md`, *Functions*. |
+| `module_size_settings` | `src/module/module_size_given.c` | Gives the bytes of the settings in the scratch arena: `docs/intern/module/module_size_given.c.md`, *Functions*. |
+| `module_give_settings` | `src/module/module_given.c` | Writes the settings into the scratch arena: `docs/intern/module/module_given.c.md`, *Functions*. |
 | `module_check` | `src/module/module_check.c` | Checks a config, and finds its demands: `docs/intern/module/module_check.c.md`, *Functions*. |
 | `module_check_room` | `src/module/module_check.c` | Refuses a load that has no room: `docs/intern/module/module_check.c.md`, *Functions*. |
 | `module_find` | `src/module/module_check.c` | Finds a loaded module by its stem: `docs/intern/module/module_check.c.md`, *Functions*. |

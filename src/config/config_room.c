@@ -10,16 +10,13 @@
 static uint32_t get_text_size(const config_seed_t *seed,
     const bridge_setting_t *s)
 {
-    const schema_t *of = &seed->c->s;
-    uint32_t k = 0;
+    const schema_field_t *field = config_find_field(seed, s->key);
 
-    if (s->kind != BRIDGE_STRING)
+    if (!field || field->kind != SCHEMA_TEXT)
         return (0);
-    while (k < of->field_count && strcmp(of->fields[k].name, s->key))
-        k++;
-    if (k == of->field_count || of->fields[k].kind != SCHEMA_TEXT)
-        return (0);
-    if (of->fields[k].count != 1)
+    if (s->kind == BRIDGE_LIST)
+        return (config_size_list_text(field, s));
+    if (s->kind != BRIDGE_STRING || field->count != 1)
         return (0);
     return (((uint32_t)strlen(s->v.s) + 7u) & ~7u);
 }
