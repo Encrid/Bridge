@@ -281,8 +281,8 @@ With the ruling of `BRIDGE_NO_CONFIG`, the reason of a module that has settings 
 
 | Backend | Helper | Need |
 | --- | --- | --- |
-| BB-Native | `bridge_native_get_given` gives the list in place. `bridge_native_find_given` finds a setting by its key. The texts and the items are read with `bridge_native_get_private`, which `describe` brought. | Fast: no copy, Minimal |
-| BB-Wasm | `bridge_copy_given` copies the list, its items and its texts into the own memory, with offsets from the start of the copy. `bridge_find_given` finds a key in the copy. | Portable: a wasm module reads only its own memory |
+| BB-Native | `bridge_native_get_given` gives the list in place. `bridge_native_find_given` finds a setting by its key, with `bridge_native_is_key`. The texts and the items are read with `bridge_native_get_private`, which `describe` brought. | Fast: no copy, Minimal |
+| BB-Wasm | `bridge_copy_given` copies the list, its items and its texts into the own memory. `bridge_end_given` finds the end of the list from its stated order. `bridge_get_given_at` turns an offset of the list into an address of the copy. `bridge_find_given` and `bridge_is_given_key` find a key in the copy. | Portable: a wasm module reads only its own memory |
 
 ### Bridge-Host
 
@@ -315,8 +315,8 @@ It comes back if a project shows a module whose types depend on what other modul
 | Part | What it adds |
 | --- | --- |
 | Bridge | 2 header fields, the list kind, and a copy of the settings into the scratch arena when an instance starts. The checks move before the module exists, and the first barrier clears the list. A list fills an array field. No entry. |
-| BB-Native | No change of the backend. 2 helpers in the SDK. |
-| BB-Wasm | No change of the backend or of the accessors. 2 helpers in the SDK. |
+| BB-Native | No change of the backend. 3 helpers in the SDK. |
+| BB-Wasm | No change of the backend or of the accessors. 5 helpers in the SDK. |
 | Bridge-Host | A TOML array becomes a list setting. A module with `config=none` takes settings. It takes Bridge v0.11.0. |
 
 ### The versions
