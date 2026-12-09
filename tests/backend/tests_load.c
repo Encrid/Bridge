@@ -26,6 +26,13 @@ static uint32_t observe(const test_api_t *api, uint32_t at)
     return ((uint32_t)tests_enter(api, TESTS_OBSERVE, args));
 }
 
+static uint32_t describe(const test_api_t *api, uint32_t at)
+{
+    uint64_t args[1] = { at };
+
+    return ((uint32_t)tests_enter(api, TESTS_DESCRIBE, args));
+}
+
 void tests_fill_api(test_api_t *api)
 {
     api->declare = declare;
@@ -36,6 +43,7 @@ void tests_fill_api(test_api_t *api)
     api->attach = tests_attach;
     api->detach = tests_detach;
     api->alloc = tests_alloc;
+    api->describe = describe;
     api->trap = tests_trap;
     api->spend = tests_spend;
     api->wait = tests_wait;
