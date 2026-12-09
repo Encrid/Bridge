@@ -28,6 +28,7 @@ static int read_length(schema_reader_t *r, schema_laid_t *laid)
         || count > UINT32_MAX / laid->size)
         return (schema_refuse(r, "gives '%s' as the length of an array"));
     field->count = (uint32_t)count;
+    field->array = true;
     laid->size *= (uint32_t)count;
     schema_read_next(r);
     if (!schema_is(r, "]"))

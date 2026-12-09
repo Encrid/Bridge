@@ -67,6 +67,7 @@ They also stop if a list variable is a part of a text, and has no separator.
 | `targets` | The targets of the project: a list of names of `[targets]` of `.toolchain/toolchain.toml`, for example `["x86_64-windows-gnu", "x86_64-linux-gnu"]`. A target that the project adds is named in the list too. |
 
 If `name` is empty, the tools that need it stop: `.toolchain/project.toml: write the name of the project in [project] name`.
+`prose.py` writes the same line as a fault, and still reads each document.
 
 The tools see only the targets of `targets`. Thus a build, a fetch, the matrices of the workflows and the zips of a release have only these targets.
 A port to one more target is one more name in `targets`, and one more row in each matrix: `.toolchain/docs/workflows.py.md`, *The check*.
@@ -486,6 +487,7 @@ An exception lets a project keep a defensive branch that no case can reach, for 
 | `side` | `true`, `false`, `function`, `case` or `macro`: `.toolchain/docs/branches.py.md`, *Exemptions*. |
 | `why` | The reason the branch is unreachable. |
 | `system` | Optional. The system the exemption applies on, for a branch that only one platform has. |
+| `may_reach` | Optional, `true` or `false`. `true` for a branch that some runs reach, by an order outside the code: `.toolchain/docs/branches.py.md`, *Exemptions*. |
 
 For example:
 
@@ -503,7 +505,7 @@ An exemption with a `system` is applied and checked only on that system.
 
 ## [leaks]
 
-`[leaks]` names the functions that `test --leaks` counts, in addition to `malloc`, `calloc`, `realloc` and `free`.
+`[leaks]` names the functions that `test --leaks` counts, in addition to `malloc`, `calloc`, `realloc`, `aligned_alloc`, `strdup`, `strndup` and `free`.
 A project writes it in `leaks.toml` of `.toolchain/config`.
 
 | Key | Value |
@@ -559,12 +561,12 @@ why = "A backend library that cannot unload stays open, and the next world uses 
 
 ## [fail]
 
-`[fail]` names the functions that a case can make fail, in addition to `malloc`, `calloc` and `realloc`: `docs/contributing/tests.md`, *Failed calls*.
+`[fail]` names the functions that a case can make fail, in addition to `malloc`, `calloc`, `realloc`, `aligned_alloc`, `strdup` and `strndup`: `docs/contributing/tests.md`, *Failed calls*.
 A project writes it in `fail.toml` of `.toolchain/config`.
 
 | Key | Value |
 | --- | --- |
-| `calls` | A table: each key is a function, and its value is the value that a failed call gives, as a text of C. |
+| `calls` | A table: each key is a function, and its value is the value that a failed call gives, as a text of C. `.toolchain/docs/fail.py.md`, *The calls*, tells the value of a `void` function. |
 | `with` | The files that give more `calls`, each in a table `[fail]`. A path can hold the variables of the build. |
 
 For example, a project names two functions of a different project, and the file of a package:

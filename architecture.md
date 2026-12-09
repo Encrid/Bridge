@@ -54,8 +54,8 @@ flowchart TB
   end
 
   host -.->|"reads .bridge manifest"| nmod
-  nmod -.->|"imports bridge: 8 ABI entries (bridge_abi.h + schema)"| abi
-  wmod -.->|"imports bridge: 8 ABI entries (bridge_abi.h + schema)"| abi
+  nmod -.->|"imports bridge: 9 ABI entries (bridge_abi.h + schema)"| abi
+  wmod -.->|"imports bridge: 9 ABI entries (bridge_abi.h + schema)"| abi
   nmod -.->|"compiles against"| nsdk["the SDK of BB-Native"]
   wmod -.->|"compiles against"| wsdk["the SDK of BB-Wasm (+ acc)"]
   say -.->|"bridge_record_t"| host

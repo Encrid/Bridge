@@ -10,7 +10,7 @@ import rewrite
 import shared
 from shared import die, known
 
-BUILT = {'malloc': ('take', 'memory', 'result'), 'calloc': ('take', 'memory', 'result'),
+BUILT = {**dict.fromkeys(('malloc', 'calloc', 'aligned_alloc', 'strdup', 'strndup'), ('take', 'memory', 'result')),
          'realloc': ('move', 'memory', None), 'free': ('give', 'memory', '1')}
 PLACES = {'take': re.compile(r'result|\*?[1-9][0-9]*|\*[1-9][0-9]*\.[A-Za-z_]\w*'),
           'give': re.compile(r'result|\*?[1-9][0-9]*')}
@@ -147,7 +147,7 @@ def counted(config, values):
             continue
         text = (root / path).read_bytes()
         failing = [name for name in used if name in calls and path.startswith('src/')]
-        outer = fail.layer(text, failing, declared, calls, parts)
+        outer = fail.layer(text, failing, declared, calls, parts, Path(path).as_posix())
         (where / path).write_bytes(rewritten(text, path, [name for name in used if name in names], ends, declared,
                                              names, kinds, outer))
         counting.append(path)
