@@ -89,4 +89,6 @@ void block_drain(bridge_world_t *w, module_t *m)
     m->ring_tail = head;
     h->ring_tail = head;
     h->scratch_used = 0;
+    h->settings = 0;
+    h->setting_count = 0;
 }

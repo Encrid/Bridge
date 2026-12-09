@@ -10,6 +10,7 @@
     #include "inside.h"
 
 constexpr uint32_t MODULE_SCRATCH_AT = 128;
+static_assert(sizeof(bridge_header_t) <= MODULE_SCRATCH_AT);
 
 typedef struct {
     bridge_world_t *w;
@@ -25,6 +26,12 @@ typedef struct {
     uint32_t spans;
     uint32_t end;
 } module_private_t;
+
+typedef struct {
+    uint8_t *base;
+    uint32_t items;
+    uint32_t texts;
+} module_given_t;
 
 typedef struct {
     const range_t *owned;
@@ -68,6 +75,14 @@ int module_check_stated(const module_check_t *k);
 int module_check_fit(const module_check_t *k);
 
 int module_check_backend(const module_check_t *k);
+
+int module_check_settings(const module_check_t *k);
+
+uint64_t module_count_items(const bridge_module_config_t *cfg);
+
+uint64_t module_size_settings(const bridge_module_config_t *cfg);
+
+void module_give_settings(module_t *m, const bridge_module_config_t *cfg);
 
 int module_check_identity(bridge_world_t *w, const char *id);
 

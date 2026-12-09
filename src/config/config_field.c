@@ -26,37 +26,7 @@ static const config_seeder_fn_t CONFIG_SEEDERS[SCHEMA_STRUCT + 1] = {
     [SCHEMA_STRUCT] = config_seed_struct
 };
 
-static bool is_repeated(const bridge_setting_t *s, uint32_t i)
-{
-    for (uint32_t j = 0; j < i; j++) {
-        if (!strcmp(s[j].key, s[i].key))
-            return (true);
-    }
-    return (false);
-}
-
-int config_check_settings(config_seed_t *seed)
-{
-    const bridge_setting_t *s = seed->cfg->settings;
-
-    for (uint32_t i = 0; i < seed->cfg->setting_count; i++) {
-        if (!s[i].key)
-            return (config_refuse(seed, "its setting %u has no key", i));
-        if (s[i].kind < BRIDGE_BOOL || s[i].kind > BRIDGE_STRING)
-            return (config_refuse(seed, "its setting '%.80s' has the kind "
-                "%u, which is no kind of a setting", s[i].key,
-                (unsigned)s[i].kind));
-        if (s[i].kind == BRIDGE_STRING && !s[i].v.s)
-            return (config_refuse(seed, "its setting '%.80s' is text, "
-                "and its text is null", s[i].key));
-        if (is_repeated(s, i))
-            return (config_refuse(seed, "its setting '%.80s' is handed "
-                "more than once", s[i].key));
-    }
-    return (0);
-}
-
-static const schema_field_t *find_field(const config_seed_t *seed,
+const schema_field_t *config_find_field(const config_seed_t *seed,
     const char *key)
 {
     const schema_t *s = &seed->c->s;
@@ -69,9 +39,11 @@ static const schema_field_t *find_field(const config_seed_t *seed,
     return (&s->fields[k]);
 }
 
-static int seed_field(config_seed_t *seed, const schema_field_t *field,
+int config_seed_field(config_seed_t *seed, const schema_field_t *field,
     const bridge_setting_t *s)
 {
+    if (s->kind == BRIDGE_LIST)
+        return (config_seed_list(seed, field, s));
     if (field->count > 1)
         return (config_seed_array(seed, field, s));
     if (field->kind > SCHEMA_STRUCT || !CONFIG_SEEDERS[field->kind])
@@ -81,11 +53,11 @@ static int seed_field(config_seed_t *seed, const schema_field_t *field,
 
 int config_seed_setting(config_seed_t *seed, const bridge_setting_t *s)
 {
-    const schema_field_t *field = find_field(seed, s->key);
+    const schema_field_t *field = config_find_field(seed, s->key);
 
     if (!field)
         return (config_refuse(seed, "its settings have a key '%.80s', and "
             "'%.100s' has no field of that name", s->key,
             seed->c->name));
-    return (seed_field(seed, field, s));
+    return (config_seed_field(seed, field, s));
 }

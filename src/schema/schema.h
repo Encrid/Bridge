@@ -36,6 +36,7 @@ typedef struct {
     enum schema_kind kind;
     void *type;
     bool array;
+    uint32_t size;
 } schema_field_t;
 
 typedef struct {
