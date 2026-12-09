@@ -11,22 +11,22 @@
     #include "bridge_abi.h"
 
 enum schema_kind : uint8_t {
-    SCHEMA_BOOL = 1,
-    SCHEMA_CHAR,
-    SCHEMA_I8,
-    SCHEMA_U8,
-    SCHEMA_I16,
-    SCHEMA_U16,
-    SCHEMA_I32,
-    SCHEMA_U32,
-    SCHEMA_I64,
-    SCHEMA_U64,
-    SCHEMA_F32,
-    SCHEMA_F64,
-    SCHEMA_ENUM,
-    SCHEMA_BITMASK,
-    SCHEMA_TEXT,
-    SCHEMA_STRUCT
+    SCHEMA_BOOL = BRIDGE_FIELD_BOOL,
+    SCHEMA_CHAR = BRIDGE_FIELD_CHAR,
+    SCHEMA_I8 = BRIDGE_FIELD_INT8,
+    SCHEMA_U8 = BRIDGE_FIELD_UINT8,
+    SCHEMA_I16 = BRIDGE_FIELD_INT16,
+    SCHEMA_U16 = BRIDGE_FIELD_UINT16,
+    SCHEMA_I32 = BRIDGE_FIELD_INT32,
+    SCHEMA_U32 = BRIDGE_FIELD_UINT32,
+    SCHEMA_I64 = BRIDGE_FIELD_INT64,
+    SCHEMA_U64 = BRIDGE_FIELD_UINT64,
+    SCHEMA_F32 = BRIDGE_FIELD_FLOAT,
+    SCHEMA_F64 = BRIDGE_FIELD_DOUBLE,
+    SCHEMA_ENUM = BRIDGE_FIELD_ENUM,
+    SCHEMA_BITMASK = BRIDGE_FIELD_BITMASK,
+    SCHEMA_TEXT = BRIDGE_FIELD_TEXT,
+    SCHEMA_STRUCT = BRIDGE_FIELD_STRUCT
 };
 
 typedef struct {
@@ -35,6 +35,7 @@ typedef struct {
     uint32_t count;
     enum schema_kind kind;
     void *type;
+    bool array;
 } schema_field_t;
 
 typedef struct {

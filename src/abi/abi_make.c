@@ -12,11 +12,9 @@ static declared_type_t *alloc_type(declaring_t *g)
 {
     bridge_world_t *w = g->m->w;
     declared_type_t *c = calloc(1, sizeof(*c));
-    void *types = realloc(w->types, (w->type_count + 1) * sizeof(*w->types));
+    void *types = abi_grow_types(w);
     uint32_t held = g->s.field_count;
 
-    if (types)
-        w->types = types;
     if (c) {
         c->name = copy_text(g->name, strlen(g->name));
         c->zero = calloc(1, g->d.size ? g->d.size : 1);
@@ -97,6 +95,7 @@ int abi_make_type(declaring_t *g)
         if (g->was)
             g->was->superseded = true;
         keep_type(g, c);
+        abi_list_types(g->m->w);
         g->c = c;
         return (0);
     }

@@ -15,6 +15,7 @@ static void unlist_type(bridge_world_t *w, const declared_type_t *c)
         k++;
     w->type_count--;
     w->types[k] = w->types[w->type_count];
+    abi_list_types(w);
 }
 
 void module_free_type(declared_type_t *c)

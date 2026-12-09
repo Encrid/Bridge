@@ -311,6 +311,8 @@ void test_load_rival(host_t *h);
 
 void test_declare_other_size(host_t *h);
 
+void test_describe(host_t *h);
+
 void test_load_long_identity(host_t *h);
 
 void test_reload_settings_layout(host_t *h);

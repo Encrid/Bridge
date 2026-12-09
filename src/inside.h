@@ -310,6 +310,8 @@ struct bridge_world {
     storage_t *storage;
     declared_type_t **types;
     uint32_t type_count;
+    declared_type_t **listed;
+    uint32_t listed_count;
     kept_text_t *kept;
     uint32_t kept_count;
     bridge_system_t **systems;

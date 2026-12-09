@@ -1,6 +1,6 @@
 # src/abi/abi_define.c
 
-This file defines the eight imports of the ABI for the instance of a module, each with the signature that it is declared with.
+This file defines the nine imports of the ABI for the instance of a module, each with the signature that it is declared with.
 
 ## The signatures
 
@@ -9,7 +9,7 @@ Bridge declares the signature of each import that it gives to a module, and the 
 A backend checks each export of a module that Bridge calls, and each export is `() -> i32`.
 
 So `define_func` carries a `backend_sig_t` for each import: its parameters and its results.
-A number of arguments is not enough: five entries give a value, and the arguments have different widths.
+A number of arguments is not enough: six entries give a value, and the arguments have different widths.
 There are two types, `BACKEND_I32` and `BACKEND_I64`.
 An offset, a length and a slot are 32 bits, and an entity id is 64 bits.
 No entry takes or gives a float.
@@ -34,6 +34,7 @@ destroy       (I64)
 attach        (I64, I32, I32)
 detach        (I64, I32)
 alloc         (I32)              -> I32
+describe      (I32)              -> I32
 ```
 
 Each import is in the namespace `BRIDGE_NAMESPACE`, which is `bridge`, under the name of its entry.
@@ -44,12 +45,12 @@ If the backend refuses an import, `abi_define` stops there and gives 1, with `er
 
 | Constant | Value |
 | --- | --- |
-| `ABI_ENTRY_COUNT` | 8, the number of entries. |
+| `ABI_ENTRY_COUNT` | 9, the number of entries. |
 | `I`, `L` | `BACKEND_I32` and `BACKEND_I64`, short names for the table of entries. |
-| `ABI_ENTRIES` | The eight entries, each an `abi_entry_t`: its name, its function and its signature. |
+| `ABI_ENTRIES` | The nine entries, each an `abi_entry_t`: its name, its function and its signature. |
 
 ## Functions
 
 | Function | Result |
 | --- | --- |
-| `abi_define` | Defines the eight imports for the instance of a module, each handed the module when it is called. 1, with `err`, if the backend refuses one. |
+| `abi_define` | Defines the nine imports for the instance of a module, each handed the module when it is called. 1, with `err`, if the backend refuses one. |
