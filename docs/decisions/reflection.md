@@ -1,7 +1,7 @@
 # The reflection of types
 
-The question: how does a module find a type of the world by its name, and read what the type is?
-State: proposed on 2026-12-08, for the owner to decide.
+The question: how does a module find a type by its name, and read what the type is?
+State: decided on 2026-12-08. The owner chose option A, in the form of *7. Tailor*, and ruled on the three open points: *8. Conclusion*.
 
 ## 0. Where it sits
 
@@ -120,108 +120,16 @@ Option A is the base. It changes in three points:
 2. `describe` also gives the fields and the constants that Bridge laid out. Thus no module lays out a type a second time.
 3. The declaration that `describe` writes is in the scratch arena. A module gives it to `declare` with no copy, and gets its slot.
 
-### The entry
+### The contract
 
-The entry comes after `alloc` in `bridge_entries_t`:
+The contract is in `docs/extern/bridge_abi.h.md`, *describe*: the entry, the lookup, the description, the list in time and the refusals.
+In short:
 
-```c
-uint32_t (*describe)(uint32_t at);
-```
-
-`at` is where a `bridge_lookup_t` is, in the scratch arena:
-
-```c
-typedef struct {
-    uint32_t name;
-    uint32_t name_len;
-    uint32_t index;
-    uint32_t out;
-    uint32_t out_len;
-} bridge_lookup_t;
-```
-
-| Field | Content |
-| --- | --- |
-| `name` | The offset of the name to find, in the scratch arena. |
-| `name_len` | The length of the name, 1 to 127 bytes. With 0, Bridge finds the type by `index`. |
-| `index` | The place of the type in the list of the world, ordered by the bytes of the names, from 0. |
-| `out` | Where Bridge writes the description, in the scratch arena: a multiple of 8. |
-| `out_len` | How many bytes `out` holds. |
-
-The result is how many bytes the description has. 0 tells that no type has that name or that index.
-A result above `out_len` writes nothing. The module calls again with that much room, as `module_list_imports` asks for its count.
-Thus a walk of each type is a call with an index of 0, 1 and on, until a result of 0.
-
-### The description
-
-At `out`, Bridge writes a `bridge_description_t`. The rows of the fields, the rows of the constants and the texts follow it.
-Each offset counts from the start of the private memory, and points into the room at `out`.
-
-```c
-typedef struct {
-    bridge_declaration_t declaration;
-    uint32_t fields;
-    uint32_t field_count;
-    uint32_t constants;
-    uint32_t constant_count;
-} bridge_description_t;
-
-typedef struct {
-    uint32_t name;
-    uint32_t name_len;
-    uint32_t offset;
-    uint32_t count;
-    enum bridge_field_kind kind;
-    uint32_t type;
-    uint32_t type_len;
-} bridge_field_t;
-
-typedef struct {
-    int64_t value;
-    uint32_t name;
-    uint32_t name_len;
-} bridge_constant_t;
-```
-
-| Field | Content |
-| --- | --- |
-| `declaration` | The declaration of the type, as its declarers state it. `name` and `desc` point into `out`. `on_unload` is 0, since each declarer states its own. |
-| `fields`, `field_count` | The rows of the fields of a struct, as the descriptor orders them. A field of a struct of another type is one row, and `describe` of that type gives its fields. |
-| `constants`, `constant_count` | A row for each constant of an enum or a bitmask, as the descriptor orders them. A bitmask keeps its bits in `value`. |
-| `offset` | Where the field is in the type, in bytes, as Bridge laid it out. |
-| `count` | The length of an array, or 0 for a field that is no array. |
-| `kind` | An item of `enum bridge_field_kind`: one for each type of the type set, and `BRIDGE_FIELD_ENUM`, `BRIDGE_FIELD_BITMASK` and `BRIDGE_FIELD_STRUCT`. |
-| `type`, `type_len` | For a field of a declared type, the name of that type with its namespace. 0 for each other kind. |
-
-For a tag, `desc_len` and `field_count` are 0.
-`bridge_text_t` is no declared type, thus it is no type of the list.
-
-### The rules
-
-- A module calls `describe` in each call: `init`, `reload`, `shutdown`, a system and an observer.
-- The types change only in `bridge_load`, `bridge_unload` and `bridge_reload`, between phases. Thus each call of one phase sees one list.
-- The list holds the types that the world has at the call, with the order of their names. The order does not depend on the order of the loads.
-- An index can change at each call of `bridge_load`, `bridge_unload` or `bridge_reload`. A module keeps a name, not an index.
-- In a reload of a list, a member sees the new declaration of a type after the member before it declared it.
-- Thus a host puts a module that declares from `describe` after the declarers of those types in the list.
-- A module that declares a type from `describe` is a declarer. A change of the layout then needs it in the list of the reload.
-- `describe` gives a declaration and a layout, and no value. Each read and each write of a value stays with a slot, the grants and the rules.
-
-### The grants
-
-Each module sees each type of the world, its own and the others. A declaration is no data, and a module still needs a grant to declare the type.
-The confinement does not change: `describe` writes only into the scratch arena of the module.
-The other choice is to show a module only the types that a grant names. Then a generic tool needs a grant for each type, or grants of a whole namespace.
-
-### What a module does
-
-1. It calls `describe` with a name, or walks the indexes.
-2. It reads the fields from the description, and finds each value by its offset.
-3. To reach the values, it sets `on_unload`, and gives the declaration to `declare` in `init` or `reload`.
-4. For a name that it meets after its `init`, the host reloads the module.
-
-A cursor, a path such as `game:Body.at.z`, a reader of TOML or a remote protocol is a helper over the description.
-Such a helper is in the SDK of a backend, or in the project, and not in Bridge.
+- 1 entry after `alloc` finds a type by its name, or by its place in a list ordered by names.
+- It gives the size first, and writes only into a room big enough. Thus a module asks again with more room.
+- The description holds the declaration, the rows of the fields with their offsets, and the rows of the constants.
+- It gives no value. The slots and the grants still guard each value.
+- Helpers such as a cursor or a path reader belong to an SDK or to the project, and not to Bridge.
 
 ### The costs
 
@@ -242,27 +150,21 @@ Such a helper is in the SDK of a backend, or in the project, and not in Bridge.
 
 ### The messages
 
-`describe` refuses a call with one of these reasons. The record of the host gives it: `docs/extern/bridge_abi.h.md`, *Messages*.
-
-- `describe: what it states lies outside the scratch arena`
-- `describe: its name has <count> bytes, and a name has 1 to 127`
-- `describe: its name lies outside the scratch arena`
-- `describe: its room lies outside the scratch arena`
-- `describe: its room is not at a multiple of 8`
+The refusals of `describe` are in `docs/extern/bridge_abi.h.md`, *A description*.
 
 ## 8. Conclusion
 
-The proposal is option A, in the form of *7. Tailor*: one entry `describe`, with the fields that Bridge laid out.
+The decision is option A, in the form of *7. Tailor*: one entry `describe`, with the fields that Bridge laid out.
 
 - Option B comes back as a helper of an SDK, over the description, and never as an entry of Bridge.
 - Option C comes back when a tool of a host must list the types. It gives the same description, through the same code.
 - Option D comes back for a tool that runs with no world, for example a check at build time.
 - Option E comes back if a profile shows the calls of `describe` in a round.
 
-### What waits
+### The rulings of the owner
 
-| Item | For whom |
-| --- | --- |
-| Whether each module sees each type, or only the types that a grant names. | The owner. |
-| Whether `declare` stays in `init` and `reload` only, so that a type met later needs a reload of the module. | The owner. |
-| Whether a description also tells how many modules declare the type. | The owner, when a tool asks for it. |
+| Point | Ruling | The choice that it rejects |
+| --- | --- | --- |
+| Which types a module sees. | Each module sees each type of the world. | Only the types that a grant names: a generic tool then needs a grant for each type, or for a whole namespace. |
+| When a module declares. | `declare` stays in `init` and `reload`. For a type that a module meets later, the host reloads the module. | `declare` at any time: it changes the slots of a module in a phase. |
+| Whether a description counts the declarers. | No count. A description gives what a type is, and not who declares it. | A count of the declarers in `bridge_description_t`. |
