@@ -164,6 +164,85 @@ static_assert(offsetof(bridge_observer_statement_t, change_count) == 24);
 static_assert(offsetof(bridge_observer_statement_t, before) == 28);
 static_assert(offsetof(bridge_observer_statement_t, before_count) == 32);
 
+typedef struct {
+    uint32_t name;
+    uint32_t name_len;
+    uint32_t index;
+    uint32_t out;
+    uint32_t out_len;
+} bridge_lookup_t;
+static_assert(sizeof(bridge_lookup_t) == 20);
+static_assert(alignof(bridge_lookup_t) == 4);
+static_assert(offsetof(bridge_lookup_t, name) == 0);
+static_assert(offsetof(bridge_lookup_t, name_len) == 4);
+static_assert(offsetof(bridge_lookup_t, index) == 8);
+static_assert(offsetof(bridge_lookup_t, out) == 12);
+static_assert(offsetof(bridge_lookup_t, out_len) == 16);
+
+enum bridge_field_kind : uint32_t {
+    BRIDGE_FIELD_BOOL = 1,
+    BRIDGE_FIELD_CHAR = 2,
+    BRIDGE_FIELD_INT8 = 3,
+    BRIDGE_FIELD_UINT8 = 4,
+    BRIDGE_FIELD_INT16 = 5,
+    BRIDGE_FIELD_UINT16 = 6,
+    BRIDGE_FIELD_INT32 = 7,
+    BRIDGE_FIELD_UINT32 = 8,
+    BRIDGE_FIELD_INT64 = 9,
+    BRIDGE_FIELD_UINT64 = 10,
+    BRIDGE_FIELD_FLOAT = 11,
+    BRIDGE_FIELD_DOUBLE = 12,
+    BRIDGE_FIELD_ENUM = 13,
+    BRIDGE_FIELD_BITMASK = 14,
+    BRIDGE_FIELD_TEXT = 15,
+    BRIDGE_FIELD_STRUCT = 16
+};
+
+typedef struct {
+    bridge_declaration_t declaration;
+    uint32_t fields;
+    uint32_t field_count;
+    uint32_t constants;
+    uint32_t constant_count;
+} bridge_description_t;
+static_assert(sizeof(bridge_description_t) == 56);
+static_assert(alignof(bridge_description_t) == 4);
+static_assert(offsetof(bridge_description_t, declaration) == 0);
+static_assert(offsetof(bridge_description_t, fields) == 40);
+static_assert(offsetof(bridge_description_t, field_count) == 44);
+static_assert(offsetof(bridge_description_t, constants) == 48);
+static_assert(offsetof(bridge_description_t, constant_count) == 52);
+
+typedef struct {
+    uint32_t name;
+    uint32_t name_len;
+    uint32_t offset;
+    uint32_t count;
+    enum bridge_field_kind kind;
+    uint32_t type;
+    uint32_t type_len;
+} bridge_field_t;
+static_assert(sizeof(bridge_field_t) == 28);
+static_assert(alignof(bridge_field_t) == 4);
+static_assert(offsetof(bridge_field_t, name) == 0);
+static_assert(offsetof(bridge_field_t, name_len) == 4);
+static_assert(offsetof(bridge_field_t, offset) == 8);
+static_assert(offsetof(bridge_field_t, count) == 12);
+static_assert(offsetof(bridge_field_t, kind) == 16);
+static_assert(offsetof(bridge_field_t, type) == 20);
+static_assert(offsetof(bridge_field_t, type_len) == 24);
+
+typedef struct {
+    int64_t value;
+    uint32_t name;
+    uint32_t name_len;
+} bridge_constant_t;
+static_assert(sizeof(bridge_constant_t) == 16);
+static_assert(alignof(bridge_constant_t) == 8);
+static_assert(offsetof(bridge_constant_t, value) == 0);
+static_assert(offsetof(bridge_constant_t, name) == 8);
+static_assert(offsetof(bridge_constant_t, name_len) == 12);
+
 constexpr uint32_t BRIDGE_ZEROED = UINT32_MAX;
 
 typedef struct {
@@ -317,6 +396,7 @@ typedef struct {
     void (*attach)(uint64_t id, uint32_t slot, uint32_t ptr);
     void (*detach)(uint64_t id, uint32_t slot);
     uint32_t (*alloc)(uint32_t len);
+    uint32_t (*describe)(uint32_t at);
 } bridge_entries_t;
 
     #ifdef __cplusplus

@@ -42,5 +42,9 @@ int abi_destroy(void *ud, const uint64_t *a, uint64_t *r);
 int abi_attach(void *ud, const uint64_t *a, uint64_t *r);
 int abi_detach(void *ud, const uint64_t *a, uint64_t *r);
 int abi_alloc(void *ud, const uint64_t *a, uint64_t *r);
+int abi_describe(void *ud, const uint64_t *a, uint64_t *r);
+
+void abi_list_types(bridge_world_t *w);
+void *abi_grow_types(bridge_world_t *w);
 
 #endif

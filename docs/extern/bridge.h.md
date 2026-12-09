@@ -51,6 +51,7 @@ every            strpbrk
 every            memchr
 every            strtoll
 every            strtoull
+every            qsort
 posix            strlen
 posix            memcpy
 posix            memmove

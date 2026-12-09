@@ -252,6 +252,7 @@ A `schedule_pairs_t` holds the pairs of `[order]`: `docs/intern/schedule/schedul
 | `max_types`, `max_systems`, `max_terms` | `[budget] types`, `systems` and `terms`. |
 | `storage` | What keeps the rows: `src/storage/storage.h`. |
 | `types`, `type_count` | The declared types. |
+| `listed`, `listed_count` | The declared types that a reload did not replace, sorted by name: the list of `describe`. It is the second half of the block of `types`: `docs/intern/abi/abi_listed.c.md`. |
 | `kept`, `kept_count` | The shares that stay after their module unloaded: `docs/intern/config/config_kept.c.md`, *The list of shares*. |
 | `systems`, `system_count` | The systems of every module, in the order of registration: `docs/intern/abi/abi_subscribe.c.md`, *The slot*. |
 | `modules`, `module_count`, `max_modules` | The loaded modules, how many, and `[budget] modules`. |
