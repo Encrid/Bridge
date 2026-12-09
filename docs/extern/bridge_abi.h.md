@@ -1,7 +1,7 @@
 # include/bridge_abi.h
 
 `include/bridge_abi.h` is the module seam: Bridge and each module compile it.
-It gives the eight entries that a module calls, and the layouts that a module reads with plain loads.
+It gives the nine entries that a module calls, and the layouts that a module reads with plain loads.
 
 ## The layouts
 
@@ -196,7 +196,7 @@ A line whose text is not in the scratch arena gets a text of Bridge: *The log li
 
 ## bridge_entries_t
 
-`bridge_entries_t` gives the names and the signatures of the eight entries that a module calls.
+`bridge_entries_t` gives the names and the signatures of the nine entries that a module calls.
 It is no layout: no memory holds it.
 A backend gives the entries to a module under these names, in the namespace `BRIDGE_NAMESPACE`.
 How a module reaches an entry, for example as an import or in a table, is the business of the backend.
@@ -211,6 +211,7 @@ How a module reaches an entry, for example as an import or in a table, is the bu
 | `attach` | `id`, `slot`, `ptr` | None. | At any time. |
 | `detach` | `id`, `slot` | None. | At any time. |
 | `alloc` | `len` | An offset into the persistent arena. | At any time. |
+| `describe` | `at` | How many bytes the description has. | At any time. |
 
 `at` is where the struct of the entry is, in the scratch arena. An id has 64 bits, and each other value has 32 bits.
 A slot is the number of a type, a system or an observer among those of the module, from 0.
@@ -649,6 +650,106 @@ To change a string, write a string that is not longer over the old bytes, and se
 A longer string needs a new `alloc`, and the old bytes stay unused.
 An offset that a module keeps in another place than a `bridge_text_t` is good only while the module is loaded.
 
+## describe
+
+`describe` gives the declaration and the layout of a type of the world, by its name or by its index.
+A module uses it for a type whose schema header it does not compile: an editor, a loader of data, a save or a console.
+It gets `at`: where a `bridge_lookup_t` is, in the scratch arena. It gives how many bytes the description has.
+
+| Field | Content |
+| --- | --- |
+| `name` | Where the name of the type is, in the scratch arena. |
+| `name_len` | How many bytes the name has: 1 to 127. With 0, `describe` finds the type by `index`, and reads no name. |
+| `index` | The place of the type in the list of the world, from 0. |
+| `out` | Where `describe` writes the description, in the scratch arena: a multiple of 8. |
+| `out_len` | How many bytes the room at `out` has. |
+
+The list of the world holds each type of the world, in the order of the bytes of their names.
+A type that two modules declare is one item of the list. A reload takes the type that it replaces out of the list.
+`bridge_text_t` is no declared type, thus it is not in the list.
+
+The result is 0 if no type has that name or that index. A name with a zero byte is the name of no type.
+Else the result is the size of the description. A result above `out_len` writes nothing.
+
+Then the module calls again, with that much room. Thus a call with an `out_len` of 0 asks only for the size.
+To walk each type, a module calls with the index 0, 1 and on, until a result of 0.
+
+### The description
+
+At `out`, `describe` writes a `bridge_description_t`. The rows of the fields, the rows of the constants and the texts follow it.
+Each offset of the description counts from the start of the private memory, and points into the room at `out`.
+A text has no zero at its end.
+
+| Field | Content |
+| --- | --- |
+| `declaration` | The declaration of the type, as its declarers state it: a `bridge_declaration_t`. `name` and `desc` point into the room. `on_unload` is 0, since each declarer states its own. |
+| `fields` | Where the rows of the fields are: a `bridge_field_t` for each field of a struct, in the order of the descriptor. |
+| `field_count` | How many fields the type has. 0 for an enum, a bitmask and a tag. |
+| `constants` | Where the rows of the constants are, at a multiple of 8: a `bridge_constant_t` for each constant, in the order of the descriptor. |
+| `constant_count` | How many constants the type has. 0 for a struct and a tag. |
+
+A tag has a `desc_len` of 0, no field and no constant.
+To declare the type, set `on_unload`, and give the address of `declaration` to `declare` in `init` or `reload`.
+A module needs a grant to declare a type of another namespace, as for each type: *Grants*.
+
+`bridge_field_t` is a field of a struct:
+
+| Field | Content |
+| --- | --- |
+| `name` | Where the name of the field is. |
+| `name_len` | How many bytes the name has. |
+| `offset` | Where the field is in the type, in bytes, as Bridge laid it out. |
+| `count` | The length of an array, or 0 for a field that is no array. |
+| `kind` | What the field is: an item of `enum bridge_field_kind`. |
+| `type` | For a field of a declared type, where the name of that type is, with its namespace. Else 0. |
+| `type_len` | How many bytes the name of that type has. Else 0. |
+
+A field of a struct of another type is one row. `describe` of that type gives its fields.
+An item of an array of `count` items is `count` times smaller than the field.
+
+`bridge_constant_t` is a constant of an enum or a bitmask:
+
+| Field | Content |
+| --- | --- |
+| `value` | The value of the constant. A bitmask keeps its bits in it. |
+| `name` | Where the name of the constant is. |
+| `name_len` | How many bytes the name has. |
+
+`enum bridge_field_kind` has an item for each type of the type set, and three for a declared type: `docs/extern/bridge_schema.h.md`, *The type set*.
+
+| Item | The field is |
+| --- | --- |
+| `BRIDGE_FIELD_BOOL` | A `bool`. |
+| `BRIDGE_FIELD_CHAR` | A `char`. |
+| `BRIDGE_FIELD_INT8` | An `int8_t`. |
+| `BRIDGE_FIELD_UINT8` | A `uint8_t`. |
+| `BRIDGE_FIELD_INT16` | An `int16_t`. |
+| `BRIDGE_FIELD_UINT16` | A `uint16_t`. |
+| `BRIDGE_FIELD_INT32` | An `int32_t`. |
+| `BRIDGE_FIELD_UINT32` | A `uint32_t`. |
+| `BRIDGE_FIELD_INT64` | An `int64_t`. |
+| `BRIDGE_FIELD_UINT64` | A `uint64_t`. |
+| `BRIDGE_FIELD_FLOAT` | A `float`. |
+| `BRIDGE_FIELD_DOUBLE` | A `double`. |
+| `BRIDGE_FIELD_ENUM` | An enum that a module declared. `type` names it. |
+| `BRIDGE_FIELD_BITMASK` | A bitmask that a module declared. `type` names it. |
+| `BRIDGE_FIELD_TEXT` | A `bridge_text_t`: *alloc*. |
+| `BRIDGE_FIELD_STRUCT` | A struct that a module declared. `type` names it. |
+
+### The list in time
+
+- The types change only in `bridge_load`, `bridge_unload` and `bridge_reload`. Thus each call of one phase sees the same list.
+- An index can change at each load, unload and reload. A module keeps a name, and not an index.
+- In a reload of a list, a module sees the new declaration of a type after the module before it declared it.
+- Thus a host puts a module that declares from `describe` after the declarers of those types in the list.
+- A module that declares a type from `describe` is a declarer. A change of the layout then needs it in the list of the reload.
+
+A module sees every type, its own and those of the other modules. A declaration is no data, and the grants still guard each value.
+
+`describe` gives no value. Each read and each write of a value stays with a slot, the grants and *Rules*.
+`declare` stays in `init` and `reload`. For a type that a module meets after its `init`, the host reloads the module.
+A cursor, a path such as `game:Body.at.z` or a reader of a file is a helper over the description. It belongs to a backend or to the project.
+
 ## When a type changes
 
 At a reload, the new instance can declare a type with another layout or with another storage layout.
@@ -745,6 +846,16 @@ Only a system names a phase, so a reason about a phase has no form for an observ
 `<item>` is the name of an item of `enum bridge_on_destroy`, for example `BRIDGE_ON_DESTROY_KEEP`.
 When other modules declare the type, the reason of a layout ends with `. It is also declared by '<module>'`, and the other modules.
 `docs/extern/bridge_schema.h.md`, *Messages* gives the reasons of a descriptor.
+
+### A description
+
+`describe` writes one of these reasons when it refuses a call:
+
+- `describe: what it states lies outside the scratch arena`
+- `describe: its name has <count> bytes, and a name has 1 to 127`
+- `describe: its name lies outside the scratch arena`
+- `describe: its room lies outside the scratch arena`
+- `describe: its room is not at a multiple of 8`
 
 ### At a reload
 

@@ -23,6 +23,7 @@ enum tests_entry : uint32_t {
     TESTS_ATTACH,
     TESTS_DETACH,
     TESTS_ALLOC,
+    TESTS_DESCRIBE,
     TESTS_ENTRIES
 };
 
@@ -34,7 +35,8 @@ static const char *const TESTS_ENTRY_NAMES[TESTS_ENTRIES] = {
     "destroy",
     "attach",
     "detach",
-    "alloc"
+    "alloc",
+    "describe"
 };
 
 struct backend {

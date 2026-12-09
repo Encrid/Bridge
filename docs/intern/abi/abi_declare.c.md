@@ -22,7 +22,8 @@ If a piece is missing, the call is refused for want of memory.
 
 `declare` is idempotent: `docs/extern/bridge_abi.h.md`, *declare*.
 A module that declares a type again gets the slot that it has.
-So there is no entry to find a type: `declare` does it.
+So no entry finds the slot of a type: `declare` does it.
+`describe` finds a type by its name, and gives no slot: `docs/intern/abi/abi_describe.c.md`.
 
 A new slot keeps three things: the type, the `on_unload` policy that the module stated, and whether the module may write the type.
 The slot does not keep `on_destroy`: `docs/intern/abi/abi_on_destroy.c.md`, *One on_destroy for each type*.

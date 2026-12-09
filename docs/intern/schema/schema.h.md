@@ -69,6 +69,7 @@ The fields stay with Bridge, and no field name reaches a module.
 ### enum schema_kind
 
 What one field holds, in a `uint8_t`. The first value is 1, so 0 is none of them.
+Each value is the item of `enum bridge_field_kind` for the same type, so `describe` gives the kind with no table: `docs/extern/bridge_abi.h.md`, *describe*.
 
 | Value | Content |
 | --- | --- |
@@ -95,6 +96,7 @@ A field of a struct.
 | `count` | 1, or the length of an inline array. |
 | `kind` | What the field holds. |
 | `type` | The declared type of an enum, a bitmask or a struct field: what `find` gave for it. |
+| `array` | Whether the field is an inline array. Thus an array of 1 item is not a field of 1 value. |
 
 ### schema_named_t
 
