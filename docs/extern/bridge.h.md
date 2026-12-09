@@ -207,13 +207,13 @@ Thus a host that reads an identity, for example from a manifest, can refuse it f
 
 ## Settings
 
-A setting is a key and a value of one of four kinds: a `bridge_setting_t`.
+A setting is a key and a value of one of five kinds: a `bridge_setting_t`.
 A deployment gives settings to a backend in `bridge_backend_t`, and to a module in `bridge_module_config_t`.
 
 | Field | Content |
 | --- | --- |
 | `key` | The name of the setting. Not null, and once in the settings of a module. |
-| `kind` | The kind of the value: an item of `enum bridge_setting_kind`. Zero is unset. |
+| `kind` | What the value is: an item of `enum bridge_setting_kind`. Zero is unset. |
 | `pad` | 7 bytes of padding. |
 | `v` | The value: a `bridge_value_t`. |
 
@@ -225,6 +225,18 @@ A deployment gives settings to a backend in `bridge_backend_t`, and to a module 
 | `BRIDGE_INT` | `i` | An `int64_t`. |
 | `BRIDGE_FLOAT` | `f` | A `double`. |
 | `BRIDGE_STRING` | `s` | A text that ends with a zero. |
+| `BRIDGE_LIST` | `l` | A `bridge_setting_list_t`: the items, of one kind. |
+
+`bridge_setting_list_t`, the type of `struct bridge_setting_list`, holds the items of a list:
+
+| Field | Content |
+| --- | --- |
+| `item` | The kind of each item: `BRIDGE_BOOL` to `BRIDGE_STRING`. It can be 0 when `count` is 0, since a list of no item has no kind of item. |
+| `pad` | 3 bytes of padding. |
+| `count` | How many items the list has. |
+| `items` | An array of `count` values of `bridge_value_t`, each of the kind `item`. It can be null when `count` is 0. |
+
+A list holds values of one kind, and no list. Each item of a list of text is a text that ends with a zero.
 
 ## bridge_backend_t
 
@@ -587,14 +599,20 @@ A string that a component keeps stays good for as long as its row stays.
 
 ### The settings of a module
 
-The settings of a module fill one component of the module: the struct that `config` names.
+Before `init` and before `reload`, the module reads its settings in its scratch arena: `docs/extern/bridge_abi.h.md`, *The settings*.
+Thus a module declares types and registers systems from its settings.
+The first barrier ends the list.
+
+The settings of a module also fill one component of the module: the struct that `config` names.
 The module declares that struct in its `init`, as a singleton: `docs/extern/bridge_abi.h.md`, *Storage layouts*.
 After `init`, Bridge writes each setting into the field that its key names. A field that no setting names is zero.
 
 After the load, the component is the state of the module. A system with a grant can change it.
 A reload does not write the settings again. A component holds the settings of one module at a time.
+
 A module with no settings component states `BRIDGE_NO_CONFIG`, the text `none`.
 No component has that name, since the name of each component has a namespace.
+Such a module can get settings too: in `init` and in `reload`, and Bridge writes no component.
 
 A setting fills a field by the type of the field:
 
@@ -607,7 +625,11 @@ A setting fills a field by the type of the field:
 | A bitmask | `BRIDGE_INT` whose each bit is a bit of a constant of the bitmask. No setting sets bit 63, because `BRIDGE_INT` is signed and a value below 0 is refused. |
 | An array of `char` | `BRIDGE_STRING`: the bytes and a zero after them, if they fit. |
 | A `bridge_text_t` | `BRIDGE_STRING`: Bridge copies the text into the share of the module in the persistent arena. |
-| A struct, or another array | No setting fills it. |
+| An array of `N` items of another type | `BRIDGE_LIST` of `N` items. Item `i` of the list fills item `i` of the array by the rule of its type. |
+| A struct | No setting fills it. |
+
+A list fills an array of its count only. An array states no count, so an item that no setting fills would mean "none" by its zero.
+A list of any length suits a module that reads it in `init`, and keeps what it needs.
 
 ### The grants
 
@@ -791,9 +813,9 @@ A host that ignores the result can lose a world that stays.
 | `w` | The world. |
 | `a` | The module. |
 
-1. Bridge checks the config of the module against the deployment and against the backend.
+1. Bridge checks the config of the module against the deployment and against the backend. It checks each setting.
 2. Bridge makes a record of the module, takes its share of the arena, and sets ids aside.
-3. The backend compiles the image, and makes an instance with the memories that the module imports.
+3. The backend compiles the image, and makes an instance with the memories that the module imports. Bridge puts the settings in the scratch arena.
 4. Bridge calls `init` under `init_timeout`. `init` declares the types, and registers the systems and the observers.
 5. Bridge finds the export of `shutdown`, then of each system and observer, and of `reload`.
 6. The load fails if the orders make a cycle, or if two systems conflict and nothing orders them. `docs/extern/bridge_abi.h.md`, *Conflicts* tells which order counts.
@@ -1105,6 +1127,18 @@ The reason is one of these:
 - `'<module>' is loaded already`
 - `[budget] modules of <count> is reached`
 - `its persistent of <bytes> bytes does not fit in the <bytes> left of [budget] persistent`
+- `it states <count> settings, and settings is unset`
+- `its setting <index> has no key`
+- `its setting '<key>' has the kind <number>, which is no kind of a setting`
+- `its setting '<key>' is text, and its text is null`
+- `its setting '<key>' is handed more than once`
+- `its setting '<key>' is a list, and its list is null`
+- `its setting '<key>' is a list of the kind <number>, which is no kind of an item`
+- `its setting '<key>' is a list of <count> items, and its items are null`
+- `its setting '<key>' is a list of text, and its item <index> is null`
+- `its settings take <bytes> bytes, and its scratch arena has <bytes>`
+
+The size of the settings counts each `bridge_given_t`, each item, and each text, rounded up to a multiple of 8: `docs/extern/bridge_abi.h.md`, *The settings*.
 
 ### A load that failed
 
@@ -1149,14 +1183,9 @@ A reason has at most 255 bytes, so long names can cut its end: `docs/extern/brid
 
 These reasons of `did not load` tell that Bridge cannot write the settings of the module:
 
-- `it is handed <count> settings, and states that it has no config component`
 - `its config is '<component>', which is already the settings of module '<module>'`
 - `its config is '<component>', which is not a struct its init declared`
 - `its config is '<component>', which is not declared a singleton`
-- `its setting <index> has no key`
-- `its setting '<key>' has the kind <number>, which is no kind of a setting`
-- `its setting '<key>' is text, and its text is null`
-- `its setting '<key>' is handed more than once`
 - `out of memory: there was none for the row of its settings`
 - `its settings have a key '<key>', and '<component>' has no field of that name`
 - `its setting '<key>' is <kind>, and the field it names is <kind>`
@@ -1167,7 +1196,11 @@ These reasons of `did not load` tell that Bridge cannot write the settings of th
 - `its setting '<key>' is <number>, which has a bit that no constant of the bitmask of the field it names has`
 - `its setting '<key>' is '<text>', which the enum of the field it names has no constant for`
 - `its setting '<key>' is <bytes> bytes of text, and the field it names holds <bytes> with the zero that ends it`
+- `its setting '<key>' is a list of <count> items, and the field it names is an array of <count>`
 - `its settings hold <bytes> bytes of text, and its persistent share has <bytes> left`
+
+The kind of a setting in a reason is `a bool`, `an integer`, `a float`, `text` or `a list`.
+A list fills no field that is not an array, and no array of `char`. For an item of a list, the reason names the key of the list.
 
 ### A reload
 

@@ -12,7 +12,8 @@ static const char *const CONFIG_KINDS[] = {
     "a bool",
     "an integer",
     "a float",
-    "text"
+    "text",
+    "a list"
 };
 
 int config_refuse(config_seed_t *seed, const char *format, ...)

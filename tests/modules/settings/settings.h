@@ -19,7 +19,8 @@
         #define MASK64_VALUES { MASK64_LOW = 1, \
             MASK64_TOP = 0x8000000000000000 }
         #define SETTINGS_WIDE e16_t e16; e32_t e32; eu8_t eu8; \
-            bridge_text_t names[2]; pair_t pair; mask64_t mask64;
+            bridge_text_t names[2]; pair_t pair; mask64_t mask64; \
+            int16_t levels[3];
     #else
         #define SETTINGS_WIDE
     #endif

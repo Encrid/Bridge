@@ -34,7 +34,8 @@ Thus two modules that differ only in their version cannot be loaded together: no
 3. The phase names: `module_check_phases`.
 4. The keys that somebody must state: `module_check_stated`.
 5. The amounts that must fit: `module_check_fit`.
-6. What the backend can keep: `module_check_backend`.
+6. The settings: `module_check_settings`.
+7. What the backend can keep: `module_check_backend`.
 
 Then it finds what the config demands of the backend:
 

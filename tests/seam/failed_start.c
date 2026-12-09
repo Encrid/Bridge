@@ -41,8 +41,7 @@ void test_shut_failed_load(host_t *h)
     if (host_open(h))
         return;
     state_why(&a, "why:settings@0.1.0", h->arg);
-    a.cfg.settings = TEST_STRAY;
-    a.cfg.setting_count = 1;
+    a.cfg.config = "why:Nope";
     host_load(h, &a);
     test_say_modules(h);
     host_close(h);

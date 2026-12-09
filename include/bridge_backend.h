@@ -47,15 +47,26 @@ enum backend_setting_kind : uint8_t {
     BACKEND_BOOL = 1,
     BACKEND_INT = 2,
     BACKEND_FLOAT = 3,
-    BACKEND_STRING = 4
+    BACKEND_STRING = 4,
+    BACKEND_LIST = 5
 };
+
+typedef struct backend_setting_list backend_setting_list_t;
 
 typedef union {
     bool b;
     int64_t i;
     double f;
     const char *s;
+    const backend_setting_list_t *l;
 } backend_value_t;
+
+struct backend_setting_list {
+    enum backend_setting_kind item;
+    uint8_t pad[3];
+    uint32_t count;
+    const backend_value_t *items;
+};
 
 typedef struct {
     const char *key;
@@ -70,6 +81,9 @@ static_assert(alignof(backend_setting_t) == 8);
 static_assert(offsetof(backend_setting_t, key) == 0);
 static_assert(offsetof(backend_setting_t, kind) == 8);
 static_assert(offsetof(backend_setting_t, pad) == 9);
+static_assert(sizeof(backend_setting_list_t) == 16);
+static_assert(offsetof(backend_setting_list_t, count) == 4);
+static_assert(offsetof(backend_setting_list_t, items) == 8);
 static_assert(offsetof(backend_setting_t, v) == 16);
 
 enum backend_type : uint8_t {

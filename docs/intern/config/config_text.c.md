@@ -28,7 +28,7 @@ A setting that is not text is refused as a misfit.
 
 The bytes go inline, and the zero after them comes from the value, which starts as zeros.
 A text that does not fit with its zero is refused, with its length and the length of the field.
-An array that is not of `char`, and a setting that is not text, are refused as misfits.
+A setting that is not text is refused as a misfit. An array that is not of `char` takes only a list: `docs/intern/config/config_list.c.md`.
 
 ## A struct
 

@@ -27,15 +27,33 @@ enum bridge_setting_kind : uint8_t {
     BRIDGE_BOOL = 1,
     BRIDGE_INT = 2,
     BRIDGE_FLOAT = 3,
-    BRIDGE_STRING = 4
+    BRIDGE_STRING = 4,
+    BRIDGE_LIST = 5
 };
+
+typedef struct bridge_setting_list bridge_setting_list_t;
 
 typedef union {
     bool b;
     int64_t i;
     double f;
     const char *s;
+    const bridge_setting_list_t *l;
 } bridge_value_t;
+static_assert(sizeof(bridge_value_t) == 8);
+
+struct bridge_setting_list {
+    enum bridge_setting_kind item;
+    uint8_t pad[3];
+    uint32_t count;
+    const bridge_value_t *items;
+};
+static_assert(sizeof(bridge_setting_list_t) == 16);
+static_assert(alignof(bridge_setting_list_t) == 8);
+static_assert(offsetof(bridge_setting_list_t, item) == 0);
+static_assert(offsetof(bridge_setting_list_t, pad) == 1);
+static_assert(offsetof(bridge_setting_list_t, count) == 4);
+static_assert(offsetof(bridge_setting_list_t, items) == 8);
 
 typedef struct {
     const char *key;

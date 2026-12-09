@@ -41,6 +41,7 @@ A module can write a byte above 7 in a line. `send_line` gives the sink `BRIDGE_
 4. Warn of the broken lines: the count with a bad level, the first bad level, and the count outside scratch.
 5. Set the tail to the head, in the record of the module and in the header.
 6. Set `scratch_used` to 0: the scratch arena is the module's again.
+7. Set `settings` and `setting_count` to 0: the list of the settings was in the scratch arena: `docs/intern/module/module_given.c.md`.
 
 ## A line handed to the sink
 
