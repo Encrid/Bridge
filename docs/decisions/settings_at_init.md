@@ -1,7 +1,7 @@
 # The settings at init
 
 The question: how does a module read its settings in `init` and in `reload`, where it declares its types?
-State: proposed on 2026-12-09, for the owner to decide.
+State: decided on 2026-12-09. The owner chose option B, in the form of *7. Tailor*, and ruled on three points: *8. Conclusion*.
 
 ## 0. Where it sits
 
@@ -25,6 +25,7 @@ It matters now: it changes the module seam, which BB-Native and BB-Wasm follow.
 - `declare`, `add_system` and `observe` work only in `init` and in `reload`. Thus a module cannot declare or register from its settings.
 - Bridge keeps no copy of the config after the call that got it. A module cannot ask for it later.
 - A module with settings needs a config component, and each key needs a field of that struct. A list of type names fits no field well.
+- A setting is a bool, an integer, a float or a text. A list of names is then one text, and each module splits it its own way.
 
 ## 2. What is written
 
@@ -60,12 +61,14 @@ Each link was checked on 2026-12-09. The WASI interfaces were read in full; the 
 | Unity 6, `MonoBehaviour.Awake`: https://docs.unity3d.com/ScriptReference/MonoBehaviour.Awake.html | The serialized fields are set before `Awake` | The fields of the script | Yes |
 | Unreal, the configuration files: https://dev.epicgames.com/documentation/en-us/unreal-engine/configuration-files-in-unreal-engine | `UPROPERTY(Config)` is read when the object is made, before its use | The fields of the class | Yes |
 | flecs, the manual: https://www.flecs.dev/flecs/md_docs_2Manual.html | A module is a function: it gets its values from the code that imports it | Arguments of C | Yes |
+| TOML 1.0, the arrays: https://toml.io/en/v1.0.0#array | When the file is read | An array of values, which can mix their types | Yes, for each value |
 
 What the references teach:
 
 - Each one gives the settings before the code registers what they change. None asks the code to register first and read later.
 - The settings that reach code before it runs are a plain list of keys and values. WASI gives text only; the engines give typed fields.
 - A typed struct needs a layout that the code declares. Bridge has none before `init`, so a list of keys and kinds is what fits.
+- A deployment file has arrays. TOML lets one array mix its types, so a host states the kind of each item.
 
 ## 4. The options
 
@@ -106,88 +109,204 @@ Thus option B adds no new mechanism: a header field, a copy, and a check that ru
 
 ## 7. Tailor
 
-Option B is the base. It changes in four points:
+Option B is the base. Each choice below names the need of `docs/contributing/needs.md` that it serves.
 
-1. The list holds each setting in the order of the host. Its texts are offsets, so a module of each backend reads it in place.
-2. The list lives until the first barrier of the instance. Thus `init` or `reload` reads it, and no system finds stale bytes.
-3. The checks of each setting run before `init`, since Bridge copies the settings before it. A refusal then is a refusal of the config.
-4. A module with `BRIDGE_NO_CONFIG` can get settings. It reads them in `init` and `reload` only, and Bridge writes no component.
+| Choice | Need |
+| --- | --- |
+| The list holds each setting in the order of the host, with the kind of each value. | Deterministic, Explicit |
+| The texts are offsets into the private memory, so a module of each backend reads the list in place. | Portable, Fast |
+| The first barrier of the instance ends the list. Thus `init` or `reload` reads it, and no system finds stale bytes. | Minimal, Explicit |
+| The checks of each setting run before the module exists. A refusal then costs no instance and stops nothing. | Fast, Explicit |
+| A module with `BRIDGE_NO_CONFIG` gets its settings, for `init` and `reload`. | Extensible, Control, Minimal |
+| A setting can be a list of one scalar kind. | Explicit, Minimal, Extensible |
+| No entry and no backend change. | Modular, Composable, Future-proof |
 
 ### The header
 
-`bridge_header_t` gets 2 fields at its end, so each offset that a module or a backend reads stays:
+`bridge_header_t` gets 2 fields at its end, so each offset that a module or a backend reads stays. Need: Future-proof.
 
 | Field | Offset | Content |
 | --- | --- | --- |
 | `settings` | 120 | Where the list of the settings is, in the scratch arena. 0 when the list is empty, or after the first barrier. |
 | `setting_count` | 124 | How many settings the list holds. 0 after the first barrier. |
 
-The header grows from 120 to 128 bytes. The scratch arena starts at offset 128 already, `MODULE_SCRATCH_AT` of `src/module/module.h`, so no region moves.
+The header grows from 120 to 128 bytes. The scratch arena starts at offset 128 already, `MODULE_SCRATCH_AT` of `src/module/module.h`, so no region moves. Need: Minimal.
 
-### The list
+### The list kind
 
-The list is an array of `bridge_given_t`, at a multiple of 8. The texts of the keys and of the values follow it.
+A setting of today is a bool, an integer, a float or a text. A list of type names is then one text that each module splits by its own rule.
+That fails Explicit, since the items have no stated kind. It fails Minimal, since each module parses again. It forces one way to build.
+Thus `bridge_setting_t` gets a fifth kind, `BRIDGE_LIST`: a list of values of one scalar kind.
 
 ```c
+enum bridge_setting_kind : uint8_t {
+    BRIDGE_BOOL = 1,
+    BRIDGE_INT = 2,
+    BRIDGE_FLOAT = 3,
+    BRIDGE_STRING = 4,
+    BRIDGE_LIST = 5
+};
+
+typedef struct bridge_setting_list bridge_setting_list_t;
+
+typedef union {
+    bool b;
+    int64_t i;
+    double f;
+    const char *s;
+    const bridge_setting_list_t *l;
+} bridge_value_t;
+
+struct bridge_setting_list {
+    enum bridge_setting_kind item;
+    uint8_t pad[3];
+    uint32_t count;
+    const bridge_value_t *items;
+};
+```
+
+| Choice | Need |
+| --- | --- |
+| The list is behind `l`, so each field of `bridge_setting_t` stays. A host that fills it by position builds as it is. | Future-proof, Composable |
+| `item` is `BRIDGE_BOOL` to `BRIDGE_STRING`. A list holds no list, since no field of a config component and no reader needs one. | Minimal |
+| A list of 0 items can state `item` 0: it has no item to give a kind. TOML gives no kind to `[]`. | Explicit |
+| `backend_setting_t` of `include/bridge_backend.h` gets the same list, since the two types are one layout. A backend refuses a list with the text it has for a wrong kind. | Modular |
+
+Rejected: `item` and `count` in the padding of `bridge_setting_t`. It saves one pointer, but it renames the padding, and each host that fills the struct by position stops building. Bridge-Host, BB-Native and BB-Wasm all do.
+
+The checks of a list, before the module exists:
+
+- the kind is 1 to 5,
+- `l` is not null,
+- `item` is 1 to 4, or 0 for a list of 0 items,
+- `items` is not null when `count` is more than 0,
+- no item of a list of text is null.
+
+The texts of the refusals are in `docs/extern/bridge.h.md`, *A module refused*.
+
+### The list in private memory
+
+The list is an array of `bridge_given_t` at the start of the scratch arena. The arrays of the items follow it, then the texts.
+
+```c
+enum bridge_given_kind : uint32_t {
+    BRIDGE_GIVEN_BOOL = 1,
+    BRIDGE_GIVEN_INT = 2,
+    BRIDGE_GIVEN_FLOAT = 3,
+    BRIDGE_GIVEN_TEXT = 4,
+    BRIDGE_GIVEN_LIST = 5
+};
+
+typedef union {
+    uint64_t b;
+    int64_t i;
+    double f;
+    struct {
+        uint32_t at;
+        uint32_t len;
+    } text;
+    struct {
+        uint32_t at;
+        uint32_t count;
+    } list;
+} bridge_given_value_t;
+
 typedef struct {
     uint32_t key;
     uint32_t key_len;
-    uint32_t kind;
-    uint32_t text_len;
-    union {
-        uint64_t b;
-        int64_t i;
-        double f;
-        uint32_t text;
-    } v;
+    enum bridge_given_kind kind;
+    enum bridge_given_kind item;
+    bridge_given_value_t v;
 } bridge_given_t;
 ```
 
-| Field | Content |
+| Choice | Need |
 | --- | --- |
-| `key` | Where the key is, in the private memory. |
-| `key_len` | How many bytes the key has. |
-| `kind` | The kind of the value: 1 to 4, as `enum bridge_setting_kind` of `include/bridge.h`. `bridge_abi.h` gets the same items as `BRIDGE_GIVEN_*`. |
-| `text_len` | For a text, how many bytes it has. Else 0. |
-| `v` | The value: `b` is 0 or 1, `i` an `int64_t`, `f` a `double`, and `text` where the text is. |
+| Each offset is into the private memory, as in `describe`. A module of each backend reads it with the tools it has. | Portable, Minimal |
+| The kinds are those of `enum bridge_setting_kind`, so a host and a module count the same. `bridge_abi.h` states them again, since a module does not include `bridge.h`. | Explicit, Modular |
+| An item is a `bridge_given_value_t`, of 8 bytes: one shape for a value alone and for an item. | Minimal |
+| A bool fills all 8 bytes of its value, so the list has no byte that Bridge leaves undefined. | Deterministic |
+| No text ends with a zero byte: each text has its length. | Minimal |
+| The order of the bytes is stated, so a copy of the whole list needs no field of its length. | Deterministic, Explicit, Minimal |
+| `scratch_used` starts past the list, so the module takes scratch as before. | Composable |
 
-The size of `bridge_given_t` is 24 bytes, and its alignment 8. No text ends with a zero byte.
-`scratch_used` starts past the list and its texts, so the module puts its own bytes above them.
+The layout, the order and the sizes are in `docs/extern/bridge_abi.h.md`, *The settings*.
 
 ### The rules
 
-- Bridge writes the list before `init`, and before `reload`, from the config that the call got.
-- The list holds every setting of the config, also when a config component holds them after `init`.
-- A module reads the list, and does not write it. The confinement does not catch a write, and only that module reads it.
-- A module that needs a setting after `init` keeps it, in its config component or in its own memory.
-- The writing of the settings into the config component, at step 7 of `bridge_load`, does not change.
+- Bridge writes the list before `init`, and before `reload`, from the config that the call got. Need: Explicit.
+- The list holds every setting of the config, also when a config component holds them after `init`. Need: Minimal, one path.
+- The confinement does not catch a write into the list, and only that module reads it. Need: Minimal.
+- A module keeps a setting that it needs after `init`, in its config component or in its own memory. Need: Control.
+- The header fields of the list go to 0 at the first barrier. Need: Explicit.
+
+### A list in the config component
+
+The ruling: a list fills a field only where the field has a matching shape. Else the load is refused with a stated reason.
+A clean mapping exists: an array of the field, `T name[N]`, with `N` items. The rules:
+
+| Field | List | Need |
+| --- | --- | --- |
+| An array of `N` items of a kind that a setting fills, but not of `char` | A list of `N` items. Item `i` fills item `i` of the array. | Explicit, Minimal |
+| An array of `N` of `bridge_text_t` | A list of `N` texts. Bridge copies each text into the persistent share, as for one `bridge_text_t`. | Minimal |
+| An array of `char` | No list: it holds one text. | Explicit |
+| A field that is no array | No list. | Explicit |
+| An array of another count | No list: the reason names the 2 counts. | Explicit |
+
+| Choice | Need |
+| --- | --- |
+| The count must match. A shorter list would leave items of the array that mean "none" by their zero. | Explicit |
+| An item reuses the check of a field of its kind. Thus a list adds no new rule of range, of enum or of bitmask. | Minimal |
+| A list of any length that no field holds suits a module with `BRIDGE_NO_CONFIG`, or a module that keeps it from `init`. | Extensible, Control |
 
 ### The refusals
 
-Four checks of `docs/extern/bridge.h.md`, *The settings*, move before `init`, and keep their text.
-They are the checks of a setting alone: a key, a known kind, a text that is not null, and no key twice.
+The four checks of a setting alone move before the module exists, and keep their text.
+They check a key, a known kind, a text that is not null, and no key twice.
+They become reasons of `module '<module>' is refused`, since no module exists then. Need: Explicit, Fast.
 
-One reason is new:
+New reasons, in `docs/extern/bridge.h.md`:
 
-- `its settings take <bytes> bytes, and its scratch arena has <bytes>`
+- a list that is null,
+- a list of an item kind that is no scalar kind,
+- a list of items that is null,
+- a list of text with a null item,
+- settings that take more bytes than the scratch arena has,
+- a list into a field that is no array, or into an array of `char`,
+- a list whose count is not the count of the array.
 
-With point 4, the reason of a module that has settings and no config component goes.
+With the ruling of `BRIDGE_NO_CONFIG`, the reason of a module that has settings and no config component goes.
 
 ### The helpers of the SDKs
 
-| Backend | Helper |
+| Backend | Helper | Need |
+| --- | --- | --- |
+| BB-Native | `bridge_native_get_given` gives the list in place. `bridge_native_find_given` finds a setting by its key. The texts and the items are read with `bridge_native_get_private`, which `describe` brought. | Fast: no copy, Minimal |
+| BB-Wasm | `bridge_copy_given` copies the list, its items and its texts into the own memory, with offsets from the start of the copy. `bridge_find_given` finds a key in the copy. | Portable: a wasm module reads only its own memory |
+
+### Bridge-Host
+
+Bridge-Host turns a value of its deployment file into a setting. A TOML array becomes `BRIDGE_LIST`:
+
+| Array | Setting | Need |
+| --- | --- | --- |
+| Items that are all text, or all integers, or all floats, or all bools | A list of that kind. An integer and a float are two kinds, as in TOML. | Explicit |
+| `[]` | A list of 0 items, with `item` 0 | Explicit |
+| Items of mixed kinds, or an item that is an array or a table | A refusal of the deployment, with the rule of a setting | Explicit |
+
+| Choice | Need |
 | --- | --- |
-| BB-Native | `bridge_native_get_given(api, &count)` gives the list in place, and `bridge_native_find_given(api, key, key_len)` finds a setting by its key. |
-| BB-Wasm | `bridge_copy_given(to, room)` copies the list and its texts into the own memory with `acc_copy_from_private`, and `bridge_find_given` finds a key in the copy. |
+| A module with `config=none` can take settings. The tell `MANIFEST_TOLD_NO_COMPONENT` goes. | Extensible, Control |
+| The rule of a setting gets a list. Its text tells it: `text, a number, true or false, { path = "..." }, or a list of values of one kind`. | Explicit |
+| A list of paths is not a list: a path is a table. | Minimal |
 
 ### Declare only if granted
 
-The proposal: a flag of `declare` that gives 0 for a type with no grant, and does not fail the invocation.
-The recommendation is against it:
+The proposal was a flag of `declare` that gives 0 for a type with no grant, and does not fail the invocation. It is rejected:
 
-- A type that the settings name and that no grant names is an error of the deployment. A refusal that names the type shows it at the load.
-- The flag changes `bridge_declaration_t`, and each SDK with it, for a case that a deployment fixes in its config.
-- A module that must work without a type can state it in a setting, and not declare it.
+- A type that the settings name and that no grant names is an error of the deployment. A refusal that names the type shows it at the load. Need: Explicit.
+- The flag changes `bridge_declaration_t`, and each SDK with it, for a case that a deployment fixes in its config. Need: Minimal.
+- A module that must work without a type can state it in a setting, and not declare it. Need: Control.
 
 It comes back if a project shows a module whose types depend on what other modules grant at run time.
 
@@ -195,32 +314,38 @@ It comes back if a project shows a module whose types depend on what other modul
 
 | Part | What it adds |
 | --- | --- |
-| Bridge | 2 header fields, and a copy of the settings into the scratch arena when an instance starts. The checks move before `init`, and the first barrier clears the list. No allocation, and no entry. |
+| Bridge | 2 header fields, the list kind, and a copy of the settings into the scratch arena when an instance starts. The checks move before the module exists, and the first barrier clears the list. A list fills an array field. No entry. |
 | BB-Native | No change of the backend. 2 helpers in the SDK. |
 | BB-Wasm | No change of the backend or of the accessors. 2 helpers in the SDK. |
-| Bridge-Host | No change. |
+| Bridge-Host | A TOML array becomes a list setting. A module with `config=none` takes settings. It takes Bridge v0.11.0. |
 
 ### The versions
 
 | Project | Release | Change |
 | --- | --- | --- |
-| Bridge | v0.11.0 | The 2 fields of `bridge_header_t`, `bridge_given_t` and its kinds in `include/bridge_abi.h`, and the settings of a module with `BRIDGE_NO_CONFIG`. `BRIDGE_ABI` stays 1, since the seams are not complete. |
+| Bridge | v0.11.0 | The 2 fields of `bridge_header_t`, `bridge_given_t` and its kinds, `BRIDGE_LIST` and `bridge_setting_list_t`, and the settings of a module with `BRIDGE_NO_CONFIG`. `BRIDGE_ABI` stays 1, since the seams are not complete. |
 | BB-Native | v0.8.0 | The helpers, on Bridge v0.11.0. BB-Native v0.7.1 runs on Bridge v0.11.0 as it is, since no entry changes. |
 | BB-Wasm | v0.10.0 | The helpers, on Bridge v0.11.0. BB-Wasm v0.9.0 runs on Bridge v0.11.0 as it is. |
+| Bridge-Host | manifest-v0.3.0 | The rule of a setting takes a list, and `MANIFEST_TOLD_NO_COMPONENT` goes. |
+| Bridge-Host | deployment-v0.2.0 | A module with `config=none` takes its settings, on Bridge v0.11.0. |
+| Bridge-Host | host-v0.12.0 | `bridge-host` links the 2 parts, on Bridge v0.11.0. |
 
 ## 8. Conclusion
 
-Proposed: option B, in the form of *7. Tailor*. The owner decides it, and the two points below.
+The decision is option B, in the form of *7. Tailor*, with the list kind.
 
 - Option C comes back if a host must hand settings that it has only as text.
 - Option D comes back if a module must read a setting long after `init`, and a config component does not fit.
 - Option E comes back if the host gets the layout of the config component before the load.
 - Option F comes back if a module must declare from a value that Bridge computes from its config component.
 - Option G comes back if systems of many modules read settings that no component holds.
+- A list of any length in a config component comes back if a module must keep one after `init` with no code.
+  It would be a kind of field that points into the persistent share.
 
-### The points for the owner
+### The rulings of the owner
 
-| Point | Proposal | The choice that it rejects |
-| --- | --- | --- |
-| Whether a module with `BRIDGE_NO_CONFIG` can get settings. | Yes: it reads them in `init` and `reload` only. | No: a module with settings must name a component, and each key must be a field of it. A list of type names then needs a field of text. |
-| Whether `declare` gets a flag "only if granted". | No: *Declare only if granted*. | Yes: a declare with no grant gives 0. |
+| Point | Ruling | Need | The choice that it rejects |
+| --- | --- | --- | --- |
+| Whether a module with `BRIDGE_NO_CONFIG` can get settings. | Yes: in `init` and in `reload`, and no component holds them. | Extensible, Control, Minimal | No: a module with settings must name a component, and each key must be a field of it. |
+| Whether `declare` gets a flag "only if granted". | No: *Declare only if granted*. | Explicit, Minimal | Yes: a declare with no grant gives 0. |
+| Whether a setting can be a list. | Yes: a list of one scalar kind, in `bridge_setting_t`, in `bridge_given_t`, and in an array field of its count. | Explicit, Minimal, Extensible | One text that each module splits by a rule of its own. |
