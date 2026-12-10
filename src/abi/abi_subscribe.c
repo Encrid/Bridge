@@ -47,7 +47,7 @@ static int read_term(subscribing_t *g, uint32_t i)
     g->asked[i].type = c->type;
     g->asked[i].oper = t.oper;
     s->term[i].touches = t.oper == BRIDGE_NOT ? nullptr : c;
-    s->term[i].writes = t.access == BRIDGE_WRITE;
+    s->term[i].writes = t.oper != BRIDGE_NOT && t.access == BRIDGE_WRITE;
     return (0);
 }
 

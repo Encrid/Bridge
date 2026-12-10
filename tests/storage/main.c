@@ -169,6 +169,7 @@ static const storage_test_case_t CASES[] = {
     { "directhusk", storage_test_drop_direct, &DIRECT },
     { "togglefull", storage_test_toggle_full, &COLUMNS_112 },
     { "toggle", storage_test_toggle, &PLAIN },
+    { "togglecount", storage_test_count_toggle, &PLAIN },
     { "sparse", storage_test_join_sparse, &SPARSE },
     { "sparsefull", storage_test_fill_sparse, &SPARSE_112 },
     { "sparsestrip", storage_test_drop_sparse, &SPARSE },
