@@ -102,6 +102,7 @@ static const storage_test_case_t CASES[] = {
     { "keep", storage_test_keep_tables, &PLAIN },
     { "keepfull", storage_test_keep_full, &ONE_TABLE },
     { "keepunload", storage_test_keep_unload, &PLAIN },
+    { "spansone", storage_test_publish_one, &PLAIN },
     { "hashroom", storage_test_size_hash, &ONE_TABLE },
     { "growth", storage_test_grow_by_share, &ONE_TABLE },
     { "asks", storage_test_ask_less, &ONE_TABLE },
