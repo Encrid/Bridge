@@ -140,6 +140,10 @@ How `storage_convert` ended.
 | `storage_end_publish` | Forgets which tables changed: `docs/intern/storage/storage_publish.c.md`, *Functions*. |
 | `storage_count_table` | Writes the count of the rows on of each toggle of a table: `docs/intern/storage/storage_toggle.c.md`. |
 | `storage_count_written` | Writes the count of each toggle that a system writes, in each table of its spans: `docs/intern/storage/storage_toggle.c.md`. |
+| `storage_list_tables` | The tables that the host sees: `docs/intern/storage/storage_host.c.md`, *Functions*. |
+| `storage_table_types` | Which types a table holds: `docs/intern/storage/storage_host.c.md`, *Functions*. |
+| `storage_read_column` | Fills a `bridge_column_t`: `docs/intern/storage/storage_host.c.md`, *Functions*. |
+| `storage_read_cells` | The cells of a type out of the tables: `docs/intern/storage/storage_host_cells.c.md`, *Functions*. |
 | `storage_count_tables` | Counts the table ids: `docs/intern/storage/storage_publish.c.md`, *Functions*. |
 | `storage_usage` | Tells the live and the peak entities and tables: `docs/intern/storage/storage_usage.c.md`, *Functions*. |
 | `storage_is_reshaped` | Tells if the columns of a table moved: `docs/intern/storage/storage_usage.c.md`, *Functions*. |

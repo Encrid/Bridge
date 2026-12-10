@@ -1,0 +1,159 @@
+# The host API
+
+The question: which functions does a host call between two phases to read the world, write it as a module, and list what runs?
+State: decided on 2026-12-10, by `docs/contributing/needs.md`, the placement of the owner and the rulings of the project: *8. Conclusion*.
+
+## 0. Where it sits
+
+The tools of a project that read and write a world are a save, an inspector and the net.
+The owner placed them in the host, as parts of Bridge-Host. `docs/decisions/reflection.md` rejected option C, host queries, when these tools were to be modules.
+That reason is gone: this record reverses option C. A tool of the host reads through the host, and a module keeps its entries.
+
+The host has 11 functions in `include/bridge.h`. None of them reads a type, a row or a value, or writes one.
+A solution gives the host the same knowledge that a module has, and the same writes, through the same code.
+It also gives a module the types that load after its `init`, so a generic module and a mod see them.
+
+## 1. The problem
+
+- The host reads no description of a type. Only a module calls `describe`.
+- The host reads no table, column, cell or text, and no entity id.
+- The host writes nothing. A save must spawn, attach and detach as a module, under its grants.
+- The rule of a reload, which carries the values of a type to a new layout, runs only inside a reload.
+- The host lists the modules, but not their systems, observers, terms and orders.
+- A module gets a slot only from `declare`, and only in `init` and `reload`. A type that loads later has no slot for it.
+
+## 2. What is written
+
+```text
+docs/decisions/reflection.md, *8. Conclusion*
+  "Option C comes back when a tool of a host must list the types. It gives the same description, through the same code."
+docs/extern/bridge.h.md, *The library*
+  "Bridge calls the sink only on the thread that called a function of the world"
+docs/extern/bridge_abi.h.md, *describe*
+  "The list of the world holds each type of the world, in the order of the bytes of their names."
+docs/extern/bridge_abi.h.md, *attach*
+  "The module needs a grant to write the component, and the system that runs must state it in its changes."
+```
+
+## 3. References
+
+The research reports in `D:/Work/m42/research` hold each reference, as read on 2026-12-10.
+
+| Reference | What the host reads and writes |
+| --- | --- |
+| flecs, the REST addon and `ecs_world_to_json`: https://github.com/SanderMertens/flecs/blob/master/docs/FlecsRemoteApi.md | A tool outside the systems reads each table, column and entity, and writes through the world API. |
+| Bevy, `World` and `DynamicScene`: https://docs.rs/bevy/latest/bevy/ecs/world/struct.World.html | Exclusive access between schedules reads and writes each component by its id, through reflection. |
+| Unity Entities, `EntityManager`: https://docs.unity3d.com/Packages/com.unity.entities@1.3/manual/systems-entity-manager.html | The main thread reads and writes outside of jobs. A structural change there applies at once, and ends the safety of each job. |
+
+What the references teach:
+
+- Each engine gives its tools a read of each table, and a write outside the systems, at a point where no system runs.
+- A write between two schedules applies at once in each of them, since nothing reads the old state.
+- The tools use the reflection of the engine. Bridge has `describe`, so the host reuses it.
+
+## 4. The options
+
+| Option | Pros | Cons |
+| --- | --- | --- |
+| A. The current state: a tool is a module | No host function. | The owner placed the tools in the host. A module sees only its own slots, and runs only in a phase. |
+| B. Host functions between phases, with writes that queue for the next barrier | One more path into the queue. | The write shows only after the next phase. A save cannot check what it wrote before the game runs. |
+| C. Host functions between phases, with writes that apply at once through the code of a barrier | A write shows at once. The fold, the observers and the publish of a barrier do the work, so one code applies each change. | A barrier for each call of a write. A list of writes in one call keeps it to one. |
+| D. C, with writes that change storage in place, with no fold | No barrier. | A second path for each change: the observers, the spans and the counts each need their own code. |
+
+## 5. Overlap
+
+- `abi_describe` finds a type and writes its description. It writes into the private memory of a module, so the host needs a base of its own.
+- `storage_visit_values` and `storage_visit_carriers` already walk the rows and the cells of a type.
+- A barrier already folds the queue of each module, runs the observers and writes the spans. A list of host writes is one more queue.
+- `abi_relay` already carries a value to a new layout, field by field, by path, and names each loss.
+- The schedule keeps the name, phase, terms and `before` of each system, and the order of the deployment.
+
+Thus each function reads what Bridge keeps, or runs code that Bridge has. None lays out, folds or relays a second time.
+
+## 6. The needs
+
+| Need | A | B | C | D |
+| --- | --- | --- | --- | --- |
+| Fast | No: a tool waits for a phase | Yes | Yes: a list of writes is one barrier | Yes |
+| Scalable | Yes | Yes | Yes | Yes |
+| Future-proof | No | Yes | Yes | Partly: each feature of storage needs a second path |
+| Modular | No: the tools are in the host | Yes | Yes | Yes |
+| Composable | Partly | Yes | Yes | Yes |
+| Extensible | No | Yes | Yes | Yes |
+| Minimal | Yes | Partly | Yes: one path for each change | No |
+| Explicit | Yes | No: a write that does not show | Yes | Yes |
+| Portable | Yes | Yes | Yes | Yes |
+| Deterministic | Yes | Yes | Yes: the order of the list | Partly |
+| Control | Yes | Yes | Yes | Yes |
+
+## 7. Tailor
+
+Option C is the base. Beside each choice stands its need.
+
+| Choice | Need |
+| --- | --- |
+| Each function claims the world as the others do. So it runs only between two phases, on the thread of the world, and never from a system or from the sink. | Explicit, Deterministic |
+| A type is named by where it sits in the sorted list that `describe` reads. A load, an unload or a reload moves it. | Explicit |
+| A read gives pointers into the shared memory, good until the next function that changes the world. Nothing is copied. | Fast, Minimal |
+| A read walks in a stated order: the tables by id, the types by index, the rows in their order, and the cells by id. | Deterministic |
+| A write names a loaded module. Bridge checks the grant of that module for each component at the call, as for its own attach. | Modular, Explicit |
+| A write needs no `changes` of a system: no system runs between two phases, and the scheduler orders nothing there. | Explicit |
+| A write takes a list of changes, and applies it in one barrier at the call: the fold, the observers and the publish. | Minimal, Fast |
+| A write checks each change before the first one applies, so a refusal writes nothing. | Explicit |
+| The observers that a write triggers run in the barrier of that call, within `observer_passes` of the deployment. | Deterministic, Control |
+| The rule of a reload is one function: old fields and old bytes in, new bytes and the losses by path out. | Minimal |
+| The list of the systems gives the module, the name, the phase, the events, the terms, `before`, and the order of the deployment. | Explicit |
+| A module gets a slot for any type of the world by its name, at any time, with a new entry `find`. Its grants still decide what it writes. | Composable, Extensible |
+
+The ruling of the project for C3: a write takes effect before the call returns, and leaves no change that waits for a later phase.
+Option C applies it at once. The queue of the module is only what the barrier at the call reads, as it reads the queue of a load.
+So the observers, the counts and the spans that the next phase needs come out of the one code of a barrier.
+Option D rebuilds them in place, and each of them would need a second path: *6. The needs*, Minimal.
+
+The cost is one barrier for each call of `bridge_write`, as a load or a phase pays one.
+So a call takes a list of changes. A save that loads, or the net that applies a frame, pays one barrier for the list.
+The room of the queue of the module bounds a list: `changes` of its config. A longer load splits into lists, with a barrier for each.
+
+### The functions
+
+| Function | Job |
+| --- | --- |
+| `bridge_describe` | C1. The description of a type by its name or its index, into a buffer of the caller, with offsets from the start of the buffer. Gives the size; 0 for no such type. |
+| `bridge_count_types` | C1. The count of types in the list of the world. |
+| `bridge_list_tables` | C2. Each table with a row, by id: its id, its rows and its entity ids. |
+| `bridge_table_types` | C2. The type indices of a table. |
+| `bridge_read_column` | C2. The base, the stride and the rows of a type in a table, and its bits for a toggle. |
+| `bridge_read_cells` | C2. The ids and the values of a type kept out of the tables, by id. |
+| `bridge_read_text` | C2. The bytes of a `bridge_text_t`, checked against the persistent arena. |
+| `bridge_spawn` | C3. Ids from the reserve of a module, as its `spawn` gives them. |
+| `bridge_alloc` | C3. Room for a text, taken from what a module reserved: its `persistent`. |
+| `bridge_write` | C3. A list of attaches, detaches and destroys as a module, in one barrier. |
+| `bridge_relay` | C5. Old fields and old bytes in; the new bytes of a type, and the losses by path, out. |
+| `bridge_list_systems` | C7. Each system and observer, in the order of their load: module, name, phase, events and level. |
+| `bridge_system_terms` | C7. The terms of a system, by type index. |
+| `bridge_system_after` | C7. The systems of its module that a system states it runs after. |
+
+### The entry
+
+`find` is the 10th entry of `bridge_entries_t`. It takes a name in the scratch arena, and gives a slot, or 0.
+A slot that `find` gives reads as a slot of `declare` does. The module writes the type only with a grant.
+The cells of a new slot need room in the span region. A module whose span region has no room for them gets 0.
+
+The seam is not complete, so `BRIDGE_ABI` stays 1.
+
+| Backend | What it needs |
+| --- | --- |
+| BB-Native | The 10th entry in `enum native_entry`, its name, and `bridge_api_t`, after `describe`. |
+| BB-Wasm | The import of the SDK, and the check at load that knows it. |
+| Bridge-Host | Nothing: it calls the functions. |
+
+## 8. Conclusion
+
+Option C, with the choices of *7. Tailor*.
+The functions C4, C6, C8 and C9 come with what they show: the id ranges, each kind of term, the net, and the messages.
+
+| Option | The condition that brings it back |
+| --- | --- |
+| A | A tool that must run inside a phase, as a system. |
+| B | A write that must wait for the next phase by design. |
+| D | A profile that shows the barrier of a write as a cost that matters. |

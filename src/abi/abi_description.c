@@ -12,7 +12,7 @@ static uint32_t put_text(describing_t *d, const char *text, uint32_t len)
     uint32_t at = d->text;
 
     if (len)
-        memcpy(d->m->priv + at, text, len);
+        memcpy(d->base + at, text, len);
     d->text += len;
     return (at);
 }
@@ -58,7 +58,7 @@ static void write_constants(describing_t *d, uint8_t *row)
 void abi_write_description(describing_t *d)
 {
     const declared_type_t *c = d->c;
-    uint8_t *to = d->m->priv + d->l.out;
+    uint8_t *to = d->base + d->l.out;
     bridge_description_t h = { .fields = d->l.out + (uint32_t)sizeof(h),
         .field_count = c->s.field_count, .constants = d->constants,
         .constant_count = c->s.constant_count };
@@ -74,5 +74,5 @@ void abi_write_description(describing_t *d)
     dc->desc = put_text(d, c->desc, c->desc_len);
     memcpy(to, &h, sizeof(h));
     write_fields(d, to + sizeof(h));
-    write_constants(d, d->m->priv + d->constants);
+    write_constants(d, d->base + d->constants);
 }

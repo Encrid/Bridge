@@ -78,6 +78,7 @@ Storage holds the rows of a component, and this record is what a load checks.
 | `zero` | `size` bytes of zero: what an attach with no value copies. |
 | `replaces` | At a reload, the type of this name whose rows become the rows of this type when the reload holds. |
 | `superseded` | That another type of this name will take the place of this type. |
+| `listed` | Where the type is in the list of `describe`, set each time the list is made: `docs/intern/abi/abi_listed.c.md`. |
 | `runs`, `run_count` | On the type that is superseded, which bytes of its value are which bytes of the value of its successor. |
 | `uses` | The first use of it by a system, or `nullptr`: `docs/intern/schedule/schedule_uses.c.md`, *The index*. |
 
