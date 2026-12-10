@@ -81,6 +81,9 @@ void storage_apply(storage_t *r);
 
 void storage_validate_scan(storage_t *r, storage_changed_fn_t fn, void *ctx);
 
+void storage_validate_cells(storage_t *r, storage_changed_fn_t fn,
+    void *ctx);
+
 void storage_validate_baseline(storage_t *r);
 
 [[nodiscard]] bool storage_make_writable(storage_t *r, module_t *m);

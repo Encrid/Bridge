@@ -67,6 +67,7 @@ int storage_publish(storage_t *r, module_t *m, const char **list)
     if (p.at > p.end)
         return (1);
     storage_publish_cells(&p);
+    storage_publish_access(&p);
     if (storage_publish_spans(&p) || storage_publish_lists(&p)) {
         *list = p.full;
         return (1);

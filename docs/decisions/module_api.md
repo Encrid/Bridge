@@ -236,6 +236,10 @@ A failed check calls the entry `fail` of BB-Native, which never returns. On the 
 A query, a span, an observer or a trigger past its count fails on both backends. So does an attach of a value of another size than the type.
 `BRIDGE_HAS` neither traps nor fails: it gives false for a slot past the last type, a stale id and a destroyed entity.
 
+Bridge publishes the types of a module after its `init`, so the header of the first `init` holds no type.
+A cell read or write in that `init` fails the slot check on BB-Native and traps on BB-Wasm, and the load fails.
+A module gives first values through `BRIDGE_ATTACH`. The twin probes 74 and 75 show it on both backends.
+
 #### The settings given before init
 
 | Macro | Meaning | BB-Native | BB-Wasm |

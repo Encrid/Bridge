@@ -28,6 +28,7 @@ uint32_t acc_is_on(uint32_t slot, uint32_t table, uint32_t row)
 {
     uint32_t at = acc_get_toggle_bits(slot, table, row);
 
+    acc_check_access(slot, 0);
     return ((uint32_t)(acc_get_shared_64(at) >> (row & 63u)) & 1u);
 }
 
@@ -39,9 +40,13 @@ void acc_set_toggle(uint32_t slot, uint32_t table, uint32_t row, uint32_t on)
 
     if (!acc_get_own_32(BRIDGE_HEADER(write) + slot * 4u))
         acc_trap();
+    acc_check_access(slot, 1);
     at = acc_get_toggle_bits(slot, table, row);
     bit = (uint64_t)1 << (row & 63u);
     word = acc_get_shared_64(at);
+    if (!(word & bit) == !on)
+        return;
     word = on ? word | bit : word & ~bit;
     memcpy(test_get_table()->shared_base + at, &word, sizeof(word));
+    acc_count_flip(slot, table, on ? 1 : UINT32_MAX);
 }

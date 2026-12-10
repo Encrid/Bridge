@@ -31,6 +31,7 @@ struct storage_type {
     uint32_t slot;
     uint32_t cells;
     uint32_t cells_len;
+    uint64_t cell_hash;
     bool set;
 };
 
