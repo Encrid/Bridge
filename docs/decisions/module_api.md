@@ -118,7 +118,7 @@ Option C is the base. For each choice, the table gives the need of `docs/contrib
 | Each name of the API is a macro in upper case. BB-Native exports a system `<x>` as `bridge_<x>`, so a function `bridge_<x>` of the API could take the name of a system. | Explicit |
 | BB-Native keeps the table of the instance in one variable of the module, as `dllEntry` of Quake III Arena does. `init` and `reload` set it, and no other export writes it. | Minimal, Fast |
 | A module states `BRIDGE_MODULE` once, in one source. On BB-Native it defines the variable, so a module of more than one source has one copy. | Explicit, Portable |
-| BB-Native checks each cell as BB-Wasm does, with `assert`. A source that runs clean on BB-Native in a debug build does not trap on BB-Wasm. | Explicit |
+| BB-Native checks each cell as BB-Wasm does, in each build. A failed check fails the call as a trap does, and the host goes on. A source that runs clean on BB-Native does not trap on BB-Wasm. | Explicit, Deterministic |
 | The settings, `describe`, `alloc` and the bytes of a text are in the API. A game module reads them, and without them each module needs `#if`. | Minimal, Composable |
 | Where BB-Wasm copies, BB-Native copies too. Thus a source sees one behavior: its own copy, with offsets into the copy. | Explicit, Deterministic |
 | A source tells the backend by `BRIDGE_MODULE_NATIVE` or `BRIDGE_MODULE_WASM`, for a part that only one backend has. | Extensible, Explicit |
@@ -129,7 +129,7 @@ Option C is the base. For each choice, the table gives the need of `docs/contrib
 ### The table on BB-Native
 
 The thunk of `BRIDGE_FUNC(init)` and of `BRIDGE_FUNC(reload)` sets `bridge_native_self` to the table that it gets.
-The thunk of each other export writes nothing. It checks with `assert` that the variable holds the table that it gets.
+The thunk of each other export writes nothing. A variable that does not hold the table that it gets fails the check `BRIDGE_NATIVE_CHECK_START`.
 The preprocessor tells `init` and `reload` from the other names, so the test costs nothing at run time.
 
 The scheduler of Bridge never runs two exports of one instance at the same time. The code shows it:
@@ -154,7 +154,7 @@ No export of an instance runs before its `init` or its `reload`:
 
 A reload makes a new instance. On BB-Native, a new instance is a new copy of the library, with its own variable: `module_compile` of BB-Native.
 Thus a module that defines `init` and `reload` with `BRIDGE_FUNC` always has its table before any other export runs.
-A module can still define `init` with `BRIDGE_NATIVE` and a system with `BRIDGE_FUNC`. The variable then holds `nullptr`, and the first macro fails its `assert`.
+A module can still define `init` with `BRIDGE_NATIVE` and a system with `BRIDGE_FUNC`. The variable then holds `nullptr`, and the system fails that check.
 
 ### The macros
 
@@ -169,16 +169,16 @@ The column BB-Wasm tells the same for a wasm module. A name in the column BB-Was
 | `BRIDGE_FUNC(name)` | Starts the definition of an export `name`, which takes nothing and gives an `int`: `init`, `reload`, `shutdown`, a system or an observer. The body follows. | Exports `bridge_<name>(const bridge_api_t *api)`, which runs the body, a static function. For `init` and `reload`, it sets `self` to `api` first. | `BRIDGE_EXPORT(name) int name(void)`. |
 | `BRIDGE_MODULE_NATIVE` | Defined with no value, only by the header of BB-Native. | Defined. | Not defined. |
 | `BRIDGE_MODULE_WASM` | Defined with no value, only by the header of BB-Wasm. | Not defined. | Defined. |
-| `BRIDGE_NATIVE_SELF` | The table of the instance, for a call of a function of BB-Native alone. Only BB-Native has it. | `self`, after an `assert` that it is not `nullptr`. | Not defined. |
+| `BRIDGE_NATIVE_SELF` | The table of the instance, for a call of a function of BB-Native alone. Only BB-Native has it. | `self`. | Not defined. |
 
 #### The declarations and the systems
 
 | Macro | Meaning | BB-Native | BB-Wasm |
 | --- | --- | --- | --- |
-| `BRIDGE_DECLARE(kind, name, T, on_unload, storage, on_destroy)` | Declares a type of the kind `kind`, and gives its slot. `name` is a string literal. `T##_desc` is the descriptor of `T`. | `BRIDGE_NATIVE_DECLARE(self, ...)` | As now. |
+| `BRIDGE_DECLARE(kind, name, T, on_unload, storage, on_destroy)` | Declares a type of the kind `kind`, and gives its slot. `name` is a string literal or an array of `char`. `T##_desc` is the descriptor of `T`. | `BRIDGE_NATIVE_DECLARE(self, ...)` | As now. |
 | `BRIDGE_COMPONENT(name, T, on_unload, storage, on_destroy)` | `BRIDGE_DECLARE` of the kind `BRIDGE_STRUCT`. | `BRIDGE_NATIVE_COMPONENT(self, ...)` | As now. |
 | `BRIDGE_DECLARE_TAG(name, on_unload, storage, on_destroy)` | Declares a tag, and gives its slot. | `BRIDGE_NATIVE_DECLARE_TAG(self, ...)` | As now. |
-| `BRIDGE_ADD_SYSTEM(name, phase, terms, count, changes, change_count, before, before_count)` | Registers a system, and gives its slot. `name` and `phase` are string literals. | `BRIDGE_NATIVE_ADD_SYSTEM(self, ...)` | As now. |
+| `BRIDGE_ADD_SYSTEM(name, phase, terms, count, changes, change_count, before, before_count)` | Registers a system, and gives its slot. `name` and `phase` are string literals or arrays of `char`. | `BRIDGE_NATIVE_ADD_SYSTEM(self, ...)` | As now. |
 | `BRIDGE_OBSERVER(name, events, terms, count, changes, change_count, before, before_count)` | Registers an observer, and gives its slot. | `BRIDGE_NATIVE_OBSERVER(self, ...)` | As now. |
 
 #### The spans and the triggers
@@ -198,7 +198,7 @@ The column BB-Wasm tells the same for a wasm module. A name in the column BB-Was
 | --- | --- | --- | --- |
 | `BRIDGE_SPAWN()` | Makes an entity, and gives its id. | `self->spawn(self)` | `bridge_spawn()` |
 | `BRIDGE_DESTROY(id)` | Destroys an entity. | `self->destroy(self, id)` | `bridge_destroy(id)` |
-| `BRIDGE_ATTACH(id, slot, value)` | Attaches a value to an entity. `value` is an lvalue. | `BRIDGE_NATIVE_ATTACH(self, ...)` | As now. |
+| `BRIDGE_ATTACH(id, slot, value)` | Attaches a value to an entity. `value` is an lvalue, of the size of the type, or the call fails. | `BRIDGE_NATIVE_ATTACH(self, ...)` | As now. |
 | `BRIDGE_ATTACH_ZEROED(id, slot)` | Attaches the zero value of the slot. A tag takes only this attach. | `self->attach(self, id, slot, BRIDGE_ZEROED)` | `bridge_attach(id, slot, BRIDGE_ZEROED)` |
 | `BRIDGE_DETACH(id, slot)` | Detaches a component from an entity. | `self->detach(self, id, slot)` | `bridge_detach(id, slot)` |
 | `BRIDGE_IS_ALIVE(id)` | True when the id is not 0 and names a live entity. | `bridge_native_is_live(self, id)` | `bridge_is_alive(id)` |
@@ -213,20 +213,27 @@ The column BB-Wasm tells the same for a wasm module. A name in the column BB-Was
 | --- | --- | --- | --- |
 | `BRIDGE_GET(T, field, slot, a, b)` | Reads `field` of the cell of `slot` at `a` and `b`. `field` is a scalar: a bool, a char, an integer or a float. | `bridge_native_resolve`, then a read of the field. | As now. |
 | `BRIDGE_SET(T, field, slot, a, b, value)` | Writes `value` into `field` of that cell. | `bridge_native_resolve` with the flag of a store, then a write of the field. | As now. |
+| `BRIDGE_GET_ID(T, field, slot, id)` | Reads `field` of the cell of `id`, in a sparse set, a direct-indexed type or a singleton. | `bridge_native_resolve` with the id as the cell. | `acc_get_*` with the id as the location. |
+| `BRIDGE_SET_ID(T, field, slot, id, value)` | Writes `value` into `field` of the cell of `id`. | `bridge_native_resolve` with the id and the flag of a store. | `acc_set_*` with the id as the location. |
 | `BRIDGE_HAS(slot, id)` | True when a live entity has the component, in each storage kind: a table, a toggle, a tag, a sparse set or a direct-indexed type. A singleton answers whether it holds a value, for any id. | `bridge_native_has(self, slot, id)` | `bridge_has(slot, id)` |
 | `BRIDGE_IS_ON(slot, table, row)` | True when the bit of the row is on in a toggle. | `bridge_native_is_on(self, slot, table, row)` | `bridge_is_on(slot, table, row)` |
 | `BRIDGE_SET_TOGGLE(slot, table, row, on)` | Turns the bit of the row on or off. | `bridge_native_set_toggle(self, cell, on)` | `bridge_set_toggle(slot, table, row, on)` |
 
-`a` and `b` depend on the storage of the slot, as in BB-Wasm now:
+The cell depends on the storage of the slot:
 
-| Storage | `a` | `b` |
+| Storage | Macros | The cell |
 | --- | --- | --- |
-| `BRIDGE_TABLE` or `BRIDGE_TOGGLE` | The table | The row |
-| `BRIDGE_SPARSE_SET` or `BRIDGE_DIRECT_INDEXED` | The index of the id: its low 32 bits | Not read |
-| `BRIDGE_SINGLETON` | Not read | Not read |
+| `BRIDGE_TABLE` or `BRIDGE_TOGGLE` | `BRIDGE_GET` and `BRIDGE_SET` | `a` is the table, and `b` is the row. |
+| `BRIDGE_SPARSE_SET` or `BRIDGE_DIRECT_INDEXED` | `BRIDGE_GET_ID` and `BRIDGE_SET_ID` | The whole id. A stale id fails, as its generation is checked. |
+| `BRIDGE_SINGLETON` | Either | Not read. |
 
 `bridge_native_resolve` is a new function of BB-Native. It does each step of `$resolve` of BB-Wasm, in the same order.
-Where `$resolve` traps, `bridge_native_resolve` fails an `assert`. The new readers of the entities and the toggles do the same with their accessors.
+Where `$resolve` traps, `bridge_native_resolve` fails a check. The readers of the entities, the toggles, the spans and the triggers do the same with their accessors.
+
+A failed check calls the entry `fail` of BB-Native, which never returns. On the thread of the call, the backend jumps back into `call` with `longjmp`. Nothing runs after the check, as after a trap.
+`call` then fails, with the name of the check, and Bridge fails the system. On a thread of the module, `fail` ends that thread, and the call fails when it returns.
+
+A query, a span, an observer or a trigger past its count fails on both backends. So does an attach of a value of another size than the type.
 `BRIDGE_HAS` neither traps nor fails: it gives false for a slot past the last type, a stale id and a destroyed entity.
 
 #### The settings given before init
@@ -428,7 +435,7 @@ Only four parts stay specific. Each one cannot be the same on the two backends:
 
 | Part | BB-Native | BB-Wasm | Why it stays specific |
 | --- | --- | --- | --- |
-| A fault of an access | An `assert`, in a build without `NDEBUG`. Else the behavior is undefined. | A trap. The call fails, and the module goes on. | BB-Native runs the module in the process of the host, with no sandbox. No code of the module can stop a wild access as a trap does. The `assert` is the nearest stop. |
+| A fault of an access | A check of the SDK, in each build. The call fails, and the module goes on. | A trap. The call fails, and the module goes on. | BB-Native runs the module in the process of the host, with no sandbox. The checks cover the API only: a wild pointer of the module still reaches the memory of the host. |
 | The scratch arena | `bridge_native_put`, `bridge_native_lend` and `bridge_native_take`. A full arena gives 0. | `bridge_put`, `bridge_lend` and `bridge_take_scratch`. A full arena traps. | It is the layer under the API: each macro stages its statement there. A module that uses the API has no need of it. A full arena fails in the way of the backend. |
 | `bridge_native_say` | A log line from a format, through `vsnprintf`. | None. | It needs the C library to format. A wasm module has no C library in its SDK. |
 | Raw pointers | `bridge_native_get_block`, `bridge_native_get_single`, `bridge_native_get_header` and the others. | None. | A wasm module reaches the shared and the private memory only through the accessors. It cannot hold a pointer into them. |
@@ -448,7 +455,8 @@ Each backend adds `twin.c`, `twin_reach.c` and `twin.h` to `tests/modules`, the 
 Each backend runs them in its own host of tests, with the same claims on their log lines.
 Each macro has a row for each behavior that its document tells, as `docs/contributing/tests.md` asks.
 
-On BB-Native, a case shows the `assert` when `init` is no `BRIDGE_FUNC`. A row shows a second source that reads the table.
+On BB-Native, a case shows the failed check when `init` is no `BRIDGE_FUNC`. A row shows a second source that reads the table.
+`twin_check.c` is the same bytes in the two repositories too. It fails each check once, with a row whose false variant passes, and the two backends give the same results.
 
 ### The versions
 
@@ -457,6 +465,8 @@ On BB-Native, a case shows the `assert` when `init` is no `BRIDGE_FUNC`. A row s
 | Bridge | None | This record. No header, no entry and no layout changes. `BRIDGE_ABI` stays 1, and `BACKEND_ABI` stays. |
 | BB-Native | v0.9.0 | `bridge_module.h`, the new readers and copies of the SDK, and their documents. Each macro of today stays. The backend does not change. |
 | BB-Wasm | v0.11.0 | `bridge_module.h`, and its document. Each macro of today stays, with its name and its meaning. The backend and the accessors do not change. |
+| BB-Native | v0.11.0 | The checks in each build, the entry `fail`, `BRIDGE_GET_ID` and `BRIDGE_SET_ID`. A sparse set or a direct-indexed type takes the whole id. |
+| BB-Wasm | v0.13.0 | The same checks and macros, and a text that is a pointer stops the build. |
 | Bridge-Host | None | It picks the backend by the format of the file already. |
 
 No old macro goes, so no macro is an alias. The macros of BB-Native that take `api` are not the old form of this API.
@@ -479,5 +489,5 @@ The decision is option C, in the form of *7. Tailor*.
 | Where the API lives | A header `bridge_module.h` of the same name in each backend, and this record in Bridge. | One header in Bridge: option B. |
 | The names | Those of BB-Wasm, and new ones in upper case. | New names on both backends, and the names of today as aliases. |
 | The table on BB-Native | One variable, set by `init` and by `reload` only, and `BRIDGE_MODULE` once in the module: *The table on BB-Native*. | A store at each export, or a context in each macro: option D. |
-| A fault on BB-Native | An `assert` at each place where BB-Wasm traps. | No check, as the macros of BB-Native today. |
+| A fault on BB-Native | A check in each build at each place where BB-Wasm traps. A failed check fails the call, and never the host. | An `assert`, which a build with `NDEBUG` drops, and which stops the host. |
 | The scope | Each part of *The macros*, with the settings, `describe`, `alloc` and the bytes of a text. Only the parts of *What stays specific to each backend* stay specific. | The settings, `describe`, `alloc` and text left specific, to come one at a time. |
