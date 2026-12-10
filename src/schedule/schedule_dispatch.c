@@ -34,7 +34,7 @@ static void after_call(module_t *m, bridge_system_t *s, uint64_t start)
 {
     if (m->w->profile) {
         s->nanos += os_get_now() - start;
-        s->calls += s->observer;
+        s->calls++;
     }
     if (m->w->validate)
         schedule_validate_system(s);
