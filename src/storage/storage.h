@@ -12,6 +12,7 @@ constexpr uint32_t STORAGE_HASH_MOST = 1u << 31;
 
 typedef struct bridge_world bridge_world_t;
 typedef struct module module_t;
+typedef struct bridge_system bridge_system_t;
 typedef struct storage storage_t;
 typedef struct storage_type storage_type_t;
 typedef struct storage_terms storage_terms_t;
@@ -95,6 +96,10 @@ uint32_t storage_reserve(storage_t *r, uint64_t *ids, uint32_t want);
     const char **list);
 
 void storage_end_publish(storage_t *r);
+
+void storage_count_table(storage_t *r, uint32_t t);
+
+void storage_count_written(storage_t *r, const bridge_system_t *s);
 
 uint32_t storage_count_tables(storage_t *r);
 
