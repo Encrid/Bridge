@@ -199,6 +199,7 @@ The column BB-Wasm tells the same for a wasm module. A name in the column BB-Was
 | `BRIDGE_SPAWN()` | Makes an entity, and gives its id. | `self->spawn(self)` | `bridge_spawn()` |
 | `BRIDGE_DESTROY(id)` | Destroys an entity. | `self->destroy(self, id)` | `bridge_destroy(id)` |
 | `BRIDGE_ATTACH(id, slot, value)` | Attaches a value to an entity. `value` is an lvalue. | `BRIDGE_NATIVE_ATTACH(self, ...)` | As now. |
+| `BRIDGE_ATTACH_ZEROED(id, slot)` | Attaches the zero value of the slot. A tag takes only this attach. | `self->attach(self, id, slot, BRIDGE_ZEROED)` | `bridge_attach(id, slot, BRIDGE_ZEROED)` |
 | `BRIDGE_DETACH(id, slot)` | Detaches a component from an entity. | `self->detach(self, id, slot)` | `bridge_detach(id, slot)` |
 | `BRIDGE_IS_ALIVE(id)` | True when the id is not 0 and names a live entity. | `bridge_native_is_live(self, id)` | `bridge_is_alive(id)` |
 | `BRIDGE_ENTITY(table, row)` | The id of a row. | `bridge_native_get_entity(self, table, row)` | `acc_get_entity(table, row)` |
@@ -213,8 +214,8 @@ The column BB-Wasm tells the same for a wasm module. A name in the column BB-Was
 | `BRIDGE_GET(T, field, slot, a, b)` | Reads `field` of the cell of `slot` at `a` and `b`. `field` is a scalar: a bool, a char, an integer or a float. | `bridge_native_resolve`, then a read of the field. | As now. |
 | `BRIDGE_SET(T, field, slot, a, b, value)` | Writes `value` into `field` of that cell. | `bridge_native_resolve` with the flag of a store, then a write of the field. | As now. |
 | `BRIDGE_HAS(slot, id)` | True when a slot of a sparse set, a direct-indexed type or a singleton holds a value for the id. | `bridge_native_has(self, slot, id)` | `bridge_has(slot, id)` |
-| `BRIDGE_IS_ON(slot, table, row)` | True when the bit of the row is on in a toggle. | The bit in `bridge_native_get_toggle_word`. | `bridge_is_on(slot, table, row)` |
-| `BRIDGE_SET_TOGGLE(slot, table, row, on)` | Turns the bit of the row on or off. | `bridge_native_turn` of the word of `bridge_native_get_toggle_word`. | `bridge_set_toggle(slot, table, row, on)` |
+| `BRIDGE_IS_ON(slot, table, row)` | True when the bit of the row is on in a toggle. | `bridge_native_is_on(self, slot, table, row)` | `bridge_is_on(slot, table, row)` |
+| `BRIDGE_SET_TOGGLE(slot, table, row, on)` | Turns the bit of the row on or off. | `bridge_native_set_toggle(self, cell, on)` | `bridge_set_toggle(slot, table, row, on)` |
 
 `a` and `b` depend on the storage of the slot, as in BB-Wasm now:
 
@@ -265,7 +266,7 @@ A text of a component is a `bridge_text_t`. Its `at` and `len` are read with `BR
 ### A module source
 
 This source builds for both backends, with no `#if`. `twin.h` gives `position_t`, `marked_t` and `label_t`, a text, with their descriptors.
-With the settings `step = 3` and `label = "hello"`, its log lines are the same on both backends: `twin moved 1 3`, `twin heard 1 7` and `twin label 5 532`.
+With the settings `step = 3`, `mark = 7` and `label = "hello"`, its log lines are the same on both backends: `twin moved 1 3`, `twin heard 1 7` and `twin label 5 532`.
 532 is the sum of the bytes of `hello`.
 
 ```c
@@ -332,11 +333,17 @@ BRIDGE_FUNC(hear)
     return (0);
 }
 
+static int64_t get_int(const bridge_given_t *g, int64_t otherwise)
+{
+    if (!g || g->kind != BRIDGE_GIVEN_INT)
+        return (otherwise);
+    return (g->v.i);
+}
+
 static void declare_all(bridge_given_copy_t *c)
 {
     bridge_term_t moved[1] = {{ 0, BRIDGE_WRITE, BRIDGE_AND, 0 }};
     bridge_term_t heard[1] = {{ 0, BRIDGE_READ, BRIDGE_AND, 0 }};
-    const bridge_given_t *g;
 
     position = BRIDGE_COMPONENT("game:Position", position_t, BRIDGE_DELETE,
         BRIDGE_TABLE, BRIDGE_ON_DESTROY_REMOVE);
@@ -351,9 +358,7 @@ static void declare_all(bridge_given_copy_t *c)
     hearing = BRIDGE_OBSERVER("hear", BRIDGE_ON_ENTER, heard, 1, nullptr, 0,
         nullptr, 0);
     BRIDGE_COPY_GIVEN(c);
-    g = BRIDGE_FIND_GIVEN(c, "step");
-    if (g && g->kind == BRIDGE_GIVEN_INT)
-        step = g->v.i;
+    step = get_int(BRIDGE_FIND_GIVEN(c, "step"), 1);
 }
 
 static void attach_label(uint64_t id, const bridge_given_copy_t *c)
@@ -375,10 +380,11 @@ BRIDGE_FUNC(init)
     uint64_t room[32];
     bridge_given_copy_t c = { room, sizeof(room), 0, 0 };
     position_t p = {};
-    marked_t m = { 7 };
+    marked_t m = {};
     uint64_t id;
 
     declare_all(&c);
+    m.by = (uint32_t)get_int(BRIDGE_FIND_GIVEN(&c, "mark"), 7);
     id = BRIDGE_SPAWN();
     BRIDGE_ATTACH(id, position, p);
     BRIDGE_ATTACH(id, marked, m);
