@@ -61,7 +61,7 @@ static inline void free_table(storage_t *r, uint32_t t)
 {
     table_t *tab = &r->tables[t];
 
-    unkeep_table(r, t);
+    storage_unkeep_table(r, t);
     if (tab->block)
         block_column_free(r->w, r->w->shared + tab->block, tab->block_len);
     if (tab->named)
@@ -86,7 +86,7 @@ static inline uint32_t make_table(storage_t *r, const uint64_t *set)
     uint32_t slot;
 
     if (t) {
-        unkeep_table(r, t);
+        storage_unkeep_table(r, t);
         return (t);
     }
     slot = find_set_slot(r, set);

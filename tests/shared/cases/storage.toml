@@ -53,6 +53,8 @@ rows = [
     { name = "table_keep-of-3-frees-an-empty-table-at-the-third-barrier-that-finds-it-empty", in = "keep 3", claims = { matches = ["table_keep 3: kept kept freed freed,.*alive"] }, false = "keep 2" },
     { name = "table_keep-a-kept-table-that-fills-again-leaves-the-list", in = "keep 1000", claims = { line = ["table_keep 1000: kept kept kept kept, filled again live"] }, false = "keep 1" },
     { name = "table_keep-a-new-archetype-with-no-table-id-frees-the-oldest-kept-table", in = "keepfull 1000", claims = { matches = ["the new one made, in the id of the old one: yes.*alive"] }, false = "keepunload 1000" },
+    { name = "table_keep-a-new-archetype-frees-the-oldest-kept-archetype-and-not-a-sparse-set", in = "keepset", claims = { line = ["the set table kept first, the oldest kept archetype found"] }, false = "keep 1" },
+    { name = "table_keep-the-later-of-two-kept-tables-leaves-the-list-and-the-first-stays", in = "keeptwo", claims = { line = ["the later of two kept tables filled again: the first kept, alone yes"] }, false = "keepset" },
     { name = "table_keep-an-unload-frees-each-kept-table", in = "keepunload 1000", claims = { matches = ["before the unload kept, after it freed.*alive"] }, false = "keepunload 1" },
     { name = "table_retry-of-75-asks-three-quarters-of-each-ask-again", in = "asks 75", claims = { matches = ["asks from 6 rows: 4 3 2 1 0\\s.*alive"] }, false = "asks 50" },
     { name = "table_growth-past-32-bits-asks-only-for-the-rows-that-come", in = "growthpast 4294967295", claims = { matches = ["room 102 for 102 rows.*alive"] }, false = "growthpast 150" },

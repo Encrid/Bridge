@@ -17,7 +17,7 @@ Since the tables enter in the order of the barriers, the aged tables are at the 
 
 | Function | Result |
 | --- | --- |
-| `unkeep_table` | Takes table `t` out of the list, if it is in it. |
+| `storage_unkeep_table` | Takes table `t` out of the list: `docs/intern/storage/storage_keep.c.md`, *Functions*. |
 | `keep_table` | Gives back the block of an empty table, and puts it at the end of the list. |
 | `is_aged` | Whether table `t` of the list waited `table_keep` barriers. |
 | `find_oldest_kept` | Gives the oldest table of the list that is the table of an archetype, or 0. |

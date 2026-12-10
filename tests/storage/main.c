@@ -73,12 +73,16 @@ static const storage_test_room_t OWN_FOUR_THREADS = { BACKENDS + 1, 1, 4,
 static const storage_test_room_t OWN_BOTH_BACKENDS = { BACKENDS, 2, 1, 32'768,
     64 << 20, BRIDGE_NONE, BRIDGE_NONE, false, true };
 
+static const storage_test_room_t OWN_VALIDATED = { BACKENDS + 1, 1, 1,
+    32'768, 64 << 20, BRIDGE_NONE, BRIDGE_NONE, false, true, true };
+
 static const storage_test_case_t CASES[] = {
     { "nomemory", storage_test_live, &OWN_PLAIN },
     { "nomemoryrelay", storage_test_relay_live, &OWN_PLAIN },
     { "nomemoryrelayempty", storage_test_relay_live, &OWN_PLAIN },
     { "nomemoryconfig", storage_test_configure_live, &OWN_PLAIN },
     { "nomemorythreads", storage_test_live, &OWN_FOUR_THREADS },
+    { "nomemoryvalid", storage_test_live, &OWN_VALIDATED },
     { "nomemorygroup", storage_test_group_live, &OWN_BOTH_BACKENDS },
     { "shape", storage_test_look_at_shape, &BOTH_BACKENDS },
     { "callsrows", storage_test_call_on_rows, &VALIDATED },
@@ -102,6 +106,8 @@ static const storage_test_case_t CASES[] = {
     { "keep", storage_test_keep_tables, &PLAIN },
     { "keepfull", storage_test_keep_full, &ONE_TABLE },
     { "keepunload", storage_test_keep_unload, &PLAIN },
+    { "keepset", storage_test_keep_set, &SPARSE },
+    { "keeptwo", storage_test_keep_two, &PLAIN },
     { "spansone", storage_test_publish_one, &PLAIN },
     { "hashroom", storage_test_size_hash, &ONE_TABLE },
     { "growth", storage_test_grow_by_share, &ONE_TABLE },
