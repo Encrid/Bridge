@@ -109,6 +109,7 @@ A system and an observer are a query and a function either way, so one record se
 | `pending`, `pending_count`, `pending_room` | Who triggered it since the last barrier, how many, and the room of the list. |
 | `next_triggered` | The next observer of the list `triggered` of the world: `docs/intern/schedule/schedule_triggered.c.md`, *The list*. |
 | `place` | Its place in its phase, from 0, at its dispatch: `docs/intern/schedule/schedule_jobs.c.md`, *The turn of a system*. |
+| `span_at`, `span_room` | Where storage last wrote its spans in the span region, and how many spans that place holds: `docs/intern/storage/storage_spans.c.md`. |
 | `turn` | Where it comes among all that ran before the barrier. |
 | `failed`, `why` | How its dispatch ended, said after the join. |
 | `ended` | Whether its dispatch gave `BRIDGE_END`, noted after the join. |

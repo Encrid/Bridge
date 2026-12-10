@@ -19,6 +19,7 @@ typedef struct {
     uint32_t *kind;
     uint32_t *owned;
     uint64_t at;
+    uint64_t start;
     uint64_t end;
     bool all;
     bool again;
@@ -45,6 +46,7 @@ static inline void lay_private(publish_t *p, uint32_t tables, uint32_t slots)
     p->kind = p->write + m->declared_count;
     p->owned = p->kind + m->declared_count;
     p->at = m->spans + span_bytes(slots, m->declared_count, tables);
+    p->start = p->at;
 }
 
 static inline bool has_declared(const storage_t *r, const module_t *m,

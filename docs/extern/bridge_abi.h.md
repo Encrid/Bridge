@@ -566,7 +566,8 @@ FOR s <- 0 TO query.spans - 1
 NEXT s
 ```
 
-A barrier writes only what changed. The first barrier after the load of a module writes all of its spans.
+A barrier writes the spans of a query only when its tables changed. The first barrier after the load of a module writes all of its spans.
+A barrier can move the spans of any query, so a module reads `at` of a query again after each barrier.
 Rows and blocks stay the same until the next barrier, as the spans do.
 
 `column_base` of the header is where a `uint32_t` for each table and each declared type begins.

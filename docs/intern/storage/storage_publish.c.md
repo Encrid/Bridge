@@ -24,7 +24,7 @@ Else `storage_publish` keeps in `spans_peak` the most bytes that a barrier wrote
 The list of an observer holds a `bridge_trigger_t` for each entity that triggered it since the last barrier: its id and its events.
 Storage writes the lists when an observer has an entity, and when one had an entity at the last barrier.
 Then a list with no entity gets a count of 0.
-The records of the lists follow the spans, so storage also writes the lists when it wrote all the spans again.
+The records of the lists follow the spans, so storage also writes the lists when the end of the spans moved.
 
 ## Functions
 

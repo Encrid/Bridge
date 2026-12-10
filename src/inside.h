@@ -96,6 +96,8 @@ typedef struct bridge_system {
     uint32_t pending_room;
     struct bridge_system *next_triggered;
     uint32_t place;
+    uint32_t span_at;
+    uint32_t span_room;
     uint64_t turn;
     int failed;
     char why[256];
