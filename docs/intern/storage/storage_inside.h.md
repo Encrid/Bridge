@@ -201,7 +201,7 @@ The budget sizes it when the world is made: `docs/intern/block/block_budget.c.md
 | `hash`, `hash_room` | A set to its table, by open addressing. `hash_room` is a power of two: `docs/intern/storage/storage_made.c.md`, *The hash of tables*. |
 | `sets` | For each table, which types its entities carry: `words` words each. |
 | `columns` | For each table and type, where the column of the type is, and 0 if it has none. |
-| `col_hash` | For each table and type, the last hash of its column, for the checksum pass. Beside `columns`, and with its shape. |
+| `col_hash` | For each table and type, the last hash of its column, for the checksum pass. Beside `columns`, and with its shape. Null while `validate` is off. |
 | `words`, `type_room` | How wide a set is, in 64-bit words and in types. |
 | `terms_room` | `[budget] systems`. |
 | `who` | Which entity is in which row: a twin of the column region, a cell for each 8 bytes of it. |
