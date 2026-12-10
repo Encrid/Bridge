@@ -278,8 +278,10 @@ typedef struct {
     uint32_t changes_left;
     uint32_t settings;
     uint32_t setting_count;
+    uint32_t access;
+    uint32_t size;
 } bridge_header_t;
-static_assert(sizeof(bridge_header_t) == 128);
+static_assert(sizeof(bridge_header_t) == 136);
 static_assert(alignof(bridge_header_t) == 4);
 static_assert(offsetof(bridge_header_t, abi) == 0);
 static_assert(offsetof(bridge_header_t, scratch) == 4);
@@ -313,6 +315,8 @@ static_assert(offsetof(bridge_header_t, arena_hi) == 112);
 static_assert(offsetof(bridge_header_t, changes_left) == 116);
 static_assert(offsetof(bridge_header_t, settings) == 120);
 static_assert(offsetof(bridge_header_t, setting_count) == 124);
+static_assert(offsetof(bridge_header_t, access) == 128);
+static_assert(offsetof(bridge_header_t, size) == 132);
 
 enum bridge_given_kind : uint32_t {
     BRIDGE_GIVEN_BOOL = 1,

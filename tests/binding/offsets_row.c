@@ -45,6 +45,7 @@ uint32_t acc_get_cell(uint32_t slot, uint32_t a, uint32_t b, uint32_t field,
     stride = acc_get_own_32(BRIDGE_HEADER(stride) + slot * 4u);
     if (store && !acc_get_own_32(BRIDGE_HEADER(write) + slot * 4u))
         acc_trap();
+    acc_check_access(slot, store);
     if (field + width > stride)
         acc_trap();
     kind = acc_get_own_32(BRIDGE_HEADER(kind) + slot * 4u);

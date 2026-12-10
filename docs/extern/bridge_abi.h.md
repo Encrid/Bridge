@@ -84,6 +84,7 @@ Offset 0 of the shared memory is reserved, and its first 8 bytes hold nothing. T
 
 The private memory holds, in this order: the header at offset 0, the scratch arena, the log ring and the span region.
 The config of the module sizes them: `docs/extern/bridge.h.md`, *The private memory*.
+A module that reaches any cell imports its private memory, since the header there bounds each access. Both backends refuse an instance without it.
 
 ## bridge_header_t
 
@@ -93,7 +94,7 @@ Bridge writes it. The module writes only `scratch_used` and `ring_head`.
 | Field | Content |
 | --- | --- |
 | `abi` | The `BRIDGE_ABI` of Bridge. |
-| `scratch` | Where the scratch arena begins. |
+| `scratch` | Where the scratch arena begins. A backend reads it here, and never assumes it. |
 | `scratch_len` | The size of the scratch arena, in bytes. |
 | `scratch_used` | How many bytes of the scratch arena are in use. The module adds to it, and each barrier sets it to 0. |
 | `ring` | Where the log ring begins. |
@@ -124,9 +125,11 @@ Bridge writes it. The module writes only `scratch_used` and `ring_head`.
 | `changes_left` | What is left of the room of `changes` until the next barrier, in bytes: `docs/extern/bridge.h.md`, *The reservations*. |
 | `settings` | Where the list of the settings of the module begins: *The settings*. 0 when the list is empty, and after the first barrier. |
 | `setting_count` | How many settings the list holds. 0 after the first barrier. |
+| `access` | Where the row of access of the system that runs begins: *Access*. 0 while no system runs. |
+| `size` | The size of the header in bytes, 136: *The size of the header*. |
 
-Bridge writes `barriers`, `place`, `system` and `observer` before each dispatch.
-`system` is `0xFFFFFFFF` and `observer` is 0 while no system runs, for example in `init`.
+Bridge writes `barriers`, `place`, `system`, `observer` and `access` before each dispatch.
+`system` is `0xFFFFFFFF`, and `observer` and `access` are 0, while no system runs, for example in `init`.
 
 Bridge writes `changes_left` when the instance starts, after each change that the module queues, and at the barrier that applies the changes.
 A module can read it before an `attach`, a `detach` or a `destroy`.
@@ -146,6 +149,16 @@ A backend that does not trust a module reads a cell only through them, and stops
 `owned` lists the ranges of the shared arena that the module can write, up to `BRIDGE_OWNED_CAP` of them.
 The count comes first, and then that many pairs of an offset and a length.
 `arena_lo` and `arena_hi` bound the bytes of the shared arena that the module can read.
+
+### The size of the header
+
+`size` of the header tells how many bytes the header has: `sizeof(bridge_header_t)` of the Bridge that wrote it.
+Bridge writes it before the backend creates the instance, so the backend reads it in `instance_create`.
+A backend refuses an unknown size with one line: `the header has <size> bytes, and this backend knows only a header of <known>`.
+Thus a backend built for another header fails the load, and never writes over a field that it does not know.
+
+A field that `BRIDGE_ABI` 1 adds grows the header and keeps `BRIDGE_ABI` at 1, while the seam is not complete.
+The backends move in lockstep with Bridge: each release names the header size that its backends must know.
 
 ## The scratch arena
 
@@ -365,10 +378,16 @@ In this section, `e` is the low 32 bits of the id of an entity. Each offset is a
 The bits are 64-bit words: bit `n` is bit `n` modulo 64 of word `n` divided by 64.
 A system turns a row of a toggle on or off: it writes the bit, with a term of `BRIDGE_WRITE`. No observer hears it.
 
-Bridge counts the rows on at each barrier, and after each level of a phase for each toggle that a system of the level writes.
-A writer and a reader of one toggle are never in one level, so a reader always finds an exact count.
+The count is current at every point where a module can read it. Two writers keep it:
+
+| Writer | When it writes the count |
+| --- | --- |
+| A backend | Each toggle write that flips a bit adds 1 or takes 1 at once. A write that leaves the bit as it was changes nothing. |
+| Bridge | Each barrier counts the bits again, and so does the end of each level for each toggle that a system of the level writes. Its count is the authority. |
+
+Any other writer of toggle bits keeps the count the same way, as a backend does.
 A walk skips a table whose count is 0, and reads a table whose count is its row count with no test of a bit. Else it tests each bit.
-A bit that a module writes with no term of `BRIDGE_WRITE` makes the count wrong until Bridge counts again.
+A raw write of a bit, past the toggle write of the backend, makes the count wrong until Bridge counts again.
 
 An attach gives a toggle that is on. An attach of a toggle that the entity carries writes the value, and keeps the bit.
 `attach` and `detach` give and take a singleton with the id 0. A system writes a field of a singleton where it is, with a term of `BRIDGE_WRITE`.
@@ -386,8 +405,10 @@ For a component of another namespace, it needs a grant: the name of the componen
 `read` lets the module declare the component and read it. `write` also lets it write, attach and detach it.
 
 Bridge checks a grant when a module declares a type, registers a system or an observer, and calls `attach` or `detach`.
+
 A module can destroy an entity that carries a component that it can write, or that carries nothing: *destroy*.
 An id that `spawn` has not handed out yet is no entity: the entity index does not show it, and no module can destroy it.
+The terms of the system that runs bound what it reads and writes in place: *Access*.
 The memory does not enforce a grant: a module can write what it reads. That breaks a rule: *Rules*. The confinement does not catch it: `docs/extern/bridge.h.md`, *Trust and isolation*.
 
 ## add_system
@@ -532,6 +553,51 @@ If the pairs and `before` make a cycle, the load or the reload that closes it fa
 In the schedule, `before` and the pairs make chains together.
 An unload can take such a chain away, but never the order of two systems that conflict.
 A barrier applies the changes in the order that the systems ran. Of two attaches of one component to one entity, the later stays.
+
+## Access
+
+A system reads and writes in place only the types that its terms name, as the scheduler ordered it by them.
+Bridge keeps a row for each system and each observer of a module, after `owned` in the private memory.
+Each row holds a byte per declared type, by slot:
+
+| Byte | Meaning |
+| --- | --- |
+| 0 | The system has no term of the type, or only a term of `BRIDGE_NOT`. It reads and writes nothing of it. |
+| `BRIDGE_READ` | The system reads the type in place. |
+| `BRIDGE_WRITE` | The system reads and writes the type in place. |
+
+During the call of a system, `access` of the header points at its row.
+A backend checks each read and write of a value or a toggle bit against that row. It traps a call that reaches past it.
+A walk of a column through the spans of a query is the fast path. The terms of the query bound it, so it checks no single access.
+While no system runs, `access` is 0, and only the grant counts: `init`, `reload` and `shutdown` run alone.
+
+So the rows take the declared types times the systems and observers, in bytes.
+`docs/decisions/access_checks.md` tells why each world keeps them, with no key to turn them off.
+
+## The span region
+
+Bridge lays the span region of a module in one order, and a backend can rely on it to bound each region.
+`queries`, `observers`, `column_base`, `kept`, `stride`, `write`, `kind` and `owned` of the header give where each region begins.
+Each region ends where the next one begins:
+
+| Region | Where it begins | Its bytes |
+| --- | --- | --- |
+| The query slots | `queries`, the start of the span region | 8 for each system: `bridge_query_t` |
+| The observer slots | `observers` = `queries` + 8 times systems | 8 for each observer: `bridge_list_t` |
+| `column_base` | `observers` + 8 times observers | 4 times `types` times `tables` |
+| `kept` | `column_base` + 4 times `types` times `tables` | 4 times `types` |
+| `stride` | `kept` + 4 times `types` | 4 times `types` |
+| `write` | `stride` + 4 times `types` | 4 times `types` |
+| `kind` | `write` + 4 times `types` | 4 times `types` |
+| `owned` | `kind` + 4 times `types` | 4 + 8 times `BRIDGE_OWNED_CAP` |
+| The rows of access | `owned` + 4 + 8 times `BRIDGE_OWNED_CAP` | `types` for each system and each observer: *Access* |
+| The spans and the lists | After the rows of access, at a multiple of 8 | What the queries and the observers match |
+
+The systems and the observers count the slots that `add_system` and `observe` gave.
+So a query slot `q` is good while `queries` + 8 times (`q` + 1) is at most `observers`.
+An observer slot is good while its end is at most `column_base`.
+The row of access of system `s` begins at `owned` + 4 + 8 times `BRIDGE_OWNED_CAP` + `s` times `types`. The rows of the observers follow those of the systems.
+A load and a reload lay the region again, so the offsets hold from one barrier to the next.
 
 ## Spans
 

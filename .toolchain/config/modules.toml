@@ -599,6 +599,12 @@ sources = ["tests/modules/kinds.c"]
 variants = [{ name = "kinds-other", defines = ["OTHER"] }, { name = "kinds-wide", defines = ["WIDE"] }]
 
 [[modules]]
+name = "trespass"
+sources = ["tests/modules/trespass.c", "tests/modules/trespass_layout.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
+defines = ["BRIDGE_ROWS_CHECKED"]
+variants = [{ name = "trespass-write", defines = ["BRIDGE_ROWS_CHECKED", "ACCESS=BRIDGE_WRITE"] }, { name = "trespass-other", defines = ["BRIDGE_ROWS_CHECKED", "READ_OTHER"] }, { name = "trespass-single", defines = ["BRIDGE_ROWS_CHECKED", "ACCESS=BRIDGE_WRITE", "WRITE_SINGLE"] }, { name = "trespass-raw", defines = ["BRIDGE_ROWS_CHECKED", "ACCESS=BRIDGE_WRITE", "RAW_SINGLE"] }, { name = "trespass-old", defines = ["BRIDGE_ROWS_CHECKED", "OLD_HEADER"] }]
+
+[[modules]]
 name = "given"
 sources = ["tests/modules/given.c", "tests/modules/given_tell.c"]
 

@@ -8,6 +8,7 @@
 
     #include <setjmp.h>
     #include <stddef.h>
+    #include <stdio.h>
     #include <string.h>
 
     #include "bridge_backend.h"
@@ -62,6 +63,7 @@ struct backend_module {
     bool lone;
     bool unanswered;
     uint32_t reshaped;
+    uint32_t header;
 };
 
 struct backend_func {
@@ -130,6 +132,18 @@ static inline void tests_take_memories(test_api_t *api,
             api->private_base = memories[k].memory->ptr;
         k++;
     }
+}
+
+static inline bool tests_knows_header(const test_api_t *api, uint32_t known,
+    backend_err_t *err)
+{
+    uint32_t size = ((const bridge_header_t *)api->private_base)->size;
+
+    if (size == known)
+        return (true);
+    snprintf(err->text, sizeof(err->text), "the header has %u bytes, and "
+        "this backend knows only a header of %u", size, known);
+    return (false);
 }
 
 void tests_fill_api(test_api_t *api);

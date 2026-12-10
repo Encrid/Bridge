@@ -9,7 +9,7 @@
     #include "config.h"
     #include "inside.h"
 
-constexpr uint32_t MODULE_SCRATCH_AT = 128;
+constexpr uint32_t MODULE_SCRATCH_AT = 136;
 static_assert(sizeof(bridge_header_t) <= MODULE_SCRATCH_AT);
 
 typedef struct {
