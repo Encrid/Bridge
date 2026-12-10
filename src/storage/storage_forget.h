@@ -56,8 +56,10 @@ static inline void forget_all(storage_t *r)
     forget_sets(r);
     while (i < r->dirty_count) {
         tab = &r->tables[r->dirty[i]];
-        if (tab->live && !tab->rows && !tab->kept)
+        if (tab->live && !tab->rows) {
+            storage_unkeep_table(r, r->dirty[i]);
             keep_table(r, r->dirty[i]);
+        }
         i++;
     }
     free_kept(r, false);

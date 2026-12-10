@@ -6,7 +6,8 @@ What a strip leaves is in `docs/intern/storage/storage_drop.h.md`, *What unload 
 
 ## By layout
 
-`storage_drop` hands a singleton to `storage_drop_single`, whatever the policy.
+`storage_drop` first frees each empty table that waits, as an unload does: `docs/intern/storage/storage_forget.h.md`.
+Then it hands a singleton to `storage_drop_single`, whatever the policy.
 A delete of another layout first goes to `storage_delete_carriers`: `docs/intern/storage/storage_husk.c.md`, *A delete at an unload*.
 If it leaves carriers, they had no room for a husk, and `say_deleted` writes one warning: `docs/extern/bridge.h.md`, *An unload*.
 These carriers then lose only the component: `storage_drop` hands them on with `BRIDGE_STRIP`, in place of `BRIDGE_DELETE`.

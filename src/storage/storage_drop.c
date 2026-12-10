@@ -4,6 +4,7 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include "storage_drop.h"
+#include "storage_forget.h"
 #include "storage_set.h"
 #include "storage_sets.h"
 
@@ -58,6 +59,7 @@ void storage_drop(storage_t *r, storage_type_t *type,
 {
     uint32_t left;
 
+    free_kept(r, true);
     if (type->kept == BRIDGE_SINGLETON) {
         storage_drop_single(r, type);
         return;
