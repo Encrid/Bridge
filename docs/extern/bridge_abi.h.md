@@ -501,8 +501,10 @@ A system walks the rows of tables, or the entries of one sparse set alone. Thus:
 - A term of a singleton or of a direct-indexed component is `BRIDGE_OPTIONAL`.
 
 Bridge refuses another term at `add_system`, by its number. An observer walks nothing, thus these rules do not apply to it.
+
 In a walk of tables, a component of a sparse set has a base of 0. The module reaches it by the id of the row, through its kept cell.
-A query whose terms are all of `BRIDGE_OPTIONAL` matches each table, and its walk reads each one.
+A query whose terms are all of `BRIDGE_OPTIONAL` matches each table of an archetype, and its walk reads each one.
+It matches no table of a sparse set. Thus it never meets an entity that carries only components of sparse sets, since that entity is in no table.
 
 ## Conflicts
 
