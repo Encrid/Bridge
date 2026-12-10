@@ -195,6 +195,7 @@ enum storage_test_end storage_test_go_deep(storage_test_t *t);
 enum storage_test_end storage_test_build_both(storage_test_t *t);
 enum storage_test_end storage_test_publish_cells(storage_test_t *t);
 enum storage_test_end storage_test_hashes(storage_test_t *t);
+enum storage_test_end storage_test_count_toggle(storage_test_t *t);
 enum storage_test_end storage_test_publish_reopen(storage_test_t *t);
 enum storage_test_end storage_test_keep_tables(storage_test_t *t);
 enum storage_test_end storage_test_keep_full(storage_test_t *t);

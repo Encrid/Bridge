@@ -250,7 +250,7 @@ variants = [{ name = "directbig", defines = ["BIG"] }, { name = "directbad", def
 
 [[modules]]
 name = "toggle"
-sources = ["tests/modules/toggle/toggle.c", "tests/modules/toggle/toggle_bits.c", "tests/modules/toggle/toggle_changes.c", "tests/modules/toggle/toggle_find.c", "tests/modules/toggle/toggle_look.c", "tests/modules/idle.c"]
+sources = ["tests/modules/toggle/toggle.c", "tests/modules/toggle/toggle_bits.c", "tests/modules/toggle/toggle_changes.c", "tests/modules/toggle/toggle_find.c", "tests/modules/toggle/toggle_look.c", "tests/modules/toggle/toggle_lone.c", "tests/modules/idle.c"]
 path = true
 variants = [{ name = "toggle1", defines = ["BIG", "ON=1"] }, { name = "toggle2", defines = ["BIG", "ON=2"] }, { name = "toggle16", defines = ["BIG", "ON=16"] }]
 

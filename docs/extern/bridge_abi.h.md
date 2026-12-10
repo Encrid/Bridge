@@ -357,12 +357,18 @@ In this section, `e` is the low 32 bits of the id of an entity. Each offset is a
 - A table: `column_base` gives where the column is.
 - A sparse set: the kept cell holds where its index is: a `uint32_t` for each `e`, that holds where the value is, or 0.
 - A toggle: the `uint32_t` 16 bytes before the column holds where its bits are. Bit `r` tells whether row `r` is on.
+- A toggle: the `uint32_t` 12 bytes before the column holds how many rows of the table are on.
 - Direct-indexed: the kept cell holds where the cells are, and cell `e` is the value of the entity.
 - Direct-indexed: the `uint32_t` 16 bytes before the cells holds where its bits are. Bit `e` tells whether the entity has a value.
 - A singleton: the kept cell holds where its value is, or 0 while it has none.
 
 The bits are 64-bit words: bit `n` is bit `n` modulo 64 of word `n` divided by 64.
 A system turns a row of a toggle on or off: it writes the bit, with a term of `BRIDGE_WRITE`. No observer hears it.
+
+Bridge counts the rows on at each barrier, and after each level of a phase for each toggle that a system of the level writes.
+A writer and a reader of one toggle are never in one level, so a reader always finds an exact count.
+A walk skips a table whose count is 0, and reads a table whose count is its row count with no test of a bit. Else it tests each bit.
+A bit that a module writes with no term of `BRIDGE_WRITE` makes the count wrong until Bridge counts again.
 
 An attach gives a toggle that is on. An attach of a toggle that the entity carries writes the value, and keeps the bit.
 `attach` and `detach` give and take a singleton with the id 0. A system writes a field of a singleton where it is, with a term of `BRIDGE_WRITE`.

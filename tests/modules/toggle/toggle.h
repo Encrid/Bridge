@@ -39,4 +39,6 @@ extern uint32_t ntoggle_writing;
 extern uint64_t ntoggle_ids[2 * COUNT];
 extern uint32_t ntoggle_more;
 
+void ntoggle_add_lone(const test_api_t *api);
+
 #endif

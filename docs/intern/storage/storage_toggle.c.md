@@ -1,0 +1,25 @@
+# src/storage/storage_toggle.c
+
+This file counts the rows on of a toggle, for the walks of the modules: `docs/extern/bridge_abi.h.md`, *Storage layouts*.
+
+## The count
+
+The count is in the header of the column, after the `uint32_t` that says where the bits are.
+`count_on` adds the bits of the rows of the table, one 64-bit word at a time. It skips the bits past the last row, which a module can have left set.
+A table that waits empty has no column, so it has no count.
+
+Storage counts at two times:
+
+1. At the barrier, `storage_end_publish` counts each toggle of each touched table. An attach, a detach and a move each touch the table.
+2. After each level, `account_job` counts the toggles that each due system writes, in the tables of its spans.
+
+The scheduler puts a writer of a toggle and a reader of it in two levels. So each reader finds the count of what ran before it.
+
+## Functions
+
+| Function | Result |
+| --- | --- |
+| `read_word` | Gives word `i` of the bits, with the bits past `rows` cleared. |
+| `count_on` | Counts the rows on of toggle `id` in table `t`, and writes the count in the header of its column. |
+| `storage_count_table` | Counts each toggle of table `t`. |
+| `storage_count_written` | Counts each toggle that system `s` writes, in each table of its spans. |

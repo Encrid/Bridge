@@ -97,6 +97,8 @@ rows = [
     { name = "storage-scribble", in = "scribble", claims = { output = "tests/storage/storage_scribble.txt" }, false = "strip" },
     { name = "storage-strip", in = "strip", claims = { output = "tests/storage/storage_strip.txt" }, false = "stripfull" },
     { name = "storage-stripfull", in = "stripfull", claims = { output = "tests/storage/storage_stripfull.txt" }, false = "weigh" },
+    { name = "storage-toggle-count-follows-each-attach-and-each-writer-of-the-bits", in = "togglecount", claims = { matches = ["after spawn: 6 of 6 on.*after flicker: 3 of 6 on.*alive"] }, false = "togglecount unwritten" },
+    { name = "storage-toggle-count-skips-a-table-an-optional-writer-matches-without-the-toggle", in = "togglecount lone", claims = { matches = ["after spawn: 6 of 6 on.*after an optional write over a table with no T: 6 of 6 on.*after flicker: 3 of 6 on.*alive"] }, false = "togglecount unwritten" },
     { name = "storage-toggle", in = "toggle", claims = { output = "tests/storage/storage_toggle.txt" }, false = "togglefull" },
     { name = "storage-togglefull", in = "togglefull", claims = { output = "tests/storage/storage_togglefull.txt" }, false = "move" },
     { name = "storage-move", in = "move", claims = { output = "tests/storage/storage_move.txt" }, false = "layout" },
