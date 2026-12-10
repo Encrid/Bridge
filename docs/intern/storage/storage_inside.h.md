@@ -150,6 +150,7 @@ A declared type, `struct storage_type`.
 | `kept` | Its storage layout. |
 | `slot` | Which sparse set it is, or which direct-indexed component it is. |
 | `cells`, `cells_len` | Direct-indexed: its block, which is 16 bytes and then a cell for each entity. A singleton: its block, which is its one value. |
+| `cell_hash` | Direct-indexed or a singleton: the hash of its block at the last check of `validate`. |
 | `set` | A singleton: it has a value. |
 
 ### storage_terms_t

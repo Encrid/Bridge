@@ -28,6 +28,8 @@ void bridge_detach(uint64_t id, uint32_t slot);
 uint32_t bridge_alloc(uint32_t len);
 
 void acc_trap(void);
+void acc_check_access(uint32_t slot, uint32_t store);
+void acc_count_flip(uint32_t slot, uint32_t table, uint32_t by);
 uint32_t acc_get_cell(uint32_t slot, uint32_t a, uint32_t b, uint32_t field,
     uint32_t width, uint32_t store);
 uint32_t acc_get_toggle_bits(uint32_t slot, uint32_t table, uint32_t row);

@@ -139,6 +139,7 @@ struct module {
     uint32_t ring_tail;
     uint32_t spans;
     uint32_t spans_len;
+    uint32_t access_at;
     bool had_triggers;
     uint32_t spans_end;
     uint32_t spans_peak;

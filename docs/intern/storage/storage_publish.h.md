@@ -40,6 +40,7 @@ One module that storage writes for.
 | `kept` | After `column_base`, a cell for each type it declared: where it reaches a component that no table keeps. |
 | `stride`, `write`, `kind` | Per type: the size in bytes, the write flag, and the storage kind. |
 | `owned` | The owned ranges of the module in the shared arena: a count, then the ranges. |
+| `access` | After `owned`, the rows of access: the systems, then the observers, each a byte per declared type. |
 | `at`, `end` | Where the next thing goes in its private memory, and where its span region ends. |
 | `all` | A declaration changed, or storage never wrote for the module: storage writes each table, and not only the touched ones. |
 | `again` | Storage writes every span of the module again: `docs/intern/storage/storage_spans.c.md`, *Where the spans go*. |
@@ -52,7 +53,10 @@ One module that storage writes for.
 | Function | Result |
 | --- | --- |
 | `storage_publish_cells` | Writes `column_base` and `kept`: `docs/intern/storage/storage_cells.c.md`, *Functions*. |
+| `storage_publish_access` | Writes the rows of access at a publish of the whole module: `docs/intern/storage/storage_access.c.md`, *Functions*. |
 | `storage_publish_spans` | Writes the spans of a module: `docs/intern/storage/storage_spans.c.md`, *Functions*. |
 | `storage_publish_lists` | Writes the lists of the observers: `docs/intern/storage/storage_publish.c.md`, *Functions*. |
-| `lay_private` | Lays the arrays of the capability table in the private memory, and sets `at` past them. |
+| `get_access_bytes` | How many bytes the rows of access of a module take: its systems and observers, times its declared types. |
+| `span_bytes` | How many bytes the slots, the capability table and the rows of access take, rounded up to a multiple of 8. |
+| `lay_private` | Lays the arrays of the capability table and the rows of access in the private memory, keeps `access_at`, and sets `at` past them. |
 | `has_declared` | Gives whether a module declares a type that table `t` carries, or carried before storage gave it back. False for a module that declared nothing. |

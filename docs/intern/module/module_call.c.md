@@ -13,7 +13,7 @@ A reload makes a new instance with a new private memory, so a reload can state l
 2. Round the length up to the granule of the backend.
 3. Reserve the larger of that length and the reservation of the backend, plus its guard.
 4. Record the regions: the scratch arena at `MODULE_SCRATCH_AT`, and the log ring as a count of records.
-5. Write the log level of the module in the header, and `UINT32_MAX` as the system: no system runs.
+5. Write the log level in the header, `UINT32_MAX` as the system, and 0 as `access`: no system runs.
 6. Hand the block to the backend with `memory_adopt`.
 
 Only the backend of the module maps the block, so the block has the shape of that backend.

@@ -949,15 +949,16 @@ The time and the count stay 0 while `profile` is off. A pull never resets a coun
 ## validate
 
 `validate` of `bridge_config_t` at `BRIDGE_TRUE` turns on a check of the columns.
-Each module writes a column in place. Its grant bounds what it can write, and a term of `BRIDGE_WRITE` is not needed for the write.
-So a module of any backend can write a column that no running system declared, and the check serves each backend.
+A backend refuses a write in place that the terms of the running system do not state: `docs/extern/bridge_abi.h.md`, *Access*.
+A native module can still write raw memory past its SDK, and the check finds that write for each backend.
 
 With `validate` on, Bridge hashes each column after each system runs, and compares it to the hash before.
 A column that changed whose type the system holds no write term for draws a warning: `system '<system>' wrote a column that it did not declare to write`.
 Bridge runs the systems one at a time while `validate` is on, so the warning names the one system, and not a set.
 
 The hashes take 8 bytes for each table id and each type, and Bridge takes them only while `validate` is on.
-The check covers the columns, and not the entity index or the strings. It finds a stray write, not a fault that only a race brings.
+It hashes the cells of each direct-indexed type and each singleton too, and warns the same way.
+The check covers the columns and those cells, and not the entity index or the strings. It finds a stray write, not a fault that only a race brings.
 
 ## bridge_usage
 

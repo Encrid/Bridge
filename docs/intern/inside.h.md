@@ -134,6 +134,7 @@ A system and an observer are a query and a function either way, so one record se
 | `scratch`, `scratch_len` | Where the scratch arena is, and its length. |
 | `ring`, `ring_len`, `ring_tail` | The start of the log ring, how many records it holds, and how many records were drained. |
 | `spans`, `spans_len` | The span region: the query slots, the lists of the observers, `column_base` and the spans. |
+| `access_at` | Where the rows of access of its systems and observers begin, in its private memory: `docs/intern/storage/storage_access.c.md`. |
 | `had_triggers`, `spans_end` | What storage last wrote in the span region: that the list of an observer was not empty, and where the spans end. |
 | `spans_peak` | The high-water of the span region at a barrier, which `bridge_module_usage` reports. A new instance starts at 0. |
 | `declared`, `policy`, `may_write`, `declared_count` | By slot: the component, what the module stated for unload, and whether its grants let it write the component. |

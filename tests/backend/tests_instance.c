@@ -23,9 +23,11 @@ BACKEND_EXPORT backend_instance_t *instance_create(backend_module_t *m,
     i->m = m;
     tests_fill_api(&i->api);
     tests_take_memories(&i->api, memories, count);
-    if (i->api.shared_base && i->api.private_base)
+    if (!i->api.shared_base || !i->api.private_base)
+        snprintf(err->text, sizeof(err->text), "it was not handed both "
+            "memories");
+    else if (tests_knows_header(&i->api, m->header, err))
         return (i);
-    snprintf(err->text, sizeof(err->text), "it was not handed both memories");
     free(i);
     return (nullptr);
 }

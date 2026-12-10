@@ -131,6 +131,7 @@ How `storage_convert` ended.
 | `storage_apply` | Applies the queue of each module: `docs/intern/storage/storage_apply.c.md`, *The steps of a barrier*. |
 | `storage_validate_scan` | Reports to the caller every type with a changed column: `docs/intern/storage/storage_validate.c.md`, *Functions*. |
 | `storage_validate_baseline` | Takes the columns as the baseline of the next check: `docs/intern/storage/storage_validate.c.md`, *Functions*. |
+| `storage_validate_cells` | Checks the blocks out of the tables for `validate`: `docs/intern/storage/storage_validate_cells.c.md`, *Functions*. |
 | `storage_make_writable` | Makes the set `writable` of a module: `docs/intern/storage/storage_slots.c.md`, *Functions*. |
 | `storage_let_use` | Records what a module declares, and what it may write: `docs/intern/storage/storage_slots.c.md`, *Functions*. |
 | `storage_let_keep` | Records whether a destroy keeps a type: `docs/intern/storage/storage_husk.c.md`, *Functions*. |

@@ -14,7 +14,7 @@ The index has its own cheap check, and a wrong string shows itself to whoever re
 ## The baseline
 
 `col_hash` holds the last hash of each column, beside `columns` and with the same shape.
-`storage_validate_scan` walks the live tables and scans each one.
+`storage_validate_scan` walks the live tables and scans each one. Then it hashes the cells that no table keeps: `docs/intern/storage/storage_validate_cells.c.md`.
 A scan writes a hash that changed, and tells the caller the type of that column.
 `storage_validate_baseline` scans with no caller, so it only writes the new hashes.
 The barrier calls the baseline after it applies the queues, so the applied writes become the baseline, named to nobody.
@@ -26,5 +26,5 @@ The barrier calls the baseline after it applies the queues, so the applied write
 | `get_col_hash` | The row of last hashes for a table, beside its columns. |
 | `hash_column` | The hash of the bytes of one column: its type's size for each row. |
 | `scan_table` | Hashes each column of a table, stores a hash that changed, and tells the caller its type. |
-| `storage_validate_scan` | Scans each live table, and tells the caller each type whose column changed. |
+| `storage_validate_scan` | Scans each live table and the cells out of the tables, and tells the caller each type whose bytes changed. |
 | `storage_validate_baseline` | Stores the hash of each column and tells nobody, so the columns become the baseline. |

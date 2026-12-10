@@ -38,7 +38,7 @@ A module that can tell nothing is the one legal number that makes a deployment i
 | Offset | Region |
 | --- | --- |
 | 0 | The header. |
-| `MODULE_SCRATCH_AT`, 128 | The scratch arena, `scratch` bytes. |
+| `MODULE_SCRATCH_AT`, 136 | The scratch arena, `scratch` bytes. |
 | The next multiple of 8 | The log ring, `log_ring` bytes. |
 | The next multiple of 8 | The spans, `spans` bytes. |
 

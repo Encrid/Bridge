@@ -197,6 +197,8 @@ The second call has room for that count of items.
 `instance_create` makes an instance of the image `m`: the unit that runs.
 It gets the memories that the module imports, `count` items of `backend_memory_import_t`, and gives the instance, or null with `err`.
 An instance is of the backend of its image. Bridge calls an instance from one thread at a time.
+
+Bridge writes the header of the private memory before the call. `instance_create` refuses a `size` of the header that the backend does not know: `docs/extern/bridge_abi.h.md`, *The size of the header*.
 `instance_destroy` destroys an instance.
 
 | Entry | What it sets |
