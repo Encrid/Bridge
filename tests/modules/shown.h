@@ -1,0 +1,23 @@
+/*
+** Copyright (C) 2026 Enkrid
+**
+** Under the GNU Affero General Public License, version 3 only: see license.
+*/
+#ifndef TEST_SHOWN_H
+    #define TEST_SHOWN_H
+
+    #include "bridge_abi.h"
+    #include "bridge_schema.h"
+
+    #define POS_FIELDS { int32_t x; int32_t y; }
+    #define ONE_FIELDS { int32_t v; }
+    #define LABEL_FIELDS { bridge_text_t text; }
+
+BRIDGE_SCHEMA_STRUCT_TYPE(pos_t, POS_FIELDS);
+BRIDGE_SCHEMA_STRUCT_DESC(pos_t, POS_FIELDS);
+BRIDGE_SCHEMA_STRUCT_TYPE(one_t, ONE_FIELDS);
+BRIDGE_SCHEMA_STRUCT_DESC(one_t, ONE_FIELDS);
+BRIDGE_SCHEMA_STRUCT_TYPE(label_t, LABEL_FIELDS);
+BRIDGE_SCHEMA_STRUCT_DESC(label_t, LABEL_FIELDS);
+
+#endif

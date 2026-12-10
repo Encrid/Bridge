@@ -1,6 +1,6 @@
 # src/abi/abi_description.c
 
-This file writes the description of a type into the room that a module gave to `describe`.
+This file writes the description of a type into the room that a module gave to `describe`, or that the host gave to `bridge_describe`.
 `src/abi/abi_describe.c` measured the description first, so the room holds it.
 
 ## The order
@@ -13,7 +13,8 @@ The texts follow the rows, with no zero at their ends, in this order:
 3. For each field, its name, then the name of its type if a module declared that type.
 4. For each constant, its name.
 
-Each offset counts from byte 0 of the private memory, as each offset of the seam counts.
+Each offset counts from `base` of the call: byte 0 of the private memory for a module, as each offset of the seam counts.
+For the host, `base` is its buffer, and the description starts at offset 0 of it.
 A row is copied with `memcpy`, so its place needs no alignment of the compiler.
 
 ## The rows

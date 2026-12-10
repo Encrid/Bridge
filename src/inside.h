@@ -51,6 +51,7 @@ struct declared_type {
     void *zero;
     declared_type_t *replaces;
     bool superseded;
+    uint32_t listed;
     storage_run_t *runs;
     uint32_t run_count;
     system_use_t *uses;

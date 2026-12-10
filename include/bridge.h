@@ -366,6 +366,49 @@ static_assert(offsetof(bridge_module_usage_row_t, spans) == 28);
 static_assert(offsetof(bridge_module_usage_row_t, spans_peak) == 32);
 static_assert(offsetof(bridge_module_usage_row_t, pad) == 36);
 
+typedef struct {
+    void *at;
+    uint64_t len;
+} bridge_buffer_t;
+static_assert(sizeof(bridge_buffer_t) == 16);
+static_assert(alignof(bridge_buffer_t) == 8);
+static_assert(offsetof(bridge_buffer_t, at) == 0);
+static_assert(offsetof(bridge_buffer_t, len) == 8);
+
+typedef struct {
+    uint32_t table;
+    uint32_t rows;
+    const uint64_t *ids;
+} bridge_table_row_t;
+static_assert(sizeof(bridge_table_row_t) == 16);
+static_assert(alignof(bridge_table_row_t) == 8);
+static_assert(offsetof(bridge_table_row_t, table) == 0);
+static_assert(offsetof(bridge_table_row_t, rows) == 4);
+static_assert(offsetof(bridge_table_row_t, ids) == 8);
+
+typedef struct {
+    const void *base;
+    const uint64_t *bits;
+    uint32_t stride;
+    uint32_t rows;
+} bridge_column_t;
+static_assert(sizeof(bridge_column_t) == 24);
+static_assert(alignof(bridge_column_t) == 8);
+static_assert(offsetof(bridge_column_t, base) == 0);
+static_assert(offsetof(bridge_column_t, bits) == 8);
+static_assert(offsetof(bridge_column_t, stride) == 16);
+static_assert(offsetof(bridge_column_t, rows) == 20);
+
+typedef struct {
+    uint64_t id;
+    const void *value;
+} bridge_cell_t;
+static_assert(sizeof(bridge_cell_t) == 16);
+static_assert(alignof(bridge_cell_t) == 8);
+static_assert(offsetof(bridge_cell_t, id) == 0);
+static_assert(offsetof(bridge_cell_t, value) == 8);
+
+
 BRIDGE_API [[nodiscard]] bridge_world_t *bridge_create(
     const bridge_config_t *cfg, bridge_sink_fn_t sink, void *ud);
 
@@ -397,6 +440,26 @@ BRIDGE_API [[nodiscard]] int bridge_run_phase(bridge_world_t *w,
 
 BRIDGE_API [[nodiscard]] int bridge_set_order(bridge_world_t *w,
     const bridge_order_t *pairs, uint32_t count);
+
+BRIDGE_API int64_t bridge_describe(bridge_world_t *w, const char *name,
+    uint32_t index, bridge_buffer_t out);
+
+BRIDGE_API int bridge_count_types(bridge_world_t *w);
+
+BRIDGE_API int bridge_list_tables(bridge_world_t *w, bridge_table_row_t *out,
+    int max);
+
+BRIDGE_API int bridge_table_types(bridge_world_t *w, uint32_t table,
+    uint32_t *out, int max);
+
+BRIDGE_API int bridge_read_column(bridge_world_t *w, uint32_t table,
+    uint32_t type, bridge_column_t *out);
+
+BRIDGE_API int bridge_read_cells(bridge_world_t *w, uint32_t type,
+    bridge_cell_t *out, int max);
+
+BRIDGE_API int bridge_read_text(bridge_world_t *w, uint32_t at, uint32_t len,
+    const char **bytes);
 
     #ifdef __cplusplus
 }
