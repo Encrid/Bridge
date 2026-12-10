@@ -933,7 +933,9 @@ The time and the count stay 0 while `profile` is off. A pull never resets a coun
 ## validate
 
 `validate` of `bridge_config_t` at `BRIDGE_TRUE` turns on a check of the columns.
-Only a native module can write a column in place, so only it can write one no running system declared.
+Each module writes a column in place. Its grant bounds what it can write, and a term of `BRIDGE_WRITE` is not needed for the write.
+So a module of any backend can write a column that no running system declared, and the check serves each backend.
+
 With `validate` on, Bridge hashes each column after each system runs, and compares it to the hash before.
 A column that changed whose type the system holds no write term for draws a warning: `system '<system>' wrote a column that it did not declare to write`.
 Bridge runs the systems one at a time while `validate` is on, so the warning names the one system, and not a set.
@@ -1001,7 +1003,8 @@ An observer that gives `BRIDGE_END` at the barrier of `bridge_load`, `bridge_unl
 The result is 1, with a record, if Bridge refuses the call: *A call refused*.
 From the sink, the result is 1, with no record.
 
-A system sees the same state of the world for the whole of a phase. An entity that a phase makes is visible in the next phase.
+A system sees the same entities, tables and rows for the whole of a phase. An entity that a phase makes is visible in the next phase.
+A value that a system writes in place is there at once. A system that runs after it in the phase reads it, since Bridge copies no column.
 A host can call a phase more often than another, for example a phase of physics at a fixed rate.
 Bridge does not know if a host forgets a phase.
 
