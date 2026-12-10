@@ -43,7 +43,7 @@ The thread of the job only marks the system. The thread that asked for the phase
 ## The time
 
 When `profile` of the world is on, `run_system` reads the clock before and after the call, and adds the span to `nanos` of the system.
-It adds 1 to `calls` for an observer, since a system runs once a pass and its count would say nothing.
+It adds 1 to `calls` for each call of a system or an observer. A system that is not due makes no call, so it adds nothing.
 When `profile` is off, it reads no clock and writes nothing: the cost is one test.
 `src/bridge/bridge_profile.c` gives the counts to a host.
 
