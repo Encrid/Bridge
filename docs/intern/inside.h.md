@@ -261,7 +261,7 @@ A `schedule_pairs_t` holds the pairs of `[order]`: `docs/intern/schedule/schedul
 | `profile` | Whether a phase times each system and observer: true when `profile` of the config is `BRIDGE_TRUE`. `docs/intern/schedule/schedule_dispatch.c.md`, *The time*. |
 | `validate` | Whether a phase checks each column for a write no system declared: true when `validate` of the config is `BRIDGE_TRUE`. `docs/intern/schedule/schedule_dispatch.c.md`, *The check*. |
 | `observer_passes` | From the deployment: how many barriers a call can run: `docs/intern/block/block_barrier.c.md`, *Passes*. |
-| `table_growth`, `table_hash_fill`, `table_retry` | The three keys of the deployment that tune storage: `docs/intern/storage/storage_grow.h.md`, *Growth*, `docs/intern/storage/storage_made.c.md`, *The hash of tables*, and `docs/intern/storage/storage_room.h.md`, *Running out*. |
+| `table_growth`, `table_hash_fill`, `table_retry`, `table_keep` | The four keys of the deployment that tune storage: `docs/intern/storage/storage_grow.h.md`, *Growth*, `docs/intern/storage/storage_made.c.md`, *The hash of tables*, `docs/intern/storage/storage_room.h.md`, *Running out*, and `docs/intern/storage/storage_keep.h.md`. |
 
 A world is stopped at a barrier, where nothing is allocated.
 So `stopped_by` and `stopped_stem` point at the two arrays after them.

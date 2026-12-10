@@ -378,7 +378,7 @@ A pair against that order makes a cycle, and the load or the reload fails.
 | `table_growth` | The room that a table asks for when it grows, in percent of its room: *The tables of storage*. Zero is unset. |
 | `table_hash_fill` | The most fill of the hash of the tables, in percent: *The tables of storage*. Zero is unset. |
 | `table_retry` | The rows that a table asks for again, in percent of its last ask: *The tables of storage*. Zero is unset. |
-| `pad4` | 4 bytes of padding. |
+| `table_keep` | How many barriers in a row a table stays with no row before storage frees it: *The empty tables*. Zero is unset. |
 
 A phase is a name, and nothing more. Bridge has no phase of its own, thus a deployment declares one at least.
 Each name of a phase is different, and not empty.
@@ -418,6 +418,22 @@ It is 1 to 99, since a full hash would not end a search. A lower fill takes more
 When `[budget] columns` cannot hold all the new rows of a table at a barrier, the table asks for fewer rows.
 Each new ask is `table_retry` percent of the last one, until one fits. Then a search between that ask and the first looks for more rows that fit.
 A low value finds a fit in few asks when little room is left. A high value leaves a short search when most rows fit. It is 1 to 99.
+
+### The empty tables
+
+A table with no row at the end of a barrier is empty. Storage keeps it for `table_keep` barriers in a row, the barrier that emptied it included, then frees it.
+At 1, storage frees it at the barrier that emptied it.
+
+An empty table keeps its id and the queries that match it, so a row that comes back costs no new table.
+It gives back its block of columns, so it holds no room of `[budget] columns`.
+A system still finds it in its spans, with 0 rows, until storage frees it.
+
+Storage frees an empty table before its time in these cases:
+
+- A new archetype finds no table id under `[budget] tables`. Storage then frees the oldest empty table, and makes the new one.
+- An unload or a reload removes a type. Storage then frees each empty table.
+
+Thus a kept table never makes a change fail that would fit at 1. A higher value saves the work of a table that empties and fills again.
 
 ## bridge_phase_name_t
 

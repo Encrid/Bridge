@@ -196,6 +196,9 @@ enum storage_test_end storage_test_build_both(storage_test_t *t);
 enum storage_test_end storage_test_publish_cells(storage_test_t *t);
 enum storage_test_end storage_test_hashes(storage_test_t *t);
 enum storage_test_end storage_test_publish_reopen(storage_test_t *t);
+enum storage_test_end storage_test_keep_tables(storage_test_t *t);
+enum storage_test_end storage_test_keep_full(storage_test_t *t);
+enum storage_test_end storage_test_keep_unload(storage_test_t *t);
 uint32_t *storage_test_cell_of(const bridge_world_t *w, const char *identity,
     uint32_t table);
 uint32_t storage_test_find_table(const bridge_world_t *w);
