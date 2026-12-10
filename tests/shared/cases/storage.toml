@@ -15,6 +15,8 @@ rows = [
     { name = "block-the-offset-of-a-pointer-outside-the-block-is-zero", in = "blockoffset", claims = { matches = ["offset null 0 below 0 above 0 inside 50.*alive"] }, false = "ordersamephase" },
     { name = "block-a-module-whose-entity-index-is-outside-the-block-is-refused", in = "indexoutside", claims = { matches = ["the entity index is outside the block.*alive"] }, false = "ordersamephase" },
     { name = "storage-a-table-past-the-room-is-refused", in = "tablefull", claims = { matches = ["table past the room: 0.*alive"] }, false = "ordersamephase" },
+    { name = "storage-the-column-hashes-are-not-taken-while-validate-is-off", in = "hashes", claims = { matches = ["column hashes not taken.*alive"] }, false = "hasheson" },
+    { name = "storage-the-column-hashes-are-taken-while-validate-is-on", in = "hasheson", claims = { matches = ["column hashes taken.*alive"] }, false = "hashes" },
     { name = "storage-a-span-region-past-the-spans-is-refused", in = "spansfull", claims = { matches = ["spans too small: 1.*alive"] }, false = "ordersamephase" },
     { name = "bridge-a-new-order-replaces-the-whole-set-or-the-old-set-stays", in = "setorder", claims = { matches = ["contradicts itself.*cycle: refused 0 1 2 3.*is unchanged.*no pair orders them.*empty: refused 0 1 2 3.*alt: ok 0 1 0 1.*alive"] }, false = "ordersamephase" },
     { name = "bridge-set-order-is-refused-when-the-world-has-stopped", in = "setorderstopped", claims = { matches = ["the world has stopped: a module stopped it.*guard setorderstopped: 1.*alive"] }, false = "ordersamephase" },

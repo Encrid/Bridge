@@ -42,6 +42,8 @@ static const storage_test_room_t FOUR_THREADS = { BACKENDS + 1, 1, 4, 32'768,
     64 << 20, BRIDGE_NONE, BRIDGE_NONE, false };
 static const storage_test_room_t BOTH_BACKENDS = { BACKENDS, 2, 1, 32'768,
     64 << 20, BRIDGE_NONE, BRIDGE_NONE, false };
+static const storage_test_room_t VALIDATED = { BACKENDS + 1, 1, 1, 32'768,
+    64 << 20, BRIDGE_NONE, BRIDGE_NONE, false, false, true };
 static const storage_test_room_t ONE_TABLE = { BACKENDS + 1, 1, 1, 1,
     64 << 20, BRIDGE_NONE, BRIDGE_NONE, false };
 static const storage_test_room_t COLUMNS_64 = { BACKENDS + 1, 1, 1, 32'768,
@@ -79,9 +81,9 @@ static const storage_test_case_t CASES[] = {
     { "nomemorythreads", storage_test_live, &OWN_FOUR_THREADS },
     { "nomemorygroup", storage_test_group_live, &OWN_BOTH_BACKENDS },
     { "shape", storage_test_look_at_shape, &BOTH_BACKENDS },
-    { "callsrows", storage_test_call_on_rows, &PLAIN },
-    { "callsids", storage_test_call_on_ids, &PLAIN },
-    { "callstables", storage_test_call_on_tables, &PLAIN },
+    { "callsrows", storage_test_call_on_rows, &VALIDATED },
+    { "callsids", storage_test_call_on_ids, &VALIDATED },
+    { "callstables", storage_test_call_on_tables, &VALIDATED },
     { "callsdirect", storage_test_call_on_direct, &DIRECT },
     { "matrix", storage_test_make_large_matrix, &PLAIN },
     { "matrixsmall", storage_test_make_small_matrix, &PLAIN },
@@ -119,6 +121,8 @@ static const storage_test_case_t CASES[] = {
     { "regionfull", storage_test_region_full, &PLAIN },
     { "tablefull", storage_test_table_full, &PLAIN },
     { "spansfull", storage_test_spans_full, &PLAIN },
+    { "hashes", storage_test_hashes, &PLAIN },
+    { "hasheson", storage_test_hashes, &VALIDATED },
     { "blockoffset", storage_test_block_offset, &PLAIN },
     { "indexoutside", storage_test_index_outside, &PLAIN },
     { "twosingles", storage_test_give_two_singles, &PLAIN },
@@ -202,7 +206,8 @@ static void make_bridge(storage_test_t *t, const storage_test_room_t *room)
             .systems = 64, .terms = 4, .modules = 4, .persistent = 4096,
             .columns = room->columns, .sparse_sets = room->sparse_sets,
             .direct_indexed = room->direct_indexed },
-        .profile = BRIDGE_FALSE, .validate = BRIDGE_FALSE, .observer_passes = 1,
+        .profile = BRIDGE_FALSE, .observer_passes = 1,
+        .validate = room->validated ? BRIDGE_TRUE : BRIDGE_FALSE,
         .stack = 1 << 20, .table_growth = 150, .table_hash_fill = 50,
         .table_retry = 50 };
 
