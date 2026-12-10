@@ -740,7 +740,7 @@ Bridge stops a module at its failure budget, a module whose spans no longer fit,
 | Field | Content |
 | --- | --- |
 | `name` | The name of the system or observer, as `module:name`. |
-| `calls` | How many times an observer ran. A system runs once a pass, so its `calls` stays 0. |
+| `calls` | How many times the system or observer ran. A system that asks to run again counts each run, and a system that ended counts no more. |
 | `nanos` | The nanoseconds the system or observer spent since its load. |
 
 The counts are the sum since the module loaded. A host reads them twice and subtracts for a window.

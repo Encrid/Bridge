@@ -118,7 +118,7 @@ A system and an observer are a query and a function either way, so one record se
 | `slot` | Its slot among the systems of its module, or among its observers: what `add_system` or `observe` gave. |
 | `stated_before` | The order that its module states, as bits: `docs/intern/schedule/schedule_before.c.md`, *The bits*. They lie after the changes, in the same block. |
 | `use`, `use_count` | Its uses of components in the index: `docs/intern/schedule/schedule_uses.c.md`, *The index*. They lie after the bits of `stated_before`, in the same block. |
-| `calls`, `nanos` | The profile: how many times an observer ran, and the nanoseconds it or a system spent, both since its load. Written only while `profile` is on. |
+| `calls`, `nanos` | The profile: how many times it ran, and the nanoseconds it spent, both since its load. Written only while `profile` is on. |
 | `term` | Its `terms` terms, as the conflict graph reads them. |
 
 ### A module
