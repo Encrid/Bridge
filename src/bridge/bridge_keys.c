@@ -53,7 +53,8 @@ int bridge_take_keys(bridge_world_t *w, const bridge_config_t *cfg)
         || refuse_unset(w, "observer_passes", cfg->observer_passes)
         || refuse_growth(w, cfg->table_growth)
         || refuse_share(w, "table_hash_fill", cfg->table_hash_fill)
-        || refuse_share(w, "table_retry", cfg->table_retry))
+        || refuse_share(w, "table_retry", cfg->table_retry)
+        || refuse_unset(w, "table_keep", cfg->table_keep))
         return (1);
     w->profile = cfg->profile == BRIDGE_TRUE;
     w->validate = cfg->validate == BRIDGE_TRUE;
@@ -61,5 +62,6 @@ int bridge_take_keys(bridge_world_t *w, const bridge_config_t *cfg)
     w->table_growth = cfg->table_growth;
     w->table_hash_fill = cfg->table_hash_fill;
     w->table_retry = cfg->table_retry;
+    w->table_keep = cfg->table_keep;
     return (0);
 }

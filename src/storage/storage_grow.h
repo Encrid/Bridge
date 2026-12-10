@@ -9,6 +9,7 @@
     #include <string.h>
 
     #include "storage_bytes.h"
+    #include "storage_keep.h"
     #include "storage_layout.h"
     #include "storage_reach.h"
     #include "storage_table.h"
@@ -87,6 +88,7 @@ static inline bool grow_table(storage_t *r, uint32_t t, uint32_t room)
     uint64_t len;
     uint8_t *block = room > old.room ? take_longer(r, t, &room, &len) : nullptr;
 
+    unkeep_table(r, t);
     if (room <= old.room || !block)
         return (room <= old.room);
     tab->block = (uint32_t)(block - r->w->shared);

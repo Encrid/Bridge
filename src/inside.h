@@ -328,6 +328,7 @@ struct bridge_world {
     uint32_t table_growth;
     uint32_t table_hash_fill;
     uint32_t table_retry;
+    uint32_t table_keep;
 };
 
 void module_discard(bridge_world_t *w, module_t *m);
