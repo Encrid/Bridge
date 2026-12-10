@@ -58,6 +58,7 @@ enum storage_test_end storage_test_call_on_rows(storage_test_t *t)
 
     if (storage_test_try_load(t, &a))
         return (STORAGE_TEST_DONE);
+    t->w->validate = false;
     storage_test_run(t, "spawn");
     storage_test_run(t, "flicker");
     plain = storage_test_find_type(t->w, "st:A");

@@ -940,6 +940,7 @@ With `validate` on, Bridge hashes each column after each system runs, and compar
 A column that changed whose type the system holds no write term for draws a warning: `system '<system>' wrote a column that it did not declare to write`.
 Bridge runs the systems one at a time while `validate` is on, so the warning names the one system, and not a set.
 
+The hashes take 8 bytes for each table id and each type, and Bridge takes them only while `validate` is on.
 The check covers the columns, and not the entity index or the strings. It finds a stray write, not a fault that only a race brings.
 
 ## bridge_usage

@@ -34,3 +34,10 @@ enum storage_test_end storage_test_spans_full([[maybe_unused]] storage_test_t *t
     printf("spans too small: %d\n", storage_publish(&r, &m, &list));
     return (STORAGE_TEST_DONE);
 }
+
+enum storage_test_end storage_test_hashes(storage_test_t *t)
+{
+    printf("column hashes %s\n",
+        t->w->storage->col_hash ? "taken" : "not taken");
+    return (STORAGE_TEST_DONE);
+}
