@@ -10,6 +10,7 @@
 
 typedef struct {
     module_t *m;
+    uint8_t *base;
     bridge_lookup_t l;
     const declared_type_t *c;
     uint32_t constants;
@@ -18,6 +19,10 @@ typedef struct {
 
 const declared_type_t *abi_find_listed(const bridge_world_t *w,
     const char *name);
+
+uint64_t abi_get_constants_at(const schema_t *s);
+
+uint64_t abi_measure_description(const declared_type_t *c);
 
 void abi_write_description(describing_t *d);
 
