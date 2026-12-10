@@ -8,6 +8,7 @@
 
     #include <string.h>
 
+    #include "storage_keep.h"
     #include "storage_named.h"
     #include "storage_reach.h"
     #include "storage_table.h"
@@ -56,26 +57,11 @@ static inline void open_table(storage_t *r, uint32_t t, uint32_t slot,
     touch(r, t, true);
 }
 
-static inline uint32_t make_table(storage_t *r, const uint64_t *set)
-{
-    uint32_t t = find_table(r, set);
-    uint32_t slot;
-
-    if (t)
-        return (t);
-    slot = find_set_slot(r, set);
-    if (slot == r->set_room && r->table_count >= r->w->tables)
-        return (0);
-    t = take_table_id(r);
-    if (t)
-        open_table(r, t, slot, set);
-    return (t);
-}
-
 static inline void free_table(storage_t *r, uint32_t t)
 {
     table_t *tab = &r->tables[t];
 
+    unkeep_table(r, t);
     if (tab->block)
         block_column_free(r->w, r->w->shared + tab->block, tab->block_len);
     if (tab->named)
@@ -92,6 +78,27 @@ static inline void free_table(storage_t *r, uint32_t t)
     close_table(tab);
     r->table_next[t] = r->table_free;
     r->table_free = t;
+}
+
+static inline uint32_t make_table(storage_t *r, const uint64_t *set)
+{
+    uint32_t t = find_table(r, set);
+    uint32_t slot;
+
+    if (t) {
+        unkeep_table(r, t);
+        return (t);
+    }
+    slot = find_set_slot(r, set);
+    if (slot == r->set_room && r->table_count >= r->w->tables
+        && find_oldest_kept(r))
+        free_table(r, find_oldest_kept(r));
+    if (slot == r->set_room && r->table_count >= r->w->tables)
+        return (0);
+    t = take_table_id(r);
+    if (t)
+        open_table(r, t, slot, set);
+    return (t);
 }
 
 #endif

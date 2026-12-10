@@ -198,6 +198,8 @@ static const host_case_t TEST_CASES[] = {
         test_edit_deployment, "table_retry=99", test_set_small },
     { "config.table_retry-of-100-refused",
         test_edit_deployment, "table_retry=100", test_set_small },
+    { "config.table_keep-unset-refused",
+        test_edit_deployment, "table_keep=0", test_set_small },
     { "budget.tables-past-the-most-of-the-hash-refused",
         test_fill_tables, "21474836", test_set_small },
     { "budget.tables-under-the-most-of-the-hash-taken",

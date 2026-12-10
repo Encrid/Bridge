@@ -99,6 +99,9 @@ static const storage_test_case_t CASES[] = {
     { "both", storage_test_build_both, &PLAIN },
     { "cells", storage_test_publish_cells, &PLAIN },
     { "reopen", storage_test_publish_reopen, &PLAIN },
+    { "keep", storage_test_keep_tables, &PLAIN },
+    { "keepfull", storage_test_keep_full, &ONE_TABLE },
+    { "keepunload", storage_test_keep_unload, &PLAIN },
     { "hashroom", storage_test_size_hash, &ONE_TABLE },
     { "growth", storage_test_grow_by_share, &ONE_TABLE },
     { "asks", storage_test_ask_less, &ONE_TABLE },
@@ -209,7 +212,7 @@ static void make_bridge(storage_test_t *t, const storage_test_room_t *room)
         .profile = BRIDGE_FALSE, .observer_passes = 1,
         .validate = room->validated ? BRIDGE_TRUE : BRIDGE_FALSE,
         .stack = 1 << 20, .table_growth = 150, .table_hash_fill = 50,
-        .table_retry = 50 };
+        .table_retry = 50, .table_keep = 1 };
 
     t->cfg = cfg;
     if (room->asks_columns && t->more)

@@ -69,6 +69,10 @@ uint32_t storage_drop_table(storage_t *r, uint32_t t,
 {
     uint64_t *left = r->scratch;
 
+    if (!r->tables[t].rows) {
+        free_table(r, t);
+        return (0);
+    }
     set_copy(r, left, get_set(r, t));
     set_take(left, type->id);
     if (set_is_empty(r, left)) {

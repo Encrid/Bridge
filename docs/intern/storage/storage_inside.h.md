@@ -183,6 +183,9 @@ A table.
 | `sized` | Storage found room for this barrier: `incoming` is then how many rows it has room for. |
 | `named` | The hash finds this table for its set. |
 | `set` | The slot of the sparse set that this table keeps, plus one. 0 for the table of an archetype. |
+| `kept` | The table is empty, and waits in the list of the empty tables: `docs/intern/storage/storage_keep.h.md`. |
+| `emptied` | The barrier that emptied it, from `barriers` of the world. |
+| `keep_prev`, `keep_next` | The tables before and after it in the list of the empty tables. 0 at an end. |
 
 ### storage_t
 
@@ -222,7 +225,8 @@ The budget sizes it when the world is made: `docs/intern/block/block_budget.c.md
 | `set_room`, `set_type`, `set_table` | `[budget] sparse_sets`, and by slot the type of each set and its table, 0 while no entity is in it. |
 | `where` | For each slot and entity, its row in the set plus one, and 0 for none. |
 | `in_table` | The set of the types that tables keep. |
-| `table_count` | How many tables of archetypes there are. |
+| `table_count` | How many tables of archetypes there are, the empty tables that wait included. |
+| `keep_head`, `keep_tail` | The oldest and the newest empty table that waits. 0 when none waits. |
 | `tags` | How many declared types have no bytes. |
 | `apart` | How many declared types no table keeps. While there is none, an entity carries what its table holds, and a barrier looks no further. |
 | `direct_room`, `bit_words`, `direct_type` | `[budget] direct_indexed`, the words of a bit for each entity, and the type of each slot. |

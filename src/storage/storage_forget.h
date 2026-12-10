@@ -41,19 +41,26 @@ static inline void forget_sets(storage_t *r)
     }
 }
 
+static inline void free_kept(storage_t *r, bool all)
+{
+    while (r->keep_head && (all || is_aged(r, r->keep_head)))
+        free_table(r, r->keep_head);
+}
+
 static inline void forget_all(storage_t *r)
 {
-    uint32_t t;
+    const table_t *tab;
     uint32_t i = 0;
 
     forget_changed(r);
     forget_sets(r);
     while (i < r->dirty_count) {
-        t = r->dirty[i];
-        if (r->tables[t].live && !r->tables[t].rows)
-            free_table(r, t);
+        tab = &r->tables[r->dirty[i]];
+        if (tab->live && !tab->rows && !tab->kept)
+            keep_table(r, r->dirty[i]);
         i++;
     }
+    free_kept(r, false);
 }
 
 #endif

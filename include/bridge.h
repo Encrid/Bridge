@@ -146,7 +146,7 @@ typedef struct {
     uint32_t table_growth;
     uint32_t table_hash_fill;
     uint32_t table_retry;
-    uint32_t pad4;
+    uint32_t table_keep;
 } bridge_config_t;
 static_assert(sizeof(bridge_config_t) == 152);
 static_assert(alignof(bridge_config_t) == 8);
@@ -170,7 +170,7 @@ static_assert(offsetof(bridge_config_t, stack) == 128);
 static_assert(offsetof(bridge_config_t, table_growth) == 136);
 static_assert(offsetof(bridge_config_t, table_hash_fill) == 140);
 static_assert(offsetof(bridge_config_t, table_retry) == 144);
-static_assert(offsetof(bridge_config_t, pad4) == 148);
+static_assert(offsetof(bridge_config_t, table_keep) == 148);
 
 typedef struct {
     const char *from;
