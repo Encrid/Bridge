@@ -213,7 +213,7 @@ The column BB-Wasm tells the same for a wasm module. A name in the column BB-Was
 | --- | --- | --- | --- |
 | `BRIDGE_GET(T, field, slot, a, b)` | Reads `field` of the cell of `slot` at `a` and `b`. `field` is a scalar: a bool, a char, an integer or a float. | `bridge_native_resolve`, then a read of the field. | As now. |
 | `BRIDGE_SET(T, field, slot, a, b, value)` | Writes `value` into `field` of that cell. | `bridge_native_resolve` with the flag of a store, then a write of the field. | As now. |
-| `BRIDGE_HAS(slot, id)` | True when a slot of a sparse set, a direct-indexed type or a singleton holds a value for the id. | `bridge_native_has(self, slot, id)` | `bridge_has(slot, id)` |
+| `BRIDGE_HAS(slot, id)` | True when a live entity has the component, in each storage kind: a table, a toggle, a tag, a sparse set or a direct-indexed type. A singleton answers whether it holds a value, for any id. | `bridge_native_has(self, slot, id)` | `bridge_has(slot, id)` |
 | `BRIDGE_IS_ON(slot, table, row)` | True when the bit of the row is on in a toggle. | `bridge_native_is_on(self, slot, table, row)` | `bridge_is_on(slot, table, row)` |
 | `BRIDGE_SET_TOGGLE(slot, table, row, on)` | Turns the bit of the row on or off. | `bridge_native_set_toggle(self, cell, on)` | `bridge_set_toggle(slot, table, row, on)` |
 
@@ -226,7 +226,8 @@ The column BB-Wasm tells the same for a wasm module. A name in the column BB-Was
 | `BRIDGE_SINGLETON` | Not read | Not read |
 
 `bridge_native_resolve` is a new function of BB-Native. It does each step of `$resolve` of BB-Wasm, in the same order.
-Where `$resolve` traps, `bridge_native_resolve` fails an `assert`. The new readers of the entities, the toggles and `BRIDGE_HAS` do the same with their accessors.
+Where `$resolve` traps, `bridge_native_resolve` fails an `assert`. The new readers of the entities and the toggles do the same with their accessors.
+`BRIDGE_HAS` neither traps nor fails: it gives false for a slot past the last type, a stale id and a destroyed entity.
 
 #### The settings given before init
 
