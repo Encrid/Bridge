@@ -86,6 +86,10 @@ def picked(whole):
     return {name: row for name, row in whole['targets'].items() if name in names}
 
 
+def zig_folder(zig):
+    return (HERE / zig['folder'].replace('{version}', zig['version'])).resolve()
+
+
 def held(path, folder):
     return path == folder or path.startswith(folder + '/')
 
