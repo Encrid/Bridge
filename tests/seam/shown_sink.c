@@ -19,10 +19,11 @@ static void write_all(host_t *h)
         (long long)bridge_alloc(h->w, "shown:shown@0.1.0", "a", 1),
         bridge_write(h->w, "shown:shown@0.1.0", nullptr, 0),
         (long long)bridge_relay(h->w, &(bridge_relay_t){}));
-    printf("listed: systems %d terms %d after %d\n",
+    printf("listed: systems %d terms %d after %d trace %d\n",
         bridge_list_systems(h->w, nullptr, 0),
         bridge_system_terms(h->w, 0, nullptr, 0),
-        bridge_system_after(h->w, 0, nullptr, 0));
+        bridge_system_after(h->w, 0, nullptr, 0),
+        bridge_set_trace(h->w, nullptr, nullptr));
 }
 
 static void read_all(void *arg)

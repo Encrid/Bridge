@@ -947,6 +947,41 @@ The result is -1 if another thread calls while a call of the world runs: *The li
 Bridge times a run only while `profile` is on, at the cost of two clock reads for each run.
 The time and the count stay 0 while `profile` is off. A pull never resets a count.
 
+## bridge_trace_t
+
+`bridge_trace_t` is one step of a run of a system or an observer, as the function of `bridge_set_trace` gets it.
+
+| Field | Content |
+| --- | --- |
+| `name` | The name of the system or observer, as `module:name`, as in `bridge_profile_row_t`. |
+| `name_len` | How many bytes `name` has, with no zero after them. |
+| `step` | `BRIDGE_TRACE_BEGIN` just before the call into the module, and `BRIDGE_TRACE_END` just after it. |
+| `observer` | 1 for an observer, 0 for a system. |
+| `pad` | 2 bytes of padding. |
+
+The name stays good until its module unloads or reloads. So a host can make one span of its profiler for each name, and reuse it.
+
+## bridge_set_trace
+
+`bridge_set_trace` sets the function that hears each run of a system or an observer: `bridge_trace_fn_t`, with `ud`.
+
+| Parameter | Content |
+| --- | --- |
+| `w` | The world. |
+| `fn` | The function, or null to hear no more runs. |
+| `ud` | What `fn` gets as its first argument. Bridge keeps it only while `fn` is set. |
+
+Bridge calls `fn` twice for each run: a begin, then an end, on the thread that runs it.
+Systems run on each worker of the pool at once, so `fn` must bear calls from several threads at once.
+A host maps the two steps to its profiler, for example a span of Unreal Insights or of Tracy.
+
+A system that does not run gets no call: an idle one, or an observer that heard nothing.
+Bridge reads no clock for the trace. With no function set, a run costs one test of a pointer.
+The calls change no result, so a trace never changes what a world does.
+
+The result is 0. It is 1 for a null world, from the sink, or from another thread while a call of the world runs: *The library*.
+Call it between two phases, as `bridge_set_order`.
+
 ## validate
 
 `validate` of `bridge_config_t` at `BRIDGE_TRUE` turns on a check of the columns.
