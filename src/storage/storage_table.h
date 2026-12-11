@@ -35,15 +35,16 @@ static inline bool terms_match(const storage_terms_t *t, const uint64_t *set)
 
     for (uint32_t i = 0; i < t->count; i++) {
         carried = set_has(set, t->type[i]);
-        if (t->oper[i] != BRIDGE_OR && owed)
+        if (t->oper[i] == BRIDGE_OR) {
+            owed = (!i || t->oper[i - 1] != BRIDGE_OR || owed) && !carried;
+            continue;
+        }
+        if (owed)
             return (false);
         if (t->oper[i] == BRIDGE_AND && !carried)
             return (false);
         if (t->oper[i] == BRIDGE_NOT && carried)
             return (false);
-        if (t->oper[i] == BRIDGE_OR && (!i || t->oper[i - 1] != BRIDGE_OR))
-            owed = true;
-        owed = owed && !(t->oper[i] == BRIDGE_OR && carried);
     }
     return (!owed);
 }
