@@ -85,6 +85,8 @@ BRIDGE_EXPORT(init) int init(void)
     bridge_term_t term = { 0, BRIDGE_READ, WALK_OPER, 0 };
     uint32_t changes[2];
 
+    frame = 0;
+    held = 0;
     mark = BRIDGE_COMPONENT("idle:Mark", mark_t, BRIDGE_DELETE, BRIDGE_TABLE);
     seen = BRIDGE_COMPONENT("idle:Seen", mark_t, BRIDGE_DELETE,
         BRIDGE_SPARSE_SET);
