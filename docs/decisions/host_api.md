@@ -99,6 +99,7 @@ Option C is the base. Beside each choice stands its need.
 | A write names a loaded module. Bridge checks the grant of that module for each component at the call, as for its own attach. | Modular, Explicit |
 | A write needs no `changes` of a system: no system runs between two phases, and the scheduler orders nothing there. | Explicit |
 | A write takes a list of changes, and applies it in one barrier at the call: the fold, the observers and the publish. | Minimal, Fast |
+| The host hands bytes to Bridge, which copies them into the arena. No pointer of the host writes the shared memory. | Explicit, Deterministic |
 | A write checks each change before the first one applies, so a refusal writes nothing. | Explicit |
 | The observers that a write triggers run in the barrier of that call, within `observer_passes` of the deployment. | Deterministic, Control |
 | The rule of a reload is one function: old fields and old bytes in, new bytes and the losses by path out. | Minimal |
@@ -107,7 +108,7 @@ Option C is the base. Beside each choice stands its need.
 
 The ruling of the project for C3: a write takes effect before the call returns, and leaves no change that waits for a later phase.
 Option C applies it at once. The queue of the module is only what the barrier at the call reads, as it reads the queue of a load.
-So the observers, the counts and the spans that the next phase needs come out of the one code of a barrier.
+So the observers, the counts and the spans that the next phase needs come out of the one code of a barrier, toggle counts too.
 Option D rebuilds them in place, and each of them would need a second path: *6. The needs*, Minimal.
 
 The cost is one barrier for each call of `bridge_write`, as a load or a phase pays one.
@@ -126,7 +127,7 @@ The room of the queue of the module bounds a list: `changes` of its config. A lo
 | `bridge_read_cells` | C2. The ids and the values of a type kept out of the tables, by id. |
 | `bridge_read_text` | C2. The bytes of a `bridge_text_t`, checked against the persistent arena. |
 | `bridge_spawn` | C3. Ids from the reserve of a module, as its `spawn` gives them. |
-| `bridge_alloc` | C3. Room for a text, taken from what a module reserved: its `persistent`. |
+| `bridge_alloc` | C3. Copies the bytes of a text into room of what a module reserved, its `persistent`, and gives where. |
 | `bridge_write` | C3. A list of attaches, detaches and destroys as a module, in one barrier. |
 | `bridge_relay` | C5. Old fields and old bytes in; the new bytes of a type, and the losses by path, out. |
 | `bridge_list_systems` | C7. Each system and observer, in the order of their load: module, name, phase, events and level. |

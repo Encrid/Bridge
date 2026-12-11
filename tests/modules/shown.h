@@ -20,4 +20,6 @@ BRIDGE_SCHEMA_STRUCT_DESC(one_t, ONE_FIELDS);
 BRIDGE_SCHEMA_STRUCT_TYPE(label_t, LABEL_FIELDS);
 BRIDGE_SCHEMA_STRUCT_DESC(label_t, LABEL_FIELDS);
 
+void shown_add_systems(const uint32_t *s, uint64_t lone);
+
 #endif

@@ -408,6 +408,25 @@ static_assert(alignof(bridge_cell_t) == 8);
 static_assert(offsetof(bridge_cell_t, id) == 0);
 static_assert(offsetof(bridge_cell_t, value) == 8);
 
+enum bridge_edit_kind : uint32_t {
+    BRIDGE_EDIT_ATTACH = 1,
+    BRIDGE_EDIT_DETACH = 2,
+    BRIDGE_EDIT_DESTROY = 3
+};
+
+typedef struct {
+    enum bridge_edit_kind kind;
+    uint32_t type;
+    uint64_t id;
+    const void *value;
+} bridge_edit_t;
+static_assert(sizeof(bridge_edit_t) == 24);
+static_assert(alignof(bridge_edit_t) == 8);
+static_assert(offsetof(bridge_edit_t, kind) == 0);
+static_assert(offsetof(bridge_edit_t, type) == 4);
+static_assert(offsetof(bridge_edit_t, id) == 8);
+static_assert(offsetof(bridge_edit_t, value) == 16);
+
 
 BRIDGE_API [[nodiscard]] bridge_world_t *bridge_create(
     const bridge_config_t *cfg, bridge_sink_fn_t sink, void *ud);
@@ -460,6 +479,15 @@ BRIDGE_API int bridge_read_cells(bridge_world_t *w, uint32_t type,
 
 BRIDGE_API int bridge_read_text(bridge_world_t *w, uint32_t at, uint32_t len,
     const char **bytes);
+
+BRIDGE_API [[nodiscard]] int bridge_spawn(bridge_world_t *w,
+    const char *identity, uint64_t *ids, uint32_t count);
+
+BRIDGE_API int64_t bridge_alloc(bridge_world_t *w, const char *identity,
+    const void *bytes, uint32_t len);
+
+BRIDGE_API [[nodiscard]] int bridge_write(bridge_world_t *w,
+    const char *identity, const bridge_edit_t *edits, uint32_t count);
 
     #ifdef __cplusplus
 }

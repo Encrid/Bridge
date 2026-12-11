@@ -464,6 +464,8 @@ void test_say_text(host_t *h);
 uint32_t test_find_type(host_t *h, const char *name);
 void test_say_bounds(host_t *h);
 void test_say_emptied(host_t *h);
+void test_say_write(host_t *h);
+void test_say_refused(host_t *h);
 void test_shown_sink(host_t *h);
 
 #endif

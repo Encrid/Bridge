@@ -1204,6 +1204,87 @@ The result is 1 with the pointer, when the bytes lie in the persistent arena: `d
 It is 0 for bytes outside the arena, and -1 for a null `bytes` or a call that cannot read.
 The bytes have no zero at their end. A module wrote them, so a host checks them as it checks any input.
 
+## Writing the world
+
+A tool of the host writes the world between two phases: a save that loads, an editor, or the net that applies a frame.
+It writes as a loaded module, named by its identity, so the grants and the budgets of that module hold.
+`docs/decisions/host_api.md` tells why each write takes effect before the call returns.
+
+Each function of this part claims the world as a read does, and gives the same failure from the sink or another thread.
+A refusal writes a record and changes nothing: *A write refused*.
+
+## bridge_spawn
+
+`bridge_spawn` gives the host entity ids out of the block that a barrier set aside for a module.
+
+| Parameter | Content |
+| --- | --- |
+| `w` | The world. |
+| `identity` | The identity of a running module. |
+| `ids` | An array of `count` items, where Bridge writes the ids. |
+| `count` | How many ids to take. |
+
+The result is 0 with each id written, and 1 with none.
+The reserve holds `spawns` of the config of the module, and the next barrier fills it again.
+So a host that asks for more ids than the reserve holds gets 1, and asks again after a write or a phase.
+The entity has no component until a write attaches one: `docs/extern/bridge_abi.h.md`, *spawn*.
+
+## bridge_alloc
+
+`bridge_alloc` copies bytes into the persistent arena of a module, as its `alloc` takes room there.
+
+| Parameter | Content |
+| --- | --- |
+| `w` | The world. |
+| `identity` | The identity of a running module. |
+| `bytes` | The bytes to copy. Null only with a `len` of 0. |
+| `len` | How many bytes to copy. |
+
+The result is the offset of the copy in the shared memory: `at` of a `bridge_text_t` whose `len` is `len`.
+It is -1 when the arena of the module has no room left, or the call is refused.
+The host never writes the shared memory itself: Bridge copies the bytes, and a write attaches the text.
+
+## bridge_edit_kind
+
+`enum bridge_edit_kind` tells what an edit does.
+
+| Item | Edit |
+| --- | --- |
+| `BRIDGE_EDIT_ATTACH` | Attaches the type to the entity, with `value`, as `attach` does. |
+| `BRIDGE_EDIT_DETACH` | Detaches the type from the entity, as `detach` does. |
+| `BRIDGE_EDIT_DESTROY` | Destroys the entity, as `destroy` does. Bridge ignores `type`. |
+
+## bridge_edit_t
+
+`bridge_edit_t` is one change of a list that `bridge_write` applies.
+
+| Field | Content |
+| --- | --- |
+| `kind` | An item of `enum bridge_edit_kind`. |
+| `type` | The index of the type in the list of `bridge_describe`. The module must have declared it. |
+| `id` | The entity id. A singleton has the id 0. |
+| `value` | The bytes of the value, as large as the type. Null attaches a value of zeros. Bridge reads it only for an attach. |
+
+## bridge_write
+
+`bridge_write` applies a list of edits as a module, in one barrier, before it returns.
+
+| Parameter | Content |
+| --- | --- |
+| `w` | The world. |
+| `identity` | The identity of a running module. |
+| `edits` | An array of `count` edits. |
+| `count` | How many edits. 0 writes nothing and gives 0. |
+
+The result is 0 when each edit applied, and 1 when none did.
+Bridge checks each edit as the module's own entry checks it: the grant, the type and the id: `docs/extern/bridge_abi.h.md`, *attach and detach*.
+It checks the whole list before the first edit applies, so a refusal writes nothing.
+
+The barrier is the one of a phase: the fold of the edits, the observers, the counts and the spans.
+The observers that the edits trigger run in it, within `observer_passes` of the deployment.
+So the next phase sees the edits as if a system of the module had made them.
+`changes` of the config of the module caps the edits of one list. A longer list splits into calls, with a barrier for each.
+
 ## Messages
 
 Bridge gives each message to the sink in a record.
@@ -1273,6 +1354,25 @@ A function writes one of these records when it refuses the call, and gives 1:
 
 The reason of `the world has stopped` is in *A stopped world*.
 A call from another thread while a call of the world runs gives 1 and writes no record: *The library*.
+
+### A write refused
+
+`bridge_spawn`, `bridge_alloc` and `bridge_write` write one of these records when they refuse the call:
+
+- `no running module '<module>' writes`
+- `module '<module>' spawns nothing: it gives no list`
+- `module '<module>' spawns nothing: it holds <count> ids, and <count> are asked`
+- `module '<module>' allocates nothing: it gives no bytes`
+- `module '<module>' allocates nothing: <reason>`
+- `module '<module>' writes nothing: <reason>`
+
+The reason of `allocates nothing` is the refusal of `alloc`: `docs/extern/bridge_abi.h.md`, *Messages*.
+The reason of `writes nothing` is the refusal of the entry of the edit, or one of these:
+
+- `it gives no list`
+- `it names type <index>, which it did not declare`
+- `an edit of kind <kind> is no kind`
+- `the value of '<component>' does not fit in its scratch arena`
 
 ### A module refused
 
@@ -1478,5 +1578,5 @@ A function that cannot get memory writes this record, and fails as for any other
 - `out of memory: there was none for <what>`
 
 `<what>` names what Bridge needed the memory for.
-Bridge takes memory only in the functions that make or destroy a world, that load, reload or unload a module, and that set the order.
+Bridge takes memory only in the functions that make or destroy a world, load, reload or unload a module, write, or set the order.
 It never takes memory in a phase or at a barrier. A function that fails for want of memory leaves the world as it was.

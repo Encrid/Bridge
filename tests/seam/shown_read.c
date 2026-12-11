@@ -87,11 +87,13 @@ void test_say_text(host_t *h)
     const char *bytes = nullptr;
     int n = bridge_list_tables(h->w, rows, 8);
 
-    for (int i = 0; i < n && i < 8 && !text; i++)
+    for (int i = 0; i < n && i < 8; i++) {
         if (bridge_read_column(h->w, rows[i].table,
-            test_find_type(h, "shown:Label"), &label) == 1)
-            text = label.base;
-    if (text && bridge_read_text(h->w, text->at, text->len, &bytes) == 1)
-        printf("text %.*s\n", (int)text->len, bytes);
+            test_find_type(h, "shown:Label"), &label) != 1)
+            continue;
+        text = label.base;
+        if (bridge_read_text(h->w, text->at, text->len, &bytes) == 1)
+            printf("text %.*s\n", (int)text->len, bytes);
+    }
     printf("text outside %d\n", bridge_read_text(h->w, 0, 4, &bytes));
 }
