@@ -363,6 +363,7 @@ void test_forgive(host_t *h);
 void test_fail_unlimited(host_t *h);
 void test_run_ender(host_t *h);
 void test_run_idler(host_t *h);
+void test_run_traced(host_t *h);
 void test_end_by_observer(host_t *h);
 void test_end_at_a_reload(host_t *h);
 void test_run_again(host_t *h);

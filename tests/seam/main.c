@@ -1296,6 +1296,8 @@ static const host_case_t TEST_CASES[] = {
         test_do_wrong, "wrong-declare-name-outside", test_set_guarded },
     { "BRIDGE_IDLE_SKIP-skips-a-system-with-no-row-to-walk",
         test_run_idler, "idler", test_set_noting },
+    { "bridge_set_trace-calls-the-host-around-each-run", test_run_traced,
+        "", test_set_noting },
     { "BRIDGE_IDLE-unset-refused", test_run_idler, "idler-zero",
         test_set_noting },
     { "BRIDGE_IDLE-of-no-item-refused", test_run_idler, "idler-three",

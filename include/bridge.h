@@ -345,6 +345,28 @@ static_assert(offsetof(bridge_profile_row_t, name) == 0);
 static_assert(offsetof(bridge_profile_row_t, calls) == 8);
 static_assert(offsetof(bridge_profile_row_t, nanos) == 16);
 
+enum bridge_trace_step : uint8_t {
+    BRIDGE_TRACE_BEGIN = 1,
+    BRIDGE_TRACE_END = 2
+};
+
+typedef struct {
+    const char *name;
+    uint32_t name_len;
+    enum bridge_trace_step step;
+    uint8_t observer;
+    uint16_t pad;
+} bridge_trace_t;
+static_assert(sizeof(bridge_trace_t) == 16);
+static_assert(alignof(bridge_trace_t) == 8);
+static_assert(offsetof(bridge_trace_t, name) == 0);
+static_assert(offsetof(bridge_trace_t, name_len) == 8);
+static_assert(offsetof(bridge_trace_t, step) == 12);
+static_assert(offsetof(bridge_trace_t, observer) == 13);
+static_assert(offsetof(bridge_trace_t, pad) == 14);
+
+typedef void (*bridge_trace_fn_t)(void *ud, const bridge_trace_t *t);
+
 typedef struct {
     const char *identity;
     uint64_t persistent;
@@ -509,6 +531,9 @@ BRIDGE_API [[nodiscard]] int bridge_run_phase(bridge_world_t *w,
 
 BRIDGE_API [[nodiscard]] int bridge_set_order(bridge_world_t *w,
     const bridge_order_t *pairs, uint32_t count);
+
+BRIDGE_API int bridge_set_trace(bridge_world_t *w, bridge_trace_fn_t fn,
+    void *ud);
 
 BRIDGE_API int64_t bridge_describe(bridge_world_t *w, const char *name,
     uint32_t index, bridge_buffer_t out);

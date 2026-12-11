@@ -61,7 +61,7 @@ When `validate` is off, it makes no check, and the cost is one test.
 | Function | Result |
 | --- | --- |
 | `call_system` | Sets the work limit, calls the system, and marks it failed with a reason, ended, or asked again, by what the call gave. |
-| `after_call` | Times the run when `profile` is on, and checks the columns when `validate` is on. |
+| `after_call` | Times the run when `profile` is on, checks the columns when `validate` is on, then clears the header. |
 | `get_access_row` | Where the row of access of a system or an observer is, in the private memory of its module. |
-| `run_system` | Writes which system runs in the header, calls it, lets `after_call` run the diagnostics, then clears the header. |
+| `run_system` | Writes which system runs in the header, and calls it between the two steps of the trace when a host listens. Then `after_call` ends the run. |
 | `schedule_run_job` | What a thread runs: the due systems of one job, in the order the module registered them. |

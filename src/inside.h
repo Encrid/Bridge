@@ -77,6 +77,7 @@ typedef struct bridge_system {
     module_t *m;
     char *name;
     char *full;
+    uint32_t full_len;
     uint32_t named;
     uint32_t phase;
     storage_terms_t *matched;
@@ -330,6 +331,8 @@ struct bridge_world {
     uint32_t max_modules;
     bool profile;
     bool validate;
+    bridge_trace_fn_t trace;
+    void *trace_ud;
     uint32_t observer_passes;
     uint32_t table_growth;
     uint32_t table_hash_fill;

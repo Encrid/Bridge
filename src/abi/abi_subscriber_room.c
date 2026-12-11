@@ -55,7 +55,8 @@ static bool name_system(subscribing_t *g)
 
     snprintf(full, sizeof(full), "%s:%s", m->stem, g->name);
     s->name = copy_text(g->name, strlen(g->name));
-    s->full = copy_text(full, strlen(full));
+    s->full_len = (uint32_t)strlen(full);
+    s->full = copy_text(full, s->full_len);
     s->named = schedule_find_name(&m->w->order, full);
     if (g->events) {
         s->pending_room = room;
