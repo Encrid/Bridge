@@ -76,7 +76,7 @@ static const storage_test_room_t OWN_BOTH_BACKENDS = { BACKENDS, 2, 1, 32'768,
 static const storage_test_room_t OWN_SHOWN = { BACKENDS + 1, 1, 1, 32'768,
     64 << 20, 1, 1, false, true };
 static const storage_test_room_t OWN_VALIDATED = { BACKENDS + 1, 1, 1,
-    32'768, 64 << 20, BRIDGE_NONE, BRIDGE_NONE, false, true, true };
+    32'768, 64 << 20, BRIDGE_NONE, BRIDGE_NONE, false, true, true, true };
 
 static const storage_test_case_t CASES[] = {
     { "nomemory", storage_test_live, &OWN_PLAIN },
