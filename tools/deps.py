@@ -9,6 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 LIST = ROOT / 'docs' / 'extern' / 'bridge.h.md'
+PROBED = ('leaks', 'branches')
 SYSTEMS = {'windows': ('windows', 'every'), 'linux': ('linux', 'posix', 'every'),
            'macos': ('macos', 'posix', 'every')}
 PROCESSORS = {0x8664: 'x86_64', 0xaa64: 'aarch64', 62: 'x86_64', 183: 'aarch64',
@@ -108,8 +109,8 @@ def listed(kinds):
     return {row[1] for row in rows if row[0] in kinds}
 
 
-def compare(asked, known, what):
-    unlisted = sorted(a for a in asked if not any(fnmatch.fnmatchcase(a, k) for k in known))
+def compare(asked, known, what, probed):
+    unlisted = [] if probed else sorted(a for a in asked if not any(fnmatch.fnmatchcase(a, k) for k in known))
     unused = sorted(k for k in known if not any(fnmatch.fnmatchcase(a, k) for a in asked))
     for name in unlisted:
         print('%s: %s is not in the list' % (what, name))
@@ -136,8 +137,11 @@ def main():
         return
     asked = {function for _, function in imported}
     one = '%s_%s' % (system, processor)
-    if compare(asked, listed(SYSTEMS[system] + (one,)), 'an import on ' + one):
+    probed = built.parent.name in PROBED
+    if compare(asked, listed(SYSTEMS[system] + (one,)), 'an import on ' + one, probed):
         sys.exit('deps.py: the imports of the library and the list differ')
+    if probed:
+        return print('%d imports: each one in the list is imported, beside what the probes add' % len(asked))
     print('%d imports: each is in the list, and each one in the list is imported' % len(asked))
 
 
