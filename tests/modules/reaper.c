@@ -71,6 +71,7 @@ TEST(init)
         BRIDGE_DELETE, BRIDGE_TABLE);
     terms[0].slot = position;
 #ifdef MEND
+    runs = 0;
     mend = TEST_DECLARE_TAG(api, "view:Mend", BRIDGE_DELETE, BRIDGE_TABLE);
     reaping = TEST_ADD_SYSTEM(api, "reap", "update", terms, 1, &mend, 1,
         nullptr, 0);

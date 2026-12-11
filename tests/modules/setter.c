@@ -33,6 +33,7 @@ TEST(init)
     position_t p = { 0.0f, 0.0f };
     uint32_t i = 0;
 
+    runs = 0;
     position = TEST_COMPONENT(api, "game:Position", position_t,
         BRIDGE_DELETE, BRIDGE_TABLE);
     marked = TEST_COMPONENT(api, "game:Marked", marked_t,

@@ -3,6 +3,8 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include <string.h>
+
 #include "stress.h"
 #include "idle.h"
 
@@ -41,6 +43,11 @@ TEST(init)
     int none = 0;
     uint32_t k = 0;
 
+    nstress_state = SEED;
+    nstress_passes = 0;
+    nstress_wrong = 0;
+    memset(nstress_ids, 0, sizeof(nstress_ids));
+    memset(nstress_has, 0, sizeof(nstress_has));
     while (k < KINDS) {
         declare_kind(api, k);
         k++;
