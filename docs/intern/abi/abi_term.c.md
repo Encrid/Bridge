@@ -24,6 +24,7 @@ These terms are refused, each naming the term:
 - A term whose access or operator is unset, or is not one there is.
 - A term of `BRIDGE_CHANGED` of an observer, or while `track_changes` is off.
 - A term that writes a component that the module may not write.
+- A term that writes a component with a field of clear or cascade. Only an attach changes it: `docs/decisions/entity_references.md`.
 - A term of a system that selects by what a system does not walk.
 
 A term of a singleton or of a direct-indexed component is stated optional, and is reached from the row.

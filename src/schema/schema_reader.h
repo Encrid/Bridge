@@ -14,7 +14,7 @@ typedef struct {
     uint32_t size;
 } schema_given_t;
 
-constexpr uint32_t SCHEMA_GIVEN_COUNT = 12;
+constexpr uint32_t SCHEMA_GIVEN_COUNT = 15;
 extern const schema_given_t SCHEMA_GIVEN[SCHEMA_GIVEN_COUNT];
 
 typedef struct {

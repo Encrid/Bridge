@@ -28,6 +28,7 @@ These files check the type, make it, and lay it out again at a reload.
 | `c` | The type that has that name already, and then the type declared. |
 | `was` | At a reload, the type of that name that this one replaces. |
 | `s` | The layout, read from the descriptor. |
+| `refs`, `ref_count` | The fields of clear and cascade of the layout: `docs/intern/abi/abi_refs.c.md`. |
 
 ### relaying_t
 

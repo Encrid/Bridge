@@ -46,7 +46,8 @@ a struct     { field field ... }    or    { field field ... } was { rename renam
 a rename     name old old ... ;
 a field      type name ;    or    type name [ count ] ;
 a type       bool char int8_t int16_t int32_t int64_t uint8_t uint16_t uint32_t
-             uint64_t float double bridge_text_t, or a type that its namespace declared
+             uint64_t float double bridge_text_t bridge_ref_keep_t bridge_ref_clear_t
+             bridge_ref_cascade_t, or a type that its namespace declared
 an enum      integer { name , name = value , ... }
 a bitmask    integer { name = value , ... }
 ```
@@ -67,6 +68,8 @@ Thus a macro can give the length of an array, and the descriptor holds its numbe
 The code can get the length from the field: `sizeof` of the field divided by `sizeof` of one item.
 A pointer, `size_t` and `intptr_t` are not in the set. They have 4 bytes in a module of wasm32, and 8 bytes in a native module.
 Each type of the set has one size and one alignment on each target.
+
+`bridge_ref_keep_t`, `bridge_ref_clear_t` and `bridge_ref_cascade_t` are the id of an entity, a `uint64_t`: `docs/extern/bridge_abi.h.md`, *References*.
 
 ## Renamed fields
 

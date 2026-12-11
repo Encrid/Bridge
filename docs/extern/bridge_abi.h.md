@@ -1,7 +1,7 @@
 # include/bridge_abi.h
 
 `include/bridge_abi.h` is the module seam: Bridge and each module compile it.
-It gives the eleven entries that a module calls, and the layouts that a module reads with plain loads.
+It gives the twelve entries that a module calls, and the layouts that a module reads with plain loads.
 
 ## The layouts
 
@@ -117,7 +117,7 @@ Bridge writes it. The module writes only `scratch_used` and `ring_head`.
 | `rows` | Where a `uint32_t` for each table begins, in the shared memory: how many rows the table has. |
 | `blocks` | Where a `uint32_t` for each table begins, in the shared memory: where the ids of the rows of the table are. |
 | `stride` | Where a `uint32_t` for each declared type begins: the size of the type, in bytes. |
-| `write` | Where a `uint32_t` for each declared type begins: 1 if the module can write the type, and 0 if not. |
+| `write` | Where a `uint32_t` for each declared type begins: 1 if the module can write the type, and 0 if not. 0 for a type that holds references: *References*. |
 | `kind` | Where a `uint32_t` for each declared type begins: the storage layout of the type, an item of `enum bridge_storage`. |
 | `owned` | Where the owned ranges of the module begin: a count, and then that many ranges of the shared arena. |
 | `arena_lo` | The low bound of the shared arena that the module can read, in the shared memory. |
@@ -244,7 +244,7 @@ A line whose text is not in the scratch arena gets a text of Bridge: *The log li
 
 ## bridge_entries_t
 
-`bridge_entries_t` gives the names and the signatures of the eleven entries that a module calls.
+`bridge_entries_t` gives the names and the signatures of the twelve entries that a module calls.
 It is no layout: no memory holds it.
 A backend gives the entries to a module under these names, in the namespace `BRIDGE_NAMESPACE`.
 How a module reaches an entry, for example as an import or in a table, is the business of the backend.
@@ -262,6 +262,7 @@ How a module reaches an entry, for example as an import or in a table, is the bu
 | `describe` | `at` | How many bytes the description has. | At any time. |
 | `find` | `at` | The slot of a type of the world, or `BRIDGE_NO_SLOT`. | At any time. In a phase, a new slot comes after the barrier: *find*. |
 | `queued` | `out`, `len` | How many bytes the changes of the module take. `out` and `len` are a room of the scratch arena. | At any time. |
+| `holders` | `at` | How many entities name the target in a component of the slot. | At any time. |
 
 `at` is where the struct of the entry is, in the scratch arena. An id has 64 bits, and each other value has 32 bits.
 A slot is the number of a type, a system or an observer among those of the module, from 0.
@@ -275,7 +276,7 @@ On another backend, the call returns, and the invocation fails when it ends.
 
 ### The size of a struct
 
-Each struct that an entry gets at `at` begins with `struct_size`: `bridge_declaration_t`, `bridge_system_statement_t`, `bridge_observer_statement_t` and `bridge_lookup_t`.
+Each struct that an entry gets at `at` begins with `struct_size`: `bridge_declaration_t`, `bridge_system_statement_t`, `bridge_observer_statement_t`, `bridge_lookup_t` and `bridge_holders_t`.
 The entry reads it first, and refuses each other value than the size that this Bridge reads.
 Thus a module built against an older `bridge_abi.h` is refused, and never misread: `docs/decisions/statement_size.md`.
 In each older layout, the first field is the offset of a name in the scratch arena, which is above the size of each struct.
@@ -936,6 +937,9 @@ An item of an array of `count` items is `count` times smaller than the field.
 | `BRIDGE_FIELD_BITMASK` | A bitmask that a module declared. `type` names it. |
 | `BRIDGE_FIELD_TEXT` | A `bridge_text_t`: *alloc*. |
 | `BRIDGE_FIELD_STRUCT` | A struct that a module declared. `type` names it. |
+| `BRIDGE_FIELD_REF_KEEP` | A `bridge_ref_keep_t`: *References*. |
+| `BRIDGE_FIELD_REF_CLEAR` | A `bridge_ref_clear_t`. |
+| `BRIDGE_FIELD_REF_CASCADE` | A `bridge_ref_cascade_t`. |
 
 ### The list in time
 
@@ -996,6 +1000,46 @@ Each change begins with a `bridge_change_t`, and the value of an `attach` follow
 
 The queue holds only the changes of the module, from each of its systems and observers that ran since the barrier.
 A spawn queues no change: an `attach` to the new id does.
+
+## References
+
+A field can hold the id of another entity: a parent, an owner, a target.
+Its type in the descriptor tells what happens to it when that entity goes: `docs/decisions/entity_references.md`.
+
+| Type | When the named entity goes |
+| --- | --- |
+| `bridge_ref_keep_t` | The id stays. Its old generation names nothing. |
+| `bridge_ref_clear_t` | The field becomes 0 at that barrier. |
+| `bridge_ref_cascade_t` | The holder goes too, at that barrier, and so do its own holders, in turn. |
+
+Each is a `uint64_t`. A type holds references when one of its fields clears or cascades, at any depth of its structs and arrays.
+Bridge keeps an index of those fields, sized by `[budget] references`: `docs/extern/bridge.h.md`, *References*.
+A singleton may clear, and may not cascade: no destroy reaches it.
+
+Bridge sees a new id only through an attach. So `add_system` and `observe` refuse a term that writes a type that holds references.
+The `write` cell of such a type is 0.
+
+An attach whose id is already dead clears its field at the barrier, or destroys its holder before the barrier ends.
+A cascade asks no grant, as its declarer chose it. A component of `BRIDGE_ON_DESTROY_KEEP` turns the holder into a husk: *A husk*.
+No observer hears a clear. With `track_changes`, the column counts as changed.
+
+## holders
+
+`holders` lists the entities that name a target in a field of clear or cascade of one component.
+Its `at` is the place of a `bridge_holders_t` in the scratch arena, and its result is the count of holders.
+
+| Field | Content |
+| --- | --- |
+| `struct_size` | `sizeof(bridge_holders_t)`: *The size of a struct*. |
+| `slot` | The component, as a slot from `declare` or `find`. |
+| `target` | The id that the holders name. |
+| `out` | Where to write the ids: inside the scratch arena, at an offset that is a multiple of 8. |
+| `out_len` | How many bytes `out` has. |
+
+When the count does not fit `out_len`, nothing is written, and the module asks again with a larger room, as for `describe`.
+The ids follow the order in which the index got them, which repeats on each run.
+The index changes only at a barrier, so a phase sees one list.
+A stale id has no holder. The entity of the singletons is the id 0.
 
 ## When a type changes
 
@@ -1090,6 +1134,9 @@ Only a system names a phase, so a reason about a phase has no form for an observ
 - `out of memory: there was none for what it declares`
 - `out of memory: there was none for type '<type>'`
 - `out of memory: there was none for the descriptor of '<type>'`
+- `type '<type>' holds a reference that clears or cascades, and [budget] references is none`
+- `type '<type>' is a singleton, which is never destroyed, so it holds no reference that cascades`
+- `out of memory: there was none for the references of type '<type>'`
 
 `declare is called outside init` also tells a call outside `reload`.
 `<item>` is the name of an item of `enum bridge_on_destroy`, for example `BRIDGE_ON_DESTROY_KEEP`.
@@ -1180,6 +1227,7 @@ An ask can also fail for want of memory, with the reason that `declare` writes f
 - `term <index> of observer '<name>': an observer hears no write in place, so it has no term of BRIDGE_CHANGED`
 - `term <index> of system '<name>': BRIDGE_CHANGED needs track_changes of the deployment`
 - `system '<name>' may not write '<component>': no grant says so`
+- `term <index> of system '<name>': '<component>' holds a reference that clears or cascades, which only an attach changes`
 - `term <index> of system '<name>': '<component>' is kept in a sparse set, and only the term that leads the walk is of BRIDGE_CHANGED`
 - `term <index> of system '<name>': '<component>' is a singleton, and is on no entity a system walks. It is stated optional and read where it is`
 - `term <index> of system '<name>': '<component>' is direct-indexed, and does not select what a system walks. It is stated optional and reached by the entity's id`
@@ -1206,6 +1254,15 @@ An ask can also fail for want of memory, with the reason that `declare` writes f
 - `alloc: its persistent of <bytes> bytes is exhausted`
 
 For `detach`, a reason says `detach` in place of `attach`.
+
+`holders` writes one of these reasons when it refuses a call:
+
+- `holders: what it states lies outside the scratch arena`
+- `holders: its statement has <bytes> bytes, and this Bridge reads <bytes>`
+- `holders: [budget] references is none`
+- `holders: it names slot <slot>, which it never declared`
+- `holders: its room is not at a multiple of 8`
+- `holders: its room lies outside the scratch arena`
 
 ### A barrier
 

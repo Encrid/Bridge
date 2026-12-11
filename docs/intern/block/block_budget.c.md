@@ -28,6 +28,9 @@ A sparse set keeps an index for each entity, and a direct-indexed component keep
 How many such components there will be is not known when the world is made, so the deployment states it.
 Either may be none, which is `BRIDGE_NONE`. Zero is unset, and the check refuses it.
 
+`references` is a key because the index of references has an entry for each field of clear or cascade: `docs/decisions/entity_references.md`.
+It may be none too, and then `declare` refuses such a field.
+
 `modules` bounds how many records of modules exist at one time.
 A load takes a record and an unload frees it, and a load with no record left is refused.
 
