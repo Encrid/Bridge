@@ -16,7 +16,7 @@ Storage serves the world, which promises more, and storage uses what each promis
 | Nobody iterates through storage. | Has no iterator and no cache: a module reads spans. |
 | No module can rely on an order of rows or of spans. | Fills a hole with the last row, and lists the tables of a system in the order that costs least. |
 | The types are a closed set with no pointer. | Moves a row as bytes, with `memcpy`: no constructor and no hook. |
-| A term names one type: no pairs, no wildcards, no or-terms. | Has one answer for a table and a system: it matches or it does not. |
+| A term names one type: no pairs, no wildcards. A group of `BRIDGE_OR` is a set of such terms. | Has one answer for a table and a system: it matches or it does not. |
 
 ## A table
 

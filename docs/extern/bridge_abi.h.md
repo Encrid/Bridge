@@ -449,7 +449,7 @@ A system with no term runs one time in each run of its phase.
 | Item | Meaning |
 | --- | --- |
 | `BRIDGE_IDLE_RUN` | The system runs in each run of its phase. |
-| `BRIDGE_IDLE_SKIP` | The system runs only when the tables of its spans hold a row. |
+| `BRIDGE_IDLE_SKIP` | The system runs only when the tables of its spans hold a row. A term of `BRIDGE_AND`, `BRIDGE_CHANGED` or `BRIDGE_OR` must select them. |
 
 Zero in `idle` is unset, and `add_system` refuses it, as each value that is not an item.
 A system that skips needs a term of `BRIDGE_AND`. Without one, it has no row of its own, so `add_system` refuses the skip.
@@ -560,6 +560,7 @@ A term is one component that a query asks for: a `bridge_term_t`.
 | `BRIDGE_NOT` | The entity must not carry the component. |
 | `BRIDGE_OPTIONAL` | The entity can carry the component. |
 | `BRIDGE_CHANGED` | The entity must carry the component, and its column changed since the last run of the system: *Changed columns*. |
+| `BRIDGE_OR` | The entity must carry one component at least of its group: *Groups*. |
 
 Zero in `access` or `oper` is unset. Bridge refuses it, and each value that is not an item.
 The scheduler reads `access` to know which systems can run at the same time. Nothing else reads it.
@@ -576,6 +577,18 @@ Bridge refuses another term at `add_system`, by its number. An observer walks no
 In a walk of tables, a component of a sparse set has a base of 0. The module reaches it by the id of the row, through its kept cell.
 A query whose terms are all of `BRIDGE_OPTIONAL` matches each table of an archetype, and its walk reads each one.
 It matches no table of a sparse set. Thus it never meets an entity that carries only components of sparse sets, since that entity is in no table.
+
+### Groups
+
+Terms of `BRIDGE_OR` that follow one another are a group. A term of another operator ends it, and a query can hold more groups.
+The query matches a table that holds a member of each group, if its other terms hold too. The test runs once, as storage makes the table.
+The decision is `docs/decisions/or_terms.md`.
+
+- A group has two members at least. A group of one is refused, since `BRIDGE_AND` states it.
+- Each member is a component of a table or a toggle, for a system and for an observer.
+- The module finds which members a table carries by their cells in `column_base`. A member that the table lacks has 0.
+- For the scheduler, each member is touched with its access, in each table.
+- An entity enters an observer with its first member, and leaves it with its last one. A swap of members in one barrier raises `BRIDGE_ON_ATTACH` alone.
 
 ### Changed columns
 
@@ -1145,7 +1158,9 @@ An ask can also fail for want of memory, with the reason that `declare` writes f
 - `term <index> of system '<name>': its access is unset`
 - `term <index> of system '<name>': its access is <number>, and there is read and write`
 - `term <index> of system '<name>': its operator is unset`
-- `term <index> of system '<name>': its operator is <number>, and there are four`
+- `term <index> of system '<name>': its operator is <number>, and there are five`
+- `term <index> of system '<name>': '<component>' is kept in no table, and a group of BRIDGE_OR selects tables`
+- `term <index> of system '<name>' is a group of BRIDGE_OR alone, which BRIDGE_AND states`
 - `term <index> of observer '<name>': an observer hears no write in place, so it has no term of BRIDGE_CHANGED`
 - `term <index> of system '<name>': BRIDGE_CHANGED needs track_changes of the deployment`
 - `system '<name>' may not write '<component>': no grant says so`
