@@ -28,7 +28,7 @@ static bool is_same_type(const schema_field_t *old, const schema_field_t *new)
 
     if (old->kind != new->kind)
         return (false);
-    return (!held || holds == held || holds->replaces == held);
+    return (!held || !strcmp(holds->name, held->name));
 }
 
 static void relay_structs(relaying_t *l, const relay_at_t *at,

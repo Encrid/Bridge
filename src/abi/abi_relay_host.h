@@ -1,0 +1,52 @@
+/*
+** Copyright (C) 2026 Enkrid
+**
+** Under the GNU Affero General Public License, version 3 only: see license.
+*/
+#ifndef BRIDGE_SRC_ABI_RELAY_HOST_H
+    #define BRIDGE_SRC_ABI_RELAY_HOST_H
+
+    #include <string.h>
+
+    #include "abi.h"
+
+typedef struct {
+    module_t *m;
+    const bridge_buffer_t *was;
+    uint32_t count;
+    declared_type_t *olds;
+    uint8_t *state;
+} relay_olds_t;
+
+typedef struct {
+    relay_olds_t *o;
+    const char *name;
+} relay_finding_t;
+
+static inline bool abi_fits_in(const bridge_buffer_t *b, uint32_t at,
+    uint32_t len)
+{
+    return ((uint64_t)at + len <= b->len);
+}
+
+static inline bool abi_is_described(const bridge_buffer_t *b,
+    const bridge_declaration_t *d)
+{
+    const char *at = b->at;
+
+    return (d->name_len && d->name_len <= NAME_MOST
+        && d->kind >= BRIDGE_STRUCT && d->kind <= BRIDGE_TAG
+        && abi_fits_in(b, d->name, d->name_len)
+        && abi_fits_in(b, d->desc, d->desc_len)
+        && memchr(at + d->name, ':', d->name_len));
+}
+
+int abi_read_old(relay_olds_t *o, uint32_t i);
+
+int abi_read_olds(relay_olds_t *o);
+
+void abi_free_olds(relay_olds_t *o);
+
+int64_t abi_relay_value(relay_olds_t *o, const bridge_relay_t *r);
+
+#endif

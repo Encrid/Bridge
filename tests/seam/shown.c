@@ -68,7 +68,7 @@ static const struct {
     { "text", test_say_text }, { "bounds", test_say_bounds },
     { "emptied", test_say_emptied }, { "write", test_say_write },
     { "refused", test_say_refused }, { "systems", test_say_systems },
-    { "systems-two", test_say_systems_two },
+    { "systems-two", test_say_systems_two }, { "relay", test_say_relay },
 };
 
 void test_shown(host_t *h)

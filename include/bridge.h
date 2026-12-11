@@ -440,6 +440,23 @@ static_assert(offsetof(bridge_system_term_t, access) == 4);
 static_assert(offsetof(bridge_system_term_t, oper) == 5);
 static_assert(offsetof(bridge_system_term_t, pad) == 6);
 
+typedef struct {
+    const bridge_buffer_t *was;
+    uint32_t was_count;
+    uint32_t len;
+    const void *bytes;
+    bridge_buffer_t out;
+    bridge_buffer_t lost;
+} bridge_relay_t;
+static_assert(sizeof(bridge_relay_t) == 56);
+static_assert(alignof(bridge_relay_t) == 8);
+static_assert(offsetof(bridge_relay_t, was) == 0);
+static_assert(offsetof(bridge_relay_t, was_count) == 8);
+static_assert(offsetof(bridge_relay_t, len) == 12);
+static_assert(offsetof(bridge_relay_t, bytes) == 16);
+static_assert(offsetof(bridge_relay_t, out) == 24);
+static_assert(offsetof(bridge_relay_t, lost) == 40);
+
 enum bridge_edit_kind : uint32_t {
     BRIDGE_EDIT_ATTACH = 1,
     BRIDGE_EDIT_DETACH = 2,
@@ -520,6 +537,8 @@ BRIDGE_API int bridge_system_terms(bridge_world_t *w, uint32_t system,
 
 BRIDGE_API int bridge_system_after(bridge_world_t *w, uint32_t system,
     uint32_t *out, int max);
+
+BRIDGE_API int64_t bridge_relay(bridge_world_t *w, const bridge_relay_t *r);
 
 BRIDGE_API [[nodiscard]] int bridge_spawn(bridge_world_t *w,
     const char *identity, uint64_t *ids, uint32_t count);
