@@ -115,6 +115,7 @@ How `storage_convert` ended.
 | Constant | Value |
 | --- | --- |
 | `STORAGE_HASH_MOST` | 2147483648, 2 to the power 31: the most places of the hash of tables, since `hash_room` is a power of two in 32 bits. |
+| `STORAGE_PROBED` | 6, an operator past each item of `enum bridge_oper`: a term of a set that can lead. Matching reads it as optional. |
 
 ## Functions
 
@@ -141,6 +142,7 @@ How `storage_convert` ended.
 | `storage_end_publish` | Forgets which tables changed: `docs/intern/storage/storage_publish.c.md`, *Functions*. |
 | `storage_note_filled` | Notes whether a table holds a row: `docs/intern/storage/storage_filled.c.md`, *Functions*. |
 | `storage_holds_rows` | Whether the tables of a system hold a row: `docs/intern/storage/storage_filled.c.md`, *Functions*. |
+| `storage_picks_lead` | Whether a system picks the set that leads its walk at each barrier. |
 | `storage_count_table` | Writes the count of the rows on of each toggle of a table: `docs/intern/storage/storage_toggle.c.md`. |
 | `storage_count_written` | Writes the count of each toggle that a system writes, in each table of its spans: `docs/intern/storage/storage_toggle.c.md`. |
 | `storage_mark_written` | Marks each column that a system writes, in each table of its spans: `docs/intern/storage/storage_stamp.c.md`. |

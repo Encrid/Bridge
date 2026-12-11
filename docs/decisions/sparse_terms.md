@@ -2,6 +2,7 @@
 
 The question: how does one query hold more than one term of a sparse set, of `BRIDGE_AND` or of `BRIDGE_NOT`?
 State: decided on 2026-12-11, by `docs/contributing/needs.md`: *8. Conclusion*. The owner asked for it, in the Queries group.
+Revised on 2026-12-11: the owner's item asks that the smallest set lead, so Bridge picks it at each barrier.
 
 ## 0. Where it sits
 
@@ -90,7 +91,8 @@ Option B is the base. A row states a fork, what was chosen, and why.
 
 | Fork | Decision | Need |
 | --- | --- | --- |
-| What leads | The tables, when a selecting term names one. Otherwise the earliest selecting term of a set, whose set gives the one span. | Explicit |
+| What leads | The tables, when a selecting term names one. Else a term of `BRIDGE_CHANGED` of a set, when it is the first set that selects. Else, at each barrier, the set of `BRIDGE_AND` with the fewest entries; the earliest term wins a tie. | Fast, Deterministic |
+| The cost of the pick | A pass over the terms at each barrier, and a visit of the module at each barrier. The walk reads the fewest rows. | Fast |
 | The other terms of sets | Each is a test of its kept cell, for each row: not 0 for `BRIDGE_AND`, 0 for `BRIDGE_NOT`. Storage reads them as optional. | Fast, Minimal |
 | No term that selects | A query of terms of `BRIDGE_NOT` of sets and optional terms walks each table, as a query of optional terms does. | Explicit |
 | `BRIDGE_CHANGED` of a set | Only the term that leads. A set that is tested by row has no column in a table, so a table cannot tell its change. | Explicit |
@@ -103,8 +105,8 @@ Option B is the base. A row states a fork, what was chosen, and why.
 
 | Part | What it adds |
 | --- | --- |
-| Bridge | A pass over the terms at `add_system`, which marks the terms of sets that do not lead as optional for storage. Nothing in a round. |
-| BB-Native | Its SDK walk checks, row by row, the kept cell of every set that is not the lead. |
+| Bridge | A pass over the terms at `add_system`, which marks the terms of sets that do not lead. A pass over the terms of each picking system at each barrier. |
+| BB-Native | Its SDK walk checks, row by row, the kept cell of each set of `BRIDGE_AND` and `BRIDGE_NOT`, the lead included, since the lead moves. |
 | BB-Wasm | The same. |
 
 ### The versions
@@ -113,8 +115,9 @@ Option B is the base. A row states a fork, what was chosen, and why.
 
 ## 8. Conclusion
 
-Option B is chosen, shaped by *7. Tailor*: one set or the tables lead, and the rest are checks by row.
+Option B is chosen, with the pick of option C, shaped by *7. Tailor*: one set or the tables lead, and the rest are checks by row.
+The smallest set leads, as EnTT picks it, so a walk costs the size of the smallest set.
 
 - Option A is rejected: one system per set repeats the code.
-- Option C is rejected: a span that moves with sizes breaks Explicit, and the author can put the smaller set first.
+- A lead fixed by the order of the terms is rejected: the sizes change at run time, and the author cannot know them.
 - Option D is rejected: memory and a pass for each row, at each barrier.

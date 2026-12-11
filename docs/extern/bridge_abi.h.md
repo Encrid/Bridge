@@ -570,13 +570,17 @@ Each term is a component that the matched entity itself carries.
 A system walks the rows of tables, or the entries of one sparse set. The decision is `docs/decisions/sparse_terms.md`.
 
 - A term of `BRIDGE_AND`, `BRIDGE_CHANGED` or `BRIDGE_OR` of a table or a toggle makes the walk one of tables.
-- Else the first term of `BRIDGE_AND` or `BRIDGE_CHANGED` of a sparse set leads: its set is the one span.
+- Else, when the first term of a sparse set that selects is of `BRIDGE_CHANGED`, it leads: its set is the one span.
+- Else the smallest set of the terms of `BRIDGE_AND` leads, chosen again at each barrier. The earliest term wins a tie.
 - Each other term of a sparse set is a test of each row, by its kept cell: not 0 for `BRIDGE_AND`, 0 for `BRIDGE_NOT`.
 - Only the term that leads can be a term of `BRIDGE_CHANGED` of a sparse set.
 - A singleton or a direct-indexed component has terms of `BRIDGE_OPTIONAL` only.
 
 The module, or the walk of its SDK, runs the tests of the rows, as it tests the bits of a toggle. Bridge does not.
-`BRIDGE_IDLE_SKIP` counts the rows of the spans, before those tests. Put the smallest set first, since it leads.
+Since the lead moves, the walk tests each term of `BRIDGE_AND` of a set, the one that leads included: its test always passes.
+
+A set with no entry at all yields no span.
+`BRIDGE_IDLE_SKIP` counts the rows of the spans, before those tests.
 Bridge refuses another term at `add_system`, by its number. An observer walks nothing, thus these rules do not apply to it.
 
 In a walk of tables, a component of a sparse set has a base of 0. The module reaches it by the id of the row, through its kept cell.

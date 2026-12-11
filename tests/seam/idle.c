@@ -59,7 +59,7 @@ void test_run_pair(host_t *h)
 {
     bridge_artifact_t a;
 
-    h->cfg.budget.sparse_sets = 2;
+    h->cfg.budget.sparse_sets = 3;
     h->cfg.track_changes = BRIDGE_TRUE;
     if (host_open(h))
         return;
