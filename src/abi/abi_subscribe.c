@@ -104,7 +104,7 @@ int abi_subscribe(subscribing_t *g, uint64_t *r)
         refused = read_term(g, i);
         i++;
     }
-    if (refused) {
+    if (refused || abi_check_groups(g)) {
         abi_free_subscriber(g);
         return (1);
     }
