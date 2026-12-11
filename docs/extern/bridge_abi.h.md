@@ -891,7 +891,7 @@ If another loaded module declares the type, the reload fails, and the record nam
 To change such a type, reload every module that declares it as one list, or unload the others first.
 A declarer left out of the list blocks the change, and the record names it.
 If this module alone declares the type, Bridge moves its rows to the new layout: all of them, or none.
-Bridge matches the fields by their names:
+Bridge matches the fields by their names, and by the old names that the descriptor states: `docs/extern/bridge_schema.h.md`, *Renamed fields*.
 
 | Change | Result |
 | --- | --- |
@@ -900,7 +900,8 @@ Bridge matches the fields by their names:
 | An array made longer | It keeps its values, and the rest is zero. |
 | A field removed | A loss: its values go. |
 | An array made shorter | A loss: its end goes. |
-| A field renamed | A field removed, which is a loss, and a field added. |
+| A field renamed, its descriptor stating the old name | It keeps its values. |
+| A field renamed, no old name stated | A field removed, which is a loss, and a field added. |
 | A field of another type | The reload fails. |
 | A struct that a field names, changed | The same rules, one level down. |
 | A constant of an enum or a bitmask gone, or with another value | The reload fails. A constant added is nothing. |

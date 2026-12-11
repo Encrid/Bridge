@@ -12,6 +12,9 @@
         typedef struct name __VA_ARGS__ name
     #define BRIDGE_SCHEMA_STRUCT_DESC(name, ...) \
         static const char name##_desc[] = BRIDGE_SCHEMA_TEXT(__VA_ARGS__)
+    #define BRIDGE_SCHEMA_STRUCT_DESC_WAS(name, was, ...) \
+        static const char name##_desc[] = BRIDGE_SCHEMA_TEXT(__VA_ARGS__) \
+            " was " BRIDGE_SCHEMA_TEXT(was)
 
     #define BRIDGE_SCHEMA_ENUM_TYPE(name, type, ...) \
         typedef enum name : type __VA_ARGS__ name

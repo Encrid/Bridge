@@ -271,6 +271,7 @@ enum storage_test_end storage_test_weigh(storage_test_t *t);
 enum storage_test_end storage_test_take_baseline(storage_test_t *t);
 enum storage_test_end storage_test_live(storage_test_t *t);
 enum storage_test_end storage_test_relay_live(storage_test_t *t);
+enum storage_test_end storage_test_renamed(storage_test_t *t);
 enum storage_test_end storage_test_host_live(storage_test_t *t);
 enum storage_test_end storage_test_host_fat(storage_test_t *t);
 enum storage_test_end storage_test_configure_live(storage_test_t *t);

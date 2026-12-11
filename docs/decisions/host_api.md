@@ -110,6 +110,7 @@ Option C is the base. Beside each choice stands its need.
 | In a phase, `find` of a type the module does not hold asks for it, and the next barrier gives the slot. | Deterministic, Fast |
 | A write sets the bit of a toggle row with a kind of its own, after the barrier of the call, and recounts the column. | Explicit |
 | `bridge_spawn` refills the reserve itself when it holds fewer ids than asked. No phase runs between two calls, so no system sees it. | Explicit |
+| A descriptor states the old names of a renamed field after `was`. A reload and a relay match by them, with one rule. | Future-proof, Minimal |
 
 The ruling of the project for C3: a write takes effect before the call returns, and leaves no change that waits for a later phase.
 Option C applies it at once. The queue of the module is only what the barrier at the call reads, as it reads the queue of a load.
@@ -160,6 +161,24 @@ An asked type counts as a user from the ask, so an unload before the barrier lea
 Each `find` walks the slots of the module. A barrier tests one count for each module with work.
 
 The seam is not complete, so `BRIDGE_ABI` stays 1.
+
+### Renamed fields
+
+A save of an old build read through a relay lost each renamed field: a loss, and a zero in the new field.
+`replaces` covers a type only: the old type of a name that a reload supersedes. The fields matched by name alone.
+So a struct descriptor may end with `was { field old ...; }`, and `schema_parse` keeps the old names of each field.
+The match of fields is one function for a reload and a relay, so both honor them.
+
+The rename applies to old layouts lacking a field of its new name, so one old value never fills two fields.
+A descriptor whose old name is a field of now is refused, as is one old name stated by two fields.
+The compiler never reads `was`, so the layout of the module stays as it was.
+The old names live in the descriptor, so a module in any language states them as text.
+
+| Option | Why not |
+| --- | --- |
+| A rename table in the config of a load | The rename belongs to the type, and each module that declares it would repeat it. |
+| An attribute on the field, inside the braces | The body is the C struct as well, and C has no such attribute. |
+| A match by offset and type when names differ | It guesses: a field removed and one added at its place would pass as a rename. |
 
 | Backend | What it needs |
 | --- | --- |

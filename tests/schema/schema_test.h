@@ -99,5 +99,6 @@ int schema_run_structs(const char *first);
 int schema_run_constants(void);
 int schema_run_refusals(void);
 int schema_run_room(void);
+int schema_run_was(void);
 
 #endif
