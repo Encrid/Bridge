@@ -31,7 +31,8 @@ enum follow_name : uint32_t {
 };
 
 enum follow_query : uint32_t {
-    HAS, LACKS, RICHES, SKIP, BADGES, PICK, POOR, LOOTS, SOLOS, QUERIES
+    HAS, LACKS, RICHES, SKIP, BADGES, PICK, POOR, LOOTS, SOLOS, BOTH,
+    QUERIES
 };
 
 extern uint32_t follow_slot[TYPES];

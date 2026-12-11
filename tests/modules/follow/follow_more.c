@@ -29,6 +29,12 @@ BRIDGE_EXPORT(loots) int loots(void)
     return (0);
 }
 
+BRIDGE_EXPORT(both) int both(void)
+{
+    follow_say(BOTH);
+    return (0);
+}
+
 BRIDGE_EXPORT(solos) int solos(void)
 {
     follow_say(SOLOS);

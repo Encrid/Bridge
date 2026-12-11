@@ -61,6 +61,12 @@ static void add_three(void)
         BRIDGE_TARGET_AND, 0 };
     follow_query[SKIP] = BRIDGE_ADD_SYSTEM_AS(BRIDGE_IDLE_SKIP, "skip",
         "present", t, 2, nullptr, 0, nullptr, 0);
+    follow_query[BOTH] = BRIDGE_ADD_SYSTEM("both", "present",
+        ((bridge_term_t[4]){{ follow_slot[ITEM], BRIDGE_READ, BRIDGE_AND, 0 },
+        { follow_slot[PLAYER], BRIDGE_READ, BRIDGE_TARGET_AND, 0 },
+        { follow_slot[MARK], BRIDGE_READ, BRIDGE_TARGET_NOT, 0 },
+        { follow_slot[BADGE], BRIDGE_READ, BRIDGE_OPTIONAL, 0 }}), 4,
+        nullptr, 0, nullptr, 0);
 }
 
 BRIDGE_EXPORT(init) int init(void)

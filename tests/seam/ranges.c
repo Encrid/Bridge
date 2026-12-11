@@ -60,11 +60,14 @@ static void spawn_host(host_t *h)
         bridge_spawn_at(h->w, two, 2));
     printf("no list %d %d, no range %d, none %d\n",
         bridge_spawn_at(h->w, nullptr, 1), bridge_spawn_in(h->w, 0, nullptr,
-        1), bridge_spawn_in(h->w, 3, ids, 1), bridge_spawn_at(h->w, ids, 0));
+        1), bridge_spawn_in(h->w, 4, ids, 1), bridge_spawn_at(h->w, ids, 0));
     say_ids("back", bridge_spawn_in(h->w, 1, ids, 1), ids, 1);
     (void)destroy(h, 1ull << 32 | 65);
     say_ids("short", bridge_spawn_in(h->w, 1, ids, 2), ids, 2);
     say_ids("last", bridge_spawn_in(h->w, 1, ids, 1), ids, 1);
+    say_ids("word", bridge_spawn_in(h->w, 3, ids, 1), ids, 1);
+    printf("far %d\n", bridge_spawn_at(h->w,
+        (uint64_t[1]){ 1ull << 32 | 0xFFFFFFF0u }, 1));
     (void)bridge_usage(h->w, &used, nullptr);
     printf("entities %llu\n", (unsigned long long)used.entities);
 }
@@ -72,13 +75,13 @@ static void spawn_host(host_t *h)
 void test_ranges(host_t *h)
 {
     bridge_artifact_t a;
-    bridge_range_t ranges[3] = { { "shown:shown", 3, 8 },
-        { nullptr, 62, 4 }, { nullptr, 66, 2 } };
+    bridge_range_t ranges[4] = { { "shown:shown", 3, 8 },
+        { nullptr, 62, 4 }, { nullptr, 66, 2 }, { nullptr, 120, 8 } };
 
     if (!strcmp(h->arg, "common"))
         ranges[0].module = "game:other";
     h->cfg.ranges = ranges;
-    h->cfg.range_count = 3;
+    h->cfg.range_count = 4;
     h->cfg.budget.sparse_sets = 1;
     h->cfg.budget.direct_indexed = 1;
     if (host_open(h))

@@ -83,6 +83,7 @@ static const bridge_range_t RANGE = { "st:store", 100, 64 };
 
 static const storage_test_case_t CASES[] = {
     { "nomemory", storage_test_live, &OWN_PLAIN },
+    { "nomemoryrefs", storage_test_refs_live, &OWN_PLAIN },
     { "nomemoryrelay", storage_test_relay_live, &OWN_PLAIN },
     { "nomemoryrelayempty", storage_test_relay_live, &OWN_PLAIN },
     { "nomemoryhost", storage_test_host_live, &OWN_SHOWN },
