@@ -123,6 +123,8 @@ The signature of an `abi_entry_t` is `params` and `param_count`, and `results` a
 | `abi_find` | `src/abi/abi_find.c` | `find(at) -> slot`: `docs/intern/abi/abi_find.c.md`, *Functions*. |
 | `abi_queued` | `src/abi/abi_queued.c` | `queued(out, len) -> size`: `docs/intern/abi/abi_queued.c.md`, *Functions*. |
 | `abi_holders` | `src/abi/abi_holders.c` | `holders(at) -> count`: `docs/intern/abi/abi_holders.c.md`, *Functions*. |
+| `abi_clone` | `src/abi/abi_clone.c` | `clone(at) -> count`: `docs/intern/abi/abi_clone.c.md`, *Functions*. |
+| `abi_check_clone` | `src/abi/abi_clone_check.c` | Checks a clone before it is queued: `docs/intern/abi/abi_clone_check.c.md`, *Functions*. |
 | `abi_get_stated` | `src/abi/abi_struct.c` | Finds the struct of an entry, and checks its size: `docs/intern/abi/abi_struct.c.md`, *Functions*. |
 | `abi_list_types` | `src/abi/abi_listed.c` | Makes the list of `describe` again: `docs/intern/abi/abi_listed.c.md`, *Functions*. |
 | `abi_grow_types` | `src/abi/abi_listed.c` | Gives room for 1 more type, and makes the list again: `docs/intern/abi/abi_listed.c.md`, *Functions*. |
