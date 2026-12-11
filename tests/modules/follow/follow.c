@@ -69,7 +69,7 @@ static void add_three(void)
         nullptr, 0, nullptr, 0);
 }
 
-BRIDGE_EXPORT(init) int init(void)
+static int start(void)
 {
     uint32_t changes[7];
 
@@ -87,9 +87,15 @@ BRIDGE_EXPORT(init) int init(void)
     return (follow_bad(BAD));
 }
 
+BRIDGE_EXPORT(init) int init(void)
+{
+    follow_frame = 0;
+    return (start());
+}
+
 BRIDGE_EXPORT(reload) int reload(void)
 {
-    return (init());
+    return (start());
 }
 
 BRIDGE_EXPORT(shutdown) int shutdown(void)
