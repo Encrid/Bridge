@@ -131,6 +131,12 @@ defines = ["BRIDGE_ROWS_CHECKED"]
 variants = [{ name = "either-one", defines = ["BRIDGE_ROWS_CHECKED", "EITHER_ONE"] }, { name = "either-sparse", defines = ["BRIDGE_ROWS_CHECKED", "EITHER_SPARSE"] }]
 
 [[modules]]
+name = "pair"
+sources = ["tests/modules/pair.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
+defines = ["BRIDGE_ROWS_CHECKED"]
+variants = [{ name = "pair-changed", defines = ["BRIDGE_ROWS_CHECKED", "PAIR_CHANGED"] }]
+
+[[modules]]
 name = "alone"
 sources = ["tests/modules/alone.c", "tests/modules/alone_reload.c", "tests/binding/offsets_*.c"]
 defines = ["BRIDGE_ROWS_CHECKED"]

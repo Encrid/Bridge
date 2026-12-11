@@ -566,12 +566,16 @@ Zero in `access` or `oper` is unset. Bridge refuses it, and each value that is n
 The scheduler reads `access` to know which systems can run at the same time. Nothing else reads it.
 Each term is a component that the matched entity itself carries.
 
-A system walks the rows of tables, or the entries of one sparse set alone. Thus:
+A system walks the rows of tables, or the entries of one sparse set. The decision is `docs/decisions/sparse_terms.md`.
 
-- Each term of `BRIDGE_AND`, `BRIDGE_CHANGED` or `BRIDGE_NOT` names a component of a table or a toggle, or
-- One term of `BRIDGE_AND` or `BRIDGE_CHANGED` names a component of a sparse set, and each other term is `BRIDGE_OPTIONAL`.
-- A term of a singleton or of a direct-indexed component is `BRIDGE_OPTIONAL`.
+- A term of `BRIDGE_AND`, `BRIDGE_CHANGED` or `BRIDGE_OR` of a table or a toggle makes the walk one of tables.
+- Else the first term of `BRIDGE_AND` or `BRIDGE_CHANGED` of a sparse set leads: its set is the one span.
+- Each other term of a sparse set is a test of each row, by its kept cell: not 0 for `BRIDGE_AND`, 0 for `BRIDGE_NOT`.
+- Only the term that leads can be a term of `BRIDGE_CHANGED` of a sparse set.
+- A singleton or a direct-indexed component has terms of `BRIDGE_OPTIONAL` only.
 
+The module, or the walk of its SDK, runs the tests of the rows, as it tests the bits of a toggle. Bridge does not.
+`BRIDGE_IDLE_SKIP` counts the rows of the spans, before those tests. Put the smallest set first, since it leads.
 Bridge refuses another term at `add_system`, by its number. An observer walks nothing, thus these rules do not apply to it.
 
 In a walk of tables, a component of a sparse set has a base of 0. The module reaches it by the id of the row, through its kept cell.
@@ -1164,8 +1168,7 @@ An ask can also fail for want of memory, with the reason that `declare` writes f
 - `term <index> of observer '<name>': an observer hears no write in place, so it has no term of BRIDGE_CHANGED`
 - `term <index> of system '<name>': BRIDGE_CHANGED needs track_changes of the deployment`
 - `system '<name>' may not write '<component>': no grant says so`
-- `term <index> of system '<name>': '<component>' is kept in a sparse set, and does not select the rows of a table. It is stated optional and looked for at each row, or it is the one term that selects`
-- `term <index> of system '<name>': '<component>' is kept in a sparse set, and a system cannot walk the entities that are not in it`
+- `term <index> of system '<name>': '<component>' is kept in a sparse set, and only the term that leads the walk is of BRIDGE_CHANGED`
 - `term <index> of system '<name>': '<component>' is a singleton, and is on no entity a system walks. It is stated optional and read where it is`
 - `term <index> of system '<name>': '<component>' is direct-indexed, and does not select what a system walks. It is stated optional and reached by the entity's id`
 

@@ -57,12 +57,20 @@ static void add_observers(const test_api_t *api)
 
 #endif
 
+#if defined(BAD) && BAD == 2
+TEST(without)
+{
+    (void)api;
+    return (0);
+}
+#endif
+
 #ifdef BAD
 static void add_refused(const test_api_t *api)
 {
     bridge_term_t one[1] = {{ nsparse_s, BRIDGE_READ, BRIDGE_NOT, 0 }};
     bridge_term_t two[2] = {{ nsparse_a, BRIDGE_READ, BRIDGE_AND, 0 },
-        { nsparse_s, BRIDGE_READ, BRIDGE_AND, 0 }};
+        { nsparse_s, BRIDGE_READ, BRIDGE_CHANGED, 0 }};
 
     if (BAD == 1)
         TEST_ADD_SYSTEM(api, "both", "never", two, 2, nullptr, 0, nullptr, 0);

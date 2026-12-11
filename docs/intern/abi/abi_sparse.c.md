@@ -1,0 +1,20 @@
+# src/abi/abi_sparse.c
+
+This file picks the term of a sparse set that leads the walk of a system: `docs/extern/bridge_abi.h.md`, *bridge_term_t*.
+The decision is `docs/decisions/sparse_terms.md`.
+
+## The lead
+
+When a selecting term names a table or a toggle, no set leads.
+Else the first term of a set of `BRIDGE_AND` or `BRIDGE_CHANGED` leads, and storage matches the table of its set.
+Each other term of a set is a test that the module runs for each row. Storage reads it as optional, so it matches no table.
+An observer matches the types of each entity, so its terms stay as they are.
+
+## Functions
+
+| Function | Result |
+| --- | --- |
+| `get_term` | Copies term `i` and gives its declared type. |
+| `selects` | Whether a term selects: `BRIDGE_AND`, `BRIDGE_CHANGED` or `BRIDGE_OR`. |
+| `find_lead` | The index of the term that leads, or the count of terms when the tables lead or no term selects. |
+| `abi_lead_sparse` | Turns the other terms of sets into optional ones for storage. Refuses such a term of `BRIDGE_CHANGED`. 1 with a refusal. |
