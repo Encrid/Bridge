@@ -20,7 +20,7 @@ int abi_check_idle(const subscribing_t *g)
     for (uint32_t i = 0; i < g->count; i++) {
         memcpy(&t, &g->terms[i], sizeof(t));
         selects = selects || t.oper == BRIDGE_AND
-            || t.oper == BRIDGE_CHANGED;
+            || t.oper == BRIDGE_CHANGED || t.oper == BRIDGE_OR;
     }
     if (g->idle == BRIDGE_IDLE_SKIP && !selects)
         return (abi_refuse(g->m, "system '%s' skips when idle, and no term "

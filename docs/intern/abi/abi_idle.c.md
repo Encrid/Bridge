@@ -15,5 +15,5 @@ An observer states no `run` either. A system states `BRIDGE_RUN_SHARED` or `BRID
 
 | Function | Result |
 | --- | --- |
-| `abi_check_idle` | Refuses an `idle` that is no item, and a skip with no term of `BRIDGE_AND`. 1 with a refusal. |
+| `abi_check_idle` | Refuses an `idle` that is no item, and a skip with no term of `BRIDGE_AND`, `BRIDGE_CHANGED` or `BRIDGE_OR`. 1 with a refusal. |
 | `abi_check_run` | Refuses a `run` that is no item. 1 with a refusal. |
