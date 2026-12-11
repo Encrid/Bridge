@@ -1,24 +1,30 @@
 # src/bridge/bridge_spawn.c
 
-This file takes ids and room for the host as a module: `bridge_spawn` and `bridge_alloc`.
+This file takes ids for the host as a module: `bridge_spawn`.
 `docs/extern/bridge.h.md`, *Writing the world*, tells what a host gets.
 
 ## As a module
 
 `bridge_find_writer` turns an identity into its module, and refuses a module that is not loaded or that stopped.
 It clears the refusal of the module, so a refusal of this call does not stay for its next call.
-Then each function calls the entry of the module: `abi_spawn` or `abi_alloc`.
-So the host uses the reserve of ids and the arena of the module, with the same checks and the same lender.
+Then `spawn_now` calls the entry of the module, `abi_spawn`, for each id.
+So the host uses the reserve of ids of the module, with the same checks.
+A module that a host names never has a lender: a reload discards the old instance, which alone borrows, before it returns.
+`bridge_alloc` finds its module the same way: `docs/intern/bridge/bridge_alloc.c.md`.
 
-`spawn_now` checks the reserve first, so it takes all the ids or none.
-`alloc_now` copies the bytes into the room it took, so no pointer of the host reaches the shared memory.
+## The refill
+
+A module spawns between two barriers at most its `spawns`, and a barrier refills the reserve.
+The host spawns between two phases, where no system runs. So `refill_short` refills the reserve at once when it holds too few ids.
+It does what the barrier does for those ids: storage ends the hold on the ids spawned so far, and `block_refill` tops the reserve up.
+Then `spawn_now` checks the reserve, so it takes all the ids or none, and `abi_spawn` cannot refuse one of them.
+A host thus spawns any number of ids over several calls, `spawns` at most in one call.
 
 ## Functions
 
 | Function | Result |
 | --- | --- |
 | `bridge_find_writer` | The running module of an identity, or null with a record. |
+| `refill_short` | Hands out the spawned ids and refills the reserve of the module, when it holds fewer than `count`. |
 | `spawn_now` | Takes `count` ids, or none with a record. |
 | `bridge_spawn` | Claims the world and calls `spawn_now`. 1 when it cannot claim it. |
-| `alloc_now` | Takes room and copies the bytes there. The offset, or -1 with a record. |
-| `bridge_alloc` | Claims the world and calls `alloc_now`. -1 when it cannot claim it. |

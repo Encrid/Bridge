@@ -8,7 +8,7 @@ This file lists the systems and their terms for the host: `bridge_list_systems` 
 The world keeps its systems and observers in the order of their load, and a host names one by its place there.
 `get_row` reads one of them as it stands: its module, its name, its phase or none, its events, its terms and its level.
 
-A term names its type by the storage type. `find_index` turns it into the index of the list of `bridge_describe`.
+A term names its type by the storage type. `find_index` turns it into the index of the list of `bridge_describe`. A term names only declared types, and the list holds each of them, so the walk always ends on one.
 The access of a term is the one Bridge decided at `add_system`, as the scheduler and the access checks use it.
 
 ## Functions

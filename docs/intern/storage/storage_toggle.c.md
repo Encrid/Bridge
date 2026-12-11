@@ -12,6 +12,7 @@ Storage counts at two times:
 
 1. At the barrier, `storage_end_publish` counts each toggle of each touched table. An attach, a detach and a move each touch the table.
 2. After each level, `account_job` counts the toggles that each due system writes, in the tables of its spans.
+3. After the barrier of `bridge_write`, `storage_set_toggle` counts the column of each bit it sets.
 
 The scheduler puts a writer of a toggle and a reader of it in two levels. So each reader finds the count of what ran before it.
 
@@ -23,3 +24,4 @@ The scheduler puts a writer of a toggle and a reader of it in two levels. So eac
 | `count_on` | Counts the rows on of toggle `id` in table `t`, and writes the count in the header of its column. |
 | `storage_count_table` | Counts each toggle of table `t`. |
 | `storage_count_written` | Counts each toggle that system `s` writes, in each table of its spans. |
+| `storage_set_toggle` | Sets or clears the bit of the row of a live entity in the column of a toggle, and counts the column. False when the entity has no such row. |

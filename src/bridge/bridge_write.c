@@ -33,7 +33,7 @@ static int queue_edit(module_t *m, const bridge_edit_t *e)
     if (e->kind == BRIDGE_EDIT_DETACH)
         return (abi_detach(m, a, r));
     if (e->kind != BRIDGE_EDIT_ATTACH)
-        return (abi_refuse(m, "an edit of kind %u is no kind", e->kind));
+        return (bridge_check_toggle(m, e, a[1]));
     if (e->value && m->declared[a[1]]->size > m->scratch_len)
         return (abi_refuse(m, "the value of '%s' does not fit in its scratch "
             "arena", m->declared[a[1]]->name));
@@ -55,9 +55,6 @@ static int queue_all(module_t *m, const bridge_edit_t *edits, uint32_t count)
     m->turn = TURN_LIFECYCLE | m->w->turns++;
     if (count && !edits)
         return (abi_refuse(m, "it gives no list"));
-    if (!abi_marks(m, 0))
-        return (abi_refuse(m, "out of memory: there was none for the mark of "
-            "its queue"));
     while (i < count && !queue_edit(m, &edits[i]))
         i++;
     if (i == count)
@@ -80,7 +77,7 @@ static int write_now(bridge_world_t *w, const char *identity,
         return (1);
     }
     block_barrier(w);
-    return (0);
+    return (bridge_apply_toggles(w, m, edits, count));
 }
 
 int bridge_write(bridge_world_t *w, const char *identity,
