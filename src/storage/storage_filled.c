@@ -23,10 +23,10 @@ void storage_note_filled(storage_t *r, uint32_t t)
 
 bool storage_holds_rows(const storage_terms_t *s)
 {
-    return (s->picks ? s->lead_rows : s->filled > 0);
+    return (storage_renews(s) ? s->lead_rows : s->filled > 0);
 }
 
-bool storage_picks_lead(const storage_terms_t *s)
+bool storage_renews(const storage_terms_t *s)
 {
-    return (s->picks);
+    return (s->picks || s->follows);
 }

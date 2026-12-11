@@ -36,10 +36,10 @@ int storage_publish_lists(publish_t *p)
     uint32_t pending = 0;
     uint32_t q = 0;
 
-    while (q < m->observer_count) {
+    if (storage_publish_targets(p))
+        return (1);
+    for (; q < m->observer_count; q++)
         pending |= m->observers[q]->pending_count;
-        q++;
-    }
     if (!pending && !m->had_triggers && !p->again)
         return (0);
     q = 0;

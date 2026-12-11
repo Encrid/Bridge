@@ -60,7 +60,9 @@ enum bridge_oper : uint8_t {
     BRIDGE_NOT = 2,
     BRIDGE_OPTIONAL = 3,
     BRIDGE_CHANGED = 4,
-    BRIDGE_OR = 5
+    BRIDGE_OR = 5,
+    BRIDGE_TARGET_AND = 6,
+    BRIDGE_TARGET_NOT = 7
 };
 
 enum bridge_idle : uint32_t {
@@ -77,14 +79,14 @@ typedef struct {
     uint32_t slot;
     enum bridge_access access;
     enum bridge_oper oper;
-    uint16_t pad;
+    uint16_t field;
 } bridge_term_t;
 static_assert(sizeof(bridge_term_t) == 8);
 static_assert(alignof(bridge_term_t) == 4);
 static_assert(offsetof(bridge_term_t, slot) == 0);
 static_assert(offsetof(bridge_term_t, access) == 4);
 static_assert(offsetof(bridge_term_t, oper) == 5);
-static_assert(offsetof(bridge_term_t, pad) == 6);
+static_assert(offsetof(bridge_term_t, field) == 6);
 
 enum bridge_event : uint32_t {
     BRIDGE_ON_ENTER = 1,

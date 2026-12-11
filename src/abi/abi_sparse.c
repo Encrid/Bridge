@@ -56,7 +56,8 @@ int abi_lead_sparse(subscribing_t *g)
 
     for (uint32_t i = 0; !g->events && i < g->count; i++) {
         c = get_term(g, i, &t);
-        if (i == lead || c->storage != BRIDGE_SPARSE_SET)
+        if (i == lead || c->storage != BRIDGE_SPARSE_SET
+            || t.oper >= BRIDGE_TARGET_AND)
             continue;
         if (t.oper == BRIDGE_CHANGED)
             return (abi_refuse(g->m, "term %u of system '%s': '%s' is kept "

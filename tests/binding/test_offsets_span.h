@@ -22,6 +22,13 @@ static inline uint32_t bridge_get_span(uint32_t query, uint32_t i)
     return (acc_get_own_32(at + 4u) + i * BRIDGE_SPAN_SIZE);
 }
 
+static inline uint64_t bridge_get_listed(uint32_t query, uint32_t i)
+{
+    uint32_t at = BRIDGE_HEADER(queries) + query * sizeof(bridge_query_t);
+
+    return (acc_get_own_64(acc_get_own_32(at + 4u) + i * 8u));
+}
+
 static inline uint32_t bridge_get_span_table(uint32_t span)
 {
     return (acc_get_own_32(span));
