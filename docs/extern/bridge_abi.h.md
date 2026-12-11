@@ -46,6 +46,12 @@ A status of a failure and a call that did not return are the same failure.
 No export runs for each frame. A thing to do in each frame is a system.
 A module does not call another module. It writes data, and the module that subscribes to that data acts.
 
+### The state of a module
+
+A module keeps its state in the world: in components, singletons and its share of the persistent arena.
+A global variable of a native module can outlive a load. macOS does not unload a library at `dlclose`, so the next load finds the old values.
+Thus `init` sets each global variable that a run changes, and `reload` keeps it.
+
 ## BRIDGE_END
 
 `BRIDGE_END` is the status of a system or an observer that asks for the end of the run. Its value is `INT32_MAX`.

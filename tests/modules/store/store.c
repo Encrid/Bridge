@@ -47,6 +47,8 @@ TEST(init)
     nstore_add_tables(api);
 #endif
 #if !defined(BIG) && !defined(TABLES)
+    nstore_gone_count = 0;
+    nstore_reused = 0;
     nstore_add_plain(api);
 #endif
     return (0);

@@ -11,8 +11,8 @@ constexpr uint32_t KEPT = 64;
 
 uint64_t nstore_old[COUNT];
 static uint64_t gone[KEPT];
-static uint32_t gone_count;
-static uint32_t reused;
+uint32_t nstore_gone_count;
+uint32_t nstore_reused;
 
 TEST(destroy_half)
 {
@@ -20,9 +20,9 @@ TEST(destroy_half)
 
     while (i < COUNT) {
         nstore_old[i] = nstore_ids[i];
-        if (gone_count < KEPT) {
-            gone[gone_count] = nstore_ids[i];
-            gone_count++;
+        if (nstore_gone_count < KEPT) {
+            gone[nstore_gone_count] = nstore_ids[i];
+            nstore_gone_count++;
         }
         api->destroy(api, nstore_ids[i]);
         api->destroy(api, nstore_ids[i]);
@@ -45,9 +45,9 @@ static uint32_t count_whole(uint64_t id)
     uint32_t same = 0;
     uint32_t k = 0;
 
-    while (k < gone_count) {
+    while (k < nstore_gone_count) {
         if ((uint32_t)id == (uint32_t)gone[k]) {
-            reused = 1;
+            nstore_reused = 1;
             same += id == gone[k];
         }
         k++;
@@ -67,18 +67,18 @@ TEST(respawn_half)
         same += count_whole(nstore_ids[i]);
         i++;
     }
-    while (k < gone_count) {
+    while (k < nstore_gone_count) {
         dead += !is_alive(api, gone[k]);
         k++;
     }
-    say(api, "destroyed ids that read as dead, of", dead, gone_count);
+    say(api, "destroyed ids that read as dead, of", dead, nstore_gone_count);
     say(api, "ids that came back whole", same, 0);
     return (0);
 }
 
 TEST(recycled)
 {
-    say(api, "an index was used again", reused, 0);
+    say(api, "an index was used again", nstore_reused, 0);
     return (0);
 }
 

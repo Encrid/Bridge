@@ -18,6 +18,8 @@ constexpr uint32_t SLOTS = 50'000;
 constexpr uint32_t CHANGES = 20'000;
 
 extern uint32_t nstress_kinds[KINDS];
+extern uint32_t nstress_state;
+extern uint32_t nstress_passes;
 extern uint32_t nstress_seeing[KINDS];
 
 extern uint64_t nstress_ids[SLOTS];

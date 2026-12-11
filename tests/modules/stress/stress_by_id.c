@@ -10,7 +10,7 @@ uint64_t nstress_ids[SLOTS];
 uint8_t nstress_has[SLOTS];
 uint32_t nstress_values[SLOTS][KINDS];
 uint32_t nstress_wrong;
-static uint32_t passes;
+uint32_t nstress_passes;
 
 static uint32_t check_kinds(const test_api_t *api,
     const bridge_entity_t *record, uint32_t slot, uint32_t digest)
@@ -70,7 +70,7 @@ void nstress_check_entities(const test_api_t *api)
         }
         slot++;
     }
-    passes++;
-    if (passes % 25 == 0)
+    nstress_passes++;
+    if (nstress_passes % 25 == 0)
         say_account(api, live, digest);
 }
