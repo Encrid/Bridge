@@ -14,6 +14,7 @@ typedef struct {
     uint32_t n;
     schedule_matrix_t reach;
     const schedule_pairs_t *order;
+    const bridge_world_t *w;
     uint32_t phase;
     char where[64];
     char *why;
@@ -37,7 +38,9 @@ typedef struct {
 
 static inline bool schedule_is_due(const bridge_system_t *s)
 {
-    return (!s->observer || s->pending_count);
+    if (s->observer)
+        return (s->pending_count != 0);
+    return (!s->skips_idle || storage_holds_rows(s->matched));
 }
 
 [[nodiscard]] int schedule_order(bridge_world_t *w, const bridge_order_t *order,
@@ -51,6 +54,8 @@ static inline bool schedule_is_due(const bridge_system_t *s)
 [[nodiscard]] int schedule_room(bridge_world_t *w);
 
 void schedule_run(bridge_world_t *w, uint32_t phase);
+
+void schedule_trace(const bridge_system_t *s, enum bridge_trace_step step);
 
 void schedule_account(bridge_world_t *w);
 void schedule_note_asks(bridge_world_t *w, const bridge_system_t *s);

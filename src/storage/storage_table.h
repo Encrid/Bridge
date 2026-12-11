@@ -30,18 +30,23 @@ static inline uint32_t find_table(const storage_t *r, const uint64_t *set)
 
 static inline bool terms_match(const storage_terms_t *t, const uint64_t *set)
 {
-    uint32_t i = 0;
+    bool owed = false;
     bool carried;
 
-    while (i < t->count) {
+    for (uint32_t i = 0; i < t->count; i++) {
         carried = set_has(set, t->type[i]);
+        if (t->oper[i] == BRIDGE_OR) {
+            owed = (!i || t->oper[i - 1] != BRIDGE_OR || owed) && !carried;
+            continue;
+        }
+        if (owed)
+            return (false);
         if (t->oper[i] == BRIDGE_AND && !carried)
             return (false);
         if (t->oper[i] == BRIDGE_NOT && carried)
             return (false);
-        i++;
     }
-    return (true);
+    return (!owed);
 }
 
 static inline bool terms_read(const storage_t *r, const storage_terms_t *s,

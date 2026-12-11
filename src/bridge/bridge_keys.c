@@ -50,6 +50,7 @@ int bridge_take_keys(bridge_world_t *w, const bridge_config_t *cfg)
 {
     if (refuse_flag(w, "profile", cfg->profile)
         || refuse_flag(w, "validate", cfg->validate)
+        || refuse_flag(w, "track_changes", cfg->track_changes)
         || refuse_unset(w, "observer_passes", cfg->observer_passes)
         || refuse_growth(w, cfg->table_growth)
         || refuse_share(w, "table_hash_fill", cfg->table_hash_fill)
@@ -58,6 +59,7 @@ int bridge_take_keys(bridge_world_t *w, const bridge_config_t *cfg)
         return (1);
     w->profile = cfg->profile == BRIDGE_TRUE;
     w->validate = cfg->validate == BRIDGE_TRUE;
+    w->track_changes = cfg->track_changes == BRIDGE_TRUE;
     w->observer_passes = cfg->observer_passes;
     w->table_growth = cfg->table_growth;
     w->table_hash_fill = cfg->table_hash_fill;

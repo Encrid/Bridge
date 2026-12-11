@@ -9,6 +9,7 @@
     #include <string.h>
 
     #include "storage_reach.h"
+    #include "storage_stamp.h"
     #include "storage_table.h"
 
 void storage_unkeep_table(storage_t *r, uint32_t t);
@@ -20,10 +21,9 @@ static inline void keep_table(storage_t *r, uint32_t t)
     if (tab->block) {
         block_column_free(r->w, r->w->shared + tab->block, tab->block_len);
         memset(get_columns(r, t), 0, 4u * r->type_room);
+        forget_marks(r, t);
         touch(r, t, true);
     }
-    if (tab->block && r->col_hash)
-        memset(r->col_hash + (size_t)t * r->type_room, 0, 8u * r->type_room);
     tab->room = 0;
     tab->block = 0;
     tab->block_len = 0;

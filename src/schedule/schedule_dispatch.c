@@ -32,12 +32,18 @@ static void call_system(module_t *m, bridge_system_t *s)
 
 static void after_call(module_t *m, bridge_system_t *s, uint64_t start)
 {
+    bridge_header_t *h = (bridge_header_t *)m->priv;
+
     if (m->w->profile) {
         s->nanos += os_get_now() - start;
         s->calls++;
     }
     if (m->w->validate)
         schedule_validate_system(s);
+    h->system = UINT32_MAX;
+    h->observer = 0;
+    h->access = 0;
+    m->running = nullptr;
 }
 
 static uint32_t get_access_row(const module_t *m, const bridge_system_t *s)
@@ -61,12 +67,12 @@ static void run_system(module_t *m, bridge_system_t *s)
     h->access = get_access_row(m, s);
     if (m->w->profile)
         start = os_get_now();
+    if (m->w->trace)
+        schedule_trace(s, BRIDGE_TRACE_BEGIN);
     call_system(m, s);
+    if (m->w->trace)
+        schedule_trace(s, BRIDGE_TRACE_END);
     after_call(m, s, start);
-    h->system = UINT32_MAX;
-    h->observer = 0;
-    h->access = 0;
-    m->running = nullptr;
 }
 
 void schedule_run_job(void *arg)

@@ -41,13 +41,15 @@ static int read_term(subscribing_t *g, uint32_t i)
 
     memcpy(&t, &g->terms[i], sizeof(t));
     snprintf(g->of, sizeof(g->of), "term %u of %s '%s'", i, g->what, g->name);
-    if (abi_check_term(g, i, &t))
+    if (abi_check_term(g, &t))
         return (1);
     c = g->m->declared[t.slot];
     g->asked[i].type = c->type;
-    g->asked[i].oper = t.oper;
+    g->asked[i].oper = t.oper == BRIDGE_CHANGED ? BRIDGE_AND : t.oper;
     s->term[i].touches = t.oper == BRIDGE_NOT ? nullptr : c;
     s->term[i].writes = t.oper != BRIDGE_NOT && t.access == BRIDGE_WRITE;
+    s->term[i].filters = t.oper == BRIDGE_CHANGED;
+    s->filters = s->filters || t.oper == BRIDGE_CHANGED;
     return (0);
 }
 
@@ -68,6 +70,8 @@ static void hand_over(subscribing_t *g)
     s->terms = g->count;
     s->observer = g->events != 0;
     s->slot = g->slot;
+    s->skips_idle = g->idle == BRIDGE_IDLE_SKIP;
+    s->exclusive = g->run == BRIDGE_RUN_EXCLUSIVE;
 }
 
 static uint32_t list_system(subscribing_t *g)
@@ -100,7 +104,7 @@ int abi_subscribe(subscribing_t *g, uint64_t *r)
         refused = read_term(g, i);
         i++;
     }
-    if (refused) {
+    if (refused || abi_check_groups(g) || abi_lead_sparse(g)) {
         abi_free_subscriber(g);
         return (1);
     }

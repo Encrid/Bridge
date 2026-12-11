@@ -23,7 +23,7 @@ A struct that holds itself meets its own state while it is read, and is refused.
 
 | Function | Result |
 | --- | --- |
-| `read_name` | Checks one buffer and copies its name and its descriptor. |
+| `read_name` | Reads one description by its size, checks it, and copies its name and its descriptor. |
 | `find_old` | The type of a bare name: an old description, or the type of now. |
 | `abi_read_old` | Parses one description, once. 1 with the reason when refused. |
 | `abi_read_olds` | Reads each name, then parses each description. |

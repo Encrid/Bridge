@@ -65,6 +65,7 @@ typedef struct {
 typedef struct {
     declared_type_t *touches;
     bool writes;
+    bool filters;
 } system_term_t;
 
 struct system_use {
@@ -77,6 +78,7 @@ typedef struct bridge_system {
     module_t *m;
     char *name;
     char *full;
+    uint32_t full_len;
     uint32_t named;
     uint32_t phase;
     storage_terms_t *matched;
@@ -92,6 +94,11 @@ typedef struct bridge_system {
     uint64_t grouped;
     int parked;
     int observer;
+    bool skips_idle;
+    bool exclusive;
+    bool filters;
+    bool ran;
+    uint32_t seen;
     pending_t *pending;
     uint32_t pending_count;
     uint32_t pending_room;
@@ -329,6 +336,9 @@ struct bridge_world {
     uint32_t max_modules;
     bool profile;
     bool validate;
+    bool track_changes;
+    bridge_trace_fn_t trace;
+    void *trace_ud;
     uint32_t observer_passes;
     uint32_t table_growth;
     uint32_t table_hash_fill;

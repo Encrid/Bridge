@@ -45,7 +45,7 @@ static void set_phase_levels(bridge_world_t *w, schedule_phase_t *p)
 
 int schedule_build(bridge_world_t *w, char *why, size_t why_len)
 {
-    schedule_phase_t p = { .order = &w->order, .why = why,
+    schedule_phase_t p = { .order = &w->order, .w = w, .why = why,
         .why_len = why_len };
 
     number_systems(w);

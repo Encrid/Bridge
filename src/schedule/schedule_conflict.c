@@ -60,6 +60,10 @@ const char *schedule_find_conflict(const bridge_system_t *a,
 {
     const char *shared = find_changed(a, b);
 
+    if (a->exclusive || b->exclusive) {
+        *changing = false;
+        return ("the world");
+    }
     *changing = shared != nullptr;
     if (shared)
         return (shared);

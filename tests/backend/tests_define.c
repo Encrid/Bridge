@@ -21,7 +21,8 @@ static const tests_shape_t TESTS_SHAPES[TESTS_ENTRIES] = {
     { { L, I }, 2, 0 },
     { { I }, 1, I },
     { { I }, 1, I },
-    { { I }, 1, I }
+    { { I }, 1, I },
+    { { I, I }, 2, I }
 };
 
 typedef struct {

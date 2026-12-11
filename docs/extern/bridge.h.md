@@ -373,7 +373,8 @@ A pair against that order makes a cycle, and the load or the reload fails.
 | `budget` | The budget of the world: a `bridge_budget_t`. |
 | `profile` | Whether Bridge times each system and observer for `bridge_profile`: an item of `enum bridge_flag`. |
 | `validate` | Whether Bridge checks each column for a write no running system declared: an item of `enum bridge_flag`. |
-| `pad3` | 2 bytes of padding. |
+| `track_changes` | Whether Bridge keeps a number for each column, for the terms of `BRIDGE_CHANGED`: an item of `enum bridge_flag`. |
+| `pad3` | 1 byte of padding. |
 | `observer_passes` | The most barriers that one call runs in a row: *Observer passes*. Zero is unset. |
 | `stack` | The size of the stack of each thread of the world, in bytes: *The threads*. Zero is unset. |
 | `table_growth` | The room that a table asks for when it grows, in percent of its room: *The tables of storage*. Zero is unset. |
@@ -947,6 +948,41 @@ The result is -1 if another thread calls while a call of the world runs: *The li
 Bridge times a run only while `profile` is on, at the cost of two clock reads for each run.
 The time and the count stay 0 while `profile` is off. A pull never resets a count.
 
+## bridge_trace_t
+
+`bridge_trace_t` is one step of a run of a system or an observer, as the function of `bridge_set_trace` gets it.
+
+| Field | Content |
+| --- | --- |
+| `name` | The name of the system or observer, as `module:name`, as in `bridge_profile_row_t`. |
+| `name_len` | How many bytes `name` has, with no zero after them. |
+| `step` | `BRIDGE_TRACE_BEGIN` just before the call into the module, and `BRIDGE_TRACE_END` just after it. |
+| `observer` | 1 for an observer, 0 for a system. |
+| `pad` | 2 bytes of padding. |
+
+The name stays good until its module unloads or reloads. So a host can make one span of its profiler for each name, and reuse it.
+
+## bridge_set_trace
+
+`bridge_set_trace` sets the function that hears each run of a system or an observer: `bridge_trace_fn_t`, with `ud`.
+
+| Parameter | Content |
+| --- | --- |
+| `w` | The world. |
+| `fn` | The function, or null to hear no more runs. |
+| `ud` | What `fn` gets as its first argument. Bridge keeps it only while `fn` is set. |
+
+Bridge calls `fn` twice for each run: a begin, then an end, on the thread that runs it.
+Systems run on each worker of the pool at once, so `fn` must bear calls from several threads at once.
+A host maps the two steps to its profiler, for example a span of Unreal Insights or of Tracy.
+
+A system that does not run gets no call: an idle one, or an observer that heard nothing.
+Bridge reads no clock for the trace. With no function set, a run costs one test of a pointer.
+The calls change no result, so a trace never changes what a world does.
+
+The result is 0. It is 1 for a null world, from the sink, or from another thread while a call of the world runs: *The library*.
+Call it between two phases, as `bridge_set_order`.
+
 ## validate
 
 `validate` of `bridge_config_t` at `BRIDGE_TRUE` turns on a check of the columns.
@@ -960,6 +996,13 @@ Bridge runs the systems one at a time while `validate` is on, so the warning nam
 The hashes take 8 bytes for each table id and each type, and Bridge takes them only while `validate` is on.
 It hashes the cells of each direct-indexed type and each singleton too, and warns the same way.
 The check covers the columns and those cells, and not the entity index or the strings. It finds a stray write, not a fault that only a race brings.
+
+## track_changes
+
+`track_changes` of `bridge_config_t` at `BRIDGE_TRUE` lets a system walk only the tables whose columns changed.
+Bridge then keeps a `uint32_t` for each table id and each type: the count of barriers at the last change of the column.
+At `BRIDGE_FALSE` Bridge takes none of that memory, and refuses each term of `BRIDGE_CHANGED`.
+What marks a column, and what a filtered query slot holds: `docs/extern/bridge_abi.h.md`, *Changed columns*.
 
 ## bridge_usage
 
@@ -1010,6 +1053,7 @@ A call from a second thread, while the world is busy with a call, gives -1 and w
 5. If the observers queued a change, and fewer than `observer_passes` barriers ran, steps 2 to 4 run again.
 
 The systems and the observers of one module run one after another, and each one from its start to its return.
+An exclusive system runs alone in step 1, with steps 2 to 5 right before it and right after it: `docs/extern/bridge_abi.h.md`, *add_system*.
 
 The result is 0 if the phase ran. A system that failed is a record, and does not change the result.
 
@@ -1455,7 +1499,7 @@ Each record of Bridge has the level `BRIDGE_ERR`, unless its group tells another
 - `[budget] cannot be satisfied: the operating system would not give storage <bytes> bytes of its own for the columns it keeps`
 
 In the records of a key, `<key>` is a key of `bridge_config_t` outside `budget`, for example `profile`.
-The record of a value that is no item is for `profile` and `validate`: *bridge_flag*.
+The record of a value that is no item is for `profile`, `validate` and `track_changes`: *bridge_flag*.
 The reason of `backend '<backend>': <reason>` is `cannot open backend library '<path>'`, or a reason of `docs/extern/bridge_backend.h.md`, *Messages*.
 The reason of `would not start` and of `cannot adopt` is the text of the backend.
 `bridge_set_order` writes the three `[order]` records of this group too, when a new set does not name two systems, cannot be read, or contradicts itself.
@@ -1488,6 +1532,7 @@ The reason is a refusal of a reload that the change of layout meets: `docs/exter
 - `it gives no value`
 - `it gives no room`
 - `description <index> is shorter than a description`
+- `description <index> has <bytes> bytes, and this Bridge reads <bytes> at most`
 - `description <index> is not one that bridge_describe wrote`
 - `no type '<component>' is in the world`
 - `type '<component>' holds itself`
@@ -1592,6 +1637,8 @@ The reason is a text of the backend, a refusal of an entry of the module, or one
 - `'<system>' and '<system>' both attach or detach '<component>' in phase '<phase>', and their module states no order of them`
 - `'<observer>' and '<observer>' both touch '<component>' at the barrier, one of them writing it, and their module states no order of them`
 - `'<observer>' and '<observer>' both attach or detach '<component>' at the barrier, and their module states no order of them`
+- `'<system>' and '<system>' run in phase '<phase>', one of them alone, and no pair orders them`
+- `'<system>' and '<system>' run in phase '<phase>', one of them alone, and their module states no order of them`
 - `'<system>' would run before itself in phase '<phase>': the [order] pairs and the orders that the modules state make a cycle`
 - `'<observer>' would run before itself at the barrier: the [order] pairs and the orders that the modules state make a cycle`
 - `the [order] pair of '<system>' and '<system>' orders nothing: they run in different phases`

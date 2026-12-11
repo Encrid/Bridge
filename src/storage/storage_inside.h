@@ -42,6 +42,7 @@ struct storage_terms {
     uint32_t *list;
     uint32_t *pos;
     uint32_t matched;
+    uint32_t filled;
     bool changed;
     bool used;
     enum bridge_event events;
@@ -61,6 +62,7 @@ typedef struct {
     bool sized;
     bool named;
     bool kept;
+    bool filled;
     uint32_t set;
     uint32_t emptied;
     uint32_t keep_prev;
@@ -82,6 +84,7 @@ struct storage {
     uint64_t *sets;
     uint32_t *columns;
     uint64_t *col_hash;
+    uint32_t *stamps;
     uint32_t words;
     uint32_t type_room;
     uint32_t terms_room;
