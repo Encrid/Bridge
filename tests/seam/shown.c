@@ -70,8 +70,10 @@ static const struct {
     { "refused", test_say_refused }, { "systems", test_say_systems },
     { "systems-two", test_say_systems_two }, { "relay", test_say_relay },
     { "found", test_say_found }, { "found-late", test_say_found_late },
-    { "found-bad", test_say_found },
-    { "found-twice", test_say_found_twice },
+    { "found-bad", test_say_found }, { "relay-bad", test_say_relay_bad },
+    { "found-twice", test_say_found_twice }, { "toggle-off", test_say_toggle },
+    { "toggle-on", test_say_toggle }, { "toggle-refused", test_say_toggle },
+    { "toggle-none", test_say_toggle_none }, { "spawn-more", test_say_spawn_more },
 };
 
 void test_shown(host_t *h)

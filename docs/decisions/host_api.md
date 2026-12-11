@@ -108,6 +108,8 @@ Option C is the base. Beside each choice stands its need.
 | The list of the systems gives the module, the name, the phase, the events, the terms, `before`, and the order of the deployment. | Explicit |
 | A new entry `find` gives a module a slot for any type it may read, at any time. Its grants decide what it holds and writes. | Composable, Extensible |
 | In a phase, `find` of a type the module does not hold asks for it, and the next barrier gives the slot. | Deterministic, Fast |
+| A write sets the bit of a toggle row with a kind of its own, after the barrier of the call, and recounts the column. | Explicit |
+| `bridge_spawn` refills the reserve itself when it holds fewer ids than asked. No phase runs between two calls, so no system sees it. | Explicit |
 
 The ruling of the project for C3: a write takes effect before the call returns, and leaves no change that waits for a later phase.
 Option C applies it at once. The queue of the module is only what the barrier at the call reads, as it reads the queue of a load.
@@ -129,9 +131,9 @@ The room of the queue of the module bounds a list: `changes` of its config. A lo
 | `bridge_read_column` | C2. The base, the stride and the rows of a type in a table, and its bits for a toggle. |
 | `bridge_read_cells` | C2. The ids and the values of a type kept out of the tables, by id. |
 | `bridge_read_text` | C2. The bytes of a `bridge_text_t`, checked against the persistent arena. |
-| `bridge_spawn` | C3. Ids from the reserve of a module, as its `spawn` gives them. |
+| `bridge_spawn` | C3. Ids from the reserve of a module, as its `spawn` gives them. It refills the reserve first when it holds too few. |
 | `bridge_alloc` | C3. Copies the bytes of a text into room of what a module reserved, its `persistent`, and gives where. |
-| `bridge_write` | C3. A list of attaches, detaches and destroys as a module, in one barrier. |
+| `bridge_write` | C3. A list of attaches, detaches, destroys and toggles as a module, in one barrier. |
 | `bridge_relay` | C5. Old descriptions and old bytes in; the new bytes of a type, and the losses by path, out. Changes nothing in the world. |
 | `bridge_list_systems` | C7. Each system and observer, in the order of their load: module, name, phase, events and level. |
 | `bridge_system_terms` | C7. The terms of a system, by type index. |

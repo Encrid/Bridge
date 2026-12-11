@@ -1335,8 +1335,9 @@ A refusal writes a record and changes nothing: *A write refused*.
 | `count` | How many ids to take. |
 
 The result is 0 with each id written, and 1 with none.
-The reserve holds `spawns` of the config of the module, and the next barrier fills it again.
-So a host that asks for more ids than the reserve holds gets 1, and asks again after a write or a phase.
+The reserve holds `spawns` of the config of the module, and a barrier fills it again.
+When the reserve holds fewer ids than `count`, `bridge_spawn` fills it first, as a barrier would. No system runs between two phases, so none sees it.
+So one call takes at most `spawns` ids, and a host that needs more calls again, with no write between.
 The entity has no component until a write attaches one: `docs/extern/bridge_abi.h.md`, *spawn*.
 
 ## bridge_alloc
@@ -1363,6 +1364,10 @@ The host never writes the shared memory itself: Bridge copies the bytes, and a w
 | `BRIDGE_EDIT_ATTACH` | Attaches the type to the entity, with `value`, as `attach` does. |
 | `BRIDGE_EDIT_DETACH` | Detaches the type from the entity, as `detach` does. |
 | `BRIDGE_EDIT_DESTROY` | Destroys the entity, as `destroy` does. Bridge ignores `type`. |
+| `BRIDGE_EDIT_TOGGLE` | Turns the row of a toggle on or off, by `value`. The entity must hold the type once the barrier of the call has run. |
+
+An attach of a toggle turns its row on, so a host that restores a row that was off attaches, then toggles off.
+Bridge sets the bits of the toggle edits after the barrier of the call, and counts each column again, so the count stays right.
 
 ## bridge_edit_t
 
@@ -1373,7 +1378,7 @@ The host never writes the shared memory itself: Bridge copies the bytes, and a w
 | `kind` | An item of `enum bridge_edit_kind`. |
 | `type` | The index of the type in the list of `bridge_describe`. The module must have declared it. |
 | `id` | The entity id. A singleton has the id 0. |
-| `value` | The bytes of the value, as large as the type. Null attaches a value of zeros. Bridge reads it only for an attach. |
+| `value` | For an attach, the bytes of the value, as large as the type. Null attaches a value of zeros. For a toggle, one byte: 0 is off, and any other is on. Null is off. Bridge reads it for no other kind. |
 
 ## bridge_write
 
@@ -1384,9 +1389,10 @@ The host never writes the shared memory itself: Bridge copies the bytes, and a w
 | `w` | The world. |
 | `identity` | The identity of a running module. |
 | `edits` | An array of `count` edits. |
-| `count` | How many edits. 0 writes nothing and gives 0. |
+| `count` | How many edits. |
 
 The result is 0 when each edit applied, and 1 when none did.
+It is 1 too, with a record, when a toggle edit names an entity with no row of the type. The other edits apply.
 Bridge checks each edit as the module's own entry checks it: the grant, the type and the id: `docs/extern/bridge_abi.h.md`, *attach and detach*.
 It checks the whole list before the first edit applies, so a refusal writes nothing.
 
@@ -1394,6 +1400,8 @@ The barrier is the one of a phase: the fold of the edits, the observers, the cou
 The observers that the edits trigger run in it, within `observer_passes` of the deployment.
 So the next phase sees the edits as if a system of the module had made them.
 `changes` of the config of the module caps the edits of one list. A longer list splits into calls, with a barrier for each.
+
+A `count` of 0 queues nothing and still runs the barrier, then gives 0. The barrier applies what any module queued, and refills each reserve.
 
 ## Messages
 
@@ -1496,6 +1504,7 @@ A relay short of memory gives a reason of *Out of memory*.
 - `module '<module>' allocates nothing: it gives no bytes`
 - `module '<module>' allocates nothing: <reason>`
 - `module '<module>' writes nothing: <reason>`
+- `module '<module>' toggles nothing of entity <id>: it holds no '<component>'`
 
 The reason of `allocates nothing` is the refusal of `alloc`: `docs/extern/bridge_abi.h.md`, *Messages*.
 The reason of `writes nothing` is the refusal of the entry of the edit, or one of these:
@@ -1504,6 +1513,9 @@ The reason of `writes nothing` is the refusal of the entry of the edit, or one o
 - `it names type <index>, which it did not declare`
 - `an edit of kind <kind> is no kind`
 - `the value of '<component>' does not fit in its scratch arena`
+- `toggle: '<component>' is kept as no toggle`
+- `it may not toggle '<component>': no grant says so`
+- `toggle: the id 0 is no entity`
 
 ### A module refused
 

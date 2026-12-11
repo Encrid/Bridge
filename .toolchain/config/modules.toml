@@ -606,11 +606,13 @@ variants = [{ name = "trespass-write", defines = ["BRIDGE_ROWS_CHECKED", "ACCESS
 
 [[modules]]
 name = "shown"
+path = true
 sources = ["tests/modules/shown.c", "tests/modules/shown_more.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
 defines = ["BRIDGE_ROWS_CHECKED"]
 
 [[modules]]
 name = "finder"
+path = true
 sources = ["tests/modules/finder.c", "tests/modules/finder_late.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
 defines = ["BRIDGE_ROWS_CHECKED"]
 variants = [{ name = "finder-late", defines = ["BRIDGE_ROWS_CHECKED", "FIND_LATE"] }, { name = "finder-twice", defines = ["BRIDGE_ROWS_CHECKED", "FIND_TWICE"] }, { name = "finder-bad", defines = ["BRIDGE_ROWS_CHECKED", "FIND_BAD"] }]

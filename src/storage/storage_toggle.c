@@ -9,6 +9,7 @@
 #include "storage_bytes.h"
 #include "storage_reach.h"
 #include "storage_sets.h"
+#include "storage_tell.h"
 #include "storage_walk.h"
 
 constexpr uint32_t COUNT_AT = 12;
@@ -66,4 +67,25 @@ void storage_count_written(storage_t *r, const bridge_system_t *s)
         for (uint32_t i = 0; i < m->matched; i++)
             count_on(r, m->list[i], type->id);
     }
+}
+
+bool storage_set_toggle(storage_t *r, uint64_t id, const storage_type_t *type,
+    bool on)
+{
+    uint32_t index = (uint32_t)id;
+    uint32_t t = is_alive(r, id) ? r->index[index].table : 0;
+    uint32_t column = t ? get_columns(r, t)[type->id] : 0;
+    uint32_t row;
+    uint8_t *byte;
+
+    if (!column)
+        return (false);
+    row = r->index[index].row;
+    byte = r->w->shared + get_bits(column, r->tables[t].room) + row / 8;
+    if (on)
+        *byte |= (uint8_t)(1u << (row % 8));
+    else
+        *byte &= (uint8_t)~(1u << (row % 8));
+    count_on(r, t, type->id);
+    return (true);
 }
