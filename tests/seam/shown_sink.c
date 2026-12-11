@@ -15,6 +15,7 @@ static void read_all(void *arg)
     host_t *h = arg;
     const char *bytes = nullptr;
     bridge_column_t column = {};
+    uint64_t id = 0;
 
     printf("tables %d types %d describe %lld kinds %d",
         bridge_list_tables(h->w, nullptr, 0), bridge_count_types(h->w),
@@ -25,6 +26,10 @@ static void read_all(void *arg)
         bridge_read_column(h->w, 1, 0, &column),
         bridge_read_cells(h->w, 0, nullptr, 0),
         bridge_read_text(h->w, 0, 0, &bytes));
+    printf("written: spawn %d alloc %lld write %d\n",
+        bridge_spawn(h->w, "shown:shown@0.1.0", &id, 1),
+        (long long)bridge_alloc(h->w, "shown:shown@0.1.0", "a", 1),
+        bridge_write(h->w, "shown:shown@0.1.0", nullptr, 0));
 }
 
 static void hear_and_read(void *ud, const bridge_record_t *r)

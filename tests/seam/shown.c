@@ -59,6 +59,17 @@ void test_set_shown(host_t *h)
     h->sink = host_print_record;
 }
 
+static const struct {
+    const char *arg;
+    void (*say)(host_t *h);
+} SAYS[] = {
+    { "types", say_types }, { "sizes", say_sizes },
+    { "tables", test_say_tables }, { "cells", test_say_cells },
+    { "text", test_say_text }, { "bounds", test_say_bounds },
+    { "emptied", test_say_emptied }, { "write", test_say_write },
+    { "refused", test_say_refused },
+};
+
 void test_shown(host_t *h)
 {
     h->cfg.budget.sparse_sets = 1;
@@ -66,19 +77,8 @@ void test_shown(host_t *h)
     if (host_open(h))
         return;
     load_shown(h);
-    if (!strcmp(h->arg, "types"))
-        say_types(h);
-    if (!strcmp(h->arg, "sizes"))
-        say_sizes(h);
-    if (!strcmp(h->arg, "tables"))
-        test_say_tables(h);
-    if (!strcmp(h->arg, "cells"))
-        test_say_cells(h);
-    if (!strcmp(h->arg, "text"))
-        test_say_text(h);
-    if (!strcmp(h->arg, "bounds"))
-        test_say_bounds(h);
-    if (!strcmp(h->arg, "emptied"))
-        test_say_emptied(h);
+    for (size_t i = 0; i < sizeof(SAYS) / sizeof(*SAYS); i++)
+        if (!strcmp(h->arg, SAYS[i].arg))
+            SAYS[i].say(h);
     host_close(h);
 }

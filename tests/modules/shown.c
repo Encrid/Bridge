@@ -8,8 +8,6 @@
 #include "offsets_idle.h"
 
 static const char WORD[] = "hi";
-static uint64_t g_lone;
-static uint32_t g_world;
 
 static void declare_more(uint32_t *s)
 {
@@ -52,22 +50,11 @@ static void fill_rest(const uint32_t *s, uint64_t b, uint64_t c)
     BRIDGE_ATTACH(0, s[5], v[1]);
 }
 
-BRIDGE_EXPORT(empty) int empty(void)
-{
-    if (!g_lone)
-        return (0);
-    bridge_destroy(g_lone);
-    bridge_detach(0, g_world);
-    g_lone = 0;
-    return (0);
-}
-
 BRIDGE_EXPORT(init) int init(void)
 {
     uint32_t s[7];
     uint64_t first;
     uint64_t second;
-    int none = 0;
 
     s[0] = BRIDGE_COMPONENT("shown:Pos", pos_t, BRIDGE_DELETE, BRIDGE_TABLE);
     s[1] = BRIDGE_DECLARE_TAG("shown:Mark", BRIDGE_DELETE, BRIDGE_TABLE);
@@ -76,8 +63,6 @@ BRIDGE_EXPORT(init) int init(void)
     second = bridge_spawn();
     fill_first(s, first);
     fill_rest(s, second, bridge_spawn());
-    g_lone = second;
-    g_world = s[5];
-    BRIDGE_ADD_SYSTEM("empty", "update", &none, 0, &g_world, 1, nullptr, 0);
+    shown_add_systems(s, second);
     return (0);
 }
