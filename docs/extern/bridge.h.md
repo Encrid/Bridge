@@ -373,7 +373,8 @@ A pair against that order makes a cycle, and the load or the reload fails.
 | `budget` | The budget of the world: a `bridge_budget_t`. |
 | `profile` | Whether Bridge times each system and observer for `bridge_profile`: an item of `enum bridge_flag`. |
 | `validate` | Whether Bridge checks each column for a write no running system declared: an item of `enum bridge_flag`. |
-| `pad3` | 2 bytes of padding. |
+| `track_changes` | Whether Bridge keeps a number for each column, for the terms of `BRIDGE_CHANGED`: an item of `enum bridge_flag`. |
+| `pad3` | 1 byte of padding. |
 | `observer_passes` | The most barriers that one call runs in a row: *Observer passes*. Zero is unset. |
 | `stack` | The size of the stack of each thread of the world, in bytes: *The threads*. Zero is unset. |
 | `table_growth` | The room that a table asks for when it grows, in percent of its room: *The tables of storage*. Zero is unset. |
@@ -996,6 +997,13 @@ The hashes take 8 bytes for each table id and each type, and Bridge takes them o
 It hashes the cells of each direct-indexed type and each singleton too, and warns the same way.
 The check covers the columns and those cells, and not the entity index or the strings. It finds a stray write, not a fault that only a race brings.
 
+## track_changes
+
+`track_changes` of `bridge_config_t` at `BRIDGE_TRUE` lets a system walk only the tables whose columns changed.
+Bridge then keeps a `uint32_t` for each table id and each type: the count of barriers at the last change of the column.
+At `BRIDGE_FALSE` Bridge takes none of that memory, and refuses each term of `BRIDGE_CHANGED`.
+What marks a column, and what a filtered query slot holds: `docs/extern/bridge_abi.h.md`, *Changed columns*.
+
 ## bridge_usage
 
 `bridge_usage` tells how much of the budget the world uses now, and the most it has used.
@@ -1491,7 +1499,7 @@ Each record of Bridge has the level `BRIDGE_ERR`, unless its group tells another
 - `[budget] cannot be satisfied: the operating system would not give storage <bytes> bytes of its own for the columns it keeps`
 
 In the records of a key, `<key>` is a key of `bridge_config_t` outside `budget`, for example `profile`.
-The record of a value that is no item is for `profile` and `validate`: *bridge_flag*.
+The record of a value that is no item is for `profile`, `validate` and `track_changes`: *bridge_flag*.
 The reason of `backend '<backend>': <reason>` is `cannot open backend library '<path>'`, or a reason of `docs/extern/bridge_backend.h.md`, *Messages*.
 The reason of `would not start` and of `cannot adopt` is the text of the backend.
 `bridge_set_order` writes the three `[order]` records of this group too, when a new set does not name two systems, cannot be read, or contradicts itself.

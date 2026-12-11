@@ -34,7 +34,7 @@ The first system of a module that reaches `max_failures` goes in `reached` of th
 | Function | Result |
 | --- | --- |
 | `count_failure(w, s)` | Counts what the run of one system came to, and writes a record if it failed. |
-| `account_job(w, job)` | Notes the module of a job on the work list: `docs/intern/block/block_work.c.md`. Calls `count_failure`, `storage_count_written` and `schedule_note_asks` for each due system of the job. |
+| `account_job(w, job)` | Notes the module of a job on the work list: `docs/intern/block/block_work.c.md`. Calls `count_failure`, `storage_count_written`, `storage_mark_written` and `schedule_note_asks` for each due system of the job, and notes its run. |
 | `run_jobs(pass, first)` | Runs the jobs of a phase from the job `first`, a level at a time, with a barrier around the level of an exclusive system. |
 | `schedule_run_batch(pass)` | Runs the handed jobs of a level at once, or one at a time when `validate` is on, then counts them. |
 | `schedule_run(w, phase)` | Runs the jobs of one phase, or the jobs of the triggered observers at the barrier. |

@@ -9,6 +9,7 @@
 #include "storage_bytes.h"
 #include "storage_reach.h"
 #include "storage_sets.h"
+#include "storage_stamp.h"
 #include "storage_tell.h"
 #include "storage_walk.h"
 
@@ -87,5 +88,6 @@ bool storage_set_toggle(storage_t *r, uint64_t id, const storage_type_t *type,
     else
         *byte &= (uint8_t)~(1u << (row % 8));
     count_on(r, t, type->id);
+    stamp_column(r, t, type->id, r->w->barriers);
     return (true);
 }
