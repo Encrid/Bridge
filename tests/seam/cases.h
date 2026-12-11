@@ -468,6 +468,7 @@ void test_say_write(host_t *h);
 void test_say_refused(host_t *h);
 void test_say_systems(host_t *h);
 void test_say_systems_two(host_t *h);
+void test_say_relay(host_t *h);
 void test_shown_sink(host_t *h);
 
 #endif

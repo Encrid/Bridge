@@ -1277,6 +1277,43 @@ The result is the number of terms. Bridge fills at most `max` items. It is -1 fo
 The result is the number of those systems, which are all of the same module. Bridge fills at most `max` places, from the lowest.
 It is -1 for a place past the list. An order that `bridge_set_order` gives does not show here.
 
+## Carrying a value to a new layout
+
+A save keeps values in the layout their types had when it was written, and a type can change before the save loads.
+`bridge_relay` carries one such value to the layout of the type now, by the rules of a reload: `docs/extern/bridge_abi.h.md`, *When a type changes*.
+A field keeps its value when the new layout has a field of that name and that type, wherever it sits.
+A field that the new layout drops is a loss, named by its path. A new field gets zeros.
+A save keeps the description of each type it wrote, as `bridge_describe` gave it, and hands it back here.
+
+## bridge_relay_t
+
+`bridge_relay_t` holds what `bridge_relay` reads and where it writes.
+
+| Field | Content |
+| --- | --- |
+| `was` | The old descriptions, as `bridge_describe` wrote them: `was_count` buffers. |
+| `was_count` | How many descriptions `was` holds: 1 or more. |
+| `len` | How many bytes the old value has: the old size of its type. |
+| `bytes` | The old value. |
+| `out` | The room for the new value: at least the size of the type now. |
+| `lost` | The room for the text of the losses, or none. |
+
+`was[0]` describes the type of the value. Each other item describes a struct that a field holds, in any order.
+A struct with no old description here is read in its layout of now. So a save passes each struct whose layout it cannot vouch for.
+
+## bridge_relay
+
+`bridge_relay` writes the value of `bytes` into `out`, in the layout that the type has now, with `w` the world and `r` what it reads.
+The type is the one of the world with the name of `was[0]`. An enum or a bitmask keeps its bytes when each of its constants kept its value.
+
+The result is how many bytes the text of the losses has, and 0 when nothing is lost.
+The text names each lost field by its path in quotes, with a comma between two.
+Bridge writes it, ended by a zero, only when `lost` has room for it with that zero.
+
+The result is -1 for a null `r`, or for a call that cannot read: *Reading the world*.
+It is -1 too, with a record, for a value that cannot carry: *A relay refused*.
+`bridge_relay` changes nothing in the world, so a host can call it for each value before the first write.
+
 ## Writing the world
 
 A tool of the host writes the world between two phases: a save that loads, an editor, or the net that applies a frame.
@@ -1427,6 +1464,27 @@ A function writes one of these records when it refuses the call, and gives 1:
 
 The reason of `the world has stopped` is in *A stopped world*.
 A call from another thread while a call of the world runs gives 1 and writes no record: *The library*.
+
+### A relay refused
+
+`bridge_relay` writes this record when the value cannot carry to the layout of now:
+
+- `no value relays: <reason>`
+
+The reason is a refusal of a reload that the change of layout meets: `docs/extern/bridge_abi.h.md`, *At a reload*. Or it is one of these:
+
+- `it gives no description`
+- `it gives no value`
+- `it gives no room`
+- `description <index> is shorter than a description`
+- `description <index> is not one that bridge_describe wrote`
+- `no type '<component>' is in the world`
+- `type '<component>' holds itself`
+- `type '<component>' is <bytes> bytes aligned to <align>, and its descriptor makes it <bytes> aligned to <align>`
+- `the value has <bytes> bytes, and '<component>' had <bytes>`
+- `a room of <bytes> bytes holds no value of '<component>': it has <bytes>`
+
+A relay short of memory gives a reason of *Out of memory*.
 
 ### A write refused
 
