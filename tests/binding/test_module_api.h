@@ -24,7 +24,7 @@
             [[maybe_unused]] const test_api_t *api)
 
     #define TEST_STATE(api, T, ...) \
-        test_put(api, &(T){ __VA_ARGS__ }, sizeof(T))
+        test_put(api, &(T){ sizeof(T), __VA_ARGS__ }, sizeof(T))
 
 typedef struct test_api test_api_t;
 

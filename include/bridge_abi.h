@@ -102,6 +102,7 @@ static_assert(offsetof(bridge_trigger_t, events) == 8);
 static_assert(offsetof(bridge_trigger_t, pad) == 12);
 
 typedef struct {
+    uint32_t struct_size;
     uint32_t name;
     uint32_t name_len;
     enum bridge_kind kind;
@@ -113,20 +114,22 @@ typedef struct {
     enum bridge_storage storage;
     enum bridge_on_destroy on_destroy;
 } bridge_declaration_t;
-static_assert(sizeof(bridge_declaration_t) == 40);
+static_assert(sizeof(bridge_declaration_t) == 44);
 static_assert(alignof(bridge_declaration_t) == 4);
-static_assert(offsetof(bridge_declaration_t, name) == 0);
-static_assert(offsetof(bridge_declaration_t, name_len) == 4);
-static_assert(offsetof(bridge_declaration_t, kind) == 8);
-static_assert(offsetof(bridge_declaration_t, size) == 12);
-static_assert(offsetof(bridge_declaration_t, align) == 16);
-static_assert(offsetof(bridge_declaration_t, desc) == 20);
-static_assert(offsetof(bridge_declaration_t, desc_len) == 24);
-static_assert(offsetof(bridge_declaration_t, on_unload) == 28);
-static_assert(offsetof(bridge_declaration_t, storage) == 32);
-static_assert(offsetof(bridge_declaration_t, on_destroy) == 36);
+static_assert(offsetof(bridge_declaration_t, struct_size) == 0);
+static_assert(offsetof(bridge_declaration_t, name) == 4);
+static_assert(offsetof(bridge_declaration_t, name_len) == 8);
+static_assert(offsetof(bridge_declaration_t, kind) == 12);
+static_assert(offsetof(bridge_declaration_t, size) == 16);
+static_assert(offsetof(bridge_declaration_t, align) == 20);
+static_assert(offsetof(bridge_declaration_t, desc) == 24);
+static_assert(offsetof(bridge_declaration_t, desc_len) == 28);
+static_assert(offsetof(bridge_declaration_t, on_unload) == 32);
+static_assert(offsetof(bridge_declaration_t, storage) == 36);
+static_assert(offsetof(bridge_declaration_t, on_destroy) == 40);
 
 typedef struct {
+    uint32_t struct_size;
     uint32_t name;
     uint32_t name_len;
     uint32_t phase;
@@ -140,22 +143,24 @@ typedef struct {
     enum bridge_idle idle;
     enum bridge_run run;
 } bridge_system_statement_t;
-static_assert(sizeof(bridge_system_statement_t) == 48);
+static_assert(sizeof(bridge_system_statement_t) == 52);
 static_assert(alignof(bridge_system_statement_t) == 4);
-static_assert(offsetof(bridge_system_statement_t, name) == 0);
-static_assert(offsetof(bridge_system_statement_t, name_len) == 4);
-static_assert(offsetof(bridge_system_statement_t, phase) == 8);
-static_assert(offsetof(bridge_system_statement_t, phase_len) == 12);
-static_assert(offsetof(bridge_system_statement_t, terms) == 16);
-static_assert(offsetof(bridge_system_statement_t, term_count) == 20);
-static_assert(offsetof(bridge_system_statement_t, changes) == 24);
-static_assert(offsetof(bridge_system_statement_t, change_count) == 28);
-static_assert(offsetof(bridge_system_statement_t, before) == 32);
-static_assert(offsetof(bridge_system_statement_t, before_count) == 36);
-static_assert(offsetof(bridge_system_statement_t, idle) == 40);
-static_assert(offsetof(bridge_system_statement_t, run) == 44);
+static_assert(offsetof(bridge_system_statement_t, struct_size) == 0);
+static_assert(offsetof(bridge_system_statement_t, name) == 4);
+static_assert(offsetof(bridge_system_statement_t, name_len) == 8);
+static_assert(offsetof(bridge_system_statement_t, phase) == 12);
+static_assert(offsetof(bridge_system_statement_t, phase_len) == 16);
+static_assert(offsetof(bridge_system_statement_t, terms) == 20);
+static_assert(offsetof(bridge_system_statement_t, term_count) == 24);
+static_assert(offsetof(bridge_system_statement_t, changes) == 28);
+static_assert(offsetof(bridge_system_statement_t, change_count) == 32);
+static_assert(offsetof(bridge_system_statement_t, before) == 36);
+static_assert(offsetof(bridge_system_statement_t, before_count) == 40);
+static_assert(offsetof(bridge_system_statement_t, idle) == 44);
+static_assert(offsetof(bridge_system_statement_t, run) == 48);
 
 typedef struct {
+    uint32_t struct_size;
     uint32_t name;
     uint32_t name_len;
     enum bridge_event events;
@@ -166,32 +171,35 @@ typedef struct {
     uint32_t before;
     uint32_t before_count;
 } bridge_observer_statement_t;
-static_assert(sizeof(bridge_observer_statement_t) == 36);
+static_assert(sizeof(bridge_observer_statement_t) == 40);
 static_assert(alignof(bridge_observer_statement_t) == 4);
-static_assert(offsetof(bridge_observer_statement_t, name) == 0);
-static_assert(offsetof(bridge_observer_statement_t, name_len) == 4);
-static_assert(offsetof(bridge_observer_statement_t, events) == 8);
-static_assert(offsetof(bridge_observer_statement_t, terms) == 12);
-static_assert(offsetof(bridge_observer_statement_t, term_count) == 16);
-static_assert(offsetof(bridge_observer_statement_t, changes) == 20);
-static_assert(offsetof(bridge_observer_statement_t, change_count) == 24);
-static_assert(offsetof(bridge_observer_statement_t, before) == 28);
-static_assert(offsetof(bridge_observer_statement_t, before_count) == 32);
+static_assert(offsetof(bridge_observer_statement_t, struct_size) == 0);
+static_assert(offsetof(bridge_observer_statement_t, name) == 4);
+static_assert(offsetof(bridge_observer_statement_t, name_len) == 8);
+static_assert(offsetof(bridge_observer_statement_t, events) == 12);
+static_assert(offsetof(bridge_observer_statement_t, terms) == 16);
+static_assert(offsetof(bridge_observer_statement_t, term_count) == 20);
+static_assert(offsetof(bridge_observer_statement_t, changes) == 24);
+static_assert(offsetof(bridge_observer_statement_t, change_count) == 28);
+static_assert(offsetof(bridge_observer_statement_t, before) == 32);
+static_assert(offsetof(bridge_observer_statement_t, before_count) == 36);
 
 typedef struct {
+    uint32_t struct_size;
     uint32_t name;
     uint32_t name_len;
     uint32_t index;
     uint32_t out;
     uint32_t out_len;
 } bridge_lookup_t;
-static_assert(sizeof(bridge_lookup_t) == 20);
+static_assert(sizeof(bridge_lookup_t) == 24);
 static_assert(alignof(bridge_lookup_t) == 4);
-static_assert(offsetof(bridge_lookup_t, name) == 0);
-static_assert(offsetof(bridge_lookup_t, name_len) == 4);
-static_assert(offsetof(bridge_lookup_t, index) == 8);
-static_assert(offsetof(bridge_lookup_t, out) == 12);
-static_assert(offsetof(bridge_lookup_t, out_len) == 16);
+static_assert(offsetof(bridge_lookup_t, struct_size) == 0);
+static_assert(offsetof(bridge_lookup_t, name) == 4);
+static_assert(offsetof(bridge_lookup_t, name_len) == 8);
+static_assert(offsetof(bridge_lookup_t, index) == 12);
+static_assert(offsetof(bridge_lookup_t, out) == 16);
+static_assert(offsetof(bridge_lookup_t, out_len) == 20);
 
 enum bridge_field_kind : uint32_t {
     BRIDGE_FIELD_BOOL = 1,
@@ -219,13 +227,13 @@ typedef struct {
     uint32_t constants;
     uint32_t constant_count;
 } bridge_description_t;
-static_assert(sizeof(bridge_description_t) == 56);
+static_assert(sizeof(bridge_description_t) == 60);
 static_assert(alignof(bridge_description_t) == 4);
 static_assert(offsetof(bridge_description_t, declaration) == 0);
-static_assert(offsetof(bridge_description_t, fields) == 40);
-static_assert(offsetof(bridge_description_t, field_count) == 44);
-static_assert(offsetof(bridge_description_t, constants) == 48);
-static_assert(offsetof(bridge_description_t, constant_count) == 52);
+static_assert(offsetof(bridge_description_t, fields) == 44);
+static_assert(offsetof(bridge_description_t, field_count) == 48);
+static_assert(offsetof(bridge_description_t, constants) == 52);
+static_assert(offsetof(bridge_description_t, constant_count) == 56);
 
 typedef struct {
     uint32_t name;

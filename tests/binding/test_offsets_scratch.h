@@ -8,7 +8,7 @@
 
     #include "test_offsets_acc.h"
 
-    #define BRIDGE_STATE(T, ...) bridge_put(&(T){ __VA_ARGS__ }, sizeof(T))
+    #define BRIDGE_STATE(T, ...) bridge_put(&(T){ sizeof(T), __VA_ARGS__ }, sizeof(T))
 
 static inline uint32_t bridge_take_scratch(uint32_t len)
 {
