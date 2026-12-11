@@ -107,7 +107,7 @@ BRIDGE_EXPORT(init) int init(void)
         nullptr, 0);
     heard[0] = BRIDGE_OBSERVER("enter", BRIDGE_ON_ENTER, t, GROUP, nullptr,
         0, nullptr, 0);
-    heard[1] = BRIDGE_OBSERVER("attach", BRIDGE_ON_ATTACH, t, 2, nullptr,
+    heard[1] = BRIDGE_OBSERVER("attach", BRIDGE_ON_ATTACH, t, 3, nullptr,
         0, nullptr, 0);
     heard[2] = BRIDGE_OBSERVER("leave", BRIDGE_ON_LEAVE, t, 2, nullptr,
         0, nullptr, 0);
