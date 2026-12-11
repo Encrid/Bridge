@@ -22,7 +22,8 @@ int block_refill(bridge_world_t *w, module_t *m)
     m->id_count = kept;
     if (!want)
         return (0);
-    m->id_count += storage_reserve(w->storage, m->ids + kept, want - kept);
+    m->id_count += storage_reserve(w->storage, m->range,
+        m->ids + kept, want - kept);
     m->ids_short = m->id_count < want;
     return (m->ids_short);
 }

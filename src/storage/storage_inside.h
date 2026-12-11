@@ -74,6 +74,8 @@ struct storage {
     bridge_entity_t *index;
     uint32_t high;
     uint32_t free_head;
+    uint64_t *ranged;
+    uint64_t *spare;
     table_t *tables;
     uint32_t table_room;
     uint32_t table_free;

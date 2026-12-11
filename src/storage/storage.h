@@ -94,7 +94,24 @@ void storage_let_use(const storage_t *r, module_t *m,
 
 void storage_let_keep(storage_t *r, const storage_type_t *type, bool keep);
 
-uint32_t storage_reserve(storage_t *r, uint64_t *ids, uint32_t want);
+uint32_t storage_reserve(storage_t *r, uint32_t range, uint64_t *ids,
+    uint32_t want);
+
+[[nodiscard]] bool storage_make_ranges(storage_t *r);
+
+void storage_place(storage_t *r, uint64_t id);
+
+void storage_free_ranged(storage_t *r, uint32_t index);
+
+void storage_drop_ranges(storage_t *r);
+
+uint32_t storage_take_ranged(storage_t *r, uint32_t place);
+
+[[nodiscard]] int storage_claim(storage_t *r, uint64_t id);
+
+void storage_unclaim(storage_t *r, uint64_t id);
+
+uint64_t storage_id_of(const storage_t *r, uint32_t index);
 
 [[nodiscard]] int storage_publish(storage_t *r, module_t *m,
     const char **list);

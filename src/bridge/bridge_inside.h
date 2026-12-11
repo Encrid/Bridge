@@ -25,6 +25,11 @@ uint32_t bridge_find_phase(char *const *names, uint32_t count,
 
 size_t bridge_get_stem_length(const char *identity);
 
+[[nodiscard]] int bridge_take_ranges(bridge_world_t *w,
+    const bridge_config_t *cfg);
+
+uint32_t bridge_find_range(const bridge_world_t *w, const char *stem);
+
 const module_t *bridge_find_pinned(const bridge_world_t *w);
 
 [[nodiscard]] bool bridge_enter(bridge_world_t *w, bool *owner);
