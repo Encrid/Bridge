@@ -13,12 +13,11 @@ static int read_stated(declaring_t *g, uint64_t at)
 {
     module_t *m = g->m;
     bridge_declaration_t *d = &g->d;
-    const void *stated = get_scratch(m, at, sizeof(*d));
+    const void *stated = abi_get_stated(m, at, sizeof(*d), "declare");
     const char *name;
 
     if (!stated)
-        return (abi_refuse(m, "declare: what it states lies outside the "
-            "scratch arena"));
+        return (1);
     memcpy(d, stated, sizeof(*d));
     if (!m->in_init)
         return (abi_refuse(m, "declare is called outside init"));

@@ -11,6 +11,9 @@
 
 constexpr uint32_t WRONG_OUTSIDE = 0xFFFFFF00u;
 constexpr uint32_t WRONG_NO_SLOT = 9;
+constexpr uint32_t WRONG_OLD_SYSTEM = 40;
+constexpr uint32_t WRONG_OLD_DECLARATION = 40;
+constexpr uint32_t WRONG_OLD_OBSERVER = 36;
 
 extern uint32_t wrong_position;
 extern uint32_t wrong_thing;
@@ -78,6 +81,11 @@ void wrong_declare_desc_huge(void);
 void wrong_declare_again(void);
 void wrong_declare_align_other(void);
 void wrong_declare_toggle(void);
+void wrong_system_old_layout(void);
+void wrong_declare_old_layout(void);
+void wrong_observe_old_layout(void);
+void wrong_find_old_layout(void);
+void wrong_system_cut(void);
 void wrong_declare_kind_five(void);
 void wrong_declare_tag_with_desc(void);
 void wrong_declare_unload_four(void);

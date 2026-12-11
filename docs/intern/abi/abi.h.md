@@ -121,5 +121,6 @@ The signature of an `abi_entry_t` is `params` and `param_count`, and `results` a
 | `abi_describe` | `src/abi/abi_describe.c` | `describe(at) -> size`: `docs/intern/abi/abi_describe.c.md`, *Functions*. |
 | `abi_find` | `src/abi/abi_find.c` | `find(at) -> slot`: `docs/intern/abi/abi_find.c.md`, *Functions*. |
 | `abi_queued` | `src/abi/abi_queued.c` | `queued(out, len) -> size`: `docs/intern/abi/abi_queued.c.md`, *Functions*. |
+| `abi_get_stated` | `src/abi/abi_struct.c` | Finds the struct of an entry, and checks its size: `docs/intern/abi/abi_struct.c.md`, *Functions*. |
 | `abi_list_types` | `src/abi/abi_listed.c` | Makes the list of `describe` again: `docs/intern/abi/abi_listed.c.md`, *Functions*. |
 | `abi_grow_types` | `src/abi/abi_listed.c` | Gives room for 1 more type, and makes the list again: `docs/intern/abi/abi_listed.c.md`, *Functions*. |

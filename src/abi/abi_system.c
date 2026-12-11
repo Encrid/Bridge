@@ -34,13 +34,12 @@ int abi_add_system(void *ud, const uint64_t *at, uint64_t *r)
 {
     module_t *m = ud;
     bridge_system_statement_t st;
-    const void *stated = get_scratch(m, at[0], sizeof(st));
+    const void *stated = abi_get_stated(m, at[0], sizeof(st), "add_system");
     uint32_t phase;
     subscribing_t g;
 
     if (!stated)
-        return (abi_refuse(m, "add_system: what it states lies outside the "
-            "scratch arena"));
+        return (1);
     memcpy(&st, stated, sizeof(st));
     if (!m->in_init)
         return (abi_refuse(m, "add_system is called outside init"));
@@ -57,13 +56,12 @@ int abi_observe(void *ud, const uint64_t *at, uint64_t *r)
 {
     module_t *m = ud;
     bridge_observer_statement_t o;
-    const void *stated = get_scratch(m, at[0], sizeof(o));
+    const void *stated = abi_get_stated(m, at[0], sizeof(o), "observe");
     uint32_t known = BRIDGE_ON_ENTER | BRIDGE_ON_ATTACH | BRIDGE_ON_LEAVE;
     subscribing_t g;
 
     if (!stated)
-        return (abi_refuse(m, "observe: what it states lies outside the "
-            "scratch arena"));
+        return (1);
     memcpy(&o, stated, sizeof(o));
     if (!m->in_init)
         return (abi_refuse(m, "observe is called outside init"));
