@@ -31,6 +31,7 @@ A loss counts only if a row holds the type.
 `abi_accepts` records each accepted loss that the reload makes, in `loss_rows`: the rows plus one.
 `src/module/module_start.c` refuses a loss that is accepted and not made, so that a list does not stay from one reload to the next.
 `abi_say_lost` writes each loss that is not accepted into `lost`, until `lost` is full.
+`lost_len` grows by what `snprintf` wrote, never by what it would have written, so a cut text is not read past its end.
 
 ## Constants
 
