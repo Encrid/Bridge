@@ -56,7 +56,7 @@ static void add_systems(void)
 }
 #endif
 
-BRIDGE_EXPORT(init) int init(void)
+static int start(void)
 {
     declare_all();
 #if BAD == 8
@@ -70,9 +70,15 @@ BRIDGE_EXPORT(init) int init(void)
     return (0);
 }
 
+BRIDGE_EXPORT(init) int init(void)
+{
+    copier_frame = 0;
+    return (start());
+}
+
 BRIDGE_EXPORT(reload) int reload(void)
 {
-    return (init());
+    return (start());
 }
 
 BRIDGE_EXPORT(shutdown) int shutdown(void)
