@@ -85,7 +85,7 @@ static void relay_long(host_t *h)
     int64_t n;
 
     memcpy(room + sizeof(*d), LONG, sizeof(LONG));
-    *d = (bridge_description_t){ .declaration = { .name = sizeof(*d),
+    *d = (bridge_description_t){ .declaration = { sizeof(*d), sizeof(*d),
         .name_len = 9, .kind = BRIDGE_STRUCT, .size = 40, .align = 4,
         .desc = sizeof(*d) + 9, .desc_len = sizeof(LONG) - 10 } };
     n = bridge_relay(h->w, &r);
