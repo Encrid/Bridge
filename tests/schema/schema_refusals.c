@@ -67,7 +67,18 @@ static const want_refusal_t SCHEMA_REFUSALS[] = {
         "'99999999999999999999'" },
     { BRIDGE_ENUM, "uint16_t { A = -1 }", "'-1'" },
     { BRIDGE_ENUM, "uint16_t { A = 65536 }", "'65536'" },
-    { BRIDGE_ENUM, "uint32_t { A = 4294967296 }", "'4294967296'" }
+    { BRIDGE_ENUM, "uint32_t { A = 4294967296 }", "'4294967296'" },
+    { BRIDGE_STRUCT, "{ float x; float y; } was { x o; y o; }", "two fields" },
+    { BRIDGE_STRUCT, "{ float x; } was { x o; x o; }", "two fields" },
+    { BRIDGE_STRUCT, "{ float x; float y; } was { x y; }", "has that name" },
+    { BRIDGE_STRUCT, "{ float x; } was { z o; }", "'z', which is no" },
+    { BRIDGE_STRUCT, "{ float x; } was { 9 o; }", "'9', which is no" },
+    { BRIDGE_STRUCT, "{ float x; } was x o;", "'x' where its old" },
+    { BRIDGE_STRUCT, "{ float x; } was { x; }", "';' where an old" },
+    { BRIDGE_STRUCT, "{ float x; } was { x o }", "'}' where a rename" },
+    { BRIDGE_STRUCT, "{ float x; } was { x o;", "the end of it" },
+    { BRIDGE_STRUCT, "{ float x; } was { x o; } junk", "'junk'" },
+    { BRIDGE_ENUM, "int32_t { A } was { A B; }", "'was'" }
 };
 
 static int check_refusal(const want_refusal_t *w)

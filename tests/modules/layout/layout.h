@@ -78,7 +78,7 @@ BRIDGE_SCHEMA_STRUCT_DESC(vec_t, VEC_FIELDS);
     #elif V == 5
         #define X_FIELDS { uint32_t a; uint16_t b; uint8_t arr[2]; \
             vec_t at; switch_t mode; }
-    #elif V == 6
+    #elif V == 6 || V == 22
         #define X_FIELDS { uint32_t a; uint16_t bee; uint8_t arr[4]; \
             vec_t at; switch_t mode; }
     #elif V == 7
@@ -93,7 +93,11 @@ BRIDGE_SCHEMA_STRUCT_DESC(vec_t, VEC_FIELDS);
     #endif
 
 BRIDGE_SCHEMA_STRUCT_TYPE(x_t, X_FIELDS);
+    #if V == 22
+BRIDGE_SCHEMA_STRUCT_DESC_WAS(x_t, { bee b; }, X_FIELDS);
+    #else
 BRIDGE_SCHEMA_STRUCT_DESC(x_t, X_FIELDS);
+    #endif
     #if V == 21
         #define X3_FIELDS { uint32_t a; uint64_t b; }
 BRIDGE_SCHEMA_STRUCT_TYPE(x3_t, X3_FIELDS);

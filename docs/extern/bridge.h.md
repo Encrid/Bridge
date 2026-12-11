@@ -1282,7 +1282,9 @@ It is -1 for a place past the list. An order that `bridge_set_order` gives does 
 A save keeps values in the layout their types had when it was written, and a type can change before the save loads.
 `bridge_relay` carries one such value to the layout of the type now, by the rules of a reload: `docs/extern/bridge_abi.h.md`, *When a type changes*.
 A field keeps its value when the new layout has a field of that name and that type, wherever it sits.
+It keeps it too under a name whose descriptor states the old one: `docs/extern/bridge_schema.h.md`, *Renamed fields*.
 A field that the new layout drops is a loss, named by its path. A new field gets zeros.
+
 A save keeps the description of each type it wrote, as `bridge_describe` gave it, and hands it back here.
 
 ## bridge_relay_t
