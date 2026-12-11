@@ -39,6 +39,7 @@ A description has at most about 32 times the bytes of its descriptor. Thus that 
 
 | Function | Result |
 | --- | --- |
-| `read_lookup` | Copies the lookup out of the scratch arena, and checks its name and its room. 1 with a refusal. |
-| `find_described` | The type that the lookup names, by its index or by its name. Null if there is none. |
+| `abi_read_lookup` | Copies the lookup out of the scratch arena, and checks its name. 1 with a refusal that names the entry: `describe` or `find`. |
+| `check_room` | Checks that the room of `describe` lies in the scratch arena, at a multiple of 8. 1 with a refusal. |
+| `abi_find_described` | The type that the lookup names, by its index or by its name. Null if there is none. |
 | `abi_describe` | `describe(at) -> size`: the size of the description, or 0 if no type is found. 1 with a refusal. |

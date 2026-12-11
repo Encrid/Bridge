@@ -47,5 +47,5 @@ A host needs these names to change the layout: it reloads every declarer as one 
 | `abi_is_listed` | Whether a list of names holds a name. |
 | `abi_is_foreign` | Whether a name is of another namespace than the module's. |
 | `abi_find_type` | Finds the type that a field names bare, and writes what the descriptor reader needs of it in `named`. False if there is none. |
-| `declares_it` | Whether a module declares a type, if it is not the module that the declaring module reloads, and is not regrouping. |
+| `declares_it` | Whether a module holds a type in a slot, or has asked for it. The module that the declaring module reloads holds none, nor does a regrouping one. |
 | `abi_say_others` | Writes who else declares a type, as the end of a refusal. Nothing if nobody does. |

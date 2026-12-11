@@ -1,7 +1,7 @@
 # include/bridge_abi.h
 
 `include/bridge_abi.h` is the module seam: Bridge and each module compile it.
-It gives the nine entries that a module calls, and the layouts that a module reads with plain loads.
+It gives the ten entries that a module calls, and the layouts that a module reads with plain loads.
 
 ## The layouts
 
@@ -244,7 +244,7 @@ A line whose text is not in the scratch arena gets a text of Bridge: *The log li
 
 ## bridge_entries_t
 
-`bridge_entries_t` gives the names and the signatures of the nine entries that a module calls.
+`bridge_entries_t` gives the names and the signatures of the ten entries that a module calls.
 It is no layout: no memory holds it.
 A backend gives the entries to a module under these names, in the namespace `BRIDGE_NAMESPACE`.
 How a module reaches an entry, for example as an import or in a table, is the business of the backend.
@@ -260,6 +260,7 @@ How a module reaches an entry, for example as an import or in a table, is the bu
 | `detach` | `id`, `slot` | None. | At any time. |
 | `alloc` | `len` | An offset into the persistent arena. | At any time. |
 | `describe` | `at` | How many bytes the description has. | At any time. |
+| `find` | `at` | The slot of a type of the world, or `BRIDGE_NO_SLOT`. | At any time. In a phase, a new slot comes after the barrier: *find*. |
 
 `at` is where the struct of the entry is, in the scratch arena. An id has 64 bits, and each other value has 32 bits.
 A slot is the number of a type, a system or an observer among those of the module, from 0.
@@ -860,6 +861,29 @@ A module sees every type, its own and those of the other modules. A declaration 
 `declare` stays in `init` and `reload`. For a type that a module meets after its `init`, the host reloads the module.
 A cursor, a path such as `game:Body.at.z` or a reader of a file is a helper over the description. It belongs to a backend or to the project.
 
+## find
+
+`find` gives the module a slot for a type of the world that another module declared, by its name or by its index.
+It gets `at`: where a `bridge_lookup_t` is, in the scratch arena, as for `describe`. It reads no description into `out`.
+A generic module uses it for a type it has no header of: an editor, a loader of data, or a console.
+
+The slot reads as a slot of `declare` does: in a term, in `attach` and `detach`, and in the cells of the span region.
+The module writes the type only when its grants allow it: *Grants*. A type of another namespace needs a grant of `read` or `write`.
+A type that the module already holds gives its slot again, so `find` and `declare` of one type give one slot.
+
+The result is `BRIDGE_NO_SLOT` when no type has the name or the index, and for a type of another namespace that no grant names.
+`BRIDGE_NO_SLOT` is `UINT32_MAX`, which no slot reaches.
+A slot of `find` holds the type, as a slot of `declare` does. The type stays in the world while a module holds it.
+When its last declarer unloads, its `on_unload` applies to its entities, and the type stays, empty, until each finder unloads.
+A reload of a declarer that changes the layout of the type is refused while another module holds it: *At a reload*.
+
+`find` runs at any time. In `init` and `reload`, it gives the slot of a new type at once.
+In a phase, it gives `BRIDGE_NO_SLOT` for a type the module does not hold yet, and asks for that type.
+
+The barrier after the phase turns each asked type into a slot, and lays the span region out for it. Each `find` after it gives that slot.
+A slot never appears in a phase: the cells of the span region stay as the barrier laid them out.
+A second ask of a type before the barrier asks for nothing more, so the type gets one slot.
+
 ## When a type changes
 
 At a reload, the new instance can declare a type with another layout or with another storage layout.
@@ -966,6 +990,9 @@ When other modules declare the type, the reason of a layout ends with `. It is a
 - `describe: its name lies outside the scratch arena`
 - `describe: its room lies outside the scratch arena`
 - `describe: its room is not at a multiple of 8`
+
+`find` writes the first three reasons of `describe` with `find:` in place of `describe:`.
+An ask can also fail for want of memory, with the reason that `declare` writes for its slots.
 
 ### At a reload
 

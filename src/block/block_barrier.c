@@ -10,6 +10,7 @@ static void refill_all(bridge_world_t *w)
     module_t *m = w->work;
 
     while (m) {
+        abi_hold_asked(m);
         block_refill(w, m);
         m = m->next_work;
     }

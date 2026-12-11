@@ -610,6 +610,12 @@ sources = ["tests/modules/shown.c", "tests/modules/shown_more.c", "tests/modules
 defines = ["BRIDGE_ROWS_CHECKED"]
 
 [[modules]]
+name = "finder"
+sources = ["tests/modules/finder.c", "tests/modules/finder_late.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
+defines = ["BRIDGE_ROWS_CHECKED"]
+variants = [{ name = "finder-late", defines = ["BRIDGE_ROWS_CHECKED", "FIND_LATE"] }, { name = "finder-twice", defines = ["BRIDGE_ROWS_CHECKED", "FIND_TWICE"] }, { name = "finder-bad", defines = ["BRIDGE_ROWS_CHECKED", "FIND_BAD"] }]
+
+[[modules]]
 name = "given"
 sources = ["tests/modules/given.c", "tests/modules/given_tell.c"]
 

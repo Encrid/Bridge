@@ -20,3 +20,10 @@ int tests_grow_elements(const test_api_t *api, uint64_t elements)
     i->elements += elements;
     return (1);
 }
+
+uint32_t tests_find(const test_api_t *api, uint32_t at)
+{
+    uint64_t args[1] = { at };
+
+    return ((uint32_t)tests_enter(api, TESTS_FIND, args));
+}

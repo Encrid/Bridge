@@ -25,6 +25,7 @@ enum tests_entry : uint32_t {
     TESTS_DETACH,
     TESTS_ALLOC,
     TESTS_DESCRIBE,
+    TESTS_FIND,
     TESTS_ENTRIES
 };
 
@@ -37,7 +38,8 @@ static const char *const TESTS_ENTRY_NAMES[TESTS_ENTRIES] = {
     "attach",
     "detach",
     "alloc",
-    "describe"
+    "describe",
+    "find"
 };
 
 struct backend {
@@ -161,5 +163,7 @@ void tests_spend(const test_api_t *api, uint64_t units);
 void tests_wait(const test_api_t *api, uint64_t nanos);
 int tests_grow(const test_api_t *api, uint64_t bytes);
 int tests_grow_elements(const test_api_t *api, uint64_t elements);
+
+uint32_t tests_find(const test_api_t *api, uint32_t at);
 
 #endif

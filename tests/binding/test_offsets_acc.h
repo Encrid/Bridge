@@ -19,6 +19,8 @@ TEST_EXPORT void test_keep_table(const test_api_t *api);
 const test_api_t *test_get_table(void);
 
 uint32_t bridge_declare(uint32_t at);
+
+uint32_t bridge_find(uint32_t at);
 uint32_t bridge_add_system(uint32_t at);
 uint32_t bridge_observe(uint32_t at);
 uint64_t bridge_spawn(void);
