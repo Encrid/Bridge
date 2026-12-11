@@ -1045,6 +1045,7 @@ A call from a second thread, while the world is busy with a call, gives -1 and w
 5. If the observers queued a change, and fewer than `observer_passes` barriers ran, steps 2 to 4 run again.
 
 The systems and the observers of one module run one after another, and each one from its start to its return.
+An exclusive system runs alone in step 1, with steps 2 to 5 right before it and right after it: `docs/extern/bridge_abi.h.md`, *add_system*.
 
 The result is 0 if the phase ran. A system that failed is a record, and does not change the result.
 
@@ -1627,6 +1628,8 @@ The reason is a text of the backend, a refusal of an entry of the module, or one
 - `'<system>' and '<system>' both attach or detach '<component>' in phase '<phase>', and their module states no order of them`
 - `'<observer>' and '<observer>' both touch '<component>' at the barrier, one of them writing it, and their module states no order of them`
 - `'<observer>' and '<observer>' both attach or detach '<component>' at the barrier, and their module states no order of them`
+- `'<system>' and '<system>' run in phase '<phase>', one of them alone, and no pair orders them`
+- `'<system>' and '<system>' run in phase '<phase>', one of them alone, and their module states no order of them`
 - `'<system>' would run before itself in phase '<phase>': the [order] pairs and the orders that the modules state make a cycle`
 - `'<observer>' would run before itself at the barrier: the [order] pairs and the orders that the modules state make a cycle`
 - `the [order] pair of '<system>' and '<system>' orders nothing: they run in different phases`

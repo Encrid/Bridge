@@ -30,11 +30,14 @@ typedef struct {
     bridge_system_t *s;
     storage_term_t *asked;
     uint32_t idle;
+    uint32_t run;
 } subscribing_t;
 
 int abi_check_subscriber(subscribing_t *g);
 
 int abi_check_idle(const subscribing_t *g);
+
+int abi_check_run(const subscribing_t *g);
 
 int abi_alloc_subscriber(subscribing_t *g);
 

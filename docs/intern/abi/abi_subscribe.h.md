@@ -28,6 +28,7 @@ A system and an observer are each a query and a function, so one registration se
 | `s` | The system that is made of it. |
 | `asked` | What storage is asked: one `storage_term_t` for each term. |
 | `idle` | What a system states for a phase with no row: an item of `enum bridge_idle`, or what the module wrote. Zero for an observer. |
+| `run` | `BRIDGE_RUN_SHARED` or `BRIDGE_RUN_EXCLUSIVE` as the module stated it, or another value it wrote. Zero for an observer. |
 
 ## Functions
 
@@ -38,6 +39,7 @@ A system and an observer are each a query and a function, so one registration se
 | `abi_free_subscriber` | `src/abi/abi_subscriber_room.c` | Frees what a refused registration had: `docs/intern/abi/abi_subscriber_room.c.md`, *Functions*. |
 | `abi_check_term` | `src/abi/abi_term.c` | Checks one term: `docs/intern/abi/abi_term.c.md`, *Functions*. |
 | `abi_check_idle` | `src/abi/abi_idle.c` | Checks `idle`: `docs/intern/abi/abi_idle.c.md`, *Functions*. |
+| `abi_check_run` | `src/abi/abi_idle.c` | Checks `run`: `docs/intern/abi/abi_idle.c.md`, *Functions*. |
 | `abi_check_before` | `src/abi/abi_before.c` | Checks the list of `before`: `docs/intern/abi/abi_before.c.md`, *Functions*. |
 | `abi_read_before` | `src/abi/abi_before.c` | Reads the slots of `before`: `docs/intern/abi/abi_before.c.md`, *Functions*. |
 | `abi_read_phase` | `src/abi/abi_phase.c` | Finds the phase of a system: `docs/intern/abi/abi_phase.c.md`, *Functions*. |

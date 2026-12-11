@@ -66,6 +66,11 @@ enum bridge_idle : uint32_t {
     BRIDGE_IDLE_SKIP = 2
 };
 
+enum bridge_run : uint32_t {
+    BRIDGE_RUN_SHARED = 1,
+    BRIDGE_RUN_EXCLUSIVE = 2
+};
+
 typedef struct {
     uint32_t slot;
     enum bridge_access access;
@@ -133,8 +138,9 @@ typedef struct {
     uint32_t before;
     uint32_t before_count;
     enum bridge_idle idle;
+    enum bridge_run run;
 } bridge_system_statement_t;
-static_assert(sizeof(bridge_system_statement_t) == 44);
+static_assert(sizeof(bridge_system_statement_t) == 48);
 static_assert(alignof(bridge_system_statement_t) == 4);
 static_assert(offsetof(bridge_system_statement_t, name) == 0);
 static_assert(offsetof(bridge_system_statement_t, name_len) == 4);
@@ -147,6 +153,7 @@ static_assert(offsetof(bridge_system_statement_t, change_count) == 28);
 static_assert(offsetof(bridge_system_statement_t, before) == 32);
 static_assert(offsetof(bridge_system_statement_t, before_count) == 36);
 static_assert(offsetof(bridge_system_statement_t, idle) == 40);
+static_assert(offsetof(bridge_system_statement_t, run) == 44);
 
 typedef struct {
     uint32_t name;
@@ -373,6 +380,27 @@ constexpr uint32_t BRIDGE_CHANGE_HEAD = 24;
     #define BRIDGE_CHANGE_BYTES(n) \
         (BRIDGE_CHANGE_HEAD + (((uint32_t)(n) + 7u) & ~7u))
 
+enum bridge_change_kind : uint32_t {
+    BRIDGE_CHANGE_DESTROY = 1,
+    BRIDGE_CHANGE_ATTACH = 2,
+    BRIDGE_CHANGE_DETACH = 3
+};
+
+typedef struct {
+    uint64_t id;
+    uint32_t slot;
+    enum bridge_change_kind kind;
+    uint32_t size;
+    uint32_t pad;
+} bridge_change_t;
+static_assert(sizeof(bridge_change_t) == BRIDGE_CHANGE_HEAD);
+static_assert(alignof(bridge_change_t) == 8);
+static_assert(offsetof(bridge_change_t, id) == 0);
+static_assert(offsetof(bridge_change_t, slot) == 8);
+static_assert(offsetof(bridge_change_t, kind) == 12);
+static_assert(offsetof(bridge_change_t, size) == 16);
+static_assert(offsetof(bridge_change_t, pad) == 20);
+
 typedef struct {
     uint32_t spans;
     uint32_t at;
@@ -457,6 +485,7 @@ typedef struct {
     uint32_t (*alloc)(uint32_t len);
     uint32_t (*describe)(uint32_t at);
     uint32_t (*find)(uint32_t at);
+    uint32_t (*queued)(uint32_t out, uint32_t len);
 } bridge_entries_t;
 
     #ifdef __cplusplus

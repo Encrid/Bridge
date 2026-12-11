@@ -26,3 +26,12 @@ int abi_check_idle(const subscribing_t *g)
             "of BRIDGE_AND selects a row for it", g->name));
     return (0);
 }
+
+int abi_check_run(const subscribing_t *g)
+{
+    if (g->events || g->run == BRIDGE_RUN_SHARED
+        || g->run == BRIDGE_RUN_EXCLUSIVE)
+        return (0);
+    return (abi_refuse(g->m, "system '%s' states run %u, which is neither "
+        "BRIDGE_RUN_SHARED nor BRIDGE_RUN_EXCLUSIVE", g->name, g->run));
+}

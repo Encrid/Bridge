@@ -45,6 +45,8 @@ int abi_alloc(void *ud, const uint64_t *a, uint64_t *r);
 int abi_describe(void *ud, const uint64_t *a, uint64_t *r);
 
 int abi_find(void *ud, const uint64_t *a, uint64_t *r);
+
+int abi_queued(void *ud, const uint64_t *a, uint64_t *r);
 void abi_hold_asked(module_t *m);
 
 void abi_list_types(bridge_world_t *w);

@@ -34,3 +34,10 @@ uint32_t bridge_find(uint32_t at)
 
     return (api->find(api, at));
 }
+
+uint32_t bridge_queued(uint32_t out, uint32_t len)
+{
+    const test_api_t *api = test_get_table();
+
+    return (api->queued(api, out, len));
+}
