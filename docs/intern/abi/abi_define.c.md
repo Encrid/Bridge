@@ -1,6 +1,6 @@
 # src/abi/abi_define.c
 
-This file defines the eleven imports of the ABI for the instance of a module, each with the signature that it is declared with.
+This file defines the twelve imports of the ABI for the instance of a module, each with the signature that it is declared with.
 
 ## The signatures
 

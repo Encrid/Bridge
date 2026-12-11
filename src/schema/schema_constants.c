@@ -17,7 +17,10 @@ const schema_given_t SCHEMA_GIVEN[SCHEMA_GIVEN_COUNT] = {
     { "int64_t", SCHEMA_I64, 8 },
     { "uint64_t", SCHEMA_U64, 8 },
     { "float", SCHEMA_F32, 4 },
-    { "double", SCHEMA_F64, 8 }
+    { "double", SCHEMA_F64, 8 },
+    { "bridge_ref_keep_t", SCHEMA_REF_KEEP, 8 },
+    { "bridge_ref_clear_t", SCHEMA_REF_CLEAR, 8 },
+    { "bridge_ref_cascade_t", SCHEMA_REF_CASCADE, 8 }
 };
 
 static int set_base(schema_reader_t *r, bool bits)

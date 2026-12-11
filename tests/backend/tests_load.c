@@ -46,6 +46,7 @@ void tests_fill_api(test_api_t *api)
     api->describe = describe;
     api->find = tests_find;
     api->queued = tests_queued;
+    api->holders = tests_holders;
     api->trap = tests_trap;
     api->spend = tests_spend;
     api->wait = tests_wait;

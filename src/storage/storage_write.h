@@ -33,7 +33,7 @@
         return;
     if (folded & DROPPED
         && r->index[index].generation == (uint32_t)(ch->id >> 32))
-        m->left[(folded & SHORT) != 0]++;
+        m->left[folded & SHORT ? 1 : 2 * ((folded & SHORT_REFS) != 0)]++;
     if (is_written(r, ch))
         to = get_value(r, index, ch->c->type);
     if (!to)

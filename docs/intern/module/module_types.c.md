@@ -39,6 +39,8 @@ The id of a husk stays good: `docs/extern/bridge_abi.h.md`, *A husk*.
 `docs/extern/bridge_abi.h.md`, *bridge_on_unload*, tells how an entity outlives the unload of another module.
 How storage drops the rows is in `src/storage/storage_drop.c`.
 
+After the drop, storage mends the index of references: `docs/intern/storage/storage_ref_mend.c.md`.
+
 ## The steps
 
 `module_release_types` first counts the types that `find` asked for as slots, so it releases them too.

@@ -295,6 +295,7 @@ A record names a key as a TOML file does: `[budget] entities` is `entities` of `
 | `columns` | The size of the column region, in bytes: the rows of all the tables and sets, and the cells of the other components. |
 | `sparse_sets` | How many components the world can keep in sparse sets, or `BRIDGE_NONE`. |
 | `direct_indexed` | How many components can be direct-indexed, or `BRIDGE_NONE`. |
+| `references` | The most fields of `bridge_ref_clear_t` and `bridge_ref_cascade_t` on entities at once, a field of 0 included, or `BRIDGE_NONE`: *References*. |
 
 `entities`, `persistent` and `columns` are each at most `UINT32_MAX`, since an offset has 32 bits.
 The shared memory is at most 4 GiB, since an offset into it has 32 bits.
@@ -307,6 +308,14 @@ So the table ids are at most 2147483648 times `table_hash_fill`, divided by 100 
 
 A type that two modules declare counts once. A reload does not need room for the systems of a module two times.
 While a reload moves the rows of a component to a new layout, the component counts two times against `types`.
+
+### References
+
+`references` sizes the index of references: 32 bytes for each field it counts, and 8 bytes for each entity.
+A barrier counts the fields from the sets of the entities, before it moves a row. A field of 0 counts too.
+With `BRIDGE_NONE`, there is no index: `declare` refuses a type with such a field, and `holders` refuses each call.
+`bridge_usage` reports the count now, and its high-water after each barrier.
+`docs/extern/bridge_abi.h.md`, *References*, tells what the index does.
 
 ### Running out
 
@@ -322,7 +331,7 @@ This table tells what happens when a budget runs out:
 | `modules`, `persistent` | `bridge_load` | Bridge refuses the module. |
 | The `spans` of a module | `bridge_load` | The load fails. |
 | The `spans` of a module | A barrier | Bridge stops the module. |
-| `tables`, `columns` | A barrier | Bridge does not apply the changes to an entity, and each module that asked one fails at that barrier. |
+| `tables`, `columns`, `references` | A barrier | Bridge does not apply the changes to an entity, and each module that asked one fails at that barrier. |
 | The `log_ring` of a module | A line of the log | The ring drops the line, and a record counts it. |
 
 An entity whose changes Bridge does not apply keeps its components and its values, and no observer hears of it.
@@ -1806,6 +1815,7 @@ Rows in a second table make a second span of the same archetype.
 - `module '<module>' is stopped: the list of its observer '<observer>' no longer fits in its spans of <bytes> bytes`
 - `module '<module>': [budget] tables of <count> is used up. Not applied, of the changes it asked: <count>`
 - `module '<module>': [budget] columns of <bytes> bytes is used up. Not applied, of the changes it asked: <count>`
+- `module '<module>': [budget] references of <count> is used up. Not applied, of the changes it asked: <count>`
 
 The reason of `failed` is `it answered <status>`, the text of the backend, or a refusal of an entry.
 For an observer, a record that names a system names the observer.

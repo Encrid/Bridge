@@ -20,7 +20,8 @@ enum folded : uint8_t {
     DROPPED = 4,
     SHORT = 8,
     MOVES = 16,
-    HUSKED = 32
+    HUSKED = 32,
+    SHORT_REFS = 64
 };
 
 struct storage_type {
@@ -33,7 +34,19 @@ struct storage_type {
     uint32_t cells_len;
     uint64_t cell_hash;
     bool set;
+    uint32_t *ref_at;
+    uint32_t ref_count;
 };
+
+typedef struct {
+    uint64_t target;
+    uint32_t holder;
+    uint32_t type;
+    uint32_t t_next;
+    uint32_t t_prev;
+    uint32_t h_next;
+    uint32_t pad;
+} storage_ref_t;
 
 struct storage_terms {
     uint32_t count;
@@ -76,6 +89,18 @@ struct storage {
     uint32_t free_head;
     uint64_t *ranged;
     uint64_t *spare;
+    storage_ref_t *refs;
+    uint32_t ref_used;
+    uint32_t ref_peak;
+    uint32_t ref_free_after;
+    uint32_t ref_free;
+    uint32_t ref_high;
+    uint32_t *by_target;
+    uint32_t *by_holder;
+    uint64_t *ref_types;
+    uint64_t *doom_bits;
+    uint32_t *doomed;
+    uint32_t doomed_count;
     table_t *tables;
     uint32_t table_room;
     uint32_t table_free;

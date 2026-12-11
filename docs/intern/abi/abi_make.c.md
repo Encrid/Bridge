@@ -8,7 +8,7 @@ It has everything that the type needs before it keeps any of it: `docs/intern/sa
 1. Read and lay out the descriptor: `docs/intern/abi/abi_layout.c.md`.
 2. Have the record of the type, its name, its zero value, and room for the types its fields name.
 3. Have a place for the type among the types of the world, and in the list of `describe`.
-4. Ask storage to declare the type, with its size, its alignment and its storage layout.
+4. Ask storage to declare the type, with its size, its alignment and its storage layout. Give it the list of its references.
 5. If a piece is missing, free what was had, and refuse the type.
 6. If not, keep the type among the types of the world, with what the declaration stated.
 7. Make the list of `describe` again: `docs/intern/abi/abi_listed.c.md`.

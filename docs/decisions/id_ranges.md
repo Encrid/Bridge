@@ -87,7 +87,7 @@ Thus option B adds a bit array of the ranges, a pick of the lowest free bit, and
 
 ## 7. Tailor
 
-Option B is the base. Each fork has a row: what Bridge does, and which need chose it.
+Option B is the base. The rows give each fork, the choice of Bridge, and the need behind it.
 
 | Fork | Decision | Need |
 | --- | --- | --- |

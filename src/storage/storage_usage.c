@@ -27,6 +27,8 @@ storage_usage_t storage_usage(const storage_t *r)
     u.entities = u.entities_peak - free_entities(r);
     u.tables_peak = r->table_high - 1;
     u.tables = r->table_count;
+    u.references = r->ref_used;
+    u.references_peak = r->ref_peak;
     return (u);
 }
 
