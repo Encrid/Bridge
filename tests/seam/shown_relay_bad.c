@@ -28,6 +28,8 @@ static void bend(old_t *o, bridge_buffer_t *b, int k)
         d->desc = 1000;
     if (k == 6)
         b->at = nullptr;
+    if (k == 7)
+        b->len = 2;
 }
 
 static void relay_bent(host_t *h)
@@ -37,7 +39,7 @@ static void relay_bent(host_t *h)
     int32_t out[2];
     bridge_relay_t r = { &was, 1, 8, VALUE, { out, 8 }, {} };
 
-    for (int k = 0; k < 7; k++) {
+    for (int k = 0; k < 8; k++) {
         was = test_make_old(&o, "shown:Pos", BRIDGE_STRUCT, 8,
             "{ int32_t x; int32_t y; }");
         bend(&o, &was, k);
