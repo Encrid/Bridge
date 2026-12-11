@@ -59,7 +59,12 @@ void test_stop_by_failing(host_t *h)
 {
     if (host_open(h))
         return;
+    printf("placed with no range %d\n",
+        bridge_spawn_at(h->w, (uint64_t[1]){ 1ull << 32 | 5 }, 1));
     fail_always(h, BRIDGE_FAIL);
+    printf("placed by the stopped %d %d\n",
+        bridge_spawn_at(h->w, (uint64_t[1]){ 1ull << 32 | 5 }, 1),
+        bridge_spawn_in(h->w, 0, (uint64_t[1]){}, 1));
     host_unload(h, "game:twostep@0.1.0");
     host_close(h);
 }

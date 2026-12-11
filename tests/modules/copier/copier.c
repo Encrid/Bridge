@@ -24,6 +24,10 @@ static void declare_all(void)
         BRIDGE_DELETE, BRIDGE_SPARSE_SET);
     copier_slot[FLAG] = BRIDGE_COMPONENT("copier:flag_t", body_t,
         BRIDGE_DELETE, BRIDGE_DIRECT_INDEXED);
+    copier_slot[SMOKE] = BRIDGE_COMPONENT("copier:smoke_t", body_t,
+        BRIDGE_DELETE, BRIDGE_SPARSE_SET);
+    copier_slot[ASH] = BRIDGE_COMPONENT("copier:ash_t", body_t,
+        BRIDGE_DELETE, BRIDGE_SPARSE_SET);
 }
 
 #if BAD != 8
@@ -33,8 +37,10 @@ static void add_systems(void)
         { copier_slot[SPARK], BRIDGE_READ, BRIDGE_OPTIONAL, 0 }};
     bridge_term_t spark = { copier_slot[SPARK], BRIDGE_WRITE, BRIDGE_AND, 0 };
     bridge_term_t wheel = { copier_slot[WHEEL], BRIDGE_READ, BRIDGE_AND, 0 };
-    bridge_term_t kept[2] = {{ copier_slot[DUST], BRIDGE_READ, BRIDGE_AND, 0 },
-        { copier_slot[FLAG], BRIDGE_READ, BRIDGE_OPTIONAL, 0 }};
+    bridge_term_t kept[4] = {{ copier_slot[DUST], BRIDGE_READ, BRIDGE_AND, 0 },
+        { copier_slot[FLAG], BRIDGE_READ, BRIDGE_OPTIONAL, 0 },
+        { copier_slot[SMOKE], BRIDGE_READ, BRIDGE_NOT, 0 },
+        { copier_slot[ASH], BRIDGE_READ, BRIDGE_AND, 0 }};
 
     BRIDGE_ADD_SYSTEM("make", "update", nullptr, 0, copier_slot, TYPES,
         nullptr, 0);
@@ -43,7 +49,7 @@ static void add_systems(void)
     copier_query[1] = BRIDGE_ADD_SYSTEM("look", "present", t, 2, nullptr, 0,
         nullptr, 0);
     BRIDGE_ADD_SYSTEM("group", "present", &wheel, 1, nullptr, 0, nullptr, 0);
-    BRIDGE_ADD_SYSTEM("kept", "present", kept, 2, nullptr, 0, nullptr, 0);
+    BRIDGE_ADD_SYSTEM("kept", "present", kept, 4, nullptr, 0, nullptr, 0);
     if (BAD != 10)
         (void)BRIDGE_OBSERVER("heard", BRIDGE_ON_ENTER | BRIDGE_ON_ATTACH, t, 1,
         nullptr, 0, nullptr, 0);
@@ -71,5 +77,10 @@ BRIDGE_EXPORT(reload) int reload(void)
 
 BRIDGE_EXPORT(shutdown) int shutdown(void)
 {
+    uint64_t got;
+
+    if (BAD == 11 && copier_frame == 2)
+        BRIDGE_LOG(BRIDGE_LOG_INFO, "lent",
+            copier_clone(&copier_ids[X], 1, &got), 0);
     return (0);
 }
