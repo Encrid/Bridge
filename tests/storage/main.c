@@ -76,10 +76,14 @@ static const storage_test_room_t OWN_BOTH_BACKENDS = { BACKENDS, 2, 1, 32'768,
 static const storage_test_room_t OWN_SHOWN = { BACKENDS + 1, 1, 1, 32'768,
     64 << 20, 1, 1, false, true };
 static const storage_test_room_t OWN_VALIDATED = { BACKENDS + 1, 1, 1,
-    32'768, 64 << 20, BRIDGE_NONE, BRIDGE_NONE, false, true, true, true };
+    32'768, 64 << 20, BRIDGE_NONE, BRIDGE_NONE, false, true, true, true,
+    true };
+
+static const bridge_range_t RANGE = { "st:store", 100, 64 };
 
 static const storage_test_case_t CASES[] = {
     { "nomemory", storage_test_live, &OWN_PLAIN },
+    { "nomemoryrefs", storage_test_refs_live, &OWN_PLAIN },
     { "nomemoryrelay", storage_test_relay_live, &OWN_PLAIN },
     { "nomemoryrelayempty", storage_test_relay_live, &OWN_PLAIN },
     { "nomemoryhost", storage_test_host_live, &OWN_SHOWN },
@@ -221,10 +225,13 @@ static void make_bridge(storage_test_t *t, const storage_test_room_t *room)
         .budget = { .entities = 400'000, .tables = room->tables, .types = 64,
             .systems = 64, .terms = 4, .modules = 4, .persistent = 4096,
             .columns = room->columns, .sparse_sets = room->sparse_sets,
-            .direct_indexed = room->direct_indexed },
+            .direct_indexed = room->direct_indexed,
+            .references = room->ranged ? 64 : BRIDGE_NONE },
         .profile = BRIDGE_FALSE, .observer_passes = 1,
         .validate = room->validated ? BRIDGE_TRUE : BRIDGE_FALSE,
         .track_changes = room->tracked ? BRIDGE_TRUE : BRIDGE_FALSE,
+        .ranges = room->ranged ? &RANGE : nullptr,
+        .range_count = room->ranged,
         .stack = 1 << 20, .table_growth = 150, .table_hash_fill = 50,
         .table_retry = 50, .table_keep = 1 };
 

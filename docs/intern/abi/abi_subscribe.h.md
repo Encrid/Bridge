@@ -40,6 +40,7 @@ A system and an observer are each a query and a function, so one registration se
 | `abi_check_term` | `src/abi/abi_term.c` | Checks one term: `docs/intern/abi/abi_term.c.md`, *Functions*. |
 | `abi_check_member` | `src/abi/abi_group.c` | Checks a member of a group: `docs/intern/abi/abi_group.c.md`, *Functions*. |
 | `abi_check_groups` | `src/abi/abi_group.c` | Checks the groups of the terms: `docs/intern/abi/abi_group.c.md`, *Functions*. |
+| `abi_check_targets` | `src/abi/abi_target.c` | Checks the target terms of a system: `docs/intern/abi/abi_target.c.md`, *Functions*. |
 | `abi_lead_sparse` | `src/abi/abi_sparse.c` | Picks the set that leads: `docs/intern/abi/abi_sparse.c.md`, *Functions*. |
 | `abi_check_idle` | `src/abi/abi_idle.c` | Checks `idle`: `docs/intern/abi/abi_idle.c.md`, *Functions*. |
 | `abi_check_run` | `src/abi/abi_idle.c` | Checks `run`: `docs/intern/abi/abi_idle.c.md`, *Functions*. |

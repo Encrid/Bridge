@@ -43,6 +43,7 @@ TEST(init)
     bridge_term_t terms[1] = {{ 0, BRIDGE_READ, BRIDGE_AND, 0 }};
     int none = 0;
 
+    stuck = false;
     mark = TEST_COMPONENT(api, "test:Mark", mark_t, BRIDGE_DELETE,
         BRIDGE_TABLE);
     terms[0].slot = mark;

@@ -34,6 +34,6 @@ The checks found the phase of each name already, so the search for its index alw
 | --- | --- |
 | `copy_list` | Gives a copy of a list of texts, or `nullptr` with nothing kept if there was not the memory. |
 | `copy_stated` | Copies into the record what the config states, and the thread that loads the module. |
-| `alloc_room` | Copies the names, and makes the room for the ids and the queue as long as the config states. False if one part is missing. |
+| `alloc_room` | Copies the names, finds the range of the module, and makes the room for the ids and the queue as long as the config states. False if one part is missing. |
 | `copy_phases` | Copies the phase names of the module, each with the phase of the deployment that it stands for. False if there was not the memory. |
 | `module_record` | Makes the record of a module from its config: all of it, or none. Gives `nullptr` with a record said. |

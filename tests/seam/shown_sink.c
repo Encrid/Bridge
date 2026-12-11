@@ -14,8 +14,9 @@ static void write_all(host_t *h)
 {
     uint64_t id = 0;
 
-    printf("written: spawn %d alloc %lld write %d relay %lld\n",
-        bridge_spawn(h->w, "shown:shown@0.1.0", &id, 1),
+    printf("written: spawn %d at %d in %d alloc %lld write %d relay "
+        "%lld\n", bridge_spawn(h->w, "shown:shown@0.1.0", &id, 1),
+        bridge_spawn_at(h->w, &id, 1), bridge_spawn_in(h->w, 0, &id, 1),
         (long long)bridge_alloc(h->w, "shown:shown@0.1.0", "a", 1),
         bridge_write(h->w, "shown:shown@0.1.0", nullptr, 0),
         (long long)bridge_relay(h->w, &(bridge_relay_t){}));

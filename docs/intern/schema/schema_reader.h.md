@@ -8,8 +8,8 @@ What it may say, and how a type is laid out, is `docs/intern/schema/schema.h.md`
 
 | Constant | Content |
 | --- | --- |
-| `SCHEMA_GIVEN_COUNT` | 12: how many types a field can be without its namespace declaring them. |
-| `SCHEMA_GIVEN` | Those 12 types, as an array of `schema_given_t`. `src/schema/schema_constants.c` defines it. |
+| `SCHEMA_GIVEN_COUNT` | 15: how many types a field can be without its namespace declaring them. |
+| `SCHEMA_GIVEN` | Those 15 types, as an array of `schema_given_t`. `src/schema/schema_constants.c` defines it. |
 
 The alignment of a given type is its size.
 
@@ -27,6 +27,9 @@ The alignment of a given type is its size.
 | `uint64_t` | `SCHEMA_U64` | 8 |
 | `float` | `SCHEMA_F32` | 4 |
 | `double` | `SCHEMA_F64` | 8 |
+| `bridge_ref_keep_t` | `SCHEMA_REF_KEEP` | 8 |
+| `bridge_ref_clear_t` | `SCHEMA_REF_CLEAR` | 8 |
+| `bridge_ref_cascade_t` | `SCHEMA_REF_CASCADE` | 8 |
 
 ## Types
 

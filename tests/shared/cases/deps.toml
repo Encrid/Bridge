@@ -5,8 +5,16 @@ name = "deps"
 process = "command"
 alone = true
 run = ["{python}", "{root}/tools/deps.py", "{out}", "--check"]
-claims = { status = 0, has = [" imports: each is in the list, and each one in the list is imported"] }
+claims = { status = 0, matches = [" imports: each (is in the list, and each )?one in the list is imported"] }
 false = { run = ["{python}", "{root}/tools/deps.py", "{out}/backends", "--check"] }
+
+[[case]]
+name = "deps.py --check holds a build of leaks or branches to the rows of the list alone"
+process = "command"
+run = ["{python}", "{root}/tools/deps.py", "{case}/leaks/{target}", "--check"]
+folders = { "{case}/leaks/{target}" = ["{out}/bridge{library}"] }
+claims = { status = 0, has = [" imports: each one in the list is imported, beside what the probes add"] }
+false = { run = ["{python}", "{root}/tools/deps.py", "{case}/{target}", "--check"], folders = { "{case}/{target}" = ["{out}/bridge{library}"] } }
 
 [[case]]
 name = "deps.py writes a line for each import without --check"
@@ -57,8 +65,8 @@ false = { run = ["{python}", "{root}/tools/deps.py", "{out}", "--check"] }
 [[case]]
 name = "deps.py --check refuses imports that differ from the list"
 process = "command"
-run = ["{python}", "{case}/tools/deps.py", "{out}", "--check"]
-folders = { "{case}/tools" = ["tools/deps.py"] }
+run = ["{python}", "{case}/tools/deps.py", "{case}/shipped/{target}", "--check"]
+folders = { "{case}/tools" = ["tools/deps.py"], "{case}/shipped/{target}" = ["{out}/bridge{library}"] }
 files = { "{case}/docs/extern/bridge.h.md" = "## The imports\n\n```text\nevery nothing_imports_this\n```\n" }
 claims = { status = 1, has = [": nothing_imports_this is in the list, and nothing imports it", " is not in the list"], line = ["deps.py: the imports of the library and the list differ"] }
 false = { run = ["{python}", "{root}/tools/deps.py", "{out}", "--check"] }

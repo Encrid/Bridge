@@ -328,7 +328,7 @@ variants = [{ name = "share2", defines = ["BRIDGE_ROWS_CHECKED", "WIDE=1"] }, { 
 [[modules]]
 name = "badterm"
 sources = ["tests/modules/badterm.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
-defines = ["BRIDGE_ROWS_CHECKED", "BADTERM_OPER=6"]
+defines = ["BRIDGE_ROWS_CHECKED", "BADTERM_OPER=8"]
 variants = [{ name = "badterm-known", defines = ["BRIDGE_ROWS_CHECKED", "BADTERM_OPER=3"] }]
 
 [[modules]]
@@ -655,3 +655,26 @@ sources = ["tests/modules/given.c", "tests/modules/given_tell.c"]
 name = "look"
 sources = ["tests/modules/look.c", "tests/modules/look_cases.c", "tests/modules/look_say.c", "tests/modules/look_tell.c"]
 variants = [{ name = "look-roomy", defines = ["LOOK_SHORT=0"] }, { name = "look-nonzero", defines = ["LOOK_ZERO=11"] }, { name = "look-bad-at", defines = ["LOOK_BAD=1", "LOOK_AT_ZERO=1"] }, { name = "look-bad-long", defines = ["LOOK_BAD=1", "LOOK_NAME_LEN=128"] }, { name = "look-long", defines = ["LOOK_BAD=1", "LOOK_NAME_LEN=127"] }, { name = "look-bad-name", defines = ["LOOK_BAD=1", "LOOK_NAME_LEN=5", "LOOK_NAME_AT_ZERO=1"] }, { name = "look-bad-room", defines = ["LOOK_BAD=1", "LOOK_OUT_AT_ZERO=1"] }, { name = "look-bad-align", defines = ["LOOK_BAD=1", "LOOK_OUT_SHIFT=4"] }]
+
+[[modules]]
+name = "tether"
+sources = ["tests/modules/tether/tether.c", "tests/modules/tether/tether_step.c", "tests/modules/tether/tether_look.c", "tests/binding/offsets_*.c"]
+defines = ["BRIDGE_ROWS_CHECKED"]
+variants = [{ name = "tether-write", defines = ["BRIDGE_ROWS_CHECKED", "WRITE"] }, { name = "tether-single", defines = ["BRIDGE_ROWS_CHECKED", "SINGLE"] }, { name = "tether-slot", defines = ["BRIDGE_ROWS_CHECKED", "BAD=1"] }, { name = "tether-odd", defines = ["BRIDGE_ROWS_CHECKED", "BAD=2"] }, { name = "tether-outside", defines = ["BRIDGE_ROWS_CHECKED", "BAD=3"] }, { name = "tether-size", defines = ["BRIDGE_ROWS_CHECKED", "BAD=4"] }]
+
+[[modules]]
+name = "tether-keep"
+sources = ["tests/modules/tether/tether_keep.c", "tests/binding/offsets_*.c"]
+defines = ["BRIDGE_ROWS_CHECKED"]
+
+[[modules]]
+name = "follow"
+sources = ["tests/modules/follow/follow.c", "tests/modules/follow/follow_bad.c", "tests/modules/follow/follow_make.c", "tests/modules/follow/follow_walk.c", "tests/modules/follow/follow_more.c", "tests/binding/offsets_*.c"]
+defines = ["BRIDGE_ROWS_CHECKED"]
+variants = [{ name = "follow-first", defines = ["BRIDGE_ROWS_CHECKED", "BAD=1"] }, { name = "follow-not", defines = ["BRIDGE_ROWS_CHECKED", "BAD=2"] }, { name = "follow-field", defines = ["BRIDGE_ROWS_CHECKED", "BAD=3"] }, { name = "follow-keep", defines = ["BRIDGE_ROWS_CHECKED", "BAD=4"] }, { name = "follow-changed", defines = ["BRIDGE_ROWS_CHECKED", "BAD=5"] }, { name = "follow-observer", defines = ["BRIDGE_ROWS_CHECKED", "BAD=6"] }, { name = "follow-pad", defines = ["BRIDGE_ROWS_CHECKED", "BAD=7"] }]
+
+[[modules]]
+name = "copier"
+sources = ["tests/modules/copier/copier.c", "tests/modules/copier/copier_make.c", "tests/modules/copier/copier_look.c", "tests/binding/offsets_*.c"]
+defines = ["BRIDGE_ROWS_CHECKED"]
+variants = [{ name = "copier-count", defines = ["BRIDGE_ROWS_CHECKED", "BAD=1"] }, { name = "copier-odd", defines = ["BRIDGE_ROWS_CHECKED", "BAD=2"] }, { name = "copier-outside", defines = ["BRIDGE_ROWS_CHECKED", "BAD=3"] }, { name = "copier-room", defines = ["BRIDGE_ROWS_CHECKED", "BAD=4"] }, { name = "copier-zero", defines = ["BRIDGE_ROWS_CHECKED", "BAD=5"] }, { name = "copier-short", defines = ["BRIDGE_ROWS_CHECKED", "BAD=6"] }, { name = "copier-size", defines = ["BRIDGE_ROWS_CHECKED", "BAD=7"] }, { name = "copier-thief", defines = ["BRIDGE_ROWS_CHECKED", "BAD=8"] }, { name = "copier-none", defines = ["BRIDGE_ROWS_CHECKED", "BAD=9"] }, { name = "copier-deaf", defines = ["BRIDGE_ROWS_CHECKED", "BAD=10"] }, { name = "copier-lend", defines = ["BRIDGE_ROWS_CHECKED", "BAD=11"] }, { name = "copier-full", defines = ["BRIDGE_ROWS_CHECKED", "BAD=12"] }]

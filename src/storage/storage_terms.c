@@ -7,6 +7,19 @@
 
 #include "storage_table.h"
 
+static void copy_terms(storage_terms_t *t, const storage_term_t *terms,
+    uint32_t count)
+{
+    while (count) {
+        count--;
+        t->type[count] = terms[count].type->id;
+        t->oper[count] = terms[count].oper;
+        t->picks |= terms[count].oper == STORAGE_PROBED;
+        t->follows |= terms[count].oper == BRIDGE_TARGET_AND
+            || terms[count].oper == BRIDGE_TARGET_NOT;
+    }
+}
+
 static storage_terms_t *take_terms(storage_t *r, const storage_term_t *terms,
     uint32_t count)
 {
@@ -23,11 +36,7 @@ static storage_terms_t *take_terms(storage_t *r, const storage_term_t *terms,
     t->list = r->lists + (size_t)k * 2 * room;
     t->pos = t->list + room;
     memset(t->list, 0, 8u * room);
-    while (count) {
-        count--;
-        t->type[count] = terms[count].type->id;
-        t->oper[count] = terms[count].oper;
-    }
+    copy_terms(t, terms, count);
     return (t);
 }
 

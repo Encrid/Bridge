@@ -60,7 +60,9 @@ enum bridge_oper : uint8_t {
     BRIDGE_NOT = 2,
     BRIDGE_OPTIONAL = 3,
     BRIDGE_CHANGED = 4,
-    BRIDGE_OR = 5
+    BRIDGE_OR = 5,
+    BRIDGE_TARGET_AND = 6,
+    BRIDGE_TARGET_NOT = 7
 };
 
 enum bridge_idle : uint32_t {
@@ -77,14 +79,14 @@ typedef struct {
     uint32_t slot;
     enum bridge_access access;
     enum bridge_oper oper;
-    uint16_t pad;
+    uint16_t field;
 } bridge_term_t;
 static_assert(sizeof(bridge_term_t) == 8);
 static_assert(alignof(bridge_term_t) == 4);
 static_assert(offsetof(bridge_term_t, slot) == 0);
 static_assert(offsetof(bridge_term_t, access) == 4);
 static_assert(offsetof(bridge_term_t, oper) == 5);
-static_assert(offsetof(bridge_term_t, pad) == 6);
+static_assert(offsetof(bridge_term_t, field) == 6);
 
 enum bridge_event : uint32_t {
     BRIDGE_ON_ENTER = 1,
@@ -203,6 +205,34 @@ static_assert(offsetof(bridge_lookup_t, index) == 12);
 static_assert(offsetof(bridge_lookup_t, out) == 16);
 static_assert(offsetof(bridge_lookup_t, out_len) == 20);
 
+typedef struct {
+    uint32_t struct_size;
+    uint32_t slot;
+    uint64_t target;
+    uint32_t out;
+    uint32_t out_len;
+} bridge_holders_t;
+static_assert(sizeof(bridge_holders_t) == 24);
+static_assert(alignof(bridge_holders_t) == 8);
+static_assert(offsetof(bridge_holders_t, struct_size) == 0);
+static_assert(offsetof(bridge_holders_t, slot) == 4);
+static_assert(offsetof(bridge_holders_t, target) == 8);
+static_assert(offsetof(bridge_holders_t, out) == 16);
+static_assert(offsetof(bridge_holders_t, out_len) == 20);
+
+typedef struct {
+    uint32_t struct_size;
+    uint32_t count;
+    uint32_t from;
+    uint32_t out;
+} bridge_clone_t;
+static_assert(sizeof(bridge_clone_t) == 16);
+static_assert(alignof(bridge_clone_t) == 4);
+static_assert(offsetof(bridge_clone_t, struct_size) == 0);
+static_assert(offsetof(bridge_clone_t, count) == 4);
+static_assert(offsetof(bridge_clone_t, from) == 8);
+static_assert(offsetof(bridge_clone_t, out) == 12);
+
 enum bridge_field_kind : uint32_t {
     BRIDGE_FIELD_BOOL = 1,
     BRIDGE_FIELD_CHAR = 2,
@@ -219,7 +249,10 @@ enum bridge_field_kind : uint32_t {
     BRIDGE_FIELD_ENUM = 13,
     BRIDGE_FIELD_BITMASK = 14,
     BRIDGE_FIELD_TEXT = 15,
-    BRIDGE_FIELD_STRUCT = 16
+    BRIDGE_FIELD_STRUCT = 16,
+    BRIDGE_FIELD_REF_KEEP = 17,
+    BRIDGE_FIELD_REF_CLEAR = 18,
+    BRIDGE_FIELD_REF_CASCADE = 19
 };
 
 typedef struct {
@@ -393,7 +426,8 @@ constexpr uint32_t BRIDGE_CHANGE_HEAD = 24;
 enum bridge_change_kind : uint32_t {
     BRIDGE_CHANGE_DESTROY = 1,
     BRIDGE_CHANGE_ATTACH = 2,
-    BRIDGE_CHANGE_DETACH = 3
+    BRIDGE_CHANGE_DETACH = 3,
+    BRIDGE_CHANGE_CLONE = 4
 };
 
 typedef struct {
@@ -424,6 +458,10 @@ typedef struct {
     uint32_t at;
     uint32_t len;
 } bridge_text_t;
+
+typedef uint64_t bridge_ref_keep_t;
+typedef uint64_t bridge_ref_clear_t;
+typedef uint64_t bridge_ref_cascade_t;
 static_assert(sizeof(bridge_text_t) == 8);
 static_assert(alignof(bridge_text_t) == 4);
 static_assert(offsetof(bridge_text_t, at) == 0);
@@ -496,6 +534,8 @@ typedef struct {
     uint32_t (*describe)(uint32_t at);
     uint32_t (*find)(uint32_t at);
     uint32_t (*queued)(uint32_t out, uint32_t len);
+    uint32_t (*holders)(uint32_t at);
+    uint32_t (*clone)(uint32_t at);
 } bridge_entries_t;
 
     #ifdef __cplusplus

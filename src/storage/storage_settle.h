@@ -20,10 +20,13 @@ static inline void say_unapplied(bridge_world_t *w, module_t *m)
         say_about(w, &about, "module '%s': [budget] columns of %u bytes is "
             "used up. Not applied, of the changes it asked: %u", m->identity,
             w->columns_len, m->left[1]);
-    if (m->left[0] || m->left[1])
+    if (m->left[2])
+        say_about(w, &about, "module '%s': [budget] references of %u is "
+            "used up. Not applied, of the changes it asked: %u", m->identity,
+            w->references, m->left[2]);
+    if (m->left[0] || m->left[1] || m->left[2])
         m->fault_now = "by entities it changed that could not be placed";
-    m->left[0] = 0;
-    m->left[1] = 0;
+    memset(m->left, 0, sizeof(m->left));
 }
 
 static inline void say_barred(bridge_world_t *w, module_t *m)

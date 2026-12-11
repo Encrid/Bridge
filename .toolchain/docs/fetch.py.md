@@ -34,7 +34,9 @@ Then it takes the dependencies with `take.py`.
 
 ## zig
 
-`zig_found` looks for `zig` or `zig.exe` in a folder of `[zig] folder`, in `HERE`.
+`zig_found` looks for `zig` or `zig.exe` in a folder of `zig_folder` of `shared.py`.
+That folder is `../zig/{version}`, beside the project, so the copies of the project share one zig for each version.
+Inside the project, zig names its own files from the working folder. Then a build from another folder builds the C runtime of mingw again.
 If it finds no zig there, it uses the zig on the path.
 It gives the zig only if `zig version` writes the value of `[zig] version`.
 

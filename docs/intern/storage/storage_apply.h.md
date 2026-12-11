@@ -14,6 +14,6 @@ Thus a destroy keeps, moves and kills the same way at a barrier and at an unload
 
 | Function | Result |
 | --- | --- |
-| `reserve_all` | The second step of a barrier, of a move and of a delete. Finds a table for each changed entity, then room in it and in each sparse set that it joins, before anything moves: `src/storage/storage_room.h`. |
+| `reserve_all` | The second step of a barrier, of a move and of a delete. Finds a table for each changed entity, then room in it and in each sparse set that it joins, before anything moves: `src/storage/storage_room.h`. Then counts the room of references: `docs/intern/storage/storage_refs.c.md`, *Room*. |
 | `tell_all` | The third step, when there is an observer. For each changed entity that is not left as it was, gives each observer what it is owed. A destroyed entity has no set after. |
-| `place_all` | The fourth step. Places each changed entity that is not left as it was, with `place_one`. |
+| `place_all` | The fourth step. Places each changed entity that is not left as it was, and not a copy, with `place_one`. |

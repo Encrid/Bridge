@@ -29,11 +29,11 @@
     uint8_t folded = index < r->high ? r->folded[index] : 0;
     uint32_t to = 0;
 
-    if (ch->op == CHANGE_SKIPPED)
+    if (ch->op == CHANGE_SKIPPED || ch->op == CHANGE_CLONE)
         return;
     if (folded & DROPPED
         && r->index[index].generation == (uint32_t)(ch->id >> 32))
-        m->left[(folded & SHORT) != 0]++;
+        m->left[folded & SHORT ? 1 : 2 * ((folded & SHORT_REFS) != 0)]++;
     if (is_written(r, ch))
         to = get_value(r, index, ch->c->type);
     if (!to)

@@ -24,15 +24,30 @@ At a barrier, storage writes the spans of a system only when the system reads ot
 3. If the end has no room for it, storage writes the spans of each system again, from the start.
 4. If they still do not fit in the span region, storage gives 1.
 
+A system that picks its lead is written at each publish, as *The smallest set* tells.
 The first publish of a module, and a publish after the layout moved, writes each system from the start.
 A place that a list left stays unused until storage writes each system again.
 The spans begin on an 8-byte bound, and storage rounds the end of the spans up to 8.
+
+## The smallest set
+
+A system picks its lead when one of its terms is of `STORAGE_PROBED`: `docs/intern/abi/abi_sparse.c.md`, *The lead*.
+Its `list` holds the table of its first set, and its span room is 1.
+At each publish, `storage_pick_lead` reads the row count of the table of each set of `BRIDGE_AND` or `STORAGE_PROBED`.
+It writes the table with the fewest rows as the one span. The earliest term wins a tie.
+
+A set with no table gives no span, since no entity carries the term.
+`lead_rows` keeps whether that span holds a row, for `storage_holds_rows`.
+
+The cost is a pass over the terms of the system at each barrier, and the visit of its module: `docs/intern/block/block_work.c.md`.
+The walk then reads the fewest rows, and tests each one against each other set.
 
 ## Functions
 
 | Function | Result |
 | --- | --- |
-| `put_spans` | Copies the table ids of system `q` of a module to `at`, and writes where they begin. |
+| `storage_pick_lead` | The table of the smallest set of system `s`, or 0 when a set has no table. Notes `lead_rows`. |
+| `put_spans` | Copies the table ids of system `q` of a module to `at`, or the one that `storage_pick_lead` gives, and writes where they begin. |
 | `write_every_span` | Writes the spans of each system of a module from the start, and rounds their end up to 8. Gives 1 if they do not fit. |
 | `move_spans` | Writes the spans of system `q` in their place, or at the end. Gives false if the end has no room for them. |
-| `storage_publish_spans` | Writes the spans of each system that reads other tables, by the steps of *Where the spans go*. Gives 1 if they do not fit. |
+| `storage_publish_spans` | Writes the spans of each system that reads other tables or picks its lead, by the steps of *Where the spans go*. Gives 1 if they do not fit. |

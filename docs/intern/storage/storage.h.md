@@ -64,6 +64,16 @@ Who gets what an observer is owed.
 | `heard` | The function that storage calls. |
 | `ctx` | What storage gives to `heard` as its context. |
 
+### storage_refs_t
+
+The fields of references of a type, as `abi_check_refs` lists them.
+
+| Field | Content |
+| --- | --- |
+| `at` | The offsets, shifted left by one. The fields that keep come last. |
+| `count` | How many clear or cascade. |
+| `keeps` | How many keep. |
+
 ### storage_run_t
 
 Bytes `from` of a value as it was, which become bytes `to` of the value as it will be.
@@ -86,12 +96,13 @@ Each value of type `from` becomes a value of type `to`: zero, but for the runs t
 
 ### storage_usage_t
 
-How much of two storage limits the world uses, and the most it has used.
+How much of three storage limits the world uses, and the most it has used.
 
 | Field | Content |
 | --- | --- |
 | `entities`, `entities_peak` | The live entities, and the highest the entity index ever reached. |
 | `tables`, `tables_peak` | The live tables, and the most tables ever made at one time. |
+| `references`, `references_peak` | The fields of clear and cascade that the entities carry, and the most they ever carried after a barrier. |
 
 ### storage_read_fn_t, storage_visit_fn_t, storage_changed_fn_t
 
@@ -114,6 +125,7 @@ How `storage_convert` ended.
 | Constant | Value |
 | --- | --- |
 | `STORAGE_HASH_MOST` | 2147483648, 2 to the power 31: the most places of the hash of tables, since `hash_room` is a power of two in 32 bits. |
+| `STORAGE_PROBED` | 8, an operator past each item of `enum bridge_oper`: a term of a set that can lead. Matching reads it as optional. |
 
 ## Functions
 
@@ -140,6 +152,7 @@ How `storage_convert` ended.
 | `storage_end_publish` | Forgets which tables changed: `docs/intern/storage/storage_publish.c.md`, *Functions*. |
 | `storage_note_filled` | Notes whether a table holds a row: `docs/intern/storage/storage_filled.c.md`, *Functions*. |
 | `storage_holds_rows` | Whether the tables of a system hold a row: `docs/intern/storage/storage_filled.c.md`, *Functions*. |
+| `storage_renews` | Whether storage writes the spans or the list of a system at each barrier. |
 | `storage_count_table` | Writes the count of the rows on of each toggle of a table: `docs/intern/storage/storage_toggle.c.md`. |
 | `storage_count_written` | Writes the count of each toggle that a system writes, in each table of its spans: `docs/intern/storage/storage_toggle.c.md`. |
 | `storage_mark_written` | Marks each column that a system writes, in each table of its spans: `docs/intern/storage/storage_stamp.c.md`. |
@@ -158,6 +171,20 @@ How `storage_convert` ended.
 | `storage_convert` | Moves components to their new types: `docs/intern/storage/storage_convert.c.md`, *Functions*. |
 | `storage_drop` | Drops a component that nobody declares any more: `docs/intern/storage/storage_drop.c.md`, *Functions*. |
 | `storage_release` | Destroys the ids not handed out: `docs/intern/storage/storage_ids.c.md`, *Functions*. |
+| `storage_make_refs` | Makes the index of references: `docs/intern/storage/storage_refs.c.md`, *Functions*. |
+| `storage_drop_refs` | Frees it: `docs/intern/storage/storage_refs.c.md`, *Functions*. |
+| `storage_set_refs` | Gives a type its list of references: `docs/intern/storage/storage_holders.c.md`, *Functions*. |
+| `storage_room_refs` | Counts the room of references at a barrier: `docs/intern/storage/storage_refs.c.md`, *Functions*. |
+| `storage_fold_clone` | Folds a clone change: `docs/intern/storage/storage_clone_fold.c.md`, *Functions*. |
+| `storage_place_clones` | Places the copies of each clone change: `docs/intern/storage/storage_clone_fold.c.md`, *Functions*. |
+| `storage_settle_refs` | Brings the index up to date after a fold: `docs/intern/storage/storage_ref_settle.c.md`, *Functions*. |
+| `storage_doom` | Destroys the holders that a cascade dooms: `docs/intern/storage/storage_refs.c.md`, *Functions*. |
+| `storage_has_type` | Whether the entity of an id lives and carries a type: `docs/intern/storage/storage_holders.c.md`, *Functions*. |
+| `storage_holds_refs` | The count of references that clear or cascade in a type: `docs/intern/storage/storage_holders.c.md`, *Functions*. |
+| `storage_add_ref` | Adds an entry of the index: `docs/intern/storage/storage_ref_index.c.md`, *Functions*. |
+| `storage_forget_ref` | Frees an entry: `docs/intern/storage/storage_ref_index.c.md`, *Functions*. |
+| `storage_list_holders` | Lists the holders of a target: `docs/intern/storage/storage_holders.c.md`, *Functions*. |
+| `storage_mend_refs` | Mends the index after a step with no fold: `docs/intern/storage/storage_ref_mend.c.md`, *Functions*. |
 | `storage_hand_out` | Ends the hold on a list of ids: `docs/intern/storage/storage_held.c.md`, *The ids that a block holds*. |
 | `storage_give_single` | Gives a singleton its value: `docs/intern/storage/storage_ids.c.md`, *Functions*. |
 | `storage_is_alive` | Tells whether an entity exists: `docs/intern/storage/storage_ids.c.md`, *Functions*. |

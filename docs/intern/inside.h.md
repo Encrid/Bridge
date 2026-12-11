@@ -33,7 +33,7 @@ None of them is on the hot path.
 | `open_backend_t` | A backend that the deployment configured, opened. |
 | `declared_type_t` | A component or another declared type, by its namespaced name. |
 | `pending_t` | Who triggered an observer since the last barrier, and how: `id` and `events`. |
-| `system_term_t` | What the conflict graph reads of a term. `touches` is the component, or null where it reads nothing. `writes` is false for `BRIDGE_NOT`, and `filters` true for `BRIDGE_CHANGED`. |
+| `system_term_t` | What the conflict graph reads of a term. `touches` is the component, or null where it reads nothing. `writes` is false for `BRIDGE_NOT`, and `filters` true for `BRIDGE_CHANGED`. `stated` is the operator as the module stated it, for `bridge_system_terms`. A target term keeps the term it `follows` and its `field`, and `touches` nothing for `BRIDGE_TARGET_NOT`. |
 | `system_use_t` | One use of a component by a system in the index: its system `s`, its `type`, and the `next` use of the type. |
 | `bridge_system_t` | A system or an observer. |
 | `module_mark_t` | Where the changes of one turn begin in the queue of a module: `turn` and `at`. |
@@ -162,7 +162,7 @@ A system and an observer are a query and a function either way, so one record se
 | `max_failures`, `failures` | The `max_system_failures` of its config, and the count of the failures that are no system's. |
 | `changed_now`, `fault_now` | At this barrier: it changed an entity, and the words of its fault, or null. |
 | `reached` | The system whose count reached the number, if one did. |
-| `left` | How many of its changes this barrier did not apply, by cause: no table, or no columns. |
+| `left` | How many of its changes this barrier did not apply, by cause: no table, no columns, or no references. |
 | `writable` | 2 sets of types, as storage numbers them: the types that it may write, then the types that it declares. |
 | `barred` | How many entities it asked to destroy at this barrier that carry none of those types. |
 | `unhanded` | The count of the held-id attaches and detaches it asked this barrier. |
@@ -173,12 +173,14 @@ A system and an observer are a query and a function either way, so one record se
 | `reloads` | The instance that this one is to take the place of. |
 | `regrouping` | That a group reload is replacing this old instance, so the declare of another member of the group passes over it. |
 | `lender` | The new record, during the `shutdown` of this old instance in a reload: `spawn` and `alloc` take from it. Else null. |
+| `range` | The sorted place of the range that its block fills from, plus 1. 0 is the common space. |
 | `losses`, `loss_count` | What a reload accepts to lose. |
 | `loss_rows` | By loss: how many rows lost something under that name, plus one. Zero if none did. |
 | `refused`, `why` | An entry refused during the call in progress, and why. |
 | `next` | The next loaded module. |
 | `next_work`, `working` | The next module of the work list, and whether the module is on it: `docs/intern/block/block_work.c.md`. |
 | `linked` | Whether the world lists the module among its modules. |
+| `renewed` | How many of its systems storage writes at each barrier: those that pick their lead, and those that list ids. |
 | `place` | Its rank among the modules: `docs/intern/block/block_sort.c.md`. |
 
 The library keeps here each offset that it acts on, and never reads the offset back from the header.
@@ -251,6 +253,7 @@ A `schedule_pairs_t` holds the pairs of `[order]`: `docs/intern/schedule/schedul
 | `pool` | The threads that run a phase. |
 | `shared`, `shared_len`, `shared_reserve` | The shared block, its length, and the address space reserved for it. |
 | `index`, `entities` | The entity index in the shared block, and `[budget] entities`. |
+| `ranges`, `range_place`, `range_count` | The ranges of ids, sorted by their first index, and the sorted place of each range of the config: `docs/intern/bridge/bridge_ranges.c.md`. |
 | `arena`, `arena_len` | Where the persistent arena begins, and its length. |
 | `columns`, `columns_len` | Where the column region begins, and its length. |
 | `sparse_sets`, `sparse` | `[budget] sparse_sets`, and where their indexes begin: one after another, each a `u32` for each entity there may be. |
@@ -260,6 +263,7 @@ A `schedule_pairs_t` holds the pairs of `[order]`: `docs/intern/schedule/schedul
 | `layout_moved` | Set when a module comes or goes, or when a declaration changes. |
 | `tables` | `[budget] tables`: how many tables may exist at one time. |
 | `max_types`, `max_systems`, `max_terms` | `[budget] types`, `systems` and `terms`. |
+| `references` | `[budget] references`, or 0 for `BRIDGE_NONE`. |
 | `storage` | What keeps the rows: `src/storage/storage.h`. |
 | `types`, `type_count` | The declared types. |
 | `listed`, `listed_count` | The declared types that a reload did not replace, sorted by name: the list of `describe`. It is the second half of the block of `types`: `docs/intern/abi/abi_listed.c.md`. |
