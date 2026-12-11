@@ -58,7 +58,11 @@ static int start_loaded(const module_check_t *k, module_t *m,
     bridge_world_t *w = k->w;
     module_start_t st = { k->a, k->demands, "init" };
 
-    if (block_refill(w, m))
+    if (block_refill(w, m) && m->range)
+        return (module_fail(err, "its spawns of %lld do not fit in the free "
+            "ids of [ranges] range %u", (long long)k->cfg->spawns,
+            w->ranges[m->range - 1].slot));
+    if (m->ids_short)
         return (module_fail(err, "its spawns of %lld do not fit under "
             "[budget] entities of %u", (long long)k->cfg->spawns,
             w->entities));

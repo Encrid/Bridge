@@ -14,6 +14,6 @@ Tables keep a live count and a watermark of their own, so this file reads both w
 
 | Function | Result |
 | --- | --- |
-| `free_entities` | Walks the free list of the index and counts the slots on it. |
+| `free_entities` | Walks the free list of the index and counts the slots on it, and the free bits of the ranges. |
 | `storage_usage` | Gives a world's entities and tables, each as a live count and a peak. |
 | `storage_is_reshaped` | Gives whether a touched table has `reshaped` set: its columns moved since the last publish. |

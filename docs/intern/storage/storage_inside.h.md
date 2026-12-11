@@ -200,7 +200,8 @@ The budget sizes it when the world is made: `docs/intern/block/block_budget.c.md
 | `w` | The world. |
 | `index` | Where each entity is, by index, as items of `bridge_entity_t`. Never the copy in the block. |
 | `high` | The indexes from `high` on were never used. |
-| `free_head` | The first free index. The free indexes make a list through the `row` of their items in `index`, whose `table` is `DEAD`. |
+| `free_head` | The first free index of the common space. The free indexes make a list through the `row` of their items in `index`, whose `table` is `DEAD`. |
+| `ranged`, `spare` | The bit arrays of the ranges of ids: `docs/intern/storage/storage_range.c.md`. Null with no range. |
 | `tables`, `table_room` | The tables, by id, and how many ids there may be beside 0: `[budget] tables` plus `[budget] sparse_sets`. |
 | `table_free`, `table_next` | The free list of table ids. |
 | `table_high` | The table ids from `table_high` on were never used. |

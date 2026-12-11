@@ -483,6 +483,10 @@ void test_say_found_late(host_t *h);
 void test_say_found_twice(host_t *h);
 void test_say_toggle(host_t *h);
 void test_say_spawn_more(host_t *h);
+
+void test_ranges(host_t *h);
+
+void test_ranges_refused(host_t *h);
 void test_say_toggle_none(host_t *h);
 void test_say_relay_bad(host_t *h);
 void test_shown_sink(host_t *h);

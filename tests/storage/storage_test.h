@@ -43,6 +43,7 @@ typedef struct {
     bool makes_world;
     bool validated;
     bool tracked;
+    bool ranged;
 } storage_test_room_t;
 
 typedef struct {

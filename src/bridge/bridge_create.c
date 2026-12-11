@@ -67,6 +67,8 @@ static int build_bridge(bridge_world_t *w, const bridge_config_t *cfg)
         return (1);
     if (schedule_order(w, cfg->order, cfg->order_count))
         return (1);
+    if (bridge_take_ranges(w, cfg))
+        return (1);
     if (start_pool(w, cfg) || block_create(w, &cfg->budget))
         return (1);
     return (schedule_room(w));
