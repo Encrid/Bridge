@@ -408,6 +408,38 @@ static_assert(alignof(bridge_cell_t) == 8);
 static_assert(offsetof(bridge_cell_t, id) == 0);
 static_assert(offsetof(bridge_cell_t, value) == 8);
 
+typedef struct {
+    const char *identity;
+    const char *name;
+    const char *phase;
+    uint32_t events;
+    uint32_t terms;
+    uint32_t level;
+    uint32_t pad;
+} bridge_system_row_t;
+static_assert(sizeof(bridge_system_row_t) == 40);
+static_assert(alignof(bridge_system_row_t) == 8);
+static_assert(offsetof(bridge_system_row_t, identity) == 0);
+static_assert(offsetof(bridge_system_row_t, name) == 8);
+static_assert(offsetof(bridge_system_row_t, phase) == 16);
+static_assert(offsetof(bridge_system_row_t, events) == 24);
+static_assert(offsetof(bridge_system_row_t, terms) == 28);
+static_assert(offsetof(bridge_system_row_t, level) == 32);
+static_assert(offsetof(bridge_system_row_t, pad) == 36);
+
+typedef struct {
+    uint32_t type;
+    uint8_t access;
+    uint8_t oper;
+    uint16_t pad;
+} bridge_system_term_t;
+static_assert(sizeof(bridge_system_term_t) == 8);
+static_assert(alignof(bridge_system_term_t) == 4);
+static_assert(offsetof(bridge_system_term_t, type) == 0);
+static_assert(offsetof(bridge_system_term_t, access) == 4);
+static_assert(offsetof(bridge_system_term_t, oper) == 5);
+static_assert(offsetof(bridge_system_term_t, pad) == 6);
+
 enum bridge_edit_kind : uint32_t {
     BRIDGE_EDIT_ATTACH = 1,
     BRIDGE_EDIT_DETACH = 2,
@@ -479,6 +511,15 @@ BRIDGE_API int bridge_read_cells(bridge_world_t *w, uint32_t type,
 
 BRIDGE_API int bridge_read_text(bridge_world_t *w, uint32_t at, uint32_t len,
     const char **bytes);
+
+BRIDGE_API int bridge_list_systems(bridge_world_t *w, bridge_system_row_t *out,
+    int max);
+
+BRIDGE_API int bridge_system_terms(bridge_world_t *w, uint32_t system,
+    bridge_system_term_t *out, int max);
+
+BRIDGE_API int bridge_system_after(bridge_world_t *w, uint32_t system,
+    uint32_t *out, int max);
 
 BRIDGE_API [[nodiscard]] int bridge_spawn(bridge_world_t *w,
     const char *identity, uint64_t *ids, uint32_t count);

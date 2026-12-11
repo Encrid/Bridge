@@ -27,14 +27,31 @@ BRIDGE_EXPORT(heard) int heard(void)
     return (0);
 }
 
+BRIDGE_EXPORT(first) int first(void)
+{
+    return (0);
+}
+
+BRIDGE_EXPORT(second) int second(void)
+{
+    return (0);
+}
+
 void shown_add_systems(const uint32_t *s, uint64_t lone)
 {
     bridge_term_t one[1] = {{ s[0], BRIDGE_READ, BRIDGE_AND, 0 }};
+    bridge_term_t three[3] = {{ s[0], BRIDGE_WRITE, BRIDGE_AND, 0 },
+        { s[1], BRIDGE_READ, BRIDGE_NOT, 0 },
+        { s[2], BRIDGE_READ, BRIDGE_OPTIONAL, 0 }};
     int none = 0;
+    uint32_t before;
 
     g_lone = lone;
     g_world = s[5];
     BRIDGE_ADD_SYSTEM("empty", "update", &none, 0, &g_world, 1, nullptr, 0);
     g_heard = BRIDGE_OBSERVER("heard", BRIDGE_ON_ENTER, one, 1, nullptr, 0,
         nullptr, 0);
+    before = BRIDGE_ADD_SYSTEM("first", "update", one, 1, nullptr, 0,
+        nullptr, 0);
+    BRIDGE_ADD_SYSTEM("second", "update", three, 3, nullptr, 0, &before, 1);
 }

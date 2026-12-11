@@ -1204,6 +1204,79 @@ The result is 1 with the pointer, when the bytes lie in the persistent arena: `d
 It is 0 for bytes outside the arena, and -1 for a null `bytes` or a call that cannot read.
 The bytes have no zero at their end. A module wrote them, so a host checks them as it checks any input.
 
+## Listing what runs
+
+A tool of the host lists the systems and the observers of the world: a profiler, an inspector, or a check of the deployment.
+Each function of this part reads as *Reading the world* does, and gives -1 when the call cannot read.
+A system is named by its place in the list, which holds the systems and the observers in the order of their load.
+A load, an unload and a reload change the list, and so each place.
+
+## bridge_system_row_t
+
+`bridge_system_row_t` is one system or observer, as `bridge_list_systems` tells it.
+
+| Field | Content |
+| --- | --- |
+| `identity` | The identity of the module that registered it. |
+| `name` | Its name, as the module gave it. |
+| `phase` | The name of its phase, as the deployment declares it. Null for an observer. |
+| `events` | For an observer, the events it hears: a mask of `enum bridge_event`, `docs/extern/bridge_abi.h.md`. 0 for a system. |
+| `terms` | How many terms its query has. |
+| `level` | Its level in its phase. A level runs after each lower level, and its systems run in parallel. |
+| `pad` | 0. |
+
+The strings belong to Bridge, and stay good until the next call that changes the world.
+
+## bridge_list_systems
+
+`bridge_list_systems` tells each system and observer of the world.
+
+| Parameter | Content |
+| --- | --- |
+| `w` | The world. |
+| `out` | An array of `max` items, or null. |
+| `max` | How many items `out` holds. |
+
+The result is the number of systems and observers. Bridge fills at most `max` items, in the order of the list.
+
+## bridge_system_term_t
+
+`bridge_system_term_t` is one term of the query of a system.
+
+| Field | Content |
+| --- | --- |
+| `type` | The index of the type in the list of `bridge_describe`. |
+| `access` | `BRIDGE_WRITE` when the system writes the type in place, else `BRIDGE_READ`. |
+| `oper` | An item of `enum bridge_oper`: `docs/extern/bridge_abi.h.md`, *bridge_term_t*. |
+| `pad` | 0. |
+
+## bridge_system_terms
+
+`bridge_system_terms` tells the terms of one system, in the order the module gave them.
+
+| Parameter | Content |
+| --- | --- |
+| `w` | The world. |
+| `system` | The place of the system in the list of `bridge_list_systems`. |
+| `out` | An array of `max` items, or null. |
+| `max` | How many items `out` holds. |
+
+The result is the number of terms. Bridge fills at most `max` items. It is -1 for a place past the list.
+
+## bridge_system_after
+
+`bridge_system_after` tells which systems one system runs after, as its `before` states them: `docs/extern/bridge_abi.h.md`, *add_system*.
+
+| Parameter | Content |
+| --- | --- |
+| `w` | The world. |
+| `system` | The place of the system in the list of `bridge_list_systems`. |
+| `out` | An array of `max` places in the list, or null. |
+| `max` | How many items `out` holds. |
+
+The result is the number of those systems, which are all of the same module. Bridge fills at most `max` places, from the lowest.
+It is -1 for a place past the list. An order that `bridge_set_order` gives does not show here.
+
 ## Writing the world
 
 A tool of the host writes the world between two phases: a save that loads, an editor, or the net that applies a frame.
