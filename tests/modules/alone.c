@@ -103,7 +103,7 @@ BRIDGE_EXPORT(count) int count(void)
     return (0);
 }
 
-BRIDGE_EXPORT(init) int init(void)
+int alone_register(void)
 {
     bridge_term_t term = { 0, BRIDGE_READ, BRIDGE_AND, 0 };
     uint32_t slots[1];
@@ -120,4 +120,11 @@ BRIDGE_EXPORT(init) int init(void)
     count_q = BRIDGE_ADD_SYSTEM("count", "update", &term, 1, nullptr, 0,
         slots, COUNT_BEFORE);
     return (0);
+}
+
+BRIDGE_EXPORT(init) int init(void)
+{
+    frame = 0;
+    made = 0;
+    return (alone_register());
 }
