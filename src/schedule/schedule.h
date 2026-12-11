@@ -54,6 +54,8 @@ static inline bool schedule_is_due(const bridge_system_t *s)
 
 void schedule_run(bridge_world_t *w, uint32_t phase);
 
+void schedule_trace(const bridge_system_t *s, enum bridge_trace_step step);
+
 void schedule_account(bridge_world_t *w);
 void schedule_note_asks(bridge_world_t *w, const bridge_system_t *s);
 
