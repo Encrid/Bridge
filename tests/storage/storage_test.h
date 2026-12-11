@@ -42,6 +42,7 @@ typedef struct {
     bool asks_columns;
     bool makes_world;
     bool validated;
+    bool tracked;
 } storage_test_room_t;
 
 typedef struct {

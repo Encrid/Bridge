@@ -20,7 +20,7 @@ constexpr uint32_t GROUP = 2;
 #if defined(EITHER_SPARSE)
 constexpr uint32_t KEPT = BRIDGE_SPARSE_SET;
 #else
-constexpr uint32_t KEPT = BRIDGE_TABLE;
+constexpr uint32_t KEPT = BRIDGE_TOGGLE;
 #endif
 
 static uint32_t slot[3];
@@ -111,6 +111,9 @@ BRIDGE_EXPORT(init) int init(void)
         0, nullptr, 0);
     heard[2] = BRIDGE_OBSERVER("leave", BRIDGE_ON_LEAVE, t, 2, nullptr,
         0, nullptr, 0);
+    t[2] = (bridge_term_t){ slot[1], BRIDGE_READ, BRIDGE_OR, 0 };
+    t[1] = (bridge_term_t){ slot[0], BRIDGE_READ, BRIDGE_OR, 0 };
+    t[0] = (bridge_term_t){ slot[2], BRIDGE_READ, BRIDGE_NOT, 0 };
     query = BRIDGE_ADD_SYSTEM_AS(BRIDGE_IDLE_SKIP, "walk", "present", t, 3,
         nullptr, 0, nullptr, 0);
     return (0);
