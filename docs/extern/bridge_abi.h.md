@@ -138,6 +138,7 @@ Thus the module can wait for the next barrier to make a change that does not fit
 `BRIDGE_CHANGE_HEAD` is the bytes that each change takes of `changes_left`: 24.
 `BRIDGE_CHANGE_BYTES(n)` is the bytes of a change with a value of `n` bytes: `BRIDGE_CHANGE_HEAD`, and `n` rounded up to a multiple of 8.
 A `detach` and a `destroy` take `BRIDGE_CHANGE_BYTES(0)`. An `attach` takes `BRIDGE_CHANGE_BYTES` of the size of its value.
+A `clone` of `count` sources takes `BRIDGE_CHANGE_BYTES(16 * count)`.
 A change fits while its bytes are at most `changes_left`.
 
 The capability table is `column_base`, `kept`, `stride`, `write` and `kind` in the private memory, and `rows` and `blocks` in the shared memory.
@@ -244,7 +245,7 @@ A line whose text is not in the scratch arena gets a text of Bridge: *The log li
 
 ## bridge_entries_t
 
-`bridge_entries_t` gives the names and the signatures of the twelve entries that a module calls.
+`bridge_entries_t` gives the names and the signatures of the thirteen entries that a module calls.
 It is no layout: no memory holds it.
 A backend gives the entries to a module under these names, in the namespace `BRIDGE_NAMESPACE`.
 How a module reaches an entry, for example as an import or in a table, is the business of the backend.
@@ -263,10 +264,11 @@ How a module reaches an entry, for example as an import or in a table, is the bu
 | `find` | `at` | The slot of a type of the world, or `BRIDGE_NO_SLOT`. | At any time. In a phase, a new slot comes after the barrier: *find*. |
 | `queued` | `out`, `len` | How many bytes the changes of the module take. `out` and `len` are a room of the scratch arena. | At any time. |
 | `holders` | `at` | How many entities name the target in a component of the slot. | At any time. |
+| `clone` | `at` | How many new ids it wrote. | At any time. |
 
 `at` is where the struct of the entry is, in the scratch arena. An id has 64 bits, and each other value has 32 bits.
 A slot is the number of a type, a system or an observer among those of the module, from 0.
-The barrier after the call applies `destroy`, `attach` and `detach`. No entry changes the storage at once.
+The barrier after the call applies `destroy`, `attach`, `detach` and `clone`. No entry changes the storage at once.
 An exclusive system has a barrier right after it: *add_system*.
 
 An entry that cannot do what it gets refuses the call. Then the invocation that made the call fails.
@@ -276,7 +278,7 @@ On another backend, the call returns, and the invocation fails when it ends.
 
 ### The size of a struct
 
-Each struct that an entry gets at `at` begins with `struct_size`: `bridge_declaration_t`, `bridge_system_statement_t`, `bridge_observer_statement_t`, `bridge_lookup_t` and `bridge_holders_t`.
+Each struct that an entry gets at `at` begins with `struct_size`: `bridge_declaration_t`, `bridge_system_statement_t`, `bridge_observer_statement_t`, `bridge_lookup_t`, `bridge_holders_t` and `bridge_clone_t`.
 The entry reads it first, and refuses each other value than the size that this Bridge reads.
 Thus a module built against an older `bridge_abi.h` is refused, and never misread: `docs/decisions/statement_size.md`.
 In each older layout, the first field is the offset of a name in the scratch arena, which is above the size of each struct.
@@ -1012,7 +1014,7 @@ A second ask of a type before the barrier asks for nothing more, so the type get
 
 ## queued
 
-`queued` copies the changes that the module queued since the last barrier: each `attach`, `detach` and `destroy`, in order.
+`queued` copies the changes that the module queued since the last barrier: each `attach`, `detach`, `destroy` and `clone`, in order.
 A module reads what it will change before a barrier applies it, for example to skip a second spawn of one thing.
 It gets `out`, where the room for the copy begins, and `len`, the bytes of the room. `out` is a multiple of 8, and the room lies in the scratch arena.
 
@@ -1021,13 +1023,14 @@ A result above `len` writes nothing. Then the module calls again with that much 
 So a call with a `len` of 0 asks only for the size, and a result of 0 tells that nothing waits.
 
 Each change begins with a `bridge_change_t`, and the value of an `attach` follows it, zero-filled up to a multiple of 8.
+After a `clone` come 16 bytes for each source: its id, then the new id.
 
 | Field | Content |
 | --- | --- |
 | `id` | The entity, or 0 for a singleton. |
-| `slot` | The slot of the component, or `BRIDGE_NO_SLOT` for a `destroy`. |
-| `kind` | `BRIDGE_CHANGE_DESTROY`, `BRIDGE_CHANGE_ATTACH` or `BRIDGE_CHANGE_DETACH`: an item of `enum bridge_change_kind`. |
-| `size` | How many bytes the value has. 0 for a `detach` and a `destroy`. |
+| `slot` | The slot of the component, or `BRIDGE_NO_SLOT` for a `destroy` and a `clone`. |
+| `kind` | `BRIDGE_CHANGE_DESTROY`, `BRIDGE_CHANGE_ATTACH`, `BRIDGE_CHANGE_DETACH` or `BRIDGE_CHANGE_CLONE`: an item of `enum bridge_change_kind`. |
+| `size` | How many bytes the value has. 0 for a `detach` and a `destroy`, and 16 for each source of a `clone`. |
 | `pad` | 0. |
 
 The queue holds only the changes of the module, from each of its systems and observers that ran since the barrier.
@@ -1072,6 +1075,39 @@ When the count does not fit `out_len`, nothing is written, and the module asks a
 The ids follow the order in which the index got them, which repeats on each run.
 The index changes only at a barrier, so a phase sees one list.
 A stale id has no holder. The entity of the singletons is the id 0.
+
+## clone
+
+`clone` makes a new entity for each id of a list, with a copy of each component of that id: `docs/decisions/clone.md`.
+Its `at` is the place of a `bridge_clone_t` in the scratch arena, and its result is `count`.
+
+| Field | Content |
+| --- | --- |
+| `struct_size` | `sizeof(bridge_clone_t)`: *The size of a struct*. |
+| `count` | How many sources the list has: 1 at least. |
+| `from` | Where the source ids are: inside the scratch arena, at an offset that is a multiple of 8. |
+| `out` | Where to write the new ids, `count` of them, with the same bounds. |
+
+The new ids come at once, from the block of `spawn`, in the order of the list.
+The barrier gives each copy the components that its source carried before that barrier, with the values of the end of the phase.
+A toggle keeps its bit. A sparse set and a direct-indexed component are copied as well.
+
+The copied references are remapped: a field of any kind that held a source of the list now holds the copy of that source.
+A reference out of the list keeps its id. When a source comes twice in the list, a reference to it names its first copy.
+Thus a group, such as a body and its wheels, comes out as a new group in one call.
+
+These are not copied:
+
+- a component of `BRIDGE_ON_DESTROY_KEEP`, since one entity owns what it holds;
+- a singleton, which is on no entity;
+- a source that is dead, a husk, or made in the same phase: its copy has no component, and its id stays good.
+
+A later `attach` or `detach` of a new id, before the barrier, changes the copy that this barrier makes.
+A prefab is a tag of the module, which each query of copies states `BRIDGE_NOT` of, and which the module detaches from each copy.
+An observer hears each copy as an entity that enters, with each component attached. With `track_changes`, each copied column counts as changed.
+Each component that a source carries needs a grant to write it, or the namespace of the module: *Grants*.
+
+When the barrier finds no table or column for a copy, the copy stays empty, as for an attach: `docs/extern/bridge.h.md`, *Running out*.
 
 ## When a type changes
 
@@ -1292,6 +1328,21 @@ An ask can also fail for want of memory, with the reason that `declare` writes f
 - `alloc: its persistent of <bytes> bytes is exhausted`
 
 For `detach`, a reason says `detach` in place of `attach`.
+
+`clone` writes one of these reasons when it refuses a call:
+
+- `clone: what it states lies outside the scratch arena`
+- `clone: its statement has <bytes> bytes, and this Bridge reads <bytes>`
+- `clone: its count is 0, and it clones one entity at least`
+- `clone: its sources are not at a multiple of 8`
+- `clone: its sources lie outside the scratch arena`
+- `clone: its new ids are not at a multiple of 8`
+- `clone: its new ids lie outside the scratch arena`
+- `clone: source <index> is the id 0, which is no entity`
+- `clone: it copies '<component>', which it may not write: no grant says so`
+- `clone: it stated that it spawns nothing`
+- `clone: [budget] entities of <count> is reached`
+- `clone: its spawns of <count> between two barriers are short of <count> new ids`
 
 `holders` writes one of these reasons when it refuses a call:
 

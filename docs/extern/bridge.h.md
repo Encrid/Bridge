@@ -323,9 +323,9 @@ This table tells what happens when a budget runs out:
 
 | What runs out | Where | Result |
 | --- | --- | --- |
-| `entities`, or the `spawns` of a module | `spawn` | The invocation fails. |
+| `entities`, or the `spawns` of a module | `spawn`, `clone` | The invocation fails. |
 | The `persistent` share of a module | `alloc` | The invocation fails. |
-| The `changes` of a module | `attach`, `detach`, `destroy` | The invocation fails. |
+| The `changes` of a module | `attach`, `detach`, `destroy`, `clone` | The invocation fails. |
 | `types`, `systems`, `terms`, `sparse_sets`, `direct_indexed` | `declare`, `add_system`, `observe` | The init of the module fails. |
 | `columns`, for a singleton or a direct-indexed component | `declare` | The init of the module fails. |
 | `modules`, `persistent` | `bridge_load` | Bridge refuses the module. |

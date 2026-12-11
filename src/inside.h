@@ -234,7 +234,8 @@ enum change_op : uint32_t {
     CHANGE_DESTROY = 1,
     CHANGE_ATTACH = 2,
     CHANGE_DETACH = 3,
-    CHANGE_SKIPPED = 4
+    CHANGE_CLONE = 4,
+    CHANGE_SKIPPED = 5
 };
 
 typedef struct {

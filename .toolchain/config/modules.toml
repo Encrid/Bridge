@@ -672,3 +672,9 @@ name = "follow"
 sources = ["tests/modules/follow/follow.c", "tests/modules/follow/follow_bad.c", "tests/modules/follow/follow_make.c", "tests/modules/follow/follow_walk.c", "tests/modules/follow/follow_more.c", "tests/binding/offsets_*.c"]
 defines = ["BRIDGE_ROWS_CHECKED"]
 variants = [{ name = "follow-first", defines = ["BRIDGE_ROWS_CHECKED", "BAD=1"] }, { name = "follow-not", defines = ["BRIDGE_ROWS_CHECKED", "BAD=2"] }, { name = "follow-field", defines = ["BRIDGE_ROWS_CHECKED", "BAD=3"] }, { name = "follow-keep", defines = ["BRIDGE_ROWS_CHECKED", "BAD=4"] }, { name = "follow-changed", defines = ["BRIDGE_ROWS_CHECKED", "BAD=5"] }, { name = "follow-observer", defines = ["BRIDGE_ROWS_CHECKED", "BAD=6"] }, { name = "follow-pad", defines = ["BRIDGE_ROWS_CHECKED", "BAD=7"] }]
+
+[[modules]]
+name = "copier"
+sources = ["tests/modules/copier/copier.c", "tests/modules/copier/copier_make.c", "tests/modules/copier/copier_look.c", "tests/binding/offsets_*.c"]
+defines = ["BRIDGE_ROWS_CHECKED"]
+variants = [{ name = "copier-count", defines = ["BRIDGE_ROWS_CHECKED", "BAD=1"] }, { name = "copier-odd", defines = ["BRIDGE_ROWS_CHECKED", "BAD=2"] }, { name = "copier-outside", defines = ["BRIDGE_ROWS_CHECKED", "BAD=3"] }, { name = "copier-room", defines = ["BRIDGE_ROWS_CHECKED", "BAD=4"] }, { name = "copier-zero", defines = ["BRIDGE_ROWS_CHECKED", "BAD=5"] }, { name = "copier-short", defines = ["BRIDGE_ROWS_CHECKED", "BAD=6"] }, { name = "copier-size", defines = ["BRIDGE_ROWS_CHECKED", "BAD=7"] }, { name = "copier-thief", defines = ["BRIDGE_ROWS_CHECKED", "BAD=8"] }, { name = "copier-none", defines = ["BRIDGE_ROWS_CHECKED", "BAD=9"] }, { name = "copier-deaf", defines = ["BRIDGE_ROWS_CHECKED", "BAD=10"] }]

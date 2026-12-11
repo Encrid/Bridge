@@ -5,12 +5,13 @@
 */
 #include "storage_ref.h"
 
-void storage_set_refs(storage_t *r, storage_type_t *type, uint32_t *at,
-    uint32_t count)
+void storage_set_refs(storage_t *r, storage_type_t *type,
+    const storage_refs_t *refs)
 {
-    type->ref_at = at;
-    type->ref_count = count;
-    if (count)
+    type->ref_at = refs->at;
+    type->ref_count = refs->count;
+    type->keep_count = refs->keeps;
+    if (refs->count)
         set_put(r->ref_types, type->id);
 }
 

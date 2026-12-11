@@ -92,7 +92,7 @@ int abi_make_type(declaring_t *g)
     if (c)
         c->type = storage_declare(storage, d->size, d->align, d->storage);
     if (c && c->type) {
-        storage_set_refs(storage, c->type, g->refs, g->ref_count);
+        storage_set_refs(storage, c->type, &g->refs);
         if (g->was)
             g->was->superseded = true;
         keep_type(g, c);
@@ -100,6 +100,6 @@ int abi_make_type(declaring_t *g)
         g->c = c;
         return (0);
     }
-    free(g->refs);
+    free(g->refs.at);
     return (say_unmade(g, c));
 }
