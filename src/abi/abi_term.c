@@ -16,9 +16,9 @@ static int check_values(subscribing_t *g, const bridge_term_t *t)
             "and write", g->of, t->access));
     if (!t->oper)
         return (abi_refuse(g->m, "%s: its operator is unset", g->of));
-    if (t->oper > BRIDGE_CHANGED)
+    if (t->oper > BRIDGE_OR)
         return (abi_refuse(g->m, "%s: its operator is %u, and there are "
-            "four", g->of, t->oper));
+            "five", g->of, t->oper));
     if (t->oper == BRIDGE_CHANGED && g->events)
         return (abi_refuse(g->m, "%s: an observer hears no write in place, "
             "so it has no term of BRIDGE_CHANGED", g->of));
@@ -91,5 +91,7 @@ int abi_check_term(subscribing_t *g, uint32_t i, const bridge_term_t *t)
             g->what, g->name, c->name));
     if (m->refused)
         return (1);
+    if (t->oper == BRIDGE_OR)
+        return (abi_check_member(g, c));
     return (check_walked(g, i, t, c));
 }

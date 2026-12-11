@@ -125,6 +125,12 @@ defines = ["BRIDGE_ROWS_CHECKED"]
 variants = [{ name = "changed-poke", defines = ["BRIDGE_ROWS_CHECKED", "CHANGED_POKE"] }, { name = "changed-observe", defines = ["BRIDGE_ROWS_CHECKED", "CHANGED_OBSERVE"] }]
 
 [[modules]]
+name = "either"
+sources = ["tests/modules/either.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
+defines = ["BRIDGE_ROWS_CHECKED"]
+variants = [{ name = "either-one", defines = ["BRIDGE_ROWS_CHECKED", "EITHER_ONE"] }, { name = "either-sparse", defines = ["BRIDGE_ROWS_CHECKED", "EITHER_SPARSE"] }]
+
+[[modules]]
 name = "alone"
 sources = ["tests/modules/alone.c", "tests/modules/alone_reload.c", "tests/binding/offsets_*.c"]
 defines = ["BRIDGE_ROWS_CHECKED"]
@@ -316,7 +322,7 @@ variants = [{ name = "share2", defines = ["BRIDGE_ROWS_CHECKED", "WIDE=1"] }, { 
 [[modules]]
 name = "badterm"
 sources = ["tests/modules/badterm.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
-defines = ["BRIDGE_ROWS_CHECKED", "BADTERM_OPER=5"]
+defines = ["BRIDGE_ROWS_CHECKED", "BADTERM_OPER=6"]
 variants = [{ name = "badterm-known", defines = ["BRIDGE_ROWS_CHECKED", "BADTERM_OPER=3"] }]
 
 [[modules]]

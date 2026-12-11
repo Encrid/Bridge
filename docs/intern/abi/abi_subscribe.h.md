@@ -38,6 +38,8 @@ A system and an observer are each a query and a function, so one registration se
 | `abi_alloc_subscriber` | `src/abi/abi_subscriber_room.c` | Has the memory of a registration: `docs/intern/abi/abi_subscriber_room.c.md`, *Functions*. |
 | `abi_free_subscriber` | `src/abi/abi_subscriber_room.c` | Frees what a refused registration had: `docs/intern/abi/abi_subscriber_room.c.md`, *Functions*. |
 | `abi_check_term` | `src/abi/abi_term.c` | Checks one term: `docs/intern/abi/abi_term.c.md`, *Functions*. |
+| `abi_check_member` | `src/abi/abi_group.c` | Checks a member of a group: `docs/intern/abi/abi_group.c.md`, *Functions*. |
+| `abi_check_groups` | `src/abi/abi_group.c` | Checks the groups of the terms: `docs/intern/abi/abi_group.c.md`, *Functions*. |
 | `abi_check_idle` | `src/abi/abi_idle.c` | Checks `idle`: `docs/intern/abi/abi_idle.c.md`, *Functions*. |
 | `abi_check_run` | `src/abi/abi_idle.c` | Checks `run`: `docs/intern/abi/abi_idle.c.md`, *Functions*. |
 | `abi_check_before` | `src/abi/abi_before.c` | Checks the list of `before`: `docs/intern/abi/abi_before.c.md`, *Functions*. |
