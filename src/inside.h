@@ -92,6 +92,7 @@ typedef struct bridge_system {
     uint64_t grouped;
     int parked;
     int observer;
+    bool skips_idle;
     pending_t *pending;
     uint32_t pending_count;
     uint32_t pending_room;

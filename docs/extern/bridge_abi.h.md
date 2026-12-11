@@ -429,9 +429,23 @@ It gets `at`: where a `bridge_system_statement_t` is, in the scratch arena. It g
 | `change_count` | How many slots `changes` holds. |
 | `before` | Where the slots of the systems that run before this one are, in the scratch arena: `before_count` items of `uint32_t`. |
 | `before_count` | How many slots `before` holds. |
+| `idle` | Whether the system runs in a phase where it has no row to walk: an item of `enum bridge_idle`. |
 
 The name of a phase is the name that the module uses: `docs/extern/bridge.h.md`, *bridge_phase_name_t*.
 A system with no term runs one time in each run of its phase.
+
+| Item | Meaning |
+| --- | --- |
+| `BRIDGE_IDLE_RUN` | The system runs in each run of its phase. |
+| `BRIDGE_IDLE_SKIP` | The system runs only when the tables of its spans hold a row. |
+
+Zero in `idle` is unset, and `add_system` refuses it, as each value that is not an item.
+A system that skips needs a term of `BRIDGE_AND`. Without one, it has no row of its own, so `add_system` refuses the skip.
+Rows change only at a barrier, so a skip holds for the whole phase. Each run of the phase tests it again.
+
+A table of a sparse set counts as a table. A toggle with each row off still counts its rows: the bits are the module's to test.
+A skipped system gets no turn and no call. Its failures, its writes and its profile do not count the phase.
+Choose `BRIDGE_IDLE_RUN` where the system does more than walk, for example spawns the first entity.
 
 Each slot of `before` is a slot that `add_system` gave to an earlier system of the module, in the same phase: *Conflicts*.
 `before` holds at most as many slots as the module has earlier systems. A slot can come two times.
@@ -1029,6 +1043,8 @@ An ask can also fail for want of memory, with the reason that `declare` writes f
 - `system: its name has a zero byte`
 - `system: a name, a term or a change lies outside the scratch arena`
 - `a system states <count> changes, and the module declared <count> types`
+- `system '<name>' states idle <value>, which is neither BRIDGE_IDLE_RUN nor BRIDGE_IDLE_SKIP`
+- `system '<name>' skips when idle, and no term of BRIDGE_AND selects a row for it`
 - `'<name>' is a reserved name, and no system may take it`
 - `'<name>' has '<character>' in it, and no system may have '@' or ':' in its name`
 - `'<name>' is registered twice`

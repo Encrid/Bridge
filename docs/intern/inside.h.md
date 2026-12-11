@@ -107,6 +107,7 @@ A system and an observer are a query and a function either way, so one record se
 | `grouped` | The stamp of the last group that held it: `docs/intern/schedule/schedule_group.c.md`, *The steps*. |
 | `parked` | Whether a reload parked it: `docs/intern/abi/abi_alloc.c.md`, *A parked system*. |
 | `observer` | Whether it is an observer. |
+| `skips_idle` | Whether the system stated `BRIDGE_IDLE_SKIP`: it runs only when its tables hold a row. |
 | `pending`, `pending_count`, `pending_room` | Who triggered it since the last barrier, how many, and the room of the list. |
 | `next_triggered` | The next observer of the list `triggered` of the world: `docs/intern/schedule/schedule_triggered.c.md`, *The list*. |
 | `place` | Its place in its phase, from 0, at its dispatch: `docs/intern/schedule/schedule_jobs.c.md`, *The turn of a system*. |

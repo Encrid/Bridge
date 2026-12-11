@@ -68,6 +68,7 @@ static void hand_over(subscribing_t *g)
     s->terms = g->count;
     s->observer = g->events != 0;
     s->slot = g->slot;
+    s->skips_idle = g->idle == BRIDGE_IDLE_SKIP;
 }
 
 static uint32_t list_system(subscribing_t *g)

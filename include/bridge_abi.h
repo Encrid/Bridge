@@ -61,6 +61,11 @@ enum bridge_oper : uint8_t {
     BRIDGE_OPTIONAL = 3
 };
 
+enum bridge_idle : uint32_t {
+    BRIDGE_IDLE_RUN = 1,
+    BRIDGE_IDLE_SKIP = 2
+};
+
 typedef struct {
     uint32_t slot;
     enum bridge_access access;
@@ -127,8 +132,9 @@ typedef struct {
     uint32_t change_count;
     uint32_t before;
     uint32_t before_count;
+    enum bridge_idle idle;
 } bridge_system_statement_t;
-static_assert(sizeof(bridge_system_statement_t) == 40);
+static_assert(sizeof(bridge_system_statement_t) == 44);
 static_assert(alignof(bridge_system_statement_t) == 4);
 static_assert(offsetof(bridge_system_statement_t, name) == 0);
 static_assert(offsetof(bridge_system_statement_t, name_len) == 4);
@@ -140,6 +146,7 @@ static_assert(offsetof(bridge_system_statement_t, changes) == 24);
 static_assert(offsetof(bridge_system_statement_t, change_count) == 28);
 static_assert(offsetof(bridge_system_statement_t, before) == 32);
 static_assert(offsetof(bridge_system_statement_t, before_count) == 36);
+static_assert(offsetof(bridge_system_statement_t, idle) == 40);
 
 typedef struct {
     uint32_t name;

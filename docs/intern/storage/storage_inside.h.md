@@ -164,6 +164,7 @@ The terms of one system or observer, `struct storage_terms`.
 | `list` | A system: the tables that it reads. |
 | `pos` | A system: for each table, its place in `list` plus one, and 0 for a table that `list` does not hold. |
 | `matched` | A system: how many tables `list` holds. |
+| `filled` | A system: how many tables of `list` held a row at the last barrier. |
 | `changed` | Which tables it reads is not what storage last wrote for its module. |
 | `used` | This record of the `[budget] systems` records is taken. |
 | `events`, `heard`, `ctx` | An observer: what `storage_listener_t` gave. |
@@ -185,6 +186,7 @@ A table.
 | `named` | The hash finds this table for its set. |
 | `set` | The slot of the sparse set that this table keeps, plus one. 0 for the table of an archetype. |
 | `kept` | The table is empty, and waits in the list of the empty tables: `docs/intern/storage/storage_keep.h.md`. |
+| `filled` | The table held a row at the end of the last barrier that touched it. |
 | `emptied` | The barrier that emptied it, from `barriers` of the world. |
 | `keep_prev`, `keep_next` | The tables before and after it in the list of the empty tables. 0 at an end. |
 

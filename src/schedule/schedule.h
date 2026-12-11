@@ -37,7 +37,9 @@ typedef struct {
 
 static inline bool schedule_is_due(const bridge_system_t *s)
 {
-    return (!s->observer || s->pending_count);
+    if (s->observer)
+        return (s->pending_count != 0);
+    return (!s->skips_idle || storage_holds_rows(s->matched));
 }
 
 [[nodiscard]] int schedule_order(bridge_world_t *w, const bridge_order_t *order,
