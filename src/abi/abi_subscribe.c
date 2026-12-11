@@ -73,6 +73,7 @@ static void hand_over(subscribing_t *g)
     s->slot = g->slot;
     s->skips_idle = g->idle == BRIDGE_IDLE_SKIP;
     s->exclusive = g->run == BRIDGE_RUN_EXCLUSIVE;
+    g->m->picks += s->matched && storage_picks_lead(s->matched);
 }
 
 static uint32_t list_system(subscribing_t *g)

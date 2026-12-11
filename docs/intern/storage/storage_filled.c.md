@@ -16,4 +16,5 @@ So the count changes only when a table fills or empties, never for a row more or
 | Function | Result |
 | --- | --- |
 | `storage_note_filled` | Notes whether table `t` holds a row, and when that turns, changes the count of each system that lists it. |
-| `storage_holds_rows` | Whether one table of a system held a row at the last barrier. |
+| `storage_holds_rows` | Whether one table of a system held a row at the last barrier. A system that picks its lead reads `lead_rows`. |
+| `storage_picks_lead` | Whether a system picks its lead at each barrier: `docs/intern/storage/storage_spans.c.md`, *The smallest set*. |

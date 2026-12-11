@@ -22,7 +22,7 @@ void block_keep_work(bridge_world_t *w)
 
     while (*at) {
         m = *at;
-        if (m->queue_len || m->had_triggers || m->ids_short) {
+        if (m->queue_len || m->had_triggers || m->ids_short || m->picks) {
             at = &m->next_work;
             continue;
         }

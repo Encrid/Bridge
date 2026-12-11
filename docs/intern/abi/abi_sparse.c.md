@@ -8,6 +8,9 @@ The decision is `docs/decisions/sparse_terms.md`.
 When a selecting term names a table or a toggle, no set leads.
 Else the first term of a set of `BRIDGE_AND` or `BRIDGE_CHANGED` leads, and storage matches the table of its set.
 Each other term of a set is a test that the module runs for each row. Storage reads it as optional, so it matches no table.
+
+When the first one is of `BRIDGE_AND`, each other term of a set of `BRIDGE_AND` goes to storage as `STORAGE_PROBED`.
+Storage then picks the smallest of those sets at each barrier: `docs/intern/storage/storage_spans.c.md`, *The smallest set*.
 An observer matches the types of each entity, so its terms stay as they are.
 
 ## Functions
@@ -16,5 +19,6 @@ An observer matches the types of each entity, so its terms stay as they are.
 | --- | --- |
 | `get_term` | Copies term `i` and gives its declared type. |
 | `selects` | Whether a term selects: `BRIDGE_AND`, `BRIDGE_CHANGED` or `BRIDGE_OR`. |
+| `lead_picks` | Whether the term that leads is of `BRIDGE_AND` of a set, so that storage picks the lead. |
 | `find_lead` | The index of the term that leads, or the count of terms when the tables lead or no term selects. |
-| `abi_lead_sparse` | Turns the other terms of sets into optional ones for storage. Refuses such a term of `BRIDGE_CHANGED`. 1 with a refusal. |
+| `abi_lead_sparse` | Turns the other terms of sets into optional or probed ones for storage. Refuses such a term of `BRIDGE_CHANGED`. 1 with a refusal. |

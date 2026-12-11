@@ -58,6 +58,8 @@ struct storage_terms {
     uint32_t filled;
     bool changed;
     bool used;
+    bool picks;
+    bool lead_rows;
     enum bridge_event events;
     storage_heard_t heard;
     void *ctx;

@@ -180,6 +180,7 @@ A system and an observer are a query and a function either way, so one record se
 | `next` | The next loaded module. |
 | `next_work`, `working` | The next module of the work list, and whether the module is on it: `docs/intern/block/block_work.c.md`. |
 | `linked` | Whether the world lists the module among its modules. |
+| `picks` | How many of its systems pick their lead at each barrier: `docs/intern/storage/storage_spans.c.md`, *The smallest set*. |
 | `place` | Its rank among the modules: `docs/intern/block/block_sort.c.md`. |
 
 The library keeps here each offset that it acts on, and never reads the offset back from the header.

@@ -27,6 +27,7 @@ static storage_terms_t *take_terms(storage_t *r, const storage_term_t *terms,
         count--;
         t->type[count] = terms[count].type->id;
         t->oper[count] = terms[count].oper;
+        t->picks |= terms[count].oper == STORAGE_PROBED;
     }
     return (t);
 }
