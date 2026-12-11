@@ -14,9 +14,9 @@ void storage_set_refs(storage_t *r, storage_type_t *type, uint32_t *at,
         set_put(r->ref_types, type->id);
 }
 
-bool storage_holds_refs(const storage_type_t *type)
+uint32_t storage_holds_refs(const storage_type_t *type)
 {
-    return (type->ref_count != 0);
+    return (type->ref_count);
 }
 
 static uint32_t walk_holders(const storage_t *r, const storage_holders_t *h,
@@ -45,4 +45,20 @@ uint32_t storage_list_holders(const storage_t *r, const storage_holders_t *h)
     if (count && count <= h->room)
         (void)walk_holders(r, h, h->out);
     return (count);
+}
+
+bool storage_has_type(const storage_t *r, uint64_t id,
+    const storage_type_t *type)
+{
+    uint32_t index = (uint32_t)id;
+    uint32_t t;
+
+    if (!is_alive(r, id) || type->kept == BRIDGE_SINGLETON)
+        return (false);
+    if (type->kept == BRIDGE_SPARSE_SET)
+        return (get_where(r, type->slot)[index] != 0);
+    if (type->kept == BRIDGE_DIRECT_INDEXED)
+        return (set_has(get_given(r, type->slot), index));
+    t = r->index[index].table;
+    return (t && set_has(get_set(r, t), type->id));
 }

@@ -13,7 +13,8 @@ Storage writes into the span region of the private memory of the module, from `s
 3. `column_base`: a cell for each table id and each declared type.
 4. `kept`: a cell for each declared type.
 5. The spans of each system, one after the other, from a multiple of 8.
-6. The records of the lists of the observers.
+6. The ids of each system with a target term: `docs/intern/storage/storage_targets.c.md`.
+7. The records of the lists of the observers.
 
 Items 1 to 4 fit, since `check_spans` checked them at the load, and their counts do not change. `storage_publish` guards it: if items 1 to 4 pass `spans_len`, it gives 1.
 If the spans or the lists do not fit in `spans_len` bytes, `storage_publish` gives 1, and `src/block/block_barrier.c` stops the module.
@@ -31,7 +32,7 @@ The records of the lists follow the spans, so storage also writes the lists when
 | Function | Result |
 | --- | --- |
 | `write_list` | Writes observer `q` of a module its list of the entities that triggered it since the last barrier. Gives 1 if it does not fit. |
-| `storage_publish_lists` | Writes the list of each observer of a module, when the rule above asks for it. Gives 1, with the observer in `full`, if a list does not fit. |
-| `storage_publish` | Writes what a module reads: its `column_base`, its rows of access, its spans and the lists of its observers. Gives 1 if they do not fit; `list` is the observer with no room, or null for the cells and the spans. |
+| `storage_publish_lists` | Writes the lists of ids of the systems first, then the list of each observer of a module, when the rule above asks for it. Gives 1, with the observer in `full`, if a list does not fit. |
+| `storage_publish` | Writes what a module reads: its `column_base`, its rows of access, its spans, its lists of ids and the lists of its observers. Gives 1 if they do not fit; `list` is the system or observer with no room, or null for the cells and the spans. |
 | `storage_end_publish` | Copies the rows and the block of each touched table into the table directory, once, notes whether it holds a row, and counts its toggles. Then it forgets which tables were touched. |
 | `storage_count_tables` | Gives the count of table ids, with the id 0 of no table: `table_room` plus 1. |

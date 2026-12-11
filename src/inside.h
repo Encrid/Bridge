@@ -67,6 +67,8 @@ typedef struct {
     bool writes;
     bool filters;
     enum bridge_oper stated;
+    uint16_t follows;
+    uint16_t field;
 } system_term_t;
 
 struct system_use {
@@ -224,7 +226,7 @@ struct module {
     module_t *next_work;
     bool working;
     bool linked;
-    uint32_t picks;
+    uint32_t renewed;
     uint64_t place;
 };
 

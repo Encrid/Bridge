@@ -15,7 +15,8 @@ A forgotten observer gives its place to the observers after it, in their order, 
 
 | Function | Result |
 | --- | --- |
-| `take_terms` | Takes a free record of terms for a system or an observer, with its own part of each list, and copies the terms into it. Notes `picks` when a term is of `STORAGE_PROBED`. |
+| `take_terms` | Takes a free record of terms for a system or an observer, with its own part of each list, and copies the terms into it. |
+| `copy_terms` | Copies the type and the operator of each term. Notes `picks` when a term is of `STORAGE_PROBED`, and `follows` when one is a target term. |
 | `storage_add_system` | Takes the terms of a system, and lists each live table that it reads. It counts the tables that hold a row. |
 | `storage_add_observer` | Takes the terms of an observer, and who gets what it is owed. |
 | `storage_forget` | Forgets the terms of a system or of an observer, and frees its record. |

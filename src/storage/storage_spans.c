@@ -7,7 +7,7 @@
 
 #include "storage_publish.h"
 
-static uint32_t pick_lead(const storage_t *r, storage_terms_t *s)
+uint32_t storage_pick_lead(const storage_t *r, storage_terms_t *s)
 {
     const storage_type_t *type;
     uint32_t best = 0;
@@ -44,7 +44,7 @@ static void put_spans(publish_t *p, uint32_t q, uint64_t at)
     if (!s)
         return;
     list = s->picks ? lead : s->list;
-    lead[0] = s->picks ? pick_lead(p->r, s) : 0;
+    lead[0] = s->picks ? storage_pick_lead(p->r, s) : 0;
     slot->spans = s->picks ? lead[0] != 0 : s->matched;
     memcpy(m->priv + at, list, (size_t)slot->spans * BRIDGE_SPAN_SIZE);
     s->changed = false;

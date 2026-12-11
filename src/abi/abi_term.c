@@ -14,9 +14,9 @@ static int check_values(subscribing_t *g, const bridge_term_t *t)
             "and write", g->of, t->access));
     if (!t->oper)
         return (abi_refuse(g->m, "%s: its operator is unset", g->of));
-    if (t->oper > BRIDGE_OR)
+    if (t->oper > BRIDGE_TARGET_NOT)
         return (abi_refuse(g->m, "%s: its operator is %u, and there are "
-            "five", g->of, t->oper));
+            "seven", g->of, t->oper));
     if (t->oper == BRIDGE_CHANGED && g->events)
         return (abi_refuse(g->m, "%s: an observer hears no write in place, "
             "so it has no term of BRIDGE_CHANGED", g->of));
@@ -26,10 +26,22 @@ static int check_values(subscribing_t *g, const bridge_term_t *t)
     return (0);
 }
 
+static int check_target(subscribing_t *g, const bridge_term_t *t)
+{
+    if (t->field && t->oper < BRIDGE_TARGET_AND)
+        return (abi_refuse(g->m, "%s: its field is %u, and only a target "
+            "term follows a field", g->of, t->field));
+    if (t->oper >= BRIDGE_TARGET_AND && g->events)
+        return (abi_refuse(g->m, "%s: an observer hears the components of "
+            "its own entity, so it has no target term", g->of));
+    return (0);
+}
+
 static int check_walked(subscribing_t *g, const bridge_term_t *t,
     const declared_type_t *c)
 {
-    if (g->events || t->oper == BRIDGE_OPTIONAL)
+    if (g->events || t->oper == BRIDGE_OPTIONAL
+        || t->oper >= BRIDGE_TARGET_AND)
         return (0);
     if (c->storage == BRIDGE_SINGLETON)
         return (abi_refuse(g->m, "%s: '%s' is a singleton, and is on no "
@@ -51,7 +63,7 @@ int abi_check_term(subscribing_t *g, const bridge_term_t *t)
         return (abi_refuse(m, "%s names slot %u, which it never declared",
             g->of, t->slot));
     c = m->declared[t->slot];
-    if (check_values(g, t))
+    if (check_values(g, t) || check_target(g, t))
         return (1);
     if (t->access == BRIDGE_WRITE && !abi_is_writable(m, c))
         return (abi_refuse(m, "%s '%s' may not write '%s': no grant says so",
