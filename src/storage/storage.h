@@ -50,6 +50,8 @@ typedef struct {
     uint32_t entities_peak;
     uint32_t tables;
     uint32_t tables_peak;
+    uint32_t references;
+    uint32_t references_peak;
 } storage_usage_t;
 
 typedef void (*storage_read_fn_t)(void *ctx, const uint8_t *value);
@@ -104,6 +106,38 @@ void storage_place(storage_t *r, uint64_t id);
 void storage_free_ranged(storage_t *r, uint32_t index);
 
 void storage_drop_ranges(storage_t *r);
+
+[[nodiscard]] bool storage_make_refs(storage_t *r);
+
+void storage_drop_refs(storage_t *r);
+
+void storage_set_refs(storage_t *r, storage_type_t *type, uint32_t *at,
+    uint32_t count);
+
+void storage_room_refs(storage_t *r);
+
+void storage_settle_refs(storage_t *r);
+
+void storage_doom(storage_t *r);
+
+[[nodiscard]] bool storage_holds_refs(const storage_type_t *type);
+
+void storage_add_ref(storage_t *r, uint32_t holder, uint32_t type,
+    uint64_t target);
+
+void storage_forget_ref(storage_t *r, uint32_t e);
+
+typedef struct {
+    uint64_t target;
+    const storage_type_t *type;
+    uint64_t *out;
+    uint32_t room;
+} storage_holders_t;
+
+[[nodiscard]] uint32_t storage_list_holders(const storage_t *r,
+    const storage_holders_t *h);
+
+void storage_mend_refs(storage_t *r);
 
 uint32_t storage_take_ranged(storage_t *r, uint32_t place);
 

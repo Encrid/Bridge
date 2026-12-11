@@ -56,6 +56,9 @@ int abi_check_term(subscribing_t *g, const bridge_term_t *t)
     if (t->access == BRIDGE_WRITE && !abi_is_writable(m, c))
         return (abi_refuse(m, "%s '%s' may not write '%s': no grant says so",
             g->what, g->name, c->name));
+    if (t->access == BRIDGE_WRITE && storage_holds_refs(c->type))
+        return (abi_refuse(m, "%s: '%s' holds a reference that clears or "
+            "cascades, which only an attach changes", g->of, c->name));
     if (m->refused)
         return (1);
     if (t->oper == BRIDGE_OR)

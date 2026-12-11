@@ -40,6 +40,8 @@ static void set_limits(bridge_world_t *w, const bridge_budget_t *budget)
     w->max_types = budget->types;
     w->max_systems = budget->systems;
     w->max_terms = budget->terms;
+    w->references = budget->references > 0 ? (uint32_t)budget->references
+        : 0;
 }
 
 static int make_storage(bridge_world_t *w)

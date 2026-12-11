@@ -226,7 +226,7 @@ It gives 0, or a value that is not 0, with `err`.
 | `ud` | The pointer that the backend gives to `fn` at each call. |
 | `sig` | The signature of the function: a `backend_sig_t`. |
 
-Bridge defines the eleven entries of the module seam, in the namespace `bridge`: `docs/extern/bridge_abi.h.md`, *bridge_entries_t*.
+Bridge defines the twelve entries of the module seam, in the namespace `bridge`: `docs/extern/bridge_abi.h.md`, *bridge_entries_t*.
 Bridge defines each import before it asks for the first export.
 Bridge states the signature of each import. The backend checks the shape of each export.
 

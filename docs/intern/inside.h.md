@@ -162,7 +162,7 @@ A system and an observer are a query and a function either way, so one record se
 | `max_failures`, `failures` | The `max_system_failures` of its config, and the count of the failures that are no system's. |
 | `changed_now`, `fault_now` | At this barrier: it changed an entity, and the words of its fault, or null. |
 | `reached` | The system whose count reached the number, if one did. |
-| `left` | How many of its changes this barrier did not apply, by cause: no table, or no columns. |
+| `left` | How many of its changes this barrier did not apply, by cause: no table, no columns, or no references. |
 | `writable` | 2 sets of types, as storage numbers them: the types that it may write, then the types that it declares. |
 | `barred` | How many entities it asked to destroy at this barrier that carry none of those types. |
 | `unhanded` | The count of the held-id attaches and detaches it asked this barrier. |
@@ -262,6 +262,7 @@ A `schedule_pairs_t` holds the pairs of `[order]`: `docs/intern/schedule/schedul
 | `layout_moved` | Set when a module comes or goes, or when a declaration changes. |
 | `tables` | `[budget] tables`: how many tables may exist at one time. |
 | `max_types`, `max_systems`, `max_terms` | `[budget] types`, `systems` and `terms`. |
+| `references` | `[budget] references`, or 0 for `BRIDGE_NONE`. |
 | `storage` | What keeps the rows: `src/storage/storage.h`. |
 | `types`, `type_count` | The declared types. |
 | `listed`, `listed_count` | The declared types that a reload did not replace, sorted by name: the list of `describe`. It is the second half of the block of `types`: `docs/intern/abi/abi_listed.c.md`. |

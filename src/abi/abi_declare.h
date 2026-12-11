@@ -23,6 +23,8 @@ typedef struct {
     declared_type_t *c;
     declared_type_t *was;
     schema_t s;
+    uint32_t *refs;
+    uint32_t ref_count;
 } declaring_t;
 
 typedef struct {
@@ -89,6 +91,8 @@ int abi_check_on_destroy(const declaring_t *g);
 int abi_check_same_on_destroy(const declaring_t *g);
 
 int abi_read_layout(declaring_t *g);
+
+int abi_check_refs(declaring_t *g);
 
 int abi_check_size(declaring_t *g, uint32_t size, uint32_t align);
 

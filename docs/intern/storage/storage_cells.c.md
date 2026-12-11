@@ -20,6 +20,7 @@ It tells where the module reaches a component that no table keeps:
 | A table, a toggle, or a singleton with no value | 0. |
 
 `write_slots` fills a cell per type: the `kept` cell, the size in `stride`, the write flag, and the storage layout in `kind`.
+The write flag is 0 for a type that holds references, since only an attach may change one.
 
 ## What it writes
 
