@@ -29,7 +29,7 @@ static void add_plain(sums_t *sums, const x_t *value)
     sums->mode += (uint32_t)value->mode2;
 #else
     sums->a += value->a;
-#if V == 6
+#if V == 6 || V == 22
     sums->b += value->bee;
 #elif V != 4
     sums->b += value->b;

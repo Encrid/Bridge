@@ -41,6 +41,8 @@ void block_hand_out(bridge_world_t *w)
 
 static void write_caps(bridge_header_t *h, const bridge_world_t *w)
 {
+    h->abi = BRIDGE_ABI;
+    h->size = (uint32_t)sizeof(bridge_header_t);
     h->kept = h->column_base + 4u * h->types * h->tables;
     h->rows = w->directory;
     h->blocks = w->directory + 4u * h->tables;
@@ -76,7 +78,6 @@ int block_write_header(bridge_world_t *w, module_t *m)
     uint32_t queries = (uint32_t)sizeof(bridge_query_t) * m->system_count;
     uint32_t lists = (uint32_t)sizeof(bridge_list_t) * m->observer_count;
 
-    h->abi = BRIDGE_ABI;
     h->scratch = m->scratch;
     h->scratch_len = m->scratch_len;
     h->ring = m->ring;

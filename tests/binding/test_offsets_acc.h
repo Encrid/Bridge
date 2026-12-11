@@ -19,6 +19,8 @@ TEST_EXPORT void test_keep_table(const test_api_t *api);
 const test_api_t *test_get_table(void);
 
 uint32_t bridge_declare(uint32_t at);
+
+uint32_t bridge_find(uint32_t at);
 uint32_t bridge_add_system(uint32_t at);
 uint32_t bridge_observe(uint32_t at);
 uint64_t bridge_spawn(void);
@@ -28,6 +30,8 @@ void bridge_detach(uint64_t id, uint32_t slot);
 uint32_t bridge_alloc(uint32_t len);
 
 void acc_trap(void);
+void acc_check_access(uint32_t slot, uint32_t store);
+void acc_count_flip(uint32_t slot, uint32_t table, uint32_t by);
 uint32_t acc_get_cell(uint32_t slot, uint32_t a, uint32_t b, uint32_t field,
     uint32_t width, uint32_t store);
 uint32_t acc_get_toggle_bits(uint32_t slot, uint32_t table, uint32_t row);

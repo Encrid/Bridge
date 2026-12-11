@@ -45,7 +45,7 @@ static const test_edit_t TEST_MODULE_EDITS[] = {
     { "changes=-5", offsetof(test_keys_t, changes), 8, -5 },
     { "loss_count=-5", offsetof(test_keys_t, loss_count), 8, -5 },
     { "scratch=0xFFFFFFF0", offsetof(test_keys_t, scratch), 4, 0xFFFFFFF0 },
-    { "scratch=0xFFFFFF7C", offsetof(test_keys_t, scratch), 4, 0xFFFFFF7C },
+    { "scratch=0xFFFFFF74", offsetof(test_keys_t, scratch), 4, 0xFFFFFF74 },
     { "spans=0xFFFFFFFF", offsetof(test_keys_t, spans), 4, 0xFFFFFFFF },
     { "init_timeout=nolimit", offsetof(test_keys_t, init_timeout), 8, BRIDGE_NO_LIMIT }
 };

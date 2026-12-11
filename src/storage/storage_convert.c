@@ -89,6 +89,7 @@ enum storage_moved storage_convert(storage_t *r, const storage_move_t *moves,
     }
     convert_all(&c);
     forget_all(r);
+    free_kept(r, true);
     free(c.had);
     return (STORAGE_MOVED);
 }

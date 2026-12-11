@@ -51,6 +51,7 @@ struct declared_type {
     void *zero;
     declared_type_t *replaces;
     bool superseded;
+    uint32_t listed;
     storage_run_t *runs;
     uint32_t run_count;
     system_use_t *uses;
@@ -96,6 +97,8 @@ typedef struct bridge_system {
     uint32_t pending_room;
     struct bridge_system *next_triggered;
     uint32_t place;
+    uint32_t span_at;
+    uint32_t span_room;
     uint64_t turn;
     int failed;
     char why[256];
@@ -137,6 +140,7 @@ struct module {
     uint32_t ring_tail;
     uint32_t spans;
     uint32_t spans_len;
+    uint32_t access_at;
     bool had_triggers;
     uint32_t spans_end;
     uint32_t spans_peak;
@@ -144,6 +148,7 @@ struct module {
     enum bridge_on_unload *policy;
     bool *may_write;
     uint32_t declared_count;
+    uint32_t asked_count;
     bridge_system_t **systems;
     uint32_t system_count;
     bridge_system_t **observers;
@@ -328,6 +333,7 @@ struct bridge_world {
     uint32_t table_growth;
     uint32_t table_hash_fill;
     uint32_t table_retry;
+    uint32_t table_keep;
 };
 
 void module_discard(bridge_world_t *w, module_t *m);

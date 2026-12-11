@@ -7,7 +7,7 @@ This file runs the barrier: what happens between two phases, in an order that ne
 
 1. Storage ends the hold on each id that a module with work handed out: `docs/intern/storage/storage_held.c.md`.
 2. Storage applies the queued changes of each module with work: `src/storage/storage_apply.c`.
-3. Each module with work gets its ids topped up: `docs/intern/block/block_module.c.md`, *The ids set aside*.
+3. Each module with work holds its asked types and gets its ids topped up: `docs/intern/block/block_module.c.md`, *The ids set aside*.
 4. The spans are published again: `docs/intern/block/block_publish.c.md`.
 5. Storage ends the publish, and the layout counts as not moved. When `validate` is on, the columns become the baseline of the next check: `docs/intern/storage/storage_validate.c.md`.
 6. The observers of what changed run in their phase: `docs/intern/abi/abi_system.c.md`, *observe*.
@@ -61,7 +61,7 @@ A destroy that the module may not do counts the same way: `src/storage/storage_s
 
 | Function | Result |
 | --- | --- |
-| `refill_all` | Tops up the ids of each module on the work list. |
+| `refill_all` | Holds the asked types and tops up the ids of each module on the work list. |
 | `finish_barrier` | Ends a barrier once its observers ran: no observer pending, the failure budgets settled, each log drained, the work list kept, and the barrier counted. |
 | `run_barrier` | Runs one barrier, with the steps of *The steps of a barrier*. |
 | `has_queued` | Gives whether a module on the work list has a change in its queue. |

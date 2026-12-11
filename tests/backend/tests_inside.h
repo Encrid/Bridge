@@ -8,6 +8,7 @@
 
     #include <setjmp.h>
     #include <stddef.h>
+    #include <stdio.h>
     #include <string.h>
 
     #include "bridge_backend.h"
@@ -24,6 +25,7 @@ enum tests_entry : uint32_t {
     TESTS_DETACH,
     TESTS_ALLOC,
     TESTS_DESCRIBE,
+    TESTS_FIND,
     TESTS_ENTRIES
 };
 
@@ -36,7 +38,8 @@ static const char *const TESTS_ENTRY_NAMES[TESTS_ENTRIES] = {
     "attach",
     "detach",
     "alloc",
-    "describe"
+    "describe",
+    "find"
 };
 
 struct backend {
@@ -62,6 +65,7 @@ struct backend_module {
     bool lone;
     bool unanswered;
     uint32_t reshaped;
+    uint32_t header;
 };
 
 struct backend_func {
@@ -132,6 +136,18 @@ static inline void tests_take_memories(test_api_t *api,
     }
 }
 
+static inline bool tests_knows_header(const test_api_t *api, uint32_t known,
+    backend_err_t *err)
+{
+    uint32_t size = ((const bridge_header_t *)api->private_base)->size;
+
+    if (size == known)
+        return (true);
+    snprintf(err->text, sizeof(err->text), "the header has %u bytes, and "
+        "this backend knows only a header of %u", size, known);
+    return (false);
+}
+
 void tests_fill_api(test_api_t *api);
 uint32_t tests_find_reshape(void *lib);
 
@@ -147,5 +163,7 @@ void tests_spend(const test_api_t *api, uint64_t units);
 void tests_wait(const test_api_t *api, uint64_t nanos);
 int tests_grow(const test_api_t *api, uint64_t bytes);
 int tests_grow_elements(const test_api_t *api, uint64_t elements);
+
+uint32_t tests_find(const test_api_t *api, uint32_t at);
 
 #endif

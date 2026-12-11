@@ -8,13 +8,13 @@ It runs after the number of the host seam, before the world takes memory for its
 | Key | Refused when |
 | --- | --- |
 | `profile`, `validate` | It is unset, or no item of `enum bridge_flag`. |
-| `observer_passes` | It is unset. |
+| `observer_passes`, `table_keep` | It is unset. |
 | `table_growth` | It is unset, or below 100. |
 | `table_hash_fill`, `table_retry` | It is unset, or 100 or more. |
 
 Each refusal is a record that names the key: `docs/extern/bridge.h.md`, *The deployment*.
 `threads` and `stack` are refused where the threads start: `docs/intern/bridge/bridge_create.c.md`, *The threads*.
-The world keeps `profile` and `validate` as true when they are `BRIDGE_TRUE`, and the four other keys as they are.
+The world keeps `profile` and `validate` as true when they are `BRIDGE_TRUE`, and the five other keys as they are.
 
 ## Functions
 

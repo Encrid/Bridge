@@ -52,9 +52,9 @@ static bool declares_it(const module_t *o, const module_t *m,
 
     if (o == m->reloads || o->regrouping)
         return (false);
-    while (i < o->declared_count && o->declared[i] != c)
+    while (i < o->declared_count + o->asked_count && o->declared[i] != c)
         i++;
-    return (i < o->declared_count);
+    return (i < o->declared_count + o->asked_count);
 }
 
 void abi_say_others(const module_t *m, const declared_type_t *c,

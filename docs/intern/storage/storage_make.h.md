@@ -8,15 +8,19 @@ This header makes a table for a set that has none, and gives a table back when i
 A set that holds the type of a sparse set is the table of that set.
 Storage has room for the table of each sparse set beside `[budget] tables`, so it never refuses one of those.
 
-`make_table` gives 0 for a table of an archetype past `[budget] tables`.
+A found table that waits empty leaves its list at once, before a row goes in: `docs/intern/storage/storage_keep.h.md`.
+At `[budget] tables`, `make_table` first frees the oldest empty table of an archetype, then makes the new one.
+`make_table` gives 0 for a table of an archetype past `[budget] tables` when no empty table waits.
+
 Live tables stay below `table_room`, `[budget] tables` and one for each sparse set. `take_table_id` guards it: a table id past `table_room` is refused, and `make_table` leaves the table closed.
 A new table is live, with no row and no column yet.
 Storage puts it in `dirty`, in the hash, and in the lists of the systems: `docs/intern/storage/storage_named.h.md`.
 
 ## A table given back
 
-`free_table` gives the block of the table back to the column region, and removes the table from the hash and from each list.
-It makes the columns of the table 0, clears their hashes, marks it touched, and puts its id on the free list.
+`free_table` ends the wait of an empty table. It gives its block back to the column region, and removes it from the hash and from each list.
+
+It makes the columns of the table 0, and their hashes while `validate` is on. It marks the table touched, and puts its id on the free list.
 `close_table` makes the record no table, and keeps what a barrier keeps of it: `incoming`, `sized` and `touched`.
 An id given back at this barrier is in `dirty` already, so `open_table` keeps `touched` when it takes the id again.
 Then a module that declared a type of the old table, and no type of the new one, could keep an old cell.

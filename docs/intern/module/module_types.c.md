@@ -41,21 +41,22 @@ How storage drops the rows is in `src/storage/storage_drop.c`.
 
 ## The steps
 
-`module_release_types` works in two passes.
-The first pass takes each type that only this module declares out of `husk_types`, with `storage_let_keep`.
+`module_release_types` first counts the types that `find` asked for as slots, so it releases them too.
+Then it works in two passes.
+The first pass takes each type that only this module declares out of `husk_types`, with `storage_let_keep`. A slot of `find` declares nothing, so it skips it.
 Thus a delete in the second pass leaves a husk only for the components that another loaded module keeps.
 The first pass changes no count of declarers, else `delete_type` could free a record before the second pass reaches it.
 
 The second pass releases the types from the last declared to the first, because a type is used by what was declared after it.
 For each type:
 
-1. Lower the count of its declarers by one. If others still declare it, stop.
+1. Lower the count of its declarers by one, or of its users for a slot of `find`. If others still declare it, stop.
 2. Drop its rows by the policy of the module, if a policy applies.
 3. If no field of another type names it, delete its record.
 4. Mark that the layout of the world moved.
 
 No policy applies after a load that failed: nothing can carry a component that was never applied.
-A type that a field of another component still names stays as a type, with no rows.
+A type that a field of another component still names stays as a type, with no rows. So does a type that a module found.
 Deleting a record takes the type out of storage and out of the list of the world.
 It also lets go of the types that its fields name, and each of those goes too when nothing else declares or names it.
 

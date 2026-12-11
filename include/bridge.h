@@ -146,7 +146,7 @@ typedef struct {
     uint32_t table_growth;
     uint32_t table_hash_fill;
     uint32_t table_retry;
-    uint32_t pad4;
+    uint32_t table_keep;
 } bridge_config_t;
 static_assert(sizeof(bridge_config_t) == 152);
 static_assert(alignof(bridge_config_t) == 8);
@@ -170,7 +170,7 @@ static_assert(offsetof(bridge_config_t, stack) == 128);
 static_assert(offsetof(bridge_config_t, table_growth) == 136);
 static_assert(offsetof(bridge_config_t, table_hash_fill) == 140);
 static_assert(offsetof(bridge_config_t, table_retry) == 144);
-static_assert(offsetof(bridge_config_t, pad4) == 148);
+static_assert(offsetof(bridge_config_t, table_keep) == 148);
 
 typedef struct {
     const char *from;
@@ -366,6 +366,118 @@ static_assert(offsetof(bridge_module_usage_row_t, spans) == 28);
 static_assert(offsetof(bridge_module_usage_row_t, spans_peak) == 32);
 static_assert(offsetof(bridge_module_usage_row_t, pad) == 36);
 
+typedef struct {
+    void *at;
+    uint64_t len;
+} bridge_buffer_t;
+static_assert(sizeof(bridge_buffer_t) == 16);
+static_assert(alignof(bridge_buffer_t) == 8);
+static_assert(offsetof(bridge_buffer_t, at) == 0);
+static_assert(offsetof(bridge_buffer_t, len) == 8);
+
+typedef struct {
+    uint32_t table;
+    uint32_t rows;
+    const uint64_t *ids;
+} bridge_table_row_t;
+static_assert(sizeof(bridge_table_row_t) == 16);
+static_assert(alignof(bridge_table_row_t) == 8);
+static_assert(offsetof(bridge_table_row_t, table) == 0);
+static_assert(offsetof(bridge_table_row_t, rows) == 4);
+static_assert(offsetof(bridge_table_row_t, ids) == 8);
+
+typedef struct {
+    const void *base;
+    const uint64_t *bits;
+    uint32_t stride;
+    uint32_t rows;
+} bridge_column_t;
+static_assert(sizeof(bridge_column_t) == 24);
+static_assert(alignof(bridge_column_t) == 8);
+static_assert(offsetof(bridge_column_t, base) == 0);
+static_assert(offsetof(bridge_column_t, bits) == 8);
+static_assert(offsetof(bridge_column_t, stride) == 16);
+static_assert(offsetof(bridge_column_t, rows) == 20);
+
+typedef struct {
+    uint64_t id;
+    const void *value;
+} bridge_cell_t;
+static_assert(sizeof(bridge_cell_t) == 16);
+static_assert(alignof(bridge_cell_t) == 8);
+static_assert(offsetof(bridge_cell_t, id) == 0);
+static_assert(offsetof(bridge_cell_t, value) == 8);
+
+typedef struct {
+    const char *identity;
+    const char *name;
+    const char *phase;
+    uint32_t events;
+    uint32_t terms;
+    uint32_t level;
+    uint32_t pad;
+} bridge_system_row_t;
+static_assert(sizeof(bridge_system_row_t) == 40);
+static_assert(alignof(bridge_system_row_t) == 8);
+static_assert(offsetof(bridge_system_row_t, identity) == 0);
+static_assert(offsetof(bridge_system_row_t, name) == 8);
+static_assert(offsetof(bridge_system_row_t, phase) == 16);
+static_assert(offsetof(bridge_system_row_t, events) == 24);
+static_assert(offsetof(bridge_system_row_t, terms) == 28);
+static_assert(offsetof(bridge_system_row_t, level) == 32);
+static_assert(offsetof(bridge_system_row_t, pad) == 36);
+
+typedef struct {
+    uint32_t type;
+    uint8_t access;
+    uint8_t oper;
+    uint16_t pad;
+} bridge_system_term_t;
+static_assert(sizeof(bridge_system_term_t) == 8);
+static_assert(alignof(bridge_system_term_t) == 4);
+static_assert(offsetof(bridge_system_term_t, type) == 0);
+static_assert(offsetof(bridge_system_term_t, access) == 4);
+static_assert(offsetof(bridge_system_term_t, oper) == 5);
+static_assert(offsetof(bridge_system_term_t, pad) == 6);
+
+typedef struct {
+    const bridge_buffer_t *was;
+    uint32_t was_count;
+    uint32_t len;
+    const void *bytes;
+    bridge_buffer_t out;
+    bridge_buffer_t lost;
+} bridge_relay_t;
+static_assert(sizeof(bridge_relay_t) == 56);
+static_assert(alignof(bridge_relay_t) == 8);
+static_assert(offsetof(bridge_relay_t, was) == 0);
+static_assert(offsetof(bridge_relay_t, was_count) == 8);
+static_assert(offsetof(bridge_relay_t, len) == 12);
+static_assert(offsetof(bridge_relay_t, bytes) == 16);
+static_assert(offsetof(bridge_relay_t, out) == 24);
+static_assert(offsetof(bridge_relay_t, lost) == 40);
+
+enum bridge_edit_kind : uint32_t {
+    BRIDGE_EDIT_ATTACH = 1,
+    BRIDGE_EDIT_DETACH = 2,
+    BRIDGE_EDIT_DESTROY = 3,
+    BRIDGE_EDIT_TOGGLE = 4
+};
+
+typedef struct {
+    enum bridge_edit_kind kind;
+    uint32_t type;
+    uint64_t id;
+    const void *value;
+} bridge_edit_t;
+static_assert(sizeof(bridge_edit_t) == 24);
+static_assert(alignof(bridge_edit_t) == 8);
+static_assert(offsetof(bridge_edit_t, kind) == 0);
+static_assert(offsetof(bridge_edit_t, type) == 4);
+static_assert(offsetof(bridge_edit_t, id) == 8);
+static_assert(offsetof(bridge_edit_t, value) == 16);
+
+
 BRIDGE_API [[nodiscard]] bridge_world_t *bridge_create(
     const bridge_config_t *cfg, bridge_sink_fn_t sink, void *ud);
 
@@ -397,6 +509,46 @@ BRIDGE_API [[nodiscard]] int bridge_run_phase(bridge_world_t *w,
 
 BRIDGE_API [[nodiscard]] int bridge_set_order(bridge_world_t *w,
     const bridge_order_t *pairs, uint32_t count);
+
+BRIDGE_API int64_t bridge_describe(bridge_world_t *w, const char *name,
+    uint32_t index, bridge_buffer_t out);
+
+BRIDGE_API int bridge_count_types(bridge_world_t *w);
+
+BRIDGE_API int bridge_list_tables(bridge_world_t *w, bridge_table_row_t *out,
+    int max);
+
+BRIDGE_API int bridge_table_types(bridge_world_t *w, uint32_t table,
+    uint32_t *out, int max);
+
+BRIDGE_API int bridge_read_column(bridge_world_t *w, uint32_t table,
+    uint32_t type, bridge_column_t *out);
+
+BRIDGE_API int bridge_read_cells(bridge_world_t *w, uint32_t type,
+    bridge_cell_t *out, int max);
+
+BRIDGE_API int bridge_read_text(bridge_world_t *w, uint32_t at, uint32_t len,
+    const char **bytes);
+
+BRIDGE_API int bridge_list_systems(bridge_world_t *w, bridge_system_row_t *out,
+    int max);
+
+BRIDGE_API int bridge_system_terms(bridge_world_t *w, uint32_t system,
+    bridge_system_term_t *out, int max);
+
+BRIDGE_API int bridge_system_after(bridge_world_t *w, uint32_t system,
+    uint32_t *out, int max);
+
+BRIDGE_API int64_t bridge_relay(bridge_world_t *w, const bridge_relay_t *r);
+
+BRIDGE_API [[nodiscard]] int bridge_spawn(bridge_world_t *w,
+    const char *identity, uint64_t *ids, uint32_t count);
+
+BRIDGE_API int64_t bridge_alloc(bridge_world_t *w, const char *identity,
+    const void *bytes, uint32_t len);
+
+BRIDGE_API [[nodiscard]] int bridge_write(bridge_world_t *w,
+    const char *identity, const bridge_edit_t *edits, uint32_t count);
 
     #ifdef __cplusplus
 }

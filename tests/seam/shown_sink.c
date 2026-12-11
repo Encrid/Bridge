@@ -1,0 +1,94 @@
+/*
+** Copyright (C) 2026 Enkrid
+**
+** Under the GNU Affero General Public License, version 3 only: see license.
+*/
+#include <stdio.h>
+#include <string.h>
+
+#include "cases.h"
+
+static bool heard;
+
+static void write_all(host_t *h)
+{
+    uint64_t id = 0;
+
+    printf("written: spawn %d alloc %lld write %d relay %lld\n",
+        bridge_spawn(h->w, "shown:shown@0.1.0", &id, 1),
+        (long long)bridge_alloc(h->w, "shown:shown@0.1.0", "a", 1),
+        bridge_write(h->w, "shown:shown@0.1.0", nullptr, 0),
+        (long long)bridge_relay(h->w, &(bridge_relay_t){}));
+    printf("listed: systems %d terms %d after %d\n",
+        bridge_list_systems(h->w, nullptr, 0),
+        bridge_system_terms(h->w, 0, nullptr, 0),
+        bridge_system_after(h->w, 0, nullptr, 0));
+}
+
+static void read_all(void *arg)
+{
+    host_t *h = arg;
+    const char *bytes = nullptr;
+    bridge_column_t column = {};
+
+    printf("tables %d types %d describe %lld kinds %d",
+        bridge_list_tables(h->w, nullptr, 0), bridge_count_types(h->w),
+        (long long)bridge_describe(h->w, nullptr, 0,
+            (bridge_buffer_t){ nullptr, 0 }),
+        bridge_table_types(h->w, 1, nullptr, 0));
+    printf(" column %d cells %d text %d\n",
+        bridge_read_column(h->w, 1, 0, &column),
+        bridge_read_cells(h->w, 0, nullptr, 0),
+        bridge_read_text(h->w, 0, 0, &bytes));
+    write_all(h);
+}
+
+static void hear_and_read(void *ud, const bridge_record_t *r)
+{
+    host_t *h = ud;
+    host_thread_t t = { read_all, h, nullptr };
+
+    host_print_record(nullptr, r);
+    if (heard)
+        return;
+    heard = true;
+    printf("from the sink: ");
+    read_all(h);
+    printf("from another thread: ");
+    fflush(stdout);
+    host_thread_start(&t);
+    host_thread_join(&t);
+}
+
+static void read_wrong(host_t *h)
+{
+    bridge_table_row_t rows[4];
+    const char *bytes = nullptr;
+    int n = bridge_list_tables(h->w, rows, 4);
+
+    printf("null column %d, null bytes %d, past the arena %d of %d\n",
+        bridge_read_column(h->w, n > 0 ? rows[0].table : 1, 0, nullptr),
+        bridge_read_text(h->w, 0, 0, nullptr),
+        bridge_read_text(h->w, UINT32_MAX - 8, 8, &bytes), n);
+}
+
+void test_shown_sink(host_t *h)
+{
+    bridge_artifact_t a;
+
+    heard = false;
+    h->cfg.budget.sparse_sets = 1;
+    h->cfg.budget.direct_indexed = 1;
+    h->sink = hear_and_read;
+    h->ud = h;
+    if (host_open(h))
+        return;
+    host_state_guarded(&a, "shown:shown@0.1.0", "shown");
+    a.cfg.spawns = 8;
+    a.cfg.persistent = 256;
+    host_load(h, &a);
+    read_wrong(h);
+    if (bridge_run_phase(h->w, "nowhere"))
+        printf("the phase is refused\n");
+    host_close(h);
+}

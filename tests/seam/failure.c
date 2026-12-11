@@ -43,6 +43,8 @@ static void fail_always(host_t *h, enum bridge_on_error on_error)
     host_load(h, &a);
     host_run_frames(h, 5);
     test_say_modules(h);
+    printf("spawned by the stopped %d\n",
+        bridge_spawn(h->w, "test:flaky@0.1.0", (uint64_t[1]){}, 1));
 }
 
 void test_reach_budget(host_t *h)

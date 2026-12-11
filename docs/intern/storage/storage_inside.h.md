@@ -150,6 +150,7 @@ A declared type, `struct storage_type`.
 | `kept` | Its storage layout. |
 | `slot` | Which sparse set it is, or which direct-indexed component it is. |
 | `cells`, `cells_len` | Direct-indexed: its block, which is 16 bytes and then a cell for each entity. A singleton: its block, which is its one value. |
+| `cell_hash` | Direct-indexed or a singleton: the hash of its block at the last check of `validate`. |
 | `set` | A singleton: it has a value. |
 
 ### storage_terms_t
@@ -183,6 +184,9 @@ A table.
 | `sized` | Storage found room for this barrier: `incoming` is then how many rows it has room for. |
 | `named` | The hash finds this table for its set. |
 | `set` | The slot of the sparse set that this table keeps, plus one. 0 for the table of an archetype. |
+| `kept` | The table is empty, and waits in the list of the empty tables: `docs/intern/storage/storage_keep.h.md`. |
+| `emptied` | The barrier that emptied it, from `barriers` of the world. |
+| `keep_prev`, `keep_next` | The tables before and after it in the list of the empty tables. 0 at an end. |
 
 ### storage_t
 
@@ -201,7 +205,7 @@ The budget sizes it when the world is made: `docs/intern/block/block_budget.c.md
 | `hash`, `hash_room` | A set to its table, by open addressing. `hash_room` is a power of two: `docs/intern/storage/storage_made.c.md`, *The hash of tables*. |
 | `sets` | For each table, which types its entities carry: `words` words each. |
 | `columns` | For each table and type, where the column of the type is, and 0 if it has none. |
-| `col_hash` | For each table and type, the last hash of its column, for the checksum pass. Beside `columns`, and with its shape. |
+| `col_hash` | For each table and type, the last hash of its column, for the checksum pass. Beside `columns`, and with its shape. Null while `validate` is off. |
 | `words`, `type_room` | How wide a set is, in 64-bit words and in types. |
 | `terms_room` | `[budget] systems`. |
 | `who` | Which entity is in which row: a twin of the column region, a cell for each 8 bytes of it. |
@@ -222,7 +226,8 @@ The budget sizes it when the world is made: `docs/intern/block/block_budget.c.md
 | `set_room`, `set_type`, `set_table` | `[budget] sparse_sets`, and by slot the type of each set and its table, 0 while no entity is in it. |
 | `where` | For each slot and entity, its row in the set plus one, and 0 for none. |
 | `in_table` | The set of the types that tables keep. |
-| `table_count` | How many tables of archetypes there are. |
+| `table_count` | How many tables of archetypes there are, the empty tables that wait included. |
+| `keep_head`, `keep_tail` | The oldest and the newest empty table that waits. 0 when none waits. |
 | `tags` | How many declared types have no bytes. |
 | `apart` | How many declared types no table keeps. While there is none, an entity carries what its table holds, and a barrier looks no further. |
 | `direct_room`, `bit_words`, `direct_type` | `[budget] direct_indexed`, the words of a bit for each entity, and the type of each slot. |

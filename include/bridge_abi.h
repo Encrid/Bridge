@@ -244,6 +244,7 @@ static_assert(offsetof(bridge_constant_t, name) == 8);
 static_assert(offsetof(bridge_constant_t, name_len) == 12);
 
 constexpr uint32_t BRIDGE_ZEROED = UINT32_MAX;
+constexpr uint32_t BRIDGE_NO_SLOT = UINT32_MAX;
 
 typedef struct {
     uint32_t abi;
@@ -278,8 +279,10 @@ typedef struct {
     uint32_t changes_left;
     uint32_t settings;
     uint32_t setting_count;
+    uint32_t access;
+    uint32_t size;
 } bridge_header_t;
-static_assert(sizeof(bridge_header_t) == 128);
+static_assert(sizeof(bridge_header_t) == 136);
 static_assert(alignof(bridge_header_t) == 4);
 static_assert(offsetof(bridge_header_t, abi) == 0);
 static_assert(offsetof(bridge_header_t, scratch) == 4);
@@ -313,6 +316,8 @@ static_assert(offsetof(bridge_header_t, arena_hi) == 112);
 static_assert(offsetof(bridge_header_t, changes_left) == 116);
 static_assert(offsetof(bridge_header_t, settings) == 120);
 static_assert(offsetof(bridge_header_t, setting_count) == 124);
+static_assert(offsetof(bridge_header_t, access) == 128);
+static_assert(offsetof(bridge_header_t, size) == 132);
 
 enum bridge_given_kind : uint32_t {
     BRIDGE_GIVEN_BOOL = 1,
@@ -444,6 +449,7 @@ typedef struct {
     void (*detach)(uint64_t id, uint32_t slot);
     uint32_t (*alloc)(uint32_t len);
     uint32_t (*describe)(uint32_t at);
+    uint32_t (*find)(uint32_t at);
 } bridge_entries_t;
 
     #ifdef __cplusplus

@@ -91,6 +91,16 @@ a field renamed, and the old one's loss accepted
   look: the sums of b, and of arr 0 42
   look: the sums of at.x, and of at.y 18 21
   look: the sums of mode, and of what was added 3 0
+a field renamed, with its old name stated
+  look: values, and the sum of a 3 3003
+  look: the sums of b, and of arr 63 42
+  look: the sums of at.x, and of at.y 18 21
+  look: the sums of mode, and of what was added 3 0
+  reload: done
+  look: values, and the sum of a 3 3003
+  look: the sums of b, and of arr 63 42
+  look: the sums of at.x, and of at.y 18 21
+  look: the sums of mode, and of what was added 3 0
 a field of another type
   look: values, and the sum of a 3 3003
   look: the sums of b, and of arr 63 42

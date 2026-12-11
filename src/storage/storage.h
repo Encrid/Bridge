@@ -6,12 +6,14 @@
 #ifndef BRIDGE_SRC_STORAGE_H
     #define BRIDGE_SRC_STORAGE_H
 
+    #include "bridge.h"
     #include "bridge_abi.h"
 
 constexpr uint32_t STORAGE_HASH_MOST = 1u << 31;
 
 typedef struct bridge_world bridge_world_t;
 typedef struct module module_t;
+typedef struct bridge_system bridge_system_t;
 typedef struct storage storage_t;
 typedef struct storage_type storage_type_t;
 typedef struct storage_terms storage_terms_t;
@@ -80,6 +82,9 @@ void storage_apply(storage_t *r);
 
 void storage_validate_scan(storage_t *r, storage_changed_fn_t fn, void *ctx);
 
+void storage_validate_cells(storage_t *r, storage_changed_fn_t fn,
+    void *ctx);
+
 void storage_validate_baseline(storage_t *r);
 
 [[nodiscard]] bool storage_make_writable(storage_t *r, module_t *m);
@@ -95,6 +100,23 @@ uint32_t storage_reserve(storage_t *r, uint64_t *ids, uint32_t want);
     const char **list);
 
 void storage_end_publish(storage_t *r);
+
+void storage_count_table(storage_t *r, uint32_t t);
+
+void storage_count_written(storage_t *r, const bridge_system_t *s);
+bool storage_set_toggle(storage_t *r, uint64_t id, const storage_type_t *type,
+    bool on);
+
+int storage_list_tables(const storage_t *r, bridge_table_row_t *out, int max);
+
+int storage_table_types(const storage_t *r, uint32_t t, uint32_t *out,
+    int max);
+
+int storage_read_column(const storage_t *r, uint32_t t,
+    const storage_type_t *type, bridge_column_t *out);
+
+int storage_read_cells(const storage_t *r, const storage_type_t *type,
+    bridge_cell_t *out, int max);
 
 uint32_t storage_count_tables(storage_t *r);
 

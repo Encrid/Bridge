@@ -41,6 +41,7 @@ typedef struct {
     int64_t direct_indexed;
     bool asks_columns;
     bool makes_world;
+    bool validated;
 } storage_test_room_t;
 
 typedef struct {
@@ -193,7 +194,15 @@ typedef struct {
 enum storage_test_end storage_test_go_deep(storage_test_t *t);
 enum storage_test_end storage_test_build_both(storage_test_t *t);
 enum storage_test_end storage_test_publish_cells(storage_test_t *t);
+enum storage_test_end storage_test_hashes(storage_test_t *t);
+enum storage_test_end storage_test_count_toggle(storage_test_t *t);
 enum storage_test_end storage_test_publish_reopen(storage_test_t *t);
+enum storage_test_end storage_test_keep_tables(storage_test_t *t);
+enum storage_test_end storage_test_keep_full(storage_test_t *t);
+enum storage_test_end storage_test_keep_unload(storage_test_t *t);
+enum storage_test_end storage_test_keep_set(storage_test_t *t);
+enum storage_test_end storage_test_keep_two(storage_test_t *t);
+enum storage_test_end storage_test_publish_one(storage_test_t *t);
 uint32_t *storage_test_cell_of(const bridge_world_t *w, const char *identity,
     uint32_t table);
 uint32_t storage_test_find_table(const bridge_world_t *w);
@@ -262,6 +271,9 @@ enum storage_test_end storage_test_weigh(storage_test_t *t);
 enum storage_test_end storage_test_take_baseline(storage_test_t *t);
 enum storage_test_end storage_test_live(storage_test_t *t);
 enum storage_test_end storage_test_relay_live(storage_test_t *t);
+enum storage_test_end storage_test_renamed(storage_test_t *t);
+enum storage_test_end storage_test_host_live(storage_test_t *t);
+enum storage_test_end storage_test_host_fat(storage_test_t *t);
 enum storage_test_end storage_test_configure_live(storage_test_t *t);
 enum storage_test_end storage_test_group_live(storage_test_t *t);
 

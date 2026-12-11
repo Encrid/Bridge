@@ -5,7 +5,8 @@ Storage destroys the entities, moves them to the table of what is left, or strip
 
 ## One table
 
-`storage_drop_table` makes `left`, the set of the table without the component.
+`storage_drop` frees each empty table that waits before it drops a component: `docs/intern/storage/storage_drop.c.md`. So every table here has rows.
+Else it makes `left`, the set of the table without the component.
 If `left` is empty, `sweep_table` empties the table.
 Otherwise storage tells the observers that each entity loses the component, from the last row to the first.
 Then `keep_rows` keeps the rows, by the cases of `docs/intern/storage/storage_drop.h.md`, *What unload leaves behind*.

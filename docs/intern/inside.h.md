@@ -33,7 +33,7 @@ None of them is on the hot path.
 | `open_backend_t` | A backend that the deployment configured, opened. |
 | `declared_type_t` | A component or another declared type, by its namespaced name. |
 | `pending_t` | Who triggered an observer since the last barrier, and how: `id` and `events`. |
-| `system_term_t` | What the conflict graph reads of a term: `touches`, the component or null where the term reads nothing, and `writes`. |
+| `system_term_t` | What the conflict graph reads of a term: `touches`, the component or null where it reads nothing, and `writes`, false for `BRIDGE_NOT`. |
 | `system_use_t` | One use of a component by a system in the index: its system `s`, its `type`, and the `next` use of the type. |
 | `bridge_system_t` | A system or an observer. |
 | `module_mark_t` | Where the changes of one turn begin in the queue of a module: `turn` and `at`. |
@@ -78,6 +78,7 @@ Storage holds the rows of a component, and this record is what a load checks.
 | `zero` | `size` bytes of zero: what an attach with no value copies. |
 | `replaces` | At a reload, the type of this name whose rows become the rows of this type when the reload holds. |
 | `superseded` | That another type of this name will take the place of this type. |
+| `listed` | Where the type is in the list of `describe`, set each time the list is made: `docs/intern/abi/abi_listed.c.md`. |
 | `runs`, `run_count` | On the type that is superseded, which bytes of its value are which bytes of the value of its successor. |
 | `uses` | The first use of it by a system, or `nullptr`: `docs/intern/schedule/schedule_uses.c.md`, *The index*. |
 
@@ -109,6 +110,7 @@ A system and an observer are a query and a function either way, so one record se
 | `pending`, `pending_count`, `pending_room` | Who triggered it since the last barrier, how many, and the room of the list. |
 | `next_triggered` | The next observer of the list `triggered` of the world: `docs/intern/schedule/schedule_triggered.c.md`, *The list*. |
 | `place` | Its place in its phase, from 0, at its dispatch: `docs/intern/schedule/schedule_jobs.c.md`, *The turn of a system*. |
+| `span_at`, `span_room` | Where storage last wrote its spans in the span region, and how many spans that place holds: `docs/intern/storage/storage_spans.c.md`. |
 | `turn` | Where it comes among all that ran before the barrier. |
 | `failed`, `why` | How its dispatch ended, said after the join. |
 | `ended` | Whether its dispatch gave `BRIDGE_END`, noted after the join. |
@@ -118,7 +120,7 @@ A system and an observer are a query and a function either way, so one record se
 | `slot` | Its slot among the systems of its module, or among its observers: what `add_system` or `observe` gave. |
 | `stated_before` | The order that its module states, as bits: `docs/intern/schedule/schedule_before.c.md`, *The bits*. They lie after the changes, in the same block. |
 | `use`, `use_count` | Its uses of components in the index: `docs/intern/schedule/schedule_uses.c.md`, *The index*. They lie after the bits of `stated_before`, in the same block. |
-| `calls`, `nanos` | The profile: how many times an observer ran, and the nanoseconds it or a system spent, both since its load. Written only while `profile` is on. |
+| `calls`, `nanos` | The profile: how many times it ran, and the nanoseconds it spent, both since its load. Written only while `profile` is on. |
 | `term` | Its `terms` terms, as the conflict graph reads them. |
 
 ### A module
@@ -133,9 +135,11 @@ A system and an observer are a query and a function either way, so one record se
 | `scratch`, `scratch_len` | Where the scratch arena is, and its length. |
 | `ring`, `ring_len`, `ring_tail` | The start of the log ring, how many records it holds, and how many records were drained. |
 | `spans`, `spans_len` | The span region: the query slots, the lists of the observers, `column_base` and the spans. |
+| `access_at` | Where the rows of access of its systems and observers begin, in its private memory: `docs/intern/storage/storage_access.c.md`. |
 | `had_triggers`, `spans_end` | What storage last wrote in the span region: that the list of an observer was not empty, and where the spans end. |
 | `spans_peak` | The high-water of the span region at a barrier, which `bridge_module_usage` reports. A new instance starts at 0. |
 | `declared`, `policy`, `may_write`, `declared_count` | By slot: the component, what the module stated for unload, and whether its grants let it write the component. |
+| `asked_count` | How many types `find` asked for in a phase, after the slots, until the next barrier holds them: `docs/intern/abi/abi_find.c.md`. |
 | `systems`, `system_count`, `observers`, `observer_count` | Its systems and its observers, by slot. |
 | `work_limit` | The work limit set before each dispatch. |
 | `ids`, `id_count`, `id_next`, `id_room` | The ids that it may hand out, taken from storage at a barrier: the block, how many, the next, and the room. |
@@ -261,7 +265,7 @@ A `schedule_pairs_t` holds the pairs of `[order]`: `docs/intern/schedule/schedul
 | `profile` | Whether a phase times each system and observer: true when `profile` of the config is `BRIDGE_TRUE`. `docs/intern/schedule/schedule_dispatch.c.md`, *The time*. |
 | `validate` | Whether a phase checks each column for a write no system declared: true when `validate` of the config is `BRIDGE_TRUE`. `docs/intern/schedule/schedule_dispatch.c.md`, *The check*. |
 | `observer_passes` | From the deployment: how many barriers a call can run: `docs/intern/block/block_barrier.c.md`, *Passes*. |
-| `table_growth`, `table_hash_fill`, `table_retry` | The three keys of the deployment that tune storage: `docs/intern/storage/storage_grow.h.md`, *Growth*, `docs/intern/storage/storage_made.c.md`, *The hash of tables*, and `docs/intern/storage/storage_room.h.md`, *Running out*. |
+| `table_growth`, `table_hash_fill`, `table_retry`, `table_keep` | The four keys of the deployment that tune storage: `docs/intern/storage/storage_grow.h.md`, *Growth*, `docs/intern/storage/storage_made.c.md`, *The hash of tables*, `docs/intern/storage/storage_room.h.md`, *Running out*, and `docs/intern/storage/storage_keep.h.md`. |
 
 A world is stopped at a barrier, where nothing is allocated.
 So `stopped_by` and `stopped_stem` point at the two arrays after them.
