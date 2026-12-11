@@ -871,15 +871,27 @@ A text has no zero at its end.
 
 | Field | Content |
 | --- | --- |
-| `declaration` | The declaration of the type, as its declarers state it: a `bridge_declaration_t`. `struct_size` is its size. `name` and `desc` point into the room. `on_unload` is 0, since each declarer states its own. |
+| `declaration` | The declaration of the type, as its declarers state it: a `bridge_declaration_t`. `struct_size` is the size of the whole description: *The size of a description*. `name` and `desc` point into the room. `on_unload` is 0, since each declarer states its own. |
 | `fields` | Where the rows of the fields are: a `bridge_field_t` for each field of a struct, in the order of the descriptor. |
 | `field_count` | How many fields the type has. 0 for an enum, a bitmask and a tag. |
 | `constants` | Where the rows of the constants are, at a multiple of 8: a `bridge_constant_t` for each constant, in the order of the descriptor. |
 | `constant_count` | How many constants the type has. 0 for a struct and a tag. |
 
 A tag has a `desc_len` of 0, no field and no constant.
-To declare the type, set `on_unload`, and give the address of `declaration` to `declare` in `init` or `reload`.
+To declare the type, set `on_unload` and set `struct_size` to `sizeof(bridge_declaration_t)`, and give the address of `declaration` to `declare` in `init` or `reload`.
 A module needs a grant to declare a type of another namespace, as for each type: *Grants*.
+
+#### The size of a description
+
+A host keeps descriptions in its saves, and hands them back to `bridge_relay`. Thus the layout of a description is a format that lasts.
+`struct_size` of its declaration states the size of the whole description, 60 bytes now.
+
+- A later field of a description comes at its end, never inside it.
+- `bridge_relay` reads a description of each size that a Bridge wrote, from 32 bytes up: through `desc_len`.
+- A field that lies past `struct_size` is absent, and reads as 0: no `on_unload`, `storage` or `on_destroy`, no field rows and no constant rows.
+- A size above the one that this Bridge knows is refused, with both sizes in the record.
+
+The decision is `docs/decisions/host_api.md`, *The size of a description*.
 
 `bridge_field_t` is a field of a struct:
 

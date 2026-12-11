@@ -186,6 +186,23 @@ The old names live in the descriptor, so a module in any language states them as
 | BB-Wasm | The import of the SDK, and the check at load that knows it. |
 | Bridge-Host | Nothing: it calls the functions. |
 
+### The size of a description
+
+Saves hold what `bridge_describe` gave, and pass it back to `bridge_relay`. Its layout thus outlives the build that wrote it.
+`struct_size` opens the declaration of each description, and it states the size of the whole description.
+
+A relay accepts every size that some Bridge has written. A field past that size is absent, and takes its default: 0.
+A size above the one of this Bridge is refused, with a record that names both sizes. A later field comes at the end, never inside.
+The least is 32 bytes, through `desc_len`, since a relay needs the name, kind, size, alignment and descriptor.
+
+A description of v0.12.0 states no size, so a relay of this Bridge reads none of them. No save of that version is known.
+
+| Option | Why not |
+| --- | --- |
+| A number of a version in the description | It says the same as a size, and a reader needs a table that maps each number to a layout. |
+| A refusal of each size but the one of now | Each save made before a new field would be lost. |
+| The size of the declaration alone | The fields after the declaration could grow with no mark. |
+
 ## 8. Conclusion
 
 Option C, with the choices of *7. Tailor*.
