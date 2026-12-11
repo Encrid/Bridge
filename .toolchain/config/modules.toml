@@ -113,6 +113,12 @@ sources = ["tests/modules/sour.c", "tests/modules/offsets_idle.c", "tests/bindin
 defines = ["BRIDGE_ROWS_CHECKED"]
 
 [[modules]]
+name = "idler"
+sources = ["tests/modules/idler.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
+defines = ["BRIDGE_ROWS_CHECKED"]
+variants = [{ name = "idler-zero", defines = ["BRIDGE_ROWS_CHECKED", "IDLE_ZERO"] }, { name = "idler-three", defines = ["BRIDGE_ROWS_CHECKED", "IDLE_THREE"] }, { name = "idler-optional", defines = ["BRIDGE_ROWS_CHECKED", "IDLE_OPTIONAL"] }, { name = "idler-none", defines = ["BRIDGE_ROWS_CHECKED", "IDLE_NONE"] }]
+
+[[modules]]
 name = "ender"
 sources = ["tests/modules/ender.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
 defines = ["BRIDGE_ROWS_CHECKED", "INIT_STATUS=0", "STOP_STATUS=BRIDGE_END"]

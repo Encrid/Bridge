@@ -186,7 +186,7 @@ One phase that `schedule_run` runs.
 | `schedule_is_unordered` | Tells whether two systems conflict while nothing orders them: `docs/intern/schedule/schedule_check.c.md`, *Functions*. |
 | `schedule_check_phase` | Refuses a phase that it cannot schedule: `docs/intern/schedule/schedule_check.c.md`, *Functions*. |
 | `schedule_run_job` | Runs one job: `docs/intern/schedule/schedule_dispatch.c.md`, *Functions*. |
-| `schedule_is_due` | Tells if a system runs in its job now: a system always, an observer when something triggered it. |
+| `schedule_is_due` | Tells if a system runs in its job now. An observer runs when something triggered it. A system runs unless it skips when idle with no row. |
 | `schedule_commit_jobs` | Makes the jobs of the last build: `docs/intern/schedule/schedule_commit.c.md`, *Functions*. |
 | `schedule_find_jobs` | Finds the first job of a phase: `docs/intern/schedule/schedule_jobs.c.md`, *Functions*. |
 | `schedule_hand_job` | Gives a job and its due systems to a level: `docs/intern/schedule/schedule_jobs.c.md`, *Functions*. |

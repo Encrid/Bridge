@@ -54,6 +54,7 @@ static inline void list_table(storage_t *r, uint32_t t)
     while (i < r->system_count) {
         s = r->systems[i];
         if (terms_read(r, s, t)) {
+            s->filled += r->tables[t].filled;
             s->list[s->matched] = t;
             s->matched++;
             s->pos[t] = s->matched;
@@ -73,6 +74,7 @@ static inline void unlist_table(storage_t *r, uint32_t t)
         s = r->systems[i];
         at = s->pos[t];
         if (at) {
+            s->filled -= r->tables[t].filled;
             s->matched--;
             s->list[at - 1] = s->list[s->matched];
             s->pos[s->list[at - 1]] = at;

@@ -29,9 +29,12 @@ typedef struct {
     char of[192];
     bridge_system_t *s;
     storage_term_t *asked;
+    uint32_t idle;
 } subscribing_t;
 
 int abi_check_subscriber(subscribing_t *g);
+
+int abi_check_idle(const subscribing_t *g);
 
 int abi_alloc_subscriber(subscribing_t *g);
 

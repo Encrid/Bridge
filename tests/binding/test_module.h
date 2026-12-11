@@ -43,7 +43,7 @@
             test_put(api, terms, (count) * sizeof(bridge_term_t)), \
             count, TEST_PUT_SLOTS(api, changes, change_count), \
             change_count, TEST_PUT_SLOTS(api, before, before_count), \
-            before_count))
+            before_count, BRIDGE_IDLE_RUN))
     #define TEST_OBSERVER(api, name, events, terms, count, changes, \
         change_count, before, before_count) \
         (api)->observe(api, TEST_STATE(api, \
