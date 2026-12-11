@@ -4,6 +4,7 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include <stdio.h>
+#include <string.h>
 
 #include "shown_relay.h"
 
@@ -66,8 +67,34 @@ static void relay_odd(host_t *h)
     test_say_one_relay(h, "zone among four", was, 4, VALUE, 12);
 }
 
+static const char LONG[] = "shown:Pos{ int32_t x; int32_t y; "
+    "int32_t a_field_whose_name_runs_0; int32_t a_field_whose_name_runs_1; "
+    "int32_t a_field_whose_name_runs_2; int32_t a_field_whose_name_runs_3; "
+    "int32_t a_field_whose_name_runs_4; int32_t a_field_whose_name_runs_5; "
+    "int32_t a_field_whose_name_runs_6; int32_t a_field_whose_name_runs_7; }";
+
+static void relay_long(host_t *h)
+{
+    static const int32_t many[10] = {};
+    alignas(8) char room[sizeof(bridge_description_t) + sizeof(LONG)];
+    bridge_description_t *d = (void *)room;
+    char lost[400] = "";
+    int32_t out[2];
+    bridge_buffer_t was = { room, sizeof(room) };
+    bridge_relay_t r = { &was, 1, 40, many, { out, 8 }, { lost, 400 } };
+    int64_t n;
+
+    memcpy(room + sizeof(*d), LONG, sizeof(LONG));
+    *d = (bridge_description_t){ .declaration = { .name = sizeof(*d),
+        .name_len = 9, .kind = BRIDGE_STRUCT, .size = 40, .align = 4,
+        .desc = sizeof(*d) + 9, .desc_len = sizeof(LONG) - 10 } };
+    n = bridge_relay(h->w, &r);
+    printf("a long loss: %lld, text of %zu\n", (long long)n, strlen(lost));
+}
+
 void test_say_relay_bad(host_t *h)
 {
     relay_bent(h);
     relay_odd(h);
+    relay_long(h);
 }

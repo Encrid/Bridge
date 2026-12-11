@@ -1308,6 +1308,7 @@ The type is the one of the world with the name of `was[0]`. An enum or a bitmask
 
 The result is how many bytes the text of the losses has, and 0 when nothing is lost.
 The text names each lost field by its path in quotes, with a comma between two.
+Bridge keeps at most 239 bytes of it and cuts the rest, even within a name.
 Bridge writes it, ended by a zero, only when `lost` has room for it with that zero.
 
 The result is -1 for a null `r`, or for a call that cannot read: *Reading the world*.
