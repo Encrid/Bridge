@@ -108,6 +108,9 @@ void storage_note_filled(storage_t *r, uint32_t t);
 bool storage_holds_rows(const storage_terms_t *s);
 
 void storage_count_written(storage_t *r, const bridge_system_t *s);
+
+void storage_mark_written(storage_t *r, const bridge_system_t *s);
+void storage_filter_spans(const storage_t *r, const bridge_system_t *s);
 bool storage_set_toggle(storage_t *r, uint64_t id, const storage_type_t *type,
     bool on);
 

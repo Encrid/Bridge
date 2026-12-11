@@ -224,6 +224,7 @@ static void make_bridge(storage_test_t *t, const storage_test_room_t *room)
             .direct_indexed = room->direct_indexed },
         .profile = BRIDGE_FALSE, .observer_passes = 1,
         .validate = room->validated ? BRIDGE_TRUE : BRIDGE_FALSE,
+        .track_changes = BRIDGE_TRUE,
         .stack = 1 << 20, .table_growth = 150, .table_hash_fill = 50,
         .table_retry = 50, .table_keep = 1 };
 

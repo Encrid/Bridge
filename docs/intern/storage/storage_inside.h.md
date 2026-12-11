@@ -208,6 +208,7 @@ The budget sizes it when the world is made: `docs/intern/block/block_budget.c.md
 | `sets` | For each table, which types its entities carry: `words` words each. |
 | `columns` | For each table and type, where the column of the type is, and 0 if it has none. |
 | `col_hash` | For each table and type, the last hash of its column, for the checksum pass. Beside `columns`, and with its shape. Null while `validate` is off. |
+| `stamps` | For each table and type, the barrier after the last change of its column: `docs/intern/storage/storage_stamp.h.md`. Null while `track_changes` is off. |
 | `words`, `type_room` | How wide a set is, in 64-bit words and in types. |
 | `terms_room` | `[budget] systems`. |
 | `who` | Which entity is in which row: a twin of the column region, a cell for each 8 bytes of it. |

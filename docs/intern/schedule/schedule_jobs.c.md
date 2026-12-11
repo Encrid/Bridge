@@ -36,6 +36,6 @@ The barrier applies the queues in the order of the turns: `docs/intern/storage/s
 
 | Function | Result |
 | --- | --- |
-| `list_due(pass, job)` | Gives each due system of a job its turn and its place. |
+| `list_due(pass, job)` | Gives each due system of a job its turn and its place, and filters its query slot when it has a term of `BRIDGE_CHANGED`. |
 | `schedule_find_jobs(w, phase)` | Gives the index of the first job of the phase, or `job_count` if the phase has no job. |
 | `schedule_hand_job(pass, job)` | Hands a job to the run of its level, as *A run of the jobs* tells. |

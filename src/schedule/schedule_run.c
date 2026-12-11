@@ -29,6 +29,9 @@ static void account_job(bridge_world_t *w, const schedule_job_t *job)
             continue;
         count_failure(w, job->list[i]);
         storage_count_written(w->storage, job->list[i]);
+        storage_mark_written(w->storage, job->list[i]);
+        job->list[i]->ran = true;
+        job->list[i]->seen = w->barriers;
         schedule_note_asks(w, job->list[i]);
     }
 }

@@ -18,7 +18,8 @@ int main(void)
         .tables = 8, .types = 8, .systems = 8, .terms = 8, .modules = 4,
         .persistent = 4096, .columns = 1 << 16, .sparse_sets = BRIDGE_NONE,
         .direct_indexed = BRIDGE_NONE }, .profile = BRIDGE_FALSE,
-        .validate = BRIDGE_FALSE, .observer_passes = 1, .stack = 1 << 20,
+        .validate = BRIDGE_FALSE, .track_changes = BRIDGE_FALSE,
+        .observer_passes = 1, .stack = 1 << 20,
         .table_growth = 150, .table_hash_fill = 50, .table_retry = 50,
         .table_keep = 1 };
     bridge_world_t *w = bridge_create(&cfg, say, nullptr);
