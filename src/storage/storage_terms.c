@@ -39,6 +39,7 @@ storage_terms_t *storage_add_system(storage_t *r, const storage_term_t *terms,
 
     while (t < r->table_high) {
         if (r->tables[t].live && terms_read(r, s, t)) {
+            s->filled += r->tables[t].filled;
             s->list[s->matched] = t;
             s->matched++;
             s->pos[t] = s->matched;

@@ -29,6 +29,9 @@ static void account_job(bridge_world_t *w, const schedule_job_t *job)
             continue;
         count_failure(w, job->list[i]);
         storage_count_written(w->storage, job->list[i]);
+        storage_mark_written(w->storage, job->list[i]);
+        job->list[i]->ran = true;
+        job->list[i]->seen = w->barriers;
         schedule_note_asks(w, job->list[i]);
     }
 }
@@ -54,15 +57,21 @@ static void run_jobs(schedule_pass_t *pass, uint32_t first)
     schedule_job_t *jobs = w->run_jobs;
     uint32_t k = first;
     uint32_t level;
+    bool alone;
 
     while (k < w->job_count && jobs[k].phase == pass->phase) {
         level = jobs[k].level;
+        alone = jobs[k].list[0]->exclusive;
+        if (alone)
+            block_barrier(pass->w);
         while (k < w->job_count && jobs[k].phase == pass->phase
             && jobs[k].level == level) {
             schedule_hand_job(pass, &jobs[k]);
             k++;
         }
         schedule_run_batch(pass);
+        if (alone)
+            block_barrier(pass->w);
     }
 }
 

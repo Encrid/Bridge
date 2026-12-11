@@ -16,7 +16,7 @@ Storage serves the world, which promises more, and storage uses what each promis
 | Nobody iterates through storage. | Has no iterator and no cache: a module reads spans. |
 | No module can rely on an order of rows or of spans. | Fills a hole with the last row, and lists the tables of a system in the order that costs least. |
 | The types are a closed set with no pointer. | Moves a row as bytes, with `memcpy`: no constructor and no hook. |
-| A term names one type: no pairs, no wildcards, no or-terms. | Has one answer for a table and a system: it matches or it does not. |
+| A term names one type: no pairs, no wildcards. A group of `BRIDGE_OR` is a set of such terms. | Has one answer for a table and a system: it matches or it does not. |
 
 ## A table
 
@@ -164,6 +164,7 @@ The terms of one system or observer, `struct storage_terms`.
 | `list` | A system: the tables that it reads. |
 | `pos` | A system: for each table, its place in `list` plus one, and 0 for a table that `list` does not hold. |
 | `matched` | A system: how many tables `list` holds. |
+| `filled` | A system: how many tables of `list` held a row at the last barrier. |
 | `changed` | Which tables it reads is not what storage last wrote for its module. |
 | `used` | This record of the `[budget] systems` records is taken. |
 | `events`, `heard`, `ctx` | An observer: what `storage_listener_t` gave. |
@@ -185,6 +186,7 @@ A table.
 | `named` | The hash finds this table for its set. |
 | `set` | The slot of the sparse set that this table keeps, plus one. 0 for the table of an archetype. |
 | `kept` | The table is empty, and waits in the list of the empty tables: `docs/intern/storage/storage_keep.h.md`. |
+| `filled` | The table held a row at the end of the last barrier that touched it. |
 | `emptied` | The barrier that emptied it, from `barriers` of the world. |
 | `keep_prev`, `keep_next` | The tables before and after it in the list of the empty tables. 0 at an end. |
 
@@ -206,6 +208,7 @@ The budget sizes it when the world is made: `docs/intern/block/block_budget.c.md
 | `sets` | For each table, which types its entities carry: `words` words each. |
 | `columns` | For each table and type, where the column of the type is, and 0 if it has none. |
 | `col_hash` | For each table and type, the last hash of its column, for the checksum pass. Beside `columns`, and with its shape. Null while `validate` is off. |
+| `stamps` | For each table and type, the barrier after the last change of its column: `docs/intern/storage/storage_stamp.h.md`. Null while `track_changes` is off. |
 | `words`, `type_room` | How wide a set is, in 64-bit words and in types. |
 | `terms_room` | `[budget] systems`. |
 | `who` | Which entity is in which row: a twin of the column region, a cell for each 8 bytes of it. |

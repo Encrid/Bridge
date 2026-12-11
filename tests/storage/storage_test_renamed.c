@@ -16,7 +16,7 @@ typedef struct {
 static void relay_old(bridge_world_t *w, const char *what, const char *desc)
 {
     static const uint16_t value[4] = { 5, 0, 7, 9 };
-    old_x_t o = { .d.declaration = { .name = sizeof(o.d), .name_len = 4,
+    old_x_t o = { .d.declaration = { sizeof(o.d), sizeof(o.d), .name_len = 4,
         .kind = BRIDGE_STRUCT, .size = 8, .align = 4,
         .desc = sizeof(o.d) + 4, .desc_len = (uint32_t)strlen(desc) } };
     bridge_buffer_t was = { &o, sizeof(o) };

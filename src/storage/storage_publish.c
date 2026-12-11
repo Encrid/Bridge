@@ -87,6 +87,7 @@ void storage_end_publish(storage_t *r)
         t = r->dirty[i];
         rows[t] = r->tables[t].rows;
         blocks[t] = r->tables[t].block;
+        storage_note_filled(r, t);
         if (r->tables[t].live)
             storage_count_table(r, t);
         r->tables[t].touched = false;

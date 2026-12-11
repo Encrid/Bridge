@@ -15,7 +15,8 @@ bridge_buffer_t test_make_old(old_t *o, const char *name,
     uint32_t k = (uint32_t)strlen(desc);
 
     memset(o, 0, sizeof(*o));
-    o->d.declaration = (bridge_declaration_t){ .name = sizeof(o->d),
+    o->d.declaration = (bridge_declaration_t){
+        .struct_size = sizeof(bridge_description_t), .name = sizeof(o->d),
         .name_len = n, .kind = kind, .size = size, .align = size ? 4 : 1,
         .desc = (uint32_t)sizeof(o->d) + n, .desc_len = k };
     memcpy(o->text, name, n);
@@ -59,6 +60,21 @@ static void relay_right(host_t *h)
     test_say_one_relay(h, "zeal", was, 1, one, 4);
     was[0] = test_make_old(&o[0], "shown:Mark", BRIDGE_TAG, 0, "");
     test_say_one_relay(h, "mark", was, 1, one, 0);
+}
+
+void test_say_relay_sized(host_t *h)
+{
+    static const int32_t two[2] = { 7, 9 };
+    bool larger = !strcmp(h->arg, "relay-larger");
+    old_t o;
+    bridge_buffer_t was = test_make_old(&o, "shown:Pos", BRIDGE_STRUCT, 8,
+        "{ int32_t x; int32_t y; }");
+
+    o.d.declaration.struct_size = larger ? sizeof(o.d) + 4 : 32;
+    o.d.declaration.storage = (enum bridge_storage)99;
+    o.d.field_count = 1000;
+    o.d.constants = 1000;
+    test_say_one_relay(h, larger ? "larger" : "smaller", &was, 1, two, 8);
 }
 
 void test_say_relay(host_t *h)

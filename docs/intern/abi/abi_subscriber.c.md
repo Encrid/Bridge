@@ -33,4 +33,4 @@ An observer with no term has no change to subscribe to.
 | `read_stated` | Finds the name, the terms and the changes in the scratch arena, and copies the name out of it. 1 with a refusal. |
 | `is_taken` | Whether the module has a system or an observer of a name. |
 | `check_name` | Refuses a reserved name, a name with `@` or `:`, a name that the module registered already, and an observer with no term. |
-| `abi_check_subscriber` | Refuses a system or an observer that states what it may not. 1 with a refusal. |
+| `abi_check_subscriber` | Refuses a system or an observer that states what it may not, `idle` and `run` too: `docs/intern/abi/abi_idle.c.md`. 1 with a refusal. |

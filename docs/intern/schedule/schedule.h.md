@@ -122,6 +122,7 @@ One phase that `schedule_build` schedules, or the barrier after all the phases.
 | `n` | How many systems. |
 | `reach` | Who reaches whom among them. |
 | `order` | The pairs of the world, and their closed matrix. |
+| `w` | The world, whose systems an exclusive system is checked against: `docs/intern/schedule/schedule_unordered.c.md`. |
 | `phase` | The index of the phase, and `phase_count` for the barrier. |
 | `where` | Where the phase is, as a reason names it: in the phase of its name, or at the barrier. |
 | `why`, `why_len` | Where a refusal is written, and its size. |
@@ -157,6 +158,7 @@ One phase that `schedule_run` runs.
 | `schedule_build` | Builds the schedule: `docs/intern/schedule/schedule_build.c.md`, *The loop*. |
 | `schedule_room` | Makes the room of the schedule: `docs/intern/schedule/schedule_account.c.md`, *Functions*. |
 | `schedule_run` | Runs one phase: `docs/intern/schedule/schedule_run.c.md`, *Functions*. |
+| `schedule_trace` | Tells the host one step of a run: `docs/intern/schedule/schedule_trace.c.md`, *Functions*. |
 | `schedule_account` | Settles the failure budgets: `docs/intern/schedule/schedule_account.c.md`, *Functions*. |
 | `schedule_note_asks` | Notes a system that gave `BRIDGE_END` or `BRIDGE_AGAIN`: `docs/intern/schedule/schedule_account.c.md`, *Functions*. |
 | `schedule_init_matrix` | Makes an empty matrix: `docs/intern/schedule/schedule_matrix.c.md`, *Functions*. |
@@ -186,7 +188,7 @@ One phase that `schedule_run` runs.
 | `schedule_is_unordered` | Tells whether two systems conflict while nothing orders them: `docs/intern/schedule/schedule_check.c.md`, *Functions*. |
 | `schedule_check_phase` | Refuses a phase that it cannot schedule: `docs/intern/schedule/schedule_check.c.md`, *Functions*. |
 | `schedule_run_job` | Runs one job: `docs/intern/schedule/schedule_dispatch.c.md`, *Functions*. |
-| `schedule_is_due` | Tells if a system runs in its job now: a system always, an observer when something triggered it. |
+| `schedule_is_due` | Tells if a system runs in its job now. An observer runs when something triggered it. A system runs unless it skips when idle with no row. |
 | `schedule_commit_jobs` | Makes the jobs of the last build: `docs/intern/schedule/schedule_commit.c.md`, *Functions*. |
 | `schedule_find_jobs` | Finds the first job of a phase: `docs/intern/schedule/schedule_jobs.c.md`, *Functions*. |
 | `schedule_hand_job` | Gives a job and its due systems to a level: `docs/intern/schedule/schedule_jobs.c.md`, *Functions*. |

@@ -23,5 +23,5 @@ Each change of a list marks the system `changed`, so storage writes all the span
 | `name_table` | Makes table `t` the table that its set finds. |
 | `move_home` | Takes out the table at place `k` of the hash, and puts it where a search finds it. A place before it is now empty. |
 | `unname_table` | Makes table `t` no longer the table that its set finds. |
-| `list_table` | Puts table `t` in the list of each system that reads it. |
-| `unlist_table` | Takes table `t` out of the list of each system. |
+| `list_table` | Puts table `t` in the list of each system that reads it, and counts it among the filled ones if it holds a row. |
+| `unlist_table` | Takes table `t` out of the list of each system, and out of its filled ones. |

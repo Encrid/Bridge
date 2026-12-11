@@ -45,6 +45,11 @@ static void say_unordered(schedule_phase_t *p, const bridge_system_t *a,
 
     if (a->m == b->m)
         none = "their module states no order of them";
+    if (a->exclusive || b->exclusive) {
+        snprintf(p->why, p->why_len, "'%.80s' and '%.80s' run %s, one of "
+            "them alone, and %s", a->full, b->full, p->where, none);
+        return;
+    }
     snprintf(p->why, p->why_len, "'%.80s' and '%.80s' both %s '%.60s' %s%s, "
         "and %s", a->full, b->full, verb, shared, p->where, tail, none);
 }

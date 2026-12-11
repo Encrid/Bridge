@@ -22,7 +22,8 @@ void wrong_declare_again(void)
 void wrong_declare_align_other(void)
 {
     constexpr uint32_t len = sizeof(position_t_desc) - 1;
-    bridge_declaration_t d = { bridge_put("game:Position", 13), 13,
+    bridge_declaration_t d = { sizeof(bridge_declaration_t),
+        bridge_put("game:Position", 13), 13,
         BRIDGE_STRUCT, 8, 8, bridge_put(position_t_desc, len), len,
         BRIDGE_STRIP, BRIDGE_TABLE, BRIDGE_ON_DESTROY_REMOVE };
 
@@ -151,7 +152,8 @@ void wrong_declare_near_namespace(void)
 {
     static const char desc[] = "{ Flag f; }";
     bridge_declaration_t d = wrong_state_type();
-    bridge_declaration_t e = { bridge_put("game:Odd2", 9), 9, BRIDGE_STRUCT,
+    bridge_declaration_t e = { sizeof(bridge_declaration_t),
+        bridge_put("game:Odd2", 9), 9, BRIDGE_STRUCT,
         1, 1, bridge_put(desc, sizeof(desc) - 1), sizeof(desc) - 1,
         BRIDGE_STRIP, BRIDGE_TABLE, BRIDGE_ON_DESTROY_REMOVE };
 
@@ -170,7 +172,8 @@ BRIDGE_EXPORT(seen) int seen(void)
 void wrong_observe_entry(void)
 {
     bridge_term_t term = { wrong_position, BRIDGE_READ, BRIDGE_AND, 0 };
-    bridge_observer_statement_t o = { bridge_put("seen", 4), 4,
+    bridge_observer_statement_t o = { sizeof(bridge_observer_statement_t),
+        bridge_put("seen", 4), 4,
         BRIDGE_ON_ENTER, bridge_put(&term, sizeof(term)), 1, 0, 0, 0, 0 };
 
     bridge_observe(bridge_put(&o, sizeof(o)));

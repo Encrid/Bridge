@@ -74,6 +74,8 @@ static const struct {
     { "found-twice", test_say_found_twice }, { "toggle-off", test_say_toggle },
     { "toggle-on", test_say_toggle }, { "toggle-refused", test_say_toggle },
     { "toggle-none", test_say_toggle_none }, { "spawn-more", test_say_spawn_more },
+    { "relay-smaller", test_say_relay_sized },
+    { "relay-larger", test_say_relay_sized },
 };
 
 void test_shown(host_t *h)

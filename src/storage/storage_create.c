@@ -53,6 +53,8 @@ storage_t *storage_create(bridge_world_t *w)
 
 static void free_fold(storage_t *r)
 {
+    free(r->col_hash);
+    free(r->stamps);
     free(r->work);
     free(r->changed);
     free(r->folded);
@@ -92,7 +94,6 @@ void storage_destroy(storage_t *r)
     free(r->hash);
     free(r->sets);
     free(r->columns);
-    free(r->col_hash);
     free_fold(r);
     free(r);
 }

@@ -10,6 +10,8 @@
 
     #include "abi.h"
 
+constexpr uint32_t DESCRIBED_LEAST = 32;
+
 typedef struct {
     module_t *m;
     const bridge_buffer_t *was;
@@ -39,6 +41,24 @@ static inline bool abi_is_described(const bridge_buffer_t *b,
         && abi_fits_in(b, d->name, d->name_len)
         && abi_fits_in(b, d->desc, d->desc_len)
         && memchr(at + d->name, ':', d->name_len));
+}
+
+static inline int abi_read_sized(module_t *m, const bridge_buffer_t *b,
+    uint32_t i, bridge_description_t *h)
+{
+    uint32_t size = 0;
+
+    *h = (bridge_description_t){};
+    if (b->at && b->len >= sizeof(size))
+        memcpy(&size, b->at, sizeof(size));
+    if (size > sizeof(*h))
+        return (abi_refuse(m, "description %u has %u bytes, and this Bridge "
+            "reads %u at most", i, size, (uint32_t)sizeof(*h)));
+    if (size < DESCRIBED_LEAST || b->len < size)
+        return (abi_refuse(m, "description %u is shorter than a "
+            "description", i));
+    memcpy(h, b->at, size);
+    return (0);
 }
 
 int abi_read_old(relay_olds_t *o, uint32_t i);

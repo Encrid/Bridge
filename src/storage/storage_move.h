@@ -7,6 +7,7 @@
     #define BRIDGE_SRC_STORAGE_MOVE_H
 
     #include "storage_row.h"
+    #include "storage_stamp.h"
     #include "storage_set.h"
 
 static inline void set_single(storage_t *r, storage_type_t *type, bool set)
@@ -42,9 +43,10 @@ static inline void give_cell(storage_t *r, uint32_t slot, uint32_t index,
     uint8_t *cell = shared + into + (size_t)move->at * size;
     bool on = !out;
 
-    if (out)
+    if (out) {
         copy_bytes(cell, shared + out + (size_t)move->row * size, size);
-    else
+        stamp_later(r, move->to, move->from, id);
+    } else
         clear_bytes(cell, size);
     if (r->types[id]->kept != BRIDGE_TOGGLE)
         return;

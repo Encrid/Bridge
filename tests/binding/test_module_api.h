@@ -24,7 +24,7 @@
             [[maybe_unused]] const test_api_t *api)
 
     #define TEST_STATE(api, T, ...) \
-        test_put(api, &(T){ __VA_ARGS__ }, sizeof(T))
+        test_put(api, &(T){ sizeof(T), __VA_ARGS__ }, sizeof(T))
 
 typedef struct test_api test_api_t;
 
@@ -40,6 +40,7 @@ struct test_api {
     uint32_t (*alloc)(const test_api_t *api, uint32_t len);
     uint32_t (*describe)(const test_api_t *api, uint32_t at);
     uint32_t (*find)(const test_api_t *api, uint32_t at);
+    uint32_t (*queued)(const test_api_t *api, uint32_t out, uint32_t len);
     uint8_t *shared_base;
     uint8_t *private_base;
     void (*trap)(const test_api_t *api);
