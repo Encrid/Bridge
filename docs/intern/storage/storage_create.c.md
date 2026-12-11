@@ -33,7 +33,7 @@ If the operating system does not give `who`, `storage_create` writes that `[budg
 | Function | Result |
 | --- | --- |
 | `set_sizes` | Takes from the budget how much of each thing storage may hold. |
-| `make_all` | Allocates the parts of storage with the four functions of `src/storage/storage_create.h`. Gives false at the first that fails. |
+| `make_all` | Allocates the parts of storage with the four functions of `src/storage/storage_create.h`, the bit arrays of the ranges, and the index of references. Gives false at the first that fails. |
 | `storage_create` | Makes the storage of a world, all of it or none. Gives `nullptr`, with a record, if it cannot. |
 | `free_fold` | Frees what the fold, the sparse sets and the direct-indexed components hold. |
 | `storage_destroy` | Gives `who` back to the operating system, and frees each part of storage and its record. |

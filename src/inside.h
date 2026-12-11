@@ -66,6 +66,9 @@ typedef struct {
     declared_type_t *touches;
     bool writes;
     bool filters;
+    enum bridge_oper stated;
+    uint16_t follows;
+    uint16_t field;
 } system_term_t;
 
 struct system_use {
@@ -195,7 +198,7 @@ struct module {
     int changed_now;
     const char *fault_now;
     const void *reached;
-    uint32_t left[2];
+    uint32_t left[3];
     uint64_t *writable;
     uint32_t barred;
     uint32_t unhanded;
@@ -213,6 +216,7 @@ struct module {
     module_t *reloads;
     bool regrouping;
     module_t *lender;
+    uint32_t range;
     const char *const *losses;
     uint32_t loss_count;
     uint32_t *loss_rows;
@@ -222,6 +226,7 @@ struct module {
     module_t *next_work;
     bool working;
     bool linked;
+    uint32_t renewed;
     uint64_t place;
 };
 
@@ -229,7 +234,8 @@ enum change_op : uint32_t {
     CHANGE_DESTROY = 1,
     CHANGE_ATTACH = 2,
     CHANGE_DETACH = 3,
-    CHANGE_SKIPPED = 4
+    CHANGE_CLONE = 4,
+    CHANGE_SKIPPED = 5
 };
 
 typedef struct {
@@ -251,6 +257,14 @@ typedef struct {
     range_t *owned;
     uint32_t own_count;
 } kept_text_t;
+
+typedef struct {
+    char *module;
+    uint32_t first;
+    uint32_t end;
+    uint32_t low;
+    uint32_t slot;
+} id_range_t;
 
 typedef struct {
     uint64_t *bits;
@@ -303,6 +317,10 @@ struct bridge_world {
     size_t shared_reserve;
     bridge_entity_t *index;
     uint32_t entities;
+    id_range_t *ranges;
+    uint32_t *range_place;
+    uint32_t range_count;
+    uint32_t references;
     uint32_t arena;
     uint32_t arena_len;
     uint32_t columns;

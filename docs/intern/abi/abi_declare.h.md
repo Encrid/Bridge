@@ -11,6 +11,7 @@ These files check the type, make it, and lay it out again at a reload.
 | `declaring_t` | A type being declared. |
 | `relaying_t` | A struct being laid out again at a reload. |
 | `relay_at_t` | Where in a value a struct is being matched. |
+| `lister_t` | Where `list_field` writes the offsets of references, and whether it lists those that keep: `docs/intern/abi/abi_refs.c.md`. |
 
 `abi_others_t` names the modules because a host needs to know them: to unload them is what lets the layout of a component change.
 
@@ -28,6 +29,7 @@ These files check the type, make it, and lay it out again at a reload.
 | `c` | The type that has that name already, and then the type declared. |
 | `was` | At a reload, the type of that name that this one replaces. |
 | `s` | The layout, read from the descriptor. |
+| `refs` | The fields of references of the layout, as a `storage_refs_t`: `docs/intern/abi/abi_refs.c.md`. |
 
 ### relaying_t
 

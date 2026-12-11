@@ -16,7 +16,7 @@ If the output folder is not there, `clean.py` writes `nothing to clean: <folder>
 
 Without `--all`, `clean.py` removes each file and each folder of the output folder, but not these folders:
 
-- the folder of zig, `[zig] folder` in the folder of `project.py`,
+- the folder of zig, when `[zig] folder` lies in the output folder,
 - the folder `into` of each source of `[[source]]`.
 
 Thus the next build does not download zig and the sources again.
@@ -25,7 +25,7 @@ Thus the next build does not download zig and the sources again.
 
 ## distclean
 
-With `--all`, `clean.py` removes the full output folder.
+With `--all`, `clean.py` removes the full output folder. A zig beside the project stays, since other copies share it.
 Then the project has only the files that git tracks, as after a new copy.
 
 After each of the two actions, `clean.py` writes `cleaned <folder>`.

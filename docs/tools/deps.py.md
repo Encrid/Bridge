@@ -44,6 +44,10 @@ Else it writes `<count> imports: each is in the list, and each one in the list i
 
 A folder whose name ends with `-debug` holds a debug build. `deps.py --check` does not check it, and ends with 0.
 
+A folder whose parent is `leaks` or `branches`, as `PROBED` names them, holds a build with probes. `test.py --leaks` and `--branches` build there.
+The probes import functions of their own, which ship in no build. So `compare` writes only the rows that no import matches.
+Then `deps.py` writes `<count> imports: each one in the list is imported, beside what the probes add`.
+
 ## Messages
 
 | Message | When |
@@ -57,6 +61,7 @@ A folder whose name ends with `-debug` holds a debug build. `deps.py --check` do
 | `deps.py: docs/extern/bridge.h.md is not there` | `--check` found no file of the list. The status is 1. |
 | `deps.py: docs/extern/bridge.h.md has no block of text under ## The imports` | The file has no list. The status is 1. |
 | `a debug build is not what ships: its imports are not held to the list` | `--check` was given a debug build. The status is 0. |
+| `<count> imports: each one in the list is imported, beside what the probes add` | `--check` was given a build with probes, and each row matches an import. The status is 0. |
 
 ## Limits
 

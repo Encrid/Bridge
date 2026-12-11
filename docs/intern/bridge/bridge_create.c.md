@@ -10,9 +10,10 @@ A world loads no module: the host loads each module after `bridge_create`.
 3. Open and start the backends: `src/bridge/bridge_backends.c`.
 4. Take the phases: `src/bridge/bridge_phases.c`.
 5. Take the pairs of `[order]`: `src/schedule/schedule_order.c`.
-6. Start the threads that run a phase.
-7. Make the shared block and the storage in it: `src/block/block_create.c`.
-8. Make what a dispatch and a schedule are worked out in: `src/schedule/schedule_account.c`.
+6. Take the ranges of ids: `src/bridge/bridge_ranges.c`.
+7. Start the threads that run a phase.
+8. Make the shared block and the storage in it: `src/block/block_create.c`.
+9. Make what a dispatch and a schedule are worked out in: `src/schedule/schedule_account.c`.
 
 ## When create fails
 

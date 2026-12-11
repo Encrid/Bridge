@@ -27,6 +27,13 @@ typedef struct {
     const char *full;
 } publish_t;
 
+typedef struct {
+    const storage_t *r;
+    const bridge_system_t *sys;
+    const storage_terms_t *s;
+    uint32_t index;
+} row_test_t;
+
 static inline uint32_t get_access_bytes(const module_t *m)
 {
     return ((m->system_count + m->observer_count) * m->declared_count);
@@ -79,5 +86,9 @@ void storage_publish_access(publish_t *p);
 [[nodiscard]] int storage_publish_spans(publish_t *p);
 
 [[nodiscard]] int storage_publish_lists(publish_t *p);
+
+uint32_t storage_pick_lead(const storage_t *r, storage_terms_t *s);
+
+[[nodiscard]] int storage_publish_targets(publish_t *p);
 
 #endif

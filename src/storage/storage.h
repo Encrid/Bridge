@@ -10,6 +10,7 @@
     #include "bridge_abi.h"
 
 constexpr uint32_t STORAGE_HASH_MOST = 1u << 31;
+constexpr enum bridge_oper STORAGE_PROBED = (enum bridge_oper)8;
 
 typedef struct bridge_world bridge_world_t;
 typedef struct module module_t;
@@ -17,6 +18,12 @@ typedef struct bridge_system bridge_system_t;
 typedef struct storage storage_t;
 typedef struct storage_type storage_type_t;
 typedef struct storage_terms storage_terms_t;
+
+typedef struct {
+    uint32_t *at;
+    uint32_t count;
+    uint32_t keeps;
+} storage_refs_t;
 
 typedef struct {
     storage_type_t *type;
@@ -50,6 +57,8 @@ typedef struct {
     uint32_t entities_peak;
     uint32_t tables;
     uint32_t tables_peak;
+    uint32_t references;
+    uint32_t references_peak;
 } storage_usage_t;
 
 typedef void (*storage_read_fn_t)(void *ctx, const uint8_t *value);
@@ -94,7 +103,63 @@ void storage_let_use(const storage_t *r, module_t *m,
 
 void storage_let_keep(storage_t *r, const storage_type_t *type, bool keep);
 
-uint32_t storage_reserve(storage_t *r, uint64_t *ids, uint32_t want);
+uint32_t storage_reserve(storage_t *r, uint32_t range, uint64_t *ids,
+    uint32_t want);
+
+[[nodiscard]] bool storage_make_ranges(storage_t *r);
+
+void storage_place(storage_t *r, uint64_t id);
+
+void storage_free_ranged(storage_t *r, uint32_t index);
+
+void storage_drop_ranges(storage_t *r);
+
+[[nodiscard]] bool storage_make_refs(storage_t *r);
+
+void storage_fold_clone(storage_t *r, const uint8_t *pairs, uint32_t count);
+
+void storage_place_clones(storage_t *r);
+
+void storage_drop_refs(storage_t *r);
+
+void storage_set_refs(storage_t *r, storage_type_t *type,
+    const storage_refs_t *refs);
+
+void storage_room_refs(storage_t *r);
+
+void storage_settle_refs(storage_t *r);
+
+void storage_doom(storage_t *r);
+
+[[nodiscard]] uint32_t storage_holds_refs(const storage_type_t *type);
+
+bool storage_has_type(const storage_t *r, uint64_t id,
+    const storage_type_t *type);
+
+void storage_add_ref(storage_t *r, uint32_t holder, uint32_t type,
+    uint64_t target);
+
+void storage_forget_ref(storage_t *r, uint32_t e);
+
+typedef struct {
+    uint64_t target;
+    const storage_type_t *type;
+    uint64_t *out;
+    uint32_t room;
+} storage_holders_t;
+
+[[nodiscard]] uint32_t storage_list_holders(const storage_t *r,
+    const storage_holders_t *h);
+
+void storage_mend_refs(storage_t *r);
+
+uint32_t storage_take_ranged(storage_t *r, uint32_t place);
+
+[[nodiscard]] int storage_claim(storage_t *r, uint64_t id);
+
+void storage_unclaim(storage_t *r, uint64_t id);
+
+uint64_t storage_id_of(const storage_t *r, uint32_t index);
 
 [[nodiscard]] int storage_publish(storage_t *r, module_t *m,
     const char **list);
@@ -106,6 +171,8 @@ void storage_count_table(storage_t *r, uint32_t t);
 void storage_note_filled(storage_t *r, uint32_t t);
 
 bool storage_holds_rows(const storage_terms_t *s);
+
+bool storage_renews(const storage_terms_t *s);
 
 void storage_count_written(storage_t *r, const bridge_system_t *s);
 

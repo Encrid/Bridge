@@ -43,6 +43,7 @@ typedef struct {
     bool makes_world;
     bool validated;
     bool tracked;
+    bool ranged;
 } storage_test_room_t;
 
 typedef struct {
@@ -271,6 +272,8 @@ enum storage_test_end storage_test_measure(storage_test_t *t);
 enum storage_test_end storage_test_weigh(storage_test_t *t);
 enum storage_test_end storage_test_take_baseline(storage_test_t *t);
 enum storage_test_end storage_test_live(storage_test_t *t);
+
+enum storage_test_end storage_test_refs_live(storage_test_t *t);
 enum storage_test_end storage_test_relay_live(storage_test_t *t);
 enum storage_test_end storage_test_renamed(storage_test_t *t);
 enum storage_test_end storage_test_host_live(storage_test_t *t);

@@ -56,6 +56,8 @@ One module that storage writes for.
 | `storage_publish_access` | Writes the rows of access at a publish of the whole module: `docs/intern/storage/storage_access.c.md`, *Functions*. |
 | `storage_publish_spans` | Writes the spans of a module: `docs/intern/storage/storage_spans.c.md`, *Functions*. |
 | `storage_publish_lists` | Writes the lists of the observers: `docs/intern/storage/storage_publish.c.md`, *Functions*. |
+| `storage_pick_lead` | The table of the smallest set that leads a system: `docs/intern/storage/storage_spans.c.md`, *Functions*. |
+| `storage_publish_targets` | Writes the lists of ids: `docs/intern/storage/storage_targets.c.md`, *Functions*. |
 | `get_access_bytes` | How many bytes the rows of access of a module take: its systems and observers, times its declared types. |
 | `span_bytes` | How many bytes the slots, the capability table and the rows of access take, rounded up to a multiple of 8. |
 | `lay_private` | Lays the arrays of the capability table and the rows of access in the private memory, keeps `access_at`, and sets `at` past them. |

@@ -17,7 +17,7 @@ Each of the three takes the offset of one struct in the scratch arena of the mod
 The structs are `bridge_declaration_t`, `bridge_system_statement_t` and `bridge_observer_statement_t`.
 A name is allowed in them, because a registration is not on the hot path.
 
-A module calls the other eight entries at any time:
+A module calls the other nine entries at any time:
 
 ```text
 spawn()                  -> id
@@ -28,6 +28,7 @@ alloc(len)               -> offset into the persistent arena
 describe(at)             -> size of the description
 find(at)                 -> slot, or BRIDGE_NO_SLOT
 queued(out, len)         -> size of the queued changes
+holders(at)              -> count of the holders
 ```
 
 Every pointer argument is an offset that lies in the scratch arena of the caller: `docs/intern/abi/abi_entry.h.md`, *The scratch arena*.
@@ -121,6 +122,9 @@ The signature of an `abi_entry_t` is `params` and `param_count`, and `results` a
 | `abi_describe` | `src/abi/abi_describe.c` | `describe(at) -> size`: `docs/intern/abi/abi_describe.c.md`, *Functions*. |
 | `abi_find` | `src/abi/abi_find.c` | `find(at) -> slot`: `docs/intern/abi/abi_find.c.md`, *Functions*. |
 | `abi_queued` | `src/abi/abi_queued.c` | `queued(out, len) -> size`: `docs/intern/abi/abi_queued.c.md`, *Functions*. |
+| `abi_holders` | `src/abi/abi_holders.c` | `holders(at) -> count`: `docs/intern/abi/abi_holders.c.md`, *Functions*. |
+| `abi_clone` | `src/abi/abi_clone.c` | `clone(at) -> count`: `docs/intern/abi/abi_clone.c.md`, *Functions*. |
+| `abi_check_clone` | `src/abi/abi_clone_check.c` | Checks a clone before it is queued: `docs/intern/abi/abi_clone_check.c.md`, *Functions*. |
 | `abi_get_stated` | `src/abi/abi_struct.c` | Finds the struct of an entry, and checks its size: `docs/intern/abi/abi_struct.c.md`, *Functions*. |
 | `abi_list_types` | `src/abi/abi_listed.c` | Makes the list of `describe` again: `docs/intern/abi/abi_listed.c.md`, *Functions*. |
 | `abi_grow_types` | `src/abi/abi_listed.c` | Gives room for 1 more type, and makes the list again: `docs/intern/abi/abi_listed.c.md`, *Functions*. |

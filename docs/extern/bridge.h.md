@@ -295,6 +295,7 @@ A record names a key as a TOML file does: `[budget] entities` is `entities` of `
 | `columns` | The size of the column region, in bytes: the rows of all the tables and sets, and the cells of the other components. |
 | `sparse_sets` | How many components the world can keep in sparse sets, or `BRIDGE_NONE`. |
 | `direct_indexed` | How many components can be direct-indexed, or `BRIDGE_NONE`. |
+| `references` | The most fields of `bridge_ref_clear_t` and `bridge_ref_cascade_t` on entities at once, a field of 0 included, or `BRIDGE_NONE`: *References*. |
 
 `entities`, `persistent` and `columns` are each at most `UINT32_MAX`, since an offset has 32 bits.
 The shared memory is at most 4 GiB, since an offset into it has 32 bits.
@@ -308,21 +309,29 @@ So the table ids are at most 2147483648 times `table_hash_fill`, divided by 100 
 A type that two modules declare counts once. A reload does not need room for the systems of a module two times.
 While a reload moves the rows of a component to a new layout, the component counts two times against `types`.
 
+### References
+
+`references` sizes the index of references: 32 bytes for each field it counts, and 8 bytes for each entity.
+A barrier counts the fields from the sets of the entities, before it moves a row. A field of 0 counts too.
+With `BRIDGE_NONE`, there is no index: `declare` refuses a type with such a field, and `holders` refuses each call.
+`bridge_usage` reports the count now, and its high-water after each barrier.
+`docs/extern/bridge_abi.h.md`, *References*, tells what the index does.
+
 ### Running out
 
 This table tells what happens when a budget runs out:
 
 | What runs out | Where | Result |
 | --- | --- | --- |
-| `entities`, or the `spawns` of a module | `spawn` | The invocation fails. |
+| `entities`, or the `spawns` of a module | `spawn`, `clone` | The invocation fails. |
 | The `persistent` share of a module | `alloc` | The invocation fails. |
-| The `changes` of a module | `attach`, `detach`, `destroy` | The invocation fails. |
+| The `changes` of a module | `attach`, `detach`, `destroy`, `clone` | The invocation fails. |
 | `types`, `systems`, `terms`, `sparse_sets`, `direct_indexed` | `declare`, `add_system`, `observe` | The init of the module fails. |
 | `columns`, for a singleton or a direct-indexed component | `declare` | The init of the module fails. |
 | `modules`, `persistent` | `bridge_load` | Bridge refuses the module. |
 | The `spans` of a module | `bridge_load` | The load fails. |
 | The `spans` of a module | A barrier | Bridge stops the module. |
-| `tables`, `columns` | A barrier | Bridge does not apply the changes to an entity, and each module that asked one fails at that barrier. |
+| `tables`, `columns`, `references` | A barrier | Bridge does not apply the changes to an entity, and each module that asked one fails at that barrier. |
 | The `log_ring` of a module | A line of the log | The ring drops the line, and a record counts it. |
 
 An entity whose changes Bridge does not apply keeps its components and its values, and no observer hears of it.
@@ -353,6 +362,29 @@ A pair can also order two systems of one module, but it does not replace the ord
 A pair against that order makes a cycle, and the load or the reload fails.
 `docs/extern/bridge_abi.h.md`, *Conflicts* tells when two systems conflict.
 
+## bridge_range_t
+
+`bridge_range_t` is a range of entity indices that the spawns of the modules leave alone, but one: `docs/decisions/id_ranges.md`.
+
+| Field | Content |
+| --- | --- |
+| `module` | The identity of the module whose spawns fill from the range, without the version, such as `game:net`. Null keeps the range for the host. |
+| `first` | The first index of the range. |
+| `count` | How many indices the range holds. |
+
+The indices are `first` to `first` plus `count` minus 1, each from 1 to `[budget] entities` minus 1.
+Two ranges share no index, and two ranges name two different modules.
+The other indices form the common space, where each module that no range names spawns.
+
+Each spawn there gets the lowest index that is free, so two worlds that spawn in the same order give the same ids.
+When an entity of a range is destroyed, its index is free again in that range, with a generation 1 higher.
+The module can be loaded or not. Its reload keeps the range, since a new version keeps the name.
+Its load fails when the free ids of its range are fewer than its `spawns`, as a block fills whole at a load.
+The host places an entity in any range with `bridge_spawn_at` and `bridge_spawn_in`.
+
+With a range, `bridge_create` writes the entity index up to where the last range ends.
+It takes two arrays of `[budget] entities` bits too. With no range, it takes neither.
+
 ## bridge_config_t
 
 `bridge_config_t` is a deployment: all that `bridge_create` makes a world of.
@@ -381,6 +413,9 @@ A pair against that order makes a cycle, and the load or the reload fails.
 | `table_hash_fill` | The most fill of the hash of the tables, in percent: *The tables of storage*. Zero is unset. |
 | `table_retry` | The rows that a table asks for again, in percent of its last ask: *The tables of storage*. Zero is unset. |
 | `table_keep` | How many barriers in a row a table stays with no row before storage frees it: *The empty tables*. Zero is unset. |
+| `ranges` | The ranges of ids, `range_count` of them: *bridge_range_t*. |
+| `range_count` | How many ranges `ranges` holds. Zero is no range. |
+| `pad4` | 4 bytes of padding. |
 
 A phase is a name, and nothing more. Bridge has no phase of its own, thus a deployment declares one at least.
 Each name of a phase is different, and not empty.
@@ -1019,6 +1054,7 @@ The use now covers every key: the counts, the arena and column bytes, and the tw
 A tier that is off reads 0. `terms` is the most terms that one system has, since the budget bounds terms per system.
 
 The high-water holds for the entities, tables, arena bytes and column bytes, which rise and fall while a world runs.
+With ranges, the high-water of the entities starts at the end of the last range, less 1.
 For the other keys `most` equals `used`: a host adds and drops them itself, and Bridge keeps no mark of its own.
 If another thread runs a call of the world, this one changes nothing and gives -1: *The library*.
 
@@ -1387,6 +1423,39 @@ When the reserve holds fewer ids than `count`, `bridge_spawn` fills it first, as
 So one call takes at most `spawns` ids, and a host that needs more calls again, with no write between.
 The entity has no component until a write attaches one: `docs/extern/bridge_abi.h.md`, *spawn*.
 
+## bridge_spawn_at
+
+`bridge_spawn_at` makes an empty entity at each id of a list, in the ranges: *bridge_range_t*.
+
+| Parameter | Content |
+| --- | --- |
+| `w` | The world. |
+| `ids` | An array of `count` ids. |
+| `count` | How many ids. |
+
+The result is 0 with each entity made, and 1 with none.
+The index of each id lies in a range, and is free: not alive, and not held in the block of a module.
+The generation of each id is from 1 to 4294967294, and the entity takes it.
+So a client makes the entity of a server at its id, and a save that loads keeps its ids.
+An old id of the same index and generation names the new entity again. The host that chooses the generation sees to that.
+
+A spawn needs no grant, so the call names no module.
+The entity exists at once, with no component, as one that `bridge_spawn` gives. A write attaches to it.
+
+## bridge_spawn_in
+
+`bridge_spawn_in` makes empty entities at the lowest free indices of one range.
+
+| Parameter | Content |
+| --- | --- |
+| `w` | The world. |
+| `range` | The place of the range in `ranges` of the config. |
+| `ids` | An array of `count` items, where Bridge writes the ids. |
+| `count` | How many ids to take. |
+
+The result is 0 with each id written, and 1 with none.
+Each id has the generation that its index has now. A range that holds fewer free indices than `count` gives none.
+
 ## bridge_alloc
 
 `bridge_alloc` copies bytes into the persistent arena of a module, as its `alloc` takes room there.
@@ -1486,6 +1555,11 @@ Each record of Bridge has the level `BRIDGE_ERR`, unless its group tells another
 - `[order] pair <index> does not name two systems`
 - `[order] has <count> pairs Bridge cannot read`
 - `[order] contradicts itself: '<system>' would run before itself`
+- `[ranges] states <count> ranges, and gives no list`
+- `[ranges] range <index> holds <count> ids from <index>, and the ids are 1 to <index>`
+- `[ranges] range <index> names the module '<module>', and a module is named namespace:name`
+- `[ranges] ranges <index> and <index> both name the module '<module>'`
+- `[ranges] ranges <index> and <index> share the id <index>`
 - `[budget] <key> is unset`
 - `[budget] <key> of <number> is more than an offset of 32 bits can reach`
 - `[budget] types of <number>, rounded up to a multiple of 64, is more than a count of 32 bits holds`
@@ -1547,16 +1621,21 @@ A relay short of memory gives one of these, or another reason of *Out of memory*
 
 ### A write refused
 
-`bridge_spawn`, `bridge_alloc` and `bridge_write` write one of these records when they refuse the call:
+`bridge_spawn`, `bridge_spawn_at`, `bridge_spawn_in`, `bridge_alloc` and `bridge_write` write one of these records when they refuse the call:
 
 - `no running module '<module>' writes`
 - `module '<module>' spawns nothing: it gives no list`
 - `module '<module>' spawns nothing: it holds <count> ids, and <count> are asked`
+- `the host spawns nothing: it gives no list`
+- `the host spawns nothing: id <index> of the list, at the index <index>, <reason>`
+- `the host spawns nothing: there is no range <index>`
+- `the host spawns nothing: range <index> has <count> free ids, and <count> are asked`
 - `module '<module>' allocates nothing: it gives no bytes`
 - `module '<module>' allocates nothing: <reason>`
 - `module '<module>' writes nothing: <reason>`
 - `module '<module>' toggles nothing of entity <id>: it holds no '<component>'`
 
+The reason of `the host spawns nothing` for an id is `is in no range`, `has the generation 0 or 4294967295`, or `is not free`.
 The reason of `allocates nothing` is the refusal of `alloc`: `docs/extern/bridge_abi.h.md`, *Messages*.
 The reason of `writes nothing` is the refusal of the entry of the edit, or one of these:
 
@@ -1626,6 +1705,7 @@ The reason is a text of the backend, a refusal of an entry of the module, or one
 - `its <export> answered <status>`
 - `its <export> <reason>`
 - `its spawns of <count> do not fit under [budget] entities of <count>`
+- `its spawns of <count> do not fit in the free ids of [ranges] range <index>`
 - `the entity index is outside the block`
 - `it accepts the loss of '<name>', and loses nothing of that name`
 - `its spans of <bytes> bytes do not hold a column_base of <count> types by <count> tables, which with its queries is <bytes> bytes`
@@ -1732,9 +1812,10 @@ Rows in a second table make a second span of the same archetype.
 - `module '<module>' is stopped: it reached its max_system_failures of <count>, by destroys of entities that carry nothing it may write`
 - `module '<module>' is stopped: it reached its max_system_failures of <count>, by attaches or detaches of an id that spawn never handed it`
 - `module '<module>' is stopped: what its queries match no longer fits in its spans of <bytes> bytes`
-- `module '<module>' is stopped: the list of its observer '<observer>' no longer fits in its spans of <bytes> bytes`
+- `module '<module>' is stopped: the list of its system or observer '<name>' no longer fits in its spans of <bytes> bytes`
 - `module '<module>': [budget] tables of <count> is used up. Not applied, of the changes it asked: <count>`
 - `module '<module>': [budget] columns of <bytes> bytes is used up. Not applied, of the changes it asked: <count>`
+- `module '<module>': [budget] references of <count> is used up. Not applied, of the changes it asked: <count>`
 
 The reason of `failed` is `it answered <status>`, the text of the backend, or a refusal of an entry.
 For an observer, a record that names a system names the observer.

@@ -54,6 +54,8 @@ int abi_check_groups(subscribing_t *g);
 [[nodiscard]]
 int abi_lead_sparse(subscribing_t *g);
 
+int abi_check_targets(subscribing_t *g);
+
 int abi_check_before(subscribing_t *g);
 
 int abi_read_before(const subscribing_t *g);

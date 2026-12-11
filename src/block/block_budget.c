@@ -53,5 +53,7 @@ int block_check_budget(bridge_world_t *w, const bridge_budget_t *budget)
         return (1);
     if (is_miscounted(w, "direct_indexed", budget->direct_indexed))
         return (1);
+    if (is_miscounted(w, "references", budget->references))
+        return (1);
     return (block_check_counts(w, budget));
 }

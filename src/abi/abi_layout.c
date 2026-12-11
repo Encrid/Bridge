@@ -77,7 +77,8 @@ int abi_read_layout(declaring_t *g)
     g->s.align = g->d.align;
     if (g->d.kind != BRIDGE_TAG && parse_descriptor(g))
         return (1);
-    if (!abi_check_size(g, g->s.size, g->s.align) && !check_room(g))
+    if (!abi_check_size(g, g->s.size, g->s.align) && !check_room(g)
+        && !abi_check_refs(g))
         return (0);
     schema_free(&g->s);
     free(g->text);

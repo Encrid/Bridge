@@ -32,6 +32,7 @@ typedef struct {
 } seen_t;
 
 extern uint32_t ntoggle_a;
+extern uint32_t ntoggle_state;
 extern uint32_t ntoggle_b;
 extern uint32_t ntoggle_t;
 extern uint32_t ntoggle_reading;

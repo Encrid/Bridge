@@ -1,7 +1,7 @@
 # include/bridge_abi.h
 
 `include/bridge_abi.h` is the module seam: Bridge and each module compile it.
-It gives the eleven entries that a module calls, and the layouts that a module reads with plain loads.
+It gives the twelve entries that a module calls, and the layouts that a module reads with plain loads.
 
 ## The layouts
 
@@ -45,6 +45,12 @@ A status of a failure and a call that did not return are the same failure.
 
 No export runs for each frame. A thing to do in each frame is a system.
 A module does not call another module. It writes data, and the module that subscribes to that data acts.
+
+### The state of a module
+
+A module keeps its state in the world: in components, singletons and its share of the persistent arena.
+A global variable of a native module can outlive a load. macOS does not unload a library at `dlclose`, so the next load finds the old values.
+Thus `init` sets each global variable that a run changes, and `reload` keeps it.
 
 ## BRIDGE_END
 
@@ -117,7 +123,7 @@ Bridge writes it. The module writes only `scratch_used` and `ring_head`.
 | `rows` | Where a `uint32_t` for each table begins, in the shared memory: how many rows the table has. |
 | `blocks` | Where a `uint32_t` for each table begins, in the shared memory: where the ids of the rows of the table are. |
 | `stride` | Where a `uint32_t` for each declared type begins: the size of the type, in bytes. |
-| `write` | Where a `uint32_t` for each declared type begins: 1 if the module can write the type, and 0 if not. |
+| `write` | Where a `uint32_t` for each declared type begins: 1 if the module can write the type, and 0 if not. 0 for a type that holds references: *References*. |
 | `kind` | Where a `uint32_t` for each declared type begins: the storage layout of the type, an item of `enum bridge_storage`. |
 | `owned` | Where the owned ranges of the module begin: a count, and then that many ranges of the shared arena. |
 | `arena_lo` | The low bound of the shared arena that the module can read, in the shared memory. |
@@ -138,6 +144,7 @@ Thus the module can wait for the next barrier to make a change that does not fit
 `BRIDGE_CHANGE_HEAD` is the bytes that each change takes of `changes_left`: 24.
 `BRIDGE_CHANGE_BYTES(n)` is the bytes of a change with a value of `n` bytes: `BRIDGE_CHANGE_HEAD`, and `n` rounded up to a multiple of 8.
 A `detach` and a `destroy` take `BRIDGE_CHANGE_BYTES(0)`. An `attach` takes `BRIDGE_CHANGE_BYTES` of the size of its value.
+A `clone` of `count` sources takes `BRIDGE_CHANGE_BYTES(16 * count)`.
 A change fits while its bytes are at most `changes_left`.
 
 The capability table is `column_base`, `kept`, `stride`, `write` and `kind` in the private memory, and `rows` and `blocks` in the shared memory.
@@ -244,7 +251,7 @@ A line whose text is not in the scratch arena gets a text of Bridge: *The log li
 
 ## bridge_entries_t
 
-`bridge_entries_t` gives the names and the signatures of the eleven entries that a module calls.
+`bridge_entries_t` gives the names and the signatures of the thirteen entries that a module calls.
 It is no layout: no memory holds it.
 A backend gives the entries to a module under these names, in the namespace `BRIDGE_NAMESPACE`.
 How a module reaches an entry, for example as an import or in a table, is the business of the backend.
@@ -262,10 +269,12 @@ How a module reaches an entry, for example as an import or in a table, is the bu
 | `describe` | `at` | How many bytes the description has. | At any time. |
 | `find` | `at` | The slot of a type of the world, or `BRIDGE_NO_SLOT`. | At any time. In a phase, a new slot comes after the barrier: *find*. |
 | `queued` | `out`, `len` | How many bytes the changes of the module take. `out` and `len` are a room of the scratch arena. | At any time. |
+| `holders` | `at` | How many entities name the target in a component of the slot. | At any time. |
+| `clone` | `at` | How many new ids it wrote. | At any time. |
 
 `at` is where the struct of the entry is, in the scratch arena. An id has 64 bits, and each other value has 32 bits.
 A slot is the number of a type, a system or an observer among those of the module, from 0.
-The barrier after the call applies `destroy`, `attach` and `detach`. No entry changes the storage at once.
+The barrier after the call applies `destroy`, `attach`, `detach` and `clone`. No entry changes the storage at once.
 An exclusive system has a barrier right after it: *add_system*.
 
 An entry that cannot do what it gets refuses the call. Then the invocation that made the call fails.
@@ -275,7 +284,7 @@ On another backend, the call returns, and the invocation fails when it ends.
 
 ### The size of a struct
 
-Each struct that an entry gets at `at` begins with `struct_size`: `bridge_declaration_t`, `bridge_system_statement_t`, `bridge_observer_statement_t` and `bridge_lookup_t`.
+Each struct that an entry gets at `at` begins with `struct_size`: `bridge_declaration_t`, `bridge_system_statement_t`, `bridge_observer_statement_t`, `bridge_lookup_t`, `bridge_holders_t` and `bridge_clone_t`.
 The entry reads it first, and refuses each other value than the size that this Bridge reads.
 Thus a module built against an older `bridge_abi.h` is refused, and never misread: `docs/decisions/statement_size.md`.
 In each older layout, the first field is the offset of a name in the scratch arena, which is above the size of each struct.
@@ -550,7 +559,7 @@ A term is one component that a query asks for: a `bridge_term_t`.
 | `slot` | The slot of the component, as `declare` gave it. |
 | `access` | Whether the system reads or writes the component: an item of `enum bridge_access`. |
 | `oper` | How the term matches: an item of `enum bridge_oper`. |
-| `pad` | 2 bytes of padding. |
+| `field` | For a target term, which reference it follows: *Target terms*. 0 for each other term. |
 
 | Item | Meaning |
 | --- | --- |
@@ -561,21 +570,27 @@ A term is one component that a query asks for: a `bridge_term_t`.
 | `BRIDGE_OPTIONAL` | The entity can carry the component. |
 | `BRIDGE_CHANGED` | The entity must carry the component, and its column changed since the last run of the system: *Changed columns*. |
 | `BRIDGE_OR` | The entity must carry one component at least of its group: *Groups*. |
+| `BRIDGE_TARGET_AND` | The entity that a reference of the entity names must carry the component: *Target terms*. |
+| `BRIDGE_TARGET_NOT` | The entity that a reference of the entity names must not carry the component, or there is none: *Target terms*. |
 
 Zero in `access` or `oper` is unset. Bridge refuses it, and each value that is not an item.
 The scheduler reads `access` to know which systems can run at the same time. Nothing else reads it.
-Each term is a component that the matched entity itself carries.
+Each term other than a target term is a component that the matched entity itself carries.
 
 A system walks the rows of tables, or the entries of one sparse set. The decision is `docs/decisions/sparse_terms.md`.
 
 - A term of `BRIDGE_AND`, `BRIDGE_CHANGED` or `BRIDGE_OR` of a table or a toggle makes the walk one of tables.
-- Else the first term of `BRIDGE_AND` or `BRIDGE_CHANGED` of a sparse set leads: its set is the one span.
+- Else, when the first term of a sparse set that selects is of `BRIDGE_CHANGED`, it leads: its set is the one span.
+- Else the smallest set of the terms of `BRIDGE_AND` leads, chosen again at each barrier. The earliest term wins a tie.
 - Each other term of a sparse set is a test of each row, by its kept cell: not 0 for `BRIDGE_AND`, 0 for `BRIDGE_NOT`.
 - Only the term that leads can be a term of `BRIDGE_CHANGED` of a sparse set.
 - A singleton or a direct-indexed component has terms of `BRIDGE_OPTIONAL` only.
 
 The module, or the walk of its SDK, runs the tests of the rows, as it tests the bits of a toggle. Bridge does not.
-`BRIDGE_IDLE_SKIP` counts the rows of the spans, before those tests. Put the smallest set first, since it leads.
+Since the lead moves, the walk tests each term of `BRIDGE_AND` of a set, the one that leads included: its test always passes.
+
+A set with no entry at all yields no span.
+`BRIDGE_IDLE_SKIP` counts the rows of the spans, before those tests.
 Bridge refuses another term at `add_system`, by its number. An observer walks nothing, thus these rules do not apply to it.
 
 In a walk of tables, a component of a sparse set has a base of 0. The module reaches it by the id of the row, through its kept cell.
@@ -610,6 +625,32 @@ At its next run, a system sees what it wrote itself.
 `BRIDGE_IDLE_SKIP` reads the tables before the filter: a system with no changed table runs, and walks no span.
 An observer hears no write in place, so `observe` refuses a term of `BRIDGE_CHANGED`.
 
+## Target terms
+
+A target term tests the entity that a reference names: an item whose owner is a player, for example.
+The decision is `docs/decisions/target_terms.md`.
+
+It follows the nearest term before it that is no target term. That term must be of `BRIDGE_AND`.
+`field` numbers the reference to follow, among the references of that type that clear or cascade, from 0, in the order of the descriptor.
+Structs and arrays are flattened in that order. A field that keeps is never followed: a system can write it in place.
+
+A field of 0 names nothing, and neither does an id whose entity is gone.
+So `BRIDGE_TARGET_AND` fails there, and `BRIDGE_TARGET_NOT` passes.
+A target term of a singleton never passes `BRIDGE_TARGET_AND`, since a singleton is on no entity.
+
+A system with a target term walks no span. At each barrier, Bridge lists the ids that pass each term, 8 bytes each:
+
+- the tables of the walk, or the smallest set that leads;
+- each other term of a sparse set, by its kept cell;
+- each target term.
+
+Its query slot then holds how many ids there are in `spans`, and where they begin in `at`. The list is good until the next barrier.
+Bridge tests no toggle bit, of the walked entity or of the target. A system writes bits between barriers.
+The module reaches each entity by the entity index, as an observer reaches the entities of its list.
+
+`BRIDGE_IDLE_SKIP` skips the system while its list is empty.
+A system with a target term has no term of `BRIDGE_CHANGED`, and an observer has no target term.
+Bridge writes the list past the spans, beside the observer lists. When it overflows, Bridge stops the module.
 ## Conflicts
 
 Two systems conflict when one writes a component that the other reads or writes, as their terms tell.
@@ -936,6 +977,9 @@ An item of an array of `count` items is `count` times smaller than the field.
 | `BRIDGE_FIELD_BITMASK` | A bitmask that a module declared. `type` names it. |
 | `BRIDGE_FIELD_TEXT` | A `bridge_text_t`: *alloc*. |
 | `BRIDGE_FIELD_STRUCT` | A struct that a module declared. `type` names it. |
+| `BRIDGE_FIELD_REF_KEEP` | A `bridge_ref_keep_t`: *References*. |
+| `BRIDGE_FIELD_REF_CLEAR` | A `bridge_ref_clear_t`. |
+| `BRIDGE_FIELD_REF_CASCADE` | A `bridge_ref_cascade_t`. |
 
 ### The list in time
 
@@ -976,7 +1020,7 @@ A second ask of a type before the barrier asks for nothing more, so the type get
 
 ## queued
 
-`queued` copies the changes that the module queued since the last barrier: each `attach`, `detach` and `destroy`, in order.
+`queued` copies the changes that the module queued since the last barrier: each `attach`, `detach`, `destroy` and `clone`, in order.
 A module reads what it will change before a barrier applies it, for example to skip a second spawn of one thing.
 It gets `out`, where the room for the copy begins, and `len`, the bytes of the room. `out` is a multiple of 8, and the room lies in the scratch arena.
 
@@ -985,17 +1029,91 @@ A result above `len` writes nothing. Then the module calls again with that much 
 So a call with a `len` of 0 asks only for the size, and a result of 0 tells that nothing waits.
 
 Each change begins with a `bridge_change_t`, and the value of an `attach` follows it, zero-filled up to a multiple of 8.
+After a `clone` come 16 bytes for each source: its id, then the new id.
 
 | Field | Content |
 | --- | --- |
 | `id` | The entity, or 0 for a singleton. |
-| `slot` | The slot of the component, or `BRIDGE_NO_SLOT` for a `destroy`. |
-| `kind` | `BRIDGE_CHANGE_DESTROY`, `BRIDGE_CHANGE_ATTACH` or `BRIDGE_CHANGE_DETACH`: an item of `enum bridge_change_kind`. |
-| `size` | How many bytes the value has. 0 for a `detach` and a `destroy`. |
+| `slot` | The slot of the component, or `BRIDGE_NO_SLOT` for a `destroy` and a `clone`. |
+| `kind` | `BRIDGE_CHANGE_DESTROY`, `BRIDGE_CHANGE_ATTACH`, `BRIDGE_CHANGE_DETACH` or `BRIDGE_CHANGE_CLONE`: an item of `enum bridge_change_kind`. |
+| `size` | How many bytes the value has. 0 for a `detach` and a `destroy`, and 16 for each source of a `clone`. |
 | `pad` | 0. |
 
 The queue holds only the changes of the module, from each of its systems and observers that ran since the barrier.
 A spawn queues no change: an `attach` to the new id does.
+
+## References
+
+A field can hold the id of another entity: a parent, an owner, a target.
+Its type in the descriptor tells what happens to it when that entity goes: `docs/decisions/entity_references.md`.
+
+| Type | When the named entity goes |
+| --- | --- |
+| `bridge_ref_keep_t` | The id stays. Its old generation names nothing. |
+| `bridge_ref_clear_t` | The field becomes 0 at that barrier. |
+| `bridge_ref_cascade_t` | The holder goes too, at that barrier, and so do its own holders, in turn. |
+
+Each is a `uint64_t`. A type holds references when one of its fields clears or cascades, at any depth of its structs and arrays.
+Bridge keeps an index of those fields, sized by `[budget] references`: `docs/extern/bridge.h.md`, *References*.
+A singleton may clear, and may not cascade: no destroy reaches it.
+
+Bridge sees a new id only through an attach. So `add_system` and `observe` refuse a term that writes a type that holds references.
+The `write` cell of such a type is 0.
+
+An attach whose id is already dead clears its field at the barrier, or destroys its holder before the barrier ends.
+A cascade asks no grant, as its declarer chose it. A component of `BRIDGE_ON_DESTROY_KEEP` turns the holder into a husk: *A husk*.
+No observer hears a clear. With `track_changes`, the column counts as changed.
+
+## holders
+
+`holders` lists the entities that name a target in a field of clear or cascade of one component.
+Its `at` is the place of a `bridge_holders_t` in the scratch arena, and its result is the count of holders.
+
+| Field | Content |
+| --- | --- |
+| `struct_size` | `sizeof(bridge_holders_t)`: *The size of a struct*. |
+| `slot` | The component, as a slot from `declare` or `find`. |
+| `target` | The id that the holders name. |
+| `out` | Where to write the ids: inside the scratch arena, at an offset that is a multiple of 8. |
+| `out_len` | How many bytes `out` has. |
+
+When the count does not fit `out_len`, nothing is written, and the module asks again with a larger room, as for `describe`.
+The ids follow the order in which the index got them, which repeats on each run.
+The index changes only at a barrier, so a phase sees one list.
+A stale id has no holder. The entity of the singletons is the id 0.
+
+## clone
+
+`clone` makes a new entity for each id of a list, with a copy of each component of that id: `docs/decisions/clone.md`.
+Its `at` is the place of a `bridge_clone_t` in the scratch arena, and its result is `count`.
+
+| Field | Content |
+| --- | --- |
+| `struct_size` | `sizeof(bridge_clone_t)`: *The size of a struct*. |
+| `count` | How many sources the list has: 1 at least. |
+| `from` | Where the source ids are: inside the scratch arena, at an offset that is a multiple of 8. |
+| `out` | Where to write the new ids, `count` of them, with the same bounds. |
+
+The new ids come at once, from the block of `spawn`, in the order of the list.
+The barrier gives each copy the components that its source carried before that barrier, with the values of the end of the phase.
+A toggle keeps its bit. A sparse set and a direct-indexed component are copied as well.
+
+The copied references are remapped: a field of any kind that held a source of the list now holds the copy of that source.
+A reference out of the list keeps its id. When a source comes twice in the list, a reference to it names its first copy.
+Thus a group, such as a body and its wheels, comes out as a new group in one call.
+
+These are not copied:
+
+- a component of `BRIDGE_ON_DESTROY_KEEP`, since one entity owns what it holds;
+- a singleton, which is on no entity;
+- a source that is dead, a husk, or made in the same phase: its copy has no component, and its id stays good.
+
+A later `attach` or `detach` of a new id, before the barrier, changes the copy that this barrier makes.
+A prefab is a tag of the module, which each query of copies states `BRIDGE_NOT` of, and which the module detaches from each copy.
+An observer hears each copy as an entity that enters, with each component attached. With `track_changes`, each copied column counts as changed.
+Each component that a source carries needs a grant to write it, or the namespace of the module: *Grants*.
+
+When the barrier finds no table or column for a copy, the copy stays empty, as for an attach: `docs/extern/bridge.h.md`, *Running out*.
 
 ## When a type changes
 
@@ -1090,6 +1208,9 @@ Only a system names a phase, so a reason about a phase has no form for an observ
 - `out of memory: there was none for what it declares`
 - `out of memory: there was none for type '<type>'`
 - `out of memory: there was none for the descriptor of '<type>'`
+- `type '<type>' holds a reference that clears or cascades, and [budget] references is none`
+- `type '<type>' is a singleton, which is never destroyed, so it holds no reference that cascades`
+- `out of memory: there was none for the references of type '<type>'`
 
 `declare is called outside init` also tells a call outside `reload`.
 `<item>` is the name of an item of `enum bridge_on_destroy`, for example `BRIDGE_ON_DESTROY_KEEP`.
@@ -1174,12 +1295,19 @@ An ask can also fail for want of memory, with the reason that `declare` writes f
 - `term <index> of system '<name>': its access is unset`
 - `term <index> of system '<name>': its access is <number>, and there is read and write`
 - `term <index> of system '<name>': its operator is unset`
-- `term <index> of system '<name>': its operator is <number>, and there are five`
+- `term <index> of system '<name>': its operator is <number>, and there are seven`
+- `term <index> of system '<name>': its field is <number>, and only a target term follows a field`
+- `term <index> of observer '<name>': an observer hears the components of its own entity, so it has no target term`
+- `term <index> of system '<name>': a target term follows the closest earlier term that is not one, and there is none`
+- `term <index> of system '<name>': it follows term <index>, which is not of BRIDGE_AND`
+- `term <index> of system '<name>': it follows reference <number> of '<component>', which holds <count> that clear or cascade`
+- `system '<name>': a change of a target is no change of the walked table, so a system with a target term has no term of BRIDGE_CHANGED`
 - `term <index> of system '<name>': '<component>' is kept in no table, and a group of BRIDGE_OR selects tables`
 - `term <index> of system '<name>' is a group of BRIDGE_OR alone, which BRIDGE_AND states`
 - `term <index> of observer '<name>': an observer hears no write in place, so it has no term of BRIDGE_CHANGED`
 - `term <index> of system '<name>': BRIDGE_CHANGED needs track_changes of the deployment`
 - `system '<name>' may not write '<component>': no grant says so`
+- `term <index> of system '<name>': '<component>' holds a reference that clears or cascades, which only an attach changes`
 - `term <index> of system '<name>': '<component>' is kept in a sparse set, and only the term that leads the walk is of BRIDGE_CHANGED`
 - `term <index> of system '<name>': '<component>' is a singleton, and is on no entity a system walks. It is stated optional and read where it is`
 - `term <index> of system '<name>': '<component>' is direct-indexed, and does not select what a system walks. It is stated optional and reached by the entity's id`
@@ -1206,6 +1334,30 @@ An ask can also fail for want of memory, with the reason that `declare` writes f
 - `alloc: its persistent of <bytes> bytes is exhausted`
 
 For `detach`, a reason says `detach` in place of `attach`.
+
+`clone` writes one of these reasons when it refuses a call:
+
+- `clone: what it states lies outside the scratch arena`
+- `clone: its statement has <bytes> bytes, and this Bridge reads <bytes>`
+- `clone: its count is 0, and it clones one entity at least`
+- `clone: its sources are not at a multiple of 8`
+- `clone: its sources lie outside the scratch arena`
+- `clone: its new ids are not at a multiple of 8`
+- `clone: its new ids lie outside the scratch arena`
+- `clone: source <index> is the id 0, which is no entity`
+- `clone: it copies '<component>', which it may not write: no grant says so`
+- `clone: it stated that it spawns nothing`
+- `clone: [budget] entities of <count> is reached`
+- `clone: its spawns of <count> between two barriers are short of <count> new ids`
+
+`holders` writes one of these reasons when it refuses a call:
+
+- `holders: what it states lies outside the scratch arena`
+- `holders: its statement has <bytes> bytes, and this Bridge reads <bytes>`
+- `holders: [budget] references is none`
+- `holders: it names slot <slot>, which it never declared`
+- `holders: its room is not at a multiple of 8`
+- `holders: its room lies outside the scratch arena`
 
 ### A barrier
 

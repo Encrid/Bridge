@@ -11,7 +11,7 @@ Do not change `project.py` or the files of `.toolchain`.
 - Python 3.11 or a later version.
 - zig at the version of `[zig] version` in `.toolchain/toolchain.toml`. The command `fetch` downloads this zig.
 
-The tools use the zig in `build/zig` of the folder of `project.py` first.
+The tools use the zig in `../zig/<version>`, beside the folder of `project.py`, first.
 If that zig is not there, the tools use the zig on the path.
 The tools stop if the version of zig is not the pinned version.
 
@@ -30,7 +30,7 @@ python project.py <command> [<option> ...]
 | `test` | `.toolchain/tools/test.py` | Builds all the artifacts. Then runs all the cases. |
 | `check` | `.toolchain/tools/check.py` | Runs all the checks of the project. |
 | `clean` | `.toolchain/tools/clean.py` | Removes what the build made, but keeps zig and the sources that `fetch` downloaded. |
-| `distclean` | `.toolchain/tools/clean.py --all` | Removes the output folder, also zig and the sources that `fetch` downloaded. |
+| `distclean` | `.toolchain/tools/clean.py --all` | Removes the output folder, also the sources that `fetch` downloaded. |
 | `cla` | `.toolchain/tools/cla.py` | Checks that the author of a pull request signed `cla.md`. |
 
 `project.py` gives its options to the tool without a change.
@@ -67,7 +67,7 @@ If the command is not in the table, `project.py` stops with the message
 The command `fetch` always uses the target of this machine.
 The command `test` runs only on a machine of the target.
 With `--root`, the tools of one project can work on a different project, for example a project in `tests`.
-zig and its caches stay in the folder of `project.py`.
+The caches of zig stay in the folder of `project.py`, and zig stays beside it.
 
 ## Parts
 

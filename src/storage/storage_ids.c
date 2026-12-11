@@ -7,10 +7,12 @@
 
 #include "storage_unload.h"
 
-static uint32_t take_index(storage_t *r)
+static uint32_t take_index(storage_t *r, uint32_t range)
 {
     uint32_t index = r->free_head;
 
+    if (range)
+        return (storage_take_ranged(r, range - 1));
     if (index) {
         r->free_head = r->index[index].row;
         return (index);
@@ -23,10 +25,11 @@ static uint32_t take_index(storage_t *r)
     return (index);
 }
 
-uint32_t storage_reserve(storage_t *r, uint64_t *ids, uint32_t want)
+uint32_t storage_reserve(storage_t *r, uint32_t range, uint64_t *ids,
+    uint32_t want)
 {
     uint32_t count = 0;
-    uint32_t index = count < want ? take_index(r) : 0;
+    uint32_t index = count < want ? take_index(r, range) : 0;
     bridge_entity_t *p;
 
     while (index) {
@@ -35,7 +38,7 @@ uint32_t storage_reserve(storage_t *r, uint64_t *ids, uint32_t want)
         p->row = HELD;
         ids[count] = (uint64_t)p->generation << 32 | index;
         count++;
-        index = count < want ? take_index(r) : 0;
+        index = count < want ? take_index(r, range) : 0;
     }
     return (count);
 }
@@ -49,6 +52,7 @@ void storage_release(storage_t *r, const uint64_t *ids, uint32_t count)
         i++;
     }
     sweep_sets(r);
+    storage_mend_refs(r);
 }
 
 bool storage_is_alive(storage_t *r, uint64_t id)

@@ -28,6 +28,8 @@ uint32_t storage_delete_carriers(storage_t *r, storage_type_t *type)
     reserve_all(r);
     tell_all(r);
     place_all(r);
+    storage_settle_refs(r);
     forget_all(r);
+    storage_doom(r);
     return (storage_count_carriers(r, type));
 }

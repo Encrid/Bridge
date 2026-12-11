@@ -34,6 +34,7 @@ static void usage_fill(bridge_world_t *w, bridge_budget_t *b, bool peak)
     b->terms = most_terms(w);
     b->sparse_sets = w->sparse_sets - sets;
     b->direct_indexed = w->direct_indexed - direct;
+    b->references = peak ? su.references_peak : su.references;
     b->pad = 0;
 }
 

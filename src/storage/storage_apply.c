@@ -48,7 +48,10 @@ void storage_apply(storage_t *r)
     fold_all(r);
     reserve_all(r);
     tell_all(r);
+    storage_place_clones(r);
     place_all(r);
     write_all(r);
+    storage_settle_refs(r);
     settle_all(r);
+    storage_doom(r);
 }

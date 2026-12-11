@@ -9,7 +9,7 @@
 
 #include "abi_declare.h"
 
-static const uint8_t ELEMENT_SIZES[SCHEMA_STRUCT + 1] = {
+static const uint8_t ELEMENT_SIZES[SCHEMA_REF_CASCADE + 1] = {
     [SCHEMA_BOOL] = 1,
     [SCHEMA_CHAR] = 1,
     [SCHEMA_I8] = 1,
@@ -22,7 +22,10 @@ static const uint8_t ELEMENT_SIZES[SCHEMA_STRUCT + 1] = {
     [SCHEMA_I64] = 8,
     [SCHEMA_U64] = 8,
     [SCHEMA_F64] = 8,
-    [SCHEMA_TEXT] = 8
+    [SCHEMA_TEXT] = 8,
+    [SCHEMA_REF_KEEP] = 8,
+    [SCHEMA_REF_CLEAR] = 8,
+    [SCHEMA_REF_CASCADE] = 8
 };
 
 bool abi_accepts(module_t *m, const char *name, uint32_t rows)
@@ -41,7 +44,7 @@ uint32_t abi_get_element_size(const schema_field_t *f)
 {
     const declared_type_t *type = f->type;
 
-    if (f->kind <= SCHEMA_STRUCT && ELEMENT_SIZES[f->kind])
+    if (f->kind <= SCHEMA_REF_CASCADE && ELEMENT_SIZES[f->kind])
         return (ELEMENT_SIZES[f->kind]);
     return (type->size);
 }
