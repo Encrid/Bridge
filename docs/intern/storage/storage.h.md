@@ -64,6 +64,16 @@ Who gets what an observer is owed.
 | `heard` | The function that storage calls. |
 | `ctx` | What storage gives to `heard` as its context. |
 
+### storage_refs_t
+
+The fields of references of a type, as `abi_check_refs` lists them.
+
+| Field | Content |
+| --- | --- |
+| `at` | The offsets, shifted left by one. The fields that keep come last. |
+| `count` | How many clear or cascade. |
+| `keeps` | How many keep. |
+
 ### storage_run_t
 
 Bytes `from` of a value as it was, which become bytes `to` of the value as it will be.
@@ -165,6 +175,8 @@ How `storage_convert` ended.
 | `storage_drop_refs` | Frees it: `docs/intern/storage/storage_refs.c.md`, *Functions*. |
 | `storage_set_refs` | Gives a type its list of references: `docs/intern/storage/storage_holders.c.md`, *Functions*. |
 | `storage_room_refs` | Counts the room of references at a barrier: `docs/intern/storage/storage_refs.c.md`, *Functions*. |
+| `storage_fold_clone` | Folds a clone change: `docs/intern/storage/storage_clone_fold.c.md`, *Functions*. |
+| `storage_place_clones` | Places the copies of each clone change: `docs/intern/storage/storage_clone_fold.c.md`, *Functions*. |
 | `storage_settle_refs` | Brings the index up to date after a fold: `docs/intern/storage/storage_ref_settle.c.md`, *Functions*. |
 | `storage_doom` | Destroys the holders that a cascade dooms: `docs/intern/storage/storage_refs.c.md`, *Functions*. |
 | `storage_has_type` | Whether the entity of an id lives and carries a type: `docs/intern/storage/storage_holders.c.md`, *Functions*. |

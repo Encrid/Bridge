@@ -138,6 +138,7 @@ What the fold decided of an entity, for the length of one barrier, in `folded`.
 | `MOVES` | The entity is to have a row that it does not have, and storage finds room for it. |
 | `HUSKED` | A destroy at this barrier left the entity some types of `husk_types`, so it is a husk from this barrier on. |
 | `SHORT_REFS` | With `DROPPED`: for want of `[budget] references`. |
+| `CLONED` | The entity is a copy that a clone makes at this barrier: `docs/intern/storage/storage_clone.c.md`. |
 
 ### storage_type_t
 
@@ -154,6 +155,7 @@ A declared type, `struct storage_type`.
 | `cell_hash` | Direct-indexed or a singleton: the hash of its block at the last check of `validate`. |
 | `set` | A singleton: it has a value. |
 | `ref_at`, `ref_count` | Its fields of clear and cascade: `docs/intern/storage/storage_ref.h.md`, *A place of a reference*. |
+| `keep_count` | Its fields that keep, listed in `ref_at` after the others. |
 
 ### storage_terms_t
 

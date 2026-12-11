@@ -23,9 +23,14 @@ typedef struct {
     declared_type_t *c;
     declared_type_t *was;
     schema_t s;
-    uint32_t *refs;
-    uint32_t ref_count;
+    storage_refs_t refs;
 } declaring_t;
+
+typedef struct {
+    uint32_t *out;
+    uint32_t n;
+    bool keeps;
+} lister_t;
 
 typedef struct {
     module_t *m;

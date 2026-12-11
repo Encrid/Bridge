@@ -20,6 +20,12 @@ typedef struct storage_type storage_type_t;
 typedef struct storage_terms storage_terms_t;
 
 typedef struct {
+    uint32_t *at;
+    uint32_t count;
+    uint32_t keeps;
+} storage_refs_t;
+
+typedef struct {
     storage_type_t *type;
     enum bridge_oper oper;
 } storage_term_t;
@@ -110,10 +116,14 @@ void storage_drop_ranges(storage_t *r);
 
 [[nodiscard]] bool storage_make_refs(storage_t *r);
 
+void storage_fold_clone(storage_t *r, const uint8_t *pairs, uint32_t count);
+
+void storage_place_clones(storage_t *r);
+
 void storage_drop_refs(storage_t *r);
 
-void storage_set_refs(storage_t *r, storage_type_t *type, uint32_t *at,
-    uint32_t count);
+void storage_set_refs(storage_t *r, storage_type_t *type,
+    const storage_refs_t *refs);
 
 void storage_room_refs(storage_t *r);
 

@@ -41,3 +41,10 @@ uint32_t tests_holders(const test_api_t *api, uint32_t at)
 
     return ((uint32_t)tests_enter(api, TESTS_HOLDERS, args));
 }
+
+uint32_t tests_clone(const test_api_t *api, uint32_t at)
+{
+    uint64_t args[1] = { at };
+
+    return ((uint32_t)tests_enter(api, TESTS_CLONE, args));
+}
