@@ -12,6 +12,10 @@ This file runs a phase: a level at a time, one job for each module, and then it 
 3. Then `account_job` notes the module of each handed job on the work list. It counts each due system of the job, and notes each one that gave `BRIDGE_END` or `BRIDGE_AGAIN`.
    It counts again the toggles that each due system writes. A system of a later level then reads an exact count.
 
+An exclusive system is alone in its level: `schedule_find_conflict` makes it conflict with all.
+`run_jobs` runs `block_barrier` before and after such a level. The level sees each change of the levels before it, and the later levels see its changes.
+A barrier with no work returns at once: `docs/decisions/exclusive_systems.md`.
+
 The count comes after the jobs, on that thread, so the world calls the sink of the host only on that thread.
 The barrier runs only the jobs of the observers that something triggered: `docs/intern/schedule/schedule_triggered.c.md`, *A run at the barrier*.
 
@@ -31,6 +35,6 @@ The first system of a module that reaches `max_failures` goes in `reached` of th
 | --- | --- |
 | `count_failure(w, s)` | Counts what the run of one system came to, and writes a record if it failed. |
 | `account_job(w, job)` | Notes the module of a job on the work list: `docs/intern/block/block_work.c.md`. Calls `count_failure`, `storage_count_written` and `schedule_note_asks` for each due system of the job. |
-| `run_jobs(pass, first)` | Runs the jobs of a phase from the job `first`, a level at a time, as *A level* tells. |
+| `run_jobs(pass, first)` | Runs the jobs of a phase from the job `first`, a level at a time, with a barrier around the level of an exclusive system. |
 | `schedule_run_batch(pass)` | Runs the handed jobs of a level at once, or one at a time when `validate` is on, then counts them. |
 | `schedule_run(w, phase)` | Runs the jobs of one phase, or the jobs of the triggered observers at the barrier. |

@@ -40,13 +40,17 @@
             changes, change_count, before, before_count)
     #define BRIDGE_ADD_SYSTEM_AS(idle, name, phase, terms, count, changes, \
         change_count, before, before_count) \
+        BRIDGE_ADD_SYSTEM_RUN(idle, BRIDGE_RUN_SHARED, name, phase, terms, \
+            count, changes, change_count, before, before_count)
+    #define BRIDGE_ADD_SYSTEM_RUN(idle, run, name, phase, terms, count, \
+        changes, change_count, before, before_count) \
         bridge_add_system(BRIDGE_STATE(bridge_system_statement_t, \
             bridge_put(name, sizeof(name) - 1), sizeof(name) - 1, \
             bridge_put(phase, sizeof(phase) - 1), sizeof(phase) - 1, \
             bridge_put(terms, (count) * sizeof(bridge_term_t)), count, \
             BRIDGE_PUT_SLOTS(changes, change_count), change_count, \
             BRIDGE_PUT_SLOTS(before, before_count), before_count, \
-            idle))
+            idle, run))
     #define BRIDGE_OBSERVER(name, events, terms, count, changes, \
         change_count, before, before_count) \
         bridge_observe(BRIDGE_STATE(bridge_observer_statement_t, \

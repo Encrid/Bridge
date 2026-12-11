@@ -30,5 +30,5 @@ The whole reason is cut as `docs/extern/bridge.h.md`, *A load that failed*, tell
 | --- | --- |
 | `check_cycle` | Refuses the phase if a system of the group reaches itself in its closed matrix. Gives 1 with `why`. |
 | `schedule_is_unordered` | Gives whether two systems conflict and nothing orders them: `before` in either direction for one module, the pairs for two modules. |
-| `say_unordered` | Writes in `why` the two systems, what they both touch or both attach or detach, and where: in the phase or at the barrier. For one module, it adds that their module states no order of them. |
+| `say_unordered` | Writes in `why` the two systems, what they both touch or both attach or detach, and where: in the phase or at the barrier. For one module, it adds that their module states no order of them. With an exclusive system, it names no component. |
 | `schedule_check_phase` | Refuses a phase at a cycle, then at the first unordered pair. Gives 1 if it refuses. |

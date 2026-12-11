@@ -54,15 +54,21 @@ static void run_jobs(schedule_pass_t *pass, uint32_t first)
     schedule_job_t *jobs = w->run_jobs;
     uint32_t k = first;
     uint32_t level;
+    bool alone;
 
     while (k < w->job_count && jobs[k].phase == pass->phase) {
         level = jobs[k].level;
+        alone = jobs[k].list[0]->exclusive;
+        if (alone)
+            block_barrier(pass->w);
         while (k < w->job_count && jobs[k].phase == pass->phase
             && jobs[k].level == level) {
             schedule_hand_job(pass, &jobs[k]);
             k++;
         }
         schedule_run_batch(pass);
+        if (alone)
+            block_barrier(pass->w);
     }
 }
 

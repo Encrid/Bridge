@@ -1,6 +1,6 @@
 # src/abi/abi_define.c
 
-This file defines the nine imports of the ABI for the instance of a module, each with the signature that it is declared with.
+This file defines the eleven imports of the ABI for the instance of a module, each with the signature that it is declared with.
 
 ## The signatures
 
@@ -9,7 +9,7 @@ Bridge declares the signature of each import that it gives to a module, and the 
 A backend checks each export of a module that Bridge calls, and each export is `() -> i32`.
 
 So `define_func` carries a `backend_sig_t` for each import: its parameters and its results.
-A number of arguments is not enough: six entries give a value, and the arguments have different widths.
+A number of arguments is not enough: eight entries give a value, and the arguments have different widths.
 There are two types, `BACKEND_I32` and `BACKEND_I64`.
 An offset, a length and a slot are 32 bits, and an entity id is 64 bits.
 No entry takes or gives a float.

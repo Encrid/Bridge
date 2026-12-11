@@ -122,6 +122,7 @@ One phase that `schedule_build` schedules, or the barrier after all the phases.
 | `n` | How many systems. |
 | `reach` | Who reaches whom among them. |
 | `order` | The pairs of the world, and their closed matrix. |
+| `w` | The world, whose systems an exclusive system is checked against: `docs/intern/schedule/schedule_unordered.c.md`. |
 | `phase` | The index of the phase, and `phase_count` for the barrier. |
 | `where` | Where the phase is, as a reason names it: in the phase of its name, or at the barrier. |
 | `why`, `why_len` | Where a refusal is written, and its size. |
