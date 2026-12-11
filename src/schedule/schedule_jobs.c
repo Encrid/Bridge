@@ -19,6 +19,8 @@ static void list_due(schedule_pass_t *pass, const schedule_job_t *job)
         s->failed = 0;
         s->ended = 0;
         s->again = 0;
+        if (s->filters)
+            storage_filter_spans(pass->w->storage, s);
         pass->ordinal++;
     }
 }

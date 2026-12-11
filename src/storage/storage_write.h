@@ -6,6 +6,7 @@
 #ifndef BRIDGE_SRC_STORAGE_WRITE_H
     #define BRIDGE_SRC_STORAGE_WRITE_H
 
+    #include "storage_stamp.h"
     #include "storage_value.h"
 
 [[gnu::always_inline]] static inline bool is_written(const storage_t *r,
@@ -35,8 +36,10 @@
         m->left[(folded & SHORT) != 0]++;
     if (is_written(r, ch))
         to = get_value(r, index, ch->c->type);
-    if (to)
-        copy_bytes(r->w->shared + to, value, ch->size);
+    if (!to)
+        return;
+    copy_bytes(r->w->shared + to, value, ch->size);
+    stamp_type(r, r->index[index].table, ch->c->type, r->w->barriers + 1);
 }
 
 #endif

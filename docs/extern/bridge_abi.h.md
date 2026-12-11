@@ -559,6 +559,7 @@ A term is one component that a query asks for: a `bridge_term_t`.
 | `BRIDGE_AND` | The entity must carry the component. |
 | `BRIDGE_NOT` | The entity must not carry the component. |
 | `BRIDGE_OPTIONAL` | The entity can carry the component. |
+| `BRIDGE_CHANGED` | The entity must carry the component, and its column changed since the last run of the system: *Changed columns*. |
 
 Zero in `access` or `oper` is unset. Bridge refuses it, and each value that is not an item.
 The scheduler reads `access` to know which systems can run at the same time. Nothing else reads it.
@@ -566,8 +567,8 @@ Each term is a component that the matched entity itself carries.
 
 A system walks the rows of tables, or the entries of one sparse set alone. Thus:
 
-- Each term of `BRIDGE_AND` or `BRIDGE_NOT` names a component of a table or a toggle, or
-- One term of `BRIDGE_AND` names a component of a sparse set, and each other term is `BRIDGE_OPTIONAL`.
+- Each term of `BRIDGE_AND`, `BRIDGE_CHANGED` or `BRIDGE_NOT` names a component of a table or a toggle, or
+- One term of `BRIDGE_AND` or `BRIDGE_CHANGED` names a component of a sparse set, and each other term is `BRIDGE_OPTIONAL`.
 - A term of a singleton or of a direct-indexed component is `BRIDGE_OPTIONAL`.
 
 Bridge refuses another term at `add_system`, by its number. An observer walks nothing, thus these rules do not apply to it.
@@ -575,6 +576,22 @@ Bridge refuses another term at `add_system`, by its number. An observer walks no
 In a walk of tables, a component of a sparse set has a base of 0. The module reaches it by the id of the row, through its kept cell.
 A query whose terms are all of `BRIDGE_OPTIONAL` matches each table of an archetype, and its walk reads each one.
 It matches no table of a sparse set. Thus it never meets an entity that carries only components of sparse sets, since that entity is in no table.
+
+### Changed columns
+
+A term of `BRIDGE_CHANGED` needs `track_changes` of the deployment: `docs/extern/bridge.h.md`, *track_changes*.
+Each column of each table holds the count of barriers at its last change: `docs/decisions/change_detection.md`.
+
+- A system that ran gives the number to each column that a term of `BRIDGE_WRITE` names, in each table of its spans. It does so also when it wrote no value.
+- An attach marks the column that receives its value. A detach and a destroy give no number.
+- A row that moves gives the column where it arrives the larger of the two numbers.
+- A table of a sparse set has the column of its component, which an attach and a write term mark too.
+
+Just before such a system runs, Bridge writes in its query slot only the tables whose filtered columns changed since its last run.
+At the first run, and after a reload, the slot holds each table that the terms match. They are fewer or the same, so `at` does not move.
+At its next run, a system sees what it wrote itself.
+`BRIDGE_IDLE_SKIP` reads the tables before the filter: a system with no changed table runs, and walks no span.
+An observer hears no write in place, so `observe` refuses a term of `BRIDGE_CHANGED`.
 
 ## Conflicts
 
@@ -1128,7 +1145,9 @@ An ask can also fail for want of memory, with the reason that `declare` writes f
 - `term <index> of system '<name>': its access is unset`
 - `term <index> of system '<name>': its access is <number>, and there is read and write`
 - `term <index> of system '<name>': its operator is unset`
-- `term <index> of system '<name>': its operator is <number>, and there are three`
+- `term <index> of system '<name>': its operator is <number>, and there are four`
+- `term <index> of observer '<name>': an observer hears no write in place, so it has no term of BRIDGE_CHANGED`
+- `term <index> of system '<name>': BRIDGE_CHANGED needs track_changes of the deployment`
 - `system '<name>' may not write '<component>': no grant says so`
 - `term <index> of system '<name>': '<component>' is kept in a sparse set, and does not select the rows of a table. It is stated optional and looked for at each row, or it is the one term that selects`
 - `term <index> of system '<name>': '<component>' is kept in a sparse set, and a system cannot walk the entities that are not in it`
