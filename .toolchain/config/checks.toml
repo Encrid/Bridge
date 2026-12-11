@@ -19,6 +19,13 @@ col = 16
 side = "false"
 why = "If the pin fails, Bridge keeps the handle of the library open, so that the library stays: docs/intern/bridge/bridge_destroy.c.md, The libraries of the backends. A case that makes the pin fail keeps that handle, and test --leaks counts it as a leak."
 
+[[branches.exception]]
+path = "src/storage/storage_stamp.c"
+line = 18
+col = 20
+side = "true"
+why = "A system that did not run for 2147483648 barriers reads each column as changed: docs/decisions/change_detection.md, The match. A case would run 2147483648 barriers to reach it."
+
 [[dup.exception]]
 paths = ["docs/contributing/coding_style.md", "docs/contributing/coding_style_cxx.md"]
 why = "Each coding guide states each of its rules in full, for a reader of one language."
