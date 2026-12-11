@@ -21,7 +21,8 @@ enum folded : uint8_t {
     SHORT = 8,
     MOVES = 16,
     HUSKED = 32,
-    SHORT_REFS = 64
+    SHORT_REFS = 64,
+    CLONED = 128
 };
 
 struct storage_type {
@@ -36,6 +37,7 @@ struct storage_type {
     bool set;
     uint32_t *ref_at;
     uint32_t ref_count;
+    uint32_t keep_count;
 };
 
 typedef struct {

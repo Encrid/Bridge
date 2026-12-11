@@ -8,6 +8,7 @@
 static_assert((uint32_t)CHANGE_DESTROY == BRIDGE_CHANGE_DESTROY);
 static_assert((uint32_t)CHANGE_ATTACH == BRIDGE_CHANGE_ATTACH);
 static_assert((uint32_t)CHANGE_DETACH == BRIDGE_CHANGE_DETACH);
+static_assert((uint32_t)CHANGE_CLONE == BRIDGE_CHANGE_CLONE);
 
 static uint32_t find_slot(const module_t *m, const declared_type_t *c)
 {

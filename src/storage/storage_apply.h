@@ -51,7 +51,7 @@ static inline void place_all(storage_t *r)
     uint32_t i = 0;
 
     while (i < r->changed_count) {
-        if (!(r->folded[r->changed[i]] & DROPPED))
+        if (!(r->folded[r->changed[i]] & (DROPPED | CLONED)))
             place_one(r, r->changed[i]);
         i++;
     }
