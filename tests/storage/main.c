@@ -73,6 +73,8 @@ static const storage_test_room_t OWN_FOUR_THREADS = { BACKENDS + 1, 1, 4,
 static const storage_test_room_t OWN_BOTH_BACKENDS = { BACKENDS, 2, 1, 32'768,
     64 << 20, BRIDGE_NONE, BRIDGE_NONE, false, true };
 
+static const storage_test_room_t OWN_SHOWN = { BACKENDS + 1, 1, 1, 32'768,
+    64 << 20, 1, 1, false, true };
 static const storage_test_room_t OWN_VALIDATED = { BACKENDS + 1, 1, 1,
     32'768, 64 << 20, BRIDGE_NONE, BRIDGE_NONE, false, true, true };
 
@@ -80,6 +82,8 @@ static const storage_test_case_t CASES[] = {
     { "nomemory", storage_test_live, &OWN_PLAIN },
     { "nomemoryrelay", storage_test_relay_live, &OWN_PLAIN },
     { "nomemoryrelayempty", storage_test_relay_live, &OWN_PLAIN },
+    { "nomemoryhost", storage_test_host_live, &OWN_SHOWN },
+    { "hostfat", storage_test_host_fat, &ONE_OF_EACH },
     { "nomemoryconfig", storage_test_configure_live, &OWN_PLAIN },
     { "nomemorythreads", storage_test_live, &OWN_FOUR_THREADS },
     { "nomemoryvalid", storage_test_live, &OWN_VALIDATED },

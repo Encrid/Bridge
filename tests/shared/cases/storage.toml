@@ -103,6 +103,7 @@ rows = [
     { name = "storage-togglefull", in = "togglefull", claims = { output = "tests/storage/storage_togglefull.txt" }, false = "move" },
     { name = "storage-move", in = "move", claims = { output = "tests/storage/storage_move.txt" }, false = "layout" },
     { name = "storage-layout", in = "layout", claims = { output = "tests/storage/storage_layout.txt" }, false = "tag" },
+    { name = "bridge_write-of-a-value-past-the-scratch-arena-is-refused", in = "hostfat", claims = { matches = ["module 'st:store@0\\.1\\.0' writes nothing: the value of 'st:A' does not fit in its scratch arena.*type 0 written 1.*type 1 written 0.*alive"] }, false = "tag" },
     { name = "BRIDGE_TAG-carried-with-no-bytes", in = "tag", claims = { output = "tests/storage/storage_tag.txt" }, false = "single" },
     { name = "BRIDGE_SINGLETON-given-and-read", in = "single", claims = { output = "tests/storage/storage_single.txt" }, false = "singlebad1" },
     { name = "storage-direct", in = "direct", claims = { output = "tests/storage/storage_direct.txt" }, false = "directstrip" },

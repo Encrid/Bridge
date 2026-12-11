@@ -34,7 +34,7 @@ static uint32_t find_index(const bridge_world_t *w, const storage_type_t *t)
 {
     uint32_t i = 0;
 
-    while (i < w->listed_count && w->listed[i]->type != t)
+    while (w->listed[i]->type != t)
         i++;
     return (i);
 }

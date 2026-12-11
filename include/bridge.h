@@ -460,7 +460,8 @@ static_assert(offsetof(bridge_relay_t, lost) == 40);
 enum bridge_edit_kind : uint32_t {
     BRIDGE_EDIT_ATTACH = 1,
     BRIDGE_EDIT_DETACH = 2,
-    BRIDGE_EDIT_DESTROY = 3
+    BRIDGE_EDIT_DESTROY = 3,
+    BRIDGE_EDIT_TOGGLE = 4
 };
 
 typedef struct {

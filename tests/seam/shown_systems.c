@@ -74,6 +74,7 @@ void test_say_systems_two(host_t *h)
     a.cfg.persistent = 256;
     host_load(h, &a);
     n = bridge_system_after(h->w, 7, after, 4);
-    printf("systems %d, the last runs after %d: %u\n",
-        bridge_list_systems(h->w, nullptr, 0), n, after[0]);
+    printf("systems %d, the last runs after %d: %u, into no room %d\n",
+        bridge_list_systems(h->w, nullptr, 0), n, after[0],
+        bridge_system_after(h->w, 7, after, 0));
 }

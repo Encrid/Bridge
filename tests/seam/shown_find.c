@@ -64,10 +64,17 @@ void test_say_found_late(host_t *h)
 void test_say_found_twice(host_t *h)
 {
     static const char ME[] = "finder:finder@0.1.0";
+    bridge_edit_t toggle = { BRIDGE_EDIT_TOGGLE,
+        test_find_type(h, "shown:Lit"), 1, nullptr };
+    bridge_edit_t detach = { BRIDGE_EDIT_DETACH,
+        test_find_type(h, "shown:Zone"), 1, nullptr };
 
     load_finder(h, ME, "finder-twice");
     run_present(h);
     run_present(h);
+    printf("a reader toggles %d, an undeclared type %d\n",
+        bridge_write(h->w, ME, &toggle, 1),
+        bridge_write(h->w, ME, &detach, 1));
     printf("finder unloaded %d, types %d\n", bridge_unload(h->w, ME),
         bridge_count_types(h->w));
 }

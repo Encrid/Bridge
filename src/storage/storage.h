@@ -104,6 +104,8 @@ void storage_end_publish(storage_t *r);
 void storage_count_table(storage_t *r, uint32_t t);
 
 void storage_count_written(storage_t *r, const bridge_system_t *s);
+bool storage_set_toggle(storage_t *r, uint64_t id, const storage_type_t *type,
+    bool on);
 
 int storage_list_tables(const storage_t *r, bridge_table_row_t *out, int max);
 

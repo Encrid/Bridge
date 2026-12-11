@@ -22,4 +22,6 @@ void test_say_one_relay(host_t *h, const char *what,
 
 void test_say_relay_wrong(host_t *h);
 
+void test_say_relay_bad(host_t *h);
+
 #endif
