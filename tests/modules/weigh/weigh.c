@@ -73,6 +73,7 @@ TEST(init)
     int none = 0;
     uint32_t filled[4];
 
+    state = 2463534242u;
     nweigh_value = TEST_COMPONENT(api, "st:V", v_t, BRIDGE_DELETE,
         BRIDGE_TABLE);
     nweigh_flag = TEST_COMPONENT(api, "st:F", f_t, BRIDGE_DELETE,

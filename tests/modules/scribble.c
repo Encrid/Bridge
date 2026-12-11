@@ -44,6 +44,7 @@ TEST(init)
     marked_t k = { 3 };
     uint32_t c;
 
+    done = 0;
     a = TEST_COMPONENT(api, "game:a", position_t, BRIDGE_STRIP, BRIDGE_TABLE);
     b = TEST_COMPONENT(api, "game:b", marked_t, BRIDGE_STRIP, BRIDGE_TABLE);
     c = TEST_COMPONENT(api, "game:c", other_t, BRIDGE_STRIP, BRIDGE_TABLE);
