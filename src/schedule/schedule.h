@@ -14,6 +14,7 @@ typedef struct {
     uint32_t n;
     schedule_matrix_t reach;
     const schedule_pairs_t *order;
+    const bridge_world_t *w;
     uint32_t phase;
     char where[64];
     char *why;

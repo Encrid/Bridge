@@ -23,4 +23,4 @@ The result is the name of the first component found, in the order of the lists o
 | `find_changed` | Gives the name of a component that both systems attach or detach, or `nullptr`. |
 | `touches_it` | Gives whether a system touches the component of term `i` of another system, with one of the two writing it. |
 | `find_touched` | Gives the name of a component that both systems touch with one of them writing it, or `nullptr`. |
-| `schedule_find_conflict` | Gives the name of the component two systems conflict over, or `nullptr`. Sets `changing` to tell the kind. |
+| `schedule_find_conflict` | Gives the name of the component two systems conflict over, or `nullptr`. Sets `changing` to tell the kind. An exclusive system conflicts with each system, over `the world`. |

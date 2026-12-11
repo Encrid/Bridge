@@ -49,6 +49,7 @@ int abi_add_system(void *ud, const uint64_t *at, uint64_t *r)
     g = (subscribing_t){ m, st.name, st.name_len, st.terms, st.term_count,
         st.changes, st.change_count, st.before, st.before_count, phase, 0 };
     g.idle = st.idle;
+    g.run = st.run;
     return (abi_subscribe(&g, r));
 }
 
