@@ -196,7 +196,7 @@ struct module {
     int changed_now;
     const char *fault_now;
     const void *reached;
-    uint32_t left[2];
+    uint32_t left[3];
     uint64_t *writable;
     uint32_t barred;
     uint32_t unhanded;
@@ -316,6 +316,7 @@ struct bridge_world {
     id_range_t *ranges;
     uint32_t *range_place;
     uint32_t range_count;
+    uint32_t references;
     uint32_t arena;
     uint32_t arena_len;
     uint32_t columns;

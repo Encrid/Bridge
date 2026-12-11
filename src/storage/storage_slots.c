@@ -63,5 +63,9 @@ void storage_undeclare(storage_t *r, storage_type_t *type)
     if (type->cells_len)
         block_column_free(w, w->shared + type->cells, type->cells_len);
     type->set = false;
+    if (type->ref_count)
+        set_take(r->ref_types, type->id);
+    free(type->ref_at);
+    type->ref_at = nullptr;
     r->types[type->id] = nullptr;
 }

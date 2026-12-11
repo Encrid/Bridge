@@ -655,3 +655,14 @@ sources = ["tests/modules/given.c", "tests/modules/given_tell.c"]
 name = "look"
 sources = ["tests/modules/look.c", "tests/modules/look_cases.c", "tests/modules/look_say.c", "tests/modules/look_tell.c"]
 variants = [{ name = "look-roomy", defines = ["LOOK_SHORT=0"] }, { name = "look-nonzero", defines = ["LOOK_ZERO=11"] }, { name = "look-bad-at", defines = ["LOOK_BAD=1", "LOOK_AT_ZERO=1"] }, { name = "look-bad-long", defines = ["LOOK_BAD=1", "LOOK_NAME_LEN=128"] }, { name = "look-long", defines = ["LOOK_BAD=1", "LOOK_NAME_LEN=127"] }, { name = "look-bad-name", defines = ["LOOK_BAD=1", "LOOK_NAME_LEN=5", "LOOK_NAME_AT_ZERO=1"] }, { name = "look-bad-room", defines = ["LOOK_BAD=1", "LOOK_OUT_AT_ZERO=1"] }, { name = "look-bad-align", defines = ["LOOK_BAD=1", "LOOK_OUT_SHIFT=4"] }]
+
+[[modules]]
+name = "tether"
+sources = ["tests/modules/tether/tether.c", "tests/modules/tether/tether_step.c", "tests/modules/tether/tether_look.c", "tests/binding/offsets_*.c"]
+defines = ["BRIDGE_ROWS_CHECKED"]
+variants = [{ name = "tether-write", defines = ["BRIDGE_ROWS_CHECKED", "WRITE"] }, { name = "tether-single", defines = ["BRIDGE_ROWS_CHECKED", "SINGLE"] }, { name = "tether-slot", defines = ["BRIDGE_ROWS_CHECKED", "BAD=1"] }, { name = "tether-odd", defines = ["BRIDGE_ROWS_CHECKED", "BAD=2"] }, { name = "tether-outside", defines = ["BRIDGE_ROWS_CHECKED", "BAD=3"] }, { name = "tether-size", defines = ["BRIDGE_ROWS_CHECKED", "BAD=4"] }]
+
+[[modules]]
+name = "tether-keep"
+sources = ["tests/modules/tether/tether_keep.c", "tests/binding/offsets_*.c"]
+defines = ["BRIDGE_ROWS_CHECKED"]

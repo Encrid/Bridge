@@ -95,8 +95,9 @@ typedef struct {
     uint64_t columns;
     int64_t sparse_sets;
     int64_t direct_indexed;
+    int64_t references;
 } bridge_budget_t;
-static_assert(sizeof(bridge_budget_t) == 64);
+static_assert(sizeof(bridge_budget_t) == 72);
 static_assert(alignof(bridge_budget_t) == 8);
 static_assert(offsetof(bridge_budget_t, entities) == 0);
 static_assert(offsetof(bridge_budget_t, tables) == 8);
@@ -109,6 +110,7 @@ static_assert(offsetof(bridge_budget_t, persistent) == 32);
 static_assert(offsetof(bridge_budget_t, columns) == 40);
 static_assert(offsetof(bridge_budget_t, sparse_sets) == 48);
 static_assert(offsetof(bridge_budget_t, direct_indexed) == 56);
+static_assert(offsetof(bridge_budget_t, references) == 64);
 
 typedef struct {
     const char *before;
@@ -163,7 +165,7 @@ typedef struct {
     uint32_t range_count;
     uint32_t pad4;
 } bridge_config_t;
-static_assert(sizeof(bridge_config_t) == 168);
+static_assert(sizeof(bridge_config_t) == 176);
 static_assert(alignof(bridge_config_t) == 8);
 static_assert(offsetof(bridge_config_t, abi) == 0);
 static_assert(offsetof(bridge_config_t, pad2) == 4);
@@ -177,19 +179,19 @@ static_assert(offsetof(bridge_config_t, order) == 40);
 static_assert(offsetof(bridge_config_t, order_count) == 48);
 static_assert(offsetof(bridge_config_t, threads) == 52);
 static_assert(offsetof(bridge_config_t, budget) == 56);
-static_assert(offsetof(bridge_config_t, profile) == 120);
-static_assert(offsetof(bridge_config_t, validate) == 121);
-static_assert(offsetof(bridge_config_t, track_changes) == 122);
-static_assert(offsetof(bridge_config_t, pad3) == 123);
-static_assert(offsetof(bridge_config_t, observer_passes) == 124);
-static_assert(offsetof(bridge_config_t, stack) == 128);
-static_assert(offsetof(bridge_config_t, table_growth) == 136);
-static_assert(offsetof(bridge_config_t, table_hash_fill) == 140);
-static_assert(offsetof(bridge_config_t, table_retry) == 144);
-static_assert(offsetof(bridge_config_t, table_keep) == 148);
-static_assert(offsetof(bridge_config_t, ranges) == 152);
-static_assert(offsetof(bridge_config_t, range_count) == 160);
-static_assert(offsetof(bridge_config_t, pad4) == 164);
+static_assert(offsetof(bridge_config_t, profile) == 128);
+static_assert(offsetof(bridge_config_t, validate) == 129);
+static_assert(offsetof(bridge_config_t, track_changes) == 130);
+static_assert(offsetof(bridge_config_t, pad3) == 131);
+static_assert(offsetof(bridge_config_t, observer_passes) == 132);
+static_assert(offsetof(bridge_config_t, stack) == 136);
+static_assert(offsetof(bridge_config_t, table_growth) == 144);
+static_assert(offsetof(bridge_config_t, table_hash_fill) == 148);
+static_assert(offsetof(bridge_config_t, table_retry) == 152);
+static_assert(offsetof(bridge_config_t, table_keep) == 156);
+static_assert(offsetof(bridge_config_t, ranges) == 160);
+static_assert(offsetof(bridge_config_t, range_count) == 168);
+static_assert(offsetof(bridge_config_t, pad4) == 172);
 
 typedef struct {
     const char *from;

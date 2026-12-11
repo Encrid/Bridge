@@ -34,3 +34,10 @@ uint32_t tests_queued(const test_api_t *api, uint32_t out, uint32_t len)
 
     return ((uint32_t)tests_enter(api, TESTS_QUEUED, args));
 }
+
+uint32_t tests_holders(const test_api_t *api, uint32_t at)
+{
+    uint64_t args[1] = { at };
+
+    return ((uint32_t)tests_enter(api, TESTS_HOLDERS, args));
+}

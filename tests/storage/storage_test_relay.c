@@ -12,7 +12,7 @@ enum storage_test_end storage_test_relay_bad_kind(storage_test_t *t)
 {
     declared_type_t type = { .size = 42 };
     schema_field_t field = { "setting", 0, 1,
-        (enum schema_kind)(SCHEMA_STRUCT + 1), &type };
+        (enum schema_kind)(SCHEMA_REF_CASCADE + 1), &type };
 
     (void)t;
     printf("element size of a bad kind: %u\n", abi_get_element_size(&field));

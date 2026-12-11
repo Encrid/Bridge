@@ -26,7 +26,7 @@ static bool make_all(storage_t *r)
 {
     if (!storage_make_tables(r) || !storage_make_fold(r))
         return (false);
-    if (!storage_make_ranges(r))
+    if (!storage_make_ranges(r) || !storage_make_refs(r))
         return (false);
     return (storage_make_apart(r) && storage_make_terms(r));
 }
@@ -55,32 +55,20 @@ storage_t *storage_create(bridge_world_t *w)
 
 static void free_fold(storage_t *r)
 {
-    free(r->col_hash);
-    free(r->stamps);
-    free(r->work);
-    free(r->changed);
-    free(r->folded);
-    free(r->dest);
-    free(r->attached);
-    free(r->at);
-    free(r->scratch);
-    free(r->before);
-    free(r->masked);
-    free(r->in_table);
-    free(r->husk_types);
-    free(r->husks);
-    free(r->heap);
-    free(r->set_type);
-    free(r->set_table);
-    free(r->where);
-    free(r->direct_type);
-    free(r->given);
+    void *parts[] = { r->col_hash, r->stamps, r->work, r->changed, r->folded,
+        r->dest, r->attached, r->at, r->scratch, r->before, r->masked,
+        r->in_table, r->husk_types, r->husks, r->heap, r->set_type,
+        r->set_table, r->where, r->direct_type, r->given, r->dirty };
+
+    for (size_t i = 0; i < sizeof(parts) / sizeof(*parts); i++)
+        free(parts[i]);
 }
 
 void storage_destroy(storage_t *r)
 {
     if (r->who)
         os_release(r->who, r->w->columns_len);
+    storage_drop_refs(r);
     free(r->types);
     free(r->type_pool);
     free(r->terms_pool);
@@ -93,7 +81,6 @@ void storage_destroy(storage_t *r)
     storage_drop_ranges(r);
     free(r->tables);
     free(r->table_next);
-    free(r->dirty);
     free(r->hash);
     free(r->sets);
     free(r->columns);

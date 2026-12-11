@@ -45,7 +45,7 @@ static void write_slots(publish_t *p)
     while (s < m->declared_count) {
         p->kept[s] = get_kept(p->r->w, m->declared[s]->type);
         p->stride[s] = m->declared[s]->type->size;
-        p->write[s] = m->may_write[s] ? 1u : 0u;
+        p->write[s] = m->may_write[s] && !m->declared[s]->type->ref_count;
         p->kind[s] = m->declared[s]->type->kept;
         s++;
     }

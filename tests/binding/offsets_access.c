@@ -41,3 +41,10 @@ uint32_t bridge_queued(uint32_t out, uint32_t len)
 
     return (api->queued(api, out, len));
 }
+
+uint32_t bridge_holders(uint32_t at)
+{
+    const test_api_t *api = test_get_table();
+
+    return (api->holders(api, at));
+}
