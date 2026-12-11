@@ -30,3 +30,18 @@ enum storage_test_end storage_test_live(storage_test_t *t)
         use_module(t->w, a);
     return (STORAGE_TEST_DONE);
 }
+
+enum storage_test_end storage_test_refs_live(storage_test_t *t)
+{
+    bridge_artifact_t a = storage_test_state(BUILT_DIR "/tether"
+        BUILT_SUFFIX, 64, 1 << 20, 1 << 20);
+
+    t->cfg.budget.references = 64;
+    t->w = bridge_create(&t->cfg, storage_test_hear_memory, t);
+    if (!t->w)
+        return (STORAGE_TEST_DONE);
+    a.cfg.identity = "tether:tether@0.1.0";
+    if (!bridge_load(t->w, &a))
+        (void)bridge_unload(t->w, a.cfg.identity);
+    return (STORAGE_TEST_DONE);
+}

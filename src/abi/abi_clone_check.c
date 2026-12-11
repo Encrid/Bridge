@@ -18,20 +18,15 @@ static int check_room(module_t *m, uint32_t at, uint32_t count,
     return (0);
 }
 
-static bool is_copied(const declared_type_t *c)
-{
-    return (!c->superseded && c->on_destroy != BRIDGE_ON_DESTROY_KEEP
-        && c->storage != BRIDGE_SINGLETON);
-}
-
 static int check_grants(module_t *m, uint64_t id)
 {
     const bridge_world_t *w = m->w;
     const declared_type_t *c;
 
-    for (uint32_t i = 0; i < w->type_count; i++) {
-        c = w->types[i];
-        if (!is_copied(c) || !storage_has_type(w->storage, id, c->type))
+    for (uint32_t i = 0; i < w->listed_count; i++) {
+        c = w->listed[i];
+        if (c->on_destroy == BRIDGE_ON_DESTROY_KEEP
+            || !storage_has_type(w->storage, id, c->type))
             continue;
         if (!abi_is_writable(m, c))
             return (abi_refuse(m, "clone: it copies '%s', which it may not "

@@ -21,7 +21,7 @@ BRIDGE_SCHEMA_STRUCT_DESC(wheel_t, WHEEL_FIELDS);
     #endif
 
 enum copier_type : uint32_t {
-    BODY, WHEEL, PREFAB, GPU, SPARK, DUST, FLAG, TYPES
+    BODY, WHEEL, PREFAB, GPU, SPARK, DUST, FLAG, SMOKE, ASH, TYPES
 };
 
 enum copier_name : uint32_t {

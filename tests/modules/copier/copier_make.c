@@ -53,6 +53,7 @@ static void make_all(void)
     attach(T, GPU, 9);
     attach(T, SPARK, 1);
     attach(T, DUST, 3);
+    attach(T, ASH, 6);
     attach(T, FLAG, 4);
     w = (wheel_t){ copier_ids[T], copier_ids[W2] };
     BRIDGE_ATTACH(copier_ids[W1], copier_slot[WHEEL], w);
@@ -103,9 +104,12 @@ static void clone_all(void)
 BRIDGE_EXPORT(make) int make(void)
 {
     copier_frame++;
-#if BAD == 9
-    copier_ids[T] = (1ull << 32) | 1;
-    (void)copier_clone(copier_ids, 1, &copier_ids[C]);
+#if BAD == 9 || BAD == 12
+    static uint64_t gone[64];
+
+    for (uint32_t i = 0; i < 64; i++)
+        gone[i] = (1ull << 32) | 1;
+    (void)copier_clone(gone, BAD == 12 ? 64 : 1, gone);
 #endif
     if (copier_frame == 1)
         make_all();
