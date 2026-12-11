@@ -66,7 +66,7 @@ void abi_write_description(describing_t *d)
 
     d->text = d->constants
         + c->s.constant_count * (uint32_t)sizeof(bridge_constant_t);
-    *dc = (bridge_declaration_t){ .struct_size = sizeof(*dc),
+    *dc = (bridge_declaration_t){ .struct_size = sizeof(h),
         .name_len = (uint32_t)strlen(c->name),
         .kind = c->kind, .size = c->size, .align = c->align,
         .desc_len = c->desc_len, .storage = c->storage,
