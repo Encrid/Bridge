@@ -33,7 +33,7 @@ The spans begin on an 8-byte bound, and storage rounds the end of the spans up t
 
 A system picks its lead when one of its terms is of `STORAGE_PROBED`: `docs/intern/abi/abi_sparse.c.md`, *The lead*.
 Its `list` holds the table of its first set, and its span room is 1.
-At each publish, `pick_lead` reads the row count of the table of each set of `BRIDGE_AND` or `STORAGE_PROBED`.
+At each publish, `storage_pick_lead` reads the row count of the table of each set of `BRIDGE_AND` or `STORAGE_PROBED`.
 It writes the table with the fewest rows as the one span. The earliest term wins a tie.
 
 A set with no table gives no span, since no entity carries the term.
@@ -46,8 +46,8 @@ The walk then reads the fewest rows, and tests each one against each other set.
 
 | Function | Result |
 | --- | --- |
-| `pick_lead` | The table of the smallest set of system `s`, or 0 when a set has no table. Notes `lead_rows`. |
-| `put_spans` | Copies the table ids of system `q` of a module to `at`, or the one that `pick_lead` gives, and writes where they begin. |
+| `storage_pick_lead` | The table of the smallest set of system `s`, or 0 when a set has no table. Notes `lead_rows`. |
+| `put_spans` | Copies the table ids of system `q` of a module to `at`, or the one that `storage_pick_lead` gives, and writes where they begin. |
 | `write_every_span` | Writes the spans of each system of a module from the start, and rounds their end up to 8. Gives 1 if they do not fit. |
 | `move_spans` | Writes the spans of system `q` in their place, or at the end. Gives false if the end has no room for them. |
 | `storage_publish_spans` | Writes the spans of each system that reads other tables or picks its lead, by the steps of *Where the spans go*. Gives 1 if they do not fit. |

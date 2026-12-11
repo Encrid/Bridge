@@ -59,6 +59,7 @@ struct storage_terms {
     bool changed;
     bool used;
     bool picks;
+    bool follows;
     bool lead_rows;
     enum bridge_event events;
     storage_heard_t heard;

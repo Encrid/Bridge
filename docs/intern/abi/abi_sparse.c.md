@@ -12,6 +12,7 @@ Each other term of a set is a test that the module runs for each row. Storage re
 When the first one is of `BRIDGE_AND`, each other term of a set of `BRIDGE_AND` goes to storage as `STORAGE_PROBED`.
 Storage then picks the smallest of those sets at each barrier: `docs/intern/storage/storage_spans.c.md`, *The smallest set*.
 An observer matches the types of each entity, so its terms stay as they are.
+A target term of a sparse set is no term of the walk: it stays as it is, and the list of ids tests it.
 
 ## Functions
 

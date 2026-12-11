@@ -551,7 +551,7 @@ A term is one component that a query asks for: a `bridge_term_t`.
 | `slot` | The slot of the component, as `declare` gave it. |
 | `access` | Whether the system reads or writes the component: an item of `enum bridge_access`. |
 | `oper` | How the term matches: an item of `enum bridge_oper`. |
-| `pad` | 2 bytes of padding. |
+| `field` | For a target term, which reference it follows: *Target terms*. 0 for each other term. |
 
 | Item | Meaning |
 | --- | --- |
@@ -562,10 +562,12 @@ A term is one component that a query asks for: a `bridge_term_t`.
 | `BRIDGE_OPTIONAL` | The entity can carry the component. |
 | `BRIDGE_CHANGED` | The entity must carry the component, and its column changed since the last run of the system: *Changed columns*. |
 | `BRIDGE_OR` | The entity must carry one component at least of its group: *Groups*. |
+| `BRIDGE_TARGET_AND` | The entity that a reference of the entity names must carry the component: *Target terms*. |
+| `BRIDGE_TARGET_NOT` | The entity that a reference of the entity names must not carry the component, or there is none: *Target terms*. |
 
 Zero in `access` or `oper` is unset. Bridge refuses it, and each value that is not an item.
 The scheduler reads `access` to know which systems can run at the same time. Nothing else reads it.
-Each term is a component that the matched entity itself carries.
+Each term other than a target term is a component that the matched entity itself carries.
 
 A system walks the rows of tables, or the entries of one sparse set. The decision is `docs/decisions/sparse_terms.md`.
 
@@ -615,6 +617,32 @@ At its next run, a system sees what it wrote itself.
 `BRIDGE_IDLE_SKIP` reads the tables before the filter: a system with no changed table runs, and walks no span.
 An observer hears no write in place, so `observe` refuses a term of `BRIDGE_CHANGED`.
 
+## Target terms
+
+A target term tests the entity that a reference names: an item whose owner is a player, for example.
+The decision is `docs/decisions/target_terms.md`.
+
+It follows the nearest term before it that is no target term. That term must be of `BRIDGE_AND`.
+`field` numbers the reference to follow, among the references of that type that clear or cascade, from 0, in the order of the descriptor.
+Structs and arrays are flattened in that order. A field that keeps is never followed: a system can write it in place.
+
+A field of 0 names nothing, and neither does an id whose entity is gone.
+So `BRIDGE_TARGET_AND` fails there, and `BRIDGE_TARGET_NOT` passes.
+A target term of a singleton never passes `BRIDGE_TARGET_AND`, since a singleton is on no entity.
+
+A system with a target term walks no span. At each barrier, Bridge lists the ids that pass each term, 8 bytes each:
+
+- the tables of the walk, or the smallest set that leads;
+- each other term of a sparse set, by its kept cell;
+- each target term.
+
+Its query slot then holds how many ids there are in `spans`, and where they begin in `at`. The list is good until the next barrier.
+Bridge tests no toggle bit, of the walked entity or of the target. A system writes bits between barriers.
+The module reaches each entity by the entity index, as an observer reaches the entities of its list.
+
+`BRIDGE_IDLE_SKIP` skips the system while its list is empty.
+A system with a target term has no term of `BRIDGE_CHANGED`, and an observer has no target term.
+Bridge writes the list past the spans, beside the observer lists. When it overflows, Bridge stops the module.
 ## Conflicts
 
 Two systems conflict when one writes a component that the other reads or writes, as their terms tell.
@@ -1225,7 +1253,13 @@ An ask can also fail for want of memory, with the reason that `declare` writes f
 - `term <index> of system '<name>': its access is unset`
 - `term <index> of system '<name>': its access is <number>, and there is read and write`
 - `term <index> of system '<name>': its operator is unset`
-- `term <index> of system '<name>': its operator is <number>, and there are five`
+- `term <index> of system '<name>': its operator is <number>, and there are seven`
+- `term <index> of system '<name>': its field is <number>, and only a target term follows a field`
+- `term <index> of observer '<name>': an observer hears the components of its own entity, so it has no target term`
+- `term <index> of system '<name>': a target term follows the closest earlier term that is not one, and there is none`
+- `term <index> of system '<name>': it follows term <index>, which is not of BRIDGE_AND`
+- `term <index> of system '<name>': it follows reference <number> of '<component>', which holds <count> that clear or cascade`
+- `system '<name>': a change of a target is no change of the walked table, so a system with a target term has no term of BRIDGE_CHANGED`
 - `term <index> of system '<name>': '<component>' is kept in no table, and a group of BRIDGE_OR selects tables`
 - `term <index> of system '<name>' is a group of BRIDGE_OR alone, which BRIDGE_AND states`
 - `term <index> of observer '<name>': an observer hears no write in place, so it has no term of BRIDGE_CHANGED`
