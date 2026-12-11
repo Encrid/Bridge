@@ -14,6 +14,8 @@ static uint32_t free_entities(const storage_t *r)
         count++;
         index = r->index[index].row;
     }
+    for (uint32_t i = 0; r->spare && i < r->bit_words; i++)
+        count += (uint32_t)__builtin_popcountll(r->spare[i]);
     return (count);
 }
 

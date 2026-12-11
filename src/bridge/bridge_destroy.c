@@ -38,6 +38,10 @@ static void free_schedule(bridge_world_t *w)
 static void free_names(bridge_world_t *w)
 {
     schedule_free_pairs(&w->order);
+    for (uint32_t k = 0; k < w->range_count; k++)
+        free(w->ranges[k].module);
+    free(w->ranges);
+    free(w->range_place);
     for (uint32_t i = 0; i < w->phase_count; i++)
         free(w->phases[i]);
     free(w->phases);

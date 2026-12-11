@@ -36,7 +36,7 @@ enum storage_test_end storage_test_call_on_ids(storage_test_t *t)
 
     say_usage(r, "at the start");
     read_single(r);
-    (void)storage_reserve(r, ids, 4);
+    (void)storage_reserve(r, 0, ids, 4);
     storage_hand_out(r, ids, 2);
     storage_hand_out(r, ids, 2);
     storage_release(r, ids + 2, 2);

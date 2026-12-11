@@ -173,6 +173,7 @@ A system and an observer are a query and a function either way, so one record se
 | `reloads` | The instance that this one is to take the place of. |
 | `regrouping` | That a group reload is replacing this old instance, so the declare of another member of the group passes over it. |
 | `lender` | The new record, during the `shutdown` of this old instance in a reload: `spawn` and `alloc` take from it. Else null. |
+| `range` | The sorted place of the range that its block fills from, plus 1. 0 is the common space. |
 | `losses`, `loss_count` | What a reload accepts to lose. |
 | `loss_rows` | By loss: how many rows lost something under that name, plus one. Zero if none did. |
 | `refused`, `why` | An entry refused during the call in progress, and why. |
@@ -251,6 +252,7 @@ A `schedule_pairs_t` holds the pairs of `[order]`: `docs/intern/schedule/schedul
 | `pool` | The threads that run a phase. |
 | `shared`, `shared_len`, `shared_reserve` | The shared block, its length, and the address space reserved for it. |
 | `index`, `entities` | The entity index in the shared block, and `[budget] entities`. |
+| `ranges`, `range_place`, `range_count` | The ranges of ids, sorted by their first index, and the sorted place of each range of the config: `docs/intern/bridge/bridge_ranges.c.md`. |
 | `arena`, `arena_len` | Where the persistent arena begins, and its length. |
 | `columns`, `columns_len` | Where the column region begins, and its length. |
 | `sparse_sets`, `sparse` | `[budget] sparse_sets`, and where their indexes begin: one after another, each a `u32` for each entity there may be. |

@@ -214,6 +214,7 @@ struct module {
     module_t *reloads;
     bool regrouping;
     module_t *lender;
+    uint32_t range;
     const char *const *losses;
     uint32_t loss_count;
     uint32_t *loss_rows;
@@ -252,6 +253,14 @@ typedef struct {
     range_t *owned;
     uint32_t own_count;
 } kept_text_t;
+
+typedef struct {
+    char *module;
+    uint32_t first;
+    uint32_t end;
+    uint32_t low;
+    uint32_t slot;
+} id_range_t;
 
 typedef struct {
     uint64_t *bits;
@@ -304,6 +313,9 @@ struct bridge_world {
     size_t shared_reserve;
     bridge_entity_t *index;
     uint32_t entities;
+    id_range_t *ranges;
+    uint32_t *range_place;
+    uint32_t range_count;
     uint32_t arena;
     uint32_t arena_len;
     uint32_t columns;

@@ -119,6 +119,17 @@ static_assert(alignof(bridge_order_t) == 8);
 static_assert(offsetof(bridge_order_t, before) == 0);
 static_assert(offsetof(bridge_order_t, after) == 8);
 
+typedef struct {
+    const char *module;
+    uint32_t first;
+    uint32_t count;
+} bridge_range_t;
+static_assert(sizeof(bridge_range_t) == 16);
+static_assert(alignof(bridge_range_t) == 8);
+static_assert(offsetof(bridge_range_t, module) == 0);
+static_assert(offsetof(bridge_range_t, first) == 8);
+static_assert(offsetof(bridge_range_t, count) == 12);
+
 enum bridge_flag : uint8_t {
     BRIDGE_UNSET = 0,
     BRIDGE_TRUE = 1,
@@ -148,8 +159,11 @@ typedef struct {
     uint32_t table_hash_fill;
     uint32_t table_retry;
     uint32_t table_keep;
+    const bridge_range_t *ranges;
+    uint32_t range_count;
+    uint32_t pad4;
 } bridge_config_t;
-static_assert(sizeof(bridge_config_t) == 152);
+static_assert(sizeof(bridge_config_t) == 168);
 static_assert(alignof(bridge_config_t) == 8);
 static_assert(offsetof(bridge_config_t, abi) == 0);
 static_assert(offsetof(bridge_config_t, pad2) == 4);
@@ -173,6 +187,9 @@ static_assert(offsetof(bridge_config_t, table_growth) == 136);
 static_assert(offsetof(bridge_config_t, table_hash_fill) == 140);
 static_assert(offsetof(bridge_config_t, table_retry) == 144);
 static_assert(offsetof(bridge_config_t, table_keep) == 148);
+static_assert(offsetof(bridge_config_t, ranges) == 152);
+static_assert(offsetof(bridge_config_t, range_count) == 160);
+static_assert(offsetof(bridge_config_t, pad4) == 164);
 
 typedef struct {
     const char *from;
@@ -570,6 +587,12 @@ BRIDGE_API int64_t bridge_relay(bridge_world_t *w, const bridge_relay_t *r);
 
 BRIDGE_API [[nodiscard]] int bridge_spawn(bridge_world_t *w,
     const char *identity, uint64_t *ids, uint32_t count);
+
+BRIDGE_API [[nodiscard]] int bridge_spawn_at(bridge_world_t *w,
+    const uint64_t *ids, uint32_t count);
+
+BRIDGE_API [[nodiscard]] int bridge_spawn_in(bridge_world_t *w,
+    uint32_t range, uint64_t *ids, uint32_t count);
 
 BRIDGE_API int64_t bridge_alloc(bridge_world_t *w, const char *identity,
     const void *bytes, uint32_t len);
