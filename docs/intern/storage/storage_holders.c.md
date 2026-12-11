@@ -18,6 +18,7 @@ The walk runs twice: once to count, and once to write, only when the count fits 
 | Function | Result |
 | --- | --- |
 | `storage_set_refs` | Gives a type its list of references, and adds it to `ref_types`. |
-| `storage_holds_refs` | True when a type has a field of clear or cascade. |
+| `storage_holds_refs` | How many fields of clear or cascade a type has. |
+| `storage_has_type` | Whether a live entity carries a type, whatever keeps it. False for a dead id and for a singleton. |
 | `walk_holders` | Counts the holders of a target and a type, and writes their ids when `out` is not null. |
 | `storage_list_holders` | How many holders there are. Writes them when they fit. |

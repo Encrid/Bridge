@@ -115,7 +115,7 @@ How `storage_convert` ended.
 | Constant | Value |
 | --- | --- |
 | `STORAGE_HASH_MOST` | 2147483648, 2 to the power 31: the most places of the hash of tables, since `hash_room` is a power of two in 32 bits. |
-| `STORAGE_PROBED` | 6, an operator past each item of `enum bridge_oper`: a term of a set that can lead. Matching reads it as optional. |
+| `STORAGE_PROBED` | 8, an operator past each item of `enum bridge_oper`: a term of a set that can lead. Matching reads it as optional. |
 
 ## Functions
 
@@ -142,7 +142,7 @@ How `storage_convert` ended.
 | `storage_end_publish` | Forgets which tables changed: `docs/intern/storage/storage_publish.c.md`, *Functions*. |
 | `storage_note_filled` | Notes whether a table holds a row: `docs/intern/storage/storage_filled.c.md`, *Functions*. |
 | `storage_holds_rows` | Whether the tables of a system hold a row: `docs/intern/storage/storage_filled.c.md`, *Functions*. |
-| `storage_picks_lead` | Whether a system picks the set that leads its walk at each barrier. |
+| `storage_renews` | Whether storage writes the spans or the list of a system at each barrier. |
 | `storage_count_table` | Writes the count of the rows on of each toggle of a table: `docs/intern/storage/storage_toggle.c.md`. |
 | `storage_count_written` | Writes the count of each toggle that a system writes, in each table of its spans: `docs/intern/storage/storage_toggle.c.md`. |
 | `storage_mark_written` | Marks each column that a system writes, in each table of its spans: `docs/intern/storage/storage_stamp.c.md`. |
@@ -167,7 +167,8 @@ How `storage_convert` ended.
 | `storage_room_refs` | Counts the room of references at a barrier: `docs/intern/storage/storage_refs.c.md`, *Functions*. |
 | `storage_settle_refs` | Brings the index up to date after a fold: `docs/intern/storage/storage_ref_settle.c.md`, *Functions*. |
 | `storage_doom` | Destroys the holders that a cascade dooms: `docs/intern/storage/storage_refs.c.md`, *Functions*. |
-| `storage_holds_refs` | Tells whether a type holds references: `docs/intern/storage/storage_holders.c.md`, *Functions*. |
+| `storage_has_type` | Whether the entity of an id lives and carries a type: `docs/intern/storage/storage_holders.c.md`, *Functions*. |
+| `storage_holds_refs` | The count of references that clear or cascade in a type: `docs/intern/storage/storage_holders.c.md`, *Functions*. |
 | `storage_add_ref` | Adds an entry of the index: `docs/intern/storage/storage_ref_index.c.md`, *Functions*. |
 | `storage_forget_ref` | Frees an entry: `docs/intern/storage/storage_ref_index.c.md`, *Functions*. |
 | `storage_list_holders` | Lists the holders of a target: `docs/intern/storage/storage_holders.c.md`, *Functions*. |

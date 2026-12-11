@@ -328,7 +328,7 @@ variants = [{ name = "share2", defines = ["BRIDGE_ROWS_CHECKED", "WIDE=1"] }, { 
 [[modules]]
 name = "badterm"
 sources = ["tests/modules/badterm.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
-defines = ["BRIDGE_ROWS_CHECKED", "BADTERM_OPER=6"]
+defines = ["BRIDGE_ROWS_CHECKED", "BADTERM_OPER=8"]
 variants = [{ name = "badterm-known", defines = ["BRIDGE_ROWS_CHECKED", "BADTERM_OPER=3"] }]
 
 [[modules]]
@@ -666,3 +666,9 @@ variants = [{ name = "tether-write", defines = ["BRIDGE_ROWS_CHECKED", "WRITE"] 
 name = "tether-keep"
 sources = ["tests/modules/tether/tether_keep.c", "tests/binding/offsets_*.c"]
 defines = ["BRIDGE_ROWS_CHECKED"]
+
+[[modules]]
+name = "follow"
+sources = ["tests/modules/follow/follow.c", "tests/modules/follow/follow_bad.c", "tests/modules/follow/follow_make.c", "tests/modules/follow/follow_walk.c", "tests/modules/follow/follow_more.c", "tests/binding/offsets_*.c"]
+defines = ["BRIDGE_ROWS_CHECKED"]
+variants = [{ name = "follow-first", defines = ["BRIDGE_ROWS_CHECKED", "BAD=1"] }, { name = "follow-not", defines = ["BRIDGE_ROWS_CHECKED", "BAD=2"] }, { name = "follow-field", defines = ["BRIDGE_ROWS_CHECKED", "BAD=3"] }, { name = "follow-keep", defines = ["BRIDGE_ROWS_CHECKED", "BAD=4"] }, { name = "follow-changed", defines = ["BRIDGE_ROWS_CHECKED", "BAD=5"] }, { name = "follow-observer", defines = ["BRIDGE_ROWS_CHECKED", "BAD=6"] }, { name = "follow-pad", defines = ["BRIDGE_ROWS_CHECKED", "BAD=7"] }]

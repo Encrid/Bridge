@@ -38,6 +38,7 @@ static int read_term(subscribing_t *g, uint32_t i)
     bridge_system_t *s = g->s;
     declared_type_t *c;
     bridge_term_t t;
+    bool not;
 
     memcpy(&t, &g->terms[i], sizeof(t));
     snprintf(g->of, sizeof(g->of), "term %u of %s '%s'", i, g->what, g->name);
@@ -46,8 +47,10 @@ static int read_term(subscribing_t *g, uint32_t i)
     c = g->m->declared[t.slot];
     g->asked[i].type = c->type;
     g->asked[i].oper = t.oper == BRIDGE_CHANGED ? BRIDGE_AND : t.oper;
-    s->term[i].touches = t.oper == BRIDGE_NOT ? nullptr : c;
-    s->term[i].writes = t.oper != BRIDGE_NOT && t.access == BRIDGE_WRITE;
+    not = t.oper == BRIDGE_NOT || t.oper == BRIDGE_TARGET_NOT;
+    s->term[i].touches = not ? nullptr : c;
+    s->term[i].writes = !not && t.access == BRIDGE_WRITE;
+    s->term[i].field = t.field;
     s->term[i].filters = t.oper == BRIDGE_CHANGED;
     s->term[i].stated = t.oper;
     s->filters = s->filters || t.oper == BRIDGE_CHANGED;
@@ -73,7 +76,7 @@ static void hand_over(subscribing_t *g)
     s->slot = g->slot;
     s->skips_idle = g->idle == BRIDGE_IDLE_SKIP;
     s->exclusive = g->run == BRIDGE_RUN_EXCLUSIVE;
-    g->m->picks += s->matched && storage_picks_lead(s->matched);
+    g->m->renewed += s->matched && storage_renews(s->matched);
 }
 
 static uint32_t list_system(subscribing_t *g)
@@ -106,7 +109,8 @@ int abi_subscribe(subscribing_t *g, uint64_t *r)
         refused = read_term(g, i);
         i++;
     }
-    if (refused || abi_check_groups(g) || abi_lead_sparse(g)) {
+    if (refused || abi_check_groups(g) || abi_lead_sparse(g)
+        || abi_check_targets(g)) {
         abi_free_subscriber(g);
         return (1);
     }

@@ -12,7 +12,7 @@ static void stop_full(bridge_world_t *w, module_t *m, const char *list)
     m->stopped = 1;
     if (list) {
         say_about(w, &about, "module '%s' is stopped: the list of its "
-            "observer '%s' no longer fits in its spans of %u bytes",
+            "system or observer '%s' no longer fits in its spans of %u bytes",
             m->identity, list, m->spans_len);
     } else {
         say_about(w, &about, "module '%s' is stopped: what its queries "
