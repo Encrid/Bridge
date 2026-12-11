@@ -8,6 +8,7 @@
 
     #include "test_offsets.h"
 
+int alone_register(void);
 BRIDGE_EXPORT(init) int init(void);
 BRIDGE_EXPORT(shutdown) int shutdown(void);
 BRIDGE_EXPORT(reload) int reload(void);

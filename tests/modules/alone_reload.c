@@ -12,5 +12,5 @@ BRIDGE_EXPORT(shutdown) int shutdown(void)
 
 BRIDGE_EXPORT(reload) int reload(void)
 {
-    return (init());
+    return (alone_register());
 }
