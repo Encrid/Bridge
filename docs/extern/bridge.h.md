@@ -1493,7 +1493,10 @@ The reason is a refusal of a reload that the change of layout meets: `docs/exter
 - `the value has <bytes> bytes, and '<component>' had <bytes>`
 - `a room of <bytes> bytes holds no value of '<component>': it has <bytes>`
 
-A relay short of memory gives a reason of *Out of memory*.
+A relay short of memory gives one of these, or another reason of *Out of memory*:
+
+- `out of memory: there was none for the descriptions`
+- `out of memory: there was none for the name of description <index>`
 
 ### A write refused
 
