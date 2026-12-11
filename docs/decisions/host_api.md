@@ -106,7 +106,8 @@ Option C is the base. Beside each choice stands its need.
 | The old fields come as descriptions that `bridge_describe` wrote. A struct inside has its own, or the layout of now. | Explicit, Deterministic |
 | A relay runs the code of a reload on a stand-in module, so no second set of rules exists. | Minimal |
 | The list of the systems gives the module, the name, the phase, the events, the terms, `before`, and the order of the deployment. | Explicit |
-| A module gets a slot for any type of the world by its name, at any time, with a new entry `find`. Its grants still decide what it writes. | Composable, Extensible |
+| A new entry `find` gives a module a slot for any type it may read, at any time. Its grants decide what it holds and writes. | Composable, Extensible |
+| In a phase, `find` of a type the module does not hold asks for it, and the next barrier gives the slot. | Deterministic, Fast |
 
 The ruling of the project for C3: a write takes effect before the call returns, and leaves no change that waits for a later phase.
 Option C applies it at once. The queue of the module is only what the barrier at the call reads, as it reads the queue of a load.
@@ -138,9 +139,23 @@ The room of the queue of the module bounds a list: `changes` of its config. A lo
 
 ### The entry
 
-`find` is the 10th entry of `bridge_entries_t`. It takes a name in the scratch arena, and gives a slot, or 0.
+`find` is the 10th entry of `bridge_entries_t`. It takes a `bridge_lookup_t`, as `describe` does, and gives a slot or `BRIDGE_NO_SLOT`.
 A slot that `find` gives reads as a slot of `declare` does. The module writes the type only with a grant.
-The cells of a new slot need room in the span region. A module whose span region has no room for them gets 0.
+
+The contract is the owner's: a module finds a type by its name at any time, in `init`, in `reload` or in a system.
+A found slot holds the type as a user, so the type outlives its last declarer until each finder unloads.
+
+The design keeps that contract safe, as structural changes already are.
+A slot changes the span region, which only a barrier lays out. A slot handed out in a phase would name cells that are not there yet.
+So in a phase, `find` of a type the module does not hold gives `BRIDGE_NO_SLOT`, and asks for the type.
+
+The next barrier makes a slot of each type asked, and publishes the region again. Later calls of `find` give that slot.
+A type that the module holds gives its slot at once, at any time. In `init` and `reload`, an asked type is held at once.
+
+The asked types wait in a list of the module, as its queued changes do. Its systems run in one job, so they ask with no lock.
+When two systems ask for one type, the later ask meets the earlier one, so the type gets one slot.
+An asked type counts as a user from the ask, so an unload before the barrier leaves no dangling type.
+Each `find` walks the slots of the module. A barrier tests one count for each module with work.
 
 The seam is not complete, so `BRIDGE_ABI` stays 1.
 

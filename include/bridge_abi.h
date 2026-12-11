@@ -244,6 +244,7 @@ static_assert(offsetof(bridge_constant_t, name) == 8);
 static_assert(offsetof(bridge_constant_t, name_len) == 12);
 
 constexpr uint32_t BRIDGE_ZEROED = UINT32_MAX;
+constexpr uint32_t BRIDGE_NO_SLOT = UINT32_MAX;
 
 typedef struct {
     uint32_t abi;
@@ -448,6 +449,7 @@ typedef struct {
     void (*detach)(uint64_t id, uint32_t slot);
     uint32_t (*alloc)(uint32_t len);
     uint32_t (*describe)(uint32_t at);
+    uint32_t (*find)(uint32_t at);
 } bridge_entries_t;
 
     #ifdef __cplusplus

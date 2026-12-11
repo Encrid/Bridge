@@ -39,6 +39,7 @@ struct test_api {
     void (*detach)(const test_api_t *api, uint64_t id, uint32_t slot);
     uint32_t (*alloc)(const test_api_t *api, uint32_t len);
     uint32_t (*describe)(const test_api_t *api, uint32_t at);
+    uint32_t (*find)(const test_api_t *api, uint32_t at);
     uint8_t *shared_base;
     uint8_t *private_base;
     void (*trap)(const test_api_t *api);

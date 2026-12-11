@@ -69,6 +69,9 @@ static const struct {
     { "emptied", test_say_emptied }, { "write", test_say_write },
     { "refused", test_say_refused }, { "systems", test_say_systems },
     { "systems-two", test_say_systems_two }, { "relay", test_say_relay },
+    { "found", test_say_found }, { "found-late", test_say_found_late },
+    { "found-bad", test_say_found },
+    { "found-twice", test_say_found_twice },
 };
 
 void test_shown(host_t *h)
