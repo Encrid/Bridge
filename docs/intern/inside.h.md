@@ -33,7 +33,7 @@ None of them is on the hot path.
 | `open_backend_t` | A backend that the deployment configured, opened. |
 | `declared_type_t` | A component or another declared type, by its namespaced name. |
 | `pending_t` | Who triggered an observer since the last barrier, and how: `id` and `events`. |
-| `system_term_t` | What the conflict graph reads of a term. `touches` is the component, or null where it reads nothing. `writes` is false for `BRIDGE_NOT`, and `filters` true for `BRIDGE_CHANGED`. |
+| `system_term_t` | What the conflict graph reads of a term. `touches` is the component, or null where it reads nothing. `writes` is false for `BRIDGE_NOT`, and `filters` true for `BRIDGE_CHANGED`. `stated` is the operator as the module stated it, for `bridge_system_terms`. |
 | `system_use_t` | One use of a component by a system in the index: its system `s`, its `type`, and the `next` use of the type. |
 | `bridge_system_t` | A system or an observer. |
 | `module_mark_t` | Where the changes of one turn begin in the queue of a module: `turn` and `at`. |

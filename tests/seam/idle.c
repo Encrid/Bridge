@@ -41,6 +41,20 @@ void test_run_either(host_t *h)
     host_close(h);
 }
 
+static void say_opers(host_t *h)
+{
+    bridge_system_term_t terms[4];
+    int n;
+
+    for (uint32_t k = 0; (n = bridge_system_terms(h->w, k, terms, 4)) >= 0;
+        k++) {
+        printf("opers %u:", k);
+        for (int i = 0; i < n && i < 4; i++)
+            printf(" %u", terms[i].oper);
+        printf("\n");
+    }
+}
+
 void test_run_pair(host_t *h)
 {
     bridge_artifact_t a;
@@ -52,6 +66,7 @@ void test_run_pair(host_t *h)
     test_state_guarded(&a, "two:pair@0.1.0", h->arg);
     a.cfg.spawns = 8;
     host_load(h, &a);
+    say_opers(h);
     host_run_frames(h, 3);
     host_close(h);
 }
