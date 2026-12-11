@@ -11,5 +11,6 @@ rows = [
     { name = "schema-refuses-a-descriptor-whose-room-it-cannot-take", in = "+refuse calloc=1 room", claims = { matches = ["struct refused: ran out of memory at '\\{'.*alive"] }, false = "room" },
     { name = "schema-refuses-an-enum-whose-room-it-cannot-take", in = "+refuse calloc=2 room", claims = { matches = ["enum refused: ran out of memory at '\\{'.*alive"] }, false = "+refuse calloc=1 room" },
     { name = "schema-refuses-a-struct-with-no-memory-for-the-name-of-a-field", in = "+refuse malloc=1 room", claims = { matches = ["struct refused: ran out of memory at 'a'.*alive"] }, false = "room" },
+    { name = "schema-refuses-an-old-name-with-no-memory-for-it", in = "+refuse realloc=1 was", claims = { matches = ["ran out of memory at 'ex'.*alive"] }, false = "was" },
     { name = "schema-refuses-an-enum-with-no-memory-for-the-name-of-a-constant", in = "+refuse malloc=21 room", claims = { matches = ["enum refused: ran out of memory at 'A'.*alive"] }, false = "+refuse malloc=1 room" },
 ]

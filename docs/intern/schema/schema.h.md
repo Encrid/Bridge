@@ -17,6 +17,8 @@ A descriptor may say this, and nothing else:
 
 ```text
 a struct      { field field ... }
+              or  { field field ... } was { rename rename ... }
+a rename      name old old ... ;
 a field       type name ;   or   type name [ count ] ;
 a type        bool char int8_t int16_t int32_t int64_t uint8_t
               uint16_t uint32_t uint64_t float double bridge_text_t,
@@ -48,6 +50,9 @@ An enum constant with no value is one more than the last, and the first is 0.
 A bitmask states the value of every constant.
 The reader checks that every constant fits the integer.
 
+Each rename gives a field of the struct, then the names it had before.
+An old name is no field of now, and the old name of one field only. Else the reader refuses it.
+
 The reader also refuses a struct with no field, and an enum or a bitmask with no constant.
 It refuses a struct whose size 32 bits cannot count.
 A refusal quotes the token where the reading stopped, or says "the end of it".
@@ -62,7 +67,7 @@ The reason is the rest of a sentence that begins "its descriptor", which `src/ab
 
 The fields stay with Bridge, and no field name reaches a module.
 `src/config/config_field.c` uses them to write the settings of a module: `docs/intern/config/config_field.c.md`.
-`src/abi/abi_relay_fields.c` matches the fields of a type by name at a reload.
+`src/abi/abi_relay_fields.c` matches the fields of a type by name, or by an old name, at a reload and at a relay.
 
 ## Types
 
@@ -98,6 +103,7 @@ A field of a struct.
 | `type` | The declared type of an enum, a bitmask or a struct field: what `find` gave for it. |
 | `array` | Whether the field is an inline array. Thus an array of 1 item is not a field of 1 value. |
 | `size` | The size of one item, in bytes: of the field, or of one item of an inline array. A list setting steps by it: `docs/intern/config/config_list.c.md`. |
+| `was` | The old names of the field, as one block: `docs/intern/schema/schema_was.c.md`, *The reading*. Null for a field with none. `schema_free` frees it. |
 
 ### schema_named_t
 
@@ -153,3 +159,5 @@ What `schema_parse` reads.
 | --- | --- |
 | `schema_parse` | Lays out a type: `docs/intern/schema/schema.c.md`, *Functions*. It is `[[nodiscard]]`. |
 | `schema_free` | Frees a parsed type: `docs/intern/schema/schema.c.md`, *Functions*. |
+| `schema_was` | Whether a field had a name before: `docs/intern/schema/schema_was.c.md`, *Functions*. |
+| `schema_field_named` | The field of a name: `docs/intern/schema/schema_was.c.md`, *Functions*. |

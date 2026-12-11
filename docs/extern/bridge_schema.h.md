@@ -19,6 +19,7 @@ BRIDGE_SCHEMA_STRUCT_DESC(position_t, POSITION_FIELDS);
 | `BRIDGE_SCHEMA_TEXT` | The text of its arguments, as one string. |
 | `BRIDGE_SCHEMA_STRUCT_TYPE` | The struct `name`, with the body that its other arguments give. |
 | `BRIDGE_SCHEMA_STRUCT_DESC` | The descriptor of the struct, `name_desc`: the text of the body. |
+| `BRIDGE_SCHEMA_STRUCT_DESC_WAS` | The descriptor of the struct, `name_desc`: the text of the body, then `was` and the text of `was`. |
 | `BRIDGE_SCHEMA_ENUM_TYPE` | The enum `name`, of the integer `type`, with the body that its other arguments give. |
 | `BRIDGE_SCHEMA_ENUM_DESC` | The descriptor of the enum, `name_desc`: the integer, a space, and the text of the body. |
 | `BRIDGE_SCHEMA_BITMASK_TYPE` | The bitmask `name`, an enum of the integer `type`, with the body that its other arguments give. |
@@ -41,7 +42,8 @@ A module in another language does not use this header: it writes the same text i
 A descriptor can say only this:
 
 ```text
-a struct     { field field ... }
+a struct     { field field ... }    or    { field field ... } was { rename rename ... }
+a rename     name old old ... ;
 a field      type name ;    or    type name [ count ] ;
 a type       bool char int8_t int16_t int32_t int64_t uint8_t uint16_t uint32_t
              uint64_t float double bridge_text_t, or a type that its namespace declared
@@ -57,12 +59,30 @@ a bitmask    integer { name = value , ... }
 - A value is a number in decimal, in hexadecimal after `0x`, or in octal after `0`. A value below zero starts with `-`.
 - A name starts with a letter or `_`, and holds letters, digits and `_`: 63 characters at most.
 - An array has one length, and the length is a number.
+- A rename names a field of the struct, then each name that field had before.
+- An old name is no field of the struct now, and it is the old name of one field only.
 
 The descriptor is the text after the preprocessor replaces each macro in it.
 Thus a macro can give the length of an array, and the descriptor holds its number.
 The code can get the length from the field: `sizeof` of the field divided by `sizeof` of one item.
 A pointer, `size_t` and `intptr_t` are not in the set. They have 4 bytes in a module of wasm32, and 8 bytes in a native module.
 Each type of the set has one size and one alignment on each target.
+
+## Renamed fields
+
+A field keeps its values under a new name when the descriptor states its old names after `was`.
+Give the renames to `BRIDGE_SCHEMA_STRUCT_DESC_WAS`, and the body to both macros:
+
+```c
+#define POSITION_FIELDS { float x; float height; }
+BRIDGE_SCHEMA_STRUCT_TYPE(position_t, POSITION_FIELDS);
+BRIDGE_SCHEMA_STRUCT_DESC_WAS(position_t, { height y; }, POSITION_FIELDS);
+```
+
+The compiler never sees `was`, so the renames change no layout.
+A reload and `bridge_relay` read them alike: a value of an old layout carries its `y` into `height`.
+An old name holds only for a layout with no field of the new name. There, the field of the new name keeps its own values.
+Keep the old names as long as an old layout can still come back, in a save or in a frame of the net.
 
 Bridge lays a struct out as C does. Each field is at the next multiple of its alignment.
 The size of the struct is a multiple of its largest alignment.
@@ -81,7 +101,7 @@ Two modules that declare one type state the same descriptor and the same kind, o
 Bridge compares the two descriptors byte for byte.
 The `#` of the preprocessor makes each run of white space one space, and removes the comments.
 Thus a new layout of the text or a new comment does not change the descriptor.
-A field added, removed, of another type, or in another order changes it.
+A field added, removed, renamed, of another type, or in another order changes it. So does a rename after `was`.
 
 The descriptor of a type covers its own text, and not the texts of the types that its fields name.
 Each of those types has its descriptor, which `declare` checks when the module declares it.
@@ -118,6 +138,12 @@ The reason gives the word at which the reading stopped, or `the end of it` where
 - `says '<word>' where a field ends`
 - `is more bytes than can be counted, at '<word>'`
 - `has no field`
+- `renames '<word>', which is no field`
+- `says '<word>' where its old names begin`
+- `says '<word>' where an old name belongs`
+- `says '<word>' where a rename ends`
+- `names '<word>' as an old name, and a field has that name now`
+- `names '<word>' as the old name of two fields`
 - `ran out of memory at '<word>'`
 
 `declare` writes this reason when the declaration and the descriptor do not agree:

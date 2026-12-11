@@ -30,6 +30,8 @@ static const storage_test_relaid_t RELAID[] = {
     { LAYOUT0_PATH, LAYOUT6_PATH, "a field renamed", nullptr, BRIDGE_NONE },
     { LAYOUT0_PATH, LAYOUT6_PATH,
         "a field renamed, and the old one's loss accepted", B_GONE, 1 },
+    { LAYOUT0_PATH, LAYOUT22_PATH, "a field renamed, with its old name stated",
+        nullptr, BRIDGE_NONE },
     { LAYOUT0_PATH, LAYOUT7_PATH, "a field of another type", nullptr,
         BRIDGE_NONE },
     { LAYOUT0_PATH, LAYOUT8_PATH, "a struct a field names, changed",
