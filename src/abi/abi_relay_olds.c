@@ -12,24 +12,23 @@
 static int read_name(relay_olds_t *o, uint32_t i)
 {
     const bridge_buffer_t *b = &o->was[i];
-    bridge_declaration_t d;
+    bridge_description_t h;
+    const bridge_declaration_t *d = &h.declaration;
 
-    if (!b->at || b->len < sizeof(bridge_description_t))
-        return (abi_refuse(o->m, "description %u is shorter than a "
-            "description", i));
-    memcpy(&d, b->at, sizeof(d));
-    if (!abi_is_described(b, &d))
+    if (abi_read_sized(o->m, b, i, &h))
+        return (1);
+    if (!abi_is_described(b, d))
         return (abi_refuse(o->m, "description %u is not one that "
             "bridge_describe wrote", i));
-    o->olds[i] = (declared_type_t){ .kind = d.kind, .size = d.size,
-        .align = d.align, .desc_len = d.desc_len,
-        .name = calloc(1, (size_t)d.name_len + d.desc_len + 2) };
+    o->olds[i] = (declared_type_t){ .kind = d->kind, .size = d->size,
+        .align = d->align, .desc_len = d->desc_len,
+        .name = calloc(1, (size_t)d->name_len + d->desc_len + 2) };
     if (!o->olds[i].name)
         return (abi_refuse(o->m, "out of memory: there was none for the "
             "name of description %u", i));
-    memcpy(o->olds[i].name, (const char *)b->at + d.name, d.name_len);
-    o->olds[i].desc = o->olds[i].name + d.name_len + 1;
-    memcpy(o->olds[i].desc, (const char *)b->at + d.desc, d.desc_len);
+    memcpy(o->olds[i].name, (const char *)b->at + d->name, d->name_len);
+    o->olds[i].desc = o->olds[i].name + d->name_len + 1;
+    memcpy(o->olds[i].desc, (const char *)b->at + d->desc, d->desc_len);
     return (0);
 }
 

@@ -1532,6 +1532,7 @@ The reason is a refusal of a reload that the change of layout meets: `docs/exter
 - `it gives no value`
 - `it gives no room`
 - `description <index> is shorter than a description`
+- `description <index> has <bytes> bytes, and this Bridge reads <bytes> at most`
 - `description <index> is not one that bridge_describe wrote`
 - `no type '<component>' is in the world`
 - `type '<component>' holds itself`
