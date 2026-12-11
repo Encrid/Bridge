@@ -606,7 +606,7 @@ variants = [{ name = "trespass-write", defines = ["BRIDGE_ROWS_CHECKED", "ACCESS
 
 [[modules]]
 name = "shown"
-sources = ["tests/modules/shown.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
+sources = ["tests/modules/shown.c", "tests/modules/shown_more.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
 defines = ["BRIDGE_ROWS_CHECKED"]
 
 [[modules]]

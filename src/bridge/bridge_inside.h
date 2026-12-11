@@ -35,6 +35,8 @@ void bridge_leave(bridge_world_t *w, bool owner);
 
 [[nodiscard]] int bridge_check_call(bridge_world_t *w, const char *repairing);
 
+module_t *bridge_find_writer(bridge_world_t *w, const char *identity);
+
 [[nodiscard]] int bridge_load_now(bridge_world_t *w,
     const bridge_artifact_t *a);
 
