@@ -53,7 +53,7 @@ static const storage_test_room_t COLUMNS_160 = { BACKENDS + 1, 1, 1, 32'768,
 static const storage_test_room_t COLUMNS_112 = { BACKENDS + 1, 1, 1, 32'768,
     112, BRIDGE_NONE, BRIDGE_NONE, false };
 static const storage_test_room_t SPARSE = { BACKENDS + 1, 1, 1, 32'768,
-    64 << 20, 1, BRIDGE_NONE, false };
+    64 << 20, 1, BRIDGE_NONE, false, false, false, true };
 static const storage_test_room_t SPARSE_112 = { BACKENDS + 1, 1, 1, 32'768,
     112, 1, BRIDGE_NONE, true };
 static const storage_test_room_t DIRECT = { BACKENDS + 1, 1, 1, 32'768,
@@ -224,7 +224,7 @@ static void make_bridge(storage_test_t *t, const storage_test_room_t *room)
             .direct_indexed = room->direct_indexed },
         .profile = BRIDGE_FALSE, .observer_passes = 1,
         .validate = room->validated ? BRIDGE_TRUE : BRIDGE_FALSE,
-        .track_changes = BRIDGE_TRUE,
+        .track_changes = room->tracked ? BRIDGE_TRUE : BRIDGE_FALSE,
         .stack = 1 << 20, .table_growth = 150, .table_hash_fill = 50,
         .table_retry = 50, .table_keep = 1 };
 
