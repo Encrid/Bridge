@@ -1,0 +1,122 @@
+/*
+** Copyright (C) 2026 Enkrid
+**
+** Under the GNU Affero General Public License, version 3 only: see license.
+*/
+#include "bridge_schema.h"
+#include "test_offsets.h"
+
+    #define PAIR_FIELDS { int32_t n; }
+
+BRIDGE_SCHEMA_STRUCT_TYPE(pair_t, PAIR_FIELDS);
+BRIDGE_SCHEMA_STRUCT_DESC(pair_t, PAIR_FIELDS);
+
+#if defined(PAIR_CHANGED)
+constexpr uint8_t SECOND = BRIDGE_CHANGED;
+#else
+constexpr uint8_t SECOND = BRIDGE_AND;
+#endif
+
+enum { A, S, T };
+
+static uint32_t slot[3];
+static uint32_t query[3];
+static uint32_t heard;
+static uint32_t frame;
+static uint64_t id[6];
+
+static void say_walk(const char *what, uint32_t q, int want_s, int want_t)
+{
+    uint32_t span;
+    uint32_t table;
+    uint32_t rows = 0;
+    uint32_t passed = 0;
+    uint64_t e;
+
+    for (uint32_t s = 0; s < bridge_get_span_count(q); s++) {
+        span = bridge_get_span(q, s);
+        table = bridge_get_span_table(span);
+        for (uint32_t r = 0; r < bridge_get_rows(span); r++, rows++) {
+            e = bridge_get_entity(table, r);
+            passed += (want_s < 0 || bridge_has(slot[S], e) == want_s)
+                && (want_t < 0 || bridge_has(slot[T], e) == want_t);
+        }
+    }
+    BRIDGE_LOG(BRIDGE_LOG_INFO, what, frame, bridge_get_span_count(q));
+    BRIDGE_LOG(BRIDGE_LOG_INFO, "rows", rows, passed);
+}
+
+BRIDGE_EXPORT(grow) int grow(void)
+{
+    static const uint8_t carries[6] = { 3, 7, 1, 6, 2, 4 };
+    pair_t v = { 1 };
+
+    frame++;
+    for (uint32_t i = 0; frame == 1 && i < 6; i++) {
+        id[i] = bridge_spawn();
+        for (uint32_t k = 0; k < 3; k++)
+            if (carries[i] & (1u << k))
+                BRIDGE_ATTACH(id[i], slot[k], v);
+    }
+    if (frame == 2)
+        BRIDGE_ATTACH(id[0], slot[T], v);
+    if (frame == 3)
+        bridge_detach(id[0], slot[T]);
+    return (0);
+}
+
+BRIDGE_EXPORT(mixed) int mixed(void)
+{
+    say_walk("mixed", query[0], 1, 0);
+    return (0);
+}
+
+BRIDGE_EXPORT(both) int both(void)
+{
+    say_walk("both", query[1], -1, 1);
+    return (0);
+}
+
+BRIDGE_EXPORT(lead) int lead(void)
+{
+    say_walk("lead", query[2], 0, -1);
+    return (0);
+}
+
+BRIDGE_EXPORT(hear) int hear(void)
+{
+    for (uint32_t i = 0; i < bridge_get_trigger_count(heard); i++)
+        BRIDGE_LOG(BRIDGE_LOG_INFO, "heard", frame,
+            bridge_get_trigger_events(bridge_get_trigger(heard, i)));
+    return (0);
+}
+
+BRIDGE_EXPORT(init) int init(void)
+{
+    bridge_term_t t[3] = {{ 0, BRIDGE_READ, BRIDGE_AND, 0 },
+        { 0, BRIDGE_READ, BRIDGE_AND, 0 }, { 0, BRIDGE_READ, BRIDGE_NOT, 0 }};
+
+    frame = 0;
+    slot[A] = BRIDGE_COMPONENT("two:A", pair_t, BRIDGE_DELETE, BRIDGE_TABLE);
+    slot[S] = BRIDGE_COMPONENT("two:S", pair_t, BRIDGE_DELETE,
+        BRIDGE_SPARSE_SET);
+    slot[T] = BRIDGE_COMPONENT("two:T", pair_t, BRIDGE_DELETE,
+        BRIDGE_SPARSE_SET);
+    (void)BRIDGE_ADD_SYSTEM("grow", "update", nullptr, 0, slot, 3,
+        nullptr, 0);
+    for (uint32_t k = 0; k < 3; k++)
+        t[k].slot = slot[k];
+    query[0] = BRIDGE_ADD_SYSTEM("mixed", "present", t, 3, nullptr, 0,
+        nullptr, 0);
+    heard = BRIDGE_OBSERVER("hear", BRIDGE_ON_ENTER | BRIDGE_ON_LEAVE, &t[1],
+        2, nullptr, 0, nullptr, 0);
+    t[0] = (bridge_term_t){ slot[S], BRIDGE_READ, BRIDGE_AND, 0 };
+    t[1] = (bridge_term_t){ slot[T], BRIDGE_READ, SECOND, 0 };
+    query[1] = BRIDGE_ADD_SYSTEM("both", "present", t, 2, nullptr, 0,
+        nullptr, 0);
+    t[0] = (bridge_term_t){ slot[T], BRIDGE_READ, BRIDGE_CHANGED, 0 };
+    t[1] = (bridge_term_t){ slot[S], BRIDGE_READ, BRIDGE_NOT, 0 };
+    query[2] = BRIDGE_ADD_SYSTEM("lead", "present", t, 2, nullptr, 0,
+        nullptr, 0);
+    return (0);
+}

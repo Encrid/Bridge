@@ -43,13 +43,16 @@ int abi_alloc_subscriber(subscribing_t *g);
 
 void abi_free_subscriber(subscribing_t *g);
 
-int abi_check_term(subscribing_t *g, uint32_t i, const bridge_term_t *t);
+int abi_check_term(subscribing_t *g, const bridge_term_t *t);
 
 [[nodiscard]]
 int abi_check_member(subscribing_t *g, const declared_type_t *c);
 
 [[nodiscard]]
 int abi_check_groups(subscribing_t *g);
+
+[[nodiscard]]
+int abi_lead_sparse(subscribing_t *g);
 
 int abi_check_before(subscribing_t *g);
 
