@@ -5,12 +5,12 @@
 */
 #include "stress.h"
 
-static uint32_t state = SEED;
+uint32_t nstress_state = SEED;
 
 static uint32_t draw_number(void)
 {
-    state = state * 1'664'525u + 1'013'904'223u;
-    return (state >> 8);
+    nstress_state = nstress_state * 1'664'525u + 1'013'904'223u;
+    return (nstress_state >> 8);
 }
 
 static void set_value(const test_api_t *api, uint32_t slot, uint32_t kind)

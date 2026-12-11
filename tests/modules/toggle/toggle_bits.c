@@ -9,14 +9,14 @@
 uint32_t ntoggle_writing;
 
 #ifdef BIG
-static uint32_t state = 2463534242u;
+uint32_t ntoggle_state = 2463534242u;
 
 static uint32_t draw_number(void)
 {
-    state ^= state << 13;
-    state ^= state >> 17;
-    state ^= state << 5;
-    return (state);
+    ntoggle_state ^= ntoggle_state << 13;
+    ntoggle_state ^= ntoggle_state >> 17;
+    ntoggle_state ^= ntoggle_state << 5;
+    return (ntoggle_state);
 }
 
 #endif

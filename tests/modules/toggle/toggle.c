@@ -66,6 +66,9 @@ TEST(init)
         BRIDGE_TABLE);
     ntoggle_t = TEST_COMPONENT(api, "st:T", t_t, BRIDGE_DELETE,
         BRIDGE_TOGGLE);
+#ifdef BIG
+    ntoggle_state = 2463534242u;
+#endif
     add_changes(api);
     add_walks(api);
     ntoggle_add_lone(api);

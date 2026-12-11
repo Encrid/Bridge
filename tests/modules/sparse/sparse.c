@@ -83,6 +83,7 @@ static void add_refused(const test_api_t *api)
 
 TEST(init)
 {
+    nsparse_lone = 0;
     nsparse_a = TEST_COMPONENT(api, "st:A", a_t, BRIDGE_DELETE,
         BRIDGE_TABLE);
     nsparse_s = TEST_DECLARE_AS(api, BRIDGE_STRUCT, "st:S", s_t,
