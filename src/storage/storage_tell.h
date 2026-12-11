@@ -48,9 +48,13 @@ static inline void leave_apart(storage_t *r, uint32_t index)
     r->w->index[index] = (bridge_entity_t){ 0, 0, DEAD };
     p->table = DEAD;
     p->generation = next >= DEAD ? 1 : next;
+    set_take(r->husks, index);
+    if (r->ranged && bits_has(r->ranged, index)) {
+        storage_free_ranged(r, index);
+        return;
+    }
     p->row = r->free_head;
     r->free_head = index;
-    set_take(r->husks, index);
 }
 
 static inline uint32_t get_owed(const storage_t *r, const storage_terms_t *o,

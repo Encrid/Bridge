@@ -26,6 +26,8 @@ static bool make_all(storage_t *r)
 {
     if (!storage_make_tables(r) || !storage_make_fold(r))
         return (false);
+    if (!storage_make_ranges(r))
+        return (false);
     return (storage_make_apart(r) && storage_make_terms(r));
 }
 
@@ -88,6 +90,7 @@ void storage_destroy(storage_t *r)
     free(r->systems);
     free(r->observers);
     free(r->index);
+    storage_drop_ranges(r);
     free(r->tables);
     free(r->table_next);
     free(r->dirty);

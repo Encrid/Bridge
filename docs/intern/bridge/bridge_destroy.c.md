@@ -45,6 +45,6 @@ If the pin fails, Bridge keeps the handle of the world open, so that the library
 | --- | --- |
 | `end_modules` | Runs the `shutdown` of each module in load order, then discards each module. |
 | `free_schedule` | Frees the list of systems, and the room that `schedule_room` made. |
-| `free_names` | Frees what the deployment gave: the names of `[order]` and their matrix, and the phases. |
+| `free_names` | Frees what the deployment gave: the names of `[order]` and their matrix, the ranges of ids, and the phases. |
 | `close_backends` | Destroys each backend, pins each library whose backend does not state `BACKEND_UNLOAD`, and closes each library. It also frees the name and the path of each backend. |
 | `bridge_destroy` | Runs the `shutdown` of each loaded module, then frees the world. 0 if the world is gone, 1 if a pinned module refuses the call. |

@@ -76,7 +76,10 @@ static const storage_test_room_t OWN_BOTH_BACKENDS = { BACKENDS, 2, 1, 32'768,
 static const storage_test_room_t OWN_SHOWN = { BACKENDS + 1, 1, 1, 32'768,
     64 << 20, 1, 1, false, true };
 static const storage_test_room_t OWN_VALIDATED = { BACKENDS + 1, 1, 1,
-    32'768, 64 << 20, BRIDGE_NONE, BRIDGE_NONE, false, true, true, true };
+    32'768, 64 << 20, BRIDGE_NONE, BRIDGE_NONE, false, true, true, true,
+    true };
+
+static const bridge_range_t RANGE = { "st:store", 100, 64 };
 
 static const storage_test_case_t CASES[] = {
     { "nomemory", storage_test_live, &OWN_PLAIN },
@@ -225,6 +228,8 @@ static void make_bridge(storage_test_t *t, const storage_test_room_t *room)
         .profile = BRIDGE_FALSE, .observer_passes = 1,
         .validate = room->validated ? BRIDGE_TRUE : BRIDGE_FALSE,
         .track_changes = room->tracked ? BRIDGE_TRUE : BRIDGE_FALSE,
+        .ranges = room->ranged ? &RANGE : nullptr,
+        .range_count = room->ranged,
         .stack = 1 << 20, .table_growth = 150, .table_hash_fill = 50,
         .table_retry = 50, .table_keep = 1 };
 
