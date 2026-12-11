@@ -138,6 +138,8 @@ How `storage_convert` ended.
 | `storage_reserve` | Sets ids aside for a module: `docs/intern/storage/storage_ids.c.md`, *Functions*. |
 | `storage_publish` | Writes what a module reads: `docs/intern/storage/storage_publish.c.md`, *Functions*. |
 | `storage_end_publish` | Forgets which tables changed: `docs/intern/storage/storage_publish.c.md`, *Functions*. |
+| `storage_note_filled` | Notes whether a table holds a row: `docs/intern/storage/storage_filled.c.md`, *Functions*. |
+| `storage_holds_rows` | Whether the tables of a system hold a row: `docs/intern/storage/storage_filled.c.md`, *Functions*. |
 | `storage_count_table` | Writes the count of the rows on of each toggle of a table: `docs/intern/storage/storage_toggle.c.md`. |
 | `storage_count_written` | Writes the count of each toggle that a system writes, in each table of its spans: `docs/intern/storage/storage_toggle.c.md`. |
 | `storage_set_toggle` | Sets the bit of a toggle row for a write of the host, and counts its column: `docs/intern/storage/storage_toggle.c.md`. |

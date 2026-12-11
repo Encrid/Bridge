@@ -1,0 +1,28 @@
+/*
+** Copyright (C) 2026 Enkrid
+**
+** Under the GNU Affero General Public License, version 3 only: see license.
+*/
+#include <string.h>
+
+#include "abi_subscribe.h"
+
+int abi_check_idle(const subscribing_t *g)
+{
+    bool selects = false;
+    bridge_term_t t;
+
+    if (g->events)
+        return (0);
+    if (g->idle != BRIDGE_IDLE_RUN && g->idle != BRIDGE_IDLE_SKIP)
+        return (abi_refuse(g->m, "system '%s' states idle %u, which is "
+            "neither BRIDGE_IDLE_RUN nor BRIDGE_IDLE_SKIP", g->name, g->idle));
+    for (uint32_t i = 0; i < g->count; i++) {
+        memcpy(&t, &g->terms[i], sizeof(t));
+        selects = selects || t.oper == BRIDGE_AND;
+    }
+    if (g->idle == BRIDGE_IDLE_SKIP && !selects)
+        return (abi_refuse(g->m, "system '%s' skips when idle, and no term "
+            "of BRIDGE_AND selects a row for it", g->name));
+    return (0);
+}

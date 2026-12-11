@@ -80,5 +80,5 @@ static int check_name(subscribing_t *g)
 int abi_check_subscriber(subscribing_t *g)
 {
     return (check_budget(g) || read_stated(g) || check_name(g)
-        || abi_check_before(g));
+        || abi_check_idle(g) || abi_check_before(g));
 }
