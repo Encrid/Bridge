@@ -224,6 +224,7 @@ struct module {
     module_t *next_work;
     bool working;
     bool linked;
+    uint32_t picks;
     uint64_t place;
 };
 
