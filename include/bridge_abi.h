@@ -58,7 +58,8 @@ enum bridge_access : uint8_t {
 enum bridge_oper : uint8_t {
     BRIDGE_AND = 1,
     BRIDGE_NOT = 2,
-    BRIDGE_OPTIONAL = 3
+    BRIDGE_OPTIONAL = 3,
+    BRIDGE_CHANGED = 4
 };
 
 enum bridge_idle : uint32_t {

@@ -6,6 +6,7 @@ This file checks a term of a system or an observer.
 
 A term is a `bridge_term_t` of three things: the slot that `declare` gave, the access, and the operator.
 The operator says whether the term must match, `BRIDGE_AND`, must not, `BRIDGE_NOT`, or may, `BRIDGE_OPTIONAL`.
+`BRIDGE_CHANGED` must match as `BRIDGE_AND`, and filters the tables by their changed columns at each run.
 The terms are an array of structs and not a string, so Bridge has no parser for a query.
 The access is read or write, and the scheduler reads it to know what may run at once.
 
@@ -20,14 +21,15 @@ These terms are refused, each naming the term:
 
 - A term of a slot that the module never declared.
 - A term whose access or operator is unset, or is not one there is.
+- A term of `BRIDGE_CHANGED` of an observer, or while `track_changes` is off.
 - A term that writes a component that the module may not write.
 - A term of a system that selects by what a system does not walk.
 - A term of a sparse set that is negated.
 
 A system walks tables, or one sparse set alone.
 The rows of a table and the entries of a set are in different orders, so one loop cannot step through both.
-So the terms that select, `BRIDGE_AND` and `BRIDGE_NOT`, are all of components kept in tables.
-Or there is one term that selects, a `BRIDGE_AND` of a component kept in a sparse set, and every other term is optional.
+So the terms that select, `BRIDGE_AND`, `BRIDGE_CHANGED` and `BRIDGE_NOT`, are all of components kept in tables.
+Or there is one term that selects, a `BRIDGE_AND` or `BRIDGE_CHANGED` of a component kept in a sparse set, and every other term is optional.
 
 A term of a component kept elsewhere is stated optional, and is reached from the row.
 A singleton is on no entity, and is read where it is.
@@ -42,7 +44,7 @@ If the call in progress has a refusal already, `abi_check_term` refuses the term
 
 | Function | Result |
 | --- | --- |
-| `check_values` | Refuses a term whose access or operator is unset, or is not one there is. |
+| `check_values` | Refuses a term whose access or operator is unset, or is not one there is, and a term of `BRIDGE_CHANGED` that cannot be. |
 | `selects_alone` | Whether term `i` is the one term that selects: every other term is optional. |
 | `check_sparse` | Refuses a term of a sparse set that selects beside another term, or that is negated. |
 | `check_walked` | Refuses a term of a system that selects by what a system does not walk. |

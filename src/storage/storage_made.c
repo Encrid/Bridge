@@ -7,6 +7,16 @@
 
 #include "storage_create.h"
 
+static bool make_marks(storage_t *r, size_t tables)
+{
+    if (r->w->validate)
+        r->col_hash = calloc(tables * r->type_room, 8);
+    if (r->w->track_changes)
+        r->stamps = calloc(tables * r->type_room, 4);
+    return ((!r->w->validate || r->col_hash)
+        && (!r->w->track_changes || r->stamps));
+}
+
 bool storage_make_tables(storage_t *r)
 {
     const bridge_world_t *w = r->w;
@@ -22,12 +32,9 @@ bool storage_make_tables(storage_t *r)
     r->hash = calloc(r->hash_room, sizeof(*r->hash));
     r->sets = calloc(tables * r->words, 8);
     r->columns = calloc(tables * r->type_room, 4);
-    if (w->validate)
-        r->col_hash = calloc(tables * r->type_room, 8);
     if (!r->index || !r->tables || !r->table_next || !r->dirty)
         return (false);
-    return (r->hash && r->sets && r->columns
-        && (!w->validate || r->col_hash));
+    return (r->hash && r->sets && r->columns && make_marks(r, tables));
 }
 
 bool storage_make_fold(storage_t *r)

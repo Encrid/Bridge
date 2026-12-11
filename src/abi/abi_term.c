@@ -16,9 +16,15 @@ static int check_values(subscribing_t *g, const bridge_term_t *t)
             "and write", g->of, t->access));
     if (!t->oper)
         return (abi_refuse(g->m, "%s: its operator is unset", g->of));
-    if (t->oper > BRIDGE_OPTIONAL)
+    if (t->oper > BRIDGE_CHANGED)
         return (abi_refuse(g->m, "%s: its operator is %u, and there are "
-            "three", g->of, t->oper));
+            "four", g->of, t->oper));
+    if (t->oper == BRIDGE_CHANGED && g->events)
+        return (abi_refuse(g->m, "%s: an observer hears no write in place, "
+            "so it has no term of BRIDGE_CHANGED", g->of));
+    if (t->oper == BRIDGE_CHANGED && !g->m->w->track_changes)
+        return (abi_refuse(g->m, "%s: BRIDGE_CHANGED needs track_changes of "
+            "the deployment", g->of));
     return (0);
 }
 
