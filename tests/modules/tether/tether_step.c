@@ -6,7 +6,7 @@
 #include "tether.h"
 
 uint64_t tether_ids[NONE];
-static uint32_t frame;
+uint32_t tether_frame;
 
 static uint64_t id_of(enum tether_name at)
 {
@@ -68,14 +68,14 @@ static void act_second(void)
 
 BRIDGE_EXPORT(step) int step(void)
 {
-    frame++;
-    if (frame > 1)
-        tether_look(frame);
-    if (frame == 1)
+    tether_frame++;
+    if (tether_frame > 1)
+        tether_look(tether_frame);
+    if (tether_frame == 1)
         make_all();
-    if (frame == 2)
+    if (tether_frame == 2)
         act_second();
-    if (frame == 3) {
+    if (tether_frame == 3) {
         link(H4, H2, NONE);
         bridge_destroy(tether_ids[B]);
     }

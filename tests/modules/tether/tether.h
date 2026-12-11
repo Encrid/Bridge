@@ -36,6 +36,7 @@ extern uint32_t tether_mark;
 extern uint32_t tether_boss;
 extern uint32_t tether_spot;
 extern uint64_t tether_ids[NONE];
+extern uint32_t tether_frame;
 
 void tether_look(uint32_t frame);
 
