@@ -67,7 +67,8 @@ static const struct {
     { "tables", test_say_tables }, { "cells", test_say_cells },
     { "text", test_say_text }, { "bounds", test_say_bounds },
     { "emptied", test_say_emptied }, { "write", test_say_write },
-    { "refused", test_say_refused },
+    { "refused", test_say_refused }, { "systems", test_say_systems },
+    { "systems-two", test_say_systems_two },
 };
 
 void test_shown(host_t *h)
