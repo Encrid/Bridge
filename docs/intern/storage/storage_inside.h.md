@@ -169,6 +169,7 @@ The terms of one system or observer, `struct storage_terms`.
 | `filled` | A system: how many tables of `list` held a row at the last barrier. |
 | `changed` | Which tables it reads is not what storage last wrote for its module. |
 | `used` | This record of the `[budget] systems` records is taken. |
+| `picks`, `lead_rows` | A system: whether it picks its lead at each barrier, and whether the span it picked held a row. |
 | `events`, `heard`, `ctx` | An observer: what `storage_listener_t` gave. |
 
 ### table_t

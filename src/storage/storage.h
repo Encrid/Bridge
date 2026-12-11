@@ -10,6 +10,7 @@
     #include "bridge_abi.h"
 
 constexpr uint32_t STORAGE_HASH_MOST = 1u << 31;
+constexpr enum bridge_oper STORAGE_PROBED = (enum bridge_oper)6;
 
 typedef struct bridge_world bridge_world_t;
 typedef struct module module_t;
@@ -157,6 +158,8 @@ void storage_count_table(storage_t *r, uint32_t t);
 void storage_note_filled(storage_t *r, uint32_t t);
 
 bool storage_holds_rows(const storage_terms_t *s);
+
+bool storage_picks_lead(const storage_terms_t *s);
 
 void storage_count_written(storage_t *r, const bridge_system_t *s);
 

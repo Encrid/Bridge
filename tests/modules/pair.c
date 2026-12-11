@@ -17,10 +17,10 @@ constexpr uint8_t SECOND = BRIDGE_CHANGED;
 constexpr uint8_t SECOND = BRIDGE_AND;
 #endif
 
-enum { A, S, T };
+enum { A, S, T, U };
 
-static uint32_t slot[3];
-static uint32_t query[3];
+static uint32_t slot[4];
+static uint32_t query[4];
 static uint32_t heard;
 static uint32_t frame;
 static uint64_t id[6];
@@ -58,8 +58,12 @@ BRIDGE_EXPORT(grow) int grow(void)
             if (carries[i] & (1u << k))
                 BRIDGE_ATTACH(id[i], slot[k], v);
     }
-    if (frame == 2)
+    if (frame == 1)
+        BRIDGE_ATTACH(id[2], slot[U], v);
+    if (frame == 2) {
         BRIDGE_ATTACH(id[0], slot[T], v);
+        bridge_detach(id[2], slot[U]);
+    }
     if (frame == 3)
         bridge_detach(id[0], slot[T]);
     return (0);
@@ -73,13 +77,19 @@ BRIDGE_EXPORT(mixed) int mixed(void)
 
 BRIDGE_EXPORT(both) int both(void)
 {
-    say_walk("both", query[1], -1, 1);
+    say_walk("both", query[1], 1, 1);
     return (0);
 }
 
 BRIDGE_EXPORT(lead) int lead(void)
 {
     say_walk("lead", query[2], 0, -1);
+    return (0);
+}
+
+BRIDGE_EXPORT(few) int few(void)
+{
+    say_walk("few", query[3], 1, -1);
     return (0);
 }
 
@@ -102,7 +112,9 @@ BRIDGE_EXPORT(init) int init(void)
         BRIDGE_SPARSE_SET);
     slot[T] = BRIDGE_COMPONENT("two:T", pair_t, BRIDGE_DELETE,
         BRIDGE_SPARSE_SET);
-    (void)BRIDGE_ADD_SYSTEM("grow", "update", nullptr, 0, slot, 3,
+    slot[U] = BRIDGE_COMPONENT("two:U", pair_t, BRIDGE_DELETE,
+        BRIDGE_SPARSE_SET);
+    (void)BRIDGE_ADD_SYSTEM("grow", "update", nullptr, 0, slot, 4,
         nullptr, 0);
     for (uint32_t k = 0; k < 3; k++)
         t[k].slot = slot[k];
@@ -118,5 +130,9 @@ BRIDGE_EXPORT(init) int init(void)
     t[1] = (bridge_term_t){ slot[S], BRIDGE_READ, BRIDGE_NOT, 0 };
     query[2] = BRIDGE_ADD_SYSTEM("lead", "present", t, 2, nullptr, 0,
         nullptr, 0);
+    t[0] = (bridge_term_t){ slot[S], BRIDGE_READ, BRIDGE_AND, 0 };
+    t[1] = (bridge_term_t){ slot[U], BRIDGE_READ, BRIDGE_AND, 0 };
+    query[3] = BRIDGE_ADD_SYSTEM_AS(BRIDGE_IDLE_SKIP, "few", "present", t, 2,
+        nullptr, 0, nullptr, 0);
     return (0);
 }

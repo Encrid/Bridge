@@ -1408,6 +1408,8 @@ static const host_case_t TEST_CASES[] = {
         test_run_either, "either-sparse", test_set_noting },
     { "BRIDGE_SPARSE_SET-more-terms-of-sparse-sets-in-one-query",
         test_run_pair, "pair", test_set_noting },
+    { "BRIDGE_SPARSE_SET-the-smallest-set-leads-at-each-barrier",
+        test_run_pair, "pair", test_set_noting },
     { "BRIDGE_SPARSE_SET-changed-on-a-set-that-does-not-lead-refused",
         test_run_pair, "pair-changed", test_set_noting },
     { "BRIDGE_IDLE-unset-refused", test_run_idler, "idler-zero",
