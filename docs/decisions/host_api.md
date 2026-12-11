@@ -103,6 +103,8 @@ Option C is the base. Beside each choice stands its need.
 | A write checks each change before the first one applies, so a refusal writes nothing. | Explicit |
 | The observers that a write triggers run in the barrier of that call, within `observer_passes` of the deployment. | Deterministic, Control |
 | The rule of a reload is one function: old fields and old bytes in, new bytes and the losses by path out. | Minimal |
+| The old fields come as descriptions that `bridge_describe` wrote. A struct inside has its own, or the layout of now. | Explicit, Deterministic |
+| A relay runs the code of a reload on a stand-in module, so no second set of rules exists. | Minimal |
 | The list of the systems gives the module, the name, the phase, the events, the terms, `before`, and the order of the deployment. | Explicit |
 | A module gets a slot for any type of the world by its name, at any time, with a new entry `find`. Its grants still decide what it writes. | Composable, Extensible |
 
@@ -129,7 +131,7 @@ The room of the queue of the module bounds a list: `changes` of its config. A lo
 | `bridge_spawn` | C3. Ids from the reserve of a module, as its `spawn` gives them. |
 | `bridge_alloc` | C3. Copies the bytes of a text into room of what a module reserved, its `persistent`, and gives where. |
 | `bridge_write` | C3. A list of attaches, detaches and destroys as a module, in one barrier. |
-| `bridge_relay` | C5. Old fields and old bytes in; the new bytes of a type, and the losses by path, out. |
+| `bridge_relay` | C5. Old descriptions and old bytes in; the new bytes of a type, and the losses by path, out. Changes nothing in the world. |
 | `bridge_list_systems` | C7. Each system and observer, in the order of their load: module, name, phase, events and level. |
 | `bridge_system_terms` | C7. The terms of a system, by type index. |
 | `bridge_system_after` | C7. The systems of its module that a system states it runs after. |

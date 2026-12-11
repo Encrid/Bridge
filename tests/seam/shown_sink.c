@@ -14,10 +14,11 @@ static void write_all(host_t *h)
 {
     uint64_t id = 0;
 
-    printf("written: spawn %d alloc %lld write %d\n",
+    printf("written: spawn %d alloc %lld write %d relay %lld\n",
         bridge_spawn(h->w, "shown:shown@0.1.0", &id, 1),
         (long long)bridge_alloc(h->w, "shown:shown@0.1.0", "a", 1),
-        bridge_write(h->w, "shown:shown@0.1.0", nullptr, 0));
+        bridge_write(h->w, "shown:shown@0.1.0", nullptr, 0),
+        (long long)bridge_relay(h->w, &(bridge_relay_t){}));
     printf("listed: systems %d terms %d after %d\n",
         bridge_list_systems(h->w, nullptr, 0),
         bridge_system_terms(h->w, 0, nullptr, 0),

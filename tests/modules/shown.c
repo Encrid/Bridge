@@ -20,6 +20,10 @@ static void declare_more(uint32_t *s)
         BRIDGE_SINGLETON);
     s[6] = BRIDGE_COMPONENT("shown:Label", label_t, BRIDGE_DELETE,
         BRIDGE_TABLE);
+    s[7] = BRIDGE_COMPONENT("shown:Zone", zone_t, BRIDGE_DELETE,
+        BRIDGE_TABLE);
+    s[8] = BRIDGE_DECLARE(BRIDGE_ENUM, "shown:Zeal", zeal_t, BRIDGE_DELETE,
+        BRIDGE_TABLE);
 }
 
 static void fill_first(const uint32_t *s, uint64_t id)
@@ -52,7 +56,7 @@ static void fill_rest(const uint32_t *s, uint64_t b, uint64_t c)
 
 BRIDGE_EXPORT(init) int init(void)
 {
-    uint32_t s[7];
+    uint32_t s[9];
     uint64_t first;
     uint64_t second;
 

@@ -1176,6 +1176,8 @@ static const host_case_t TEST_CASES[] = {
         test_shown, "systems", test_set_shown },
     { "bridge_system_after-names-only-systems-of-its-module",
         test_shown, "systems-two", test_set_shown },
+    { "bridge_relay-carries-a-value-to-the-layout-of-now",
+        test_shown, "relay", test_set_shown },
     { "bridge_list_tables-from-the-sink-or-another-thread-refused",
         test_shown_sink, "", test_set_shown },
     { "bridge_module_usage-owned-keys-sum-to-the-world",
