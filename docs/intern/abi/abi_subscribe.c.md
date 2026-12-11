@@ -60,4 +60,4 @@ So the systems of one module are next to each other in the list of the world.
 | `read_term` | Reads term `i`: what storage is asked, and what the conflict graph reads of it. Storage matches a term of `BRIDGE_CHANGED` as `BRIDGE_AND`, and the system notes that it filters. 1 with a refusal. |
 | `hand_over` | Hands the terms of a system or an observer to storage, and fills in the system, also its slot. |
 | `list_system` | Puts a system among the systems of the world, and among the systems or the observers of its module. Marks it fresh and dirty, and puts it into the index of the components. Gives its slot there. |
-| `abi_subscribe` | Registers a system or an observer, and gives its slot in `r`. Checks its groups after its terms. 1 with a refusal. |
+| `abi_subscribe` | Registers a system or an observer, and gives its slot in `r`. Checks its groups and the set that leads after its terms. 1 with a refusal. |
