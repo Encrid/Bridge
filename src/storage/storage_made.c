@@ -22,10 +22,12 @@ bool storage_make_tables(storage_t *r)
     r->hash = calloc(r->hash_room, sizeof(*r->hash));
     r->sets = calloc(tables * r->words, 8);
     r->columns = calloc(tables * r->type_room, 4);
-    r->col_hash = calloc(tables * r->type_room, 8);
+    if (w->validate)
+        r->col_hash = calloc(tables * r->type_room, 8);
     if (!r->index || !r->tables || !r->table_next || !r->dirty)
         return (false);
-    return (r->hash && r->sets && r->columns && r->col_hash);
+    return (r->hash && r->sets && r->columns
+        && (!w->validate || r->col_hash));
 }
 
 bool storage_make_fold(storage_t *r)

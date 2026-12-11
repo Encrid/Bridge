@@ -27,6 +27,8 @@ void abi_list_types(bridge_world_t *w)
         i++;
     }
     qsort(w->listed, w->listed_count, sizeof(*w->listed), compare_names);
+    for (i = 0; i < w->listed_count; i++)
+        w->listed[i]->listed = i;
 }
 
 const declared_type_t *abi_find_listed(const bridge_world_t *w,

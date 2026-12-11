@@ -62,10 +62,12 @@ void abi_add_run(relaying_t *l, uint32_t from, uint32_t to, uint32_t len)
 
 void abi_say_lost(relaying_t *l, const char *name)
 {
-    size_t room = sizeof(l->lost);
+    size_t left = sizeof(l->lost) - l->lost_len;
+    int said;
 
-    if (!l->rows || abi_accepts(l->m, name, l->rows) || l->lost_len >= room)
+    if (!l->rows || abi_accepts(l->m, name, l->rows) || left < 2)
         return;
-    l->lost_len += (size_t)snprintf(l->lost + l->lost_len,
-        room - l->lost_len, "%s'%s'", l->lost_len ? ", " : "", name);
+    said = snprintf(l->lost + l->lost_len, left, "%s'%s'",
+        l->lost_len ? ", " : "", name);
+    l->lost_len += (size_t)said < left ? (size_t)said : left - 1;
 }

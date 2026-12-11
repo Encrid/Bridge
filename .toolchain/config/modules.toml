@@ -229,7 +229,7 @@ name = "layout0"
 sources = ["tests/modules/layout/layout_init.c", "tests/modules/layout/layout_look.c", "tests/modules/layout/layout_spawn.c", "tests/modules/layout/layout_values.c"]
 path = true
 defines = ["V=0", "KEPT=1"]
-variants = [{ name = "layout1", defines = ["V=1", "KEPT=1"] }, { name = "layout2", defines = ["V=2", "KEPT=1"] }, { name = "layout3", defines = ["V=3", "KEPT=1"] }, { name = "layout4", defines = ["V=4", "KEPT=1"] }, { name = "layout5", defines = ["V=5", "KEPT=1"] }, { name = "layout6", defines = ["V=6", "KEPT=1"] }, { name = "layout7", defines = ["V=7", "KEPT=1"] }, { name = "layout8", defines = ["V=8", "KEPT=1"] }, { name = "layout9", defines = ["V=9", "KEPT=1"] }, { name = "layout10", defines = ["V=10", "KEPT=1"] }, { name = "layout11", defines = ["V=11", "KEPT=1"] }, { name = "layout12", defines = ["V=12", "KEPT=1"] }, { name = "layout13", defines = ["V=13", "KEPT=1"] }, { name = "layout15", defines = ["V=15", "KEPT=1"] }, { name = "layout16", defines = ["V=16", "KEPT=1"] }, { name = "layout17", defines = ["V=17", "KEPT=1"] }, { name = "layout18", defines = ["V=18", "KEPT=1"] }, { name = "layout20", defines = ["V=20", "KEPT=1"] }, { name = "layout21", defines = ["V=21", "KEPT=1"] }, { name = "layout14", defines = ["V=14", "KEPT=1"] }, { name = "layout0k2", defines = ["V=0", "KEPT=2"] }, { name = "layout1k2", defines = ["V=1", "KEPT=2"] }, { name = "layout2k2", defines = ["V=2", "KEPT=2"] }, { name = "layout0k3", defines = ["V=0", "KEPT=3"] }, { name = "layout1k3", defines = ["V=1", "KEPT=3"] }, { name = "layout2k3", defines = ["V=2", "KEPT=3"] }, { name = "layout0k4", defines = ["V=0", "KEPT=4"] }, { name = "layout1k4", defines = ["V=1", "KEPT=4"] }, { name = "layout2k4", defines = ["V=2", "KEPT=4"] }, { name = "layout0k5", defines = ["V=0", "KEPT=5"] }, { name = "layout1k5", defines = ["V=1", "KEPT=5"] }, { name = "layout2k5", defines = ["V=2", "KEPT=5"] }]
+variants = [{ name = "layout1", defines = ["V=1", "KEPT=1"] }, { name = "layout2", defines = ["V=2", "KEPT=1"] }, { name = "layout3", defines = ["V=3", "KEPT=1"] }, { name = "layout4", defines = ["V=4", "KEPT=1"] }, { name = "layout5", defines = ["V=5", "KEPT=1"] }, { name = "layout6", defines = ["V=6", "KEPT=1"] }, { name = "layout7", defines = ["V=7", "KEPT=1"] }, { name = "layout8", defines = ["V=8", "KEPT=1"] }, { name = "layout9", defines = ["V=9", "KEPT=1"] }, { name = "layout10", defines = ["V=10", "KEPT=1"] }, { name = "layout11", defines = ["V=11", "KEPT=1"] }, { name = "layout12", defines = ["V=12", "KEPT=1"] }, { name = "layout13", defines = ["V=13", "KEPT=1"] }, { name = "layout15", defines = ["V=15", "KEPT=1"] }, { name = "layout16", defines = ["V=16", "KEPT=1"] }, { name = "layout17", defines = ["V=17", "KEPT=1"] }, { name = "layout18", defines = ["V=18", "KEPT=1"] }, { name = "layout20", defines = ["V=20", "KEPT=1"] }, { name = "layout21", defines = ["V=21", "KEPT=1"] }, { name = "layout22", defines = ["V=22", "KEPT=1"] }, { name = "layout14", defines = ["V=14", "KEPT=1"] }, { name = "layout0k2", defines = ["V=0", "KEPT=2"] }, { name = "layout1k2", defines = ["V=1", "KEPT=2"] }, { name = "layout2k2", defines = ["V=2", "KEPT=2"] }, { name = "layout0k3", defines = ["V=0", "KEPT=3"] }, { name = "layout1k3", defines = ["V=1", "KEPT=3"] }, { name = "layout2k3", defines = ["V=2", "KEPT=3"] }, { name = "layout0k4", defines = ["V=0", "KEPT=4"] }, { name = "layout1k4", defines = ["V=1", "KEPT=4"] }, { name = "layout2k4", defines = ["V=2", "KEPT=4"] }, { name = "layout0k5", defines = ["V=0", "KEPT=5"] }, { name = "layout1k5", defines = ["V=1", "KEPT=5"] }, { name = "layout2k5", defines = ["V=2", "KEPT=5"] }]
 
 [[modules]]
 name = "tag"
@@ -250,7 +250,7 @@ variants = [{ name = "directbig", defines = ["BIG"] }, { name = "directbad", def
 
 [[modules]]
 name = "toggle"
-sources = ["tests/modules/toggle/toggle.c", "tests/modules/toggle/toggle_bits.c", "tests/modules/toggle/toggle_changes.c", "tests/modules/toggle/toggle_find.c", "tests/modules/toggle/toggle_look.c", "tests/modules/idle.c"]
+sources = ["tests/modules/toggle/toggle.c", "tests/modules/toggle/toggle_bits.c", "tests/modules/toggle/toggle_changes.c", "tests/modules/toggle/toggle_find.c", "tests/modules/toggle/toggle_look.c", "tests/modules/toggle/toggle_lone.c", "tests/modules/idle.c"]
 path = true
 variants = [{ name = "toggle1", defines = ["BIG", "ON=1"] }, { name = "toggle2", defines = ["BIG", "ON=2"] }, { name = "toggle16", defines = ["BIG", "ON=16"] }]
 
@@ -597,6 +597,25 @@ variants = [{ name = "wrong-declare-name-long", defines = ["BRIDGE_ROWS_CHECKED"
 name = "kinds"
 sources = ["tests/modules/kinds.c"]
 variants = [{ name = "kinds-other", defines = ["OTHER"] }, { name = "kinds-wide", defines = ["WIDE"] }]
+
+[[modules]]
+name = "trespass"
+sources = ["tests/modules/trespass.c", "tests/modules/trespass_layout.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
+defines = ["BRIDGE_ROWS_CHECKED"]
+variants = [{ name = "trespass-write", defines = ["BRIDGE_ROWS_CHECKED", "ACCESS=BRIDGE_WRITE"] }, { name = "trespass-other", defines = ["BRIDGE_ROWS_CHECKED", "READ_OTHER"] }, { name = "trespass-single", defines = ["BRIDGE_ROWS_CHECKED", "ACCESS=BRIDGE_WRITE", "WRITE_SINGLE"] }, { name = "trespass-raw", defines = ["BRIDGE_ROWS_CHECKED", "ACCESS=BRIDGE_WRITE", "RAW_SINGLE"] }, { name = "trespass-old", defines = ["BRIDGE_ROWS_CHECKED", "OLD_HEADER"] }]
+
+[[modules]]
+name = "shown"
+path = true
+sources = ["tests/modules/shown.c", "tests/modules/shown_more.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
+defines = ["BRIDGE_ROWS_CHECKED"]
+
+[[modules]]
+name = "finder"
+path = true
+sources = ["tests/modules/finder.c", "tests/modules/finder_late.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
+defines = ["BRIDGE_ROWS_CHECKED"]
+variants = [{ name = "finder-late", defines = ["BRIDGE_ROWS_CHECKED", "FIND_LATE"] }, { name = "finder-twice", defines = ["BRIDGE_ROWS_CHECKED", "FIND_TWICE"] }, { name = "finder-bad", defines = ["BRIDGE_ROWS_CHECKED", "FIND_BAD"] }]
 
 [[modules]]
 name = "given"

@@ -37,6 +37,7 @@ typedef struct {
     void *type;
     bool array;
     uint32_t size;
+    char *was;
 } schema_field_t;
 
 typedef struct {
@@ -76,5 +77,9 @@ typedef struct {
 [[nodiscard]] int schema_parse(const schema_source_t *source, schema_t *out);
 
 void schema_free(schema_t *s);
+
+bool schema_was(const schema_field_t *field, const char *name);
+
+schema_field_t *schema_field_named(const schema_t *s, const char *name);
 
 #endif

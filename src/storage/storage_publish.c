@@ -67,6 +67,7 @@ int storage_publish(storage_t *r, module_t *m, const char **list)
     if (p.at > p.end)
         return (1);
     storage_publish_cells(&p);
+    storage_publish_access(&p);
     if (storage_publish_spans(&p) || storage_publish_lists(&p)) {
         *list = p.full;
         return (1);
@@ -86,6 +87,8 @@ void storage_end_publish(storage_t *r)
         t = r->dirty[i];
         rows[t] = r->tables[t].rows;
         blocks[t] = r->tables[t].block;
+        if (r->tables[t].live)
+            storage_count_table(r, t);
         r->tables[t].touched = false;
         r->tables[t].reshaped = false;
     }

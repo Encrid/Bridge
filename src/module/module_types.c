@@ -49,9 +49,12 @@ static void delete_type(bridge_world_t *w, declared_type_t *c)
 }
 
 static void release_type(bridge_world_t *w, declared_type_t *c,
-    enum bridge_on_unload policy)
+    enum bridge_on_unload policy, bool found)
 {
-    c->declarers--;
+    if (found)
+        c->users--;
+    else
+        c->declarers--;
     if (c->declarers)
         return;
     if (policy)
@@ -66,8 +69,10 @@ void module_release_types(bridge_world_t *w, module_t *m, bool by_policy)
     enum bridge_on_unload policy = 0;
     uint32_t i = 0;
 
+    m->declared_count += m->asked_count;
+    m->asked_count = 0;
     while (i < m->declared_count) {
-        if (m->declared[i]->declarers == 1)
+        if (m->policy[i] && m->declared[i]->declarers == 1)
             storage_let_keep(w->storage, m->declared[i]->type, false);
         i++;
     }
@@ -75,7 +80,7 @@ void module_release_types(bridge_world_t *w, module_t *m, bool by_policy)
         i--;
         if (by_policy)
             policy = m->policy[i];
-        release_type(w, m->declared[i], policy);
+        release_type(w, m->declared[i], policy, !m->policy[i]);
     }
     m->declared_count = 0;
 }

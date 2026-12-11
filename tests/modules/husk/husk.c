@@ -14,10 +14,17 @@ uint32_t husk_on_lone;
 
 static void declare_both(void)
 {
+    bridge_term_t seen[2] = {{ 0, BRIDGE_READ, BRIDGE_AND, 0 },
+        { 0, BRIDGE_READ, BRIDGE_OPTIONAL, 0 }};
+
     husk_body = BRIDGE_COMPONENT("husk:Body", body_t, BRIDGE_STRIP,
         BRIDGE_TABLE);
     husk_handle = BRIDGE_DECLARE_AS(BRIDGE_STRUCT, "husk:Handle", handle_t,
         BRIDGE_STRIP, BRIDGE_TABLE, ON_DESTROY);
+    seen[0].slot = husk_handle;
+    seen[1].slot = husk_body;
+    husk_finding = BRIDGE_ADD_SYSTEM("look", "present", seen, 2, nullptr, 0,
+        nullptr, 0);
 }
 
 static void register_all(void)
@@ -30,8 +37,6 @@ static void register_all(void)
 
     BRIDGE_ADD_SYSTEM("step", "update", &none, 0, both, 2, nullptr, 0);
     one[0].slot = husk_handle;
-    husk_finding = BRIDGE_ADD_SYSTEM("look", "present", one, 1, nullptr, 0,
-        nullptr, 0);
     husk_on_handle = BRIDGE_OBSERVER("heard_handle",
         BRIDGE_ON_ENTER | BRIDGE_ON_ATTACH | BRIDGE_ON_LEAVE, one, 1, nullptr,
         0, nullptr, 0);

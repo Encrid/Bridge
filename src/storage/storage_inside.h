@@ -31,6 +31,7 @@ struct storage_type {
     uint32_t slot;
     uint32_t cells;
     uint32_t cells_len;
+    uint64_t cell_hash;
     bool set;
 };
 
@@ -59,7 +60,11 @@ typedef struct {
     bool reshaped;
     bool sized;
     bool named;
+    bool kept;
     uint32_t set;
+    uint32_t emptied;
+    uint32_t keep_prev;
+    uint32_t keep_next;
 } table_t;
 
 struct storage {
@@ -109,6 +114,8 @@ struct storage {
     uint64_t *before;
     uint64_t *masked;
     uint32_t table_count;
+    uint32_t keep_head;
+    uint32_t keep_tail;
     uint32_t tags;
     uint32_t apart;
     uint32_t direct_room;

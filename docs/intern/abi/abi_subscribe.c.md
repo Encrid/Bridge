@@ -34,7 +34,7 @@ If the call in progress was refused before, the registration stops at its first 
 Each term is copied out of the scratch arena, since the module can put it at any offset.
 Storage is asked for the type of the term and its operator.
 The conflict graph reads which component the term touches and whether it writes it.
-A term that must not match touches nothing.
+A term that must not match touches nothing, and writes nothing.
 
 An observer goes to storage with a listener: its events, `abi_hear`, and the observer.
 A system with terms goes to storage as a system.

@@ -64,7 +64,7 @@ static int check_spans(const module_t *m, backend_err_t *err)
     uint32_t tables = storage_count_tables(m->w->storage);
     uint32_t slots = (uint32_t)sizeof(bridge_query_t) * m->system_count
         + (uint32_t)sizeof(bridge_list_t) * m->observer_count;
-    uint64_t need = span_bytes(slots, m->declared_count, tables);
+    uint64_t need = span_bytes(slots, m, tables);
 
     if (need <= m->spans_len)
         return (0);

@@ -16,7 +16,8 @@ fields in another order      each field goes to its new offset
 an array made longer         what it held is kept, and the rest is zero
 a field removed              a loss: it goes from every row
 an array made shorter        a loss: the first of it is kept, and the rest goes
-a field renamed              a field removed and a field added: the old values go
+a field renamed              kept, when the descriptor states its old name;
+                             else a field removed and a field added: the old values go
 a field of another type      refused, naming the field
 a struct a field names,      the same rules, one level down
 changed

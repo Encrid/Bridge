@@ -68,5 +68,6 @@ TEST(init)
         BRIDGE_TOGGLE);
     add_changes(api);
     add_walks(api);
+    ntoggle_add_lone(api);
     return (0);
 }

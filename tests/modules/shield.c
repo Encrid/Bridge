@@ -31,11 +31,18 @@ BRIDGE_EXPORT(lower) int lower(void)
 {
     uint32_t spans = bridge_get_span_count(lowering);
     uint32_t s = 0;
+    uint32_t base;
 
     while (s < spans) {
         lower_span(bridge_get_span(lowering, s));
         s++;
     }
+    if (!spans)
+        return (0);
+    base = acc_get_own_32(BRIDGE_HEADER(column_base) + 4u * (shield
+        + bridge_get_span_table(bridge_get_span(lowering, 0))
+        * BRIDGE_HEADER(types)));
+    BRIDGE_LOG(BRIDGE_LOG_INFO, "on now", acc_get_shared_32(base - 12u), 0);
     return (0);
 }
 

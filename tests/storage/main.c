@@ -42,6 +42,8 @@ static const storage_test_room_t FOUR_THREADS = { BACKENDS + 1, 1, 4, 32'768,
     64 << 20, BRIDGE_NONE, BRIDGE_NONE, false };
 static const storage_test_room_t BOTH_BACKENDS = { BACKENDS, 2, 1, 32'768,
     64 << 20, BRIDGE_NONE, BRIDGE_NONE, false };
+static const storage_test_room_t VALIDATED = { BACKENDS + 1, 1, 1, 32'768,
+    64 << 20, BRIDGE_NONE, BRIDGE_NONE, false, false, true };
 static const storage_test_room_t ONE_TABLE = { BACKENDS + 1, 1, 1, 1,
     64 << 20, BRIDGE_NONE, BRIDGE_NONE, false };
 static const storage_test_room_t COLUMNS_64 = { BACKENDS + 1, 1, 1, 32'768,
@@ -71,17 +73,25 @@ static const storage_test_room_t OWN_FOUR_THREADS = { BACKENDS + 1, 1, 4,
 static const storage_test_room_t OWN_BOTH_BACKENDS = { BACKENDS, 2, 1, 32'768,
     64 << 20, BRIDGE_NONE, BRIDGE_NONE, false, true };
 
+static const storage_test_room_t OWN_SHOWN = { BACKENDS + 1, 1, 1, 32'768,
+    64 << 20, 1, 1, false, true };
+static const storage_test_room_t OWN_VALIDATED = { BACKENDS + 1, 1, 1,
+    32'768, 64 << 20, BRIDGE_NONE, BRIDGE_NONE, false, true, true };
+
 static const storage_test_case_t CASES[] = {
     { "nomemory", storage_test_live, &OWN_PLAIN },
     { "nomemoryrelay", storage_test_relay_live, &OWN_PLAIN },
     { "nomemoryrelayempty", storage_test_relay_live, &OWN_PLAIN },
+    { "nomemoryhost", storage_test_host_live, &OWN_SHOWN },
+    { "hostfat", storage_test_host_fat, &ONE_OF_EACH },
     { "nomemoryconfig", storage_test_configure_live, &OWN_PLAIN },
     { "nomemorythreads", storage_test_live, &OWN_FOUR_THREADS },
+    { "nomemoryvalid", storage_test_live, &OWN_VALIDATED },
     { "nomemorygroup", storage_test_group_live, &OWN_BOTH_BACKENDS },
     { "shape", storage_test_look_at_shape, &BOTH_BACKENDS },
-    { "callsrows", storage_test_call_on_rows, &PLAIN },
-    { "callsids", storage_test_call_on_ids, &PLAIN },
-    { "callstables", storage_test_call_on_tables, &PLAIN },
+    { "callsrows", storage_test_call_on_rows, &VALIDATED },
+    { "callsids", storage_test_call_on_ids, &VALIDATED },
+    { "callstables", storage_test_call_on_tables, &VALIDATED },
     { "callsdirect", storage_test_call_on_direct, &DIRECT },
     { "matrix", storage_test_make_large_matrix, &PLAIN },
     { "matrixsmall", storage_test_make_small_matrix, &PLAIN },
@@ -97,6 +107,12 @@ static const storage_test_case_t CASES[] = {
     { "both", storage_test_build_both, &PLAIN },
     { "cells", storage_test_publish_cells, &PLAIN },
     { "reopen", storage_test_publish_reopen, &PLAIN },
+    { "keep", storage_test_keep_tables, &PLAIN },
+    { "keepfull", storage_test_keep_full, &ONE_TABLE },
+    { "keepunload", storage_test_keep_unload, &PLAIN },
+    { "keepset", storage_test_keep_set, &SPARSE },
+    { "keeptwo", storage_test_keep_two, &PLAIN },
+    { "spansone", storage_test_publish_one, &PLAIN },
     { "hashroom", storage_test_size_hash, &ONE_TABLE },
     { "growth", storage_test_grow_by_share, &ONE_TABLE },
     { "asks", storage_test_ask_less, &ONE_TABLE },
@@ -114,11 +130,14 @@ static const storage_test_case_t CASES[] = {
     { "setorderreentrant", storage_test_set_order_guard, &PLAIN },
     { "configbadkind", storage_test_config_bad_kind, &PLAIN },
     { "relaybadkind", storage_test_relay_bad_kind, &PLAIN },
+    { "renamed", storage_test_renamed, &PLAIN },
     { "marks", storage_test_fill_marks, &PLAIN },
     { "runs", storage_test_runs, &PLAIN },
     { "regionfull", storage_test_region_full, &PLAIN },
     { "tablefull", storage_test_table_full, &PLAIN },
     { "spansfull", storage_test_spans_full, &PLAIN },
+    { "hashes", storage_test_hashes, &PLAIN },
+    { "hasheson", storage_test_hashes, &VALIDATED },
     { "blockoffset", storage_test_block_offset, &PLAIN },
     { "indexoutside", storage_test_index_outside, &PLAIN },
     { "twosingles", storage_test_give_two_singles, &PLAIN },
@@ -155,6 +174,7 @@ static const storage_test_case_t CASES[] = {
     { "directhusk", storage_test_drop_direct, &DIRECT },
     { "togglefull", storage_test_toggle_full, &COLUMNS_112 },
     { "toggle", storage_test_toggle, &PLAIN },
+    { "togglecount", storage_test_count_toggle, &PLAIN },
     { "sparse", storage_test_join_sparse, &SPARSE },
     { "sparsefull", storage_test_fill_sparse, &SPARSE_112 },
     { "sparsestrip", storage_test_drop_sparse, &SPARSE },
@@ -202,9 +222,10 @@ static void make_bridge(storage_test_t *t, const storage_test_room_t *room)
             .systems = 64, .terms = 4, .modules = 4, .persistent = 4096,
             .columns = room->columns, .sparse_sets = room->sparse_sets,
             .direct_indexed = room->direct_indexed },
-        .profile = BRIDGE_FALSE, .validate = BRIDGE_FALSE, .observer_passes = 1,
+        .profile = BRIDGE_FALSE, .observer_passes = 1,
+        .validate = room->validated ? BRIDGE_TRUE : BRIDGE_FALSE,
         .stack = 1 << 20, .table_growth = 150, .table_hash_fill = 50,
-        .table_retry = 50 };
+        .table_retry = 50, .table_keep = 1 };
 
     t->cfg = cfg;
     if (room->asks_columns && t->more)

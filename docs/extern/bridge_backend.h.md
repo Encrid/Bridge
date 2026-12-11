@@ -197,6 +197,8 @@ The second call has room for that count of items.
 `instance_create` makes an instance of the image `m`: the unit that runs.
 It gets the memories that the module imports, `count` items of `backend_memory_import_t`, and gives the instance, or null with `err`.
 An instance is of the backend of its image. Bridge calls an instance from one thread at a time.
+
+Bridge writes the header of the private memory before the call. `instance_create` refuses a `size` of the header that the backend does not know: `docs/extern/bridge_abi.h.md`, *The size of the header*.
 `instance_destroy` destroys an instance.
 
 | Entry | What it sets |
@@ -224,7 +226,7 @@ It gives 0, or a value that is not 0, with `err`.
 | `ud` | The pointer that the backend gives to `fn` at each call. |
 | `sig` | The signature of the function: a `backend_sig_t`. |
 
-Bridge defines the nine entries of the module seam, in the namespace `bridge`: `docs/extern/bridge_abi.h.md`, *bridge_entries_t*.
+Bridge defines the ten entries of the module seam, in the namespace `bridge`: `docs/extern/bridge_abi.h.md`, *bridge_entries_t*.
 Bridge defines each import before it asks for the first export.
 Bridge states the signature of each import. The backend checks the shape of each export.
 
@@ -265,7 +267,7 @@ Bridge treats a call that did not return as it treats a status that is not 0: `d
 | When | Bridge calls |
 | --- | --- |
 | `bridge_create` | `backend_get_abi`, `backend_create`, `backend_get_capabilities`, `memory_get_shape`, then `memory_adopt` of the shared memory. |
-| A load | `module_compile`, `memory_adopt` of the private memory, `module_list_imports` 2 times, `instance_create`, and `define_func` 8 times. |
+| A load | `module_compile`, `memory_adopt` of the private memory, `module_list_imports` 2 times, `instance_create`, and `define_func` 10 times, once for each entry. |
 | A load, then | `instance_set_memory_limit`, `instance_set_element_limit`, `instance_get_func` of `init`, `instance_set_timeout`, `call` of `init`, then `instance_get_func` of each export. |
 | A load that fails after `init` gave 0 | The calls of an unload. `instance_set_timeout` and `call` of `shutdown` come only if Bridge found `shutdown`. |
 | A phase | `instance_set_work_limit` and `call` of each system. |

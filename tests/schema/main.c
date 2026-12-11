@@ -14,14 +14,15 @@ static int run(int argc, char **argv)
     const char *first = argc > 2 ? "{ float x; double y; }" : nullptr;
     int failed;
 
-    if (argc > 1 && !strcmp(argv[1], "room")) {
-        failed = schema_run_room();
+    if (argc > 1 && strcmp(argv[1], "all")) {
+        failed = strcmp(argv[1], "was") ? schema_run_room() : schema_run_was();
         printf("alive\n");
         return (failed);
     }
     failed = schema_run_structs(first);
     failed += schema_run_constants();
     failed += schema_run_refusals();
+    failed += schema_run_was();
     printf("%s\n", failed ? "FAIL" : "every descriptor read as it should, "
         "and every other refused by its word");
     printf("alive\n");

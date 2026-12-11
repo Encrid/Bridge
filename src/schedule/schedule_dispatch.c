@@ -34,10 +34,17 @@ static void after_call(module_t *m, bridge_system_t *s, uint64_t start)
 {
     if (m->w->profile) {
         s->nanos += os_get_now() - start;
-        s->calls += s->observer;
+        s->calls++;
     }
     if (m->w->validate)
         schedule_validate_system(s);
+}
+
+static uint32_t get_access_row(const module_t *m, const bridge_system_t *s)
+{
+    uint32_t index = s->observer ? m->system_count + s->slot : s->slot;
+
+    return (m->access_at + index * m->declared_count);
 }
 
 static void run_system(module_t *m, bridge_system_t *s)
@@ -51,12 +58,14 @@ static void run_system(module_t *m, bridge_system_t *s)
     m->turn = s->turn;
     h->system = s->slot;
     h->observer = s->observer ? 1 : 0;
+    h->access = get_access_row(m, s);
     if (m->w->profile)
         start = os_get_now();
     call_system(m, s);
     after_call(m, s, start);
     h->system = UINT32_MAX;
     h->observer = 0;
+    h->access = 0;
     m->running = nullptr;
 }
 

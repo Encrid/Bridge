@@ -20,6 +20,7 @@ Otherwise, for each changed entity, in the order of the fold:
 A new value is zero, except for the runs of the move, which `write_runs` copies.
 The value of a singleton is on index 0.
 At the end, storage forgets the fold with `forget_all`: `docs/intern/storage/storage_forget.h.md`.
+Then it frees each empty table, since the old types of a move leave with the reload.
 
 ## The room of a conversion
 

@@ -47,6 +47,7 @@ void storage_validate_scan(storage_t *r, storage_changed_fn_t fn, void *ctx)
             scan_table(r, t, fn, ctx);
         t++;
     }
+    storage_validate_cells(r, fn, ctx);
 }
 
 void storage_validate_baseline(storage_t *r)

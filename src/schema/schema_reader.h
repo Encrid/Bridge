@@ -59,4 +59,6 @@ int schema_parse_struct(schema_reader_t *r);
 
 int schema_parse_constants(schema_reader_t *r, bool bits);
 
+int schema_parse_was(schema_reader_t *r);
+
 #endif

@@ -24,7 +24,7 @@ Else `storage_publish` keeps in `spans_peak` the most bytes that a barrier wrote
 The list of an observer holds a `bridge_trigger_t` for each entity that triggered it since the last barrier: its id and its events.
 Storage writes the lists when an observer has an entity, and when one had an entity at the last barrier.
 Then a list with no entity gets a count of 0.
-The records of the lists follow the spans, so storage also writes the lists when it wrote all the spans again.
+The records of the lists follow the spans, so storage also writes the lists when the end of the spans moved.
 
 ## Functions
 
@@ -32,6 +32,6 @@ The records of the lists follow the spans, so storage also writes the lists when
 | --- | --- |
 | `write_list` | Writes observer `q` of a module its list of the entities that triggered it since the last barrier. Gives 1 if it does not fit. |
 | `storage_publish_lists` | Writes the list of each observer of a module, when the rule above asks for it. Gives 1, with the observer in `full`, if a list does not fit. |
-| `storage_publish` | Writes what a module reads: its `column_base`, its spans and the lists of its observers. Gives 1 if they do not fit; `list` is the observer with no room, or null for the cells and the spans. |
-| `storage_end_publish` | Copies the rows and the block of each touched table into the table directory, once, and forgets which tables were touched. |
+| `storage_publish` | Writes what a module reads: its `column_base`, its rows of access, its spans and the lists of its observers. Gives 1 if they do not fit; `list` is the observer with no room, or null for the cells and the spans. |
+| `storage_end_publish` | Copies the rows and the block of each touched table into the table directory, once, and counts its toggles. Then it forgets which tables were touched. |
 | `storage_count_tables` | Gives the count of table ids, with the id 0 of no table: `table_room` plus 1. |

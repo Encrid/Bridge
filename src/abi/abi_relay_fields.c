@@ -8,14 +8,17 @@
 
 #include "abi_declare.h"
 
-static const schema_field_t *find_field(const schema_t *s, const char *name)
+static const schema_field_t *find_field(const relay_at_t *at,
+    const char *name)
 {
-    const schema_field_t *found = nullptr;
+    const schema_field_t *found = schema_field_named(at->is, name);
+    const schema_field_t *f;
     uint32_t k = 0;
 
-    while (k < s->field_count) {
-        if (!strcmp(s->fields[k].name, name))
-            found = &s->fields[k];
+    while (!found && k < at->is->field_count) {
+        f = &at->is->fields[k];
+        if (schema_was(f, name) && !schema_field_named(at->was, f->name))
+            found = f;
         k++;
     }
     return (found);
@@ -28,7 +31,7 @@ static bool is_same_type(const schema_field_t *old, const schema_field_t *new)
 
     if (old->kind != new->kind)
         return (false);
-    return (!held || holds == held || holds->replaces == held);
+    return (!held || !strcmp(holds->name, held->name));
 }
 
 static void relay_structs(relaying_t *l, const relay_at_t *at,
@@ -51,7 +54,7 @@ static void relay_structs(relaying_t *l, const relay_at_t *at,
 static int relay_field(relaying_t *l, const relay_at_t *at,
     const schema_field_t *old)
 {
-    const schema_field_t *new = find_field(at->is, old->name);
+    const schema_field_t *new = find_field(at, old->name);
     uint32_t count = new && new->count < old->count ? new->count : old->count;
 
     if (!new) {

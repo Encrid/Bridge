@@ -17,6 +17,8 @@ A failed reload gives back the type that it replaced, and takes out the type tha
 The types change only between the phases, so a call of `describe` in a phase reads a list that nothing writes.
 The list needs no lock, and nothing is allocated for it in a phase.
 
+Each type keeps its index in the list, in `listed`. The host names a type by that index: `docs/extern/bridge.h.md`, *Reading the world*.
+
 `abi_grow_types` gives room for 1 more type, with 1 `realloc` for the types and the list.
 The list is the second half of that block, so it has as much room as the types, and needs no allocation of its own.
 It is made again at once, since the `realloc` can move the block.
@@ -32,6 +34,6 @@ A name is found by a binary search. An index is a place of the list.
 | Function | Result |
 | --- | --- |
 | `compare_names` | The order of two types by the bytes of their names. |
-| `abi_list_types` | Makes the list again from the types of the world, and sorts it. |
+| `abi_list_types` | Makes the list again from the types of the world, sorts it, and writes `listed` of each type. |
 | `abi_find_listed` | The type of the list that has a name, by a binary search. Null if there is none. |
 | `abi_grow_types` | Grows the block of the types by 1 place, then makes the list again. Null when there is no memory. |
