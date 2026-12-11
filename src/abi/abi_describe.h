@@ -20,6 +20,10 @@ typedef struct {
 const declared_type_t *abi_find_listed(const bridge_world_t *w,
     const char *name);
 
+int abi_read_lookup(describing_t *d, uint64_t at, const char *entry);
+
+const declared_type_t *abi_find_described(const describing_t *d);
+
 uint64_t abi_get_constants_at(const schema_t *s);
 
 uint64_t abi_measure_description(const declared_type_t *c);

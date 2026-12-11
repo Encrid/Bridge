@@ -37,7 +37,7 @@ The type counts one more declarer, and the world notes in `layout_moved` that a 
 | Function | Result |
 | --- | --- |
 | `read_stated` | Copies the declaration and its name out of the scratch arena. 1 with a refusal, also outside the first call. |
-| `make_slots` | Makes room for one more slot of the module, and for the set of the types that it may write. 1 with a refusal if there is no memory. |
+| `abi_make_slots` | Makes room for one more slot of the module after its asked types, and for the set of the types that it may write. 1 with a refusal if there is no memory. |
 | `abi_is_writable` | Whether a module may write a type: one of its own namespace, or one that a write grant names. |
 | `take_slot` | The slot of the module for the type: the slot that it had, or a new one. A new slot also calls `storage_let_keep`, with true for a type of `BRIDGE_ON_DESTROY_KEEP`. |
 | `abi_declare` | `declare(at) -> slot`. |

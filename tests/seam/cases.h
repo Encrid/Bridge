@@ -469,6 +469,9 @@ void test_say_refused(host_t *h);
 void test_say_systems(host_t *h);
 void test_say_systems_two(host_t *h);
 void test_say_relay(host_t *h);
+void test_say_found(host_t *h);
+void test_say_found_late(host_t *h);
+void test_say_found_twice(host_t *h);
 void test_shown_sink(host_t *h);
 
 #endif

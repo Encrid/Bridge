@@ -27,3 +27,10 @@ void acc_count_flip(uint32_t slot, uint32_t table, uint32_t by)
 
     memcpy(test_get_table()->shared_base + base - 12u, &on, sizeof(on));
 }
+
+uint32_t bridge_find(uint32_t at)
+{
+    const test_api_t *api = test_get_table();
+
+    return (api->find(api, at));
+}

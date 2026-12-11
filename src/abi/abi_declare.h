@@ -96,4 +96,6 @@ int abi_replace_type(declaring_t *g);
 
 int abi_make_type(declaring_t *g);
 
+int abi_make_slots(module_t *m);
+
 #endif

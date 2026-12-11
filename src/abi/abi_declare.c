@@ -33,9 +33,9 @@ static int read_stated(declaring_t *g, uint64_t at)
     return (0);
 }
 
-static int make_slots(module_t *m)
+int abi_make_slots(module_t *m)
 {
-    size_t n = m->declared_count + 1;
+    size_t n = m->declared_count + m->asked_count + 1;
     void *declared = realloc(m->declared, n * sizeof(*m->declared));
     void *policy = realloc(m->policy, n * sizeof(*m->policy));
     void *writes = realloc(m->may_write, n * sizeof(*m->may_write));
@@ -84,7 +84,7 @@ int abi_declare(void *ud, const uint64_t *at, uint64_t *r)
 {
     declaring_t g = { .m = ud };
 
-    if (read_stated(&g, at[0]) || make_slots(g.m) || abi_check_stated(&g))
+    if (read_stated(&g, at[0]) || abi_make_slots(g.m) || abi_check_stated(&g))
         return (1);
     if (abi_replace_type(&g))
         return (1);
