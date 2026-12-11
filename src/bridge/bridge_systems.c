@@ -49,7 +49,7 @@ static int list_terms(bridge_world_t *w, const bridge_system_t *s,
             out[count] = (bridge_system_term_t){
                 .type = find_index(w, s->asked[count].type),
                 .access = s->term[count].writes ? BRIDGE_WRITE : BRIDGE_READ,
-                .oper = s->asked[count].oper };
+                .oper = s->term[count].stated };
         count++;
     }
     return (count);

@@ -66,6 +66,7 @@ typedef struct {
     declared_type_t *touches;
     bool writes;
     bool filters;
+    enum bridge_oper stated;
 } system_term_t;
 
 struct system_use {
