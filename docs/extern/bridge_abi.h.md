@@ -273,6 +273,13 @@ The first refusal of an invocation is its reason: *Messages*.
 On a backend that can stop the module, a refused call does not return.
 On another backend, the call returns, and the invocation fails when it ends.
 
+### The size of a struct
+
+Each struct that an entry gets at `at` begins with `struct_size`: `bridge_declaration_t`, `bridge_system_statement_t`, `bridge_observer_statement_t` and `bridge_lookup_t`.
+The entry reads it first, and refuses each other value than the size that this Bridge reads.
+Thus a module built against an older `bridge_abi.h` is refused, and never misread: `docs/decisions/statement_size.md`.
+In each older layout, the first field is the offset of a name in the scratch arena, which is above the size of each struct.
+
 ## declare
 
 `declare` declares a type: a component, or a struct, an enum or a bitmask that a field names.
@@ -280,6 +287,7 @@ It gets `at`: where a `bridge_declaration_t` is, in the scratch arena. It gives 
 
 | Field | Content |
 | --- | --- |
+| `struct_size` | `sizeof(bridge_declaration_t)`: *The size of a struct*. |
 | `name` | Where the name of the type is, in the scratch arena. |
 | `name_len` | How many bytes the name has: 1 to 127. |
 | `kind` | What the descriptor describes: an item of `enum bridge_kind`. |
@@ -421,6 +429,7 @@ It gets `at`: where a `bridge_system_statement_t` is, in the scratch arena. It g
 
 | Field | Content |
 | --- | --- |
+| `struct_size` | `sizeof(bridge_system_statement_t)`: *The size of a struct*. |
 | `name` | Where the name of the system is, in the scratch arena. The module exports a function of that name. |
 | `name_len` | How many bytes the name has: 1 to 127. |
 | `phase` | Where the name of the phase of the system is, in the scratch arena. |
@@ -483,6 +492,7 @@ It gets `at`: where a `bridge_observer_statement_t` is, in the scratch arena. It
 
 | Field | Content |
 | --- | --- |
+| `struct_size` | `sizeof(bridge_observer_statement_t)`: *The size of a struct*. |
 | `name` | Where the name of the observer is, in the scratch arena. The module exports a function of that name. |
 | `name_len` | How many bytes the name has: 1 to 127. |
 | `events` | The events that the observer hears: a mask of items of `enum bridge_event`. |
@@ -802,6 +812,7 @@ It gets `at`: where a `bridge_lookup_t` is, in the scratch arena. It gives how m
 
 | Field | Content |
 | --- | --- |
+| `struct_size` | `sizeof(bridge_lookup_t)`: *The size of a struct*. |
 | `name` | Where the name of the type is, in the scratch arena. |
 | `name_len` | How many bytes the name has: 1 to 127. With 0, `describe` finds the type by `index`, and reads no name. |
 | `index` | The place of the type in the list of the world, from 0. |
@@ -826,7 +837,7 @@ A text has no zero at its end.
 
 | Field | Content |
 | --- | --- |
-| `declaration` | The declaration of the type, as its declarers state it: a `bridge_declaration_t`. `name` and `desc` point into the room. `on_unload` is 0, since each declarer states its own. |
+| `declaration` | The declaration of the type, as its declarers state it: a `bridge_declaration_t`. `struct_size` is its size. `name` and `desc` point into the room. `on_unload` is 0, since each declarer states its own. |
 | `fields` | Where the rows of the fields are: a `bridge_field_t` for each field of a struct, in the order of the descriptor. |
 | `field_count` | How many fields the type has. 0 for an enum, a bitmask and a tag. |
 | `constants` | Where the rows of the constants are, at a multiple of 8: a `bridge_constant_t` for each constant, in the order of the descriptor. |
@@ -1009,6 +1020,7 @@ Only a system names a phase, so a reason about a phase has no form for an observ
 `declare` writes one of these reasons when it refuses a type:
 
 - `declare: what it states lies outside the scratch arena`
+- `declare: its statement has <bytes> bytes, and this Bridge reads <bytes>`
 - `declare is called outside init`
 - `declare: its name has <count> bytes, and a name has 1 to 127`
 - `declare: its name has a zero byte`
@@ -1043,12 +1055,13 @@ When other modules declare the type, the reason of a layout ends with `. It is a
 `describe` writes one of these reasons when it refuses a call:
 
 - `describe: what it states lies outside the scratch arena`
+- `describe: its statement has <bytes> bytes, and this Bridge reads <bytes>`
 - `describe: its name has <count> bytes, and a name has 1 to 127`
 - `describe: its name lies outside the scratch arena`
 - `describe: its room lies outside the scratch arena`
 - `describe: its room is not at a multiple of 8`
 
-`find` writes the first three reasons of `describe` with `find:` in place of `describe:`.
+`find` writes the first four reasons of `describe` with `find:` in place of `describe:`.
 
 `queued` writes one of these reasons when it refuses a call:
 
@@ -1077,11 +1090,13 @@ An ask can also fail for want of memory, with the reason that `declare` writes f
 `add_system` and `observe` write one of these reasons when they refuse a system or an observer:
 
 - `add_system: what it states lies outside the scratch arena`
+- `add_system: its statement has <bytes> bytes, and this Bridge reads <bytes>`
 - `add_system is called outside init`
 - `add_system: a phase lies outside the scratch arena`
 - `a system names phase '<phase>', which the deployment did not declare`
 - `a system names phase '<phase>' as it is, and its config also maps '<name>' to that phase`
 - `observe: what it states lies outside the scratch arena`
+- `observe: its statement has <bytes> bytes, and this Bridge reads <bytes>`
 - `observe is called outside init`
 - `observe: its events are unset, or name one there is not`
 - `it registers one more than [budget] systems of <count>`

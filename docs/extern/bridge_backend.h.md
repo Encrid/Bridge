@@ -267,7 +267,7 @@ Bridge treats a call that did not return as it treats a status that is not 0: `d
 | When | Bridge calls |
 | --- | --- |
 | `bridge_create` | `backend_get_abi`, `backend_create`, `backend_get_capabilities`, `memory_get_shape`, then `memory_adopt` of the shared memory. |
-| A load | `module_compile`, `memory_adopt` of the private memory, `module_list_imports` 2 times, `instance_create`, and `define_func` 10 times, once for each entry. |
+| A load | `module_compile`, `memory_adopt` of the private memory, `module_list_imports` 2 times, `instance_create`, and `define_func` 11 times, once for each entry. |
 | A load, then | `instance_set_memory_limit`, `instance_set_element_limit`, `instance_get_func` of `init`, `instance_set_timeout`, `call` of `init`, then `instance_get_func` of each export. |
 | A load that fails after `init` gave 0 | The calls of an unload. `instance_set_timeout` and `call` of `shutdown` come only if Bridge found `shutdown`. |
 | A phase | `instance_set_work_limit` and `call` of each system. |

@@ -12,11 +12,10 @@ int abi_read_lookup(describing_t *d, uint64_t at, const char *entry)
 {
     module_t *m = d->m;
     bridge_lookup_t *l = &d->l;
-    const void *stated = get_scratch(m, at, sizeof(*l));
+    const void *stated = abi_get_stated(m, at, sizeof(*l), entry);
 
     if (!stated)
-        return (abi_refuse(m, "%s: what it states lies outside the scratch "
-            "arena", entry));
+        return (1);
     memcpy(l, stated, sizeof(*l));
     if (l->name_len && abi_check_name(m, entry, nullptr, l->name_len))
         return (1);
