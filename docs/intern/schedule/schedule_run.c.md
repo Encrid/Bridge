@@ -15,6 +15,7 @@ This file runs a phase: a level at a time, one job for each module, and then it 
 An exclusive system is alone in its level: `schedule_find_conflict` makes it conflict with all.
 `run_jobs` runs `block_barrier` before and after such a level. The level sees each change of the levels before it, and the later levels see its changes.
 A barrier with no work returns at once: `docs/decisions/exclusive_systems.md`.
+The level has one job, so `pool_run` runs it on the calling thread. Each change of the system applies at its call: `docs/intern/abi/abi_now.c.md`.
 
 The count comes after the jobs, on that thread, so the world calls the sink of the host only on that thread.
 The barrier runs only the jobs of the observers that something triggered: `docs/intern/schedule/schedule_triggered.c.md`, *A run at the barrier*.

@@ -52,3 +52,9 @@ void test_run_reloaded(host_t *h)
     host_run_frames(h, 1);
     host_close(h);
 }
+
+void test_run_alone_checked(host_t *h)
+{
+    h->cfg.validate = BRIDGE_TRUE;
+    test_run_alone(h);
+}

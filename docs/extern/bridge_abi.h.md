@@ -283,8 +283,8 @@ How a module reaches an entry, for example as an import or in a table, is the bu
 
 `at` is where the struct of the entry is, in the scratch arena. An id has 64 bits, and each other value has 32 bits.
 A slot is the number of a type, a system or an observer among those of the module, from 0.
-The barrier after the call applies `destroy`, `attach`, `detach`, `clone`, `resize` and `send`. No entry changes the storage at once.
-An exclusive system has a barrier right after it: *add_system*.
+The barrier after the call applies `destroy`, `attach`, `detach`, `clone`, `resize` and `send`.
+In an exclusive system, each of them applies before the entry returns: *add_system*, *An apply*.
 
 An entry that cannot do what it gets refuses the call. Then the invocation that made the call fails.
 The first refusal of an invocation is its reason: *Messages*.
@@ -488,7 +488,7 @@ A system with no term runs one time in each run of its phase.
 
 Zero in `idle` is unset, and `add_system` refuses it, as each value that is not an item.
 A system that skips needs a term of `BRIDGE_AND`. Without one, it has no row of its own, so `add_system` refuses the skip.
-Rows change only at a barrier, so a skip holds until the next one. Each run of the phase tests it again, and so does each level after an exclusive system.
+Rows change only at a barrier or an apply, so a skip holds until the next one. Each run of the phase tests it again, and so does each level after an exclusive system.
 
 A table of a sparse set counts as a table. A toggle with each row off still counts its rows: the bits are the module's to test.
 A skipped system gets no turn and no call. Its failures, its writes and its profile do not count the phase.
@@ -497,7 +497,7 @@ Choose `BRIDGE_IDLE_RUN` where the system does more than walk, for example spawn
 | Item | Meaning |
 | --- | --- |
 | `BRIDGE_RUN_SHARED` | The system runs with each system that it does not conflict with: *Conflicts*. |
-| `BRIDGE_RUN_EXCLUSIVE` | The system runs alone, between two barriers. |
+| `BRIDGE_RUN_EXCLUSIVE` | The system runs alone, between two barriers, and each of its changes applies at its call. |
 
 Zero in `run` is unset, and `add_system` refuses it, as each value that is not an item.
 Each other system of the phase then needs an order against it, as for a conflict.
@@ -506,8 +506,27 @@ So the exclusive system runs by itself, and these orders place it in the phase.
 A barrier runs right before an exclusive system, and another right after it.
 So it reads each change of the systems before it, and the systems after it read its changes.
 Each of the two barriers runs the observers that its changes trigger, as the barrier after a phase does.
-In its call, its changes are queued as in any other, and its spans stay as they are.
 A barrier with nothing to apply costs nearly nothing. Choose `BRIDGE_RUN_SHARED` where no later system of the phase needs the changes.
+
+### An apply
+
+In an exclusive system, each `destroy`, `attach`, `detach`, `clone`, `resize` and `send` applies before the entry returns.
+An apply is the part of a barrier that changes the storage, sets ids aside and writes the views. So the next line of the system sees the change.
+Where this document says that a barrier applies a change, an exclusive system reads the apply of its call.
+
+An apply writes the spans, the cells, the row counts, the blocks and the entity index again, as a barrier does.
+A change moves rows, and a table fills each hole with its last row.
+So after each change, the module reads `at` of each query, the row counts and each cell again.
+A walk of a table that a change moves reads that table again, or walks a list of ids that it kept.
+A list block that a change freed is free at the next apply. Read the list again after each change.
+
+An apply runs no observer, so no module code runs during the call.
+The observers hear each change of the call at the barrier after the system, in the order of the changes.
+An entity that changes two times in the call can come two times in the list of an observer.
+
+An apply keeps the scratch arena, the log ring and `barriers` of the header. So an offset of the call stays good.
+It turns no asked type into a slot: *find*. A fault that it finds counts at the barrier after the system.
+`queued` gives 0 in an exclusive system, since nothing waits.
 
 Each slot of `before` is a slot that `add_system` gave to an earlier system of the module, in the same phase: *Conflicts*.
 `before` holds at most as many slots as the module has earlier systems. A slot can come two times.
@@ -768,7 +787,7 @@ A load and a reload lay the region again, so the offsets hold from one barrier t
 ## Spans
 
 At each barrier, Bridge writes into the private memory a span for each table that a query matches.
-A span stays good until the next barrier, and it does not change before then.
+A span stays good until the next barrier, and it does not change before then. In an exclusive system, it stays good until the next change: *An apply*.
 `queries` of the header is where the query slots begin: a `bridge_query_t` for each slot of a system.
 
 | Field | Content |
@@ -860,14 +879,14 @@ The id comes from a block that a barrier set aside for the module: `spawns` of i
 Thus a system can use the new id at once, for example in the value of a component that it attaches to another entity.
 
 `spawn` refuses the call when the module states `BRIDGE_NONE` for `spawns`, when the block is used up, and when the world has no more entities.
-A query can match the new entity from the next barrier on.
+A query can match the new entity from the next barrier on, or from the apply of its attach in an exclusive system.
 The entity index shows it from that barrier on too. Before it, the generation there does not match the id.
 
 ## destroy
 
 `destroy` queues the destruction of the entity `id`. The barrier destroys it, with each component on it.
 A component of `BRIDGE_ON_DESTROY_KEEP` stays, and keeps the entity as a husk: *A husk*.
-A destroyed entity stays readable for the rest of the phase.
+A destroyed entity stays readable for the rest of the phase. In an exclusive system, it goes at the call: *An apply*.
 
 The module must be able to write a component that the entity carries, or the entity must carry nothing.
 The barrier checks it against what the entity carried before that barrier.
@@ -935,7 +954,7 @@ Each list owns its items, so no two rows share them. Bridge places, moves, copie
 
 - An `attach` hands over the items: *The hand-over*.
 - At the barrier, a list of `N` items or fewer goes in the row. A longer list takes a block of the heap with room for `count` items.
-- An attach over a value, a `detach` and a `destroy` free its blocks at their barrier, once its observers ran. So a reader in a phase never sees a block freed under it.
+- An attach over a value, a `detach` and a `destroy` free its blocks at their barrier, once its observers ran. So a reader in a phase never sees a block freed under it. An exclusive system reads its lists again after each change: *An apply*.
 - A `clone` gives the copy blocks of its own, with the same items.
 - An unload frees the blocks of the rows that go, and a row that stays keeps them.
 
@@ -1159,13 +1178,14 @@ A reload of a declarer that changes the layout of the type is refused while anot
 In a phase, it gives `BRIDGE_NO_SLOT` for a type the module does not hold yet, and asks for that type.
 
 The next barrier turns each asked type into a slot, and lays the span region out for it. Each `find` after it gives that slot.
-A slot never appears in a call: the cells of the span region stay as the last barrier laid them out.
+A slot never appears in a call: the span region keeps the layout of the last barrier, also after an apply.
 A second ask of a type before the barrier asks for nothing more, so the type gets one slot.
 
 ## queued
 
 `queued` copies the changes that the module queued since the last barrier: each `attach`, `detach`, `destroy`, `clone`, `resize` and `send`, in order.
 A module reads what it will change before a barrier applies it, for example to skip a second spawn of one thing.
+An exclusive system reads 0, since each of its changes applied at its call.
 It gets `out`, where the room for the copy begins, and `len`, the bytes of the room. `out` is a multiple of 8, and the room lies in the scratch arena.
 
 The result is how many bytes the changes take. Each change takes `BRIDGE_CHANGE_BYTES` of the size of its value: *bridge_header_t*.

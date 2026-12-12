@@ -14,17 +14,17 @@ static const abi_entry_t ABI_ENTRIES[ABI_ENTRY_COUNT] = {
     { "add_system", abi_add_system, { I }, 1, { I }, 1 },
     { "observe", abi_observe, { I }, 1, { I }, 1 },
     { "spawn", abi_spawn, {}, 0, { L }, 1 },
-    { "destroy", abi_destroy, { L }, 1, {}, 0 },
-    { "attach", abi_attach, { L, I, I }, 3, {}, 0 },
-    { "detach", abi_detach, { L, I }, 2, {}, 0 },
+    { "destroy", abi_destroy_now, { L }, 1, {}, 0 },
+    { "attach", abi_attach_now, { L, I, I }, 3, {}, 0 },
+    { "detach", abi_detach_now, { L, I }, 2, {}, 0 },
     { "alloc", abi_alloc, { I }, 1, { I }, 1 },
     { "describe", abi_describe, { I }, 1, { I }, 1 },
     { "find", abi_find, { I }, 1, { I }, 1 },
     { "queued", abi_queued, { I, I }, 2, { I }, 1 },
     { "holders", abi_holders, { I }, 1, { I }, 1 },
-    { "clone", abi_clone, { I }, 1, { I }, 1 },
-    { "resize", abi_resize, { I }, 1, {}, 0 },
-    { "send", abi_send, { I, I }, 2, {}, 0 }
+    { "clone", abi_clone_now, { I }, 1, { I }, 1 },
+    { "resize", abi_resize_now, { I }, 1, {}, 0 },
+    { "send", abi_send_now, { I, I }, 2, {}, 0 }
 };
 
 int abi_define(module_t *m, backend_err_t *err)

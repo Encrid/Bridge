@@ -146,7 +146,7 @@ variants = [{ name = "pair-changed", defines = ["BRIDGE_ROWS_CHECKED", "PAIR_CHA
 name = "alone"
 sources = ["tests/modules/alone.c", "tests/modules/alone_reload.c", "tests/binding/offsets_*.c"]
 defines = ["BRIDGE_ROWS_CHECKED"]
-variants = [{ name = "alone-zero", defines = ["BRIDGE_ROWS_CHECKED", "ALONE_ZERO"] }, { name = "alone-three", defines = ["BRIDGE_ROWS_CHECKED", "ALONE_THREE"] }, { name = "alone-loose", defines = ["BRIDGE_ROWS_CHECKED", "ALONE_LOOSE"] }, { name = "alone-outside", defines = ["BRIDGE_ROWS_CHECKED", "ALONE_OUTSIDE"] }, { name = "alone-odd", defines = ["BRIDGE_ROWS_CHECKED", "ALONE_ODD"] }]
+variants = [{ name = "alone-zero", defines = ["BRIDGE_ROWS_CHECKED", "ALONE_ZERO"] }, { name = "alone-three", defines = ["BRIDGE_ROWS_CHECKED", "ALONE_THREE"] }, { name = "alone-loose", defines = ["BRIDGE_ROWS_CHECKED", "ALONE_LOOSE"] }, { name = "alone-outside", defines = ["BRIDGE_ROWS_CHECKED", "ALONE_OUTSIDE"] }, { name = "alone-odd", defines = ["BRIDGE_ROWS_CHECKED", "ALONE_ODD"] }, { name = "alone-shared", defines = ["BRIDGE_ROWS_CHECKED", "ALONE_SHARED"] }]
 
 [[modules]]
 name = "ender"

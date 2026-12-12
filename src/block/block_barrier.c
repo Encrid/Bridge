@@ -5,17 +5,6 @@
 */
 #include "block.h"
 
-static void refill_all(bridge_world_t *w)
-{
-    module_t *m = w->work;
-
-    while (m) {
-        abi_hold_asked(m);
-        block_refill(w, m);
-        m = m->next_work;
-    }
-}
-
 static void finish_barrier(bridge_world_t *w)
 {
     module_t *m;
@@ -35,15 +24,7 @@ static void finish_barrier(bridge_world_t *w)
 
 static void run_barrier(bridge_world_t *w)
 {
-    block_sort_work(w);
-    block_hand_out(w);
-    storage_apply(w->storage);
-    refill_all(w);
-    block_publish_all(w);
-    storage_end_publish(w->storage);
-    if (w->validate)
-        storage_validate_baseline(w->storage);
-    w->layout_moved = 0;
+    block_apply(w, true);
     schedule_run(w, w->phase_count);
     finish_barrier(w);
 }

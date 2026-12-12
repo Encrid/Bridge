@@ -66,6 +66,14 @@ int abi_clone(void *ud, const uint64_t *a, uint64_t *r);
 
 int abi_check_clone(module_t *m, const bridge_clone_t *c);
 
+int abi_apply_now(module_t *m, int refused);
+int abi_destroy_now(void *ud, const uint64_t *a, uint64_t *r);
+int abi_attach_now(void *ud, const uint64_t *a, uint64_t *r);
+int abi_detach_now(void *ud, const uint64_t *a, uint64_t *r);
+int abi_clone_now(void *ud, const uint64_t *a, uint64_t *r);
+int abi_resize_now(void *ud, const uint64_t *a, uint64_t *r);
+int abi_send_now(void *ud, const uint64_t *a, uint64_t *r);
+
 const void *abi_get_stated(module_t *m, uint64_t at, uint32_t len,
     const char *entry);
 void abi_hold_asked(module_t *m);

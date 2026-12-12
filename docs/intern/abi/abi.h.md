@@ -37,18 +37,18 @@ send(slot, ptr)
 Every pointer argument is an offset that lies in the scratch arena of the caller: `docs/intern/abi/abi_entry.h.md`, *The scratch arena*.
 An entry reads what it is handed during the call, and the scratch that held it is free after the call.
 
-Nothing applies at once.
 `destroy`, `attach`, `detach`, `clone`, `resize` and `send` queue a change for the next barrier: `docs/intern/abi/abi_calls.c.md`.
+An exclusive system applies each one before it returns: `docs/intern/abi/abi_now.c.md`.
 So a row exists at the next barrier, and not before.
 `attach` carries the first value of the component: Bridge copies the value at the call, so the scratch arena can be reset before the barrier.
 `spawn` gives a usable id at once: `docs/intern/abi/abi_calls.c.md`, *spawn*.
 So a system can spawn a parent and give its id to the children in the same call.
 
-There are no immediate forms of these entries.
-A span is a snapshot of the last barrier, so a row made at once is not reachable.
-And the last row of a table fills the place of a row that leaves.
-So an immediate destroy moves the row of another entity.
-The offsets that a module holds then become wrong, and no check can find it.
+A shared system has no immediate form of these entries.
+A span is a snapshot of the last barrier, so a row made at once would not be reachable.
+And the last row of a table fills the place of a row that leaves, while other systems walk it.
+An exclusive system runs alone, so an apply writes its views again before the entry returns.
+It then reads its spans and cells again, since the rows moved: `docs/extern/bridge_abi.h.md`, *An apply*.
 
 No entry lets a module call another module: `docs/extern/bridge_abi.h.md`, *The exports*.
 A module writes data in place of a call, and a system or an observer that subscribes to the data does the work.
