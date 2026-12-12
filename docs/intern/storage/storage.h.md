@@ -73,6 +73,17 @@ Who gets what an observer is owed.
 | `heard` | The function that storage calls. |
 | `ctx` | What storage gives to `heard` as its context. |
 
+### storage_match_t
+
+A match of the host while storage walks it: `docs/intern/storage/storage_match.c.md`.
+
+| Field | Content |
+| --- | --- |
+| `query` | The query, which `bridge_match` checked. |
+| `out` | Where the ids go, or null. |
+| `max` | How many ids `out` holds. |
+| `count` | How many entities passed so far. |
+
 ### storage_refs_t
 
 The fields of references of a type, as `abi_check_refs` lists them.
@@ -186,6 +197,7 @@ How `storage_convert` ended.
 | `storage_table_types` | Which types a table holds: `docs/intern/storage/storage_host.c.md`, *Functions*. |
 | `storage_read_column` | Fills a `bridge_column_t`: `docs/intern/storage/storage_host.c.md`, *Functions*. |
 | `storage_read_cells` | The cells of a type out of the tables: `docs/intern/storage/storage_host_cells.c.md`, *Functions*. |
+| `storage_match` | The entities that a query of the host matches: `docs/intern/storage/storage_match.c.md`, *Functions*. |
 | `storage_count_tables` | Counts the table ids: `docs/intern/storage/storage_publish.c.md`, *Functions*. |
 | `storage_usage` | Tells the live and the peak entities and tables: `docs/intern/storage/storage_usage.c.md`, *Functions*. |
 | `storage_is_reshaped` | Tells if the columns of a table moved: `docs/intern/storage/storage_usage.c.md`, *Functions*. |

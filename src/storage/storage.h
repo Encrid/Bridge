@@ -235,6 +235,15 @@ int storage_read_column(const storage_t *r, uint32_t t,
 int storage_read_cells(const storage_t *r, const storage_type_t *type,
     bridge_cell_t *out, int max);
 
+typedef struct {
+    const bridge_match_t *query;
+    uint64_t *out;
+    int max;
+    int count;
+} storage_match_t;
+
+int storage_match(const storage_t *r, storage_match_t *m);
+
 uint32_t storage_count_tables(storage_t *r);
 
 storage_usage_t storage_usage(const storage_t *r);

@@ -488,6 +488,17 @@ static_assert(offsetof(bridge_system_term_t, oper) == 5);
 static_assert(offsetof(bridge_system_term_t, pad) == 6);
 
 typedef struct {
+    const bridge_system_term_t *terms;
+    uint32_t count;
+    uint32_t pad;
+} bridge_match_t;
+static_assert(sizeof(bridge_match_t) == 16);
+static_assert(alignof(bridge_match_t) == 8);
+static_assert(offsetof(bridge_match_t, terms) == 0);
+static_assert(offsetof(bridge_match_t, count) == 8);
+static_assert(offsetof(bridge_match_t, pad) == 12);
+
+typedef struct {
     const bridge_buffer_t *was;
     uint32_t was_count;
     uint32_t len;
@@ -603,6 +614,9 @@ BRIDGE_API int bridge_system_terms(bridge_world_t *w, uint32_t system,
 
 BRIDGE_API int bridge_system_after(bridge_world_t *w, uint32_t system,
     uint32_t *out, int max);
+
+BRIDGE_API int bridge_match(bridge_world_t *w, const bridge_match_t *query,
+    uint64_t *out, int max);
 
 BRIDGE_API int64_t bridge_relay(bridge_world_t *w, const bridge_relay_t *r);
 
