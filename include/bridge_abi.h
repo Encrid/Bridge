@@ -30,6 +30,7 @@ enum bridge_kind : uint32_t {
 };
 
 constexpr uint32_t BRIDGE_CARRIED = 1;
+constexpr uint32_t BRIDGE_EMPTY_COLUMN = 16;
 
 enum bridge_on_unload : uint32_t {
     BRIDGE_STRIP = 1,
