@@ -134,7 +134,7 @@ It also refuses a count of 0, a source of id 0, room outside the scratch arena, 
 ### The versions
 
 `BRIDGE_ABI` keeps 1 while the module seam is open: `docs/extern/bridge.h.md`, *BRIDGE_HOST_ABI*.
-`on_clone` grows `bridge_declaration_t` from 44 to 48 bytes, and `bridge_description_t` from 60 to 64. Each module and host builds again.
+`on_clone` grows `bridge_declaration_t` from 44 to 48 bytes, and `bridge_description_t` from 60 to 64. In a description, it comes last, so a kept description of 60 bytes still reads. Each module and host builds again.
 
 ## 8. Conclusion
 

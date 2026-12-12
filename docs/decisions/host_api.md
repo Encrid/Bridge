@@ -196,6 +196,10 @@ A relay accepts every size that some Bridge has written. A field past that size 
 A size above the one of this Bridge is refused, with a record that names both sizes. A later field comes at the end, never inside.
 The least is 32 bytes, through `desc_len`, since a relay needs the name, kind, size, alignment and descriptor.
 
+`on_clone` came in v0.15.0, at the end of the description: 64 bytes. A description of 60 bytes or less has none.
+A host reads it then as `BRIDGE_ON_CLONE_COPY`, since each Bridge before it copied each type but those of `BRIDGE_ON_DESTROY_KEEP`.
+The refusal of an unset `on_clone` holds for a declaration alone. A declaration of another size is refused, so it never lasts.
+
 A description of v0.12.0 states no size, so a relay of this Bridge reads none of them. No save of that version is known.
 
 | Option | Why not |
