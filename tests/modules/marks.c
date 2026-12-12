@@ -39,6 +39,7 @@ static int register_all(void)
     marks_add_rows();
     marks_add_raw();
     marks_add_kept();
+    marks_add_order();
     return (0);
 }
 
