@@ -6,6 +6,10 @@
 #include "test_offsets.h"
 #include "shown.h"
 
+#ifndef SHOWN_BEFORE
+# define SHOWN_BEFORE 1
+#endif
+
 static uint64_t g_lone;
 static uint32_t g_world;
 static uint32_t g_heard;
@@ -44,14 +48,16 @@ void shown_add_systems(const uint32_t *s, uint64_t lone)
         { s[1], BRIDGE_READ, BRIDGE_NOT, 0 },
         { s[2], BRIDGE_READ, BRIDGE_OPTIONAL, 0 }};
     int none = 0;
-    uint32_t before;
+    uint32_t before[2];
 
     g_lone = lone;
     g_world = s[5];
-    BRIDGE_ADD_SYSTEM("empty", "update", &none, 0, &g_world, 1, nullptr, 0);
+    before[1] = BRIDGE_ADD_SYSTEM("empty", "update", &none, 0, &g_world, 1,
+        nullptr, 0);
     g_heard = BRIDGE_OBSERVER("heard", BRIDGE_ON_ENTER, one, 1, nullptr, 0,
         nullptr, 0);
-    before = BRIDGE_ADD_SYSTEM("first", "update", one, 1, nullptr, 0,
+    before[0] = BRIDGE_ADD_SYSTEM("first", "update", one, 1, nullptr, 0,
         nullptr, 0);
-    BRIDGE_ADD_SYSTEM("second", "update", three, 3, nullptr, 0, &before, 1);
+    BRIDGE_ADD_SYSTEM("second", "update", three, 3, nullptr, 0, before,
+        SHOWN_BEFORE);
 }

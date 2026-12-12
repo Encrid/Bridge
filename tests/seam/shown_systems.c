@@ -78,3 +78,26 @@ void test_say_systems_two(host_t *h)
         bridge_list_systems(h->w, nullptr, 0), n, after[0],
         bridge_system_after(h->w, 7, after, 0));
 }
+
+void test_say_systems_kinds(host_t *h)
+{
+    bridge_artifact_t a;
+    uint32_t after[4] = {};
+    int n;
+
+    if (bridge_set_order(h->w, (bridge_order_t[4]){
+        { "shown:shown:empty", "shown:kinds:empty" },
+        { "shown:shown:second", "shown:kinds:first" },
+        { "shown:shown:first", "shown:kinds:second" },
+        { "shown:shown:second", "shown:kinds:second" } }, 4))
+        return;
+    host_state_guarded(&a, "shown:kinds@0.1.0", "shown-kinds");
+    a.cfg.spawns = 8;
+    a.cfg.persistent = 256;
+    host_load(h, &a);
+    n = bridge_system_after(h->w, 7, after, 4);
+    printf("the last runs after %d:", n);
+    for (int i = 0; i < n && i < 4; i++)
+        printf(" %u", after[i]);
+    printf("\n");
+}

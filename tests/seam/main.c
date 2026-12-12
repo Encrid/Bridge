@@ -1330,6 +1330,8 @@ static const host_case_t TEST_CASES[] = {
         test_shown, "systems", test_set_shown },
     { "bridge_system_after-names-only-systems-of-its-module",
         test_shown, "systems-two", test_set_shown },
+    { "bridge_system_after-names-no-observer-of-the-slot-of-a-system",
+        test_shown, "systems-kinds", test_set_shown },
     { "bridge_relay-carries-a-value-to-the-layout-of-now",
         test_shown, "relay", test_set_shown },
     { "find-gives-a-slot-for-a-type-another-module-declares",
