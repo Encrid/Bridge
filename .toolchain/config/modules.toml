@@ -738,6 +738,11 @@ sources = ["tests/modules/place.c", "tests/binding/offsets_*.c"]
 variants = [{ name = "place-turned", defines = ["PLACE_TURNED"] }]
 
 [[modules]]
+name = "instant"
+sources = ["tests/modules/instant.c", "tests/modules/instant_end.c", "tests/binding/offsets_*.c"]
+variants = [{ name = "instant-shared", defines = ["INSTANT_SHARED"] }]
+
+[[modules]]
 name = "template"
 sources = ["tests/modules/template.c", "tests/binding/offsets_*.c"]
 variants = [{ name = "template-copied", defines = ["TEMPLATE_COPIED"] }]

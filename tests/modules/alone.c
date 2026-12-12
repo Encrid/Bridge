@@ -129,6 +129,7 @@ BRIDGE_EXPORT(heard) int heard(void)
 BRIDGE_EXPORT(count) int count(void)
 {
     BRIDGE_LOG(BRIDGE_LOG_INFO, "count", frame, count_rows(count_q));
+    BRIDGE_LOG(BRIDGE_LOG_INFO, "clock", BRIDGE_HEADER(barriers), frame);
     return (0);
 }
 
