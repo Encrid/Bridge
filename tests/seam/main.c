@@ -1320,6 +1320,8 @@ static const host_case_t TEST_CASES[] = {
         test_shown, "relay-smaller", test_set_shown },
     { "bridge_relay-refuses-a-description-larger-than-it-knows",
         test_shown, "relay-larger", test_set_shown },
+    { "bridge_relay-of-a-text-field-writes-only-its-room",
+        test_shown, "relay-text", test_set_shown },
     { "find-of-a-lookup-outside-the-scratch-arena-is-refused",
         test_shown, "found-bad", test_set_shown },
     { "bridge_spawn-refills-its-reserve-between-phases",
