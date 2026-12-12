@@ -78,6 +78,11 @@ static const struct {
     { "relay-larger", test_say_relay_sized },
     { "relay-text", test_say_relay_text },
     { "skip-dead", test_say_skip }, { "skip-alive", test_say_skip },
+    { "skip-after", test_say_skip_list }, { "skip-apart", test_say_skip_list },
+    { "skip-refused", test_say_skip_list },
+    { "skip-toggled", test_say_skip_list },
+    { "skip-only", test_say_skip_list }, { "skip-absent", test_say_skip_list },
+    { "skip-once", test_say_skip_list }, { "skip-twice", test_say_skip_list },
 };
 
 void test_shown(host_t *h)
