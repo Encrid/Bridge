@@ -96,6 +96,7 @@ Option D is the base. Each choice below names the need that it serves.
 | When a new archetype finds no table id, storage frees the oldest empty table first. So an empty table that waits fails no change that 1 would let through. | Control |
 | An unload and a reload free each empty table, since they remove types that a table can hold. | Explicit |
 | A kept table stays in the spans, with 0 rows. Its spans then do not change while it is empty. | Fast |
+| Each type that a kept table carries has `BRIDGE_CARRIED` in `column_base`, not 0. 0 says that the table lacks the type, and a group of `BRIDGE_OR` reads it so. | Explicit |
 
 The setting is a `uint32_t` of `bridge_config_t`, in room that was padding, so the struct kept its size. The static checks of `include/bridge.h` state its offset.
 `BRIDGE_HOST_ABI` stays 1, since the host seam is not complete.
@@ -116,4 +117,7 @@ Option D, with the choices of *7. Tailor*.
 What step 3 lists and the table above leaves open:
 
 - flecs keeps its empty tables apart from the walk of a query: Out. A kept table stays in the spans with 0 rows, so they do not change while it is empty: Fast. It comes back if walks of kept tables cost more, in a measure, than a write of the spans at each empty and fill.
+- A kept table holds no column, so its base cannot be a column. Two other bases were weighed, each Out:
+  - 0, as the first build gave. It says that the table lacks the type, which is false: Explicit. It never comes back, since a group of `BRIDGE_OR` reads 0 as a lack.
+  - A shared column of no rows, with its bits and its count before it. It costs a block of the shared memory: Minimal. It comes back if a backend must read the count of a toggle with no test of the base.
 - Bevy and Unity match a new table through an index of the components: Out. Storage tests a new table against each query once, when it makes the table. A kept table makes that rarer. It comes back if that match shows in a profile, at a barrier that makes many tables.
