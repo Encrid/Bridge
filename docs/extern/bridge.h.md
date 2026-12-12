@@ -1114,6 +1114,7 @@ A call from a second thread, while the world is busy with a call, gives -1 and w
 
 The systems and the observers of one module run one after another, and each one from its start to its return.
 An exclusive system runs alone in step 1, with steps 2 to 5 right before it and right after it: `docs/extern/bridge_abi.h.md`, *add_system*.
+In its call, each change applies at once, and its observers run at the barrier after it: `docs/extern/bridge_abi.h.md`, *An apply*.
 
 The result is 0 if the phase ran. A system that failed is a record, and does not change the result.
 

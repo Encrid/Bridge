@@ -61,7 +61,8 @@ static inline void empty_queues(bridge_world_t *w)
     module_t *m = w->work;
 
     while (m) {
-        m->changed_now = m->queue_len != 0;
+        if (m->queue_len)
+            m->changed_now = 1;
         m->queue_len = 0;
         m->mark_count = 0;
         if (m->changed_now)

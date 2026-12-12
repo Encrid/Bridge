@@ -5,11 +5,7 @@ This file runs the barrier: what happens between two phases, in an order that ne
 
 ## The steps of a barrier
 
-1. Storage ends the hold on each id that a module with work handed out: `docs/intern/storage/storage_held.c.md`.
-2. Storage applies the queued changes of each module with work: `src/storage/storage_apply.c`.
-3. Each module with work holds its asked types and gets its ids topped up: `docs/intern/block/block_module.c.md`, *The ids set aside*.
-4. The spans are published again: `docs/intern/block/block_publish.c.md`.
-5. Storage ends the publish, and the layout counts as not moved. When `validate` is on, the columns become the baseline of the next check: `docs/intern/storage/storage_validate.c.md`.
+1. to 5. `block_apply` applies the queues and writes the views: `docs/intern/block/block_apply.c.md`, *The steps of an apply*.
 6. The observers of what changed run in their phase: `docs/intern/abi/abi_system.c.md`, *observe*.
 7. `schedule_clear_triggered` leaves no observer pending, and the count of lifecycle calls goes back to 0.
 8. The failure budgets of each module with work are settled: `src/schedule/schedule_account.c`.
@@ -18,6 +14,7 @@ This file runs the barrier: what happens between two phases, in an order that ne
 11. The count of barriers goes up by 1.
 
 Steps 1 and 8 first sort the work list: `docs/intern/block/block_sort.c.md`.
+An exclusive system runs steps 1 to 5 alone at each change: `docs/intern/abi/abi_now.c.md`.
 
 ## Passes
 
@@ -61,7 +58,6 @@ A destroy that the module may not do counts the same way: `src/storage/storage_s
 
 | Function | Result |
 | --- | --- |
-| `refill_all` | Holds the asked types and tops up the ids of each module on the work list. |
 | `finish_barrier` | Ends a barrier once its observers ran: no observer pending, the failure budgets settled, each log drained, the work list kept, and the barrier counted. |
 | `run_barrier` | Runs one barrier, with the steps of *The steps of a barrier*. |
 | `has_queued` | Gives whether a module on the work list has a change in its queue. |
