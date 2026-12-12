@@ -52,12 +52,12 @@ What the references teach:
 
 ## 4. The options
 
-| Option | Pros | Cons |
-| --- | --- | --- |
-| A. The current state: an entity for each message | No change. | A structural change and an id for each message. No host access. |
-| B. Pull, as Bevy: each reader system reads with its own cursor | A system reads in its own phase, in parallel. | The host runs phases in any order, so no frame bounds a message. A reader that never runs either loses messages with no word, or holds them all. |
-| C. Push, as flecs, EnTT and Mass: the barrier hands the messages of its queues to observers of the type | Each observer sees each message once, in run order, whatever the phases. A barrier bounds each message. | A reader is an observer, so it runs at the barrier and not in a phase. |
-| D. A table of the messages of the last barrier, which the systems of the next phase read | Systems read with spans, as for a table. | A system in the phase of the sender, or in a later phase, misses the message with no word. |
+| Option | Pros | Cons | What it gives in the end |
+| --- | --- | --- | --- |
+| A. The current state: an entity for each message | No change. | A structural change and an id for each message. No host access. | Messages that cost an entity each, and that the host cannot read or send. |
+| B. Pull, as Bevy: each reader system reads with its own cursor | A system reads in its own phase, in parallel. | The host runs phases in any order, so no frame bounds a message. A reader that never runs either loses messages with no word, or holds them all. | Readers in parallel, with a lifetime that the order of the host decides. |
+| C. Push, as flecs, EnTT and Mass: the barrier hands the messages of its queues to observers of the type | Each observer sees each message once, in run order, whatever the phases. A barrier bounds each message. | A reader is an observer, so it runs at the barrier and not in a phase. | Each message heard once by each observer, at one barrier, with no entity. |
+| D. A table of the messages of the last barrier, which the systems of the next phase read | Systems read with spans, as for a table. | A system in the phase of the sender, or in a later phase, misses the message with no word. | Reads with spans, and messages that some systems never see. |
 
 ## 5. Overlap
 
@@ -125,6 +125,10 @@ Item N2 states whether its snapshot carries them, or takes the snapshot before t
 
 The record chooses option C, with *7. Tailor*: a message type, a send that queues it, and observers that hear it at the barrier.
 
-- Option A is rejected: a message costs an entity and a structural change.
+- Option A is rejected: a message costs an entity and a structural change. An entity stays the form of a message that must last past one barrier. Option A comes back if no game sends more than a few messages a frame.
 - Option B is rejected: with no frame, a reader that does not run loses messages with no word, or holds them all. It comes back if a reader must read in its own phase, in parallel.
-- Option D is rejected: a system in the phase of the sender misses the message with no word.
+- Option D is rejected: a system in the phase of the sender misses the message with no word. It comes back if the host gains a fixed order of phases, so each reader runs after each sender.
+
+The behaviors of *3. References* that the tailor answers:
+
+- A Mass signal is "sent to an entity". A message of Bridge has no target: a field that keeps names the entity, and the observer reads it. A target comes back if an observer must hear only the messages to entities that its query matches.

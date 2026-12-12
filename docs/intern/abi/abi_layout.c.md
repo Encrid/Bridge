@@ -53,6 +53,7 @@ Then a type that is one more than `[budget] types` is refused.
 A type kept in a sparse set is refused if `[budget] sparse_sets` is used up.
 A type kept direct-indexed is refused if `[budget] direct_indexed` is used up.
 At a reload, the type that a new type replaces still counts, so the two count twice until the reload ends.
+
 Then `abi_check_refs` lists the fields of clear and cascade, or refuses them: `docs/intern/abi/abi_refs.c.md`.
 Next, `abi_check_lists` lists the lists and strings, or refuses them: `docs/intern/abi/abi_lists.c.md`.
 Last, `abi_check_message` refuses a message that holds a list, a string or such a reference: `docs/intern/abi/abi_message.c.md`.

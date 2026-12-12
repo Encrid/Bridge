@@ -57,12 +57,12 @@ What the references teach:
 
 ## 4. The options
 
-| Option | Pros | Cons |
-| --- | --- | --- |
-| A. The current state: `alloc`, and offsets in `bridge_text_t` | No change. | Fault 1. A list has no type. A share stays for rows that it does not own. |
-| B. A list field, and an entry `free` for the module | The module frees what it took. | A forgotten `free` leaks. A save, a clone and a reload cannot tell which bytes are live. |
-| C. A list field that owns its bytes, in a heap that frees, for strings too | One owner for each byte. Bridge frees on an overwrite, a detach and a destroy. A clone copies the bytes. | Bridge must see each change of the bytes of a list. |
-| D. Lists as components of their own, as Unity's buffers | One list for each entity and type. | Two lists of one type on one entity need two types. A list in a struct has no place. |
+| Option | Pros | Cons | What it gives in the end |
+| --- | --- | --- | --- |
+| A. The current state: `alloc`, and offsets in `bridge_text_t` | No change. | Fault 1. A list has no type. A share stays for rows that it does not own. | Strings that leak until the unload, and lists that no reader can type. |
+| B. A list field, and an entry `free` for the module | The module frees what it took. | A forgotten `free` leaks. A save, a clone and a reload cannot tell which bytes are live. | Typed lists, with two rules of ownership: the module's and the field's. |
+| C. A list field that owns its bytes, in a heap that frees, for strings too | One owner for each byte. Bridge frees on an overwrite, a detach and a destroy. A clone copies the bytes. | Bridge must see each change of the bytes of a list. | Typed lists and strings that a save, a clone, a reload and an editor read, and no leak. |
+| D. Lists as components of their own, as Unity's buffers | One list for each entity and type. | Two lists of one type on one entity need two types. A list in a struct has no place. | One list for each type on an entity, and none inside a struct. |
 
 ## 5. Overlap
 
@@ -107,11 +107,11 @@ Option C is the base. Each row names a fork, its choice, and the need behind tha
 | An attach | A head whose `at` is not 0 hands over `count` elements in the scratch arena: an offset into the private memory, as for each entry. `attach` copies them into the queue after the value, so they count in `changes`. The barrier places them. | Deterministic |
 | The queued form | In the queue, the elements follow the value, and `at` gives their distance from its start. A host edit and the settings use the same form. | Minimal |
 | Where the elements go | `count` up to `N` goes in the row, with `at` 0 in the cell. A longer list takes a block of `count` elements. | Fast |
-| The frees | Only a barrier frees a block: at an overwrite, a `resize`, a detach and a destroy, after the observers of that barrier ran. No reader of a phase meets a freed block. | Deterministic |
+| The frees | Only a barrier frees a block: at an overwrite, a `resize`, a detach and a destroy, after the observers of that barrier ran. No reader of a phase meets a freed block. The one exception is a load whose settings fail: it frees the blocks that those settings placed, before any system of the module ran. | Deterministic |
 | A clone | A copy gets its own block, with the same elements. | Explicit |
-| The heap | `[budget] heap` bytes of the shared memory, beside the persistent arena. `BRIDGE_NONE` refuses each type with a list field. | Control |
+| The heap | `[budget] heap` bytes of the shared memory, beside the persistent arena. `BRIDGE_NONE` refuses each type with a list field. The approval put the lists in the arena, inside its budget. The arena never frees, so a heap that frees takes a region and a budget of its own. | Control |
 | The elements | An element is a value of any type that a field can be, but a list, a string or a reference. Those would need a visit of each element at a barrier. | Minimal |
-| The placement | Only a barrier places a block, in the order of the queues, so threads change no offset. The heap is a region, as the columns are: the smallest free range that fits, in steps of 16 bytes. Adjacent free ranges merge. | Deterministic, Minimal |
+| The placement | Only a barrier places a block, in the order of the queues, so threads change no offset. A load is the one exception: the settings of a module place their text before its systems run. No reader meets that block. The heap is a region, as the columns are: the smallest free range that fits, in steps of 16 bytes. Adjacent free ranges merge. | Deterministic, Minimal |
 | No room | An attach or a clone writes the list empty, and a `resize` leaves it as it was. The module fails at that barrier, as for `[budget] tables`, and the record names `[budget] heap`. | Explicit |
 | A reload | A reload keeps each list field that a type had, with its type of elements and its `N`. It can add list fields, and move them. Else it is refused: the blocks hold elements of the old layout. | Explicit |
 | An unload | A row that goes frees its blocks. A row that stays keeps them. No share of a module holds a string, so no share stays for rows. | Modular |
@@ -140,6 +140,10 @@ A cell in each row would move at each of these, and a backend would bound one mo
 When `[budget] columns` has no room for the cells, `declare` refuses the type, and the module does not load.
 The world itself is made, since its budget does not know the types to come.
 The reason names the type, its count of lists and the bytes of `columns`: `docs/extern/bridge_abi.h.md`, *A declaration*.
+
+```text
+type '<type>' holds <count> lists or strings, and [budget] columns of <bytes> bytes has no room for their cells
+```
 
 | Option | Why it was not taken |
 | --- | --- |
@@ -174,6 +178,17 @@ Item N2 takes that into its own record.
 
 The record chooses option C, with *7. Tailor*: a list field that owns its bytes, in a heap that frees, for strings too.
 
-- Option A is rejected: it keeps fault 1, and a list has no type.
+- Option A is rejected: it keeps fault 1, and a list has no type. `alloc` stays for module bytes. It comes back if a host cannot spare memory for a heap.
 - Option B is rejected: a forgotten `free` leaks, and no part can tell which bytes are live. It comes back if a list must outlive its field.
 - Option D is rejected: a list in a struct has no place. It comes back if a query must match on the elements of a list.
+
+Two choices differ from the approval, with their reasons:
+
+- The approval put the lists that outgrow the row "in the arena, inside its budget". The arena is a bump region that never frees. So the heap is a region of its own, with `[budget] heap`, and a host sizes the two apart.
+- Only a barrier places and frees a block, but for a load. Its settings place their text, and a failed seed frees it, before any system runs.
+
+The behaviors of *3. References* that the tailor answers:
+
+- Unity's default room of 128 bytes: none. `N` is stated in each field, since a default would hide the size of a row (Explicit). A default comes back if most fields of the games state the same room.
+- Unity never moves a list back into the chunk. Bridge does, but only at a `resize` to a room of `N` or less. No list moves back by itself.
+- Bevy's `ComponentCloneBehavior`: a clone copies each list into a block of its own. A type that a clone must leave out states `BRIDGE_ON_CLONE_SKIP`: `docs/decisions/clone.md`.

@@ -48,12 +48,12 @@ What the references teach:
 
 ## 4. The options
 
-| Option | Pros | Cons |
-| --- | --- | --- |
-| A. The current state: ids only, and a husk of `BRIDGE_ON_DESTROY_KEEP` for cleanup | No change. | A detach leaves nothing to read. A husk needs a type of its own, and a module copies its state there. |
-| B. Keep the old rows in their tables until the observers ran, then compact | No copy. | Each table must defer the removal of a row, and its rows move after the observers. A new row cannot take the place. |
-| C. Before the rows move, the barrier copies the values of the terms of each observer that hears `BRIDGE_ON_LEAVE`, and its list carries them | The rows move as today. The values fit where the list fits. | One copy for each observer that hears the entity leave. |
-| D. Run the observers inside the barrier, before the rows move | The value is still in place. | An observer would run in the middle of a barrier, while storage is half applied. Its own changes would meet a world in change. |
+| Option | Pros | Cons | What it gives in the end |
+| --- | --- | --- | --- |
+| A. The current state: ids only, and a husk of `BRIDGE_ON_DESTROY_KEEP` for cleanup | No change. | A detach leaves nothing to read. A husk needs a type of its own, and a module copies its state there. | Cleanup only through a husk, and nothing to read at a detach. |
+| B. Keep the old rows in their tables until the observers ran, then compact | No copy. | Each table must defer the removal of a row, and its rows move after the observers. A new row cannot take the place. | The old value in place, and each table with a second pass of removal. |
+| C. Before the rows move, the barrier copies the values of the terms of each observer that hears `BRIDGE_ON_LEAVE`, and its list carries them | The rows move as today. The values fit where the list fits. | One copy for each observer that hears the entity leave. | Each observer of a leave reads the value that went, and storage stays as it is. |
+| D. Run the observers inside the barrier, before the rows move | The value is still in place. | An observer would run in the middle of a barrier, while storage is half applied. Its own changes would meet a world in change. | The value in place, read by observers that see half a barrier. |
 
 ## 5. Overlap
 
@@ -93,8 +93,8 @@ Option C is the base. Each row below is one fork, with what was chosen and the n
 | When | The barrier tells its observers before a row moves, so it copies the values from where they are. | Fast |
 | The field | `pad` of `bridge_trigger_t` becomes `removed`: where the values of the trigger lie in the private memory, or 0. | Explicit |
 | The values | At `removed`, a mask with a bit for each term, then each term in order, at a multiple of 8. A missing value reads as zeros. | Explicit |
-| The room | The records come after the triggers, in the spans of the module. A list that outgrows them stops the module, as today, so no new budget is needed. | Minimal |
-| Lists inside | The copy of a list or a string has its count only. Its items stay out: `docs/decisions/list_fields.md`, *The place of the cell*. | Explicit |
+| The room | The records come after the triggers, in the spans of the module. The approval bounded them by `changes`, but they lie in the spans, so the spans bound them. The pending room of the observer shrinks so that its triggers and values fit. The module stops when its list outgrows the spans, as today, so no new budget is needed. | Minimal |
+| Lists inside | The copy holds the bytes of the value in the row: the count of a list, and the items in its room there. The items in a heap block stay out: `docs/decisions/list_fields.md`, *The place of the cell*. | Explicit |
 | A husk | `BRIDGE_ON_DESTROY_KEEP` stays, for state that must outlive the barrier. | Modular |
 
 ### The costs
@@ -115,6 +115,14 @@ The values live in the list of one barrier, so a snapshot between steps holds no
 
 The record chooses option C, with *7. Tailor*: the barrier copies the values that an entity leaves with, and the trigger says where they lie.
 
-- Option A is rejected: a detach leaves nothing to read.
-- Option B is rejected: each table would remove its rows twice.
+- Option A is rejected: a detach leaves nothing to read. It comes back if no observer reads a value that leaves, and the copy costs too much.
+- Option B is rejected: each table would remove its rows twice. It comes back if the values grow too large to copy into the spans.
 - Option D is rejected: an observer would see a world in change. It comes back if an observer must run before the change applies.
+
+One choice differs from the approval. The approval bounded the values by `[budget] changes`.
+They lie in the spans of the module, so the spans bound them, and the pending room of the observer shrinks to fit.
+When its list outgrows the spans, the module stops at that barrier, with this reason:
+
+```text
+module '<module>' is stopped: the list of its system or observer '<name>' no longer fits in its spans of <bytes> bytes
+```
