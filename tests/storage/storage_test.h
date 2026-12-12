@@ -211,6 +211,7 @@ void storage_test_script_trace(storage_test_t *t);
 void storage_test_script_names(storage_test_t *t);
 enum storage_test_end storage_test_keep_block(storage_test_t *t);
 enum storage_test_end storage_test_keep_reload(storage_test_t *t);
+enum storage_test_end storage_test_keep_walk(storage_test_t *t);
 enum storage_test_end storage_test_go_deep(storage_test_t *t);
 enum storage_test_end storage_test_build_both(storage_test_t *t);
 enum storage_test_end storage_test_publish_cells(storage_test_t *t);

@@ -19,7 +19,7 @@ static void write_cells(publish_t *p, uint32_t t)
 
     while (s < m->declared_count) {
         id = m->declared[s]->type->id;
-        row[s] = get_handed(p->r, id, columns[id]);
+        row[s] = get_handed(p->r, t, id, columns[id]);
         s++;
     }
 }
