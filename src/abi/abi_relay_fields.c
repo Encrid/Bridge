@@ -72,7 +72,7 @@ static int relay_field(relaying_t *l, const relay_at_t *at,
         relay_structs(l, at, old, new);
     else
         abi_add_run(l, at->from + old->offset, at->to + new->offset,
-            count * abi_get_element_size(new));
+            count * new->size);
     return (0);
 }
 

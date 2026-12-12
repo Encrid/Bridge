@@ -33,20 +33,10 @@ A loss counts only if a row holds the type.
 `abi_say_lost` writes each loss that is not accepted into `lost`, until `lost` is full.
 `lost_len` grows by what `snprintf` wrote, never by what it would have written, so a cut text is not read past its end.
 
-## Constants
-
-| Constant | Value |
-| --- | --- |
-| `ELEMENT_SIZES` | The bytes of one element by kind: 1 for a bool, a char and an 8-bit integer, 2 and 4 for 16 and 32 bits. |
-
-A float is 4 bytes in `ELEMENT_SIZES`, and a 64-bit integer, a double and a reference are 8. A `bridge_text_t` is `sizeof(bridge_text_t)`, so the relay lays a string out as the layout of `declare` does.
-A struct has no size there: it is the size of the declared type that the field names.
-
 ## Functions
 
 | Function | Result |
 | --- | --- |
 | `abi_accepts` | Whether the reload accepts the loss named `name`. If it does, records how many rows lose something under that name. |
-| `abi_get_element_size` | The bytes of one element of a field: what its kind says, the size of a list field, or that of its declared type. A kind past `SCHEMA_REF_CASCADE` takes the size of the declared type, so a broken kind does not index past the table. |
 | `abi_add_run` | Records a run of bytes carried over, or marks the relay short of memory. |
 | `abi_say_lost` | Records by name what has no place in what the type becomes, unless no row holds the type or the reload accepts the loss. |
