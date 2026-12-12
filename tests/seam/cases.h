@@ -365,6 +365,7 @@ void test_run_either(host_t *h);
 void test_run_pair(host_t *h);
 void test_run_idler(host_t *h);
 void test_run_traced(host_t *h);
+void test_trace_at_once(host_t *h);
 void test_run_alone(host_t *h);
 void test_run_beside(host_t *h);
 void test_run_reloaded(host_t *h);
@@ -490,6 +491,8 @@ void test_say_relay_text(host_t *h);
 void test_say_found(host_t *h);
 void test_say_found_late(host_t *h);
 void test_say_found_twice(host_t *h);
+void test_say_found_reload(host_t *h);
+void test_say_found_pending(host_t *h);
 void test_say_toggle(host_t *h);
 void test_say_spawn_more(host_t *h);
 
