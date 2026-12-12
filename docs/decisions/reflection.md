@@ -78,13 +78,13 @@ What the references teach:
 
 ## 4. The options
 
-| Option | Pros | Cons |
-| --- | --- | --- |
-| A. Module queries: `find(name)` to a slot, `describe(slot)` to the declaration and the descriptor, and `types()` | Each project and each backend gets one source of truth. | A slot is of one module, and it gives a module access, so `find` cannot give a slot that the module did not declare. Three entries. |
-| B. A, and a cursor: an entry for each read or write of a field by name | A module needs no layout of its own. | An entry for each field in a round. A write through Bridge is not a term, so the schedule does not see the conflict. |
-| C. Host queries: a function in `include/bridge.h` | A tool of the host can show the types. | The host still cannot read a component. A loader of data that makes entities is a module, so it does not help it. |
-| D. The current state: each project writes the descriptors in files at build time | No change of Bridge. | Each project does the work again. The files can differ from what runs, and a mod that loads later is not in them. |
-| E. A directory of the types in the shared memory, read with loads | No call. | It takes memory of the block for each world, also with no tool. BB-Wasm needs a new accessor and check for it. Each module sees each type. |
+| Option | Pros | Cons | What it gives in the end |
+| --- | --- | --- | --- |
+| A. Module queries: `find(name)` to a slot, `describe(slot)` to the declaration and the descriptor, and `types()` | Each project and each backend gets one source of truth. | A slot is of one module, and it gives a module access, so `find` cannot give a slot that the module did not declare. Three entries. | Modules that read each type from Bridge, and a slot only for a type the module declared. |
+| B. A, and a cursor: an entry for each read or write of a field by name | A module needs no layout of its own. | An entry for each field in a round. A write through Bridge is not a term, so the schedule does not see the conflict. | Modules with no layout of their own, and writes that the schedule cannot order. |
+| C. Host queries: a function in `include/bridge.h` | A tool of the host can show the types. | The host still cannot read a component. A loader of data that makes entities is a module, so it does not help it. | A host tool that lists the types, and modules that still copy each layout. |
+| D. The current state: each project writes the descriptors in files at build time | No change of Bridge. | Each project does the work again. The files can differ from what runs, and a mod that loads later is not in them. | Layouts that each project writes, and that can differ from what runs. |
+| E. A directory of the types in the shared memory, read with loads | No call. | It takes memory of the block for each world, also with no tool. BB-Wasm needs a new accessor and check for it. Each module sees each type. | Reads with no call, at a cost in memory for each world and a new BB-Wasm check. |
 
 ## 5. Overlap
 
