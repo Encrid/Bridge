@@ -32,17 +32,17 @@ To keep a changed setting across a restart, a native module writes a file, and t
 ## The steps
 
 `config_seed` runs once for a load, after the schedule accepts the load: `docs/intern/bridge/bridge_load.c.md`, *The steps of a load*.
-Only the last step writes into storage and into the block of text. Thus a refusal leaves both as they were.
-This matters for a block that the last load of the module left: a row that stays can still read its text.
+Only the last step writes into storage and into the heap. Thus a refusal of a setting leaves both as they were.
+With no room in the heap for the texts, the last step frees the blocks it took. The load is refused, and the singleton stays unset.
 
 The steps:
 
 1. If `config` is `BRIDGE_NO_CONFIG`, stop: the module read its settings in `init`, and no component takes them.
 2. Find the component among the types that `init` declared.
 3. Refuse it if it is not a struct, not a singleton, or already the settings of another module.
-4. Find where the text of the settings goes: `docs/intern/config/config_room.c.md`.
-5. Write each setting into one value, in order, and stop at the first refusal. Each text goes into the private copy of the texts.
-6. If no setting is refused, copy the texts into their block, and give the singleton that value. Then record the component as the settings of the module.
+4. Count the room of the text of the settings: `docs/intern/config/config_room.c.md`.
+5. Write each setting into one value, in order, and stop at the first refusal. Each text goes after the value.
+6. If no setting is refused, give the singleton that value, and its texts to the heap. Then record the component as the settings of the module.
 
 The checks of each setting alone ran before the module existed: `docs/intern/module/module_check_given.c.md`.
 
@@ -55,5 +55,5 @@ The reason of a refusal goes into the error of the load.
 | --- | --- |
 | `check_taken` | Refuses a config component that is already the settings of another module: it is one value, so it is one module's. |
 | `find_config` | Finds the component that the config of the module names, among what its `init` declared. It must be a struct and a singleton that is no other module's settings. |
-| `seed_all` | Writes each setting into one value of the config component, and its texts into the private copy after the value. When no setting was refused, copies the texts into their block, and gives the singleton that value. Refuses, with a reason, if there is no memory for the value. |
+| `seed_all` | Writes each setting into one value of the config component, and its texts after the value. When no setting was refused, gives the singleton that value and its texts. Refuses, with a reason, if there is no memory for the value or no room in the heap. |
 | `config_seed` | Checks the settings of a module, and writes them into the component that its config names. Gives 0, or 1 with `err`. |

@@ -16,9 +16,9 @@ static uint32_t get_text_len(const bridge_setting_t *s)
 
 static uint32_t put_text(config_seed_t *seed, const char *text, uint32_t len)
 {
-    uint32_t at = seed->m->text_at + seed->text_used;
+    uint32_t at = ((seed->c->size + 7u) & ~7u) + seed->text_used;
 
-    memcpy(seed->row + seed->c->size + seed->text_used, text, len);
+    memcpy(seed->row + at, text, len);
     seed->text_used += (len + 7u) & ~7u;
     return (at);
 }

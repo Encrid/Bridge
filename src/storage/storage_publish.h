@@ -17,6 +17,7 @@ typedef struct {
     uint32_t *stride;
     uint32_t *write;
     uint32_t *kind;
+    uint32_t *lists;
     uint32_t *owned;
     uint8_t *access;
     uint64_t at;
@@ -26,6 +27,9 @@ typedef struct {
     bool again;
     const char *full;
 } publish_t;
+
+int storage_write_messages(publish_t *p, uint32_t q);
+int storage_write_triggers(publish_t *p, uint32_t q);
 
 typedef struct {
     const storage_t *r;
@@ -43,7 +47,7 @@ static inline uint64_t span_bytes(uint32_t slots, const module_t *m,
     uint32_t tables)
 {
     uint64_t need = (uint64_t)slots + 4ull * m->declared_count * tables
-        + 16ull * m->declared_count + 4ull + 8ull * BRIDGE_OWNED_CAP
+        + 20ull * m->declared_count + 4ull + 8ull * BRIDGE_OWNED_CAP
         + get_access_bytes(m);
 
     return ((need + 7u) & ~7ull);
@@ -58,7 +62,8 @@ static inline void lay_private(publish_t *p, uint32_t tables, uint32_t slots)
     p->stride = p->kept + m->declared_count;
     p->write = p->stride + m->declared_count;
     p->kind = p->write + m->declared_count;
-    p->owned = p->kind + m->declared_count;
+    p->lists = p->kind + m->declared_count;
+    p->owned = p->lists + m->declared_count;
     p->access = (uint8_t *)(p->owned + 1 + 2 * BRIDGE_OWNED_CAP);
     m->access_at = (uint32_t)(p->access - m->priv);
     p->at = m->spans + span_bytes(slots, m, tables);

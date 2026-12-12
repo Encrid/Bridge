@@ -33,18 +33,12 @@ static void free_types(bridge_world_t *w)
 
 void block_destroy(bridge_world_t *w)
 {
-    uint32_t i = 0;
-
     if (w->storage)
         storage_destroy(w->storage);
     release_shared(w);
     free(w->column_space.gaps);
     free(w->arena_space.gaps);
+    heap_free(&w->heap);
+    free(w->messages);
     free_types(w);
-    while (i < w->kept_count) {
-        free(w->kept[i].stem);
-        free(w->kept[i].owned);
-        i++;
-    }
-    free(w->kept);
 }

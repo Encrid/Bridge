@@ -12,9 +12,12 @@ What changes is the thing that storage applies the order to:
 1. The fold. Each change goes into a set of bits for its entity, which starts as the set it carries. No row moves.
 2. Room. Storage finds or makes the table of each final set, and finds room in it for each row that arrives.
 3. Observers. For each changed entity, storage compares what it carried with what it will carry. The difference is what an observer is owed.
-4. Placement. The copies of each clone come first, with their values: `docs/intern/storage/storage_clone.c.md`. Then each changed entity moves once, to the table it will be in, or storage destroys it.
-5. Values. Storage reads the queues again, and each attach writes its bytes where its entity now is: `docs/intern/storage/storage_write.h.md`, *Functions*.
+4. Placement. The copies of each clone come first, with their values: `docs/intern/storage/storage_clone.c.md`. Then the blocks of each value that goes are marked: `docs/intern/storage/storage_list_gone.c.md`. Then each changed entity moves once, or storage destroys it.
+5. Values. Storage reads the queues again. Each attach writes its bytes where its entity now is, and each resize moves its items: `docs/intern/storage/storage_write.h.md`, *Functions*.
 6. Release. Storage empties the queues and forgets the fold: `docs/intern/storage/storage_settle.h.md`, *Functions*. It gives back each table that holds no row: `docs/intern/storage/storage_forget.h.md`, *Functions*.
+
+Before the first step, the heap frees each block that the barrier before marked: `docs/intern/region/heap_doom.c.md`.
+So a block that this barrier marks stays readable until the next one.
 
 At the end of the fold, storage knows the final set of each changed entity, whether it is destroyed, and whether it is a husk.
 At the second step, storage finds what it cannot have, while each entity is still where it was: `docs/intern/storage/storage_room.h.md`, *Running out*.
@@ -36,5 +39,5 @@ A change at a time would move the entity 5 times, and leave 4 tables behind.
 | Function | Result |
 | --- | --- |
 | `fold_all` | The first step. Takes each run of the queues in order, and folds it with `fold_run`. |
-| `write_all` | The fifth step. Takes each run of the queues in order again, and writes the value of each change with `write_value`. |
-| `storage_apply` | Does the 6 steps: `fold_all`, `reserve_all`, `tell_all`, `storage_place_clones` and `place_all`, `write_all`, and `settle_all`. Before `settle_all`, it updates the index of references. After it, it destroys the doomed holders: `docs/intern/storage/storage_refs.c.md`. |
+| `write_all` | The fifth step. Takes each run of the queues in order again, and applies each change with `apply_change`. |
+| `storage_apply` | Empties the batch of messages after a call of the host. Frees the marked blocks with `heap_settle`. Then does the 6 steps: `fold_all`, `reserve_all`, `tell_all`, `storage_place_clones`, `storage_doom_changed` and `place_all`, `write_all`, and `settle_all`. Before `settle_all`, it updates the index of references. After it, it destroys the doomed holders: `docs/intern/storage/storage_refs.c.md`. |

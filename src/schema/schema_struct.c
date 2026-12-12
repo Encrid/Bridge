@@ -67,6 +67,8 @@ static int read_field(schema_reader_t *r)
     if (add_field(r, &laid.field))
         return (1);
     schema_read_next(r);
+    if (schema_is(r, "[") && laid.field.kind == SCHEMA_LIST)
+        return (schema_refuse(r, "says '%s' after a list, which is no array"));
     if (schema_is(r, "[") && read_length(r, &laid))
         return (1);
     if (!schema_is(r, ";"))

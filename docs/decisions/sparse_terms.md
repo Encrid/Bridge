@@ -54,12 +54,12 @@ What the references teach:
 
 ## 4. The options
 
-| Option | Pros | Cons |
-| --- | --- | --- |
-| A. The current state: one term of a set that selects | No change. | A module registers a system for each set, or reads each table with optional terms. |
-| B. One set leads, or the tables do. The rest of the sets are checked by kept cell, row by row | No memory. A test for each row, as a toggle has one. | The module, or its SDK, tests each row. |
-| C. B, where Bridge picks the smallest set to lead at each barrier | Fewer rows to walk. | The span moves with the sizes of the sets. A barrier writes it again each time a size changes. |
-| D. Bridge writes a list of the entities that pass each term, at each barrier | The module walks no row that fails. | Memory and a pass for each row of each set, at each barrier. |
+| Option | Pros | Cons | In the end |
+| --- | --- | --- | --- |
+| A. The current state: one term of a set that selects | No change. | A module registers a system for each set, or reads each table with optional terms. | A system for each set, or a read of each table. |
+| B. One set leads, or the tables do. The rest of the sets are checked by kept cell, row by row | No memory. A test for each row, as a toggle has one. | The module, or its SDK, tests each row. | One query walks many sets, and the module tests the rows. |
+| C. B, where Bridge picks the smallest set to lead at each barrier | Fewer rows to walk. | The span moves with the sizes of the sets. A barrier writes it again each time a size changes. | The walk reads the fewest rows, and the lead can change at each barrier. |
+| D. Bridge writes a list of the entities that pass each term, at each barrier | The module walks no row that fails. | Memory and a pass for each row of each set, at each barrier. | The module walks only rows that pass, and each barrier pays for each row of each set. |
 
 ## 5. Overlap
 
@@ -118,6 +118,11 @@ Option B is the base. A row states a fork, what was chosen, and why.
 Option B is chosen, with the pick of option C, shaped by *7. Tailor*: one set or the tables lead, and the rest are checks by row.
 The smallest set leads, as EnTT picks it, so a walk costs the size of the smallest set.
 
-- Option A is rejected: one system per set repeats the code.
-- A lead fixed by the order of the terms is rejected: the sizes change at run time, and the author cannot know them.
-- Option D is rejected: memory and a pass for each row, at each barrier.
+- Option A is rejected: one system per set repeats the code. It stays for a system of one set.
+- A lead fixed by the order of the terms is rejected: the sizes change at run time, and the author cannot know them. It comes back if the sizes stop changing after the load.
+- Option D is rejected: memory and a pass for each row, at each barrier. It comes back if the tests of rows in the modules cost more than that pass.
+
+flecs and Bevy keep a sparse component in the archetype, so a table answers for it. That is Out.
+An attach of a set would move the entity to another table, which a set exists to avoid: Fast.
+The tables would also grow with each mix of sets: Scalable.
+It comes back if a measure shows that the tests of rows cost more than those moves of tables.

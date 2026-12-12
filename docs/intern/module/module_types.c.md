@@ -45,7 +45,7 @@ After the drop, storage mends the index of references: `docs/intern/storage/stor
 
 `module_release_types` first counts the types that `find` asked for as slots, so it releases them too.
 Then it works in two passes.
-The first pass takes each type that only this module declares out of `husk_types`, with `storage_let_keep`. A slot of `find` declares nothing, so it skips it.
+The first pass takes each type that only this module declares out of `husk_types` and out of the set of `get_uncopied`, with `storage_let_keep`. A slot of `find` declares nothing, so it skips it.
 Thus a delete in the second pass leaves a husk only for the components that another loaded module keeps.
 The first pass changes no count of declarers, else `delete_type` could free a record before the second pass reaches it.
 

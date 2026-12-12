@@ -70,6 +70,8 @@ storage_terms_t *storage_add_observer(storage_t *r,
     o->events = listener->events;
     o->heard = listener->heard;
     o->ctx = listener->ctx;
+    if (o->events & BRIDGE_ON_MESSAGE)
+        storage_hear_messages(r, o);
     r->observers[r->observer_count] = o;
     r->observer_count++;
     return (o);
@@ -89,6 +91,8 @@ void storage_forget(storage_t *r, storage_terms_t *terms)
     }
     while (k < r->observer_count && observers[k] != terms)
         k++;
+    if (k < r->observer_count && terms->events & BRIDGE_ON_MESSAGE)
+        storage_unhear_messages(r, terms);
     if (k < r->observer_count) {
         r->observer_count--;
         memmove(&observers[k], &observers[k + 1],

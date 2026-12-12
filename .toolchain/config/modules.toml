@@ -351,7 +351,7 @@ variants = [{ name = "reload-takes", defines = [] }]
 name = "huge"
 sources = ["tests/modules/huge.c"]
 defines = ["V=1"]
-variants = [{ name = "huge-grown", defines = ["V=2"] }, { name = "huge-direct", defines = ["V=3"] }]
+variants = [{ name = "huge-grown", defines = ["V=2"] }, { name = "huge-direct", defines = ["V=3"] }, { name = "huge-listed", defines = ["V=4"] }, { name = "huge-direct-listed", defines = ["V=5"] }]
 
 [[modules]]
 name = "alloc-twelve"
@@ -579,7 +579,7 @@ variants = [{ name = "settings-wide", defines = ["BRIDGE_ROWS_CHECKED", "KEPT=BR
 name = "kept-unset"
 sources = ["tests/modules/kept.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
 defines = ["BRIDGE_ROWS_CHECKED", "KEPT=0"]
-variants = [{ name = "kept-none", defines = ["BRIDGE_ROWS_CHECKED", "KEPT=9"] }, { name = "kept-sparse", defines = ["BRIDGE_ROWS_CHECKED", "KEPT=BRIDGE_SPARSE_SET"] }, { name = "kept-table", defines = ["BRIDGE_ROWS_CHECKED", "KEPT=BRIDGE_TABLE"] }, { name = "kept-keep", defines = ["BRIDGE_ROWS_CHECKED", "KEPT=BRIDGE_TABLE", "HUSK"] }]
+variants = [{ name = "kept-none", defines = ["BRIDGE_ROWS_CHECKED", "KEPT=9"] }, { name = "kept-sparse", defines = ["BRIDGE_ROWS_CHECKED", "KEPT=BRIDGE_SPARSE_SET"] }, { name = "kept-table", defines = ["BRIDGE_ROWS_CHECKED", "KEPT=BRIDGE_TABLE"] }, { name = "kept-keep", defines = ["BRIDGE_ROWS_CHECKED", "KEPT=BRIDGE_TABLE", "HUSK"] }, { name = "kept-uncopied", defines = ["BRIDGE_ROWS_CHECKED", "KEPT=BRIDGE_TABLE", "UNCOPIED"] }]
 
 [[modules]]
 name = "flaky-always"
@@ -621,7 +621,7 @@ variants = [{ name = "wrong-declare-name-outside", defines = ["BRIDGE_ROWS_CHECK
 name = "wrong-declare-name-empty"
 sources = ["tests/modules/wrong/*.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
 defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_declare_name_empty", "IN_SYSTEM=wrong_do_nothing"]
-variants = [{ name = "wrong-declare-name-long", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_declare_name_long", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-system-name-empty", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_system_name_empty", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-system-name-long", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_system_name_long", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-system-phase-long", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_system_phase_long", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-system-phase-short", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_system_phase_short", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-system-name-at", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_system_name_at", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-observer-name-colon", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_observer_name_colon", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-declare-desc-huge", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_declare_desc_huge", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-declare-again", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_declare_again", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-declare-align-other", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_declare_align_other", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-declare-toggle", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_declare_toggle", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-declare-kind-five", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_declare_kind_five", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-declare-tag-with-desc", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_declare_tag_with_desc", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-declare-unload-four", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_declare_unload_four", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-declare-on-destroy-unset", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_declare_on_destroy_unset", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-declare-on-destroy-three", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_declare_on_destroy_three", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-declare-singleton-keep", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_declare_singleton_keep", "IN_SYSTEM=wrong_do_nothing"] },{ name = "wrong-observe-nine-terms", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_observe_nine_terms", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-system-terms-outside", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_system_terms_outside", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-system-change-outside", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_system_change_outside", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-observe-many-changes", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_observe_many_changes", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-observe-twice", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_observe_twice", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-system-named-shutdown", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_system_named_shutdown", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-system-named-reload", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_system_named_reload", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-system-ghost", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_system_ghost", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-observe-events-eight", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_observe_events_eight", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-detach-id-zero", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_do_nothing", "IN_SYSTEM=wrong_detach_id_zero"] }, { name = "wrong-declare-near-namespace", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_declare_near_namespace", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-observer-attaches-unstated", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_observe_entry", "IN_SYSTEM=wrong_spawn_position"] }, { name = "wrong-system-before-own", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_system_before_own", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-system-before-other-phase", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_system_before_other_phase", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-system-before-outside", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_system_before_outside", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-observe-before-own", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_observe_before_own", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-observe-before-outside", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_observe_before_outside", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-system-before-many", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_system_before_many", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-observe-before-many", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_observe_before_many", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-system-before-same-phase", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_system_before_same_phase", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-observe-before-earlier", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_observe_before_earlier", "IN_SYSTEM=wrong_do_nothing"] }]
+variants = [{ name = "wrong-declare-name-long", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_declare_name_long", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-system-name-empty", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_system_name_empty", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-system-name-long", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_system_name_long", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-system-phase-long", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_system_phase_long", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-system-phase-short", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_system_phase_short", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-system-name-at", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_system_name_at", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-observer-name-colon", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_observer_name_colon", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-declare-desc-huge", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_declare_desc_huge", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-declare-again", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_declare_again", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-declare-align-other", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_declare_align_other", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-declare-toggle", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_declare_toggle", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-declare-kind-five", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_declare_kind_five", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-declare-tag-with-desc", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_declare_tag_with_desc", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-declare-unload-four", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_declare_unload_four", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-declare-on-destroy-unset", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_declare_on_destroy_unset", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-declare-on-destroy-three", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_declare_on_destroy_three", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-declare-on-clone-unset", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_declare_on_clone_unset", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-declare-on-clone-three", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_declare_on_clone_three", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-declare-singleton-keep", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_declare_singleton_keep", "IN_SYSTEM=wrong_do_nothing"] },{ name = "wrong-observe-nine-terms", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_observe_nine_terms", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-system-terms-outside", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_system_terms_outside", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-system-change-outside", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_system_change_outside", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-observe-many-changes", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_observe_many_changes", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-observe-twice", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_observe_twice", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-system-named-shutdown", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_system_named_shutdown", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-system-named-reload", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_system_named_reload", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-system-ghost", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_system_ghost", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-observe-events-sixteen", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_observe_events_sixteen", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-detach-id-zero", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_do_nothing", "IN_SYSTEM=wrong_detach_id_zero"] }, { name = "wrong-declare-near-namespace", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_declare_near_namespace", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-observer-attaches-unstated", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_observe_entry", "IN_SYSTEM=wrong_spawn_position"] }, { name = "wrong-system-before-own", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_system_before_own", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-system-before-other-phase", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_system_before_other_phase", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-system-before-outside", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_system_before_outside", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-observe-before-own", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_observe_before_own", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-observe-before-outside", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_observe_before_outside", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-system-before-many", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_system_before_many", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-observe-before-many", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_observe_before_many", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-system-before-same-phase", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_system_before_same_phase", "IN_SYSTEM=wrong_do_nothing"] }, { name = "wrong-observe-before-earlier", defines = ["BRIDGE_ROWS_CHECKED", "AT_INIT=wrong_observe_before_earlier", "IN_SYSTEM=wrong_do_nothing"] }]
 
 [[modules]]
 name = "kinds"
@@ -639,6 +639,7 @@ name = "shown"
 path = true
 sources = ["tests/modules/shown.c", "tests/modules/shown_more.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
 defines = ["BRIDGE_ROWS_CHECKED"]
+variants = [{ name = "shown-kinds", defines = ["BRIDGE_ROWS_CHECKED", "SHOWN_BEFORE=2"] }]
 
 [[modules]]
 name = "finder"
@@ -674,7 +675,61 @@ defines = ["BRIDGE_ROWS_CHECKED"]
 variants = [{ name = "follow-first", defines = ["BRIDGE_ROWS_CHECKED", "BAD=1"] }, { name = "follow-not", defines = ["BRIDGE_ROWS_CHECKED", "BAD=2"] }, { name = "follow-field", defines = ["BRIDGE_ROWS_CHECKED", "BAD=3"] }, { name = "follow-keep", defines = ["BRIDGE_ROWS_CHECKED", "BAD=4"] }, { name = "follow-changed", defines = ["BRIDGE_ROWS_CHECKED", "BAD=5"] }, { name = "follow-observer", defines = ["BRIDGE_ROWS_CHECKED", "BAD=6"] }, { name = "follow-pad", defines = ["BRIDGE_ROWS_CHECKED", "BAD=7"] }]
 
 [[modules]]
+name = "ents"
+sources = ["tests/modules/ents/ents.c", "tests/modules/ents/ents_make.c", "tests/modules/ents/ents_hear.c", "tests/modules/ents/ents_look.c", "tests/binding/offsets_*.c"]
+defines = ["BRIDGE_ROWS_CHECKED"]
+variants = [{ name = "ents-plain", defines = ["BRIDGE_ROWS_CHECKED", "ENTS_PLAIN"] }, { name = "ents-keep-a", defines = ["BRIDGE_ROWS_CHECKED", "ENTS_KEEP_A"] }, { name = "ents-touch", defines = ["BRIDGE_ROWS_CHECKED", "ENTS_TOUCH"] }, { name = "ents-write-obs", defines = ["BRIDGE_ROWS_CHECKED", "ENTS_WRITE_OBS"] }, { name = "ents-once", defines = ["BRIDGE_ROWS_CHECKED", "ENTS_ONCE"] }, { name = "ents-alive", defines = ["BRIDGE_ROWS_CHECKED", "ENTS_ALIVE"] }, { name = "ents-table-one", defines = ["BRIDGE_ROWS_CHECKED", "ENTS_TABLE_ONE"] }, { name = "ents-dead", defines = ["BRIDGE_ROWS_CHECKED", "ENTS_DEAD"] }]
+
+[[modules]]
+name = "terms"
+sources = ["tests/modules/ents/terms.c", "tests/modules/ents/terms_tie.c", "tests/modules/ents/terms_order.c", "tests/binding/offsets_*.c"]
+defines = ["BRIDGE_ROWS_CHECKED"]
+variants = [{ name = "terms-swap", defines = ["BRIDGE_ROWS_CHECKED", "TERMS_SWAP"] }, { name = "terms-player", defines = ["BRIDGE_ROWS_CHECKED", "TERMS_PLAYER"] }]
+
+[[modules]]
 name = "copier"
 sources = ["tests/modules/copier/copier.c", "tests/modules/copier/copier_make.c", "tests/modules/copier/copier_look.c", "tests/binding/offsets_*.c"]
 defines = ["BRIDGE_ROWS_CHECKED"]
 variants = [{ name = "copier-count", defines = ["BRIDGE_ROWS_CHECKED", "BAD=1"] }, { name = "copier-odd", defines = ["BRIDGE_ROWS_CHECKED", "BAD=2"] }, { name = "copier-outside", defines = ["BRIDGE_ROWS_CHECKED", "BAD=3"] }, { name = "copier-room", defines = ["BRIDGE_ROWS_CHECKED", "BAD=4"] }, { name = "copier-zero", defines = ["BRIDGE_ROWS_CHECKED", "BAD=5"] }, { name = "copier-short", defines = ["BRIDGE_ROWS_CHECKED", "BAD=6"] }, { name = "copier-size", defines = ["BRIDGE_ROWS_CHECKED", "BAD=7"] }, { name = "copier-thief", defines = ["BRIDGE_ROWS_CHECKED", "BAD=8"] }, { name = "copier-none", defines = ["BRIDGE_ROWS_CHECKED", "BAD=9"] }, { name = "copier-deaf", defines = ["BRIDGE_ROWS_CHECKED", "BAD=10"] }, { name = "copier-lend", defines = ["BRIDGE_ROWS_CHECKED", "BAD=11"] }, { name = "copier-full", defines = ["BRIDGE_ROWS_CHECKED", "BAD=12"] }]
+
+[[modules]]
+name = "bag"
+sources = ["tests/modules/bag.c", "tests/binding/offsets_*.c"]
+defines = ["BRIDGE_ROWS_CHECKED"]
+variants = [{ name = "bag-over", defines = ["BRIDGE_ROWS_CHECKED", "BAG_OVER"] }, { name = "bag-outside", defines = ["BRIDGE_ROWS_CHECKED", "BAG_OUTSIDE"] }, { name = "bag-field", defines = ["BRIDGE_ROWS_CHECKED", "BAG_FIELD"] }, { name = "bag-huge", defines = ["BRIDGE_ROWS_CHECKED", "BAG_HUGE"] }, { name = "bag-nested", defines = ["BRIDGE_ROWS_CHECKED", "BAG_NESTED"] }, { name = "bag-drop", defines = ["BRIDGE_ROWS_CHECKED", "BAG_DROP"] }, { name = "bag-room", defines = ["BRIDGE_ROWS_CHECKED", "BAG_ROOM"] }]
+
+[[modules]]
+name = "sack"
+sources = ["tests/modules/sack.c", "tests/binding/offsets_*.c"]
+defines = ["BRIDGE_ROWS_CHECKED"]
+variants = [{ name = "sack-forge", defines = ["BRIDGE_ROWS_CHECKED", "SACK_FORGE"] }, { name = "sack-refuse", defines = ["BRIDGE_ROWS_CHECKED", "SACK_REFUSE"] }, { name = "sack-queue", defines = ["BRIDGE_ROWS_CHECKED", "SACK_QUEUE"] }, { name = "sack-short", defines = ["BRIDGE_ROWS_CHECKED", "SACK_SHORT"] }, { name = "sack-flat", defines = ["BRIDGE_ROWS_CHECKED", "SACK_FLAT"] }, { name = "sack-other", defines = ["BRIDGE_ROWS_CHECKED", "SACK_OTHER"] }, { name = "sack-wide", defines = ["BRIDGE_ROWS_CHECKED", "SACK_WIDE"] }, { name = "sack-turn", defines = ["BRIDGE_ROWS_CHECKED", "SACK_TURN"] }]
+
+[[modules]]
+name = "frozen"
+sources = ["tests/modules/frozen.c", "tests/binding/offsets_*.c"]
+variants = [{ name = "frozen-turned", defines = ["FROZEN_TURNED"] }]
+
+[[modules]]
+name = "chat"
+sources = ["tests/modules/chat.c", "tests/binding/offsets_*.c"]
+variants = [{ name = "chat-second", defines = ["CHAT_SECOND"] }]
+
+[[modules]]
+name = "place"
+sources = ["tests/modules/place.c", "tests/binding/offsets_*.c"]
+variants = [{ name = "place-turned", defines = ["PLACE_TURNED"] }]
+
+[[modules]]
+name = "template"
+sources = ["tests/modules/template.c", "tests/binding/offsets_*.c"]
+variants = [{ name = "template-copied", defines = ["TEMPLATE_COPIED"] }]
+
+[[modules]]
+name = "leave"
+sources = ["tests/modules/leave.c", "tests/binding/offsets_*.c"]
+variants = [{ name = "leave-many", defines = ["LEAVE_MANY"] }]
+
+[[modules]]
+name = "post"
+sources = ["tests/modules/post.c", "tests/binding/offsets_*.c"]
+variants = [{ name = "post-text", defines = ["POST_TEXT"] }, { name = "post-tag-value", defines = ["POST_TAG_VALUE"] }, { name = "post-outside", defines = ["POST_OUTSIDE"] }, { name = "post-component", defines = ["POST_COMPONENT"] }, { name = "post-attach", defines = ["POST_ATTACH"] }, { name = "post-unstated", defines = ["POST_UNSTATED"] }, { name = "post-many", defines = ["POST_MANY"] }, { name = "post-mixed", defines = ["POST_MIXED"] }, { name = "post-write", defines = ["POST_WRITE"] }, { name = "post-not-message", defines = ["POST_NOT_MESSAGE"] }, { name = "post-system-term", defines = ["POST_SYSTEM_TERM"] }, { name = "post-optional", defines = ["POST_OPTIONAL"] }, { name = "post-two", defines = ["POST_TWO"] }, { name = "post-near", defines = ["POST_NEAR"] }, { name = "post-big", defines = ["POST_BIG"] }]

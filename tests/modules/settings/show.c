@@ -26,12 +26,11 @@ static void say_title(void)
 static void say_path(void)
 {
     char text[64];
-    uint32_t len = BRIDGE_GET(settings_t, path.len, settings, 0, 0);
+    acc_list_t l = acc_get_list(settings, 0, 0,
+        (uint32_t)offsetof(settings_t, path));
+    uint32_t len = l.count < sizeof(text) ? l.count : (uint32_t)sizeof(text);
 
-    if (len > sizeof(text))
-        len = sizeof(text);
-    acc_copy_from_shared(text,
-        BRIDGE_GET(settings_t, path.at, settings, 0, 0), len);
+    acc_copy_from_shared(text, l.items, len);
     bridge_log(BRIDGE_LOG_INFO, &(bridge_line_t){ text, len, 0, 0 });
 }
 

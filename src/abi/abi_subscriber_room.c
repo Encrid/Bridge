@@ -22,6 +22,7 @@ void abi_free_subscriber(subscribing_t *g)
         free(s->name);
         free(s->full);
         free(s->pending);
+        free(s->removed);
     }
     free(s);
     free(g->asked);

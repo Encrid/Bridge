@@ -45,6 +45,15 @@ static int has_unset(bridge_world_t *w, const bridge_budget_t *budget)
     return (is_unset(w, "terms", budget->terms));
 }
 
+static int is_short_heap(bridge_world_t *w, int64_t heap)
+{
+    if (heap == BRIDGE_NONE || heap >= HEAP_STEP)
+        return (0);
+    say_error(w, "[budget] heap is %lld, which is less than a block of %u "
+        "bytes", (long long)heap, HEAP_STEP);
+    return (1);
+}
+
 int block_check_budget(bridge_world_t *w, const bridge_budget_t *budget)
 {
     if (has_unset(w, budget))
@@ -54,6 +63,11 @@ int block_check_budget(bridge_world_t *w, const bridge_budget_t *budget)
     if (is_miscounted(w, "direct_indexed", budget->direct_indexed))
         return (1);
     if (is_miscounted(w, "references", budget->references))
+        return (1);
+    if (is_miscounted(w, "heap", budget->heap)
+        || is_short_heap(w, budget->heap))
+        return (1);
+    if (is_miscounted(w, "messages", budget->messages))
         return (1);
     return (block_check_counts(w, budget));
 }

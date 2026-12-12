@@ -47,7 +47,7 @@ A `reload` that fails is said once too, and is not tried again.
 
 | Constant | Value |
 | --- | --- |
-| `MODULE_SCRATCH_AT` | 136: the offset of the scratch arena in the private memory of a module, after the header. A static assertion holds the header to it. |
+| `MODULE_SCRATCH_AT` | 152: the offset of the scratch arena in the private memory of a module, after the header. A static assertion holds the header to it. |
 
 ## Types
 
@@ -84,15 +84,6 @@ Where the next bytes of the settings go, while a start writes them into the scra
 | `items` | The offset of the next item of a list. |
 | `texts` | The offset of the next text. |
 
-### module_pointing_t
-
-What a search of the rows of a type looks for: a string that lies in the persistent share of a module.
-
-| Field | Content |
-| --- | --- |
-| `m` | The module whose share is searched. |
-| `c` | The type whose rows are read. |
-| `rows` | How many rows hold such a string. |
 
 ### module_call_t
 
@@ -144,7 +135,6 @@ What a module starts from.
 | `module_round_share` | `src/module/module_share.c` | Gives a share, rounded up: `docs/intern/module/module_share.c.md`, *Functions*. |
 | `module_give_share` | `src/module/module_share.c` | Gives a share back: `docs/intern/module/module_share.c.md`, *Functions*. |
 | `module_settle_share` | `src/module/module_share.c` | Settles a share at an unload: `docs/intern/module/module_share.c.md`, *Functions*. |
-| `module_count_pointing` | `src/module/module_pointed.c` | Counts the rows that hold a string: `docs/intern/module/module_pointed.c.md`, *Functions*. |
 | `module_call` | `src/module/module_call.c` | Calls a lifecycle export: `docs/intern/module/module_call.c.md`, *Functions*. |
 | `module_make_instance` | `src/module/module_instance.c` | Makes the instance of a module: `docs/intern/module/module_instance.c.md`, *Functions*. |
 | `module_start` | `src/module/module_start.c` | Starts a module: `docs/intern/module/module_start.c.md`, *Functions*. |

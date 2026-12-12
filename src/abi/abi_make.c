@@ -26,26 +26,6 @@ static declared_type_t *alloc_type(declaring_t *g)
     return (nullptr);
 }
 
-static int say_unmade(declaring_t *g, declared_type_t *c)
-{
-    const bridge_world_t *w = g->m->w;
-
-    schema_free(&g->s);
-    free(g->text);
-    g->text = nullptr;
-    if (!c)
-        return (abi_refuse(g->m, "out of memory: there was none for type "
-            "'%s'", g->name));
-    module_free_type(c);
-    if (g->d.storage == BRIDGE_SINGLETON)
-        return (abi_refuse(g->m, "type '%s' is a singleton, and [budget] "
-            "columns of %u bytes has no room for its %u bytes", g->name,
-            w->columns_len, g->d.size));
-    return (abi_refuse(g->m, "type '%s' is direct-indexed, and [budget] "
-        "columns of %u bytes has no room for a cell of %u bytes for each of "
-        "%u entities", g->name, w->columns_len, g->d.size, w->entities));
-}
-
 static void hold_named(declared_type_t *c)
 {
     declared_type_t *held;
@@ -69,6 +49,7 @@ static void keep_type(declaring_t *g, declared_type_t *c)
     c->kind = g->d.kind;
     c->storage = g->d.storage;
     c->on_destroy = g->d.on_destroy;
+    c->on_clone = g->d.on_clone;
     c->size = g->d.size;
     c->align = g->d.align;
     c->fingerprint = g->print;
@@ -76,23 +57,26 @@ static void keep_type(declaring_t *g, declared_type_t *c)
     c->desc_len = g->d.desc_len;
     g->text = nullptr;
     c->replaces = g->was;
+    c->lists = g->lists.at;
+    c->list_count = g->lists.count;
+    storage_set_refs(w->storage, c->type, &g->refs);
+    storage_set_lists(w->storage, c->type, &g->lists);
     w->types[w->type_count++] = c;
     hold_named(c);
 }
 
 int abi_make_type(declaring_t *g)
 {
-    const bridge_declaration_t *d = &g->d;
-    storage_t *storage = g->m->w->storage;
+    storage_shape_t shape = { g->d.size, g->d.align, g->d.storage, 0 };
     declared_type_t *c;
 
     if (abi_read_layout(g))
         return (1);
     c = alloc_type(g);
+    shape.lists = g->lists.count;
     if (c)
-        c->type = storage_declare(storage, d->size, d->align, d->storage);
+        c->type = storage_declare(g->m->w->storage, &shape);
     if (c && c->type) {
-        storage_set_refs(storage, c->type, &g->refs);
         if (g->was)
             g->was->superseded = true;
         keep_type(g, c);
@@ -101,5 +85,6 @@ int abi_make_type(declaring_t *g)
         return (0);
     }
     free(g->refs.at);
-    return (say_unmade(g, c));
+    free(g->lists.at);
+    return (abi_say_unmade(g, c));
 }

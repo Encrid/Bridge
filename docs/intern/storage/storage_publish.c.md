@@ -31,7 +31,7 @@ The records of the lists follow the spans, so storage also writes the lists when
 
 | Function | Result |
 | --- | --- |
-| `write_list` | Writes observer `q` of a module its list of the entities that triggered it since the last barrier. Gives 1 if it does not fit. |
+| `write_list` | Writes the list of observer `q`: its messages with `storage_write_messages`, else its triggers with `storage_write_triggers`. Gives 1 if it does not fit. |
 | `storage_publish_lists` | Writes the lists of ids of the systems first, then the list of each observer of a module, when the rule above asks for it. Gives 1, with the observer in `full`, if a list does not fit. |
 | `storage_publish` | Writes what a module reads: its `column_base`, its rows of access, its spans, its lists of ids and the lists of its observers. Gives 1 if they do not fit; `list` is the system or observer with no room, or null for the cells and the spans. |
 | `storage_end_publish` | Copies the rows and the block of each touched table into the table directory, once, notes whether it holds a row, and counts its toggles. Then it forgets which tables were touched. |

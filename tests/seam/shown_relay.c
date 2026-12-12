@@ -15,7 +15,7 @@ bridge_buffer_t test_make_old(old_t *o, const char *name,
     uint32_t k = (uint32_t)strlen(desc);
 
     memset(o, 0, sizeof(*o));
-    o->d.declaration = (bridge_declaration_t){
+    o->d.declaration = (bridge_declared_t){
         .struct_size = sizeof(bridge_description_t), .name = sizeof(o->d),
         .name_len = n, .kind = kind, .size = size, .align = size ? 4 : 1,
         .desc = (uint32_t)sizeof(o->d) + n, .desc_len = k };

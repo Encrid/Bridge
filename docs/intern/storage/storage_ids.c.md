@@ -18,6 +18,7 @@ This order is fixed, and is no key. The Usage promises no order of the ids, and 
 `storage_give_single` writes the value of a singleton outside a barrier, for the settings of a module.
 Index 0 comes to carry the singleton, and storage tells the observers before it writes the value.
 It tells them that only this singleton is attached, so an observer of another singleton hears no `BRIDGE_ON_ATTACH`.
+The value comes in the queued form, and its lists go to the heap, owned by the singleton: `docs/intern/storage/storage_list_put.c.md`.
 
 ## Functions
 
@@ -27,4 +28,4 @@ It tells them that only this singleton is attached, so an observer of another si
 | `storage_reserve` | Takes up to `want` ids with nothing on them, and writes each in `ids`. The entity index shows an id only from its hand-out. Gives how many it took. |
 | `storage_release` | Destroys each id of `ids`, with what is on it. Gives back the tables of the sparse sets that have no row. Then mends the index of references. Each id is alive: a held id, which no change touches, or an id of a load that fails before any barrier. |
 | `storage_is_alive` | Gives whether an id names an entity that exists. |
-| `storage_give_single` | Gives a singleton its value outside a barrier, and tells its observers. |
+| `storage_give_single` | Gives a singleton its value outside a barrier, and tells its observers. When a list finds no block, it frees the blocks it took, changes nothing else and gives 1. |

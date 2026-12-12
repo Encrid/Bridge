@@ -6,6 +6,7 @@
 #include <stdlib.h>
 
 #include "storage_forget.h"
+#include "storage_list.h"
 #include "storage_set.h"
 
 uint32_t storage_count_free_sets(const storage_t *r)
@@ -65,7 +66,8 @@ void storage_undeclare(storage_t *r, storage_type_t *type)
     type->set = false;
     if (type->ref_count)
         set_take(r->ref_types, type->id);
-    free(type->ref_at);
-    type->ref_at = nullptr;
+    if (type->kept == BRIDGE_MESSAGE)
+        storage_drop_messages(r, type);
+    storage_forget_fields(r, type);
     r->types[type->id] = nullptr;
 }

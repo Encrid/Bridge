@@ -15,6 +15,7 @@ typedef struct {
     declared_type_t *c;
     uint8_t *row;
     uint32_t text_used;
+    uint32_t text_room;
     char *why;
     size_t why_len;
 } config_seed_t;
@@ -31,21 +32,13 @@ typedef struct {
 [[nodiscard]] int config_seed(module_t *m, const bridge_module_config_t *cfg,
     backend_err_t *err);
 
-void config_keep(bridge_world_t *w, module_t *m);
-
-void config_give_back_free(bridge_world_t *w);
-
-kept_text_t *config_find_kept(bridge_world_t *w, const char *stem);
-
 [[gnu::format(printf, 2, 3)]] int config_refuse(config_seed_t *seed,
     const char *format, ...);
 
 int config_say_misfit(config_seed_t *seed, const bridge_setting_t *s,
     const char *field);
 
-int config_place_text(config_seed_t *seed);
-
-void config_keep_text(const config_seed_t *seed);
+void config_place_text(config_seed_t *seed);
 
 int config_seed_setting(config_seed_t *seed, const bridge_setting_t *s);
 

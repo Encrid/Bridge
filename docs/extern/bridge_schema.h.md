@@ -44,7 +44,8 @@ A descriptor can say only this:
 ```text
 a struct     { field field ... }    or    { field field ... } was { rename rename ... }
 a rename     name old old ... ;
-a field      type name ;    or    type name [ count ] ;
+a field      type name ;    or    type name [ count ] ;    or    a list name ;
+a list       struct { bridge_items_t head ; type items [ count ] ; }
 a type       bool char int8_t int16_t int32_t int64_t uint8_t uint16_t uint32_t
              uint64_t float double bridge_text_t bridge_ref_keep_t bridge_ref_clear_t
              bridge_ref_cascade_t, or a type that its namespace declared
@@ -71,6 +72,10 @@ Each type of the set has one size and one alignment on each target.
 
 `bridge_ref_keep_t`, `bridge_ref_clear_t` and `bridge_ref_cascade_t` are the id of an entity, a `uint64_t`: `docs/extern/bridge_abi.h.md`, *References*.
 
+`BRIDGE_LIST(T, N)` of `include/bridge_abi.h` writes a list in C, and the descriptor holds what it makes: `docs/extern/bridge_abi.h.md`, *Lists*.
+The room `N` is 1 to 16777216, and a list is no array. Its items are of no `bridge_text_t`, list or reference type.
+A list is aligned to 4 bytes, or to its items when they need more: 16 bytes of its head, then its room.
+
 ## Renamed fields
 
 A field keeps its values under a new name when the descriptor states its old names after `was`.
@@ -96,7 +101,7 @@ For example, `Vec3 at;` in `game:Body` is `game:Vec3`, which the module declares
 A tag cannot be the type of a field.
 
 For a struct of another namespace in a component, declare a struct of your own namespace from the same text. It costs one more of `types`.
-`bridge_text_t` is a type of Bridge, and no module declares it: `docs/extern/bridge_abi.h.md`, *alloc*.
+`bridge_text_t` is a type of Bridge, and no module declares it: `docs/extern/bridge_abi.h.md`, *Lists*.
 
 ## Layouts
 
@@ -148,6 +153,11 @@ The reason gives the word at which the reading stopped, or `the end of it` where
 - `names '<word>' as an old name, and a field has that name now`
 - `names '<word>' as the old name of two fields`
 - `ran out of memory at '<word>'`
+- `says '<word>' where a list goes on: struct { bridge_items_t head; T items[N]; }`
+- `says '<word>' as the type of the items of a list, which is none of its types`
+- `says '<word>' as the type of the items of a list, which holds no string, list or reference`
+- `gives '<word>' as the room of a list`
+- `says '<word>' after a list, which is no array`
 
 `declare` writes this reason when the declaration and the descriptor do not agree:
 

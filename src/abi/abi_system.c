@@ -8,7 +8,8 @@
 #include "abi_entry.h"
 #include "abi_subscribe.h"
 
-void abi_hear(void *ctx, uint64_t id, enum bridge_event event)
+void abi_hear(void *ctx, uint64_t id, enum bridge_event event,
+    const uint32_t *olds)
 {
     bridge_system_t *s = ctx;
     uint32_t n = s->pending_count;
@@ -17,11 +18,13 @@ void abi_hear(void *ctx, uint64_t id, enum bridge_event event)
         return;
     if (n && s->pending[n - 1].id == id) {
         s->pending[n - 1].events |= event;
+        abi_keep_removed(s, n - 1, olds, false);
         return;
     }
     if (n < s->pending_room) {
         s->pending[n].id = id;
         s->pending[n].events = event;
+        abi_keep_removed(s, n, olds, true);
     }
     if (!n) {
         schedule_trigger(s);
@@ -57,7 +60,6 @@ int abi_observe(void *ud, const uint64_t *at, uint64_t *r)
     module_t *m = ud;
     bridge_observer_statement_t o;
     const void *stated = abi_get_stated(m, at[0], sizeof(o), "observe");
-    uint32_t known = BRIDGE_ON_ENTER | BRIDGE_ON_ATTACH | BRIDGE_ON_LEAVE;
     subscribing_t g;
 
     if (!stated)
@@ -65,9 +67,8 @@ int abi_observe(void *ud, const uint64_t *at, uint64_t *r)
     memcpy(&o, stated, sizeof(o));
     if (!m->in_init)
         return (abi_refuse(m, "observe is called outside init"));
-    if (!o.events || o.events & ~known)
-        return (abi_refuse(m, "observe: its events are unset, or name one "
-            "there is not"));
+    if (abi_check_events(m, &o))
+        return (1);
     g = (subscribing_t){ m, o.name, o.name_len, o.terms, o.term_count,
         o.changes, o.change_count, o.before, o.before_count,
         m->w->phase_count, o.events };

@@ -41,4 +41,4 @@ The husk goes at the barrier that leaves it nothing, and each observer that it m
 | `leave_apart` | Takes the entity at `index` out of each sparse set it is in, and takes from it each direct-indexed value. |
 | `kill_entity` | Makes the entity at `index` gone: its row, and its index, which comes back with the next generation. The entity index shows `DEAD`, and the generation goes back to 1 before it reaches `DEAD`. It also clears the bit of the index in `husks`. An index of a range goes back to its range, and no other to the free list. |
 | `get_owed` | Gives what one observer is owed for an entity, as the table above says, limited to the events it asked for. Each caller gives the set `before` of storage, so it is never null. |
-| `tell_observers` | Calls `heard` of each observer that is owed something for an entity, in the order the observers came. |
+| `tell_observers` | Calls `heard` of each observer that is owed something for an entity, in the order the observers came. For `BRIDGE_ON_LEAVE`, it gives `olds`: where the value of each term is, before the rows move. |

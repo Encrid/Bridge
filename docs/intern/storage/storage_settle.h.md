@@ -6,7 +6,8 @@ Only a module of the work list can have queued something: `docs/intern/block/blo
 
 ## What a module hears
 
-`say_unapplied` writes an error record for each kind of shortage: for want of a table, of columns, or of references.
+`say_unapplied` writes an error record for each kind of shortage: for want of a table, of columns, of references, of heap, or of messages.
+It reads one table of the five budgets, in the order of `left`, with the messages last.
 The record names the module, the budget and its value, and how many of its changes storage did not apply.
 `say_barred` writes an error record for the destroys that storage barred.
 It says how many entities the module asked to destroy that carry nothing that it may write.
@@ -22,7 +23,7 @@ The header of each other module already shows the whole room.
 
 | Function | Result |
 | --- | --- |
-| `say_unapplied` | Tells a module how many of its changes storage did not apply, for want of a table, of columns and of references. Then sets the counts to 0. |
+| `say_unapplied` | Tells a module how many of its changes storage did not apply, for each of the five wants. Then sets the counts to 0. |
 | `say_barred` | Tells a module how many entities it asked to destroy stay as they were. Then sets the count to 0. |
 | `say_unhanded` | Tells a module how many attaches or detaches of a held id storage left undone. Then sets the count to 0. |
 | `empty_queues` | Empties the queue of each module of the work list and its marks, and records whether the module queued something. It writes the room into the header of each module that did. |

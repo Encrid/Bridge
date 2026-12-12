@@ -10,6 +10,7 @@ The new id is placed in its table. Then, for each type of its work set that the 
 A toggle copies its bit, and the column is stamped for `track_changes`.
 Each reference field of the value, of clear, cascade or keep, is remapped by `map_id`. `ref_at` lists the fields that keep after the others.
 
+Each list of the copy takes a new block and copies the items: `docs/intern/storage/storage_list_put.c.md`. Each that finds no block is counted for the module.
 No copy is made when the new id was destroyed in the phase, or when its source is a copy of the same barrier.
 A dropped copy is not placed, and each module that asked it counts it in `left`, as `write_value` does.
 An attach over the copy is written later by `write_all`, so it wins.
@@ -20,6 +21,6 @@ An attach over the copy is written later by `write_all`, so it wins.
 | --- | --- |
 | `copy_value` | Copies the value of one type, and its toggle bit, and stamps the column. |
 | `remap_value` | Points each reference field of a copied value at the copy of its source. |
-| `copy_word` | Copies each type of one word of the work set that the source carries. |
+| `copy_word` | Copies each type of one word of the work set that the source carries, and the blocks of its lists. |
 | `place_pair` | Places the copy of one pair, and copies its values. |
 | `storage_place_group` | Each pair of a group, in order. |

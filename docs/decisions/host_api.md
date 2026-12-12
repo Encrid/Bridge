@@ -131,10 +131,11 @@ The room of the queue of the module bounds a list: `changes` of its config. A lo
 | `bridge_table_types` | C2. The type indices of a table. |
 | `bridge_read_column` | C2. The base, the stride and the rows of a type in a table, and its bits for a toggle. |
 | `bridge_read_cells` | C2. The ids and the values of a type kept out of the tables, by id. |
-| `bridge_read_text` | C2. The bytes of a `bridge_text_t`, checked against the persistent arena. |
+| `bridge_read_list` | C2. A list's items or a string's bytes, named by entity, type and field: `docs/decisions/list_fields.md`. |
+| `bridge_read_messages` | C2. The values of one message type that the last call applied: `docs/decisions/messages.md`. |
 | `bridge_spawn` | C3. Ids from the reserve of a module, as its `spawn` gives them. It refills the reserve first when it holds too few. |
 | `bridge_alloc` | C3. Copies the bytes of a text into room of what a module reserved, its `persistent`, and gives where. |
-| `bridge_write` | C3. A list of attaches, detaches, destroys and toggles as a module, in one barrier. |
+| `bridge_write` | C3. A list of attaches, detaches, destroys, toggles and sends as a module, in one barrier. |
 | `bridge_relay` | C5. Old descriptions and old bytes in; the new bytes of a type, and the losses by path, out. Changes nothing in the world. |
 | `bridge_list_systems` | C7. Each system and observer, in the order of their load: module, name, phase, events and level. |
 | `bridge_system_terms` | C7. The terms of a system, by type index. |
@@ -194,6 +195,10 @@ Saves hold what `bridge_describe` gave, and pass it back to `bridge_relay`. Its 
 A relay accepts every size that some Bridge has written. A field past that size is absent, and takes its default: 0.
 A size above the one of this Bridge is refused, with a record that names both sizes. A later field comes at the end, never inside.
 The least is 32 bytes, through `desc_len`, since a relay needs the name, kind, size, alignment and descriptor.
+
+`on_clone` came in v0.15.0, at the end of the description: 64 bytes. A description of 60 bytes or less has none.
+A host reads it then as `BRIDGE_ON_CLONE_COPY`, since each Bridge before it copied each type but those of `BRIDGE_ON_DESTROY_KEEP`.
+The refusal of an unset `on_clone` holds for a declaration alone. A declaration of another size is refused, so it never lasts.
 
 A description of v0.12.0 states no size, so a relay of this Bridge reads none of them. No save of that version is known.
 

@@ -31,6 +31,10 @@ Either may be none, which is `BRIDGE_NONE`. Zero is unset, and the check refuses
 `references` is a key because the index of references has an entry for each field of clear or cascade: `docs/decisions/entity_references.md`.
 It may be none too, and then `declare` refuses such a field.
 
+`heap` is a key because the lists and strings that outgrow their rows live there: `docs/intern/region/heap.h.md`.
+`messages` is a key because the batch of one call of the host lives there: `docs/intern/storage/storage_message.c.md`.
+It may be none, and then `declare` refuses each type that holds lists or strings.
+
 `modules` bounds how many records of modules exist at one time.
 A load takes a record and an unload frees it, and a load with no record left is refused.
 
@@ -48,7 +52,7 @@ A floor that clamps a value would change what the deployment stated, with nobody
 ## The checks
 
 1. Refuse the first of the eight amounts left at 0: `entities`, `persistent`, `columns`, `modules`, `tables`, `types`, `systems`, `terms`.
-2. Refuse `sparse_sets` or `direct_indexed` that is neither `BRIDGE_NONE` nor a count from 1 to `UINT32_MAX`.
+2. Refuse `sparse_sets`, `direct_indexed`, `references`, `heap` or `messages` that is neither `BRIDGE_NONE` nor a count from 1 to `UINT32_MAX`.
 3. Refuse the counts that storage or its hash of tables cannot hold: `docs/intern/block/block_counts.c.md`, *The checks*.
 
 The first fault ends the check, with one record that names the key.
@@ -61,4 +65,5 @@ The bounds of the offsets are in one place: `docs/intern/block/block_layout.c.md
 | `is_unset` | Refuses an amount left at 0, by its key. 1 with a record. |
 | `is_miscounted` | Refuses a count that may be none and is neither a count nor `BRIDGE_NONE`. Zero is unset. 1 with a record. |
 | `has_unset` | Refuses a budget that leaves one of its eight amounts unset, at the first. 1 with a record. |
-| `block_check_budget` | Refuses a budget with a key unset, a count that is neither a count nor none, or a count that `block_check_counts` refuses. 1 with a record. |
+| `is_short_heap` | Refuses a `heap` below 16 bytes, which holds no block. 1 with a record. |
+| `block_check_budget` | Refuses a budget with a key unset, a count that is neither a count nor none, a short heap, or a count that `block_check_counts` refuses. 1 with a record. |

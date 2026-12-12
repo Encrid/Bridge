@@ -26,12 +26,23 @@ typedef struct {
 } storage_refs_t;
 
 typedef struct {
+    uint32_t at;
+    uint32_t item;
+    uint32_t room;
+} storage_list_t;
+
+typedef struct {
+    storage_list_t *at;
+    uint32_t count;
+} storage_lists_t;
+
+typedef struct {
     storage_type_t *type;
     enum bridge_oper oper;
 } storage_term_t;
 
 typedef void (*storage_heard_t)(void *ctx, uint64_t id,
-    enum bridge_event event);
+    enum bridge_event event, const uint32_t *olds);
 
 typedef struct {
     enum bridge_event events;
@@ -69,8 +80,15 @@ typedef void (*storage_changed_fn_t)(void *ctx, const storage_type_t *type);
 
 void storage_destroy(storage_t *r);
 
-[[nodiscard]] storage_type_t *storage_declare(storage_t *r, uint32_t size,
-    uint32_t align, enum bridge_storage kept);
+typedef struct {
+    uint32_t size;
+    uint32_t align;
+    enum bridge_storage kept;
+    uint32_t lists;
+} storage_shape_t;
+
+[[nodiscard]] storage_type_t *storage_declare(storage_t *r,
+    const storage_shape_t *shape);
 
 uint32_t storage_count_free_sets(const storage_t *r);
 
@@ -86,6 +104,10 @@ void storage_undeclare(storage_t *r, storage_type_t *type);
     const storage_listener_t *listener);
 
 void storage_forget(storage_t *r, storage_terms_t *terms);
+void storage_hear_messages(storage_t *r, storage_terms_t *o);
+void storage_unhear_messages(storage_t *r, const storage_terms_t *o);
+int storage_read_messages(const storage_t *r, const storage_type_t *type,
+    uint8_t *out, uint32_t len);
 
 void storage_apply(storage_t *r);
 
@@ -101,7 +123,8 @@ void storage_validate_baseline(storage_t *r);
 void storage_let_use(const storage_t *r, module_t *m,
     const storage_type_t *type, bool write);
 
-void storage_let_keep(storage_t *r, const storage_type_t *type, bool keep);
+void storage_let_keep(storage_t *r, const storage_type_t *type, bool keep,
+    bool copied);
 
 uint32_t storage_reserve(storage_t *r, uint32_t range, uint64_t *ids,
     uint32_t want);
@@ -132,6 +155,26 @@ void storage_settle_refs(storage_t *r);
 void storage_doom(storage_t *r);
 
 [[nodiscard]] uint32_t storage_holds_refs(const storage_type_t *type);
+
+[[nodiscard]] bool storage_take_list_cells(storage_t *r,
+    storage_type_t *type, uint32_t count);
+
+void storage_set_lists(storage_t *r, storage_type_t *type,
+    const storage_lists_t *lists);
+
+typedef struct {
+    const void *items;
+    uint32_t room;
+} storage_list_view_t;
+
+[[nodiscard]] int64_t storage_read_list(const storage_t *r,
+    const storage_type_t *type, const bridge_list_ref_t *ref,
+    storage_list_view_t *view);
+
+const storage_list_t *storage_find_list(const storage_type_t *type,
+    uint32_t at);
+
+void storage_forget_fields(storage_t *r, storage_type_t *type);
 
 bool storage_has_type(const storage_t *r, uint64_t id,
     const storage_type_t *type);
@@ -221,8 +264,8 @@ void storage_release(storage_t *r, const uint64_t *ids, uint32_t count);
 
 void storage_hand_out(storage_t *r, const uint64_t *ids, uint32_t count);
 
-void storage_give_single(storage_t *r, storage_type_t *type,
-    const void *bytes, uint32_t size);
+[[nodiscard]] uint32_t storage_give_single(storage_t *r,
+    storage_type_t *type, const void *bytes, uint32_t size);
 
 bool storage_is_alive(storage_t *r, uint64_t id);
 

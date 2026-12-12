@@ -96,8 +96,10 @@ typedef struct {
     int64_t sparse_sets;
     int64_t direct_indexed;
     int64_t references;
+    int64_t heap;
+    int64_t messages;
 } bridge_budget_t;
-static_assert(sizeof(bridge_budget_t) == 72);
+static_assert(sizeof(bridge_budget_t) == 88);
 static_assert(alignof(bridge_budget_t) == 8);
 static_assert(offsetof(bridge_budget_t, entities) == 0);
 static_assert(offsetof(bridge_budget_t, tables) == 8);
@@ -111,6 +113,8 @@ static_assert(offsetof(bridge_budget_t, columns) == 40);
 static_assert(offsetof(bridge_budget_t, sparse_sets) == 48);
 static_assert(offsetof(bridge_budget_t, direct_indexed) == 56);
 static_assert(offsetof(bridge_budget_t, references) == 64);
+static_assert(offsetof(bridge_budget_t, heap) == 72);
+static_assert(offsetof(bridge_budget_t, messages) == 80);
 
 typedef struct {
     const char *before;
@@ -165,7 +169,7 @@ typedef struct {
     uint32_t range_count;
     uint32_t pad4;
 } bridge_config_t;
-static_assert(sizeof(bridge_config_t) == 176);
+static_assert(sizeof(bridge_config_t) == 192);
 static_assert(alignof(bridge_config_t) == 8);
 static_assert(offsetof(bridge_config_t, abi) == 0);
 static_assert(offsetof(bridge_config_t, pad2) == 4);
@@ -179,19 +183,19 @@ static_assert(offsetof(bridge_config_t, order) == 40);
 static_assert(offsetof(bridge_config_t, order_count) == 48);
 static_assert(offsetof(bridge_config_t, threads) == 52);
 static_assert(offsetof(bridge_config_t, budget) == 56);
-static_assert(offsetof(bridge_config_t, profile) == 128);
-static_assert(offsetof(bridge_config_t, validate) == 129);
-static_assert(offsetof(bridge_config_t, track_changes) == 130);
-static_assert(offsetof(bridge_config_t, pad3) == 131);
-static_assert(offsetof(bridge_config_t, observer_passes) == 132);
-static_assert(offsetof(bridge_config_t, stack) == 136);
-static_assert(offsetof(bridge_config_t, table_growth) == 144);
-static_assert(offsetof(bridge_config_t, table_hash_fill) == 148);
-static_assert(offsetof(bridge_config_t, table_retry) == 152);
-static_assert(offsetof(bridge_config_t, table_keep) == 156);
-static_assert(offsetof(bridge_config_t, ranges) == 160);
-static_assert(offsetof(bridge_config_t, range_count) == 168);
-static_assert(offsetof(bridge_config_t, pad4) == 172);
+static_assert(offsetof(bridge_config_t, profile) == 144);
+static_assert(offsetof(bridge_config_t, validate) == 145);
+static_assert(offsetof(bridge_config_t, track_changes) == 146);
+static_assert(offsetof(bridge_config_t, pad3) == 147);
+static_assert(offsetof(bridge_config_t, observer_passes) == 148);
+static_assert(offsetof(bridge_config_t, stack) == 152);
+static_assert(offsetof(bridge_config_t, table_growth) == 160);
+static_assert(offsetof(bridge_config_t, table_hash_fill) == 164);
+static_assert(offsetof(bridge_config_t, table_retry) == 168);
+static_assert(offsetof(bridge_config_t, table_keep) == 172);
+static_assert(offsetof(bridge_config_t, ranges) == 176);
+static_assert(offsetof(bridge_config_t, range_count) == 184);
+static_assert(offsetof(bridge_config_t, pad4) == 188);
 
 typedef struct {
     const char *from;
@@ -504,7 +508,8 @@ enum bridge_edit_kind : uint32_t {
     BRIDGE_EDIT_ATTACH = 1,
     BRIDGE_EDIT_DETACH = 2,
     BRIDGE_EDIT_DESTROY = 3,
-    BRIDGE_EDIT_TOGGLE = 4
+    BRIDGE_EDIT_TOGGLE = 4,
+    BRIDGE_EDIT_SEND = 5
 };
 
 typedef struct {
@@ -573,8 +578,22 @@ BRIDGE_API int bridge_read_column(bridge_world_t *w, uint32_t table,
 BRIDGE_API int bridge_read_cells(bridge_world_t *w, uint32_t type,
     bridge_cell_t *out, int max);
 
-BRIDGE_API int bridge_read_text(bridge_world_t *w, uint32_t at, uint32_t len,
-    const char **bytes);
+BRIDGE_API int bridge_read_messages(bridge_world_t *w, uint32_t type,
+    void *out, uint32_t len);
+
+typedef struct {
+    uint64_t id;
+    uint32_t type;
+    uint32_t field;
+} bridge_list_ref_t;
+static_assert(sizeof(bridge_list_ref_t) == 16);
+static_assert(alignof(bridge_list_ref_t) == 8);
+static_assert(offsetof(bridge_list_ref_t, id) == 0);
+static_assert(offsetof(bridge_list_ref_t, type) == 8);
+static_assert(offsetof(bridge_list_ref_t, field) == 12);
+
+BRIDGE_API int64_t bridge_read_list(bridge_world_t *w, bridge_list_ref_t ref,
+    const void **items, uint32_t *room);
 
 BRIDGE_API int bridge_list_systems(bridge_world_t *w, bridge_system_row_t *out,
     int max);

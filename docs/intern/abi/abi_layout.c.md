@@ -53,7 +53,11 @@ Then a type that is one more than `[budget] types` is refused.
 A type kept in a sparse set is refused if `[budget] sparse_sets` is used up.
 A type kept direct-indexed is refused if `[budget] direct_indexed` is used up.
 At a reload, the type that a new type replaces still counts, so the two count twice until the reload ends.
-Last, `abi_check_refs` lists the fields of clear and cascade, or refuses them: `docs/intern/abi/abi_refs.c.md`.
+
+Then `abi_check_refs` lists the fields of clear and cascade, or refuses them: `docs/intern/abi/abi_refs.c.md`.
+Next, `abi_check_lists` lists the lists and strings, or refuses them: `docs/intern/abi/abi_lists.c.md`.
+Last, `abi_check_message` refuses a message that holds a list, a string or such a reference: `docs/intern/abi/abi_message.c.md`.
+A refusal at any step frees what the steps before it listed.
 
 ## Functions
 
@@ -61,6 +65,6 @@ Last, `abi_check_refs` lists the fields of clear and cascade, or refuses them: `
 | --- | --- |
 | `abi_is_same_layout` | Whether a declared type has the kind and the descriptor that a declaration states. |
 | `parse_descriptor` | Reads the descriptor of the type being declared into its layout. 1 with a refusal. |
-| `abi_check_size` | Refuses a type that its descriptor lays out as another size, or another alignment, than the compiler of the module did. |
+| `abi_check_size` | Refuses a type that its descriptor lays out as another size, or another alignment, than the compiler of the module did. The refusal names the size of a `bridge_text_t` for a type that holds one. |
 | `check_room` | At a reload, works out how values are carried over where the type changed. Refuses a type that is one more than a budget allows. |
-| `abi_read_layout` | Reads and lays out the descriptor, and checks it against what the module stated, against the budgets, and for its references. 1 with a refusal, and nothing left allocated. |
+| `abi_read_layout` | Reads and lays out the descriptor, and checks it against what the module stated, against the budgets, and for its references and lists. Checks a message with `abi_check_message`. 1 with a refusal, and nothing left allocated. |

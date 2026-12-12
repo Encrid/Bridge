@@ -30,7 +30,7 @@ static void write_all(host_t *h)
 static void read_all(void *arg)
 {
     host_t *h = arg;
-    const char *bytes = nullptr;
+    const void *bytes = nullptr;
     bridge_column_t column = {};
 
     printf("tables %d types %d describe %lld kinds %d",
@@ -38,10 +38,11 @@ static void read_all(void *arg)
         (long long)bridge_describe(h->w, nullptr, 0,
             (bridge_buffer_t){ nullptr, 0 }),
         bridge_table_types(h->w, 1, nullptr, 0));
-    printf(" column %d cells %d text %d\n",
+    printf(" column %d cells %d text %d messages %d\n",
         bridge_read_column(h->w, 1, 0, &column),
         bridge_read_cells(h->w, 0, nullptr, 0),
-        bridge_read_text(h->w, 0, 0, &bytes));
+        (int)bridge_read_list(h->w, (bridge_list_ref_t){}, &bytes,
+            nullptr), bridge_read_messages(h->w, 0, nullptr, 0));
     write_all(h);
 }
 
@@ -65,13 +66,14 @@ static void hear_and_read(void *ud, const bridge_record_t *r)
 static void read_wrong(host_t *h)
 {
     bridge_table_row_t rows[4];
-    const char *bytes = nullptr;
+    const void *bytes = nullptr;
     int n = bridge_list_tables(h->w, rows, 4);
 
-    printf("null column %d, null bytes %d, past the arena %d of %d\n",
+    printf("null column %d, null bytes %d, no such type %d of %d\n",
         bridge_read_column(h->w, n > 0 ? rows[0].table : 1, 0, nullptr),
-        bridge_read_text(h->w, 0, 0, nullptr),
-        bridge_read_text(h->w, UINT32_MAX - 8, 8, &bytes), n);
+        (int)bridge_read_list(h->w, (bridge_list_ref_t){}, nullptr, nullptr),
+        (int)bridge_read_list(h->w, (bridge_list_ref_t){ 0, UINT32_MAX, 0 },
+            &bytes, nullptr), n);
 }
 
 void test_shown_sink(host_t *h)

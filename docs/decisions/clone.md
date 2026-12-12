@@ -60,12 +60,12 @@ What the references teach:
 
 ## 4. The options
 
-| Option | Pros | Cons |
-| --- | --- | --- |
-| A. The current state: `spawn`, and an `attach` for each component | No change. | A call and a copy of each value. Only the components that the module declared. |
-| B. An entry `clone` of a list of ids. New ids at once, a copy of each component at the barrier, and a remap inside the list | One call for a group. No race: the barrier copies. | One more entry. |
-| C. B, for one id only | A smaller statement. | A group takes one call per member, and the module remaps each field by hand. |
-| D. Inheritance, as `IsA` of flecs | One value for many entities. | A read through the template at each read: Fast breaks. |
+| Option | Pros | Cons | In the end |
+| --- | --- | --- | --- |
+| A. The current state: `spawn`, and an `attach` for each component | No change. | A call and a copy of each value. Only the components that the module declared. | A module copies each value by hand, and remaps each field. |
+| B. An entry `clone` of a list of ids. New ids at once, a copy of each component at the barrier, and a remap inside the list | One call for a group. No race: the barrier copies. | One more entry. | One call copies a group, and the copies keep their links inside it. |
+| C. B, for one id only | A smaller statement. | A group takes one call per member, and the module remaps each field by hand. | A group costs a call per member, and the module remaps. |
+| D. Inheritance, as `IsA` of flecs | One value for many entities. | A read through the template at each read: Fast breaks. | Many entities share one value, and each read goes through the template. |
 
 ## 5. Overlap
 
@@ -103,13 +103,14 @@ Option B is the base. The rows below give the forks, the choices, and the needs 
 | The remap | In each copied value, a reference of any kind that names a source of the same call names its copy instead. A reference out of the list stays as it is. | Explicit |
 | A source twice | Each gets its own copy. A reference to it names the first copy. | Deterministic |
 | After the clone | An attach or a detach of a new id, in the same phase, applies over the copy at the same barrier. | Explicit |
-| A prefab | A tag of the module. Each query states `BRIDGE_NOT` of it. The module detaches the tag from each copy in the same phase. | Explicit, Minimal |
+| A prefab | A tag of the module that states `BRIDGE_ON_CLONE_SKIP`. Each query states `BRIDGE_NOT` of it. No copy carries the tag, so the template alone keeps it, as Unity's `Prefab`. | Explicit, Minimal |
+| `BRIDGE_ON_CLONE_SKIP` | `on_clone` of a declaration: `BRIDGE_ON_CLONE_COPY` or `BRIDGE_ON_CLONE_SKIP`. 0 is refused. A type of `BRIDGE_ON_CLONE_SKIP` is never copied, as each type of `BRIDGE_ON_DESTROY_KEEP`. All declarers agree on it, at a reload too. | Explicit |
 | `BRIDGE_ON_DESTROY_KEEP` | Not copied: its declarer stated that one entity owns what it holds. An observer of the module gives the copy its own, as Unity does. | Explicit |
 | A husk | It carries only components of `BRIDGE_ON_DESTROY_KEEP`, so its copy carries nothing. | Explicit |
 | A dead source, or one made in the same phase | The copy carries nothing: the phase saw no component on it. The id stays good. | Deterministic |
 | A table and a toggle | The value is copied. A row of a toggle keeps its bit: on or off. | Explicit |
 | A sparse set and direct-indexed | The value is copied, and the copy has it. | Explicit |
-| A singleton | On no entity, so not copied. | Explicit |
+| A singleton | On no entity, so not copied. It may state either value of `on_clone`. | Explicit |
 | A field of clear or cascade | Copied, then remapped. The index gets its entry, with the copy as holder, at the same barrier. | Explicit |
 | The grants | The module must be able to write each component that it copies: its own namespace, or a grant of `write`. Else `clone` refuses the call, and names the component. | Modular |
 | The statement of a system | None, as for `spawn` and `destroy`. No other system can name a new id in the phase, so no attach of it conflicts. | Minimal |
@@ -128,15 +129,28 @@ It also refuses a count of 0, a source of id 0, room outside the scratch arena, 
 | Bridge | A change of 24 bytes and 16 for each source. At the call, a read of each source for the grants. At the barrier, a pass that places the copies and copies their values, before any other entity moves. |
 | BB-Native | The 13th entry, `clone`, in `enum native_entry` and `bridge_api_t`. `bridge_clone_t` and `BRIDGE_CHANGE_CLONE` come with the header. |
 | BB-Wasm | The import `clone`, and the same types in the SDK. |
+| The flag | `on_clone` takes 4 bytes in `bridge_declaration_t` and in `bridge_description_t`. Bridge keeps one bit for each type of the world, beside the bits of `BRIDGE_ON_DESTROY_KEEP`. Each SDK states `on_clone` in each declaration. |
 
 ### The versions
 
 `BRIDGE_ABI` keeps 1 while the module seam is open: `docs/extern/bridge.h.md`, *BRIDGE_HOST_ABI*.
+`on_clone` grows `bridge_declaration_t` from 44 to 48 bytes, and `bridge_description_t` from 60 to 64. In a description, it comes last, so a kept description of 60 bytes still reads. Each module and host builds again.
 
 ## 8. Conclusion
 
 The record chooses option B, with *7. Tailor*: the entry `clone` of a list, a copy of the state of the phase at the barrier, and a remap inside the list.
 
 - Option A stays for an entity that is made of new values.
-- Option C is rejected: a group would take a call per member, and the remap would be the module's.
-- Option D is rejected: a read through the template breaks Fast.
+- Option C is rejected: a group would take a call per member, and the remap would be the module's. It comes back if no template holds more than one entity.
+- Option D is rejected: a read through the template breaks Fast. It comes back if many entities must share one value that changes, and the copies cost more than the reads.
+
+Each behavior of *3. References*, and its verdict:
+
+- Unity `Prefab`: In, through `on_clone` of the declaration. A tag of `BRIDGE_ON_CLONE_SKIP` stays on the template, and no copy gets it.
+- Bevy `ComponentCloneBehavior::Ignore`: In, through the same flag, for each type.
+- flecs `DontInherit`: In, as `BRIDGE_ON_CLONE_SKIP`. Inheritance itself stays out with option D.
+- Unity `LinkedEntityGroup`, a group kept on the root: Out. The module states the list at each call, so no buffer hides a member: Explicit. It comes back if a host must clone a group that no module lists.
+- Bevy `linked_cloning`, a group that follows its reference fields: Out. A copy would reach entities that the call did not name: Explicit. The entry `holders` lists such a group. It comes back if `holders` cannot list a group, such as one of many levels.
+- A copy into an entity that exists, as flecs `dst` and Bevy `clone_entity`: Out. It would mix two sets of components, and an attach of each value does it already: Minimal. It comes back if a module must refill many live entities from one template in each phase.
+- flecs `copy_value` false, a copy of the types alone: Out. A value of zeros is no stated value, and an attach of `BRIDGE_ZEROED` gives it where a module wants it: Explicit. It comes back if the copy of the values costs more than the writes that follow it.
+- The name, which `ecs_clone` leaves out: Out. Bridge has no names of entities, so there is none to copy. It comes back if Bridge ever names entities.

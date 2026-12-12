@@ -49,12 +49,12 @@ What the references teach:
 
 ## 4. The options
 
-| Option | Pros | Cons |
-| --- | --- | --- |
-| A. The current state: the module follows the field, row by row | No change. | Each module repeats the test, and the scheduler does not know what it reads. |
-| B. A term follows a field, and Bridge writes the ids that pass each term, at each barrier | The module walks only what passes. The list holds until a barrier comes. | Memory for each id that passes, and a pass at each barrier. |
-| C. B, written as a bit for each row of the spans | No ids: the spans stay. | A bit for each row of each table, also for the rows that fail. The module still tests each row. |
-| D. A table for each target, as a pair of flecs | The archetype answers. | A table for each owner breaks Scalable, as `docs/decisions/entity_references.md` found. |
+| Option | Pros | Cons | In the end |
+| --- | --- | --- | --- |
+| A. The current state: the module follows the field, row by row | No change. | Each module repeats the test, and the scheduler does not know what it reads. | Each module tests its rows, and the schedule misses what it reads. |
+| B. A term follows a field, and Bridge writes the ids that pass each term, at each barrier | The module walks only what passes. The list holds until a barrier comes. | Memory for each id that passes, and a pass at each barrier. | A system walks only the ids that passed at the last barrier. |
+| C. B, written as a bit for each row of the spans | No ids: the spans stay. | A bit for each row of each table, also for the rows that fail. The module still tests each row. | The spans stay, and the module still tests each row. |
+| D. A table for each target, as a pair of flecs | The archetype answers. | A table for each owner breaks Scalable, as `docs/decisions/entity_references.md` found. | The archetype answers, and the tables grow with the targets. |
 
 ## 5. Overlap
 
@@ -119,6 +119,11 @@ Option B is the base. Each row below names a fork, the choice and the need behin
 
 Option B is chosen, shaped by *7. Tailor*: a term follows a field that clears or cascades, and Bridge lists the ids that pass.
 
-- Option A is rejected: each module repeats the test, and hides what it reads.
-- Option C is rejected: a bit for each row, and the module still tests each one.
-- Option D is rejected: a table for each target breaks Scalable.
+- Option A is rejected: each module repeats the test, and hides what it reads. It comes back if a test of a target must read a value that changed since the barrier.
+- Option C is rejected: a bit for each row, and the module still tests each one. It comes back if most rows pass, so that the ids cost more memory than the bits.
+- Option D is rejected: a table for each target breaks Scalable. It comes back if the targets of a relation are few and fixed, such as a handful of teams.
+
+The behaviors of *3. References* beyond one hop:
+
+- flecs `up`, a walk up to a root: Out. A walk of each level for each row, at each barrier, grows with the depth, which breaks Fast. A hierarchy module can copy to a child what it needs of its parent. It comes back if a project must test a component at any depth, and those copies cost more than the walk.
+- A flecs variable that later terms test: In for one target. Each target term after one term of the walked entity tests the same target, so it can test several components. A term that follows a field of the target is a second hop: Out, with the walk up to a root.

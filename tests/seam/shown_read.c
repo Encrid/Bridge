@@ -79,21 +79,30 @@ void test_say_cells(host_t *h)
         bridge_read_cells(h->w, test_find_type(h, "shown:Pos"), cells, 4));
 }
 
+static void say_row_text(host_t *h, uint64_t id, uint32_t type)
+{
+    const void *bytes = nullptr;
+    int64_t n = bridge_read_list(h->w, (bridge_list_ref_t){ id, type, 0 },
+        &bytes, nullptr);
+
+    if (n > 0)
+        printf("text %.*s\n", (int)n, (const char *)bytes);
+}
+
 void test_say_text(host_t *h)
 {
     bridge_table_row_t rows[8];
     bridge_column_t label = {};
-    const bridge_text_t *text = nullptr;
-    const char *bytes = nullptr;
+    const void *bytes = nullptr;
+    uint32_t type = test_find_type(h, "shown:Label");
     int n = bridge_list_tables(h->w, rows, 8);
 
     for (int i = 0; i < n && i < 8; i++) {
-        if (bridge_read_column(h->w, rows[i].table,
-            test_find_type(h, "shown:Label"), &label) != 1)
+        if (bridge_read_column(h->w, rows[i].table, type, &label) != 1)
             continue;
-        text = label.base;
-        if (bridge_read_text(h->w, text->at, text->len, &bytes) == 1)
-            printf("text %.*s\n", (int)text->len, bytes);
+        for (uint32_t r = 0; r < rows[i].rows; r++)
+            say_row_text(h, rows[i].ids[r], type);
     }
-    printf("text outside %d\n", bridge_read_text(h->w, 0, 4, &bytes));
+    printf("text of no holder %d\n", (int)bridge_read_list(h->w,
+        (bridge_list_ref_t){ 0, type, 0 }, &bytes, nullptr));
 }

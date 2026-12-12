@@ -93,6 +93,9 @@ The entity index shows it as any other entity, so a module finds there the types
 The bit of the entity in `husks` makes it a husk, and only storage reads the bit.
 `docs/intern/storage/storage_husk.h.md` tells what a fold does with a husk, and `docs/intern/storage/storage_husk.c.md` how the set changes.
 
+`husk_types` holds two sets of `words` words each. The second, `get_uncopied`, holds the types that a clone leaves out.
+These are the types of `husk_types`, and those of `BRIDGE_ON_CLONE_SKIP`: `docs/decisions/clone.md`.
+
 The mark is not in the entity index.
 Modules read that copy and can write over it, and storage never reads it: *Nothing in the shared block is read back*.
 The mark is not in `index` either: a field there makes each item 16 bytes, in place of the 12 of `bridge_entity_t`.
@@ -156,6 +159,9 @@ A declared type, `struct storage_type`.
 | `set` | A singleton: it has a value. |
 | `ref_at`, `ref_count` | Its fields of clear and cascade: `docs/intern/storage/storage_ref.h.md`, *A place of a reference*. |
 | `keep_count` | Its fields that keep, listed in `ref_at` after the others. |
+| `lists`, `list_count` | Its list fields and strings: `docs/intern/storage/storage_lists.c.md`. |
+| `list_record`, `list_len` | Where the block of its cells is in the shared memory, and its bytes: `docs/intern/storage/storage_lists.c.md`, *The cells*. 0 for a type with no list. |
+| `hearers` | A message type: the first observer that hears it: `docs/intern/storage/storage_message.c.md`. |
 
 ### storage_terms_t
 
@@ -174,6 +180,7 @@ The terms of one system or observer, `struct storage_terms`.
 | `picks`, `follows` | A system: whether it picks its lead at each barrier, and whether it has a target term. |
 | `lead_rows` | A system that storage writes at each barrier: whether its span or its list held a row. |
 | `events`, `heard`, `ctx` | An observer: what `storage_listener_t` gave. |
+| `next_hearer` | An observer of a message: the next observer that hears the same type. |
 
 ### table_t
 
@@ -238,16 +245,18 @@ The budget sizes it when the world is made: `docs/intern/block/block_budget.c.md
 | `at` | Where `lay_out` last put the column of each type. |
 | `attached` | For each entity, the types that an attach wrote a value of. Kept only while there is an observer. |
 | `scratch`, `before`, `masked` | One set each, for the work of a barrier. |
+| `olds` | Where the value of each term of an observer lies, for `heard`: one for each term of `max_terms`. |
 | `set_room`, `set_type`, `set_table` | `[budget] sparse_sets`, and by slot the type of each set and its table, 0 while no entity is in it. |
 | `where` | For each slot and entity, its row in the set plus one, and 0 for none. |
 | `in_table` | The set of the types that tables keep. |
+| `list_types` | How many types have list fields or strings: `docs/intern/storage/storage_lists.c.md`. |
 | `table_count` | How many tables of archetypes there are, the empty tables that wait included. |
 | `keep_head`, `keep_tail` | The oldest and the newest empty table that waits. 0 when none waits. |
 | `tags` | How many declared types have no bytes. |
 | `apart` | How many declared types no table keeps. While there is none, an entity carries what its table holds, and a barrier looks no further. |
 | `direct_room`, `bit_words`, `direct_type` | `[budget] direct_indexed`, the words of a bit for each entity, and the type of each slot. |
 | `given` | For each direct-indexed slot, a bit for each entity that has a value. |
-| `husk_types` | The types that a destroy leaves on an entity: *A husk*. |
+| `husk_types` | The types that a destroy leaves on an entity, then those that a clone leaves out: *A husk*. |
 | `husks` | A bit for each entity, set while the entity is a husk: *A husk*. |
 | `heap`, `heap_count` | The heap of the modules whose runs a barrier takes, and its length: `docs/intern/storage/storage_runs.h.md`, *The heap of the runs*. |
 

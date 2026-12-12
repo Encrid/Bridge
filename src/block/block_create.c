@@ -26,6 +26,7 @@ static int map_block(bridge_world_t *w, const block_layout_t *layout)
     w->direct_indexed = (uint32_t)layout->cells;
     w->directory = (uint32_t)layout->directory;
     w->arena = (uint32_t)layout->arena;
+    w->heap_at = (uint32_t)layout->heap;
     w->columns = (uint32_t)layout->columns;
     return (0);
 }
@@ -34,6 +35,10 @@ static void set_limits(bridge_world_t *w, const bridge_budget_t *budget)
 {
     w->entities = (uint32_t)budget->entities;
     w->arena_len = (uint32_t)budget->persistent;
+    w->heap_len = budget->heap == BRIDGE_NONE ? 0
+        : (uint32_t)budget->heap & ~15u;
+    w->messages_len = budget->messages == BRIDGE_NONE ? 0
+        : (uint32_t)budget->messages;
     w->columns_len = (uint32_t)budget->columns;
     w->max_modules = budget->modules;
     w->tables = budget->tables;
@@ -54,6 +59,13 @@ static int make_storage(bridge_world_t *w)
     if (bridge_lacks(w, w->column_space.gaps, "the list of what is free in "
         "[budget] columns"))
         return (1);
+    if (!heap_make(&w->heap, w->heap_at, w->heap_len))
+        return (bridge_lacks(w, nullptr, "the record of [budget] heap"));
+    if (w->messages_len) {
+        w->messages = malloc(w->messages_len);
+        if (bridge_lacks(w, w->messages, "[budget] messages"))
+            return (1);
+    }
     w->storage = storage_create(w);
     return (!w->storage);
 }

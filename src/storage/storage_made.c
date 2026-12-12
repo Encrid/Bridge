@@ -51,7 +51,7 @@ bool storage_make_fold(storage_t *r)
     r->before = calloc(r->words, 8);
     r->masked = calloc(r->words, 8);
     r->in_table = calloc(r->words, 8);
-    r->husk_types = calloc(r->words, 8);
+    r->husk_types = calloc(2 * r->words, 8);
     r->husks = calloc(r->bit_words, 8);
     r->heap = calloc(r->w->max_modules, sizeof(*r->heap));
     if (!r->work || !r->changed || !r->folded || !r->dest || !r->attached)
@@ -92,7 +92,9 @@ bool storage_make_terms(storage_t *r)
     r->term_opers = calloc(terms, sizeof(*r->term_opers));
     r->systems = calloc(room, sizeof(*r->systems));
     r->observers = calloc(room, sizeof(*r->observers));
+    r->olds = calloc((size_t)r->w->max_terms + 1, sizeof(*r->olds));
     if (!r->types || !r->type_pool || !r->terms_pool || !r->lists)
         return (false);
-    return (r->term_types && r->term_opers && r->systems && r->observers);
+    return (r->term_types && r->term_opers && r->systems && r->observers
+        && r->olds);
 }

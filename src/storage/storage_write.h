@@ -6,6 +6,7 @@
 #ifndef BRIDGE_SRC_STORAGE_WRITE_H
     #define BRIDGE_SRC_STORAGE_WRITE_H
 
+    #include "storage_list.h"
     #include "storage_stamp.h"
     #include "storage_value.h"
 
@@ -38,8 +39,22 @@
         to = get_value(r, index, ch->c->type);
     if (!to)
         return;
-    copy_bytes(r->w->shared + to, value, ch->size);
+    if (ch->c->type->list_count)
+        m->left[3] += storage_put_value(r, ch, value, to);
+    else
+        copy_bytes(r->w->shared + to, value, ch->size);
     stamp_type(r, r->index[index].table, ch->c->type, r->w->barriers + 1);
+}
+
+[[gnu::always_inline]] static inline void apply_change(storage_t *r,
+    module_t *m, const change_t *ch, const uint8_t *value)
+{
+    if (ch->op == CHANGE_RESIZE)
+        m->left[3] += storage_resize(r, ch, value);
+    else if (ch->op == CHANGE_SEND)
+        m->left[4] += storage_send(r, ch, value);
+    else
+        write_value(r, m, ch, value);
 }
 
 #endif
