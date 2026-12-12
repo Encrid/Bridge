@@ -76,6 +76,7 @@ static const struct {
     { "toggle-none", test_say_toggle_none }, { "spawn-more", test_say_spawn_more },
     { "relay-smaller", test_say_relay_sized },
     { "relay-larger", test_say_relay_sized },
+    { "relay-text", test_say_relay_text },
 };
 
 void test_shown(host_t *h)

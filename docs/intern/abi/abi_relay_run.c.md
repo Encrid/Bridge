@@ -39,7 +39,7 @@ A loss counts only if a row holds the type.
 | --- | --- |
 | `ELEMENT_SIZES` | The bytes of one element by kind: 1 for a bool, a char and an 8-bit integer, 2 and 4 for 16 and 32 bits. |
 
-A float is 4 bytes in `ELEMENT_SIZES`, and a 64-bit integer, a double and a reference are 8. A `bridge_text_t` is 16.
+A float is 4 bytes in `ELEMENT_SIZES`, and a 64-bit integer, a double and a reference are 8. A `bridge_text_t` is `sizeof(bridge_text_t)`, so the relay lays a string out as the layout of `declare` does.
 A struct has no size there: it is the size of the declared type that the field names.
 
 ## Functions
