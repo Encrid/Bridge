@@ -29,6 +29,7 @@ typedef struct {
 } publish_t;
 
 int storage_write_messages(publish_t *p, uint32_t q);
+int storage_write_triggers(publish_t *p, uint32_t q);
 
 typedef struct {
     const storage_t *r;

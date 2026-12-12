@@ -53,6 +53,7 @@ Storage gets the type and the operator, and not the access: read or write is for
 
 The function that storage calls for an observer: one call for each change of an entity, in the order storage applies the changes.
 It gets the context of the observer, the id of the entity and the events that the observer is owed.
+With `BRIDGE_ON_LEAVE`, it also gets `olds`: where the value of each term lies, before the rows move, or 0. Else `olds` is null.
 
 ### storage_listener_t
 

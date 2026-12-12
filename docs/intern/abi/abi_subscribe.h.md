@@ -39,6 +39,7 @@ A system and an observer are each a query and a function, so one registration se
 | `abi_free_subscriber` | `src/abi/abi_subscriber_room.c` | Frees what a refused registration had: `docs/intern/abi/abi_subscriber_room.c.md`, *Functions*. |
 | `abi_check_term` | `src/abi/abi_term.c` | Checks one term: `docs/intern/abi/abi_term.c.md`, *Functions*. |
 | `abi_check_member` | `src/abi/abi_group.c` | Checks a member of a group: `docs/intern/abi/abi_group.c.md`, *Functions*. |
+| `abi_room_removed` | `src/abi/abi_removed.c` | Sizes the removed values of an observer: `docs/intern/abi/abi_removed.c.md`, *Functions*. |
 | `abi_check_heard` | `src/abi/abi_message.c` | Checks a term against messages: `docs/intern/abi/abi_message.c.md`, *Functions*. |
 | `abi_check_groups` | `src/abi/abi_group.c` | Checks the groups of the terms: `docs/intern/abi/abi_group.c.md`, *Functions*. |
 | `abi_check_targets` | `src/abi/abi_target.c` | Checks the target terms of a system: `docs/intern/abi/abi_target.c.md`, *Functions*. |

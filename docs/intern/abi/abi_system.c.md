@@ -27,9 +27,10 @@ An observer costs nothing when nothing changed, and that is why it is an entry o
 
 ## The list of an observer
 
-At a barrier, storage calls `abi_hear` for each change that an observer is owed: the id of the entity, and the event.
+At a barrier, storage calls `abi_hear` for each change that an observer is owed: the id of the entity, the event, and the removed values.
 The change goes on the list of who triggered the observer since the last barrier.
 An event of the same entity as the last record joins that record.
+Each record keeps its removed values: `docs/intern/abi/abi_removed.c.md`.
 
 The list is as long as the spans of the module could publish of it.
 One record past that is all there is to know: the count goes one past the room, and stops there.

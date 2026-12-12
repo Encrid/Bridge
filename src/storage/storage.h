@@ -42,7 +42,7 @@ typedef struct {
 } storage_term_t;
 
 typedef void (*storage_heard_t)(void *ctx, uint64_t id,
-    enum bridge_event event);
+    enum bridge_event event, const uint32_t *olds);
 
 typedef struct {
     enum bridge_event events;

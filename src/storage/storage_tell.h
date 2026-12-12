@@ -80,15 +80,19 @@ static inline uint32_t get_owed(const storage_t *r, const storage_terms_t *o,
 static inline void tell_observers(const storage_t *r, const seen_t *seen)
 {
     const storage_terms_t *o;
+    uint32_t leaves;
     uint32_t owed;
-    uint32_t i = 0;
 
-    while (i < r->observer_count) {
+    for (uint32_t i = 0; i < r->observer_count; i++) {
         o = r->observers[i];
         owed = get_owed(r, o, seen);
+        leaves = owed & BRIDGE_ON_LEAVE;
+        for (uint32_t k = 0; leaves && k < o->count; k++)
+            r->olds[k] = get_value(r, (uint32_t)seen->id,
+                r->types[o->type[k]]);
         if (owed)
-            o->heard(o->ctx, seen->id, (enum bridge_event)owed);
-        i++;
+            o->heard(o->ctx, seen->id, (enum bridge_event)owed,
+                leaves ? r->olds : nullptr);
     }
 }
 

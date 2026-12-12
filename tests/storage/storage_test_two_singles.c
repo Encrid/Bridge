@@ -12,10 +12,12 @@ static const storage_shape_t single = { 4, 4, BRIDGE_SINGLETON, 0 };
 
 static uint32_t heard_attaches;
 
-static void hear_attach(void *ctx, uint64_t id, enum bridge_event event)
+static void hear_attach(void *ctx, uint64_t id, enum bridge_event event,
+    const uint32_t *olds)
 {
     (void)ctx;
     (void)id;
+    (void)olds;
     heard_attaches += (event & BRIDGE_ON_ATTACH) != 0;
 }
 

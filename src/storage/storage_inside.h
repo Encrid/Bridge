@@ -154,6 +154,7 @@ struct storage {
     uint64_t *in_table;
     uint64_t *before;
     uint64_t *masked;
+    uint32_t *olds;
     uint32_t list_types;
     uint32_t table_count;
     uint32_t keep_head;
