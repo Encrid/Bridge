@@ -12,6 +12,7 @@ It refuses a type that is no toggle, a type that no grant lets the module write,
 `bridge_apply_toggles` runs after the barrier of the call, so an attach of the same list has made the row.
 It sets or clears each bit with `storage_set_toggle`, which counts the column again, so the count stays right.
 An entity that holds no row of the type gets a record, and the other edits still apply.
+With `validate` on, it then sets the new hashes, so the next system draws no warning for a bit that the host turned.
 
 ## Functions
 

@@ -7,9 +7,12 @@ The checksum pass uses it to find a write that no running system declared:
 ## What it covers
 
 It hashes a column of each type that a live table keeps, from the first table.
-A type with no bytes hashes to a constant, so it never looks changed: a tag, or a toggle.
+A tag with no toggle hashes to a constant, so it never looks changed.
 It does not hash the entity index, the string arena, a singleton or a direct-indexed cell.
 The index has its own cheap check, and a wrong string shows itself to whoever reads it.
+
+A toggle column hashes its values and then the words of its bits, one bit for each row.
+So a raw turn of a bit, under a term of `BRIDGE_READ`, changes the hash. The bits cost 1 byte for each 8 rows.
 
 ## The baseline
 
@@ -24,7 +27,7 @@ The barrier calls the baseline after it applies the queues, so the applied write
 | Function | Result |
 | --- | --- |
 | `get_col_hash` | The row of last hashes for a table, beside its columns. |
-| `hash_column` | The hash of the bytes of one column: its type's size for each row. |
+| `hash_column` | The hash of the bytes of one column: its type's size for each row, and the bits of a toggle. |
 | `scan_table` | Hashes each column of a table, stores a hash that changed, and tells the caller its type. |
 | `storage_validate_scan` | Scans each live table and the cells out of the tables, and tells the caller each type whose bytes changed. |
 | `storage_validate_baseline` | Stores the hash of each column and tells nobody, so the columns become the baseline. |

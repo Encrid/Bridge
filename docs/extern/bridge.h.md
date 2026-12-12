@@ -1054,6 +1054,8 @@ Bridge runs the systems one at a time while `validate` is on, so the warning nam
 
 The hashes take 8 bytes for each table id and each type, and Bridge takes them only while `validate` is on.
 It hashes the cells of each direct-indexed type and each singleton too, and warns the same way.
+The hash of a toggle column takes its bits too, so a bit that a system turns with no write term draws the warning.
+A host toggle edit, an attach and each apply of a barrier set the new hashes, and warn nobody.
 The check covers the columns and those cells, and not the entity index or the strings. It finds a stray write, not a fault that only a race brings.
 
 ## track_changes
