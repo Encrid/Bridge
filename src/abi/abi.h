@@ -31,7 +31,10 @@ void abi_park(bridge_world_t *w, bridge_system_t *s);
 
 void abi_unpark(bridge_world_t *w, bridge_system_t *s);
 
-void abi_hear(void *ctx, uint64_t id, enum bridge_event event);
+void abi_hear(void *ctx, uint64_t id, enum bridge_event event,
+    const uint32_t *olds);
+void abi_keep_removed(bridge_system_t *s, uint32_t k, const uint32_t *olds,
+    bool fresh);
 
 int abi_declare(void *ud, const uint64_t *at, uint64_t *r);
 int abi_add_system(void *ud, const uint64_t *at, uint64_t *r);

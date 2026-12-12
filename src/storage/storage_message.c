@@ -41,7 +41,7 @@ uint32_t storage_send(storage_t *r, const change_t *ch, const uint8_t *value)
     if (w->message_used > w->message_peak)
         w->message_peak = w->message_used;
     for (storage_terms_t *o = type->hearers; o; o = o->next_hearer)
-        o->heard(o->ctx, at + MESSAGE_HEAD, BRIDGE_ON_MESSAGE);
+        o->heard(o->ctx, at + MESSAGE_HEAD, BRIDGE_ON_MESSAGE, nullptr);
     return (0);
 }
 

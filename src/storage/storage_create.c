@@ -58,7 +58,7 @@ static void free_fold(storage_t *r)
     void *parts[] = { r->col_hash, r->stamps, r->work, r->changed, r->folded,
         r->dest, r->attached, r->at, r->scratch, r->before, r->masked,
         r->in_table, r->husk_types, r->husks, r->heap, r->set_type,
-        r->set_table, r->where, r->direct_type, r->given, r->dirty };
+        r->set_table, r->where, r->direct_type, r->given, r->dirty, r->olds };
 
     for (size_t i = 0; i < sizeof(parts) / sizeof(*parts); i++)
         free(parts[i]);

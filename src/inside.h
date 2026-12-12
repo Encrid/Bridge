@@ -72,6 +72,7 @@ typedef struct {
     enum bridge_oper stated;
     uint16_t follows;
     uint16_t field;
+    uint32_t size;
 } system_term_t;
 
 struct system_use {
@@ -108,6 +109,8 @@ typedef struct bridge_system {
     pending_t *pending;
     uint32_t pending_count;
     uint32_t pending_room;
+    uint8_t *removed;
+    uint32_t removed_size;
     struct bridge_system *next_triggered;
     uint32_t place;
     uint32_t span_at;

@@ -242,6 +242,7 @@ The budget sizes it when the world is made: `docs/intern/block/block_budget.c.md
 | `at` | Where `lay_out` last put the column of each type. |
 | `attached` | For each entity, the types that an attach wrote a value of. Kept only while there is an observer. |
 | `scratch`, `before`, `masked` | One set each, for the work of a barrier. |
+| `olds` | Where the value of each term of an observer lies, for `heard`: one for each term of `max_terms`. |
 | `set_room`, `set_type`, `set_table` | `[budget] sparse_sets`, and by slot the type of each set and its table, 0 while no entity is in it. |
 | `where` | For each slot and entity, its row in the set plus one, and 0 for none. |
 | `in_table` | The set of the types that tables keep. |
