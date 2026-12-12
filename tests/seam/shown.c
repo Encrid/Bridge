@@ -81,6 +81,7 @@ static const struct {
     { "found-reload", test_say_found_reload },
     { "found-pending", test_say_found_pending },
     { "found-none", test_say_found_pending },
+    { "skip-dead", test_say_skip }, { "skip-alive", test_say_skip },
 };
 
 void test_shown(host_t *h)
