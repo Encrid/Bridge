@@ -351,7 +351,7 @@ variants = [{ name = "reload-takes", defines = [] }]
 name = "huge"
 sources = ["tests/modules/huge.c"]
 defines = ["V=1"]
-variants = [{ name = "huge-grown", defines = ["V=2"] }, { name = "huge-direct", defines = ["V=3"] }]
+variants = [{ name = "huge-grown", defines = ["V=2"] }, { name = "huge-direct", defines = ["V=3"] }, { name = "huge-listed", defines = ["V=4"] }, { name = "huge-direct-listed", defines = ["V=5"] }]
 
 [[modules]]
 name = "alloc-twelve"
@@ -689,7 +689,7 @@ variants = [{ name = "bag-over", defines = ["BRIDGE_ROWS_CHECKED", "BAG_OVER"] }
 name = "sack"
 sources = ["tests/modules/sack.c", "tests/binding/offsets_*.c"]
 defines = ["BRIDGE_ROWS_CHECKED"]
-variants = [{ name = "sack-forge", defines = ["BRIDGE_ROWS_CHECKED", "SACK_FORGE"] }, { name = "sack-refuse", defines = ["BRIDGE_ROWS_CHECKED", "SACK_REFUSE"] }, { name = "sack-queue", defines = ["BRIDGE_ROWS_CHECKED", "SACK_QUEUE"] }, { name = "sack-short", defines = ["BRIDGE_ROWS_CHECKED", "SACK_SHORT"] }, { name = "sack-flat", defines = ["BRIDGE_ROWS_CHECKED", "SACK_FLAT"] }, { name = "sack-other", defines = ["BRIDGE_ROWS_CHECKED", "SACK_OTHER"] }, { name = "sack-wide", defines = ["BRIDGE_ROWS_CHECKED", "SACK_WIDE"] }]
+variants = [{ name = "sack-forge", defines = ["BRIDGE_ROWS_CHECKED", "SACK_FORGE"] }, { name = "sack-refuse", defines = ["BRIDGE_ROWS_CHECKED", "SACK_REFUSE"] }, { name = "sack-queue", defines = ["BRIDGE_ROWS_CHECKED", "SACK_QUEUE"] }, { name = "sack-short", defines = ["BRIDGE_ROWS_CHECKED", "SACK_SHORT"] }, { name = "sack-flat", defines = ["BRIDGE_ROWS_CHECKED", "SACK_FLAT"] }, { name = "sack-other", defines = ["BRIDGE_ROWS_CHECKED", "SACK_OTHER"] }, { name = "sack-wide", defines = ["BRIDGE_ROWS_CHECKED", "SACK_WIDE"] }, { name = "sack-turn", defines = ["BRIDGE_ROWS_CHECKED", "SACK_TURN"] }]
 
 [[modules]]
 name = "leave"
@@ -699,4 +699,4 @@ variants = [{ name = "leave-many", defines = ["LEAVE_MANY"] }]
 [[modules]]
 name = "post"
 sources = ["tests/modules/post.c", "tests/binding/offsets_*.c"]
-variants = [{ name = "post-text", defines = ["POST_TEXT"] }, { name = "post-tag-value", defines = ["POST_TAG_VALUE"] }, { name = "post-outside", defines = ["POST_OUTSIDE"] }, { name = "post-component", defines = ["POST_COMPONENT"] }, { name = "post-attach", defines = ["POST_ATTACH"] }, { name = "post-unstated", defines = ["POST_UNSTATED"] }, { name = "post-many", defines = ["POST_MANY"] }, { name = "post-mixed", defines = ["POST_MIXED"] }, { name = "post-write", defines = ["POST_WRITE"] }, { name = "post-not-message", defines = ["POST_NOT_MESSAGE"] }, { name = "post-system-term", defines = ["POST_SYSTEM_TERM"] }]
+variants = [{ name = "post-text", defines = ["POST_TEXT"] }, { name = "post-tag-value", defines = ["POST_TAG_VALUE"] }, { name = "post-outside", defines = ["POST_OUTSIDE"] }, { name = "post-component", defines = ["POST_COMPONENT"] }, { name = "post-attach", defines = ["POST_ATTACH"] }, { name = "post-unstated", defines = ["POST_UNSTATED"] }, { name = "post-many", defines = ["POST_MANY"] }, { name = "post-mixed", defines = ["POST_MIXED"] }, { name = "post-write", defines = ["POST_WRITE"] }, { name = "post-not-message", defines = ["POST_NOT_MESSAGE"] }, { name = "post-system-term", defines = ["POST_SYSTEM_TERM"] }, { name = "post-optional", defines = ["POST_OPTIONAL"] }, { name = "post-two", defines = ["POST_TWO"] }, { name = "post-near", defines = ["POST_NEAR"] }, { name = "post-big", defines = ["POST_BIG"] }]

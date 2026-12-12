@@ -23,7 +23,8 @@ static void say_heap(host_t *h, const char *when)
 static bool is_reload(const char *arg)
 {
     return (!strcmp(arg, "sack-short") || !strcmp(arg, "sack-flat")
-        || !strcmp(arg, "sack-other") || !strcmp(arg, "sack-wide"));
+        || !strcmp(arg, "sack-other") || !strcmp(arg, "sack-wide")
+        || !strcmp(arg, "sack-turn"));
 }
 
 static void state_sack(bridge_artifact_t *a, const char *file,

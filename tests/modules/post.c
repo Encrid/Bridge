@@ -21,10 +21,21 @@ typedef struct {
 
 static const char mark_t_desc[] = "{ uint32_t value; }";
 
+typedef struct {
+    uint8_t bytes[2048];
+} big_t;
+
+[[maybe_unused]] static const char big_t_desc[] = "{ uint8_t bytes[2048]; }";
+
 #if defined(POST_UNSTATED)
     #define POST_SENT 2
 #else
     #define POST_SENT 3
+#endif
+#if defined(POST_TWO)
+    #define POST_TERMS 2
+#else
+    #define POST_TERMS 1
 #endif
 
 static uint32_t hit;
@@ -58,6 +69,8 @@ static void send_odd(void)
     bridge_send(ping, BRIDGE_ZEROED);
 #elif defined(POST_MANY)
     send_hits(300, 1);
+#elif defined(POST_NEAR)
+    send_hits(40, 1);
 #endif
 }
 
@@ -86,6 +99,11 @@ BRIDGE_EXPORT(hear) int hear(void)
     return (0);
 }
 
+BRIDGE_EXPORT(echo) int echo(void)
+{
+    return (0);
+}
+
 BRIDGE_EXPORT(pong) int pong(void)
 {
     BRIDGE_LOG(BRIDGE_LOG_INFO, "pinged", bridge_get_trigger_count(pinged),
@@ -95,17 +113,23 @@ BRIDGE_EXPORT(pong) int pong(void)
 
 static void observe(void)
 {
-    bridge_term_t t[1] = {{ hit, BRIDGE_READ, BRIDGE_AND, 0 }};
+    bridge_term_t t[2] = {{ hit, BRIDGE_READ, BRIDGE_AND, 0 },
+        { hit, BRIDGE_READ, BRIDGE_AND, 0 }};
     uint32_t events = BRIDGE_ON_MESSAGE;
 
 #if defined(POST_MIXED)
     events |= BRIDGE_ON_ENTER;
 #elif defined(POST_WRITE)
     t[0].access = BRIDGE_WRITE;
+#elif defined(POST_OPTIONAL)
+    t[0].oper = BRIDGE_OPTIONAL;
 #elif defined(POST_NOT_MESSAGE)
     t[0].slot = mark;
+#elif defined(POST_NEAR)
+    (void)BRIDGE_OBSERVER("echo", events, t, 1, nullptr, 0, nullptr, 0);
 #endif
-    heard = BRIDGE_OBSERVER("hear", events, t, 1, &ping, 1, nullptr, 0);
+    heard = BRIDGE_OBSERVER("hear", events, t, POST_TERMS, &ping, 1, nullptr,
+        0);
     t[0].slot = ping;
     pinged = BRIDGE_OBSERVER("pong", BRIDGE_ON_MESSAGE, t, 1, nullptr, 0,
         nullptr, 0);
@@ -119,6 +143,9 @@ static int declare(void)
     hit = BRIDGE_COMPONENT("post:Hit", hit_t, BRIDGE_DELETE, BRIDGE_MESSAGE);
     ping = BRIDGE_DECLARE_TAG("post:Ping", BRIDGE_DELETE, BRIDGE_MESSAGE);
     mark = BRIDGE_COMPONENT("post:Mark", mark_t, BRIDGE_DELETE, BRIDGE_TABLE);
+#if defined(POST_BIG)
+    (void)BRIDGE_COMPONENT("post:Big", big_t, BRIDGE_DELETE, BRIDGE_MESSAGE);
+#endif
     sent[0] = hit;
     sent[1] = mark;
     sent[2] = ping;
