@@ -24,7 +24,8 @@ int abi_check_idle(const subscribing_t *g)
     }
     if (g->idle == BRIDGE_IDLE_SKIP && !selects)
         return (abi_refuse(g->m, "system '%s' skips when idle, and no term "
-            "of BRIDGE_AND selects a row for it", g->name));
+            "of BRIDGE_AND, BRIDGE_CHANGED or BRIDGE_OR selects a row for it",
+            g->name));
     return (0);
 }
 
