@@ -5,25 +5,14 @@
 */
 #include "storage_list.h"
 
+/* An at before a run wraps past its len, so one test skips the run. */
 static uint32_t map_offset(const storage_move_t *move, uint32_t at)
 {
-    const storage_run_t *run;
+    const storage_run_t *run = move->runs;
 
-    for (uint32_t i = 0; i < move->run_count; i++) {
-        run = &move->runs[i];
-        if (at >= run->from && at - run->from < run->len)
-            return (run->to + (at - run->from));
-    }
-    return (UINT32_MAX);
-}
-
-static uint32_t find_list_at(const storage_type_t *type, uint32_t at)
-{
-    uint32_t k = 0;
-
-    while (k < type->list_count && type->lists[k].at != at)
-        k++;
-    return (k);
+    while (at - run->from >= run->len)
+        run++;
+    return (run->to + (at - run->from));
 }
 
 void storage_carry_cells(storage_t *r, const storage_move_t *move,
@@ -34,9 +23,8 @@ void storage_carry_cells(storage_t *r, const storage_move_t *move,
     uint32_t j;
 
     for (uint32_t k = 0; k < from->list_count; k++) {
-        j = find_list_at(to, map_offset(move, from->lists[k].at));
-        if (j < to->list_count)
-            *get_list_cell(r, to, owner, j) = *get_list_cell(r, from, owner,
-                k);
+        j = (uint32_t)(storage_find_list(to, map_offset(move,
+            from->lists[k].at)) - to->lists);
+        *get_list_cell(r, to, owner, j) = *get_list_cell(r, from, owner, k);
     }
 }

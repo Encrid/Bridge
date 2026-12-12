@@ -41,11 +41,11 @@ void heap_free(heap_t *h);
 
 uint32_t heap_take(heap_t *h, uint32_t len, heap_owner_t who);
 
-uint32_t heap_find(const heap_t *h, uint32_t at, heap_owner_t who);
+uint32_t heap_find(const heap_t *h, uint32_t at);
 
-uint32_t heap_room(const heap_t *h, uint32_t at, heap_owner_t who);
+uint32_t heap_room(const heap_t *h, uint32_t at);
 
-void heap_doom(heap_t *h, uint32_t at, heap_owner_t who);
+void heap_doom(heap_t *h, uint32_t at);
 
 void heap_settle(heap_t *h);
 
