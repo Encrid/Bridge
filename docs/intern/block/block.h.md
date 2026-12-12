@@ -50,7 +50,7 @@ The host asks for the phases one at a time, and it decides their order.
 A barrier applies the queued changes, changes the layout of storage, publishes the spans again, and then runs the observers of what changed.
 One phase and its barrier make a deployment that works.
 
-Rows move only at a barrier, so nothing moves while a phase runs.
+Rows move only at a barrier, so nothing moves while a phase runs. An exclusive system is the one exception: it runs alone, and applies every change at the call that makes it.
 Each phase puts off its structural changes, so the library has one safe moment to change storage.
 It is the same moment at which the library publishes the spans again, so a span is a snapshot.
 
@@ -100,6 +100,7 @@ The fields of `block_layout_t`:
 | `block_write_header` | `src/block/block_module.c` | Writes the header of a module: `docs/intern/block/block_module.c.md`, *Functions*. |
 | `block_hand_out` | `src/block/block_module.c` | For each module of the work list, ends the hold on the ids that it handed out: `docs/intern/block/block_module.c.md`, *Functions*. |
 | `block_drain` | `src/block/block_log.c` | Drains the log ring of a module, and gives back its scratch arena: `docs/intern/block/block_log.c.md`, *The log ring*. |
+| `block_apply` | `src/block/block_apply.c` | Applies the queues and writes the views: `docs/intern/block/block_apply.c.md`, *The steps of an apply*. |
 | `block_barrier` | `src/block/block_barrier.c` | Runs the barrier: `docs/intern/block/block_barrier.c.md`, *The steps of a barrier*. |
 | `block_publish_all` | `src/block/block_publish.c` | Publishes the spans of the running modules: `docs/intern/block/block_publish.c.md`, *Functions*. |
 | `block_note_work` | `src/block/block_work.c` | Puts a module on the work list: `docs/intern/block/block_work.c.md`, *Functions*. |

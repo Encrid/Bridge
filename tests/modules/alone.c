@@ -15,6 +15,8 @@ BRIDGE_SCHEMA_STRUCT_DESC(mark_t, MARK_FIELDS);
 constexpr uint32_t MAKE_RUN = 0;
 #elif defined(ALONE_THREE)
 constexpr uint32_t MAKE_RUN = 3;
+#elif defined(ALONE_SHARED)
+constexpr uint32_t MAKE_RUN = BRIDGE_RUN_SHARED;
 #else
 constexpr uint32_t MAKE_RUN = BRIDGE_RUN_EXCLUSIVE;
 #endif
@@ -37,7 +39,9 @@ constexpr bool OUT_HEADER = false;
 #endif
 
 static uint32_t mark;
+static uint32_t seen;
 static uint64_t made;
+static uint64_t kept;
 static uint32_t make_q;
 static uint32_t count_q;
 static uint32_t frame;
@@ -70,13 +74,26 @@ static void tell_queue(uint64_t id)
             acc_get_own_32(out + 40) == BRIDGE_NO_SLOT);
 }
 
+static void tell_now(void)
+{
+    BRIDGE_LOG(BRIDGE_LOG_INFO, "now", count_rows(make_q),
+        bridge_get_span_count(make_q));
+}
+
 BRIDGE_EXPORT(first) int first(void)
 {
     mark_t m = { 5 };
+    uint64_t id;
 
     frame++;
-    if (frame == 1)
-        BRIDGE_ATTACH(bridge_spawn(), mark, m);
+    if (frame > 2)
+        return (0);
+    id = bridge_spawn();
+    BRIDGE_ATTACH(id, mark, m);
+    if (frame == 2)
+        bridge_destroy(kept);
+    kept = id;
+    tell_queue(id);
     return (0);
 }
 
@@ -90,10 +107,22 @@ BRIDGE_EXPORT(make) int make(void)
         return (0);
     id = bridge_spawn();
     BRIDGE_ATTACH(id, mark, m);
+    tell_now();
+    if (frame == 1)
+        BRIDGE_ATTACH(id, seen, m);
     if (frame == 2)
         bridge_destroy(made);
+    tell_now();
     made = id;
-    tell_queue(id);
+    BRIDGE_LOG(BRIDGE_LOG_INFO, "left", bridge_queued(BRIDGE_HEADER(scratch),
+        0), frame);
+    return (0);
+}
+
+BRIDGE_EXPORT(heard) int heard(void)
+{
+    BRIDGE_LOG(BRIDGE_LOG_INFO, "heard", acc_get_own_32(
+        BRIDGE_HEADER(observers)), frame);
     return (0);
 }
 
@@ -107,15 +136,20 @@ int alone_register(void)
 {
     bridge_term_t term = { 0, BRIDGE_READ, BRIDGE_AND, 0 };
     uint32_t slots[1];
+    uint32_t changes[2];
 
-    (void)BRIDGE_COMPONENT("alone:Seen", mark_t, BRIDGE_DELETE,
+    seen = BRIDGE_COMPONENT("alone:Seen", mark_t, BRIDGE_DELETE,
         BRIDGE_TABLE);
     mark = BRIDGE_COMPONENT("alone:Mark", mark_t, BRIDGE_DELETE, BRIDGE_TABLE);
     term.slot = mark;
+    (void)BRIDGE_OBSERVER("heard", BRIDGE_ON_ENTER, &term, 1, nullptr, 0,
+        nullptr, 0);
     slots[0] = BRIDGE_ADD_SYSTEM("first", "update", nullptr, 0, &mark, 1,
         nullptr, 0);
+    changes[0] = mark;
+    changes[1] = seen;
     make_q = BRIDGE_ADD_SYSTEM_RUN(BRIDGE_IDLE_RUN, MAKE_RUN, "make",
-        "update", &term, 1, &mark, 1, slots, 1);
+        "update", &term, 1, changes, 2, slots, 1);
     slots[0] = make_q;
     count_q = BRIDGE_ADD_SYSTEM("count", "update", &term, 1, nullptr, 0,
         slots, COUNT_BEFORE);
@@ -126,5 +160,6 @@ BRIDGE_EXPORT(init) int init(void)
 {
     frame = 0;
     made = 0;
+    kept = 0;
     return (alone_register());
 }

@@ -96,9 +96,9 @@ Each choice below refines option E, with the need it serves.
 | It conflicts with every other system of the phase. So each pair needs an order, by `before` or by `[order]`, as any conflict does. | Explicit, Deterministic |
 | Ordered against all, it is alone in its level, and runs by itself on the calling thread. | Deterministic |
 | A barrier runs before its level, so it sees each change of the levels before. Another runs after, so the levels after see its changes. | Explicit |
-| Each `destroy`, `attach`, `detach`, `clone`, `resize` and `send` of the system applies before the entry returns. | Explicit |
-| The apply writes the spans, the cells, the row counts and the entity index again, as a barrier does. The module reads them again after each change. | Explicit, Portable |
-| The apply runs no observer. The observers hear each change of the call, in order, at the barrier after the system. | Composable, Portable |
+| The six entries of a change apply before they return, in an exclusive system. | Explicit |
+| The apply rewrites the views as a barrier would. The module reads them again after each change. | Explicit, Portable |
+| The apply runs no observer. Each observer gets the changes of the call, in order, at the barrier after the system. | Composable, Portable |
 | The apply keeps the scratch arena, the log and the count of barriers. Thus a change number and an offset of the call stay good. | Deterministic |
 | The apply turns no asked type into a slot. `find` keeps its rule: a slot never appears in a call. | Explicit |
 | A fault of an apply counts at the barrier after the system, as any fault of a barrier. | Minimal |

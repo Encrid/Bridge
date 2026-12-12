@@ -164,7 +164,7 @@ A system and an observer are a query and a function either way, so one record se
 | `hot_reload`, `on_error` | What its config states for them. |
 | `shutdown`, `shutdown_timeout` | Its export `shutdown`, and the timeout of that call. |
 | `max_failures`, `failures` | The `max_system_failures` of its config, and the count of the failures that are no system's. |
-| `changed_now`, `fault_now` | At this barrier: it changed an entity, and the words of its fault, or null. |
+| `changed_now`, `fault_now` | At this barrier, or at an apply since the last one: it changed an entity, and the words of its fault, or null. |
 | `reached` | The system whose count reached the number, if one did. |
 | `left` | How many of its changes this barrier did not apply, by cause: no table, no columns, no references, no heap, or no batch room. |
 | `writable` | 2 sets of types, as storage numbers them: the types that it may write, then the types that it declares. |
