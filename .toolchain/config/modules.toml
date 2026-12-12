@@ -125,6 +125,12 @@ defines = ["BRIDGE_ROWS_CHECKED"]
 variants = [{ name = "changed-poke", defines = ["BRIDGE_ROWS_CHECKED", "CHANGED_POKE"] }, { name = "changed-observe", defines = ["BRIDGE_ROWS_CHECKED", "CHANGED_OBSERVE"] }]
 
 [[modules]]
+name = "marks"
+sources = ["tests/modules/marks.c", "tests/modules/marks_see.c", "tests/modules/marks_write.c", "tests/modules/marks_idle.c", "tests/modules/marks_rows.c", "tests/binding/offsets_*.c"]
+defines = ["BRIDGE_ROWS_CHECKED"]
+variants = [{ name = "marks-single", defines = ["BRIDGE_ROWS_CHECKED", "MARKS_SINGLE"] }, { name = "marks-direct", defines = ["BRIDGE_ROWS_CHECKED", "MARKS_DIRECT"] }, { name = "marks-band", defines = ["BRIDGE_ROWS_CHECKED", "MARKS_B_AND"] }, { name = "marks-obsread", defines = ["BRIDGE_ROWS_CHECKED", "MARKS_OBS_READ"] }, { name = "marks-straywrite", defines = ["BRIDGE_ROWS_CHECKED", "MARKS_STRAY_WRITE"] }]
+
+[[modules]]
 name = "either"
 sources = ["tests/modules/either.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
 defines = ["BRIDGE_ROWS_CHECKED"]
@@ -653,6 +659,12 @@ path = true
 sources = ["tests/modules/finder.c", "tests/modules/finder_late.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
 defines = ["BRIDGE_ROWS_CHECKED"]
 variants = [{ name = "finder-late", defines = ["BRIDGE_ROWS_CHECKED", "FIND_LATE"] }, { name = "finder-twice", defines = ["BRIDGE_ROWS_CHECKED", "FIND_TWICE"] }, { name = "finder-bad", defines = ["BRIDGE_ROWS_CHECKED", "FIND_BAD"] }]
+
+[[modules]]
+name = "finder_reload"
+sources = ["tests/modules/finder.c", "tests/modules/finder_late.c", "tests/modules/finder_reload.c", "tests/binding/offsets_*.c"]
+defines = ["BRIDGE_ROWS_CHECKED"]
+variants = [{ name = "finder-heard", defines = ["BRIDGE_ROWS_CHECKED", "FIND_HEARD"] }]
 
 [[modules]]
 name = "given"

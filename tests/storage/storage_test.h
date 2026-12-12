@@ -104,6 +104,15 @@ typedef struct {
     uint64_t off_call;
 } storage_test_change_t;
 
+typedef struct {
+    const char *step;
+    enum bridge_edit_kind kind;
+    const char *type;
+    uint32_t entity;
+} storage_test_edit_t;
+
+static const char STORAGE_TEST_MARKS[] = "mark:marks@0.1.0";
+
 void storage_test_hear(void *ud, const bridge_record_t *r);
 void storage_test_hear_nothing(void *ud, const bridge_record_t *r);
 
@@ -194,6 +203,14 @@ typedef struct {
     uint32_t differ;
 } storage_test_both_t;
 
+bridge_artifact_t storage_test_script_module(void);
+bool storage_test_script_host(storage_test_t *t, const char *step);
+bool storage_test_script_world(storage_test_t *t, const char *step);
+enum storage_test_end storage_test_script(storage_test_t *t);
+void storage_test_script_trace(storage_test_t *t);
+void storage_test_script_names(storage_test_t *t);
+enum storage_test_end storage_test_keep_block(storage_test_t *t);
+enum storage_test_end storage_test_keep_reload(storage_test_t *t);
 enum storage_test_end storage_test_go_deep(storage_test_t *t);
 enum storage_test_end storage_test_build_both(storage_test_t *t);
 enum storage_test_end storage_test_publish_cells(storage_test_t *t);
