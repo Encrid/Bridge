@@ -116,7 +116,7 @@ Option C is the base. Each row names a fork, its choice, and the need behind tha
 | A reload | A reload keeps each list field that a type had, with its type of elements and its `N`. It can add list fields, and move them. Else it is refused: the blocks hold elements of the old layout. | Explicit |
 | An unload | A row that goes frees its blocks. A row that stays keeps them. No share of a module holds a string, so no share stays for rows. | Modular |
 | The settings | A setting of a `bridge_text_t` copies the text into a heap block of the field, at the load. | Explicit |
-| The host | `bridge_alloc` keeps its role for module bytes. A host edit gives its elements in the queued form. `bridge_read_list` replaces `bridge_read_text`: it names an entity, a type and a field, and gives the elements and their count. | Minimal |
+| The host | `bridge_alloc` keeps its role for module bytes. A host edit gives its elements in the queued form. `bridge_read_list` replaces `bridge_read_text`: it names an entity, a type and a field. It gives the elements, their count and their room, for an inspector or a save. | Minimal |
 | The description | `BRIDGE_FIELD_LIST`, with the type of the elements and the room in the row. | Explicit |
 
 ### The place of the cell

@@ -7,12 +7,11 @@
 #include "storage_tell.h"
 
 int64_t storage_read_list(const storage_t *r, const storage_type_t *type,
-    const bridge_list_ref_t *ref, const void **items)
+    const bridge_list_ref_t *ref, storage_list_view_t *view)
 {
     bool single = type->kept == BRIDGE_SINGLETON;
     uint32_t value = 0;
     uint32_t k = 0;
-    list_at_t at;
     list_head_t head;
 
     if (single ? ref->id == 0 : is_alive(r, ref->id))
@@ -21,9 +20,10 @@ int64_t storage_read_list(const storage_t *r, const storage_type_t *type,
         k++;
     if (!value || k == type->list_count)
         return (-1);
-    at = (list_at_t){ (storage_t *)(uintptr_t)r, value,
-        owner_of(ref->id, type) };
-    head = read_head(&at, &type->lists[k]);
-    *items = r->w->shared + (head.at ? head.at : value + ref->field + ITEMS);
+    head = read_head(&(list_at_t){ (storage_t *)(uintptr_t)r, value,
+        owner_of(ref->id, type) }, &type->lists[k]);
+    view->items = r->w->shared + (head.at ? head.at : value + ref->field
+        + ITEMS);
+    view->room = head.room;
     return (head.count);
 }

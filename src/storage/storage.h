@@ -161,9 +161,14 @@ void storage_doom(storage_t *r);
 void storage_set_lists(storage_t *r, storage_type_t *type,
     const storage_lists_t *lists);
 
+typedef struct {
+    const void *items;
+    uint32_t room;
+} storage_list_view_t;
+
 [[nodiscard]] int64_t storage_read_list(const storage_t *r,
     const storage_type_t *type, const bridge_list_ref_t *ref,
-    const void **items);
+    storage_list_view_t *view);
 
 const storage_list_t *storage_find_list(const storage_type_t *type,
     uint32_t at);
