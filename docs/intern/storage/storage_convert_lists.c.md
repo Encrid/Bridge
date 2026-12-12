@@ -11,5 +11,5 @@ So a run carries the head of each list, and the new list gets the cell of the ol
 
 | Function | Result |
 | --- | --- |
-| `map_offset` | The offset in the new type of a byte of the old one, by the run of the move that carries it. Each caller gives a byte that a run carries. |
+| `map_offset` | The offset in the new type of a byte of the old one, by the run of the move that carries it. Each caller gives a byte that a run carries. A byte before a run wraps past its `len` in unsigned math, so one test skips the run. |
 | `storage_carry_cells` | Copies the cell of each list of an entity from the old type to the new one. |
