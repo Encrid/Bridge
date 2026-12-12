@@ -80,8 +80,15 @@ typedef void (*storage_changed_fn_t)(void *ctx, const storage_type_t *type);
 
 void storage_destroy(storage_t *r);
 
-[[nodiscard]] storage_type_t *storage_declare(storage_t *r, uint32_t size,
-    uint32_t align, enum bridge_storage kept);
+typedef struct {
+    uint32_t size;
+    uint32_t align;
+    enum bridge_storage kept;
+    uint32_t lists;
+} storage_shape_t;
+
+[[nodiscard]] storage_type_t *storage_declare(storage_t *r,
+    const storage_shape_t *shape);
 
 uint32_t storage_count_free_sets(const storage_t *r);
 
@@ -148,8 +155,15 @@ void storage_doom(storage_t *r);
 
 [[nodiscard]] uint32_t storage_holds_refs(const storage_type_t *type);
 
+[[nodiscard]] bool storage_take_list_cells(storage_t *r,
+    storage_type_t *type, uint32_t count);
+
 void storage_set_lists(storage_t *r, storage_type_t *type,
     const storage_lists_t *lists);
+
+[[nodiscard]] int64_t storage_read_list(const storage_t *r,
+    const storage_type_t *type, const bridge_list_ref_t *ref,
+    const void **items);
 
 const storage_list_t *storage_find_list(const storage_type_t *type,
     uint32_t at);

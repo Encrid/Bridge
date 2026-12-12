@@ -28,7 +28,7 @@ static bridge_edit_t edit(enum bridge_edit_kind kind, uint32_t type,
 
 static void stage_label(uint8_t *label)
 {
-    bridge_text_t text = { sizeof(text), 2, 0, 0 };
+    bridge_text_t text = { sizeof(text), 2 };
 
     memcpy(label, &text, sizeof(text));
     memcpy(label + sizeof(text), "yo", 2);
@@ -56,7 +56,7 @@ static void write_first(host_t *h, const uint64_t *ids)
 static void write_second(host_t *h, const uint64_t *ids)
 {
     static const bridge_text_t none = {};
-    static const bridge_text_t empty = { sizeof(empty), 0, 0, 0 };
+    static const bridge_text_t empty = { sizeof(empty), 0 };
     uint32_t label = test_find_type(h, "shown:Label");
     bridge_edit_t edits[4] = {
         edit(BRIDGE_EDIT_ATTACH, label, ids[0], &none),

@@ -33,7 +33,7 @@ static const char sack_t_desc[] = "{ struct { bridge_items_t head; "
     "uint16_t items[4]; } items; struct { bridge_items_t head; "
     "point_t items[1]; } points; bridge_text_t name; }";
 #elif defined(SACK_FLAT)
-static const char sack_t_desc[] = "{ uint32_t items[6]; struct { "
+static const char sack_t_desc[] = "{ uint32_t items[4]; struct { "
     "bridge_items_t head; point_t items[1]; } points; bridge_text_t name; }";
 #else
 BRIDGE_SCHEMA_STRUCT_DESC(sack_t, SACK_FIELDS);
@@ -52,35 +52,33 @@ static uint32_t heads[2];
 static bool forged;
 static bool packed;
 
-static uint32_t add_items(uint32_t s, uint32_t at, uint32_t count,
-    uint32_t table)
+static uint32_t add_items(const acc_list_t *l)
 {
-    uint32_t field = s == slot[0] ? (uint32_t)offsetof(sack_t, items.items)
-        : (uint32_t)offsetof(pack_t, items.items);
-    uint32_t row = s == slot[0] ? table >> 16 : 0;
     uint32_t sum = 0;
 
-    table = s == slot[0] ? table & 0xFFFF : 0;
-    for (uint32_t i = 0; i < count; i++)
-        sum += at ? acc_get_shared_32(at + 4 * i) : acc_get_32(s, table, row,
-            field + 4 * i);
+    for (uint32_t i = 0; i < l->count; i++)
+        sum += acc_get_item_32(l, i);
     return (sum);
+}
+
+static uint32_t in_heap(const acc_list_t *l)
+{
+    return (l->items >= BRIDGE_HEADER(heap_lo)
+        && l->items < BRIDGE_HEADER(heap_hi));
 }
 
 static void say_row(uint32_t table, uint32_t row)
 {
-    uint32_t at = BRIDGE_GET(sack_t, items.head.at, slot[0], table, row);
-    uint32_t count = BRIDGE_GET(sack_t, items.head.count, slot[0], table,
-        row);
+    acc_list_t items = acc_get_list(slot[0], table, row,
+        (uint32_t)offsetof(sack_t, items));
+    acc_list_t name = acc_get_list(slot[0], table, row,
+        (uint32_t)offsetof(sack_t, name));
 
     if (acc_get_entity(table, row) == ids[4])
-        heads[0] = at;
-    BRIDGE_LOG(BRIDGE_LOG_INFO, "bag", count, add_items(slot[0], at, count,
-        row << 16 | table));
-    BRIDGE_LOG(BRIDGE_LOG_INFO, "room", BRIDGE_GET(sack_t, items.head.room,
-        slot[0], table, row), at != 0);
-    BRIDGE_LOG(BRIDGE_LOG_INFO, "name", BRIDGE_GET(sack_t, name.len, slot[0],
-        table, row), BRIDGE_GET(sack_t, name.room, slot[0], table, row));
+        heads[0] = items.items;
+    BRIDGE_LOG(BRIDGE_LOG_INFO, "bag", items.count, add_items(&items));
+    BRIDGE_LOG(BRIDGE_LOG_INFO, "room", items.room, in_heap(&items));
+    BRIDGE_LOG(BRIDGE_LOG_INFO, "name", name.count, name.room);
 }
 
 BRIDGE_EXPORT(show) int show(void)
@@ -96,18 +94,14 @@ BRIDGE_EXPORT(show) int show(void)
 
 BRIDGE_EXPORT(peek) int peek(void)
 {
-    uint32_t at;
-    uint32_t count;
+    acc_list_t pack;
 
     if (!packed)
         return (0);
-    at = BRIDGE_GET(pack_t, items.head.at, slot[1], 0, 0);
-    count = BRIDGE_GET(pack_t, items.head.count, slot[1], 0, 0);
-    heads[1] = at;
-    BRIDGE_LOG(BRIDGE_LOG_INFO, "pack", count, add_items(slot[1], at, count,
-        0));
-    BRIDGE_LOG(BRIDGE_LOG_INFO, "packroom", BRIDGE_GET(pack_t,
-        items.head.room, slot[1], 0, 0), at != 0);
+    pack = acc_get_list(slot[1], 0, 0, (uint32_t)offsetof(pack_t, items));
+    heads[1] = pack.items;
+    BRIDGE_LOG(BRIDGE_LOG_INFO, "pack", pack.count, add_items(&pack));
+    BRIDGE_LOG(BRIDGE_LOG_INFO, "packroom", pack.room, in_heap(&pack));
     return (0);
 }
 
@@ -153,17 +147,15 @@ BRIDGE_EXPORT(forge) int forge(void)
     sack_t s = {};
     pack_t p = {};
 
-    s.items.head = (bridge_items_t){ bridge_put(FIVE, sizeof(FIVE)), 5, 0,
-        0 };
+    s.items.head = (bridge_items_t){ bridge_put(FIVE, sizeof(FIVE)), 5 };
     s.points.head.count = 1;
     s.points.items[0] = (SACK_POINT){ 3, 4 };
-    s.name = (bridge_text_t){ bridge_put("ab", 2), 2, 0, 0 };
+    s.name = (bridge_text_t){ bridge_put("ab", 2), 2 };
     for (uint32_t i = 0; i < count; i++) {
         ids[i] = bridge_spawn();
         BRIDGE_ATTACH(ids[i], slot[0], s);
     }
-    p.items.head = (bridge_items_t){ bridge_put(THREE, sizeof(THREE)), 3, 0,
-        0 };
+    p.items.head = (bridge_items_t){ bridge_put(THREE, sizeof(THREE)), 3 };
     BRIDGE_ATTACH(0, slot[1], p);
     packed = true;
 }
@@ -180,8 +172,8 @@ static void play(void)
     if (frame == 1)
         make(5);
     if (frame == 2) {
-        s.items.head = (bridge_items_t){ bridge_put(THREE, sizeof(THREE)), 3,
-            0, 0 };
+        s.items.head = (bridge_items_t){ bridge_put(THREE, sizeof(THREE)),
+            3 };
         BRIDGE_ATTACH(ids[0], slot[0], s);
         resize(slot[0], ids[1], ITEMS, 12);
         (void)bridge_clone(BRIDGE_STATE(bridge_clone_t, 1, from, out));
@@ -190,7 +182,7 @@ static void play(void)
     if (frame == 3) {
         bridge_destroy(ids[2]);
         s.items.head = (bridge_items_t){ bridge_put(SEVENS, sizeof(SEVENS)),
-            5, 0, 0 };
+            5 };
         BRIDGE_ATTACH(bridge_spawn(), slot[0], s);
     }
 }
@@ -220,8 +212,7 @@ static void play(void)
 
     if (frame != 1)
         return;
-    s.items.head = (bridge_items_t){ bridge_put(MANY, sizeof(MANY)), 200, 0,
-        0 };
+    s.items.head = (bridge_items_t){ bridge_put(MANY, sizeof(MANY)), 200 };
     BRIDGE_ATTACH(bridge_spawn(), slot[0], s);
 }
 

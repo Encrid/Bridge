@@ -19,19 +19,45 @@ typedef struct {
     heap_owner_t who;
 } list_at_t;
 
-static inline bridge_items_t read_head(const storage_t *r, uint32_t value,
+typedef struct {
+    uint32_t at;
+    uint32_t count;
+    uint32_t room;
+} list_head_t;
+
+static inline bridge_list_cell_t *get_list_cell(const storage_t *r,
+    const storage_type_t *type, uint64_t id, uint32_t k)
+{
+    uint64_t at = (uint64_t)(uint32_t)id * type->list_count + k;
+    const bridge_list_record_t *record = (const void *)(r->w->shared
+        + type->list_record);
+
+    return ((bridge_list_cell_t *)(void *)(r->w->shared + record->cells)
+        + at);
+}
+
+static inline list_head_t read_head(const list_at_t *at,
     const storage_list_t *l)
 {
-    bridge_items_t head;
+    const storage_type_t *type = at->r->types[at->who.type];
+    const bridge_list_cell_t *cell = get_list_cell(at->r, type, at->who.owner,
+        (uint32_t)(l - type->lists));
+    list_head_t head = { cell->at, 0, cell->room };
 
-    memcpy(&head, r->w->shared + value + l->at, sizeof(head));
+    memcpy(&head.count, at->r->w->shared + at->value + l->at + 4, 4);
+    head.count = head.count < head.room ? head.count : head.room;
     return (head);
 }
 
-static inline void write_head(storage_t *r, uint32_t value,
-    const storage_list_t *l, bridge_items_t head)
+static inline void write_head(const list_at_t *at, const storage_list_t *l,
+    list_head_t head)
 {
-    memcpy(r->w->shared + value + l->at, &head, sizeof(head));
+    const storage_type_t *type = at->r->types[at->who.type];
+    bridge_items_t row = { 0, head.count };
+
+    memcpy(at->r->w->shared + at->value + l->at, &row, sizeof(row));
+    *get_list_cell(at->r, type, at->who.owner, (uint32_t)(l - type->lists))
+        = (bridge_list_cell_t){ head.at, head.room };
 }
 
 static inline heap_owner_t owner_of(uint64_t id, const storage_type_t *type)
@@ -51,7 +77,10 @@ uint32_t storage_place_items(const list_at_t *at, const storage_list_t *l,
     const storage_type_t *type, const uint8_t *queued);
 
 void storage_doom_lists(storage_t *r, uint64_t id,
-    const storage_type_t *type, uint32_t value);
+    const storage_type_t *type);
+
+void storage_carry_cells(storage_t *r, const storage_move_t *move,
+    uint32_t owner);
 
 void storage_doom_gone(storage_t *r, uint32_t index, const uint64_t *before,
     const uint64_t *after);

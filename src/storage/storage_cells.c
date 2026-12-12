@@ -47,6 +47,7 @@ static void write_slots(publish_t *p)
         p->stride[s] = m->declared[s]->type->size;
         p->write[s] = m->may_write[s] && !m->declared[s]->type->ref_count;
         p->kind[s] = m->declared[s]->type->kept;
+        p->lists[s] = m->declared[s]->type->list_record;
         s++;
     }
 }

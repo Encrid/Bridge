@@ -13,7 +13,7 @@ A buffer too small gets nothing, and the result tells the size that it needs.
 ## The lists
 
 A list or a `bridge_text_t` that outgrew its row names bytes of the heap: `docs/extern/bridge.h.md`, *The heap*.
-`bridge_read_list` checks that the bytes lie in the heap, and gives a pointer into the shared memory.
+`bridge_read_list` finds the declared type of the reference, and asks storage for the list: `docs/intern/storage/storage_list_read.c.md`.
 It reads no byte and checks no owner, so it gives any bytes of the heap that the host names.
 
 ## Functions
@@ -24,4 +24,4 @@ It reads no byte and checks no owner, so it gives any bytes of the heap that the
 | `describe_now` | The size of the description, written if the buffer holds it. 0 if no type is found. |
 | `bridge_describe` | Claims the world, and calls `describe_now`. -1 when it cannot claim the world. |
 | `bridge_count_types` | The length of the list of the world. -1 when it cannot claim the world. |
-| `bridge_read_list` | 1 with a pointer to bytes of the heap, 0 for bytes outside it, -1 when it cannot claim the world. |
+| `bridge_read_list` | The count of the list with a pointer to its items. -1 for a null pointer, a type past the list, no such list, or when it cannot claim the world. |

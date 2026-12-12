@@ -131,7 +131,7 @@ The room of the queue of the module bounds a list: `changes` of its config. A lo
 | `bridge_table_types` | C2. The type indices of a table. |
 | `bridge_read_column` | C2. The base, the stride and the rows of a type in a table, and its bits for a toggle. |
 | `bridge_read_cells` | C2. The ids and the values of a type kept out of the tables, by id. |
-| `bridge_read_list` | C2. A list's items or a string's bytes, checked against the heap: `docs/decisions/list_fields.md`. |
+| `bridge_read_list` | C2. A list's items or a string's bytes, named by entity, type and field: `docs/decisions/list_fields.md`. |
 | `bridge_read_messages` | C2. The values of one message type that the last call applied: `docs/decisions/messages.md`. |
 | `bridge_spawn` | C3. Ids from the reserve of a module, as its `spawn` gives them. It refills the reserve first when it holds too few. |
 | `bridge_alloc` | C3. Copies the bytes of a text into room of what a module reserved, its `persistent`, and gives where. |

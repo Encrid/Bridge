@@ -47,7 +47,7 @@ A `reload` that fails is said once too, and is not tried again.
 
 | Constant | Value |
 | --- | --- |
-| `MODULE_SCRATCH_AT` | 136: the offset of the scratch arena in the private memory of a module, after the header. A static assertion holds the header to it. |
+| `MODULE_SCRATCH_AT` | 152: the offset of the scratch arena in the private memory of a module, after the header. A static assertion holds the header to it. |
 
 ## Types
 

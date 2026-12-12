@@ -8,6 +8,8 @@
 #include "storage.h"
 #include "storage_test.h"
 
+static const storage_shape_t big = { 8192, 8, BRIDGE_DIRECT_INDEXED, 0 };
+
 static uint32_t count_values(storage_test_t *t, const char *name)
 {
     uint32_t read = 0;
@@ -48,7 +50,7 @@ enum storage_test_end storage_test_call_on_direct(storage_test_t *t)
     storage_test_run(t, "spawn");
     storage_test_run(t, "attach_b");
     printf("values of st:D read by index: %u\n", count_values(t, "st:D"));
-    large = storage_declare(t->w->storage, 8192, 8, BRIDGE_DIRECT_INDEXED);
+    large = storage_declare(t->w->storage, &big);
     printf("a direct-indexed type of 8192 bytes for each entity: %s\n",
         large ? "declared" : "refused");
     return (STORAGE_TEST_DONE);

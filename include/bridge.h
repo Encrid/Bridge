@@ -581,8 +581,19 @@ BRIDGE_API int bridge_read_cells(bridge_world_t *w, uint32_t type,
 BRIDGE_API int bridge_read_messages(bridge_world_t *w, uint32_t type,
     void *out, uint32_t len);
 
-BRIDGE_API int bridge_read_list(bridge_world_t *w, uint32_t at, uint32_t len,
-    const void **bytes);
+typedef struct {
+    uint64_t id;
+    uint32_t type;
+    uint32_t field;
+} bridge_list_ref_t;
+static_assert(sizeof(bridge_list_ref_t) == 16);
+static_assert(alignof(bridge_list_ref_t) == 8);
+static_assert(offsetof(bridge_list_ref_t, id) == 0);
+static_assert(offsetof(bridge_list_ref_t, type) == 8);
+static_assert(offsetof(bridge_list_ref_t, field) == 12);
+
+BRIDGE_API int64_t bridge_read_list(bridge_world_t *w, bridge_list_ref_t ref,
+    const void **items);
 
 BRIDGE_API int bridge_list_systems(bridge_world_t *w, bridge_system_row_t *out,
     int max);
