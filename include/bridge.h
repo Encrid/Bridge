@@ -593,7 +593,7 @@ static_assert(offsetof(bridge_list_ref_t, type) == 8);
 static_assert(offsetof(bridge_list_ref_t, field) == 12);
 
 BRIDGE_API int64_t bridge_read_list(bridge_world_t *w, bridge_list_ref_t ref,
-    const void **items);
+    const void **items, uint32_t *room);
 
 BRIDGE_API int bridge_list_systems(bridge_world_t *w, bridge_system_row_t *out,
     int max);

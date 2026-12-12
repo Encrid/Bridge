@@ -7,4 +7,4 @@ The cell of the list gives where its items are.
 
 | Function | Result |
 | --- | --- |
-| `storage_read_list` | The count of the list, bounded by its room, and a pointer to its items. -1 for an entity that does not hold the type, or a field that is no list. |
+| `storage_read_list` | The count of the list, bounded by its room. It writes into a `storage_list_view_t` a pointer to its items, and their room. -1 for an entity that does not hold the type, or a field that is no list. |

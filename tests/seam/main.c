@@ -1096,6 +1096,8 @@ static const host_case_t TEST_CASES[] = {
         test_hold_lists, "again", test_set_noting },
     { "resize-from-block-to-block-or-back-to-the-row",
         test_hold_sack, "sack", test_set_noting },
+    { "bridge_read_list-gives-the-room-of-a-list",
+        test_hold_sack, "sack", test_set_noting },
     { "resize-of-an-entity-that-is-gone-changes-nothing",
         test_hold_sack, "sack", test_set_noting },
     { "BRIDGE_LIST-a-forged-head-reaches-only-its-own-items",

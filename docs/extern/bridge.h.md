@@ -1303,8 +1303,10 @@ The row keeps no `at`, so the host names the list, and Bridge finds its items fr
 | `w` | The world. |
 | `ref` | A `bridge_list_ref_t`: `id`, the entity, 0 for a singleton. `type`, the index of the type in the list of `bridge_describe`. `field`, the offset of its head in the type. |
 | `items` | Where Bridge writes a pointer to the first item, in the row or in the heap. |
+| `room` | Where Bridge writes how many items fit where they are, or null. A description gives only `N`, the room in the row. |
 
-The result is how many items the list holds, bounded by their room, with the pointer.
+The result is how many items the list holds, bounded by their room, with the pointer and the room.
+A result of -1 leaves `items` and `room` as they were.
 It is -1 for a null `items`, or a type past the list. It is -1 too for an entity without the type, a field that is no list, or a call that cannot read.
 A string has no zero at its end. A module wrote the bytes, so a host checks them as it checks any input.
 
