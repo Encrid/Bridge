@@ -17,13 +17,13 @@ static bool has_changed(uint32_t number, const bridge_system_t *s,
 
     if (!s->ran || age >= 2147483648u)
         return (true);
-    return (since > 0 && since <= age);
+    return (since < age);
 }
 
 static bool table_changed(const storage_t *r, const bridge_system_t *s,
     uint32_t t)
 {
-    uint32_t now = r->w->barriers;
+    uint32_t now = r->w->ticks;
 
     for (uint32_t k = 0; k < s->terms; k++) {
         if (s->term[k].filters && has_changed(*get_stamp(r, t,
@@ -54,7 +54,7 @@ void storage_filter_spans(const storage_t *r, const bridge_system_t *s)
 void storage_mark_written(storage_t *r, const bridge_system_t *s)
 {
     const storage_terms_t *q = s->matched;
-    uint32_t number = r->w->barriers + 1;
+    uint32_t number = r->w->ticks;
     const storage_type_t *type;
 
     for (uint32_t k = 0; r->stamps && q && k < s->terms; k++) {

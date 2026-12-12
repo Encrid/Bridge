@@ -16,7 +16,7 @@ static void copy_value(storage_t *r, uint32_t from, uint32_t to,
     memcpy(r->w->shared + into, r->w->shared + at, type->size);
     if (type->kept == BRIDGE_TOGGLE)
         copy_bit(r, from, to, type);
-    stamp_type(r, r->index[to].table, type, r->w->barriers + 1);
+    stamp_type(r, r->index[to].table, type, r->w->ticks);
 }
 
 static void remap_value(storage_t *r, uint32_t to, const storage_type_t *type,

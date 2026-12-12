@@ -2,6 +2,7 @@
 
 The question: how does a system walk only the tables whose values changed since its last run?
 State: decided on 2026-12-11, by `docs/contributing/needs.md`: *8. Conclusion*. The owner asked for it, after comparing Bridge with flecs, Unity Entities, EnTT and Bevy.
+Revised on 2026-12-12: the unit of a number is now a tick, not a barrier. *The fault of the count of barriers* tells why.
 
 ## 0. Where it sits
 
@@ -49,6 +50,7 @@ Each link was read on 2026-12-10.
 | Unity Entities 1.3, the filters of a query: https://docs.unity3d.com/Packages/com.unity.entities@1.3/manual/systems-entityquery-filters.html | A version for each chunk and type | A system with write access to the type, also if it changes no value | `SetChangedVersionFilter`: a chunk passes if one of the types changed. Two filters at most. |
 | Unity Entities, `ChunkDataUtility.cs`: https://raw.githubusercontent.com/needle-mirror/com.unity.entities/master/Unity.Entities/ChunkDataUtility.cs | The same | `GetEnabledRefRW` marks, so a change of an enabled bit counts. `AllocateClone` and a move of a row mark the chunk where the row goes. | - |
 | Bevy 0.20.1, `Changed`: https://docs.rs/bevy/latest/bevy/ecs/query/struct.Changed.html | A tick for each component of each entity | Each mutable access, also with no new value | `Or<(Changed<A>, Changed<B>)>`. It walks each entity, since the filter is not by archetype. |
+| Bevy 0.20, `Tick::is_newer_than`: https://docs.rs/bevy/latest/bevy/ecs/change_detection/struct.Tick.html, and `crates/bevy_ecs/src/change_detection/tick.rs:57` | A tick of the world, which each run of a system advances | - | A change is new for a system when its tick is after the last run of that system, and not after this run. |
 | Bevy 0.20.1, `MAX_CHANGE_AGE`: https://docs.rs/bevy/latest/bevy/ecs/change_detection/constant.MAX_CHANGE_AGE.html | - | - | A scan clamps old ticks, and a change older than the age is not seen. |
 | Bevy 0.20.1, the lifecycle: https://docs.rs/bevy/latest/bevy/ecs/lifecycle/index.html | - | - | No event of a change. An observer hears an insert. |
 | flecs v4.2, the queries: https://www.flecs.dev/flecs/Queries.html | A count for each table and component | A query with an out term, when it walks the table. `set` and `modified`. | `ecs_query_changed`. A query that writes a type it filters always sees a change. |
@@ -62,6 +64,7 @@ What the references teach:
 - A filter of two types passes when one of them changed, in Unity and in `Or` of Bevy.
 - None hears a write in place with an observer.
 - A system that writes a type and filters it sees its own writes in flecs and in Unity.
+- In Bevy, each filter sees each change once, since its own last run, in any order of the systems and across frames.
 
 ## 4. The options
 
@@ -102,7 +105,7 @@ Option B is the base. For each fork, the table states the choice and the need be
 
 | Fork | Decision | Need |
 | --- | --- | --- |
-| The unit of a number | The count of barriers, `barriers` of the world. A write has the number of the barrier that follows it: the end of the phase, or the barrier after an exclusive system. | Deterministic |
+| The unit of a number | A tick of the world, `ticks`. Each level of systems, each barrier and each toggle of the host takes one tick: *The fault of the count of barriers*. | Deterministic |
 | The memory | One `uint32_t` per table and type, the shape of `columns`. A key of the deployment, `track_changes`, turns it on. At `BRIDGE_FALSE`, Bridge takes no memory and refuses each term of `BRIDGE_CHANGED`. | Control |
 | The operator | `BRIDGE_CHANGED`, 4: the entity carries the component, as with `BRIDGE_AND`, and the table matches only by the rule of *The match*. | Minimal |
 | Who marks | Each system that ran marks, for each term of `BRIDGE_WRITE`, the column of that type in each table of its spans. A write of one row marks the column. | Fast, Minimal |
@@ -113,16 +116,18 @@ Option B is the base. For each fork, the table states the choice and the need be
 | A sparse set | A write term or an attach marks the table of the set. `BRIDGE_CHANGED` can be the one term that selects, as `BRIDGE_AND`. | Minimal |
 | A singleton and direct-indexed | No term of `BRIDGE_CHANGED`: such a term is `BRIDGE_OPTIONAL`, and selects no table. A module that needs it keeps a count in the value. | Minimal |
 | Two terms of `BRIDGE_CHANGED` | The table carries each of them, and one of them at least changed. Thus one system recomputes from any of its inputs. | Extensible |
-| The first run | A system that never ran matches each table that its terms match. So does a system that did not run for 2147483648 barriers. A reload makes the system anew, so its next run is a first run. | Explicit |
+| The first run | A system that never ran matches each table that its terms match. So does a system that did not run for 2147483648 ticks. A reload makes the system anew, so its next run is a first run. | Explicit |
 | `BRIDGE_IDLE_SKIP` | Reads the rows of the tables that the terms match, before the filter. A filtered system with no changed table still runs, and walks no span. | Explicit |
-| Its own writes | A system that writes a type and filters it sees its own writes at its next run. Each barrier counts once, and a phase has no finer unit. | Deterministic |
+| Its own writes | A system that writes a type and filters it sees its own writes at its next run. Its writes take the tick of its run, and its next run takes that tick in. | Deterministic |
 | An observer | No `BRIDGE_ON_CHANGE`, and `observe` refuses `BRIDGE_CHANGED`. The changes of the modules bound the list of an observer, and a mark for a column has no such bound. | Scalable |
 | `validate` | Stays as it is: a check of debug. It reads no number, and writes none. | Modular |
 
 ### The match
 
-A system runs between barrier `b` and barrier `b + 1`, and `barriers` of its header is `b`.
-`seen` is `b` of its last run, and `ran` tells whether it ran once. A column has changed for it when its number is above `seen`, and not above `b`.
+Each level of systems runs at a tick `now` of the world, `ticks`. After the level, its systems give `now` to the columns that they wrote, and `ticks` grows by 1.
+A barrier gives `ticks` to the columns that it changes, and then `ticks` grows by 1. So does a toggle that the host turns.
+`seen` is the tick of the last run of a system, and `ran` tells whether it ran once.
+A column has changed for a system when its number is `seen` or later, and before `now`.
 
 ```pseudo
 FUNCTION has_changed(number : U32, seen : U32, now : U32) RETURNS BOOLEAN
@@ -132,20 +137,45 @@ FUNCTION has_changed(number : U32, seen : U32, now : U32) RETURNS BOOLEAN
    IF now - seen >= 2147483648 THEN
       RETURN TRUE
    ENDIF
-   RETURN (number - seen > 0) AND (number - seen <= now - seen)
+   RETURN number - seen < now - seen
 ENDFUNCTION
 ```
 
-The subtractions are modulo 2 to the power 32. Thus the count can wrap, and a compare stays right for 2147483648 barriers.
-A column that did not change for 2147483648 barriers can read as changed: Bridge gives more tables then, and never fewer.
+The subtractions are modulo 2 to the power 32. Thus the count can wrap, and a compare stays right for 2147483648 ticks.
+A column that did not change for 2147483648 ticks can read as changed: Bridge gives more tables then, and never fewer.
+The two runs of a system bound each change once, so each filter sees each change once, in any order of the systems.
+A number equal to `seen` is a write of the last run of the system itself. No other system of its level writes a type that it reads, since the scheduler orders them.
 
 ### The query slot
 
 A barrier writes the spans of each query as now: each table that the terms match, with no filter.
 Just before a system with a term of `BRIDGE_CHANGED` runs, Bridge writes in its query slot the tables that pass the match.
 They are fewer or the same, so they fit in the room that the barrier gave the slot. `spans` tells how many.
-The marks of a phase apply after its systems ran, so each system of the phase sees the same numbers.
+
+A filter after a writer in the same phase sees the writes of this run. A filter before it sees them at its next run.
 The cost is a compare for each table of the slot, and the system then walks fewer tables.
+
+### The fault of the count of barriers
+
+Up to v0.15.0, a number was a count of barriers. A system gave the next barrier to the columns that it wrote, after its level.
+A filter after a writer in the same phase saw that number as later than its run, so it skipped the table.
+At the next frame the writer ran first again, and its new number hid the old one. A filter after a writer that runs each frame never saw its changes.
+The cases of v0.15.0 showed it: a filter before the writer saw 1 changed table, and a filter after it saw 0.
+
+| Option | Pros | Cons | In the end |
+| --- | --- | --- | --- |
+| E. The count of barriers, as up to v0.15.0 | No new count. | A filter after a writer in its phase misses the changes of a writer that runs each frame. | Some filters never see some changes. |
+| F. The marks of a phase apply after the phase | Each system of a phase sees the same numbers. | A filter after a writer reads the new values, but sees the change a frame late. The order of the systems changes the frame where a change shows. | Each change shows once, a frame late for a filter after the writer. |
+| G. A tick for each level, barrier and toggle of the host, as the ticks of Bevy | Each filter sees each change once, since its own last run, in any order. No cost for each row. | One more `uint32_t` in the world. The age of a run counts in ticks, which grow faster than barriers. | Each filter sees each change at its first run after the change. |
+
+| Need | E | F | G |
+| --- | --- | --- | --- |
+| Fast | Yes | Yes | Yes: an add for each level |
+| Deterministic | Yes | Yes | Yes: the levels run in a fixed order |
+| Explicit | No: a change can stay hidden | Partly: a change shows late | Yes |
+| Minimal | Yes | Yes | Yes: one count |
+
+Option G is chosen. A level of the scheduler runs its systems at once, so it takes one tick, where Bevy takes one for each system.
 
 ### The costs
 
@@ -163,11 +193,13 @@ Both seam numbers, `BRIDGE_ABI` and `BRIDGE_HOST_ABI`, keep the value 1 until th
 
 ## 8. Conclusion
 
-Option B is chosen, as *7. Tailor* shapes it: one number for each column, counted in barriers, and the operator `BRIDGE_CHANGED`.
+Option B is chosen, as *7. Tailor* shapes it: one number for each column, counted in ticks, and the operator `BRIDGE_CHANGED`.
 
 - Option A is rejected: each module would do the same work. A module that needs a mark finer than a column still keeps one. It comes back for a deployment that sets `track_changes` to `BRIDGE_FALSE`.
 - Option C is rejected: it takes memory and a store for each row, also for a type that no query filters. It comes back if filtered systems change few rows of large tables. A walk of a marked column then costs more than marks of rows.
 - Option D is rejected: an observer hears an attach, and a system with `BRIDGE_CHANGED` sees a write in place. It comes back if Bridge learns which row a system wrote, such as through an entry that each write goes through.
+- Option E is rejected: a filter after a writer in its phase can miss each change. It comes back if no phase holds a filter after a writer of its type.
+- Option F is rejected: a change shows a frame late, by the order of the systems. It comes back if the systems of a level must see their changes only at the end of the phase.
 
 Other behaviors of the references, each with its verdict:
 

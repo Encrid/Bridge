@@ -677,7 +677,8 @@ The decision is `docs/decisions/or_terms.md`.
 ### Changed columns
 
 A term of `BRIDGE_CHANGED` needs `track_changes` of the deployment: `docs/extern/bridge.h.md`, *track_changes*.
-Each column of each table holds the count of barriers at its last change: `docs/decisions/change_detection.md`.
+Each column of each table holds the tick of its last change: `docs/decisions/change_detection.md`, *The match*.
+A tick counts the levels of systems, the barriers and the toggles that the host turns.
 
 - A system that ran gives the number to each column that a term of `BRIDGE_WRITE` names, in each table of its spans. It does so also when it wrote no value.
 - An attach marks the column that receives its value. A detach and a destroy give no number.
@@ -685,6 +686,9 @@ Each column of each table holds the count of barriers at its last change: `docs/
 - A table of a sparse set has the column of its component, which an attach and a write term mark too.
 
 Just before such a system runs, Bridge writes in its query slot only the tables whose filtered columns changed since its last run.
+Thus each such system sees each change once, at its first run after the change, in any order of the systems.
+A system that runs after a writer in its phase sees the writes of this run. One that runs before the writer sees them later.
+
 At the first run, and after a reload, the slot holds each table that the terms match. They are fewer or the same, so `at` does not move.
 At its next run, a system sees what it wrote itself.
 `BRIDGE_IDLE_SKIP` reads the tables before the filter: a system with no changed table runs, and walks no span.

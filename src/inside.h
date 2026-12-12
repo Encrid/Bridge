@@ -295,6 +295,7 @@ struct bridge_world {
     char **phases;
     uint32_t phase_count;
     uint32_t barriers;
+    uint32_t ticks;
     bool end_asked;
     bool again_asked;
     uint32_t turns;
