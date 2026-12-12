@@ -296,6 +296,7 @@ A record names a key as a TOML file does: `[budget] entities` is `entities` of `
 | `sparse_sets` | How many components the world can keep in sparse sets, or `BRIDGE_NONE`. |
 | `direct_indexed` | How many components can be direct-indexed, or `BRIDGE_NONE`. |
 | `references` | The most fields of `bridge_ref_clear_t` and `bridge_ref_cascade_t` on entities at once, a field of 0 included, or `BRIDGE_NONE`: *References*. |
+| `heap` | The size of the heap, in bytes: the lists and the strings of the components, or `BRIDGE_NONE`: *The heap*. |
 
 `entities`, `persistent` and `columns` are each at most `UINT32_MAX`, since an offset has 32 bits.
 The shared memory is at most 4 GiB, since an offset into it has 32 bits.
@@ -317,6 +318,17 @@ With `BRIDGE_NONE`, there is no index: `declare` refuses a type with such a fiel
 `bridge_usage` reports the count now, and its high-water after each barrier.
 `docs/extern/bridge_abi.h.md`, *References*, tells what the index does.
 
+### The heap
+
+`heap` sizes a region of the shared memory, after the persistent arena: the items of each list and the bytes of each string.
+Each list owns its blocks, and a barrier places and frees them: `docs/extern/bridge_abi.h.md`, *Lists*.
+A block takes a multiple of 16 bytes, so `heap` is 16 at least, and Bridge rounds it down to a multiple of 16.
+Bridge takes the smallest free range that fits, and merges the ranges that a barrier frees.
+Bridge keeps a record of the blocks outside the shared memory: 32 bytes for each 16 bytes of `heap`.
+
+With `BRIDGE_NONE`, the world has no heap, and a type with a list or a string is refused at `declare`.
+`bridge_usage` reports the end of the last block, and its high-water, as for `columns`.
+
 ### Running out
 
 This table tells what happens when a budget runs out:
@@ -332,6 +344,7 @@ This table tells what happens when a budget runs out:
 | The `spans` of a module | `bridge_load` | The load fails. |
 | The `spans` of a module | A barrier | Bridge stops the module. |
 | `tables`, `columns`, `references` | A barrier | Bridge does not apply the changes to an entity, and each module that asked one fails at that barrier. |
+| `heap` | A barrier | The list of an attach or a clone is empty, and a `resize` keeps the old room. Each module that asked one fails at that barrier. |
 | The `log_ring` of a module | A line of the log | The ring drops the line, and a record counts it. |
 
 An entity whose changes Bridge does not apply keeps its components and its values, and no observer hears of it.
@@ -647,8 +660,7 @@ Thus what a module gets does not depend on the modules that ran beside it.
 - `persistent`: the share must fit in one piece of what is left of the arena. A reload can state more, but not less.
 - `changes`: each `attach`, `detach` and `destroy` takes 24 bytes, and an attach also takes its value, rounded up to 8 bytes. `BRIDGE_CHANGE_BYTES` gives these bytes, and `changes_left` of the header tells how many bytes are left: `docs/extern/bridge_abi.h.md`, *bridge_header_t*.
 
-At an unload, the share of the module goes back to the arena, unless a row that stays holds a string in it.
-A string that a component keeps stays good for as long as its row stays.
+At an unload, the share of the module goes back to the arena. No row keeps a string in a share, since a string lies in the heap.
 
 ### The settings of a module
 
@@ -677,7 +689,7 @@ A setting fills a field by the type of the field:
 | An enum | `BRIDGE_INT`: the value of a constant of the enum. Or `BRIDGE_STRING`: the name of a constant of the enum. |
 | A bitmask | `BRIDGE_INT` whose each bit is a bit of a constant of the bitmask. No setting sets bit 63, because `BRIDGE_INT` is signed and a value below 0 is refused. |
 | An array of `char` | `BRIDGE_STRING`: the bytes and a zero after them, if they fit. |
-| A `bridge_text_t` | `BRIDGE_STRING`: Bridge copies the text into the share of the module in the persistent arena. |
+| A `bridge_text_t` | `BRIDGE_STRING`: Bridge copies the text into a block of the heap, which the field owns. |
 | An array of `N` items of another type | `BRIDGE_LIST` of `N` items. Item `i` of the list fills item `i` of the array by the rule of its type. |
 | A struct | No setting fills it. |
 
@@ -899,7 +911,7 @@ When two modules conflict, the order of the loads decides which load fails. The 
 2. Bridge calls `shutdown` under `shutdown_timeout`, and applies what the module queued.
 3. Each component that no other loaded module declares goes, by its `on_unload`.
 4. Bridge releases the ids that it held ready for the module.
-5. The share of the module goes back to the arena, unless a row that stays holds a string in it.
+5. The share of the module goes back to the arena.
 6. The backend destroys the instance and the image, and a barrier follows.
 
 Step 3 removes each component of `BRIDGE_ON_DESTROY_KEEP` that no other loaded module declares, also from each husk.
@@ -1269,20 +1281,21 @@ A singleton gives 1 once a module set it, and 0 before.
 The result is -1 for an index past the list, or for a call that cannot read.
 It is -1 too for a type of the tables, which `bridge_read_column` reads.
 
-## bridge_read_text
+## bridge_read_list
 
-`bridge_read_text` gives the bytes of a string that a component keeps in a `bridge_text_t`.
+`bridge_read_list` gives the items of a list, or the bytes of a string, that lie in the heap.
 
 | Parameter | Content |
 | --- | --- |
 | `w` | The world. |
-| `at` | `at` of the `bridge_text_t`. |
-| `len` | `len` of the `bridge_text_t`. |
+| `at` | `at` of the head: of a `bridge_items_t` or of a `bridge_text_t`. |
+| `len` | How many bytes: `count` times the size of an item, or `len` of a string. |
 | `bytes` | Where Bridge writes a pointer to the first byte. |
 
-The result is 1 with the pointer, when the bytes lie in the persistent arena: `docs/extern/bridge_abi.h.md`, *alloc*.
-It is 0 for bytes outside the arena, and -1 for a null `bytes` or a call that cannot read.
-The bytes have no zero at their end. A module wrote them, so a host checks them as it checks any input.
+The result is 1 with the pointer, when the bytes lie in the heap: `docs/extern/bridge_abi.h.md`, *Lists*.
+It is 0 for bytes outside the heap, and -1 for a null `bytes` or a call that cannot read.
+A head whose `at` is 0 keeps its items in the row, after the head, and the column gives them.
+A string has no zero at its end. A module wrote the bytes, so a host checks them as it checks any input.
 
 ## Listing what runs
 
@@ -1467,9 +1480,10 @@ Each id has the generation that its index has now. A range that holds fewer free
 | `bytes` | The bytes to copy. Null only with a `len` of 0. |
 | `len` | How many bytes to copy. |
 
-The result is the offset of the copy in the shared memory: `at` of a `bridge_text_t` whose `len` is `len`.
+The result is the offset of the copy in the shared memory, for the module to read.
 It is -1 when the arena of the module has no room left, or the call is refused.
-The host never writes the shared memory itself: Bridge copies the bytes, and a write attaches the text.
+The host never writes the shared memory itself: Bridge copies the bytes.
+A string for a component goes in its edit instead, since the field owns its bytes: *bridge_edit_t*.
 
 ## bridge_edit_kind
 
@@ -1494,7 +1508,11 @@ Bridge sets the bits of the toggle edits after the barrier of the call, and coun
 | `kind` | An item of `enum bridge_edit_kind`. |
 | `type` | The index of the type in the list of `bridge_describe`. The module must have declared it. |
 | `id` | The entity id. A singleton has the id 0. |
-| `value` | For an attach, the bytes of the value, as large as the type. Null attaches a value of zeros. For a toggle, one byte: 0 is off, and any other is on. Null is off. Bridge reads it for no other kind. |
+| `value` | For an attach, the bytes of the value, as large as the type, then the items of its lists. Null attaches a value of zeros. For a toggle, one byte: 0 is off, and any other is on. Null is off. Bridge reads it for no other kind. |
+
+An attach gives each list and string in the form of a queued change: `docs/extern/bridge_abi.h.md`, *queued*.
+A head whose `at` is 0 keeps its items in the row. Else `at` tells where its items begin after the value, counted from the start of the value.
+The items of each list begin at a multiple of 8.
 
 ## bridge_write
 
@@ -1566,6 +1584,7 @@ Each record of Bridge has the level `BRIDGE_ERR`, unless its group tells another
 - `[budget] tables, sparse_sets and types come to <number>, which is more than a count of 32 bits holds`
 - `[budget] tables and sparse_sets come to <count> table ids, and a table_hash_fill of <number> holds at most <count>`
 - `[budget] <key> is <number>, which is neither a count nor none`
+- `[budget] heap is <number>, which is less than a block of 16 bytes`
 - `[budget] cannot be satisfied: sparse_sets of <number>, with four bytes for each of <number> entities, is more than an offset of 32 bits can reach`
 - `[budget] cannot be satisfied: direct_indexed of <number>, with a bit for each of <number> entities, is more than an offset of 32 bits can reach`
 - `[budget] cannot be satisfied: the shared memory would be <bytes> bytes and an offset into it is 32 bits`
@@ -1751,7 +1770,7 @@ These reasons of `did not load` tell that Bridge cannot write the settings of th
 - `its setting '<key>' is '<text>', which the enum of the field it names has no constant for`
 - `its setting '<key>' is <bytes> bytes of text, and the field it names holds <bytes> with the zero that ends it`
 - `its setting '<key>' is a list of <count> items, and the field it names is an array of <count>`
-- `its settings hold <bytes> bytes of text, and its persistent share has <bytes> left`
+- `its settings hold <bytes> bytes of text, and [budget] heap of <bytes> bytes has no room for them`
 
 The kind of a setting in a reason is `a bool`, `an integer`, `a float`, `text` or `a list`.
 A list fills no field that is not an array, and no array of `char`. For an item of a list, the reason names the key of the list.
@@ -1791,13 +1810,10 @@ The reason is a reason of `did not load`, or one of these:
 
 `bridge_unload` writes these records, at the level `BRIDGE_WARN`:
 
-- `module '<module>' is unloaded and its share of the persistent arena, <bytes> bytes, stays: '<component>' holds a string in it, in this many rows: <count>`
 - `'<component>' is stripped, and <count> rows stay in a second table of their archetype: [budget] columns of <bytes> bytes has no room to join them to the first`
 - `'<component>' is deleted, and <count> entities lose only it: [budget] tables of <count> or [budget] columns of <bytes> bytes has no room for their husks`
 
 `bridge_reload` writes the last two when a component that a new instance does not declare goes.
-A share that stays keeps its room, thus Bridge can refuse a later load for want of room.
-A share that stays goes back at a later unload, once no row that stays holds a string in it.
 Rows in a second table make a second span of the same archetype.
 
 ### A phase
@@ -1816,6 +1832,7 @@ Rows in a second table make a second span of the same archetype.
 - `module '<module>': [budget] tables of <count> is used up. Not applied, of the changes it asked: <count>`
 - `module '<module>': [budget] columns of <bytes> bytes is used up. Not applied, of the changes it asked: <count>`
 - `module '<module>': [budget] references of <count> is used up. Not applied, of the changes it asked: <count>`
+- `module '<module>': [budget] heap of <bytes> bytes is used up. Not applied, of the changes it asked: <count>`
 
 The reason of `failed` is `it answered <status>`, the text of the backend, or a refusal of an entry.
 For an observer, a record that names a system names the observer.

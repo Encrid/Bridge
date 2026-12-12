@@ -22,7 +22,7 @@ static const uint8_t ELEMENT_SIZES[SCHEMA_REF_CASCADE + 1] = {
     [SCHEMA_I64] = 8,
     [SCHEMA_U64] = 8,
     [SCHEMA_F64] = 8,
-    [SCHEMA_TEXT] = 8,
+    [SCHEMA_TEXT] = 16,
     [SCHEMA_REF_KEEP] = 8,
     [SCHEMA_REF_CLEAR] = 8,
     [SCHEMA_REF_CASCADE] = 8
@@ -46,6 +46,8 @@ uint32_t abi_get_element_size(const schema_field_t *f)
 
     if (f->kind <= SCHEMA_REF_CASCADE && ELEMENT_SIZES[f->kind])
         return (ELEMENT_SIZES[f->kind]);
+    if (f->kind == SCHEMA_LIST)
+        return (f->size);
     return (type->size);
 }
 

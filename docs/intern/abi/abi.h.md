@@ -1,6 +1,6 @@
 # src/abi/abi.h
 
-This header gives the ABI: the nine entries that a module imports.
+This header gives the ABI: the fourteen entries that a module imports.
 It also gives what the rest of the library asks of the files of the ABI.
 
 ## The entries
@@ -17,7 +17,7 @@ Each of the three takes the offset of one struct in the scratch arena of the mod
 The structs are `bridge_declaration_t`, `bridge_system_statement_t` and `bridge_observer_statement_t`.
 A name is allowed in them, because a registration is not on the hot path.
 
-A module calls the other nine entries at any time:
+A module calls the other eleven entries at any time:
 
 ```text
 spawn()                  -> id
@@ -29,13 +29,15 @@ describe(at)             -> size of the description
 find(at)                 -> slot, or BRIDGE_NO_SLOT
 queued(out, len)         -> size of the queued changes
 holders(at)              -> count of the holders
+clone(at)                -> count of the new ids
+resize(at)
 ```
 
 Every pointer argument is an offset that lies in the scratch arena of the caller: `docs/intern/abi/abi_entry.h.md`, *The scratch arena*.
 An entry reads what it is handed during the call, and the scratch that held it is free after the call.
 
 Nothing applies at once.
-`destroy`, `attach` and `detach` queue a change for the next barrier: `docs/intern/abi/abi_calls.c.md`.
+`destroy`, `attach`, `detach`, `clone` and `resize` queue a change for the next barrier: `docs/intern/abi/abi_calls.c.md`.
 So a row exists at the next barrier, and not before.
 `attach` carries the first value of the component: Bridge copies the value at the call, so the scratch arena can be reset before the barrier.
 `spawn` gives a usable id at once: `docs/intern/abi/abi_calls.c.md`, *spawn*.
@@ -118,6 +120,9 @@ The signature of an `abi_entry_t` is `params` and `param_count`, and `results` a
 | `abi_destroy` | `src/abi/abi_calls.c` | `destroy(id)`: `docs/intern/abi/abi_calls.c.md`, *Functions*. |
 | `abi_attach` | `src/abi/abi_calls.c` | `attach(id, slot, ptr)`: `docs/intern/abi/abi_calls.c.md`, *Functions*. |
 | `abi_detach` | `src/abi/abi_calls.c` | `detach(id, slot)`: `docs/intern/abi/abi_calls.c.md`, *Functions*. |
+| `abi_check_written` | `src/abi/abi_calls.c` | The type of a slot, if the module may change it: `docs/intern/abi/abi_calls.c.md`, *Functions*. |
+| `abi_resize` | `src/abi/abi_resize.c` | `resize(at)`: `docs/intern/abi/abi_resize.c.md`, *Functions*. |
+| `abi_queue_lists` | `src/abi/abi_queue_lists.c` | Queues an attach with its list items: `docs/intern/abi/abi_queue_lists.c.md`, *Functions*. |
 | `abi_alloc` | `src/abi/abi_alloc.c` | `alloc(len) -> offset`: `docs/intern/abi/abi_alloc.c.md`, *Functions*. |
 | `abi_describe` | `src/abi/abi_describe.c` | `describe(at) -> size`: `docs/intern/abi/abi_describe.c.md`, *Functions*. |
 | `abi_find` | `src/abi/abi_find.c` | `find(at) -> slot`: `docs/intern/abi/abi_find.c.md`, *Functions*. |

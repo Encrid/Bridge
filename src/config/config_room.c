@@ -33,40 +33,7 @@ static uint32_t count_text(const config_seed_t *seed)
     return (total);
 }
 
-static bool reuse_kept(config_seed_t *seed, uint32_t total)
+void config_place_text(config_seed_t *seed)
 {
-    module_t *m = seed->m;
-    const kept_text_t *kept = config_find_kept(seed->w, m->stem);
-
-    if (!kept || kept->room < total)
-        return (false);
-    m->text_at = kept->at;
-    m->text_room = kept->room;
-    return (true);
-}
-
-int config_place_text(config_seed_t *seed)
-{
-    module_t *m = seed->m;
-    uint32_t total = count_text(seed);
-
-    if (!total)
-        return (0);
-    if (reuse_kept(seed, total))
-        return (0);
-    if (m->persistent <= 0 || total > m->arena_left)
-        return (config_refuse(seed, "its settings hold %u bytes of text, "
-            "and its persistent share has %u left", total,
-            m->persistent > 0 ? m->arena_left : 0));
-    m->text_at = m->arena_at;
-    m->text_room = total;
-    m->arena_at += total;
-    m->arena_left -= total;
-    return (0);
-}
-
-void config_keep_text(const config_seed_t *seed)
-{
-    memcpy(seed->w->shared + seed->m->text_at, seed->row + seed->c->size,
-        seed->text_used);
+    seed->text_room = count_text(seed);
 }

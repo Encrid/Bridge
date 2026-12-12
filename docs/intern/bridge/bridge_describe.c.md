@@ -1,6 +1,6 @@
 # src/bridge/bridge_describe.c
 
-This file answers `bridge_describe`, `bridge_count_types` and `bridge_read_text`: what the host reads of the types and of the strings.
+This file answers `bridge_describe`, `bridge_count_types` and `bridge_read_list`: what the host reads of the types, the lists and the strings.
 `docs/extern/bridge.h.md`, *bridge_describe*, tells what a host gets.
 
 ## The description
@@ -10,11 +10,11 @@ It measures and writes with the code of the entry, with `base` at the buffer of 
 So each offset counts from the start of the buffer, and the host reads the same bytes that a module reads.
 A buffer too small gets nothing, and the result tells the size that it needs.
 
-## The strings
+## The lists
 
-A `bridge_text_t` names bytes of the persistent arena: `docs/extern/bridge_abi.h.md`, *alloc*.
-`bridge_read_text` checks that the bytes lie in the arena, and gives a pointer into the shared memory.
-It reads no byte, so a string of a row that a module never wrote gives bytes that no module chose.
+A list or a `bridge_text_t` that outgrew its row names bytes of the heap: `docs/extern/bridge.h.md`, *The heap*.
+`bridge_read_list` checks that the bytes lie in the heap, and gives a pointer into the shared memory.
+It reads no byte and checks no owner, so it gives any bytes of the heap that the host names.
 
 ## Functions
 
@@ -24,4 +24,4 @@ It reads no byte, so a string of a row that a module never wrote gives bytes tha
 | `describe_now` | The size of the description, written if the buffer holds it. 0 if no type is found. |
 | `bridge_describe` | Claims the world, and calls `describe_now`. -1 when it cannot claim the world. |
 | `bridge_count_types` | The length of the list of the world. -1 when it cannot claim the world. |
-| `bridge_read_text` | 1 with a pointer to bytes of the arena, 0 for bytes outside it, -1 when it cannot claim the world. |
+| `bridge_read_list` | 1 with a pointer to bytes of the heap, 0 for bytes outside it, -1 when it cannot claim the world. |

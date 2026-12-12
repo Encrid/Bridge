@@ -5,7 +5,7 @@ Storage keeps the rows behind `src/storage/storage.h`.
 
 ## The regions of the memories
 
-A module reaches ten regions with no call, and they do not have the same readers:
+A module reaches eleven regions with no call, and they do not have the same readers:
 
 | Region | Memory | Who reads it |
 | --- | --- | --- |
@@ -14,7 +14,8 @@ A module reaches ten regions with no call, and they do not have the same readers
 | The indexes of the sparse sets | shared | Each module that declared a component kept in a sparse set. |
 | The direct-indexed bits | shared | Each module that declared a direct-indexed component. |
 | The table directory | shared | Each module that reads the rows or the row ids of a table. |
-| The persistent arena | shared | Each module that holds a string in a component. |
+| The persistent arena | shared | Each module that keeps bytes with `alloc`. |
+| The heap | shared | Each module that reads a list or a string that outgrew its row. |
 | The query spans | private | Only the module of the spans. |
 | `column_base` | private | Only its module. |
 | The scratch arena | private | Only its module. |
@@ -30,7 +31,7 @@ A header at offset 0 tells where the regions are: `docs/extern/bridge_abi.h.md`,
 Each of these calls comes after the private memory of the module is made, so the write needs no check.
 
 Each other offset into the shared memory is from the start of the shared memory.
-The `(offset, length)` that a component holds into the persistent arena is one of them, so nothing else needs a base.
+The `at` of a heap block that a list holds is one of them, so nothing else needs a base.
 `block_get_offset` gives the offset of a pointer into the shared memory, or 0 if the pointer is null or lies outside it.
 
 The shared memory stays open to each module that it is handed to.
@@ -79,6 +80,7 @@ The fields of `block_layout_t`:
 | `cells` | How many direct-indexed components there may be. |
 | `directory` | The start of the table directory. |
 | `arena` | The start of the persistent arena. |
+| `heap` | The start of the heap. |
 | `columns` | The start of the column region. |
 | `len` | The length of the block. |
 | `reserve` | The address space reserved for the block. |

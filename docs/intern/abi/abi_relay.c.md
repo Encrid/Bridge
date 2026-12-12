@@ -19,6 +19,8 @@ an array made shorter        a loss: the first of it is kept, and the rest goes
 a field renamed              kept, when the descriptor states its old name;
                              else a field removed and a field added: the old values go
 a field of another type      refused, naming the field
+a list or a string dropped,  refused, naming the field
+or a list of other items
 a struct a field names,      the same rules, one level down
 changed
 an enum or a bitmask         refused if a constant is gone or has another number,

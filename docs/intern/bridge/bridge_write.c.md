@@ -7,7 +7,7 @@ This file applies a list of edits for the host as a module: `bridge_write`.
 
 `queue_all` puts each edit into the queue of the module through its own entry: `abi_attach`, `abi_detach` or `abi_destroy`.
 So each grant, type and id is checked as for a call of the module.
-An attach copies its value into the scratch arena of the module first, as the entry reads it there.
+An attach first stages its value and its items in the scratch arena of the module, where the entry reads them: `docs/intern/bridge/bridge_stage.c.md`.
 A toggle edit is checked, and waits for the barrier: `docs/intern/bridge/bridge_toggle.c.md`.
 
 A refusal at any edit sets the queue and its marks back to where they were, so no edit of the list stays.

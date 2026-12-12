@@ -55,6 +55,8 @@ int schema_set_value(schema_reader_t *r, bool bits);
 
 int schema_set_type(schema_reader_t *r, schema_laid_t *laid);
 
+int schema_set_list(schema_reader_t *r, schema_laid_t *laid);
+
 int schema_parse_struct(schema_reader_t *r);
 
 int schema_parse_constants(schema_reader_t *r, bool bits);

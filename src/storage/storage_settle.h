@@ -11,21 +11,19 @@
 static inline void say_unapplied(bridge_world_t *w, module_t *m)
 {
     say_t about = { m, nullptr, BRIDGE_ERR };
+    const char *what[4] = { "tables", "columns", "references", "heap" };
+    const char *unit[4] = { "", " bytes", "", " bytes" };
+    uint32_t most[4] = { w->tables, w->columns_len, w->references,
+        w->heap_len };
 
-    if (m->left[0])
-        say_about(w, &about, "module '%s': [budget] tables of %u is used "
-            "up. Not applied, of the changes it asked: %u", m->identity,
-            w->tables, m->left[0]);
-    if (m->left[1])
-        say_about(w, &about, "module '%s': [budget] columns of %u bytes is "
-            "used up. Not applied, of the changes it asked: %u", m->identity,
-            w->columns_len, m->left[1]);
-    if (m->left[2])
-        say_about(w, &about, "module '%s': [budget] references of %u is "
-            "used up. Not applied, of the changes it asked: %u", m->identity,
-            w->references, m->left[2]);
-    if (m->left[0] || m->left[1] || m->left[2])
+    for (uint32_t i = 0; i < 4; i++) {
+        if (!m->left[i])
+            continue;
+        say_about(w, &about, "module '%s': [budget] %s of %u%s is used up. "
+            "Not applied, of the changes it asked: %u", m->identity, what[i],
+            most[i], unit[i], m->left[i]);
         m->fault_now = "by entities it changed that could not be placed";
+    }
     memset(m->left, 0, sizeof(m->left));
 }
 

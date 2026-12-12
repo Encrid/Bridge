@@ -3,7 +3,7 @@
 This header gives the inside of the library: what a world, a module, a system and a declared type are.
 Nothing here crosses a seam.
 
-The header includes `include/bridge.h`, `include/bridge_abi.h`, `include/bridge_backend.h`, `os.h` of mosl, `src/pool/pool.h`, `src/region/region.h`, `src/schema/schema.h` and `src/storage/storage.h` first.
+The header includes `include/bridge.h`, `include/bridge_abi.h`, `include/bridge_backend.h`, `src/region/heap.h`, `os.h` of mosl, `src/pool/pool.h`, `src/region/region.h`, `src/schema/schema.h` and `src/storage/storage.h` first.
 After its types, it includes the headers that use them: `src/say/say.h`, `src/schedule/schedule.h`, `src/bridge/bridge_inside.h`, `src/block/block.h` and `src/abi/abi.h`.
 
 ## Nothing is allocated in a phase
@@ -21,6 +21,7 @@ Each thing that they use got its room when the world was made or when a module l
 | The list of who triggered an observer | At load | As many records as the `spans` of the module can publish. |
 | The marks that order the queues | When a module gets a system, and before a lifecycle call | One for each system of the module. |
 | The heap that orders the runs of a barrier | At create | `[budget] modules` long. |
+| The record of the blocks of `[budget] heap` | At create | One block for each 16 bytes of the heap. |
 
 A load, a reload and an unload of a module allocate, and so do the creation and the destruction of a world.
 They allocate the record of the module, of each of its systems and of each of its types, and the rooms above.
@@ -39,7 +40,6 @@ None of them is on the hot path.
 | `module_mark_t` | Where the changes of one turn begin in the queue of a module: `turn` and `at`. |
 | `module_t` | A loaded module. |
 | `change_t` | One queued change. |
-| `kept_text_t` | A share of an unloaded module that stays: `stem`, the place of its settings text `at` and `room`, and its ranges `owned` and `own_count`. |
 | `schedule_matrix_t` | Who runs before whom among `n` systems or names. |
 | `schedule_pairs_t` | The names of the pairs of `[order]`, and their closed matrix. |
 | `bridge_world_t` | A world. |
@@ -81,6 +81,7 @@ Storage holds the rows of a component, and this record is what a load checks.
 | `listed` | Where the type is in the list of `describe`, set each time the list is made: `docs/intern/abi/abi_listed.c.md`. |
 | `runs`, `run_count` | On the type that is superseded, which bytes of its value are which bytes of the value of its successor. |
 | `uses` | The first use of it by a system, or `nullptr`: `docs/intern/schedule/schedule_uses.c.md`, *The index*. |
+| `lists`, `list_count` | Its list fields and strings, as storage keeps them: `docs/intern/storage/storage_lists.c.md`. |
 
 `runs` is null if the bytes are the same: `docs/intern/abi/abi_relay_run.c.md`, *A run*.
 
@@ -162,11 +163,11 @@ A system and an observer are a query and a function either way, so one record se
 | `max_failures`, `failures` | The `max_system_failures` of its config, and the count of the failures that are no system's. |
 | `changed_now`, `fault_now` | At this barrier: it changed an entity, and the words of its fault, or null. |
 | `reached` | The system whose count reached the number, if one did. |
-| `left` | How many of its changes this barrier did not apply, by cause: no table, no columns, or no references. |
+| `left` | How many of its changes this barrier did not apply, by cause: no table, no columns, no references, or no heap. |
 | `writable` | 2 sets of types, as storage numbers them: the types that it may write, then the types that it declares. |
 | `barred` | How many entities it asked to destroy at this barrier that carry none of those types. |
 | `unhanded` | The count of the held-id attaches and detaches it asked this barrier. |
-| `config`, `text_at`, `text_room` | The component that its settings seeded, and the place and the room of its settings text. |
+| `config` | The component that its settings seeded. |
 | `in_init`, `stopped` | It is in its first call, and it is stopped. |
 | `running`, `turn` | What runs in it now, or null for a lifecycle call, and the turn of that call. |
 | `marks`, `mark_count`, `mark_room`, `mark_at` | Where the changes of each turn begin in its queue, and the next mark that the barrier takes. |
@@ -195,12 +196,12 @@ With `marks`, the barrier can apply the queues in order: `docs/intern/storage/st
 
 A reload can give the share one more range: `docs/intern/reload/reload_share.c.md`, *A share that a reload grows*.
 `alloc` moves to the next range as `docs/intern/abi/abi_alloc.c.md`, *The persistent arena*, tells.
-At unload, the ranges go back to the arena if nothing that stays points into them: `docs/intern/module/module_share.c.md`, *When a share goes back*.
+At unload, the ranges go back to the arena: `docs/intern/module/module_share.c.md`, *When a share goes back*.
 
 ### A queued change
 
 `change_t` is one change in the queue of a module: `id`, the component `c`, the `size` of the value, and the operation `op`.
-`size` bytes of value follow it, padded to a multiple of eight.
+`size` bytes of value follow it, padded to a multiple of eight. For a type with lists, `size` also counts the items after the value.
 A change is `BRIDGE_CHANGE_HEAD` bytes of `include/bridge_abi.h`, 24, and a `static_assert` checks it.
 `BRIDGE_CHANGE_BYTES` gives the bytes of a change with its value, and each step of the queue uses it.
 The fold of a barrier can write `CHANGE_SKIPPED` into `op`: `docs/intern/storage/storage_change.h.md`, *The fold*.
@@ -256,6 +257,7 @@ A `schedule_pairs_t` holds the pairs of `[order]`: `docs/intern/schedule/schedul
 | `ranges`, `range_place`, `range_count` | The ranges of ids, sorted by their first index, and the sorted place of each range of the config: `docs/intern/bridge/bridge_ranges.c.md`. |
 | `arena`, `arena_len` | Where the persistent arena begins, and its length. |
 | `columns`, `columns_len` | Where the column region begins, and its length. |
+| `heap`, `heap_at`, `heap_len` | The heap of the lists and strings, where it begins, and its length: `docs/intern/region/heap.h.md`. |
 | `sparse_sets`, `sparse` | `[budget] sparse_sets`, and where their indexes begin: one after another, each a `u32` for each entity there may be. |
 | `direct_indexed`, `direct` | `[budget] direct_indexed`, and where their bits begin: one after another, each a bit for each entity there may be. |
 | `directory` | Where the table directory begins: `docs/intern/block/block_layout.c.md`. |
@@ -267,7 +269,6 @@ A `schedule_pairs_t` holds the pairs of `[order]`: `docs/intern/schedule/schedul
 | `storage` | What keeps the rows: `src/storage/storage.h`. |
 | `types`, `type_count` | The declared types. |
 | `listed`, `listed_count` | The declared types that a reload did not replace, sorted by name: the list of `describe`. It is the second half of the block of `types`: `docs/intern/abi/abi_listed.c.md`. |
-| `kept`, `kept_count` | The shares that stay after their module unloaded: `docs/intern/config/config_kept.c.md`, *The list of shares*. |
 | `systems`, `system_count` | The systems of every module, in the order of registration: `docs/intern/abi/abi_subscribe.c.md`, *The slot*. |
 | `modules`, `module_count`, `max_modules` | The loaded modules, how many, and `[budget] modules`. |
 | `work`, `work_mixed` | The head of the work list, and whether the list needs a sort: `docs/intern/block/block_work.c.md`. |
@@ -294,7 +295,9 @@ So a range given back never asks for memory.
 | `CHANGE_DESTROY` | 1: a queued `destroy`. |
 | `CHANGE_ATTACH` | 2: a queued `attach`. |
 | `CHANGE_DETACH` | 3: a queued `detach`. |
-| `CHANGE_SKIPPED` | 4: a queued attach or destroy of a husk, which the fold did not apply. The barrier writes no value of it. |
+| `CHANGE_CLONE` | 4: a queued `clone`. |
+| `CHANGE_RESIZE` | 5: a queued `resize`: `docs/intern/storage/storage_list_resize.c.md`. |
+| `CHANGE_SKIPPED` | 6: a queued attach or destroy of a husk, which the fold did not apply. The barrier writes no value of it. |
 | `TURN_LIFECYCLE` | `1 << 32`: the turns of the lifecycle calls. |
 | `TURN_SYSTEM` | `2 << 32`: the turns of the systems of a phase. |
 | `NAME_MOST` | 127: the longest name, in bytes, that a declared type, a system or an observer can have. The longest identity of a module is `BRIDGE_IDENTITY_MOST` of `include/bridge.h`. |

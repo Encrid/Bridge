@@ -78,7 +78,44 @@ static const want_refusal_t SCHEMA_REFUSALS[] = {
     { BRIDGE_STRUCT, "{ float x; } was { x o }", "'}' where a rename" },
     { BRIDGE_STRUCT, "{ float x; } was { x o;", "the end of it" },
     { BRIDGE_STRUCT, "{ float x; } was { x o; } junk", "'junk'" },
-    { BRIDGE_ENUM, "int32_t { A } was { A B; }", "'was'" }
+    { BRIDGE_ENUM, "int32_t { A } was { A B; }", "'was'" },
+    { BRIDGE_STRUCT, "{ struct x; }", "'x' where a list goes on" },
+    { BRIDGE_STRUCT, "{ struct { bridge_items_t x; float items[2]; } l; }",
+        "'x' where a list goes on" },
+    { BRIDGE_STRUCT, "{ struct { float head; float items[2]; } l; }",
+        "'float' where a list goes on" },
+    { BRIDGE_STRUCT, "{ struct { bridge_items_t head float items[2]; } l; }",
+        "'float' where a list goes on" },
+    { BRIDGE_STRUCT, "{ struct { bridge_items_t head; float items; } l; }",
+        "';' where a list goes on" },
+    { BRIDGE_STRUCT, "{ struct { bridge_items_t head; float items[n]; } l; }",
+        "'n' as the room of a list" },
+    { BRIDGE_STRUCT, "{ struct { bridge_items_t head; float items[-2]; } l; }",
+        "as the room of a list" },
+    { BRIDGE_STRUCT, "{ struct { bridge_items_t head; float items[2; } l; }",
+        "';' where a list goes on" },
+    { BRIDGE_STRUCT, "{ struct { bridge_items_t head; float items[2]; float "
+        "y; } l; }", "'float' where a list goes on" },
+    { BRIDGE_STRUCT, "{ struct { bridge_items_t head; struct items[2]; } l; }",
+        "'struct' as the type of the items of a list, which is none" },
+    { BRIDGE_STRUCT, "{ struct { bridge_items_t head; Nope items[2]; } l; }",
+        "'Nope' as the type of the items of a list, which is none" },
+    { BRIDGE_STRUCT, "{ struct { bridge_items_t head; bridge_text_t items[2]; "
+        "} l; }", "which holds no string, list or reference" },
+    { BRIDGE_STRUCT, "{ struct { bridge_items_t head; bridge_ref_keep_t "
+        "items[2]; } l; }", "which holds no string, list or reference" },
+    { BRIDGE_STRUCT, "{ struct { bridge_items_t head; float things[2]; } l; }",
+        "'things' where a list goes on" },
+    { BRIDGE_STRUCT, "{ struct { bridge_items_t head; float items[0]; } l; }",
+        "'0' as the room of a list" },
+    { BRIDGE_STRUCT, "{ struct { bridge_items_t head; float items[16777217]; "
+        "} l; }", "'16777217' as the room of a list" },
+    { BRIDGE_STRUCT, "{ struct { bridge_items_t head; float items[2] } l; }",
+        "'}' where a list goes on" },
+    { BRIDGE_STRUCT, "{ struct { bridge_items_t head; Huge items[16777216]; "
+        "} l; }", "more bytes than can be counted, at" },
+    { BRIDGE_STRUCT, "{ struct { bridge_items_t head; float items[2]; } "
+        "l[2]; }", "'[' after a list, which is no array" }
 };
 
 static int check_refusal(const want_refusal_t *w)

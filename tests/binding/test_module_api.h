@@ -43,6 +43,7 @@ struct test_api {
     uint32_t (*queued)(const test_api_t *api, uint32_t out, uint32_t len);
     uint32_t (*holders)(const test_api_t *api, uint32_t at);
     uint32_t (*clone)(const test_api_t *api, uint32_t at);
+    void (*resize)(const test_api_t *api, uint32_t at);
     uint8_t *shared_base;
     uint8_t *private_base;
     void (*trap)(const test_api_t *api);

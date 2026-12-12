@@ -29,7 +29,8 @@ enum schema_kind : uint8_t {
     SCHEMA_STRUCT = BRIDGE_FIELD_STRUCT,
     SCHEMA_REF_KEEP = BRIDGE_FIELD_REF_KEEP,
     SCHEMA_REF_CLEAR = BRIDGE_FIELD_REF_CLEAR,
-    SCHEMA_REF_CASCADE = BRIDGE_FIELD_REF_CASCADE
+    SCHEMA_REF_CASCADE = BRIDGE_FIELD_REF_CASCADE,
+    SCHEMA_LIST = BRIDGE_FIELD_LIST
 };
 
 typedef struct {
@@ -41,6 +42,9 @@ typedef struct {
     bool array;
     uint32_t size;
     char *was;
+    enum schema_kind item;
+    uint32_t room;
+    uint32_t item_size;
 } schema_field_t;
 
 typedef struct {
@@ -78,6 +82,8 @@ typedef struct {
 } schema_source_t;
 
 [[nodiscard]] int schema_parse(const schema_source_t *source, schema_t *out);
+
+const char *schema_given_name(enum schema_kind kind);
 
 void schema_free(schema_t *s);
 

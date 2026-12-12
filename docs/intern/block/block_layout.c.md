@@ -12,6 +12,7 @@ This file finds the `block_layout_t` of the shared block: `docs/intern/block/blo
 | `direct` | A multiple of 8 | For each direct-indexed component, its bits: a bit for each entity, in words of 64 bits. |
 | `directory` | A multiple of 8 | The table directory: a `u32` row count for each table id, then a `u32` block for each table id. |
 | `arena` | A multiple of 8 | The persistent arena: `[budget] persistent` bytes. |
+| `heap` | A multiple of 16 | The heap: `[budget] heap` bytes rounded down to 16, or none. |
 | `columns` | A multiple of 16 | The column region: `[budget] columns` bytes. |
 
 A count of `BRIDGE_NONE` gives no sparse set or no direct-indexed component, and its part is empty.
@@ -44,5 +45,5 @@ If the block is longer than that reservation, it is reserved in its own length, 
 | `is_beyond` | Refuses a size above `UINT32_MAX`, by its key, because an offset is 32 bits. 1 with a record. |
 | `lay_sparse` | Places the indexes of the sparse sets after the entity index. 1 with a record if they are past what an offset of 32 bits reaches. |
 | `lay_direct` | Places the direct-indexed bits after the indexes of the sparse sets. 1 with a record if they are past what an offset of 32 bits reaches. |
-| `lay_rest` | Places the table directory, the arena and the columns, and gives the block a length: a whole number of the granule, at most 2^32 bytes. 1 with a record if not. |
+| `lay_rest` | Places the directory, the arena, the heap and the columns, and sizes the block in granules, at most 2^32 bytes. 1 with a record if not. |
 | `block_lay_out` | Fills the `block_layout_t` of the shared block. 1 with a record if it cannot. |

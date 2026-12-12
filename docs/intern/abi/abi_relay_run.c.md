@@ -7,7 +7,7 @@ It records each run of bytes carried over, and each loss: one that the reload ac
 
 A run says that `len` bytes at `from` of the old value are the bytes at `to` of the new value.
 The runs of a type are a list of `storage_run_t`, which storage reads when it writes the rows again.
-The size of one element of a field is what its kind says, or the size of the declared type that it names.
+The size of one element of a field is what its kind says, or the size of the declared type that it names. A list field is one element: its head and its room in the row.
 If there is no memory for a run, the relay is marked `short_of`, and refused when it is done.
 
 ## A loss stated by name
@@ -39,7 +39,7 @@ A loss counts only if a row holds the type.
 | --- | --- |
 | `ELEMENT_SIZES` | The bytes of one element by kind: 1 for a bool, a char and an 8-bit integer, 2 and 4 for 16 and 32 bits. |
 
-A float is 4 bytes in `ELEMENT_SIZES`, and a 64-bit integer, a double, a `bridge_text_t` and a reference are 8.
+A float is 4 bytes in `ELEMENT_SIZES`, and a 64-bit integer, a double and a reference are 8. A `bridge_text_t` is 16.
 A struct has no size there: it is the size of the declared type that the field names.
 
 ## Functions
@@ -47,6 +47,6 @@ A struct has no size there: it is the size of the declared type that the field n
 | Function | Result |
 | --- | --- |
 | `abi_accepts` | Whether the reload accepts the loss named `name`. If it does, records how many rows lose something under that name. |
-| `abi_get_element_size` | How many bytes one element of a field is: what its kind says, or the size of the declared type that it names. A kind past `SCHEMA_REF_CASCADE` takes the size of the declared type, so a broken kind does not index past the table. |
+| `abi_get_element_size` | The bytes of one element of a field: what its kind says, the size of a list field, or that of its declared type. A kind past `SCHEMA_REF_CASCADE` takes the size of the declared type, so a broken kind does not index past the table. |
 | `abi_add_run` | Records a run of bytes carried over, or marks the relay short of memory. |
 | `abi_say_lost` | Records by name what has no place in what the type becomes, unless no row holds the type or the reload accepts the loss. |

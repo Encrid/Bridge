@@ -37,8 +37,6 @@ static void take_ids(module_t *n, const module_t *old)
     n->id_count = old->id_count;
     n->id_next = old->id_next;
     n->config = old->config;
-    n->text_at = old->text_at;
-    n->text_room = old->text_room;
 }
 
 static void take_share(const reloading_t *r, module_t *n, const module_t *old)
