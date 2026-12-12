@@ -17,8 +17,10 @@ bool schema_find_named([[maybe_unused]] void *ctx, const char *name,
         *named = (schema_named_t){ BRIDGE_ENUM, 4, 4, nullptr };
     if (!strcmp(name, "Flags"))
         *named = (schema_named_t){ BRIDGE_BITMASK, 4, 4, nullptr };
+    if (!strcmp(name, "Huge"))
+        *named = (schema_named_t){ BRIDGE_STRUCT, 4096, 8, nullptr };
     return (!strcmp(name, "Vec2") || !strcmp(name, "Team")
-        || !strcmp(name, "Flags"));
+        || !strcmp(name, "Flags") || !strcmp(name, "Huge"));
 }
 
 int schema_say_failed(const char *text, const char *what)

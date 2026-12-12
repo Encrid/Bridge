@@ -13,6 +13,7 @@ So the type and its descriptor cannot be different.
 The compiler of the module lays out the type, and the module states its size and its alignment at `declare`.
 Bridge reads only the descriptor, and `src/schema/schema.c` lays the type out from the text as C does: `docs/extern/bridge_schema.h.md`, *The type set*.
 A declaration whose stated size or alignment is not what the text lays out to is refused, with both.
+A type with a `bridge_text_t` also says that the head has 16 bytes, so a module built for an older Bridge is told why.
 
 The layout also gives the fields by name, and they stay in Bridge: a module is held to the size, the alignment and the descriptor.
 Bridge uses the fields to write the settings of a module, `docs/intern/config/config.c.md`, *The settings component*.
@@ -53,7 +54,8 @@ Then a type that is one more than `[budget] types` is refused.
 A type kept in a sparse set is refused if `[budget] sparse_sets` is used up.
 A type kept direct-indexed is refused if `[budget] direct_indexed` is used up.
 At a reload, the type that a new type replaces still counts, so the two count twice until the reload ends.
-Last, `abi_check_refs` lists the fields of clear and cascade, or refuses them: `docs/intern/abi/abi_refs.c.md`.
+Then `abi_check_refs` lists the fields of clear and cascade, or refuses them: `docs/intern/abi/abi_refs.c.md`.
+Last, `abi_check_lists` lists the lists and strings, or refuses them: `docs/intern/abi/abi_lists.c.md`.
 
 ## Functions
 
@@ -61,6 +63,6 @@ Last, `abi_check_refs` lists the fields of clear and cascade, or refuses them: `
 | --- | --- |
 | `abi_is_same_layout` | Whether a declared type has the kind and the descriptor that a declaration states. |
 | `parse_descriptor` | Reads the descriptor of the type being declared into its layout. 1 with a refusal. |
-| `abi_check_size` | Refuses a type that its descriptor lays out as another size, or another alignment, than the compiler of the module did. |
+| `abi_check_size` | Refuses a type that its descriptor lays out as another size, or another alignment, than the compiler of the module did. The refusal names the size of a `bridge_text_t` for a type that holds one. |
 | `check_room` | At a reload, works out how values are carried over where the type changed. Refuses a type that is one more than a budget allows. |
-| `abi_read_layout` | Reads and lays out the descriptor, and checks it against what the module stated, against the budgets, and for its references. 1 with a refusal, and nothing left allocated. |
+| `abi_read_layout` | Reads and lays out the descriptor, and checks it against what the module stated, against the budgets, for its references and for its lists. 1 with a refusal, and nothing left allocated. |

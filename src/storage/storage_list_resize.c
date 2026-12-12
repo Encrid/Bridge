@@ -1,0 +1,69 @@
+/*
+** Copyright (C) 2026 Enkrid
+**
+** Under the GNU Affero General Public License, version 3 only: see license.
+*/
+#include "storage_list.h"
+#include "storage_value.h"
+
+static uint32_t find_resized(const storage_t *r, const change_t *ch)
+{
+    uint32_t index = (uint32_t)ch->id;
+    uint8_t folded = index < r->high ? r->folded[index] : 0;
+
+    if (folded & (DESTROYED | DROPPED))
+        return (0);
+    if (ch->c->type->kept != BRIDGE_SINGLETON && (index >= r->high
+        || r->index[index].generation != (uint32_t)(ch->id >> 32)))
+        return (0);
+    return (get_value(r, index, ch->c->type));
+}
+
+static uint32_t count_held(const storage_t *r, const list_at_t *at,
+    const storage_list_t *l, bridge_items_t head)
+{
+    uint32_t have = l->room;
+
+    if (head.at)
+        have = heap_room(&r->w->heap, head.at, at->who) / l->item;
+    return (head.count < have ? head.count : have);
+}
+
+static uint32_t move_items(const list_at_t *at, const storage_list_t *l,
+    bridge_items_t head, uint32_t room)
+{
+    storage_t *r = at->r;
+    uint8_t *shared = r->w->shared;
+    uint32_t keep = count_held(r, at, l, head);
+    uint32_t block = 0;
+    const uint8_t *from = shared + (head.at ? head.at
+        : at->value + l->at + ITEMS);
+
+    keep = keep < room ? keep : room;
+    if (room > l->room)
+        block = heap_take(&r->w->heap, room * l->item, at->who);
+    if (room > l->room && !block)
+        return (1);
+    memmove(shared + (block ? block : at->value + l->at + ITEMS), from,
+        (size_t)keep * l->item);
+    if (head.at)
+        heap_doom(&r->w->heap, head.at, at->who);
+    write_head(r, at->value, l, (bridge_items_t){ block, keep,
+        block ? room : l->room, 0 });
+    return (0);
+}
+
+uint32_t storage_resize(storage_t *r, const change_t *ch,
+    const uint8_t *asked)
+{
+    const storage_type_t *type = ch->c->type;
+    list_at_t at = { r, find_resized(r, ch), owner_of(ch->id, type) };
+    uint32_t pair[2];
+    const storage_list_t *l;
+
+    memcpy(pair, asked, sizeof(pair));
+    l = storage_find_list(type, pair[0]);
+    if (!at.value)
+        return (0);
+    return (move_items(&at, l, read_head(r, at.value, l), pair[1]));
+}

@@ -36,6 +36,10 @@ int abi_check_size(declaring_t *g, uint32_t size, uint32_t align)
 
     if (size == d->size && align == d->align)
         return (0);
+    if (abi_count_in(&g->s, 1u << SCHEMA_TEXT))
+        return (abi_refuse(g->m, "type '%s' is %u bytes in the module and %u "
+            "by its descriptor, where a bridge_text_t has 16 bytes: a module "
+            "built for an older Bridge has 8", g->name, d->size, size));
     return (abi_refuse(g->m, "type '%s' is %u bytes aligned to %u in the "
         "module and %u aligned to %u by its descriptor", g->name, d->size,
         d->align, size, align));
@@ -73,13 +77,17 @@ static int check_room(declaring_t *g)
 
 int abi_read_layout(declaring_t *g)
 {
+    g->refs.at = nullptr;
+    g->lists.at = nullptr;
     memset(&g->s, 0, sizeof(g->s));
     g->s.align = g->d.align;
     if (g->d.kind != BRIDGE_TAG && parse_descriptor(g))
         return (1);
     if (!abi_check_size(g, g->s.size, g->s.align) && !check_room(g)
-        && !abi_check_refs(g))
+        && !abi_check_refs(g) && !abi_check_lists(g))
         return (0);
+    free(g->refs.at);
+    g->refs.at = nullptr;
     schema_free(&g->s);
     free(g->text);
     g->text = nullptr;

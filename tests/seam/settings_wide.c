@@ -108,6 +108,8 @@ void test_state_wide(host_t *h)
 
     memcpy(wide, TEST_WIDE, sizeof(wide));
     count = pick_settings(h, wide);
+    if (!strcmp(h->arg, "list-long"))
+        h->cfg.budget.heap = 64;
     if (host_open(h))
         return;
     test_state_guarded_minting(&a, "game:settings@0.1.0", "settings-wide");

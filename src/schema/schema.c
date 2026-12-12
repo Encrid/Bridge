@@ -52,6 +52,15 @@ int schema_parse(const schema_source_t *source, schema_t *out)
     return (refused);
 }
 
+const char *schema_given_name(enum schema_kind kind)
+{
+    uint32_t i = 0;
+
+    while (SCHEMA_GIVEN[i].kind != kind)
+        i++;
+    return (SCHEMA_GIVEN[i].name);
+}
+
 void schema_free(schema_t *s)
 {
     uint32_t i = 0;

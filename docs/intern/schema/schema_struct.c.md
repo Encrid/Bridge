@@ -7,6 +7,7 @@ The layout rule is `docs/extern/bridge_schema.h.md`, *The type set*.
 
 A field is a type, a name, a length in brackets for an inline array, and a semicolon.
 The length is an integer from 1, and at most `UINT32_MAX` divided by the size of the type.
+A list field takes no length: its room is in its own form.
 
 ## Limits
 
@@ -27,5 +28,5 @@ The reader does not refuse two fields of one name.
 | `add_field` | Adds a field that the token names, in the room of the fields. Gives 1 when its name cannot be copied for want of memory. |
 | `read_length` | Reads the length of an inline array, from its opening bracket to past its closing one. Sets `count` and `array` of the field, and multiplies its size. Gives 1 if refused. |
 | `place_field` | Places the field just added at the next multiple of its alignment, and counts it in the size and the alignment of the struct. It adds in 64 bits. Gives 1 if the size cannot be counted in 32 bits. |
-| `read_field` | Reads one field, from its type to its semicolon, and lays it out. Records the size of one item before an array multiplies it. Gives 1 if refused. |
+| `read_field` | Reads one field, from its type to its semicolon, and lays it out. Records the size of one item before an array multiplies it. Refuses a length after a list. Gives 1 if refused. |
 | `schema_parse_struct` | Takes the room of the fields, and reads them to the closing brace. Rounds the size up to a multiple of the widest field. Refuses a struct with no field. Gives 1 if refused. |

@@ -8,7 +8,7 @@ The new record is made from the new config, as at a load: `src/module/module_rec
 Then, after any shutdown of the old instance, it takes copies of what the old record holds for the module:
 
 - The ids held ready for the old instance. They are the ids of the new instance from the swap on.
-- The settings component that the config seeded, and where its text is.
+- The settings component that the config seeded.
 - The share of the persistent arena, with what the reload added to it.
 
 Until the swap these are copies, so a reload that fails leaves the old record as it was.
@@ -32,7 +32,7 @@ A module that had no share starts to allocate from the new range.
 | Function | Result |
 | --- | --- |
 | `alloc_record` | Makes the new record, with room for the ranges of the old share and one more, and for each id held ready. Null, with a record, if the memory runs out. |
-| `take_ids` | Copies the ids held ready for the old instance, the settings component, and where the text of the settings is. |
+| `take_ids` | Copies the ids held ready for the old instance, and the settings component. |
 | `take_share` | Copies the share of the old instance, with what the reload added to it. |
 | `reload_make_record` | Makes the new record. 1, with a record, and the added bytes of the share given back, if there is no memory. |
 | `reload_take_cursors` | Fills the new record with the ids, the settings component and the share of the old record. |

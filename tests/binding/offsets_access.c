@@ -55,3 +55,10 @@ uint32_t bridge_clone(uint32_t at)
 
     return (api->clone(api, at));
 }
+
+void bridge_resize(uint32_t at)
+{
+    const test_api_t *api = test_get_table();
+
+    api->resize(api, at);
+}

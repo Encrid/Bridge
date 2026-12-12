@@ -74,7 +74,9 @@ static const storage_test_room_t OWN_BOTH_BACKENDS = { BACKENDS, 2, 1, 32'768,
     64 << 20, BRIDGE_NONE, BRIDGE_NONE, false, true };
 
 static const storage_test_room_t OWN_SHOWN = { BACKENDS + 1, 1, 1, 32'768,
-    64 << 20, 1, 1, false, true };
+    64 << 20, 1, 1, false, true, .heaped = true };
+static const storage_test_room_t OWN_HEAPED = { BACKENDS + 1, 1, 1, 32'768,
+    64 << 20, BRIDGE_NONE, BRIDGE_NONE, false, true, .heaped = true };
 static const storage_test_room_t OWN_VALIDATED = { BACKENDS + 1, 1, 1,
     32'768, 64 << 20, BRIDGE_NONE, BRIDGE_NONE, false, true, true, true,
     true };
@@ -88,7 +90,7 @@ static const storage_test_case_t CASES[] = {
     { "nomemoryrelayempty", storage_test_relay_live, &OWN_PLAIN },
     { "nomemoryhost", storage_test_host_live, &OWN_SHOWN },
     { "hostfat", storage_test_host_fat, &ONE_OF_EACH },
-    { "nomemoryconfig", storage_test_configure_live, &OWN_PLAIN },
+    { "nomemoryconfig", storage_test_configure_live, &OWN_HEAPED },
     { "nomemorythreads", storage_test_live, &OWN_FOUR_THREADS },
     { "nomemoryvalid", storage_test_live, &OWN_VALIDATED },
     { "nomemorygroup", storage_test_group_live, &OWN_BOTH_BACKENDS },
@@ -226,7 +228,8 @@ static void make_bridge(storage_test_t *t, const storage_test_room_t *room)
             .systems = 64, .terms = 4, .modules = 4, .persistent = 4096,
             .columns = room->columns, .sparse_sets = room->sparse_sets,
             .direct_indexed = room->direct_indexed,
-            .references = room->ranged ? 64 : BRIDGE_NONE },
+            .references = room->ranged ? 64 : BRIDGE_NONE,
+            .heap = room->heaped ? 4096 : BRIDGE_NONE },
         .profile = BRIDGE_FALSE, .observer_passes = 1,
         .validate = room->validated ? BRIDGE_TRUE : BRIDGE_FALSE,
         .track_changes = room->tracked ? BRIDGE_TRUE : BRIDGE_FALSE,

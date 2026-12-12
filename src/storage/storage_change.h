@@ -86,7 +86,8 @@ static inline void skip_change(module_t *m, uint32_t at)
         memcpy(&ch, m->queue + at, sizeof(ch));
         if (ch.op == CHANGE_CLONE)
             storage_fold_clone(r, m->queue + at + sizeof(ch), ch.size / 16);
-        else if (fold_change(r, m, &ch) == FOLD_HUSK)
+        else if (ch.op != CHANGE_RESIZE
+            && fold_change(r, m, &ch) == FOLD_HUSK)
             skip_change(m, at);
         at += BRIDGE_CHANGE_BYTES(ch.size);
     }

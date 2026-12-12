@@ -15,19 +15,30 @@ uint64_t abi_get_constants_at(const schema_t *s)
     return ((at + 7) & ~7ull);
 }
 
+const char *abi_field_type(const schema_field_t *f)
+{
+    const declared_type_t *type = f->type;
+
+    if (type)
+        return (type->name);
+    if (f->kind == SCHEMA_LIST)
+        return (schema_given_name(f->item));
+    return (nullptr);
+}
+
 uint64_t abi_measure_description(const declared_type_t *c)
 {
     const schema_t *s = &c->s;
-    const declared_type_t *type;
+    const char *type;
     uint64_t size = abi_get_constants_at(s) + strlen(c->name) + c->desc_len;
     uint32_t i = 0;
 
     size += (uint64_t)s->constant_count * sizeof(bridge_constant_t);
     while (i < s->field_count) {
-        type = s->fields[i].type;
+        type = abi_field_type(&s->fields[i]);
         size += strlen(s->fields[i].name);
         if (type)
-            size += strlen(type->name);
+            size += strlen(type);
         i++;
     }
     i = 0;

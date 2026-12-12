@@ -39,6 +39,13 @@ int abi_observe(void *ud, const uint64_t *at, uint64_t *r);
 
 int abi_spawn(void *ud, const uint64_t *a, uint64_t *r);
 int abi_destroy(void *ud, const uint64_t *a, uint64_t *r);
+declared_type_t *abi_check_written(module_t *m, uint64_t slot,
+    const char *entry);
+
+int abi_resize(void *ud, const uint64_t *a, uint64_t *r);
+
+int abi_queue_lists(module_t *m, change_t *ch, const uint8_t *value);
+
 int abi_attach(void *ud, const uint64_t *a, uint64_t *r);
 int abi_detach(void *ud, const uint64_t *a, uint64_t *r);
 int abi_alloc(void *ud, const uint64_t *a, uint64_t *r);

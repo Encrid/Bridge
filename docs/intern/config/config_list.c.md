@@ -25,4 +25,4 @@ A refusal of an item names the key of the list.
 | --- | --- |
 | `seed_item` | Writes item `i` of a list into item `i` of the array, as a setting of the kind of the items. Gives 1 if it refuses. |
 | `config_seed_list` | Writes a list into an array of its count. Gives 1 if it refuses. |
-| `config_size_list_text` | Gives the room that the texts of a list take in the persistent arena: each text rounded up to 8. 0 for a list of no text, or one that the field refuses. |
+| `config_size_list_text` | Gives the room that the texts of a list take after the row: each text rounded up to 8. 0 for a list of no text, or one that the field refuses. |

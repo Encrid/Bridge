@@ -10,7 +10,7 @@
 constexpr uint32_t CLEARS = 1u << SCHEMA_REF_CLEAR;
 constexpr uint32_t CASCADES = 1u << SCHEMA_REF_CASCADE;
 
-static uint32_t count_in(const schema_t *s, uint32_t kinds)
+uint32_t abi_count_in(const schema_t *s, uint32_t kinds)
 {
     const schema_field_t *f;
     const declared_type_t *held;
@@ -20,7 +20,7 @@ static uint32_t count_in(const schema_t *s, uint32_t kinds)
         f = &s->fields[k];
         held = f->type;
         if (f->kind == SCHEMA_STRUCT)
-            count += f->count * count_in(&held->s, kinds);
+            count += f->count * abi_count_in(&held->s, kinds);
         else if (kinds >> f->kind & 1)
             count += f->count;
     }
@@ -68,14 +68,14 @@ int abi_check_refs(declaring_t *g)
     const bridge_world_t *w = g->m->w;
 
     g->refs.at = nullptr;
-    g->refs.count = count_in(&g->s, CLEARS | CASCADES);
-    g->refs.keeps = count_in(&g->s, 1u << SCHEMA_REF_KEEP);
+    g->refs.count = abi_count_in(&g->s, CLEARS | CASCADES);
+    g->refs.keeps = abi_count_in(&g->s, 1u << SCHEMA_REF_KEEP);
     if (!g->refs.count && !g->refs.keeps)
         return (0);
     if (g->refs.count && !w->references)
         return (abi_refuse(g->m, "type '%s' holds a reference that clears "
             "or cascades, and [budget] references is none", g->name));
-    if (g->d.storage == BRIDGE_SINGLETON && count_in(&g->s, CASCADES))
+    if (g->d.storage == BRIDGE_SINGLETON && abi_count_in(&g->s, CASCADES))
         return (abi_refuse(g->m, "type '%s' is a singleton, which is never "
             "destroyed, so it holds no reference that cascades", g->name));
     return (list_refs(g));

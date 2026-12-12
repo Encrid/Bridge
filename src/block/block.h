@@ -16,6 +16,7 @@ typedef struct {
     uint64_t directory;
     uint64_t cells;
     uint64_t arena;
+    uint64_t heap;
     uint64_t columns;
     uint64_t len;
     uint64_t reserve;

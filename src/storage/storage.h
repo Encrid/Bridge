@@ -26,6 +26,17 @@ typedef struct {
 } storage_refs_t;
 
 typedef struct {
+    uint32_t at;
+    uint32_t item;
+    uint32_t room;
+} storage_list_t;
+
+typedef struct {
+    storage_list_t *at;
+    uint32_t count;
+} storage_lists_t;
+
+typedef struct {
     storage_type_t *type;
     enum bridge_oper oper;
 } storage_term_t;
@@ -133,6 +144,14 @@ void storage_doom(storage_t *r);
 
 [[nodiscard]] uint32_t storage_holds_refs(const storage_type_t *type);
 
+void storage_set_lists(storage_t *r, storage_type_t *type,
+    const storage_lists_t *lists);
+
+const storage_list_t *storage_find_list(const storage_type_t *type,
+    uint32_t at);
+
+void storage_forget_fields(storage_t *r, storage_type_t *type);
+
 bool storage_has_type(const storage_t *r, uint64_t id,
     const storage_type_t *type);
 
@@ -221,8 +240,8 @@ void storage_release(storage_t *r, const uint64_t *ids, uint32_t count);
 
 void storage_hand_out(storage_t *r, const uint64_t *ids, uint32_t count);
 
-void storage_give_single(storage_t *r, storage_type_t *type,
-    const void *bytes, uint32_t size);
+[[nodiscard]] uint32_t storage_give_single(storage_t *r,
+    storage_type_t *type, const void *bytes, uint32_t size);
 
 bool storage_is_alive(storage_t *r, uint64_t id);
 

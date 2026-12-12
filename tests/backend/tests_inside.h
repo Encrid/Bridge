@@ -29,6 +29,7 @@ enum tests_entry : uint32_t {
     TESTS_QUEUED,
     TESTS_HOLDERS,
     TESTS_CLONE,
+    TESTS_RESIZE,
     TESTS_ENTRIES
 };
 
@@ -45,7 +46,8 @@ static const char *const TESTS_ENTRY_NAMES[TESTS_ENTRIES] = {
     "find",
     "queued",
     "holders",
-    "clone"
+    "clone",
+    "resize"
 };
 
 struct backend {
@@ -175,5 +177,7 @@ uint32_t tests_queued(const test_api_t *api, uint32_t out, uint32_t len);
 uint32_t tests_holders(const test_api_t *api, uint32_t at);
 
 uint32_t tests_clone(const test_api_t *api, uint32_t at);
+
+void tests_resize(const test_api_t *api, uint32_t at);
 
 #endif

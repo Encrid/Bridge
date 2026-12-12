@@ -58,11 +58,13 @@ static int lay_rest(bridge_world_t *w, const bridge_budget_t *budget,
 {
     uint64_t bits = 8ull * bits_words(budget->entities) * layout->cells;
     uint64_t ids = (uint64_t)budget->tables + layout->sets + 1;
+    uint64_t heap = budget->heap == BRIDGE_NONE ? 0 : budget->heap & ~15ll;
     uint64_t end;
 
     layout->directory = (layout->direct + bits + 7u) & ~7ull;
     layout->arena = layout->directory + 8 * ids;
-    layout->columns = (layout->arena + budget->persistent + 15u) & ~15ull;
+    layout->heap = (layout->arena + budget->persistent + 15u) & ~15ull;
+    layout->columns = (layout->heap + heap + 15u) & ~15ull;
     end = layout->columns + budget->columns + w->granule - 1;
     layout->len = end / w->granule * w->granule;
     if (layout->len <= (uint64_t)1 << 32)

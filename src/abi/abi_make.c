@@ -76,6 +76,10 @@ static void keep_type(declaring_t *g, declared_type_t *c)
     c->desc_len = g->d.desc_len;
     g->text = nullptr;
     c->replaces = g->was;
+    c->lists = g->lists.at;
+    c->list_count = g->lists.count;
+    storage_set_refs(w->storage, c->type, &g->refs);
+    storage_set_lists(w->storage, c->type, &g->lists);
     w->types[w->type_count++] = c;
     hold_named(c);
 }
@@ -92,7 +96,6 @@ int abi_make_type(declaring_t *g)
     if (c)
         c->type = storage_declare(storage, d->size, d->align, d->storage);
     if (c && c->type) {
-        storage_set_refs(storage, c->type, &g->refs);
         if (g->was)
             g->was->superseded = true;
         keep_type(g, c);
@@ -101,5 +104,6 @@ int abi_make_type(declaring_t *g)
         return (0);
     }
     free(g->refs.at);
+    free(g->lists.at);
     return (say_unmade(g, c));
 }

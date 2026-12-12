@@ -57,6 +57,8 @@ static int relay_field(relaying_t *l, const relay_at_t *at,
     const schema_field_t *new = find_field(at, old->name);
     uint32_t count = new && new->count < old->count ? new->count : old->count;
 
+    if (abi_check_relay_list(l, at->path, old, new))
+        return (1);
     if (!new) {
         abi_say_lost(l, at->path);
         return (0);
