@@ -16,7 +16,7 @@ void test_run_alone(host_t *h)
     test_state_guarded(&a, "alone:alone@0.1.0", h->arg);
     a.cfg.spawns = 4;
     host_load(h, &a);
-    host_run_frames(h, 3);
+    host_run_frames(h, 4);
     host_close(h);
 }
 
