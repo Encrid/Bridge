@@ -83,7 +83,7 @@ static void say_row_text(host_t *h, uint64_t id, uint32_t type)
 {
     const void *bytes = nullptr;
     int64_t n = bridge_read_list(h->w, (bridge_list_ref_t){ id, type, 0 },
-        &bytes);
+        &bytes, nullptr);
 
     if (n > 0)
         printf("text %.*s\n", (int)n, (const char *)bytes);
@@ -104,5 +104,5 @@ void test_say_text(host_t *h)
             say_row_text(h, rows[i].ids[r], type);
     }
     printf("text of no holder %d\n", (int)bridge_read_list(h->w,
-        (bridge_list_ref_t){ 0, type, 0 }, &bytes));
+        (bridge_list_ref_t){ 0, type, 0 }, &bytes, nullptr));
 }

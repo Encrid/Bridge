@@ -49,6 +49,14 @@ Storage gets the type and the operator, and not the access: read or write is for
 | `type` | The declared type of the term. |
 | `oper` | `BRIDGE_AND`, `BRIDGE_NOT` or `BRIDGE_OPTIONAL`. |
 
+### storage_shape_t
+
+What `storage_declare` needs of a type: its `size` and `align`, `kept`, its storage layout, and `lists`, how many lists and strings it holds.
+
+### storage_list_view_t
+
+What `storage_read_list` gives of a list beside its count: `items`, a pointer to the first item, and `room`, how many items fit there.
+
 ### storage_heard_t
 
 The function that storage calls for an observer: one call for each change of an entity, in the order storage applies the changes.
@@ -193,7 +201,7 @@ How `storage_convert` ended.
 | `storage_set_lists` | Gives a type its list fields: `docs/intern/storage/storage_lists.c.md`, *Functions*. |
 | `storage_find_list` | Finds the list field of a type at an offset: `docs/intern/storage/storage_lists.c.md`, *Functions*. |
 | `storage_take_list_cells` | Takes the cells of a type at its declaration: `docs/intern/storage/storage_lists.c.md`, *The cells*. |
-| `storage_read_list` | Answers `bridge_read_list`: `docs/intern/storage/storage_list_read.c.md`. |
+| `storage_read_list` | Answers `bridge_read_list`: `docs/intern/storage/storage_list_read.c.md`. It fills a `storage_list_view_t`: `items` and `room`. |
 | `storage_forget_fields` | Frees the references and lists of a type that goes: `docs/intern/storage/storage_lists.c.md`, *Functions*. |
 | `storage_room_refs` | Counts the room of references at a barrier: `docs/intern/storage/storage_refs.c.md`, *Functions*. |
 | `storage_fold_clone` | Folds a clone change: `docs/intern/storage/storage_clone_fold.c.md`, *Functions*. |
