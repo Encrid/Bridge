@@ -133,6 +133,12 @@ Option B, with the choices of *7. Tailor*.
 | C | A host that reads only whole tables, with no sparse set, and needs the smallest output. |
 | D | A profile that shows the repeated match of one query as a cost that matters. |
 
+The record covers C6 of `docs/decisions/host_api.md`, and the kinds of term of three items:
+
+- Q2, the terms of `BRIDGE_OR`: taken, in groups of two members or more.
+- Q1, `BRIDGE_CHANGED`: refused, since a host has no last run. It comes back on the condition below.
+- E3, the target terms: refused, since `bridge_system_term_t` has no field. It comes back on the condition below.
+
 The behaviors of *3. References* that the tailor answers:
 
 - Bevy's `with`, `without`, `option` and `has`: `BRIDGE_AND`, `BRIDGE_NOT` and `BRIDGE_OPTIONAL`. Bevy gives values too; the host reads them with `bridge_read_column` and `bridge_read_cells`.

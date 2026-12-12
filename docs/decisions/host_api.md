@@ -212,6 +212,7 @@ A description of v0.12.0 states no size, so a relay of this Bridge reads none of
 
 Option C, with the choices of *7. Tailor*.
 The functions C4, C6, C8 and C9 come with what they show: the id ranges, each kind of term, the net, and the messages.
+C6, the match of a query, came with `bridge_match`: `docs/decisions/host_query.md`.
 
 | Option | The condition that brings it back |
 | --- | --- |
