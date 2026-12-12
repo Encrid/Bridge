@@ -73,7 +73,6 @@ These files check the type, make it, and lay it out again at a reload.
 | `abi_find_type` | `src/abi/abi_names.c` | Finds a type that a field names: `docs/intern/abi/abi_names.c.md`, *Functions*. |
 | `abi_say_others` | `src/abi/abi_names.c` | Names the other declarers: `docs/intern/abi/abi_names.c.md`, *Functions*. |
 | `abi_accepts` | `src/abi/abi_relay_run.c` | Whether a reload accepts a loss: `docs/intern/abi/abi_relay_run.c.md`, *Functions*. |
-| `abi_get_element_size` | `src/abi/abi_relay_run.c` | The size of one element: `docs/intern/abi/abi_relay_run.c.md`, *Functions*. |
 | `abi_count_in` | `src/abi/abi_refs.c` | How many fields of some kinds a layout holds: `docs/intern/abi/abi_refs.c.md`, *Functions*. |
 | `abi_check_lists` | `src/abi/abi_lists.c` | Finds the list fields of a declaration: `docs/intern/abi/abi_lists.c.md`, *Functions*. |
 | `abi_add_run` | `src/abi/abi_relay_run.c` | Records a run: `docs/intern/abi/abi_relay_run.c.md`, *Functions*. |

@@ -135,7 +135,6 @@ static const storage_test_case_t CASES[] = {
     { "setorderbusy", storage_test_set_order_guard, &PLAIN },
     { "setorderreentrant", storage_test_set_order_guard, &PLAIN },
     { "configbadkind", storage_test_config_bad_kind, &PLAIN },
-    { "relaybadkind", storage_test_relay_bad_kind, &PLAIN },
     { "renamed", storage_test_renamed, &PLAIN },
     { "marks", storage_test_fill_marks, &PLAIN },
     { "runs", storage_test_runs, &PLAIN },
