@@ -701,7 +701,9 @@ Thus each such system sees each change once, at its first run after the change, 
 A system that runs after a writer in its phase sees the writes of this run. One that runs before the writer sees them later.
 
 At the first run, and after a reload, the slot holds each table that the terms match. They are fewer or the same, so `at` does not move.
-At its next run, a system sees what it wrote itself.
+Like `Changed` of Bevy, the next run of a system skips what it wrote. Each other such system sees it once.
+
+In an exclusive system, an apply in the call gives the tick of the call, and Bridge filters the slot again. The system sees the change in that call.
 `BRIDGE_IDLE_SKIP` reads the tables before the filter: a system with no changed table runs, and walks no span.
 An observer hears no write in place, so `observe` refuses a term of `BRIDGE_CHANGED`.
 

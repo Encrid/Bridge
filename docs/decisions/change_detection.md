@@ -118,7 +118,7 @@ Option B is the base. For each fork, the table states the choice and the need be
 | Two terms of `BRIDGE_CHANGED` | The table carries each of them, and one of them at least changed. Thus one system recomputes from any of its inputs. | Extensible |
 | The first run | A system that never ran matches each table that its terms match. So does a system that did not run for 2147483648 ticks. A reload makes the system anew, so its next run is a first run. | Explicit |
 | `BRIDGE_IDLE_SKIP` | Reads the rows of the tables that the terms match, before the filter. A filtered system with no changed table still runs, and walks no span. | Explicit |
-| Its own writes | A system that writes a type and filters it sees its own writes at its next run. Its writes take the tick of its run, and its next run takes that tick in. | Deterministic |
+| Its own writes | A system does not see its own writes at its next run, as in Bevy. Each other filter sees them once. Else a system that filters and writes a type would run on each table at each frame. | Fast |
 | An observer | No `BRIDGE_ON_CHANGE`, and `observe` refuses `BRIDGE_CHANGED`. The changes of the modules bound the list of an observer, and a mark for a column has no such bound. | Scalable |
 | `validate` | Stays as it is: a check of debug. It reads no number, and writes none. | Modular |
 
@@ -127,7 +127,7 @@ Option B is the base. For each fork, the table states the choice and the need be
 Each level of systems runs at a tick `now` of the world, `ticks`. After the level, its systems give `now` to the columns that they wrote, and `ticks` grows by 1.
 A barrier gives `ticks` to the columns that it changes, and then `ticks` grows by 1. So does a toggle that the host turns.
 `seen` is the tick of the last run of a system, and `ran` tells whether it ran once.
-A column has changed for a system when its number is `seen` or later, and before `now`.
+A column has changed for a system when its number is after `seen`, and not after `now`, as `Tick::is_newer_than` of Bevy.
 
 ```pseudo
 FUNCTION has_changed(number : U32, seen : U32, now : U32) RETURNS BOOLEAN
@@ -137,14 +137,18 @@ FUNCTION has_changed(number : U32, seen : U32, now : U32) RETURNS BOOLEAN
    IF now - seen >= 2147483648 THEN
       RETURN TRUE
    ENDIF
-   RETURN number - seen < now - seen
+   RETURN now - number < now - seen
 ENDFUNCTION
 ```
 
 The subtractions are modulo 2 to the power 32. Thus the count can wrap, and a compare stays right for 2147483648 ticks.
 A column that did not change for 2147483648 ticks can read as changed: Bridge gives more tables then, and never fewer.
 The two runs of a system bound each change once, so each filter sees each change once, in any order of the systems.
-A number equal to `seen` is a write of the last run of the system itself. No other system of its level writes a type that it reads, since the scheduler orders them.
+A number equal to `seen` is a write of the last run of the system itself, so it does not see it.
+No other system of its level writes a type that it reads, since the scheduler orders them.
+
+A number equal to `now` comes only from an apply in an exclusive system. That apply gives the tick of its level, and the slot is filtered again.
+Thus the system sees the change in the same call. At its next run the number equals `seen`, so it does not see it twice.
 
 ### The query slot
 
@@ -200,6 +204,7 @@ Option B is chosen, as *7. Tailor* shapes it: one number for each column, counte
 - Option D is rejected: an observer hears an attach, and a system with `BRIDGE_CHANGED` sees a write in place. It comes back if Bridge learns which row a system wrote, such as through an entry that each write goes through.
 - Option E is rejected: a filter after a writer in its phase can miss each change. It comes back if no phase holds a filter after a writer of its type.
 - Option F is rejected: a change shows a frame late, by the order of the systems. It comes back if the systems of a level must see their changes only at the end of the phase.
+- A system that sees its own writes, as in flecs and Unity, is rejected. It comes back if a system must react to its own writes, such as a pass that runs until no row changes.
 
 Other behaviors of the references, each with its verdict:
 
