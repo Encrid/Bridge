@@ -43,7 +43,7 @@
         m->left[3] += storage_put_value(r, ch, value, to);
     else
         copy_bytes(r->w->shared + to, value, ch->size);
-    stamp_type(r, r->index[index].table, ch->c->type, r->w->barriers + 1);
+    stamp_type(r, r->index[index].table, ch->c->type, r->w->ticks);
 }
 
 [[gnu::always_inline]] static inline void apply_change(storage_t *r,
