@@ -50,9 +50,12 @@ static void write_caps(bridge_header_t *h, const bridge_world_t *w)
     h->stride = h->kept + 4u * h->types;
     h->write = h->stride + 4u * h->types;
     h->kind = h->write + 4u * h->types;
-    h->owned = h->kind + 4u * h->types;
+    h->lists = h->kind + 4u * h->types;
+    h->owned = h->lists + 4u * h->types;
     h->arena_lo = w->arena;
     h->arena_hi = w->arena + w->arena_len;
+    h->heap_lo = w->heap_at;
+    h->heap_hi = w->heap_at + w->heap_len;
     h->entities = w->entities;
 }
 

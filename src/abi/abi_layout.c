@@ -36,10 +36,6 @@ int abi_check_size(declaring_t *g, uint32_t size, uint32_t align)
 
     if (size == d->size && align == d->align)
         return (0);
-    if (abi_count_in(&g->s, 1u << SCHEMA_TEXT))
-        return (abi_refuse(g->m, "type '%s' is %u bytes in the module and %u "
-            "by its descriptor, where a bridge_text_t has 16 bytes: a module "
-            "built for an older Bridge has 8", g->name, d->size, size));
     return (abi_refuse(g->m, "type '%s' is %u bytes aligned to %u in the "
         "module and %u aligned to %u by its descriptor", g->name, d->size,
         d->align, size, align));

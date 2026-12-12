@@ -8,11 +8,21 @@ This file keeps the list fields of a type, and marks the blocks of a value: `doc
 Each entry is a `storage_list_t`: the offset of the head, the size of an item, and the room in the row. A string has no room.
 `list_types` counts the types with lists, so a barrier with none skips each walk of them.
 
+## The cells
+
+At `declare`, a type with lists takes one block of the column region, with `pad_column` of its size.
+The block holds the record, the fields, then a cell for each holder and each list: `docs/extern/bridge_abi.h.md`, *The cells of a list*.
+A singleton has one holder, and each other layout one for each entity index.
+
+The block is zero at first, so each cell says: the items in the row, with no room.
+`list_record` and `list_len` of the type keep where the block is. The span region gives it to each module: `lists` of the header.
+
 ## Functions
 
 | Function | Result |
 | --- | --- |
-| `storage_set_lists` | Gives the list of the fields to a type. |
+| `storage_take_list_cells` | Takes the block of the cells of a type with lists. False when `[budget] columns` has no room. |
+| `storage_set_lists` | Gives the list of the fields to a type, and writes its record and its fields into its block. |
 | `storage_find_list` | The list field whose head is at `at`. `resize` checked at its call that the type has one there. |
-| `storage_forget_fields` | Frees the lists of fields of a type that goes, and marks each of its blocks. |
-| `storage_doom_lists` | Marks the block of each list of a value whose `at` is not 0, when that value owns it. Each caller gives a value that exists: the barrier marks before it moves the rows. |
+| `storage_forget_fields` | Frees the lists of fields of a type that goes, marks each of its blocks, and frees the block of its cells. |
+| `storage_doom_lists` | Marks the block of each list of an entity whose cell has an `at` that is not 0, when that entity owns it. Each caller gives an entity that holds the type: the barrier marks before it moves the rows. |

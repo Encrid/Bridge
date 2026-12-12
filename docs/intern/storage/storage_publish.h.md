@@ -38,7 +38,7 @@ One module that storage writes for.
 | `r`, `m` | The storage, and the module. |
 | `cell` | Its `column_base`: `docs/extern/bridge_abi.h.md`, *Spans*. |
 | `kept` | After `column_base`, a cell for each type it declared: where it reaches a component that no table keeps. |
-| `stride`, `write`, `kind` | Per type: the size in bytes, the write flag, and the storage kind. |
+| `stride`, `write`, `kind`, `lists` | Per type: the size in bytes, the write flag, the storage kind, and where the record of its lists is. |
 | `owned` | The owned ranges of the module in the shared arena: a count, then the ranges. |
 | `access` | After `owned`, the rows of access: the systems, then the observers, each a byte per declared type. |
 | `at`, `end` | Where the next thing goes in its private memory, and where its span region ends. |

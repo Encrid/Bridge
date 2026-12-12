@@ -8,6 +8,8 @@
 #include "storage.h"
 #include "storage_test.h"
 
+static const storage_shape_t single = { 4, 4, BRIDGE_SINGLETON, 0 };
+
 static uint32_t heard_attaches;
 
 static void hear_attach(void *ctx, uint64_t id, enum bridge_event event)
@@ -20,8 +22,8 @@ static void hear_attach(void *ctx, uint64_t id, enum bridge_event event)
 enum storage_test_end storage_test_give_two_singles(storage_test_t *t)
 {
     storage_t *r = t->w->storage;
-    storage_type_t *a = storage_declare(r, 4, 4, BRIDGE_SINGLETON);
-    storage_type_t *b = storage_declare(r, 4, 4, BRIDGE_SINGLETON);
+    storage_type_t *a = storage_declare(r, &single);
+    storage_type_t *b = storage_declare(r, &single);
     storage_term_t term = { a, BRIDGE_AND };
     storage_listener_t hear = { BRIDGE_ON_ENTER | BRIDGE_ON_ATTACH
         | BRIDGE_ON_LEAVE, hear_attach, nullptr };

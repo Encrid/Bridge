@@ -31,15 +31,6 @@ BRIDGE_SCHEMA_STRUCT_TYPE(deep_t, DEEP_FIELDS);
 BRIDGE_SCHEMA_STRUCT_DESC(deep_t, DEEP_FIELDS);
 #endif
 
-#if defined(BAG_OLD)
-typedef struct {
-    uint32_t at;
-    uint32_t len;
-} old_t;
-
-static const char old_t_desc[] = "{ bridge_text_t name; }";
-#endif
-
 static const uint32_t FIVE[5] = { 1, 2, 3, 4, 5 };
 static const uint32_t THREE[3] = { 9, 9, 9 };
 static uint32_t slot;
@@ -49,23 +40,24 @@ static uint64_t ids[3];
 
 static void say_row(uint32_t table, uint32_t row)
 {
-    uint32_t count = BRIDGE_GET(bag_t, items.head.count, slot, table, row);
-    uint32_t at = BRIDGE_GET(bag_t, items.head.at, slot, table, row);
-    uint32_t len = BRIDGE_GET(bag_t, BAG_NAME.len, slot, table, row);
+    acc_list_t items = acc_get_list(slot, table, row,
+        (uint32_t)offsetof(bag_t, items));
+    acc_list_t name = acc_get_list(slot, table, row,
+        (uint32_t)offsetof(bag_t, BAG_NAME));
     uint32_t sum = 0;
     char text[8] = "name ";
 
-    for (uint32_t i = 0; i < count; i++)
-        sum += at ? acc_get_shared_32(at + 4 * i) : acc_get_32(slot, table,
-            row, (uint32_t)offsetof(bag_t, items.items) + 4 * i);
-    BRIDGE_LOG(BRIDGE_LOG_INFO, "bag", count, sum);
-    BRIDGE_LOG(BRIDGE_LOG_INFO, "room", BRIDGE_GET(bag_t, items.head.room,
-        slot, table, row), at != 0);
-    if (!len || len > 3)
+    for (uint32_t i = 0; i < items.count; i++)
+        sum += acc_get_item_32(&items, i);
+    BRIDGE_LOG(BRIDGE_LOG_INFO, "bag", items.count, sum);
+    BRIDGE_LOG(BRIDGE_LOG_INFO, "room", items.room,
+        items.items >= BRIDGE_HEADER(heap_lo)
+        && items.items < BRIDGE_HEADER(heap_hi));
+    if (!name.count || name.count > 3)
         return;
-    acc_copy_from_shared(text + 5, BRIDGE_GET(bag_t, BAG_NAME.at, slot, table,
-        row), len);
-    bridge_log(BRIDGE_LOG_INFO, &(bridge_line_t){ text, 5 + len, 0, 0 });
+    acc_copy_from_shared(text + 5, name.items, name.count);
+    bridge_log(BRIDGE_LOG_INFO, &(bridge_line_t){ text, 5 + name.count, 0,
+        0 });
 }
 
 BRIDGE_EXPORT(show) int show(void)
@@ -81,8 +73,8 @@ BRIDGE_EXPORT(show) int show(void)
 
 static void make(void)
 {
-    bag_t a = { { { 0, 2, 0, 0 }, { 7, 9 } }, { 0, 2, 0, 0 } };
-    bag_t b = { { { 0, 5, 0, 0 }, {} }, {} };
+    bag_t a = { { { 0, 2 }, { 7, 9 } }, { 0, 2 } };
+    bag_t b = { { { 0, 5 }, {} }, {} };
 
 #if defined(BAG_OVER)
     a.items.head.count = 3;
@@ -117,7 +109,7 @@ static void grow(void)
 
 BRIDGE_EXPORT(fill) int fill(void)
 {
-    bag_t b = { { { 0, 3, 0, 0 }, {} }, {} };
+    bag_t b = { { { 0, 3 }, {} }, {} };
 
     frame++;
     if (frame == 1)
@@ -133,8 +125,7 @@ BRIDGE_EXPORT(fill) int fill(void)
         bridge_destroy(ids[0]);
     }
     if (frame == 5) {
-        b.items.head = (bridge_items_t){ bridge_put(FIVE, sizeof(FIVE)), 5,
-            0, 0 };
+        b.items.head = (bridge_items_t){ bridge_put(FIVE, sizeof(FIVE)), 5 };
         BRIDGE_ATTACH(bridge_spawn(), slot, b);
     }
     return (0);
@@ -148,8 +139,6 @@ static int declare(void)
     (void)BRIDGE_DECLARE(BRIDGE_STRUCT, "bag:inner_t", inner_t, BRIDGE_DELETE,
         BRIDGE_TABLE);
     (void)BRIDGE_COMPONENT("bag:Deep", deep_t, BRIDGE_DELETE, BRIDGE_TABLE);
-#elif defined(BAG_OLD)
-    (void)BRIDGE_COMPONENT("bag:Old", old_t, BRIDGE_DELETE, BRIDGE_TABLE);
 #endif
     slot = BRIDGE_COMPONENT("bag:Bag", bag_t, BRIDGE_DELETE, BRIDGE_TABLE);
     t[0].slot = slot;

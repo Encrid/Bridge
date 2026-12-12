@@ -19,8 +19,7 @@ void storage_doom_gone(storage_t *r, uint32_t index, const uint64_t *before,
     while (id < r->type_room) {
         type = r->types[id];
         if (type->list_count && (!after || !set_has(after, id)))
-            storage_doom_lists(r, id_of(r, index), type,
-                get_value(r, index, type));
+            storage_doom_lists(r, id_of(r, index), type);
         id = walk_next(r, &walk);
     }
 }

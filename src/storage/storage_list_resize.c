@@ -20,7 +20,7 @@ static uint32_t find_resized(const storage_t *r, const change_t *ch)
 }
 
 static uint32_t count_held(const storage_t *r, const list_at_t *at,
-    const storage_list_t *l, bridge_items_t head)
+    const storage_list_t *l, list_head_t head)
 {
     uint32_t have = l->room;
 
@@ -30,7 +30,7 @@ static uint32_t count_held(const storage_t *r, const list_at_t *at,
 }
 
 static uint32_t move_items(const list_at_t *at, const storage_list_t *l,
-    bridge_items_t head, uint32_t room)
+    list_head_t head, uint32_t room)
 {
     storage_t *r = at->r;
     uint8_t *shared = r->w->shared;
@@ -48,8 +48,7 @@ static uint32_t move_items(const list_at_t *at, const storage_list_t *l,
         (size_t)keep * l->item);
     if (head.at)
         heap_doom(&r->w->heap, head.at, at->who);
-    write_head(r, at->value, l, (bridge_items_t){ block, keep,
-        block ? room : l->room, 0 });
+    write_head(at, l, (list_head_t){ block, keep, block ? room : l->room });
     return (0);
 }
 
@@ -65,5 +64,5 @@ uint32_t storage_resize(storage_t *r, const change_t *ch,
     l = storage_find_list(type, pair[0]);
     if (!at.value)
         return (0);
-    return (move_items(&at, l, read_head(r, at.value, l), pair[1]));
+    return (move_items(&at, l, read_head(&at, l), pair[1]));
 }

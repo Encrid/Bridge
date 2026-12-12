@@ -66,10 +66,11 @@ static void file_type(storage_t *r, storage_type_t *type)
     r->tags += !type->size;
 }
 
-storage_type_t *storage_declare(storage_t *r, uint32_t size, uint32_t align,
-    enum bridge_storage kept)
+storage_type_t *storage_declare(storage_t *r, const storage_shape_t *shape)
 {
-    storage_type_t type = { .size = size, .align = align, .kept = kept };
+    enum bridge_storage kept = shape->kept;
+    storage_type_t type = { .size = shape->size, .align = shape->align,
+        .kept = kept };
     bool blocked = kept == BRIDGE_DIRECT_INDEXED || kept == BRIDGE_SINGLETON;
 
     while (r->types[type.id])
@@ -77,6 +78,11 @@ storage_type_t *storage_declare(storage_t *r, uint32_t size, uint32_t align,
     type.slot = find_slot(r, kept);
     if (blocked && !take_cells(r, &type))
         return (nullptr);
+    if (!storage_take_list_cells(r, &type, shape->lists)) {
+        if (blocked)
+            block_column_free(r->w, r->w->shared + type.cells, type.cells_len);
+        return (nullptr);
+    }
     r->type_pool[type.id] = type;
     file_type(r, &r->type_pool[type.id]);
     return (&r->type_pool[type.id]);

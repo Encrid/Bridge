@@ -92,3 +92,4 @@ These files check the type, make it, and lay it out again at a reload.
 | `abi_check_size` | `src/abi/abi_layout.c` | Checks the stated size and alignment: `docs/intern/abi/abi_layout.c.md`, *Functions*. 1 with a refusal. |
 | `abi_replace_type` | `src/abi/abi_replace.c` | Decides what becomes of an earlier type: `docs/intern/abi/abi_replace.c.md`, *Functions*. |
 | `abi_make_type` | `src/abi/abi_make.c` | Makes a declared type: `docs/intern/abi/abi_make.c.md`, *Functions*. |
+| `abi_say_unmade` | `src/abi/abi_unmade.c` | Refuses a type that was not made: `docs/intern/abi/abi_unmade.c.md`, *Functions*. |
