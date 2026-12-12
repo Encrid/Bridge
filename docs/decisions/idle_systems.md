@@ -112,5 +112,5 @@ Behaviors of the research that step 3 and the table leave open:
 
 - Unity runs a system when each of its required queries has an entity, or any of them: Out. A system has one query, so all and any are the same. It comes back if a system gets more than one query.
 - Run conditions, states, a rate and a fixed step, of Bevy, Unity, flecs and Mass: Out. The host calls each phase at its own rate, a fixed step too: `docs/extern/bridge.h.md`, *bridge_run_phase*. A system tests a singleton of state, and returns. It comes back if those calls with nothing to do show in a profile.
-- A system that a tool turns off and on, as Unity and Mass do: In, by Control. A tool turns a system off with no change of its module. A new host function would give it; none is built.
+- A system that a tool turns off and on, as Unity and Mass do: In, by Control. A tool turns a system off with no change of its module. `docs/decisions/system_switch.md` builds it.
 - One run of one system, outside its phase: Out. A system runs in its phase, where the scheduler orders it against the others: Deterministic. It comes back if a tool must run one system alone. A pause of each system is a host that does not call the phase.
