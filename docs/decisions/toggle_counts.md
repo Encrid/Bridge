@@ -2,6 +2,7 @@
 
 The question: how does a walk of a toggle skip the rows that are off, without a test of each bit?
 State: decided on 2026-12-10, by `docs/contributing/needs.md`: *8. Conclusion*.
+Changed on 2026-12-12: the barrier counts each live table, not only each touched table.
 
 ## 0. Where it sits
 
@@ -18,6 +19,7 @@ A solution gives each walk a count of the rows on. A walk then skips a table wit
 - A table with each row on costs a test for each row, where a plain loop would do.
 - The module writes the bits itself, so Bridge does not see a bit change when it happens.
 - A system that reads the toggle runs after the system that writes it in the same phase. A count from the barrier is then old.
+- A module can write a bit with no term of `BRIDGE_WRITE`, and then no level counts it. A count of the touched tables only never sees that write.
 
 ## 2. What is written
 
@@ -58,6 +60,7 @@ What the references teach:
 
 - The header 16 bytes before the column has 12 bytes that nothing uses.
 - `storage_end_publish` already walks each touched table at the barrier.
+- `storage_count_off` already walks each live table, for a reload that drops a toggle.
 - `schedule_run_batch` already walks each system that ran, after its level.
 - A system already states its terms of `BRIDGE_WRITE`, and the scheduler keeps a writer and a reader of one type in different levels.
 
@@ -84,11 +87,14 @@ Option C is the base, and each choice names its need.
 | Choice | Need |
 | --- | --- |
 | The count sits in the header of the column, in the 4 bytes after where the bits are. | Minimal, Portable |
-| Bridge counts each toggle of each touched table at the barrier, before the observers run. | Explicit |
+| Bridge counts each toggle of each live table at the barrier, before the observers run. A table that no change touched counts too. | Explicit |
 | After each level, Bridge counts again what its writers of toggles could have turned: the tables of their spans. | Explicit, Fast |
 | With no row on, a walk passes the table. With each row on, it reads the column with no test. Else it tests the bits. | Fast |
 | A query still matches a table by its components, and not by its bits. So the spans do not change when a bit does. | Minimal, Deterministic |
-| A bit written outside of a write term leaves the count old until Bridge counts again. The docs say so. | Explicit |
+| A bit written outside of a write term leaves the count old until the next barrier. The docs say so. | Explicit |
+
+The barrier walks the types of each live table, and counts 64 rows for each word of each toggle.
+A table with no toggle costs only the walk of its types.
 
 No field of a struct of the ABI changes, so `BRIDGE_ABI` stays 1. A walk of a backend reads the count: BB-Native and BB-Wasm each gain that test.
 
@@ -101,5 +107,6 @@ Option C, with the choices of *7. Tailor*.
 | A | Never: a module can still test each bit. |
 | B | A count that a writer cannot make old, such as an entry that each write goes through. |
 | D | A backend where a call costs less than a count, and a module that never writes a bit itself. |
+| C with a count of the touched tables only, at the barrier | Bridge refuses a write of a bit with no write term, and the count of each live table shows in a profile. |
 
 `Disabled` of Bevy, an entity that each query skips unless it names the filter: Out. A filter that holds by default gives a meaning to an absence: Explicit. A module does the same with a tag type and a term of `BRIDGE_NOT`. It comes back if a project must hide an entity from modules that never name its tag, such as mods built before it.
