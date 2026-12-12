@@ -7,15 +7,18 @@
     #define BRIDGE_SRC_STORAGE_VIEW_H
 
     #include "storage_bytes.h"
+    #include "storage_sets.h"
 
 static inline uint64_t *get_who(const storage_t *r, const table_t *tab)
 {
     return (r->who + (tab->block - r->w->columns) / 8);
 }
 
-static inline uint32_t get_handed(const storage_t *r, uint32_t type,
-    uint32_t column)
+static inline uint32_t get_handed(const storage_t *r, uint32_t t,
+    uint32_t type, uint32_t column)
 {
+    if (!column && bits_has(get_set(r, t), type))
+        return (BRIDGE_CARRIED);
     if (!r->tags || !column)
         return (column);
     if (r->types[type]->size || r->types[type]->kept == BRIDGE_TOGGLE)
