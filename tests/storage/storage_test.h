@@ -44,6 +44,7 @@ typedef struct {
     bool validated;
     bool tracked;
     bool ranged;
+    bool heaped;
 } storage_test_room_t;
 
 typedef struct {

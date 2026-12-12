@@ -1,6 +1,6 @@
 # src/schema/schema.c
 
-This file gives `schema_parse` and `schema_free`: a type read whole from its text, or refused whole.
+This file gives `schema_parse`, `schema_given_name` and `schema_free`: a type read whole from its text, or refused whole.
 What a descriptor may say is `docs/intern/schema/schema.h.md`, *The type set*.
 
 ## The steps
@@ -23,4 +23,5 @@ For a struct, the text must begin with a brace.
 | `parse_body` | Reads constants with `schema_parse_constants`, or a struct with `schema_parse_struct` after its opening brace and its renames after `was`. Then reads the next token. Gives 1 if refused. |
 | `check_end` | Refuses the token after the body, if the text has one. Gives 1 if refused. |
 | `schema_parse` | Lays out a type from its text. Gives 0 and fills `out`, or gives 1 and writes `why` of the source, with nothing left allocated. |
+| `schema_given_name` | The name of the given type of a kind, as `SCHEMA_GIVEN` holds it. The kind must be one it holds. `describe` names the given items of a list with it. |
 | `schema_free` | Frees the name and the old names of each field, the name of each constant, and both arrays. Leaves the type empty. |

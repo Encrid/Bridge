@@ -678,3 +678,15 @@ name = "copier"
 sources = ["tests/modules/copier/copier.c", "tests/modules/copier/copier_make.c", "tests/modules/copier/copier_look.c", "tests/binding/offsets_*.c"]
 defines = ["BRIDGE_ROWS_CHECKED"]
 variants = [{ name = "copier-count", defines = ["BRIDGE_ROWS_CHECKED", "BAD=1"] }, { name = "copier-odd", defines = ["BRIDGE_ROWS_CHECKED", "BAD=2"] }, { name = "copier-outside", defines = ["BRIDGE_ROWS_CHECKED", "BAD=3"] }, { name = "copier-room", defines = ["BRIDGE_ROWS_CHECKED", "BAD=4"] }, { name = "copier-zero", defines = ["BRIDGE_ROWS_CHECKED", "BAD=5"] }, { name = "copier-short", defines = ["BRIDGE_ROWS_CHECKED", "BAD=6"] }, { name = "copier-size", defines = ["BRIDGE_ROWS_CHECKED", "BAD=7"] }, { name = "copier-thief", defines = ["BRIDGE_ROWS_CHECKED", "BAD=8"] }, { name = "copier-none", defines = ["BRIDGE_ROWS_CHECKED", "BAD=9"] }, { name = "copier-deaf", defines = ["BRIDGE_ROWS_CHECKED", "BAD=10"] }, { name = "copier-lend", defines = ["BRIDGE_ROWS_CHECKED", "BAD=11"] }, { name = "copier-full", defines = ["BRIDGE_ROWS_CHECKED", "BAD=12"] }]
+
+[[modules]]
+name = "bag"
+sources = ["tests/modules/bag.c", "tests/binding/offsets_*.c"]
+defines = ["BRIDGE_ROWS_CHECKED"]
+variants = [{ name = "bag-over", defines = ["BRIDGE_ROWS_CHECKED", "BAG_OVER"] }, { name = "bag-outside", defines = ["BRIDGE_ROWS_CHECKED", "BAG_OUTSIDE"] }, { name = "bag-field", defines = ["BRIDGE_ROWS_CHECKED", "BAG_FIELD"] }, { name = "bag-huge", defines = ["BRIDGE_ROWS_CHECKED", "BAG_HUGE"] }, { name = "bag-nested", defines = ["BRIDGE_ROWS_CHECKED", "BAG_NESTED"] }, { name = "bag-old", defines = ["BRIDGE_ROWS_CHECKED", "BAG_OLD"] }, { name = "bag-drop", defines = ["BRIDGE_ROWS_CHECKED", "BAG_DROP"] }, { name = "bag-room", defines = ["BRIDGE_ROWS_CHECKED", "BAG_ROOM"] }]
+
+[[modules]]
+name = "sack"
+sources = ["tests/modules/sack.c", "tests/binding/offsets_*.c"]
+defines = ["BRIDGE_ROWS_CHECKED"]
+variants = [{ name = "sack-forge", defines = ["BRIDGE_ROWS_CHECKED", "SACK_FORGE"] }, { name = "sack-refuse", defines = ["BRIDGE_ROWS_CHECKED", "SACK_REFUSE"] }, { name = "sack-queue", defines = ["BRIDGE_ROWS_CHECKED", "SACK_QUEUE"] }, { name = "sack-short", defines = ["BRIDGE_ROWS_CHECKED", "SACK_SHORT"] }, { name = "sack-flat", defines = ["BRIDGE_ROWS_CHECKED", "SACK_FLAT"] }, { name = "sack-other", defines = ["BRIDGE_ROWS_CHECKED", "SACK_OTHER"] }, { name = "sack-wide", defines = ["BRIDGE_ROWS_CHECKED", "SACK_WIDE"] }]

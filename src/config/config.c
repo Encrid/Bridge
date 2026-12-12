@@ -47,21 +47,20 @@ static int seed_all(config_seed_t *seed)
     const bridge_module_config_t *cfg = seed->cfg;
     declared_type_t *c = seed->c;
     int refused = 0;
-    uint32_t i = 0;
 
-    seed->row = calloc(1, (size_t)c->size + seed->m->text_room);
+    seed->row = calloc(1, ((size_t)c->size + 7u) / 8 * 8 + seed->text_room);
     if (!seed->row)
         return (config_refuse(seed, "out of memory: there was none for "
             "the row of its settings"));
-    while (!refused && i < cfg->setting_count) {
+    for (uint32_t i = 0; !refused && i < cfg->setting_count; i++)
         refused = config_seed_setting(seed, &cfg->settings[i]);
-        i++;
-    }
-    if (!refused) {
-        config_keep_text(seed);
-        storage_give_single(seed->w->storage, c->type, seed->row, c->size);
+    if (!refused && storage_give_single(seed->w->storage, c->type,
+        seed->row, c->size))
+        refused = config_refuse(seed, "its settings hold %u bytes of text, "
+            "and [budget] heap of %u bytes has no room for them",
+            seed->text_used, seed->w->heap_len);
+    if (!refused)
         seed->m->config = c;
-    }
     free(seed->row);
     return (refused);
 }
@@ -74,7 +73,8 @@ int config_seed(module_t *m, const bridge_module_config_t *cfg,
     seed.why_len = sizeof(err->text);
     if (!strcmp(cfg->config, BRIDGE_NO_CONFIG))
         return (0);
-    if (find_config(&seed) || config_place_text(&seed))
+    if (find_config(&seed))
         return (1);
+    config_place_text(&seed);
     return (seed_all(&seed));
 }

@@ -44,6 +44,8 @@ int schema_set_type(schema_reader_t *r, schema_laid_t *laid)
         laid->align = alignof(bridge_text_t);
         return (0);
     }
+    if (schema_is(r, "struct"))
+        return (schema_set_list(r, laid));
     if (set_named_type(r, laid))
         return (0);
     return (schema_refuse(r, "says '%s', which is neither a type a field "

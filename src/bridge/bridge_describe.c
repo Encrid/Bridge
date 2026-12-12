@@ -58,8 +58,8 @@ int bridge_count_types(bridge_world_t *w)
     return (result);
 }
 
-int bridge_read_text(bridge_world_t *w, uint32_t at, uint32_t len,
-    const char **bytes)
+int bridge_read_list(bridge_world_t *w, uint32_t at, uint32_t len,
+    const void **bytes)
 {
     bool owner;
     int result = -1;
@@ -67,10 +67,10 @@ int bridge_read_text(bridge_world_t *w, uint32_t at, uint32_t len,
     if (!bridge_enter(w, &owner))
         return (-1);
     if (owner && bytes)
-        result = at >= w->arena && (uint64_t)at + len
-            <= (uint64_t)w->arena + w->arena_len;
+        result = at >= w->heap_at && (uint64_t)at + len
+            <= (uint64_t)w->heap_at + w->heap_len;
     if (result == 1)
-        *bytes = (const char *)w->shared + at;
+        *bytes = w->shared + at;
     bridge_leave(w, owner);
     return (result);
 }

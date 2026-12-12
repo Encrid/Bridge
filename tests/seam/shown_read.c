@@ -84,7 +84,7 @@ void test_say_text(host_t *h)
     bridge_table_row_t rows[8];
     bridge_column_t label = {};
     const bridge_text_t *text = nullptr;
-    const char *bytes = nullptr;
+    const void *bytes = nullptr;
     int n = bridge_list_tables(h->w, rows, 8);
 
     for (int i = 0; i < n && i < 8; i++) {
@@ -92,8 +92,9 @@ void test_say_text(host_t *h)
             test_find_type(h, "shown:Label"), &label) != 1)
             continue;
         text = label.base;
-        if (bridge_read_text(h->w, text->at, text->len, &bytes) == 1)
-            printf("text %.*s\n", (int)text->len, bytes);
+        if (bridge_read_list(h->w, text->at, text->len, &bytes) == 1)
+            printf("text %.*s\n", (int)text->len,
+                (const char *)bytes);
     }
-    printf("text outside %d\n", bridge_read_text(h->w, 0, 4, &bytes));
+    printf("text outside %d\n", bridge_read_list(h->w, 0, 4, &bytes));
 }

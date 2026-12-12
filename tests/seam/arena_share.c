@@ -96,6 +96,7 @@ void test_hoard_shares(host_t *h)
 void test_use_arena(host_t *h)
 {
     bool kept = !strcmp(h->arg, "arenakept");
+    bool held = !strcmp(h->arg, "arenaheld");
     bridge_artifact_t a;
 
     h->cfg.budget.persistent = 64;
@@ -105,7 +106,8 @@ void test_use_arena(host_t *h)
     if (kept)
         test_load_guarded_minting(h, "game:reader@0.1.0", "namer-reader");
     host_run_frames(h, 1);
-    host_unload(h, "game:namer@0.1.0");
+    if (!held)
+        host_unload(h, "game:namer@0.1.0");
     host_run_frames(h, 1);
     test_state_guarded_minting(&a, "game:ticker@0.1.0", "ticker");
     a.cfg.persistent = 64;

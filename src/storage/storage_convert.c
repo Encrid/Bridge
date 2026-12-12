@@ -69,6 +69,8 @@ static void convert_all(const convert_t *c)
         place_one(r, r->changed[i]);
         write_values(c, r->changed[i], c->had);
     }
+    for (uint32_t k = 0; k < c->count; k++)
+        heap_rekey(&r->w->heap, c->moves[k].from->id, c->moves[k].to->id);
 }
 
 enum storage_moved storage_convert(storage_t *r, const storage_move_t *moves,

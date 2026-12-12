@@ -5,12 +5,10 @@ This header gives the settings of a module: one value of the component that its 
 
 ## The text of the settings
 
-Bridge writes the settings text of a module after `init`, into the persistent share of that module.
-`init` runs again at each load of the module.
-Where the share of a module stays at its unload, a new copy at each load would waste one block for each cycle.
-So where a share stays, Bridge remembers the block of the text in it.
-The next load of the module writes there again if the text fits, and takes from its new share only if it does not.
-`docs/intern/config/config_kept.c.md` keeps these places, and `docs/intern/config/config_room.c.md` finds where the text goes.
+Bridge writes the settings text of a module after `init`, into heap blocks that the settings singleton owns.
+The texts follow the row in the queued form, and `storage_give_single` places them: `docs/intern/storage/storage_list_put.c.md`.
+`docs/intern/config/config_room.c.md` counts the text before any setting is written.
+A block goes when its row goes, so no share of a module holds a text.
 
 ## Types
 
@@ -26,8 +24,9 @@ The fields of `config_seed_t`:
 | --- | --- |
 | `w`, `m`, `cfg` | The world, the module, and the config of the module. |
 | `c` | The component that the settings are a value of. |
-| `row` | That value, while it is written. The private copy of the block of text follows it, of the room of the block: `docs/intern/config/config_room.c.md`, *The private copy*. |
-| `text_used` | How much of the block of text of the module the settings before this one took. |
+| `row` | That value, while it is written. The texts follow it, at the next multiple of 8: `docs/intern/config/config_room.c.md`, *The texts after the row*. |
+| `text_used` | How many bytes of text the settings before this one wrote after the row. |
+| `text_room` | How many bytes of text all the settings take after the row. |
 | `why`, `why_len` | Where the reason of a refusal goes, and its length. |
 
 ## Functions
@@ -35,13 +34,9 @@ The fields of `config_seed_t`:
 | Function | Source | Result |
 | --- | --- | --- |
 | `config_seed` | `src/config/config.c` | Checks the settings, and writes them: `docs/intern/config/config.c.md`, *Functions*. `err` says which setting or name was refused. |
-| `config_keep` | `src/config/config_kept.c` | Keeps a share that stays, for the next load of its module: `docs/intern/config/config_kept.c.md`, *The next load*. |
-| `config_give_back_free` | `src/config/config_kept.c` | Gives back the free shares: `docs/intern/config/config_kept.c.md`, *Functions*. |
-| `config_find_kept` | `src/config/config_kept.c` | Finds a kept share: `docs/intern/config/config_kept.c.md`, *Functions*. |
 | `config_refuse` | `src/config/config_say.c` | Says why the settings are refused: `docs/intern/config/config_say.c.md`, *Functions*. |
 | `config_say_misfit` | `src/config/config_say.c` | Refuses a setting of the wrong kind: `docs/intern/config/config_say.c.md`, *Functions*. |
-| `config_place_text` | `src/config/config_room.c` | Finds the room of the settings text: `docs/intern/config/config_room.c.md`, *Functions*. |
-| `config_keep_text` | `src/config/config_room.c` | Copies the texts into their block: `docs/intern/config/config_room.c.md`, *Functions*. |
+| `config_place_text` | `src/config/config_room.c` | Counts the room of the settings text: `docs/intern/config/config_room.c.md`, *Functions*. |
 | `config_seed_setting` | `src/config/config_field.c` | Writes one setting: `docs/intern/config/config_field.c.md`, *Functions*. |
 | `config_find_field` | `src/config/config_field.c` | Finds the field of a key: `docs/intern/config/config_field.c.md`, *Functions*. |
 | `config_seed_field` | `src/config/config_field.c` | Writes a setting into a field: `docs/intern/config/config_field.c.md`, *Functions*. |

@@ -16,11 +16,11 @@ Each module has a share of its own, so its offsets do not depend on the order in
 The share is one or more ranges, in `owned`.
 The load gives one range, and a reload can add more: `docs/intern/reload/reload_share.c.md`, *A share that a reload grows*.
 `alloc` goes to the next range when the request does not fit in what is left of the current one.
-What is left of the range before is dead space, as a string that outgrew its place leaves.
+What is left of the range before is dead space.
 
 Nothing frees what a module allocated while the module is loaded, and no entry frees or resets the arena.
-A string can be in a component that another module reads, and a reset would make the offset that the other module holds wrong.
-At unload, the share goes back to the arena if no row points into it: `docs/intern/module/module_share.c.md`, *When a share goes back*.
+A string or a list lies in the heap and not here: `docs/intern/region/heap.h.md`.
+At unload, the share goes back to the arena: `docs/intern/module/module_share.c.md`, *When a share goes back*.
 
 `alloc` is refused for a module that stated `BRIDGE_NONE` for `persistent`: it keeps nothing in the arena.
 `alloc` is refused when the request does not fit in the share: the `persistent` of the module is used up.

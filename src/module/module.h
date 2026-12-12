@@ -34,13 +34,6 @@ typedef struct {
 } module_given_t;
 
 typedef struct {
-    const range_t *owned;
-    uint32_t own_count;
-    const declared_type_t *c;
-    uint32_t rows;
-} module_pointing_t;
-
-typedef struct {
     backend_func_t *f;
     const char *name;
     int64_t timeout;
@@ -111,10 +104,6 @@ void module_give_share(bridge_world_t *w, const range_t *owned,
     uint32_t own_count);
 
 void module_settle_share(bridge_world_t *w, module_t *m);
-
-uint32_t module_count_pointing(const bridge_world_t *w, const range_t *owned,
-    uint32_t own_count,
-    const declared_type_t *c);
 
 [[nodiscard]] int module_call(module_t *m, const module_call_t *call,
     backend_err_t *err);

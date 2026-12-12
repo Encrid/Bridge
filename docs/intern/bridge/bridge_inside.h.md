@@ -18,16 +18,26 @@ Each `_now` function does the work of its public function, once the call has the
 | `bridge_find_phase` | `src/bridge/bridge_phases.c` | Finds a phase by its name: `docs/intern/bridge/bridge_phases.c.md`, *Functions*. |
 | `bridge_name_phases` | `src/bridge/bridge_phases.c` | Takes the phases of the deployment: `docs/intern/bridge/bridge_phases.c.md`, *Functions*. |
 | `bridge_get_stem_length` | `src/bridge/bridge_stop.c` | Gives the length of a stem: `docs/intern/bridge/bridge_stop.c.md`, *Functions*. |
+| `bridge_take_ranges` | `src/bridge/bridge_ranges.c` | Takes the ranges of ids of the config: `docs/intern/bridge/bridge_ranges.c.md`, *Functions*. |
+| `bridge_find_range` | `src/bridge/bridge_spawn_at.c` | Finds the range that names a module: `docs/intern/bridge/bridge_spawn_at.c.md`, *Functions*. |
 | `bridge_find_pinned` | `src/bridge/bridge_stop.c` | Finds a module pinned to another thread: `docs/intern/bridge/bridge_stop.c.md`, *Functions*. |
 | `bridge_enter` | `src/bridge/bridge_check.c` | Claims the world: `docs/intern/bridge/bridge_check.c.md`, *Functions*. |
 | `bridge_leave` | `src/bridge/bridge_check.c` | Gives the world back: `docs/intern/bridge/bridge_check.c.md`, *Functions*. |
 | `bridge_check_entry` | `src/bridge/bridge_check.c` | Checks the thread of a call: `docs/intern/bridge/bridge_check.c.md`, *Functions*. |
 | `bridge_check_call` | `src/bridge/bridge_check.c` | Checks a call before it runs: `docs/intern/bridge/bridge_check.c.md`, *Functions*. |
+| `bridge_find_writer` | `src/bridge/bridge_spawn.c` | Finds the running module of an identity: `docs/intern/bridge/bridge_spawn.c.md`, *Functions*. |
+| `bridge_stage_value` | `src/bridge/bridge_stage.c` | Stages the value of a host edit, with its items: `docs/intern/bridge/bridge_stage.c.md`, *Functions*. |
+| `bridge_check_toggle` | `src/bridge/bridge_toggle.c` | Checks a toggle edit: `docs/intern/bridge/bridge_toggle.c.md`, *Functions*. |
+| `bridge_apply_toggles` | `src/bridge/bridge_toggle.c` | Sets the bits of the toggle edits: `docs/intern/bridge/bridge_toggle.c.md`, *Functions*. |
 | `bridge_load_now` | `src/bridge/bridge_load.c` | The work of `bridge_load`: `docs/intern/bridge/bridge_load.c.md`, *Functions*. |
 | `bridge_unload_now` | `src/bridge/bridge_unload.c` | The work of `bridge_unload`: `docs/intern/bridge/bridge_unload.c.md`, *Functions*. |
 | `bridge_reload_now` | `src/bridge/bridge_reload.c` | The work of `bridge_reload`: `docs/intern/bridge/bridge_reload.c.md`, *Functions*. |
+| `bridge_reload_group_now` | `src/reload/reload_group.c` | The work of `bridge_reload` for a group: `docs/intern/reload/reload_group.c.md`, *Functions*. |
 | `bridge_run_phase_now` | `src/bridge/bridge_run.c` | The work of `bridge_run_phase`: `docs/intern/bridge/bridge_run.c.md`, *Functions*. |
 | `bridge_list_modules_now` | `src/bridge/bridge_run.c` | The work of `bridge_list_modules`: `docs/intern/bridge/bridge_run.c.md`, *Functions*. |
+| `bridge_set_order_now` | `src/bridge/bridge_order.c` | The work of `bridge_set_order`: `docs/intern/bridge/bridge_order.c.md`, *Functions*. |
+| `bridge_usage_now` | `src/bridge/bridge_usage.c` | The work of `bridge_usage`: `docs/intern/bridge/bridge_usage.c.md`, *Functions*. |
+| `bridge_module_usage_now` | `src/bridge/bridge_module_usage.c` | The work of `bridge_module_usage`: `docs/intern/bridge/bridge_module_usage.c.md`, *Functions*. |
 | `bridge_stop` | `src/bridge/bridge_stop.c` | Stops the world: `docs/intern/bridge/bridge_stop.c.md`, *Functions*. `what` tells what became of the module. |
 | `bridge_resume` | `src/bridge/bridge_stop.c` | Lets the world run again: `docs/intern/bridge/bridge_stop.c.md`, *Functions*. |
 | `bridge_give_up` | `src/bridge/bridge_stop.c` | Lets the world run without the module: `docs/intern/bridge/bridge_stop.c.md`, *A stopped world*. |

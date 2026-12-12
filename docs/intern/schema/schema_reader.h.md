@@ -81,6 +81,7 @@ A field with what it takes in a row, before the reader places it.
 | `schema_fits` | Whether an integer can hold a value: `docs/intern/schema/schema_value.c.md`, *Functions*. |
 | `schema_set_value` | Gives a constant its value: `docs/intern/schema/schema_value.c.md`, *Functions*. Gives 1 if refused. |
 | `schema_set_type` | Reads the type of a field: `docs/intern/schema/schema_type.c.md`, *Functions*. |
+| `schema_set_list` | Reads a list field: `docs/intern/schema/schema_list.c.md`, *Functions*. |
 | `schema_parse_struct` | Reads a struct: `docs/intern/schema/schema_struct.c.md`, *Functions*. |
 | `schema_parse_constants` | Reads an enum or a bitmask: `docs/intern/schema/schema_constants.c.md`, *Functions*. |
 | `schema_parse_was` | Reads the renames of a struct: `docs/intern/schema/schema_was.c.md`, *Functions*. |

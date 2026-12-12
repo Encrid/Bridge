@@ -48,6 +48,7 @@ void tests_fill_api(test_api_t *api)
     api->queued = tests_queued;
     api->holders = tests_holders;
     api->clone = tests_clone;
+    api->resize = tests_resize;
     api->trap = tests_trap;
     api->spend = tests_spend;
     api->wait = tests_wait;

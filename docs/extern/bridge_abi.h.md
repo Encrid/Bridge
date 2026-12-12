@@ -144,7 +144,9 @@ Thus the module can wait for the next barrier to make a change that does not fit
 `BRIDGE_CHANGE_HEAD` is the bytes that each change takes of `changes_left`: 24.
 `BRIDGE_CHANGE_BYTES(n)` is the bytes of a change with a value of `n` bytes: `BRIDGE_CHANGE_HEAD`, and `n` rounded up to a multiple of 8.
 A `detach` and a `destroy` take `BRIDGE_CHANGE_BYTES(0)`. An `attach` takes `BRIDGE_CHANGE_BYTES` of the size of its value.
-A `clone` of `count` sources takes `BRIDGE_CHANGE_BYTES(16 * count)`.
+A `clone` of `count` sources takes `BRIDGE_CHANGE_BYTES(16 * count)`, and a `resize` takes `BRIDGE_CHANGE_BYTES(8)`.
+
+An `attach` of a list whose items lie in the scratch arena also takes those items, rounded up to 8 bytes: *Lists*.
 A change fits while its bytes are at most `changes_left`.
 
 The capability table is `column_base`, `kept`, `stride`, `write` and `kind` in the private memory, and `rows` and `blocks` in the shared memory.
@@ -251,7 +253,7 @@ A line whose text is not in the scratch arena gets a text of Bridge: *The log li
 
 ## bridge_entries_t
 
-`bridge_entries_t` gives the names and the signatures of the thirteen entries that a module calls.
+`bridge_entries_t` gives the names and the signatures of the fourteen entries that a module calls.
 It is no layout: no memory holds it.
 A backend gives the entries to a module under these names, in the namespace `BRIDGE_NAMESPACE`.
 How a module reaches an entry, for example as an import or in a table, is the business of the backend.
@@ -271,10 +273,11 @@ How a module reaches an entry, for example as an import or in a table, is the bu
 | `queued` | `out`, `len` | How many bytes the changes of the module take. `out` and `len` are a room of the scratch arena. | At any time. |
 | `holders` | `at` | How many entities name the target in a component of the slot. | At any time. |
 | `clone` | `at` | How many new ids it wrote. | At any time. |
+| `resize` | `at` | None. | At any time. |
 
 `at` is where the struct of the entry is, in the scratch arena. An id has 64 bits, and each other value has 32 bits.
 A slot is the number of a type, a system or an observer among those of the module, from 0.
-The barrier after the call applies `destroy`, `attach`, `detach` and `clone`. No entry changes the storage at once.
+The barrier after the call applies `destroy`, `attach`, `detach`, `clone` and `resize`. No entry changes the storage at once.
 An exclusive system has a barrier right after it: *add_system*.
 
 An entry that cannot do what it gets refuses the call. Then the invocation that made the call fails.
@@ -284,7 +287,7 @@ On another backend, the call returns, and the invocation fails when it ends.
 
 ### The size of a struct
 
-Each struct that an entry gets at `at` begins with `struct_size`: `bridge_declaration_t`, `bridge_system_statement_t`, `bridge_observer_statement_t`, `bridge_lookup_t`, `bridge_holders_t` and `bridge_clone_t`.
+Each struct that an entry gets at `at` begins with `struct_size`: `bridge_declaration_t`, `bridge_system_statement_t`, `bridge_observer_statement_t`, `bridge_lookup_t`, `bridge_holders_t`, `bridge_clone_t` and `bridge_resize_t`.
 The entry reads it first, and refuses each other value than the size that this Bridge reads.
 Thus a module built against an older `bridge_abi.h` is refused, and never misread: `docs/decisions/statement_size.md`.
 In each older layout, the first field is the offset of a name in the scratch arena, which is above the size of each struct.
@@ -864,20 +867,57 @@ The module needs a grant to write the component, and the system that runs must s
 
 `alloc` gives `len` bytes of the persistent arena, from the share of the module: `persistent` of its config.
 It gives their offset into the shared memory. Bridge rounds `len` up to a multiple of 8.
-Nothing frees the bytes while the module is loaded.
-A component keeps a string in a field of the type `bridge_text_t`:
+Nothing frees the bytes while the module is loaded, and an offset into the share is good only while the module is loaded.
+The arena holds what the module keeps for itself. A component keeps a list or a string in the heap instead: *Lists*.
+
+## Lists
+
+A component keeps a list of any length in a list field: `docs/decisions/list_fields.md`.
+`BRIDGE_LIST(T, N) name;` makes the field: a head of type `bridge_items_t`, followed by room for `N` items of type `T` in the row.
+Its descriptor is the text that the macro expands to: `struct { bridge_items_t head; T items[N]; } name;`.
+`N` is 1 to 16777216. An item is of a type that a field can be, but no string, list or reference.
 
 | Field | Content |
 | --- | --- |
-| `at` | Where the bytes are, in the persistent arena. |
-| `len` | How many bytes the string has. |
+| `at` | 0 while the items lie in the row. Else where they are, in the heap of the shared memory. |
+| `count` | How many items the list holds. |
+| `room` | How many items fit where they are. |
+| `pad` | 0. |
 
-A field can have this type in each namespace. No module declares it.
-Bridge reads these fields at an unload. A share that holds a string of a row that stays, stays: `docs/extern/bridge.h.md`, *The reservations*.
+A string is a list of bytes whose room in the row is 0. `bridge_text_t` has the same four fields, with `len` in place of `count`.
+A field can have this type in each namespace, and no module declares it.
+The heap is `[budget] heap` of the deployment: `docs/extern/bridge.h.md`, *The heap*.
+With a heap of `BRIDGE_NONE`, `declare` refuses each type that holds a list or a string.
 
-To change a string, write a string that is not longer over the old bytes, and set `len`.
-A longer string needs a new `alloc`, and the old bytes stay unused.
-An offset that a module keeps in another place than a `bridge_text_t` is good only while the module is loaded.
+Each list owns its items, so no two rows share them. Bridge places, moves, copies and frees them, and no module frees them.
+
+- An `attach` hands over the items. With `at` at 0, they are the items in the row. Else `at` is where `count` items lie in the scratch arena, and `attach` copies them into its change.
+- At the barrier, a list of `N` items or fewer goes in the row. A longer list takes a block of the heap with room for `count` items.
+- An attach over a value, a `detach` and a `destroy` free its blocks at their barrier, once its observers ran. So a reader in a phase never sees a block freed under it.
+- A `clone` gives the copy blocks of its own, with the same items.
+- An unload frees the blocks of the rows that go, and a row that stays keeps them.
+
+A system that writes the type changes the items and `count` in place, up to `room`. For more room, it calls `resize`.
+With the heap full, an attach or a clone gets an empty list, and a `resize` changes nothing.
+Then the module fails at that barrier, and the record names `[budget] heap`: `docs/extern/bridge.h.md`, *Running out*.
+At a reload, each list field of the type must stay, with its item type and `N`. New list fields and moved ones are fine.
+
+## resize
+
+`resize` gives a list a room of another size. It gets `at`: where a `bridge_resize_t` is, in the scratch arena.
+
+| Field | Content |
+| --- | --- |
+| `struct_size` | `sizeof(bridge_resize_t)`: *The size of a struct*. |
+| `slot` | The slot of the type. |
+| `id` | The entity. A singleton has the id 0. |
+| `field` | Where the list is in the type, in bytes: its `offsetof`. |
+| `room` | How many items the new room holds. |
+
+The barrier moves the items in the order of the queues, as it applies an attach. Until then the old room serves.
+A room of more than `N` items is a block of the heap. A room of `N` or fewer puts the items back in the row.
+A room below `count` keeps the first items, as many as fit.
+A `resize` needs the grant and the `changes` of an `attach`, and an entity that holds the type at the barrier.
 
 ## describe
 
@@ -941,9 +981,9 @@ The decision is `docs/decisions/host_api.md`, *The size of a description*.
 | `name` | Where the name of the field is. |
 | `name_len` | How many bytes the name has. |
 | `offset` | Where the field is in the type, in bytes, as Bridge laid it out. |
-| `count` | The length of an array, or 0 for a field that is no array. |
+| `count` | The length of an array, the room in the row of a list, or 0 for another field. |
 | `kind` | What the field is: an item of `enum bridge_field_kind`. |
-| `type` | For a field of a declared type, where the name of that type is, with its namespace. Else 0. |
+| `type` | For a field of a declared type, where the name of that type is, with its namespace. For a list, the name of the type of its items. Else 0. |
 | `type_len` | How many bytes the name of that type has. Else 0. |
 
 A field of a struct of another type is one row. `describe` of that type gives its fields.
@@ -957,7 +997,7 @@ An item of an array of `count` items is `count` times smaller than the field.
 | `name` | Where the name of the constant is. |
 | `name_len` | How many bytes the name has. |
 
-`enum bridge_field_kind` has an item for each type of the type set, and three for a declared type: `docs/extern/bridge_schema.h.md`, *The type set*.
+`enum bridge_field_kind` has an item for each type of the type set, three for a declared type, and one for a list: `docs/extern/bridge_schema.h.md`, *The type set*.
 
 | Item | The field is |
 | --- | --- |
@@ -975,11 +1015,12 @@ An item of an array of `count` items is `count` times smaller than the field.
 | `BRIDGE_FIELD_DOUBLE` | A `double`. |
 | `BRIDGE_FIELD_ENUM` | An enum that a module declared. `type` names it. |
 | `BRIDGE_FIELD_BITMASK` | A bitmask that a module declared. `type` names it. |
-| `BRIDGE_FIELD_TEXT` | A `bridge_text_t`: *alloc*. |
+| `BRIDGE_FIELD_TEXT` | A `bridge_text_t`: *Lists*. |
 | `BRIDGE_FIELD_STRUCT` | A struct that a module declared. `type` names it. |
 | `BRIDGE_FIELD_REF_KEEP` | A `bridge_ref_keep_t`: *References*. |
 | `BRIDGE_FIELD_REF_CLEAR` | A `bridge_ref_clear_t`. |
 | `BRIDGE_FIELD_REF_CASCADE` | A `bridge_ref_cascade_t`. |
+| `BRIDGE_FIELD_LIST` | A list field: *Lists*. `type` names the type of its items, and `count` is its room in the row. |
 
 ### The list in time
 
@@ -1030,13 +1071,16 @@ So a call with a `len` of 0 asks only for the size, and a result of 0 tells that
 
 Each change begins with a `bridge_change_t`, and the value of an `attach` follows it, zero-filled up to a multiple of 8.
 After a `clone` come 16 bytes for each source: its id, then the new id.
+After a `resize` come 8 bytes: `field`, then `room`.
+The value of an attach is followed by the items of each list whose `at` is not 0, each list at a multiple of 8.
+There, `at` tells where the items of the list begin, counted from the start of the value.
 
 | Field | Content |
 | --- | --- |
 | `id` | The entity, or 0 for a singleton. |
 | `slot` | The slot of the component, or `BRIDGE_NO_SLOT` for a `destroy` and a `clone`. |
-| `kind` | `BRIDGE_CHANGE_DESTROY`, `BRIDGE_CHANGE_ATTACH`, `BRIDGE_CHANGE_DETACH` or `BRIDGE_CHANGE_CLONE`: an item of `enum bridge_change_kind`. |
-| `size` | How many bytes the value has. 0 for a `detach` and a `destroy`, and 16 for each source of a `clone`. |
+| `kind` | `BRIDGE_CHANGE_DESTROY`, `BRIDGE_CHANGE_ATTACH`, `BRIDGE_CHANGE_DETACH`, `BRIDGE_CHANGE_CLONE` or `BRIDGE_CHANGE_RESIZE`: an item of `enum bridge_change_kind`. |
+| `size` | How many bytes the value has, with the items of its lists. 0 for a `detach` and a `destroy`, 16 for each source of a `clone`, and 8 for a `resize`. |
 | `pad` | 0. |
 
 The queue holds only the changes of the module, from each of its systems and observers that ran since the barrier.
@@ -1211,6 +1255,10 @@ Only a system names a phase, so a reason about a phase has no form for an observ
 - `type '<type>' holds a reference that clears or cascades, and [budget] references is none`
 - `type '<type>' is a singleton, which is never destroyed, so it holds no reference that cascades`
 - `out of memory: there was none for the references of type '<type>'`
+- `type '<type>' holds a list or a string, and [budget] heap is none`
+- `type '<type>' holds a list whose items hold a string, a list or a reference`
+- `out of memory: there was none for the lists of type '<type>'`
+- `type '<type>' is <bytes> bytes in the module and <bytes> by its descriptor, where a bridge_text_t has 16 bytes: a module built for an older Bridge has 8`
 
 `declare is called outside init` also tells a call outside `reload`.
 `<item>` is the name of an item of `enum bridge_on_destroy`, for example `BRIDGE_ON_DESTROY_KEEP`.
@@ -1251,6 +1299,8 @@ An ask can also fail for want of memory, with the reason that `declare` writes f
 - `type '<type>' is carried by <count> entities, and is not moved to a singleton: nothing says which of them has its value`
 - `type '<type>' is a toggle that is off for <count> rows, and as <layout> they are carried like the rest. That is a loss this reload does not accept: '<type>'`
 - `out of memory: there was none to work out how '<type>' is laid out again`
+- `field '<path>' is a list or a string, and a reload keeps each one that a type had`
+- `field '<path>' is a list whose items or room are not as they were, and a reload keeps the items of a list as they are`
 
 ### add_system and observe
 
@@ -1326,6 +1376,8 @@ An ask can also fail for want of memory, with the reason that `declare` writes f
 - `attach: the value lies outside the scratch arena`
 - `attach: '<component>' is a singleton, and its id is 0`
 - `attach: the id 0 is no entity, and '<component>' is not a singleton`
+- `attach: the list at byte <bytes> of '<component>' counts <count> items, and its room in the row holds <count>`
+- `attach: the items of the list at byte <bytes> of '<component>' lie outside the scratch arena`
 - `destroy: the id 0 is no entity`
 - `it stated that it queues no change`
 - `its changes of <bytes> bytes are used up`
@@ -1349,6 +1401,13 @@ For `detach`, a reason says `detach` in place of `attach`.
 - `clone: it stated that it spawns nothing`
 - `clone: [budget] entities of <count> is reached`
 - `clone: its spawns of <count> between two barriers are short of <count> new ids`
+
+`resize` writes the reasons of `attach` about its slot, its grant and its id, with `resize` in place of `attach`. It also writes one of these:
+
+- `resize: what it states lies outside the scratch arena`
+- `resize: its statement has <bytes> bytes, and this Bridge reads <bytes>`
+- `resize: '<component>' has no list at byte <bytes>`
+- `resize: a room of <count> items, for the list at byte <bytes> of '<component>', is more than [budget] heap of <bytes> bytes`
 
 `holders` writes one of these reasons when it refuses a call:
 

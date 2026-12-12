@@ -28,9 +28,9 @@ enum storage_test_end storage_test_give_two_singles(storage_test_t *t)
     uint32_t value = 7;
 
     (void)storage_add_observer(r, &term, 1, &hear);
-    storage_give_single(r, a, &value, 4);
+    (void)storage_give_single(r, a, &value, 4);
     heard_attaches = 0;
-    storage_give_single(r, b, &value, 4);
+    (void)storage_give_single(r, b, &value, 4);
     printf("A observer heard ON_ATTACH when B got its value: %u\n",
         heard_attaches);
     return (STORAGE_TEST_DONE);
