@@ -38,6 +38,7 @@ While `husk_types` is empty, the mask leaves nothing, and the entity is destroye
 
 | Function | Result |
 | --- | --- |
+| `get_uncopied` | Gives the second set of `husk_types`: the types that a clone leaves out. |
 | `is_husk` | Gives whether the entity at `index` is a husk: its bit in `husks` is set, or the fold marked it `HUSKED`. |
 | `fold_husk` | Keeps in the fold of the entity at `index` only the types of `husk_types`, with `set_mask`. Then marks the entity `HUSKED` if a type stays, and `DESTROYED` if none does. |
 | `end_husk` | Marks the entity at `index` `DESTROYED` if it is a husk and its fold holds no type. |

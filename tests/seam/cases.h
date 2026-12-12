@@ -495,6 +495,7 @@ void test_copier(host_t *h);
 void test_hold_lists(host_t *h);
 void test_hold_post(host_t *h);
 void test_hold_leave(host_t *h);
+void test_hold_template(host_t *h);
 void test_say_rooms(host_t *h);
 void test_hold_sack(host_t *h);
 void test_say_toggle_none(host_t *h);

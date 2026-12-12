@@ -26,6 +26,7 @@ static int check_grants(module_t *m, uint64_t id)
     for (uint32_t i = 0; i < w->listed_count; i++) {
         c = w->listed[i];
         if (c->on_destroy == BRIDGE_ON_DESTROY_KEEP
+            || c->on_clone == BRIDGE_ON_CLONE_SKIP
             || !storage_has_type(w->storage, id, c->type))
             continue;
         if (!abi_is_writable(m, c))

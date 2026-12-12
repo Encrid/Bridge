@@ -6,7 +6,7 @@ This file folds a clone change, and runs the pass that places the copies: `docs/
 
 `fold_run` hands each clone change to `storage_fold_clone`, in the order of the queue.
 Each new id begins as a changed entity, with the bit `CLONED`. A block holds only live ids, so each new id is alive.
-Its work set gets each type that its source carries, but those of `husk_types`. With observers, its attached set gets them too.
+Its work set gets each type that its source carries, but those of `get_uncopied`: `docs/intern/storage/storage_husk.h.md`. With observers, its attached set gets them too.
 A dead source gives nothing, so the copy stays empty.
 
 ## The pass
@@ -17,7 +17,7 @@ A dead source gives nothing, so the copy stays empty.
 
 | Function | Result |
 | --- | --- |
-| `take_set` | Adds the types that the source carries, but those of `husk_types`, to the work set of the copy. |
+| `take_set` | Adds the types that the source carries, but those of `get_uncopied`, to the work set of the copy. |
 | `storage_fold_clone` | Begins each new id of a clone change. |
 | `place_run` | Places each group of one run of a queue. |
 | `storage_place_clones` | Places each group of each queue, in the order of the fold. |

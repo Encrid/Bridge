@@ -8,9 +8,11 @@
 #include "storage_drop.h"
 #include "storage_forget.h"
 
-void storage_let_keep(storage_t *r, const storage_type_t *type, bool keep)
+void storage_let_keep(storage_t *r, const storage_type_t *type, bool keep,
+    bool copied)
 {
     set_write(r->husk_types, type->id, keep);
+    set_write(get_uncopied(r), type->id, keep || !copied);
 }
 
 static void fold_carrier(storage_t *r, uint32_t index, void *ctx)

@@ -40,6 +40,7 @@ struct declared_type {
     enum bridge_kind kind;
     enum bridge_storage storage;
     enum bridge_on_destroy on_destroy;
+    enum bridge_on_clone on_clone;
     uint32_t size;
     uint32_t align;
     uint64_t fingerprint;

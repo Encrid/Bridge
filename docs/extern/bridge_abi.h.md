@@ -316,15 +316,16 @@ It gets `at`: where a `bridge_declaration_t` is, in the scratch arena. It gives 
 | `on_unload` | What the last unload of the type does to its entities: an item of `enum bridge_on_unload`. |
 | `storage` | The storage layout of the type: an item of `enum bridge_storage`. |
 | `on_destroy` | What the destroy of an entity does to the component: an item of `enum bridge_on_destroy`. |
+| `on_clone` | Whether `clone` copies the component: an item of `enum bridge_on_clone`. |
 
-Zero in `kind`, `on_unload`, `storage` or `on_destroy` is unset. `declare` refuses it, and each value that is not an item.
+Zero in `kind`, `on_unload`, `storage`, `on_destroy` or `on_clone` is unset. `declare` refuses it, and each value that is not an item.
 The name of a type has a namespace: `game:Position`. *Grants* tells which namespaces a module can declare.
 `docs/extern/bridge_schema.h.md` tells how to write a descriptor.
 Bridge lays the type out from its descriptor, and refuses a type whose `size` or `align` is different.
 
 `declare` is idempotent. The first module that declares a type makes it.
 A later module gets a slot of its own for the same type.
-Each module that declares a type states the same descriptor, the same kind, the same storage layout and the same `on_destroy`.
+Each module that declares a type states the same descriptor, the same kind, the same storage layout, the same `on_destroy` and the same `on_clone`.
 `declare` refuses a different one, but at a reload: *When a type changes*.
 Bridge compares the descriptors byte for byte: `docs/extern/bridge_schema.h.md`, *Layouts*.
 
@@ -380,6 +381,19 @@ Without room for the husk, the entity loses only the component, as with `BRIDGE_
 A singleton is never destroyed, thus it states `BRIDGE_ON_DESTROY_REMOVE`.
 A module keeps in a component of `BRIDGE_ON_DESTROY_KEEP` what it must release when the entity goes, for example an object of a GPU.
 Its `shutdown` releases what each of these components holds, because the unload of the last declarer of a component and `bridge_destroy` remove the component.
+
+## bridge_on_clone
+
+`enum bridge_on_clone` tells whether `clone` copies the component.
+
+| Item | The component |
+| --- | --- |
+| `BRIDGE_ON_CLONE_COPY` | Goes to each copy, unless it is of `BRIDGE_ON_DESTROY_KEEP`. |
+| `BRIDGE_ON_CLONE_SKIP` | Stays on the source alone. |
+
+A prefab is a tag of `BRIDGE_ON_CLONE_SKIP`: each copy of the template lacks it, and the template keeps it.
+A singleton is on no entity, so it may state either item.
+The decision is `docs/decisions/clone.md`.
 
 ## Storage layouts
 
@@ -1047,11 +1061,11 @@ A module needs a grant to declare a type of another namespace, as for each type:
 #### The size of a description
 
 A host keeps descriptions in its saves, and hands them back to `bridge_relay`. Thus the layout of a description is a format that lasts.
-`struct_size` of its declaration states the size of the whole description, 60 bytes now.
+`struct_size` of its declaration states the size of the whole description, 64 bytes now.
 
 - A later field of a description comes at its end, never inside it.
 - `bridge_relay` reads a description of each size that a Bridge wrote, from 32 bytes up: through `desc_len`.
-- A field that lies past `struct_size` is absent, and reads as 0: no `on_unload`, `storage` or `on_destroy`, no field rows and no constant rows.
+- A field that lies past `struct_size` is absent, and reads as 0: no `on_unload`, `storage`, `on_destroy` or `on_clone`, no field rows and no constant rows.
 - A size above the one that this Bridge knows is refused, with both sizes in the record.
 
 The decision is `docs/decisions/host_api.md`, *The size of a description*.
@@ -1231,11 +1245,12 @@ Thus a group, such as a body and its wheels, comes out as a new group in one cal
 These are not copied:
 
 - a component of `BRIDGE_ON_DESTROY_KEEP`, since one entity owns what it holds;
+- a component of `BRIDGE_ON_CLONE_SKIP`, since its declarer said so;
 - a singleton, which is on no entity;
 - a source that is dead, a husk, or made in the same phase: its copy has no component, and its id stays good.
 
 A later `attach` or `detach` of a new id, before the barrier, changes the copy that this barrier makes.
-A prefab is a tag of the module, which each query of copies states `BRIDGE_NOT` of, and which the module detaches from each copy.
+A prefab is a tag of `BRIDGE_ON_CLONE_SKIP`, which each query of copies states `BRIDGE_NOT` of. No copy carries it.
 An observer hears each copy as an entity that enters, with each component attached. With `track_changes`, each copied column counts as changed.
 Each component that a source carries needs a grant to write it, or the namespace of the module: *Grants*.
 
@@ -1280,6 +1295,8 @@ A reload can also move a component to another storage layout:
 | A toggle, to any other | Bridge carries a row that is off as the others. That is a loss, named by the component alone. |
 
 A reload that states another `on_destroy` for a type fails, also for the one declarer: *bridge_on_destroy*.
+So does one that states another `on_clone`: *bridge_on_clone*.
+
 No observer hears a move, since no entity gains or loses a component.
 While the rows move, the type counts two times against `types`, and needs room in two places. Without the room, the reload fails.
 For a change that no rule covers, declare a component of a new name, and copy the values with a system.
@@ -1322,6 +1339,7 @@ Only a system names a phase, so a reason about a phase has no form for an observ
 - `type '<type>': on_unload is unset`
 - `type '<type>': its storage layout is unset`
 - `type '<type>': on_destroy is unset`
+- `type '<type>': on_clone is unset`
 - `type '<type>' is a singleton, and a singleton states BRIDGE_ON_DESTROY_REMOVE`
 - `type '<type>' is one more than [budget] types of <count>`
 - `type '<type>' is one more than [budget] sparse_sets of <count>`
@@ -1336,6 +1354,7 @@ When a singleton or a direct-indexed type holds lists, its reason ends with `, a
 - `type '<type>' is a message, and [budget] messages is none`
 - `type '<type>' is a message, and holds a list, a string or a reference that clears or cascades`
 - `type '<type>' states on_destroy <item> here, and it was declared with <item>`
+- `type '<type>' states on_clone <item> here, and it was declared with <item>`
 - `out of memory: there was none for what it declares`
 - `out of memory: there was none for type '<type>'`
 - `out of memory: there was none for the descriptor of '<type>'`
@@ -1347,7 +1366,7 @@ When a singleton or a direct-indexed type holds lists, its reason ends with `, a
 - `out of memory: there was none for the lists of type '<type>'`
 
 `declare is called outside init` also tells a call outside `reload`.
-`<item>` is the name of an item of `enum bridge_on_destroy`, for example `BRIDGE_ON_DESTROY_KEEP`.
+`<item>` is the name of an item of `enum bridge_on_destroy` or `enum bridge_on_clone`, for example `BRIDGE_ON_DESTROY_KEEP`.
 When other modules declare the type, the reason of a layout ends with `. It is also declared by '<module>'`, and the other modules.
 `docs/extern/bridge_schema.h.md`, *Messages* gives the reasons of a descriptor.
 

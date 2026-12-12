@@ -93,6 +93,9 @@ The entity index shows it as any other entity, so a module finds there the types
 The bit of the entity in `husks` makes it a husk, and only storage reads the bit.
 `docs/intern/storage/storage_husk.h.md` tells what a fold does with a husk, and `docs/intern/storage/storage_husk.c.md` how the set changes.
 
+`husk_types` holds two sets of `words` words each. The second, `get_uncopied`, holds the types that a clone leaves out.
+These are the types of `husk_types`, and those of `BRIDGE_ON_CLONE_SKIP`: `docs/decisions/clone.md`.
+
 The mark is not in the entity index.
 Modules read that copy and can write over it, and storage never reads it: *Nothing in the shared block is read back*.
 The mark is not in `index` either: a field there makes each item 16 bytes, in place of the 12 of `bridge_entity_t`.
@@ -253,7 +256,7 @@ The budget sizes it when the world is made: `docs/intern/block/block_budget.c.md
 | `apart` | How many declared types no table keeps. While there is none, an entity carries what its table holds, and a barrier looks no further. |
 | `direct_room`, `bit_words`, `direct_type` | `[budget] direct_indexed`, the words of a bit for each entity, and the type of each slot. |
 | `given` | For each direct-indexed slot, a bit for each entity that has a value. |
-| `husk_types` | The types that a destroy leaves on an entity: *A husk*. |
+| `husk_types` | The types that a destroy leaves on an entity, then those that a clone leaves out: *A husk*. |
 | `husks` | A bit for each entity, set while the entity is a husk: *A husk*. |
 | `heap`, `heap_count` | The heap of the modules whose runs a barrier takes, and its length: `docs/intern/storage/storage_runs.h.md`, *The heap of the runs*. |
 
