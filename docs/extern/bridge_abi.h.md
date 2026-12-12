@@ -506,7 +506,9 @@ So the exclusive system runs by itself, and these orders place it in the phase.
 A barrier runs right before an exclusive system, and another right after it.
 So it reads each change of the systems before it, and the systems after it read its changes.
 Each of the two barriers runs the observers that its changes trigger, as the barrier after a phase does.
-A barrier with nothing to apply costs nearly nothing. Choose `BRIDGE_RUN_SHARED` where no later system of the phase needs the changes.
+
+Each of the two barriers counts in `barriers` of the header, also with nothing to apply. So a phase with an exclusive system makes three barriers, and a phase without one makes one.
+A barrier with nothing to apply still drains the logs and settles the failures of the modules that ran. Choose `BRIDGE_RUN_SHARED` where no later system of the phase needs the changes.
 
 ### An apply
 
