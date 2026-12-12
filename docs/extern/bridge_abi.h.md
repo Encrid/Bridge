@@ -86,7 +86,10 @@ A module imports each thing from the namespace `BRIDGE_NAMESPACE`, `bridge`. It 
 
 A module gets only the memories that it imports. Only the module and Bridge read its private memory.
 An offset into a memory counts from the start of that memory.
-Offset 0 of the shared memory is reserved, and its first 8 bytes hold nothing. Thus an offset of 0 says absent.
+
+Offset 0 of the shared memory is reserved. Thus an offset of 0 says absent.
+Bridge keeps its first 8 bytes 0 for the life of the world, and writes none of them.
+The empty column of a kept table reads them. Its bits are at offset 0, and its count of rows that are on is at offset 4.
 
 The private memory holds, in this order: the header at offset 0, the scratch arena, the log ring and the span region.
 The config of the module sizes them: `docs/extern/bridge.h.md`, *The private memory*.
@@ -351,9 +354,12 @@ A tag that is a singleton has it in its kept cell while it is set.
 1 is not zero, which says absent, and is the place of no value.
 A toggled tag gets where its column would begin, and a direct-indexed tag where its cells would begin: a module finds its bits from there.
 
-A kept table has 0 rows and no columns: `table_keep` of `docs/extern/bridge.h.md`. Each type that it carries has `BRIDGE_CARRIED` in `column_base`.
+A kept table has 0 rows and no columns: `table_keep` of `docs/extern/bridge.h.md`.
+Each type with bytes that it carries, and each toggled tag, has `BRIDGE_EMPTY_COLUMN`, 16, in `column_base`. A tag that is not toggled has `BRIDGE_CARRIED`, as in any table.
 Thus a matched term has a base that is not 0, in each table of a span.
-Behind `BRIDGE_CARRIED`, a module reads no value, no bits and no count of rows that are on. A walk of 0 rows reads none of them.
+
+The empty column has no value. Its bits and its count of rows that are on sit in the reserved bytes at offset 0, so its count reads 0.
+A walk that reads the count before it tests the rows thus stays in bounds, and a walk of 0 rows reads no value.
 
 ## bridge_on_unload
 
@@ -837,7 +843,7 @@ Rows and blocks stay the same until the next barrier, as the spans do.
 `column_base` of the header is where a `uint32_t` for each table and each declared type begins.
 The cell of table `T` and slot `s` is at `column_base + 4 * (T * types + s)`.
 It holds where the column of the type is in that table: 0 if the table does not carry it.
-It holds `BRIDGE_CARRIED` for a tag, and for each type of a kept table, which has no columns.
+It holds `BRIDGE_CARRIED` for a plain tag. A kept table, which has no columns, holds `BRIDGE_EMPTY_COLUMN` for each other type that it carries.
 
 `stride` holds the size of each type. `rows` and `blocks` hold the row count and the block of each table, in the shared memory.
 `write` tells whether the module can write a type, and `kind` gives its storage layout.
