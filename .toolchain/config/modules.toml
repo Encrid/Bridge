@@ -126,7 +126,7 @@ variants = [{ name = "changed-poke", defines = ["BRIDGE_ROWS_CHECKED", "CHANGED_
 
 [[modules]]
 name = "marks"
-sources = ["tests/modules/marks.c", "tests/modules/marks_see.c", "tests/modules/marks_write.c", "tests/modules/marks_idle.c", "tests/modules/marks_rows.c", "tests/binding/offsets_*.c"]
+sources = ["tests/modules/marks.c", "tests/modules/marks_see.c", "tests/modules/marks_write.c", "tests/modules/marks_idle.c", "tests/modules/marks_rows.c", "tests/modules/marks_raw.c", "tests/binding/offsets_*.c"]
 defines = ["BRIDGE_ROWS_CHECKED"]
 variants = [{ name = "marks-single", defines = ["BRIDGE_ROWS_CHECKED", "MARKS_SINGLE"] }, { name = "marks-direct", defines = ["BRIDGE_ROWS_CHECKED", "MARKS_DIRECT"] }, { name = "marks-band", defines = ["BRIDGE_ROWS_CHECKED", "MARKS_B_AND"] }, { name = "marks-obsread", defines = ["BRIDGE_ROWS_CHECKED", "MARKS_OBS_READ"] }, { name = "marks-straywrite", defines = ["BRIDGE_ROWS_CHECKED", "MARKS_STRAY_WRITE"] }]
 

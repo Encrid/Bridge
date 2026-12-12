@@ -8,9 +8,9 @@ The count is in the header of the column, after the `uint32_t` that says where t
 `count_on` adds the bits of the rows of the table, one 64-bit word at a time. It skips the bits past the last row, which a module can have left set.
 A table that waits empty has no column, so it has no count.
 
-Storage counts at two times:
+Storage counts at three times:
 
-1. At the barrier, `storage_end_publish` counts each toggle of each touched table. An attach, a detach and a move each touch the table.
+1. At the barrier, `storage_end_publish` counts each toggle of each live table, touched or not. A bit that a system writes under a read term is then right again.
 2. After each level, `account_job` counts the toggles that each due system writes, in the tables of its spans.
 3. After the barrier of `bridge_write`, `storage_set_toggle` counts the column of each bit it sets.
 

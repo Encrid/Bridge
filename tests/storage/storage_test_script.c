@@ -9,7 +9,8 @@
 #include "storage_test.h"
 
 static const char *const SCRIPT_PHASES[] = { "see", "seet", "see2", "writeb",
-    "flip", "look", "skip", "idlet", "idlefail", "rows", "stray" };
+    "flip", "look", "skip", "idlet", "idlefail", "rows", "stray", "raw",
+    "walk" };
 
 static char script_path[256];
 
