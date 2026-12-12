@@ -5,19 +5,15 @@
 */
 #include "heap.h"
 
-uint32_t heap_room(const heap_t *h, uint32_t at, heap_owner_t who)
+uint32_t heap_room(const heap_t *h, uint32_t at)
 {
-    uint32_t i = heap_find(h, at, who);
-
-    return (i < h->count ? h->blocks[i].len : 0);
+    return (h->blocks[heap_find(h, at)].len);
 }
 
-void heap_doom(heap_t *h, uint32_t at, heap_owner_t who)
+void heap_doom(heap_t *h, uint32_t at)
 {
-    uint32_t i = heap_find(h, at, who);
+    uint32_t i = heap_find(h, at);
 
-    if (i == h->count)
-        return;
     h->blocks[i].type |= HEAP_DYING;
     h->dying++;
 }

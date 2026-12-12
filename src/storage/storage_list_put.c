@@ -71,7 +71,7 @@ uint32_t storage_copy_lists(storage_t *r, uint64_t from, uint32_t to,
         items = r->w->shared + value + type->lists[k].at + ITEMS;
         if (head.at) {
             items = r->w->shared + head.at;
-            head.room = heap_room(&r->w->heap, head.at, was.who)
+            head.room = heap_room(&r->w->heap, head.at)
                 / type->lists[k].item;
         }
         failed += storage_place_items(&at, &type->lists[k], items,

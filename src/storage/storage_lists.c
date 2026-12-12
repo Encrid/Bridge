@@ -19,7 +19,7 @@ bool storage_take_list_cells(storage_t *r, storage_type_t *type,
 
     if (!count)
         return (true);
-    if (want <= INT32_MAX)
+    if (want <= r->w->columns_len)
         block = block_column_regrow(r->w, nullptr, 0, (uint32_t)want);
     if (!block)
         return (false);
@@ -82,6 +82,6 @@ void storage_doom_lists(storage_t *r, uint64_t id,
     for (uint32_t k = 0; k < type->list_count; k++) {
         cell = get_list_cell(r, type, id, k);
         if (cell->at)
-            heap_doom(&r->w->heap, cell->at, owner_of(id, type));
+            heap_doom(&r->w->heap, cell->at);
     }
 }
