@@ -17,8 +17,13 @@
     #define SACK_EXTRA
 #endif
     #define POINT_FIELDS { int32_t x; int32_t y; }
+#if defined(SACK_TURN)
+    #define SACK_FIELDS { BRIDGE_LIST(SACK_POINT, 1) points; \
+        BRIDGE_LIST(uint32_t, 2) items; bridge_text_t name; }
+#else
     #define SACK_FIELDS { SACK_EXTRA BRIDGE_LIST(uint32_t, 2) items; \
         BRIDGE_LIST(SACK_POINT, 1) points; bridge_text_t name; }
+#endif
     #define PACK_FIELDS { BRIDGE_LIST(uint32_t, 1) items; }
 
 BRIDGE_SCHEMA_STRUCT_TYPE(point_t, POINT_FIELDS);

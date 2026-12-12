@@ -23,11 +23,13 @@ void test_reach_direct(host_t *h)
 
 void test_declare_huge(host_t *h)
 {
+    char *name = nullptr;
+
     h->cfg.budget.direct_indexed = 1;
-    h->cfg.budget.entities = strtoull(h->arg, nullptr, 10);
+    h->cfg.budget.entities = strtoull(h->arg, &name, 10);
     if (host_open(h))
         return;
-    test_load_small(h, "huge-direct");
+    test_load_small(h, *name ? name + 1 : "huge-direct");
     host_close(h);
 }
 

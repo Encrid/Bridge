@@ -47,19 +47,26 @@ static void say_odd_reads(host_t *h)
 
 static void send_from_host(host_t *h)
 {
+    static uint8_t big[2048];
     uint32_t value[2] = { 9, 40 };
     bridge_edit_t e = { BRIDGE_EDIT_SEND, test_find_type(h, "post:Hit"), 0,
         value };
 
     if (!strcmp(h->arg, "host-id"))
         e.id = 1;
+    if (!strcmp(h->arg, "host-tag"))
+        e = (bridge_edit_t){ BRIDGE_EDIT_SEND, test_find_type(h,
+            "post:Ping"), 0, nullptr };
+    if (!strcmp(h->arg, "post-big"))
+        e = (bridge_edit_t){ BRIDGE_EDIT_SEND, test_find_type(h, "post:Big"),
+            0, big };
     printf("host send: %d\n", bridge_write(h->w, POST, &e, 1));
     say_read(h, "after the host send");
 }
 
 void test_hold_post(host_t *h)
 {
-    bool small = !strcmp(h->arg, "spans");
+    bool small = !strcmp(h->arg, "spans") || !strcmp(h->arg, "post-near");
     const char *file = small ? "post-many" : "post";
     bridge_artifact_t a;
 
@@ -73,6 +80,8 @@ void test_hold_post(host_t *h)
     a.cfg.spawns = 8;
     if (small)
         a.cfg.spans = 1024;
+    if (!strcmp(h->arg, "post-big"))
+        a.cfg.scratch = 1024;
     host_load(h, &a);
     run_update(h, "at one");
     say_odd_reads(h);

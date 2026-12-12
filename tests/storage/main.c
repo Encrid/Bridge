@@ -229,7 +229,7 @@ static void make_bridge(storage_test_t *t, const storage_test_room_t *room)
             .direct_indexed = room->direct_indexed,
             .references = room->ranged ? 64 : BRIDGE_NONE,
             .heap = room->heaped ? 4096 : BRIDGE_NONE,
-            .messages = BRIDGE_NONE },
+            .messages = room->heaped ? 256 : BRIDGE_NONE },
         .profile = BRIDGE_FALSE, .observer_passes = 1,
         .validate = room->validated ? BRIDGE_TRUE : BRIDGE_FALSE,
         .track_changes = room->tracked ? BRIDGE_TRUE : BRIDGE_FALSE,
