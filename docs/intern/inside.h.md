@@ -115,7 +115,7 @@ A system and an observer are a query and a function either way, so one record se
 | `exclusive` | Whether the system stated `BRIDGE_RUN_EXCLUSIVE`: it runs alone, between two barriers. |
 | `filters` | Whether a term of the system is `BRIDGE_CHANGED`, so its query slot is filtered before each run. |
 | `ran` | Whether the system ran once since it was made. |
-| `seen` | `barriers` of the world at its last run: `docs/intern/storage/storage_stamp.c.md`, *The match*. |
+| `seen` | `ticks` of the world at its last run: `docs/intern/storage/storage_stamp.c.md`, *The match*. |
 | `pending`, `pending_count`, `pending_room` | Who triggered it since the last barrier, how many, and the room of the list. |
 | `removed`, `removed_size` | The record of removed values of each pending trigger, and the bytes of one: `docs/intern/abi/abi_removed.c.md`. |
 | `next_triggered` | The next observer of the list `triggered` of the world: `docs/intern/schedule/schedule_triggered.c.md`, *The list*. |
@@ -243,6 +243,7 @@ A `schedule_pairs_t` holds the pairs of `[order]`: `docs/intern/schedule/schedul
 | `stopped_why`, `stopped_name` | The two arrays that `stopped_by` and `stopped_stem` point at. |
 | `phases`, `phase_count` | The phases of the deployment, by name. |
 | `barriers` | The count of barriers that ran. |
+| `ticks` | The tick of the marks of changes. A level, a barrier or a toggle by the host adds 1: `docs/intern/storage/storage_stamp.c.md`. |
 | `end_asked` | Whether a system or an observer gave `BRIDGE_END` since the last phase that ran. |
 | `again_asked` | Whether a system of the phase that runs gave `BRIDGE_AGAIN`. |
 | `turns` | How many lifecycle calls ran since the last barrier. |
