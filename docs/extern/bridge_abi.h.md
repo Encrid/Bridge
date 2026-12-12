@@ -429,11 +429,12 @@ The count is current at every point where a module can read it. Two writers keep
 | Writer | When it writes the count |
 | --- | --- |
 | A backend | Each toggle write that flips a bit adds 1 or takes 1 at once. A write that leaves the bit as it was changes nothing. |
-| Bridge | Each barrier counts the bits again, and so does the end of each level for each toggle that a system of the level writes. Its count is the authority. |
+| Bridge | Each barrier counts the bits of each live table again. The end of each level counts each toggle that a system of the level writes. Its count is the authority. |
 
 Any other writer of toggle bits keeps the count the same way, as a backend does.
 A walk skips a table whose count is 0, and reads a table whose count is its row count with no test of a bit. Else it tests each bit.
 A raw write of a bit, past the toggle write of the backend, makes the count wrong until Bridge counts again.
+With a write term, that is the end of the level. With no write term, it is the next barrier.
 
 An attach gives a toggle that is on. An attach of a toggle that the entity carries writes the value, and keeps the bit.
 `attach` and `detach` give and take a singleton with the id 0. A system writes a field of a singleton where it is, with a term of `BRIDGE_WRITE`.
