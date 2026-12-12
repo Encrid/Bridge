@@ -288,7 +288,9 @@ def check_file(src, functions):
             fields = not takes and whole.startswith('{') and whole.endswith('}')
             if fields:
                 check_text_macro(src, n, more, name)
-            if ';' in re.sub(r'"[^"]*"', '', body) and not fields:
+            made = re.sub(r'^[^)]*\)\s*', '', whole) if takes else ''
+            typed = made.startswith('struct {') and made.endswith('}')
+            if ';' in re.sub(r'"[^"]*"', '', body) and not fields and not typed:
                 src.say('H3', n, "the macro '%s' is more than one statement" % name)
             if path.suffix == '.c':
                 src.say('H1', n, "the macro '%s' is defined in a source file" % name)

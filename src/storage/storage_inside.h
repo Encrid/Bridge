@@ -38,6 +38,8 @@ struct storage_type {
     uint32_t *ref_at;
     uint32_t ref_count;
     uint32_t keep_count;
+    storage_list_t *lists;
+    uint32_t list_count;
 };
 
 typedef struct {
@@ -148,6 +150,7 @@ struct storage {
     uint64_t *in_table;
     uint64_t *before;
     uint64_t *masked;
+    uint32_t list_types;
     uint32_t table_count;
     uint32_t keep_head;
     uint32_t keep_tail;

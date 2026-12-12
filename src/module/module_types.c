@@ -37,6 +37,7 @@ static void delete_type(bridge_world_t *w, declared_type_t *c)
     uint32_t k = 0;
 
     storage_undeclare(w->storage, c->type);
+    c->lists = nullptr;
     unlist_type(w, c);
     while (k < c->dep_count) {
         named = c->deps[k];

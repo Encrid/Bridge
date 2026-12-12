@@ -16,9 +16,9 @@ static uint32_t get_text_len(const bridge_setting_t *s)
 
 static uint32_t put_text(config_seed_t *seed, const char *text, uint32_t len)
 {
-    uint32_t at = seed->m->text_at + seed->text_used;
+    uint32_t at = ((seed->c->size + 7u) & ~7u) + seed->text_used;
 
-    memcpy(seed->row + seed->c->size + seed->text_used, text, len);
+    memcpy(seed->row + at, text, len);
     seed->text_used += (len + 7u) & ~7u;
     return (at);
 }
@@ -27,7 +27,7 @@ int config_seed_text(config_seed_t *seed, const schema_field_t *field,
     const bridge_setting_t *s)
 {
     uint32_t len = get_text_len(s);
-    bridge_text_t text = { 0, len };
+    bridge_text_t text = { 0, len, 0, 0 };
 
     if (s->kind != BRIDGE_STRING)
         return (config_say_misfit(seed, s, "a struct, which only text into "

@@ -8,6 +8,7 @@
 #include "storage_apply.h"
 #include "storage_change.h"
 #include "storage_forget.h"
+#include "storage_list.h"
 #include "storage_ref.h"
 
 bool storage_make_refs(storage_t *r)
@@ -31,8 +32,10 @@ bool storage_make_refs(storage_t *r)
 void storage_drop_refs(storage_t *r)
 {
     for (uint32_t id = 0; r->types && id <= r->type_room; id++)
-        if (r->types[id])
+        if (r->types[id]) {
             free(r->types[id]->ref_at);
+            free(r->types[id]->lists);
+        }
     free(r->ref_types);
     free(r->refs);
     free(r->by_target);
@@ -83,6 +86,7 @@ void storage_doom(storage_t *r)
         fold_doomed(r);
         reserve_all(r);
         tell_all(r);
+        storage_doom_changed(r);
         place_all(r);
         storage_settle_refs(r);
         forget_all(r);

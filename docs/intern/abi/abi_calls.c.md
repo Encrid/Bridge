@@ -26,7 +26,7 @@ At the barrier, an entity with a component that a destroy keeps stays as a husk:
 
 ## attach and detach
 
-`check_written` lets a module attach or detach a component only if all of these are true:
+`abi_check_written` lets a module attach, detach or resize a component only if all of these are true:
 
 - The module declared the slot.
 - The module may write the component: it is of its own namespace, or a grant lets the module write it.
@@ -36,6 +36,7 @@ At the barrier, an entity with a component that a destroy keeps stays as a husk:
 `BRIDGE_ZEROED` as `ptr` asks for a zeroed value: the `zero` of the declared type.
 A tag has no value, so `BRIDGE_ZEROED` is the one `ptr` that a tag takes, and any other is refused.
 `attach` refuses a value outside the scratch arena: `docs/extern/bridge_abi.h.md`, *A change*.
+A type with lists goes to `abi_queue_lists`, which queues the items after the value: `docs/intern/abi/abi_queue_lists.c.md`.
 
 `detach(id, slot)` makes the same checks, and carries no value.
 Both refuse a singleton with an id that is not 0, and anything else with the id 0.
@@ -46,6 +47,6 @@ Both refuse a singleton with an id that is not 0, and anything else with the id 
 | --- | --- |
 | `abi_spawn` | `spawn() -> id`: the next id set aside for the module, or for its `lender`, or a refusal that says why none is left. |
 | `abi_destroy` | `destroy(id)`: puts the destroy of the entity on the queue. Refuses the id 0, which is no entity. |
-| `check_written` | The component that a slot names, if the module may attach or detach it. Else nullptr, with a refusal. |
+| `abi_check_written` | The component that a slot names, if the module may change it with `entry`. Else nullptr, with a refusal. |
 | `abi_attach` | `attach(id, slot, ptr)`: puts the attach on the queue, with a copy of the value. |
 | `abi_detach` | `detach(id, slot)`: puts the detach on the queue. |

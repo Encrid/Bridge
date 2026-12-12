@@ -21,19 +21,19 @@ static void write_fields(describing_t *d, uint8_t *row)
 {
     const schema_t *s = &d->c->s;
     const schema_field_t *f;
-    const declared_type_t *type;
+    const char *type;
     bridge_field_t field;
 
     for (uint32_t i = 0; i < s->field_count; i++) {
         f = &s->fields[i];
-        type = f->type;
+        type = abi_field_type(f);
         field = (bridge_field_t){ .name_len = (uint32_t)strlen(f->name),
-            .offset = f->offset, .count = f->array ? f->count : 0,
+            .offset = f->offset, .count = f->array ? f->count : f->room,
             .kind = (enum bridge_field_kind)f->kind };
         field.name = put_text(d, f->name, field.name_len);
         if (type) {
-            field.type_len = (uint32_t)strlen(type->name);
-            field.type = put_text(d, type->name, field.type_len);
+            field.type_len = (uint32_t)strlen(type);
+            field.type = put_text(d, type, field.type_len);
         }
         memcpy(row + (size_t)i * sizeof(field), &field, sizeof(field));
     }

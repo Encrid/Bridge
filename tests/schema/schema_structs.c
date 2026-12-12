@@ -12,6 +12,17 @@
 BRIDGE_SCHEMA_STRUCT_TYPE(titled_t, SCHEMA_TITLED_FIELDS);
 BRIDGE_SCHEMA_STRUCT_DESC(titled_t, SCHEMA_TITLED_FIELDS);
 
+    #define SCHEMA_BAG_FIELDS { uint8_t a; BRIDGE_LIST(double, 3) l;         bridge_text_t t; }
+
+BRIDGE_SCHEMA_STRUCT_TYPE(bag_t, SCHEMA_BAG_FIELDS);
+BRIDGE_SCHEMA_STRUCT_DESC(bag_t, SCHEMA_BAG_FIELDS);
+
+static const want_field_t SCHEMA_BAG[] = {
+    SCHEMA_FIELD(bag_t, a, SCHEMA_U8, 1),
+    SCHEMA_FIELD(bag_t, l, SCHEMA_LIST, 1),
+    SCHEMA_FIELD(bag_t, t, SCHEMA_TEXT, 1)
+};
+
 static const want_field_t SCHEMA_TITLED[] = {
     SCHEMA_FIELD(titled_t, title, SCHEMA_CHAR, 16)
 };
@@ -70,6 +81,7 @@ static const want_struct_t SCHEMA_STRUCTS[] = {
         "uint32_t g; }", sizeof(mixed_t), alignof(mixed_t), SCHEMA_MIXED, 7 },
     { "{float x;float y;}", sizeof(vec2_t), alignof(vec2_t), SCHEMA_VEC2, 2 },
     { titled_t_desc, sizeof(titled_t), alignof(titled_t), SCHEMA_TITLED, 1 },
+    { bag_t_desc, sizeof(bag_t), alignof(bag_t), SCHEMA_BAG, 3 },
     { "{\tfloat x;\r\n\tfloat y;\r\n}", sizeof(vec2_t), alignof(vec2_t),
         SCHEMA_VEC2, 2 }
 };

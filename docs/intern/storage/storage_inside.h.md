@@ -156,6 +156,7 @@ A declared type, `struct storage_type`.
 | `set` | A singleton: it has a value. |
 | `ref_at`, `ref_count` | Its fields of clear and cascade: `docs/intern/storage/storage_ref.h.md`, *A place of a reference*. |
 | `keep_count` | Its fields that keep, listed in `ref_at` after the others. |
+| `lists`, `list_count` | Its list fields and strings: `docs/intern/storage/storage_lists.c.md`. |
 
 ### storage_terms_t
 
@@ -241,6 +242,7 @@ The budget sizes it when the world is made: `docs/intern/block/block_budget.c.md
 | `set_room`, `set_type`, `set_table` | `[budget] sparse_sets`, and by slot the type of each set and its table, 0 while no entity is in it. |
 | `where` | For each slot and entity, its row in the set plus one, and 0 for none. |
 | `in_table` | The set of the types that tables keep. |
+| `list_types` | How many types have list fields or strings: `docs/intern/storage/storage_lists.c.md`. |
 | `table_count` | How many tables of archetypes there are, the empty tables that wait included. |
 | `keep_head`, `keep_tail` | The oldest and the newest empty table that waits. 0 when none waits. |
 | `tags` | How many declared types have no bytes. |

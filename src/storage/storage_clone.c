@@ -4,6 +4,7 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include "storage_clone.h"
+#include "storage_list.h"
 #include "storage_place.h"
 
 static void copy_value(storage_t *r, uint32_t from, uint32_t to,
@@ -44,6 +45,8 @@ static void copy_word(storage_t *r, uint64_t from, uint32_t to,
             continue;
         copy_value(r, (uint32_t)from, to, type);
         remap_value(r, to, type, g);
+        if (type->list_count)
+            g->m->left[3] += storage_copy_lists(r, from, to, type);
     }
 }
 

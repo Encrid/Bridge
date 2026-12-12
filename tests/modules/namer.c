@@ -42,8 +42,7 @@ BRIDGE_EXPORT(init) int init(void)
     saying = BRIDGE_ADD_SYSTEM("say", "update", terms, 1, nullptr, 0,
         nullptr, 0);
 #ifndef READER
-    n.text.at = bridge_alloc(n.text.len);
-    acc_copy_to_shared(n.text.at, HELLO, n.text.len);
+    n.text.at = bridge_put(HELLO, n.text.len);
     BRIDGE_ATTACH(bridge_spawn(), name, n);
 #endif
 #ifdef BLANK

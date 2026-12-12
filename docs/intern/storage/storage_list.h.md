@@ -1,0 +1,28 @@
+# src/storage/storage_list.h
+
+This header gives what storage does with the lists of a value: `docs/decisions/list_fields.md`.
+
+## Types
+
+| Type | Content |
+| --- | --- |
+| `list_at_t` | Where a value lies: `r`, the storage, `value`, its offset in the shared memory, and `who`, the owner of its blocks. |
+
+`ITEMS` is the size of a head, 16 bytes: the items in the row follow it.
+
+## Functions
+
+| Function | Source | Result |
+| --- | --- | --- |
+| `read_head` | Here | The head of a list of a value. |
+| `write_head` | Here | Writes the head of a list of a value. |
+| `owner_of` | Here | The owner of a block: an entity id and a type. |
+| `id_of` | Here | The id of an index, with its generation now. |
+| `storage_place_items` | `src/storage/storage_list_put.c` | Places the items of one list: `docs/intern/storage/storage_list_put.c.md`, *Functions*. |
+| `storage_put_lists` | `src/storage/storage_list_put.c` | Places the lists of a queued value. |
+| `storage_doom_lists` | `src/storage/storage_lists.c` | Marks the blocks of a value: `docs/intern/storage/storage_lists.c.md`, *Functions*. |
+| `storage_doom_gone` | `src/storage/storage_list_gone.c` | Marks the blocks of the types an entity loses: `docs/intern/storage/storage_list_gone.c.md`, *Functions*. |
+| `storage_doom_changed` | `src/storage/storage_list_gone.c` | Does it for each changed entity of the barrier. |
+| `storage_put_value` | `src/storage/storage_list_put.c` | Writes a value with lists over the old one. |
+| `storage_copy_lists` | `src/storage/storage_list_put.c` | Gives a clone blocks of its own. |
+| `storage_resize` | `src/storage/storage_list_resize.c` | Applies a `resize`: `docs/intern/storage/storage_list_resize.c.md`, *Functions*. |

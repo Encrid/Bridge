@@ -32,8 +32,7 @@ static void fill_first(const uint32_t *s, uint64_t id)
     one_t v[3] = { { 5 }, { 7 }, { 9 } };
     label_t l = { { 0, sizeof(WORD) - 1 } };
 
-    l.text.at = bridge_alloc(l.text.len);
-    acc_copy_to_shared(l.text.at, WORD, l.text.len);
+    l.text.at = bridge_put(WORD, l.text.len);
     BRIDGE_ATTACH(id, s[0], p);
     bridge_attach(id, s[1], BRIDGE_ZEROED);
     BRIDGE_ATTACH(id, s[2], v[0]);

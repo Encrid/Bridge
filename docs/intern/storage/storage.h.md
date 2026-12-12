@@ -74,6 +74,18 @@ The fields of references of a type, as `abi_check_refs` lists them.
 | `count` | How many clear or cascade. |
 | `keeps` | How many keep. |
 
+### storage_list_t, storage_lists_t
+
+A list field or a string of a type, as `abi_check_lists` lists them: `docs/intern/storage/storage_lists.c.md`.
+
+| Field | Content |
+| --- | --- |
+| `at` | Where the head lies in the value. |
+| `item` | The size of one item: 1 for a string. |
+| `room` | How many items fit in the row: 0 for a string. |
+
+A `storage_lists_t` is `at`, the entries, and `count` of them.
+
 ### storage_run_t
 
 Bytes `from` of a value as it was, which become bytes `to` of the value as it will be.
@@ -174,6 +186,9 @@ How `storage_convert` ended.
 | `storage_make_refs` | Makes the index of references: `docs/intern/storage/storage_refs.c.md`, *Functions*. |
 | `storage_drop_refs` | Frees it: `docs/intern/storage/storage_refs.c.md`, *Functions*. |
 | `storage_set_refs` | Gives a type its list of references: `docs/intern/storage/storage_holders.c.md`, *Functions*. |
+| `storage_set_lists` | Gives a type its list fields: `docs/intern/storage/storage_lists.c.md`, *Functions*. |
+| `storage_find_list` | Finds the list field of a type at an offset: `docs/intern/storage/storage_lists.c.md`, *Functions*. |
+| `storage_forget_fields` | Frees the references and lists of a type that goes: `docs/intern/storage/storage_lists.c.md`, *Functions*. |
 | `storage_room_refs` | Counts the room of references at a barrier: `docs/intern/storage/storage_refs.c.md`, *Functions*. |
 | `storage_fold_clone` | Folds a clone change: `docs/intern/storage/storage_clone_fold.c.md`, *Functions*. |
 | `storage_place_clones` | Places the copies of each clone change: `docs/intern/storage/storage_clone_fold.c.md`, *Functions*. |
@@ -186,6 +201,6 @@ How `storage_convert` ended.
 | `storage_list_holders` | Lists the holders of a target: `docs/intern/storage/storage_holders.c.md`, *Functions*. |
 | `storage_mend_refs` | Mends the index after a step with no fold: `docs/intern/storage/storage_ref_mend.c.md`, *Functions*. |
 | `storage_hand_out` | Ends the hold on a list of ids: `docs/intern/storage/storage_held.c.md`, *The ids that a block holds*. |
-| `storage_give_single` | Gives a singleton its value: `docs/intern/storage/storage_ids.c.md`, *Functions*. |
+| `storage_give_single` | Gives a singleton its value, or nothing when a list finds no block: `docs/intern/storage/storage_ids.c.md`, *Functions*. |
 | `storage_is_alive` | Tells whether an entity exists: `docs/intern/storage/storage_ids.c.md`, *Functions*. |
 | `storage_visit_values` | Reads each value of a type: `docs/intern/storage/storage_values.c.md`, *Functions*. |

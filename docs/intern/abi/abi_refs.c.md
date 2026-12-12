@@ -20,7 +20,7 @@ A field of keep needs no index, so it passes both. A type with only such fields 
 
 | Function | Result |
 | --- | --- |
-| `count_in` | How many fields of the kinds in the mask `kinds` a layout holds. |
+| `abi_count_in` | How many fields of the kinds in the mask `kinds` a layout holds. `src/abi/abi_lists.c` counts lists with it. |
 | `list_field` | Writes the list of one field, from the offset `base` of its struct, into the lister. A struct walks its own fields. |
 | `list_refs` | Makes the list: the fields of clear and cascade, then those that keep. 1 with a refusal. |
 | `abi_check_refs` | Makes the list of the declaration, or refuses it. 1 with a refusal. |

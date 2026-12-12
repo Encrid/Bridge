@@ -20,6 +20,7 @@ a struct      { field field ... }
               or  { field field ... } was { rename rename ... }
 a rename      name old old ... ;
 a field       type name ;   or   type name [ count ] ;
+              or  struct { bridge_items_t head ; type items [ room ] ; } name ;
 a type        bool char int8_t int16_t int32_t int64_t uint8_t
               uint16_t uint32_t uint64_t float double bridge_text_t,
               or a type its namespace declared
@@ -30,7 +31,8 @@ a bitmask     unsigned { name = integer , ... }
 ```
 
 `docs/intern/schema/schema_reader.h.md`, *Constants*, gives the size of each given type.
-`bridge_text_t` is given and not declared: an offset and a length into the persistent arena, as `include/bridge_abi.h` defines it.
+`bridge_text_t` is given and not declared: the head of a list of bytes in the heap, as `include/bridge_abi.h` defines it.
+A list field is what `BRIDGE_LIST` makes: `docs/intern/schema/schema_list.c.md`.
 
 A field of a type that its namespace declared names the type bare: `Vec3 at;` in `game:Body` is `game:Vec3`.
 The `find` function of the source looks for the name in the namespace of the type that the descriptor describes.
@@ -89,6 +91,8 @@ Each value is the item of `enum bridge_field_kind` for the same type, so `descri
 | `SCHEMA_BITMASK` | A bitmask that the namespace declared. |
 | `SCHEMA_TEXT` | `bridge_text_t`. |
 | `SCHEMA_STRUCT` | A struct that the namespace declared. |
+| `SCHEMA_REF_KEEP`, `SCHEMA_REF_CLEAR`, `SCHEMA_REF_CASCADE` | A reference that keeps, clears or cascades. |
+| `SCHEMA_LIST` | A list field: its head, then its room in the row. |
 
 ### schema_field_t
 
@@ -100,10 +104,11 @@ A field of a struct.
 | `offset` | Where the field begins in the struct, in bytes. |
 | `count` | 1, or the length of an inline array. |
 | `kind` | What the field holds. |
-| `type` | The declared type of an enum, a bitmask or a struct field: what `find` gave for it. |
+| `type` | The declared type of an enum, a bitmask or a struct field: what `find` gave for it. For a list, that of its items. |
 | `array` | Whether the field is an inline array. Thus an array of 1 item is not a field of 1 value. |
 | `size` | The size of one item, in bytes: of the field, or of one item of an inline array. A list setting steps by it: `docs/intern/config/config_list.c.md`. |
 | `was` | The old names of the field, as one block: `docs/intern/schema/schema_was.c.md`, *The reading*. Null for a field with none. `schema_free` frees it. |
+| `item`, `room`, `item_size` | For a list: the kind of its items, its room in the row, and the size of one item. |
 
 ### schema_named_t
 
@@ -158,6 +163,7 @@ What `schema_parse` reads.
 | Function | Result |
 | --- | --- |
 | `schema_parse` | Lays out a type: `docs/intern/schema/schema.c.md`, *Functions*. It is `[[nodiscard]]`. |
+| `schema_given_name` | The name of a given kind: `docs/intern/schema/schema.c.md`, *Functions*. |
 | `schema_free` | Frees a parsed type: `docs/intern/schema/schema.c.md`, *Functions*. |
 | `schema_was` | Whether a field had a name before: `docs/intern/schema/schema_was.c.md`, *Functions*. |
 | `schema_field_named` | The field of a name: `docs/intern/schema/schema_was.c.md`, *Functions*. |
