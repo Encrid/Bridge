@@ -91,6 +91,7 @@ Option C is the base. Each choice names the need it serves.
 | At 0, a backend checks only the grant, as now: `init`, `reload` and `shutdown` run alone. Thus outside a system, the namespace and the grants of a module bound what it reads and writes. No system runs beside it, so no order of the scheduler is at stake, and the grant alone guards the other modules. | Explicit |
 | A backend refuses a read of a type at 0, and a write below `BRIDGE_WRITE`, like a write with no grant. | Explicit, Deterministic |
 | `validate` covers direct-indexed and singleton cells too, so a raw write to them draws the warning. | Explicit |
+| `validate` hashes the bits of a toggle column with its values. A bit turned with no term of `BRIDGE_WRITE` draws the warning. | Explicit |
 | The header grows to 136 bytes and states its size in `size`. Each backend refuses a size it was not built for. | Explicit, Deterministic |
 | A backend reads where the scratch arena begins from `scratch` of the header, and never from a constant. | Future-proof, Portable |
 
