@@ -85,6 +85,8 @@ int abi_read_layout(declaring_t *g)
         return (0);
     free(g->refs.at);
     g->refs.at = nullptr;
+    free(g->lists.at);
+    g->lists.at = nullptr;
     schema_free(&g->s);
     free(g->text);
     g->text = nullptr;
