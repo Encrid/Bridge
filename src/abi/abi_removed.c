@@ -17,7 +17,6 @@ int abi_room_removed(subscribing_t *g)
 {
     bridge_system_t *s = g->s;
     uint64_t size = get_mask_bytes(g->count);
-    uint32_t room;
 
     if (!(g->events & BRIDGE_ON_LEAVE))
         return (0);
@@ -25,8 +24,8 @@ int abi_room_removed(subscribing_t *g)
         s->term[i].size = s->term[i].touches ? s->term[i].touches->size : 0;
         size += (s->term[i].size + 7ull) & ~7ull;
     }
-    room = (uint32_t)(g->m->spans_len / (sizeof(bridge_trigger_t) + size));
-    s->pending_room = room < s->pending_room ? room : s->pending_room;
+    s->pending_room = (uint32_t)(g->m->spans_len / (sizeof(bridge_trigger_t)
+        + size));
     s->removed_size = (uint32_t)size;
     s->removed = calloc(s->pending_room + 1, size);
     if (s->removed)
@@ -35,22 +34,30 @@ int abi_room_removed(subscribing_t *g)
         "values of observer '%s'", g->name));
 }
 
-void abi_keep_removed(bridge_system_t *s, uint32_t k, const uint32_t *olds,
-    bool fresh)
+static void write_olds(const bridge_system_t *s, uint8_t *at,
+    const uint32_t *olds)
 {
-    uint8_t *at;
     uint32_t put = get_mask_bytes(s->terms);
     uint32_t size;
 
-    if (!s->removed_size || (!olds && !fresh))
-        return;
-    at = s->removed + (size_t)k * s->removed_size;
-    memset(at, 0, s->removed_size);
-    for (uint32_t i = 0; olds && i < s->terms; i++) {
+    for (uint32_t i = 0; i < s->terms; i++) {
         size = s->term[i].size;
         if (olds[i])
             memcpy(at + put, s->m->w->shared + olds[i], size);
         at[i / 8] |= (uint8_t)((olds[i] != 0) << (i % 8));
         put += (size + 7u) & ~7u;
     }
+}
+
+void abi_keep_removed(bridge_system_t *s, uint32_t k, const uint32_t *olds,
+    bool fresh)
+{
+    uint8_t *at;
+
+    if (!s->removed_size)
+        return;
+    at = s->removed + (size_t)k * s->removed_size;
+    memset(at, 0, (size_t)fresh * s->removed_size);
+    if (olds)
+        write_olds(s, at, olds);
 }

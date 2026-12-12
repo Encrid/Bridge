@@ -14,7 +14,7 @@ static uint64_t put_trigger(publish_t *p, const bridge_system_t *sys,
     bridge_trigger_t t = { sys->pending[k].id, sys->pending[k].events, 0 };
     bool kept = size && t.events & BRIDGE_ON_LEAVE;
 
-    if (kept && rec + size <= p->end) {
+    if (kept) {
         memcpy(p->m->priv + rec, sys->removed + (size_t)k * size, size);
         t.removed = (uint32_t)rec;
     }
@@ -31,12 +31,12 @@ int storage_write_triggers(publish_t *p, uint32_t q)
     uint64_t rec = p->at + (uint64_t)sys->pending_count
         * sizeof(bridge_trigger_t);
 
-    if (sys->pending_count > sys->pending_room || rec > p->end)
+    if (rec + (uint64_t)sys->pending_count * sys->removed_size > p->end)
         return (1);
     slot->count = sys->pending_count;
     slot->at = (uint32_t)p->at;
     for (uint32_t k = 0; k < sys->pending_count; k++)
         rec = put_trigger(p, sys, k, rec);
     p->at = rec;
-    return (rec > p->end);
+    return (0);
 }

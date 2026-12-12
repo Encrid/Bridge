@@ -8,7 +8,8 @@ The decision is `docs/decisions/list_fields.md`.
 The heap hands out its bytes as a region does: `docs/intern/region/region.h.md`.
 Beside the gaps, it keeps a record of each block that it handed out, sorted by offset.
 Each block names its owner: the entity and the type whose field holds it.
-Storage touches a block only through the head of its owner, so a head that a module forged reaches nothing.
+Storage reaches a block only through a cell of a list, which only a barrier writes, so a head that a module forged reaches nothing.
+The type of the owner lets a type mark each of its blocks at once, and a reload give them to the type that replaces it.
 The record lies outside the shared memory, where no module writes.
 
 ## Types
@@ -29,9 +30,9 @@ A dying block keeps its bytes, so no reader of the phase meets a freed one.
 | `heap_make` | `src/region/heap.c` | Makes the heap and its record: `docs/intern/region/heap.c.md`, *Functions*. |
 | `heap_free` | `src/region/heap.c` | Frees the record: `docs/intern/region/heap.c.md`, *Functions*. |
 | `heap_take` | `src/region/heap.c` | Takes a block for an owner: `docs/intern/region/heap.c.md`, *Functions*. |
-| `heap_find` | `src/region/heap.c` | Finds the block of an owner: `docs/intern/region/heap.c.md`, *Functions*. |
-| `heap_room` | `src/region/heap_doom.c` | Tells how many bytes a block of an owner has: `docs/intern/region/heap_doom.c.md`, *Functions*. |
-| `heap_doom` | `src/region/heap_doom.c` | Marks a block of an owner to free: `docs/intern/region/heap_doom.c.md`, *Functions*. |
+| `heap_find` | `src/region/heap.c` | Finds the place of a block: `docs/intern/region/heap.c.md`, *Functions*. |
+| `heap_room` | `src/region/heap_doom.c` | Tells how many bytes a block has: `docs/intern/region/heap_doom.c.md`, *Functions*. |
+| `heap_doom` | `src/region/heap_doom.c` | Marks a block to free: `docs/intern/region/heap_doom.c.md`, *Functions*. |
 | `heap_settle` | `src/region/heap_doom.c` | Frees each marked block: `docs/intern/region/heap_doom.c.md`, *Functions*. |
 | `heap_doom_type` | `src/region/heap_doom.c` | Marks each block of a type: `docs/intern/region/heap_doom.c.md`, *Functions*. |
 | `heap_rekey` | `src/region/heap_doom.c` | Gives the blocks of a type to another type: `docs/intern/region/heap_doom.c.md`, *Functions*. |
