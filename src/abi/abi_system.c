@@ -8,7 +8,8 @@
 #include "abi_entry.h"
 #include "abi_subscribe.h"
 
-void abi_hear(void *ctx, uint64_t id, enum bridge_event event)
+void abi_hear(void *ctx, uint64_t id, enum bridge_event event,
+    const uint32_t *olds)
 {
     bridge_system_t *s = ctx;
     uint32_t n = s->pending_count;
@@ -17,11 +18,13 @@ void abi_hear(void *ctx, uint64_t id, enum bridge_event event)
         return;
     if (n && s->pending[n - 1].id == id) {
         s->pending[n - 1].events |= event;
+        abi_keep_removed(s, n - 1, olds, false);
         return;
     }
     if (n < s->pending_room) {
         s->pending[n].id = id;
         s->pending[n].events = event;
+        abi_keep_removed(s, n, olds, true);
     }
     if (!n) {
         schedule_trigger(s);
