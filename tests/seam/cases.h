@@ -467,6 +467,16 @@ void test_say_tables(host_t *h);
 void test_say_cells(host_t *h);
 void test_say_text(host_t *h);
 uint32_t test_find_type(host_t *h, const char *name);
+bridge_system_term_t test_term(host_t *h, const char *name,
+    enum bridge_oper oper);
+void test_say_match(host_t *h, const char *label,
+    const bridge_system_term_t *terms, uint32_t count);
+void test_matched(host_t *h);
+void test_say_match_tables(host_t *h);
+void test_say_match_sparse(host_t *h);
+void test_say_match_mixed(host_t *h);
+void test_say_match_room(host_t *h);
+void test_say_match_refused(host_t *h);
 void test_say_bounds(host_t *h);
 void test_say_emptied(host_t *h);
 void test_say_write(host_t *h);
