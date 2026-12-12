@@ -102,6 +102,7 @@ Each choice below refines option E, with the need it serves.
 | The apply keeps the scratch arena, the log and the count of barriers. Thus a change number and an offset of the call stay good. | Deterministic |
 | The apply turns no asked type into a slot. `find` keeps its rule: a slot never appears in a call. | Explicit |
 | A fault of an apply counts at the barrier after the system, as any fault of a barrier. | Minimal |
+| Each of the two barriers runs whole and counts in `barriers`, also with nothing to apply. A phase with an exclusive system thus makes three barriers. Such a barrier still drains the logs, settles the failures and frees the scratch arena of each module that ran. Its cost grows only with the modules that ran. | Explicit, Scalable |
 | An observer may not be exclusive: it already runs at the barrier. | Minimal |
 | `queued` stays: a shared system reads what it will change, and an exclusive system reads 0. | Control |
 
@@ -123,3 +124,4 @@ Option E, with the choices of *7. Tailor*.
 | B | Each backend states that a module can be entered while it is in a call, and a case needs an observer before the next line. |
 | C | A deployment where the apply of each change costs more than a phase can give. `queued` already gives the read of the queue. |
 | D | A deployment that wants exclusive systems with no order to state, at a cost it accepts. |
+| E, with a skip of a barrier that has nothing to apply | A measure where the barriers around exclusive systems with no change cost a round more than its work. |
