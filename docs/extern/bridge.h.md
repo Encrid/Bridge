@@ -1399,6 +1399,52 @@ The result is the number of terms. Bridge fills at most `max` items. It is -1 fo
 The result is the number of those systems, which are all of the same module and kind. An observer runs after observers only. Bridge fills at most `max` places, from the lowest.
 It is -1 for a place past the list. An order that `bridge_set_order` gives does not show here.
 
+## Matching a query
+
+A tool of the host asks which entities pass some terms: an inspector that shows what a system walks, for example.
+The match reads as *Reading the world* does, and changes nothing.
+`docs/decisions/host_query.md` tells why Bridge runs the terms, and not the host.
+
+## bridge_match_t
+
+`bridge_match_t` is a query of the host.
+
+| Field | Content |
+| --- | --- |
+| `terms` | The terms, as `bridge_system_terms` gives them: *bridge_system_term_t*. |
+| `count` | How many terms there are: 1 to `terms` of `[budget]`. |
+| `pad` | Not read. |
+
+`type` of a term is an index of the list. Bridge does not read `access` or `pad` of a term.
+The operators that a match takes are `BRIDGE_AND`, `BRIDGE_NOT`, `BRIDGE_OPTIONAL` and `BRIDGE_OR`: `docs/extern/bridge_abi.h.md`, *bridge_term_t*.
+The match refuses `BRIDGE_CHANGED`: a host query has no run before this one to compare with.
+It refuses target terms too, since this struct carries no field of a reference.
+
+## bridge_match
+
+`bridge_match` gives the entities that a query matches.
+
+| Parameter | Content |
+| --- | --- |
+| `w` | The world. |
+| `query` | The query. |
+| `out` | An array of `max` entity ids, or null. |
+| `max` | How many items `out` holds. |
+
+The result is the number of matched entities. `out` gets at most `max` of them, first walked first.
+It is -1 for a query that it refuses, with a record: *A match refused*. It is -1 too if the call cannot read.
+
+A system with the same terms walks the same rows: `docs/extern/bridge_abi.h.md`, *bridge_term_t*.
+
+- Any And or Or term on a table or toggle type gives a walk of the tables, by id, with rows in their order.
+- Without one, the set of the fewest entries among the And terms leads, and the earlier term wins a tie. An empty set gives nothing.
+- With no And or Or term at all, each archetype table is walked, and the tables of the sets are not.
+
+On each walked row, Bridge runs every term, sets included, and keeps the entities that pass them all.
+Toggle bits are not tested, as for a system: `bridge_read_column` gives them.
+Singletons and direct-indexed types only take `BRIDGE_OPTIONAL`. Each member of an Or group is kept in a table or a toggle.
+So a call costs one test per term and per walked row.
+
 ## Carrying a value to a new layout
 
 A save keeps values in the layout their types had when it was written, and a type can change before the save loads.
@@ -1667,6 +1713,20 @@ A relay short of memory gives one of these, or another reason of *Out of memory*
 
 - `out of memory: there was none for the descriptions`
 - `out of memory: there was none for the name of description <index>`
+
+### A match refused
+
+`bridge_match` writes one of these records when it refuses a query:
+
+- `no query matches: it gives no term`
+- `no query matches: it gives <count> terms, and [budget] terms is <count>`
+- `no query matches: term <index> names type <index>, and the world has <count>`
+- `no query matches: term <index>: its operator is <number>, and a match takes BRIDGE_AND, BRIDGE_NOT, BRIDGE_OPTIONAL and BRIDGE_OR`
+- `no query matches: term <index>: '<component>' is kept in no table and no sparse set, so it is stated optional`
+- `no query matches: term <index>: '<component>' is kept in no table, and a group of BRIDGE_OR selects tables`
+- `no query matches: term <index> is a group of BRIDGE_OR alone, which BRIDGE_AND states`
+
+`it gives no term` names a null query, null terms, and a count of 0.
 
 ### A write refused
 
