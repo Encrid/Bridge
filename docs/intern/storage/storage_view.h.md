@@ -20,7 +20,7 @@ Storage keeps it in each storage layout as any other component, with no column, 
 | Function | Result |
 | --- | --- |
 | `get_who` | Gives which entity is in each row of a table: the twin of its block in `who`. |
-| `get_handed` | Gives what a module gets for a column: the column, or `BRIDGE_CARRIED` for a tag that is not toggled. While no tag is declared, it gives the column and looks at no type. |
+| `get_handed` | Gives what a module gets for a column of table `t`: the column, or `BRIDGE_CARRIED` for a tag that is not toggled. It gives `BRIDGE_CARRIED` too for a type that the set of `t` holds with no column: a kept table. |
 | `get_cell` | Gives what a module gets for the value of row `row` of a sparse set: where the value is, or `BRIDGE_CARRIED` for a tag. |
 | `is_on` | Gives whether row `row` of the toggled column at `column` is on, in a block of `room` rows. |
 | `turn_row` | Switches a row of a toggled column on or off. `bits` is where the bits of the column are, which `get_bits` gives. |

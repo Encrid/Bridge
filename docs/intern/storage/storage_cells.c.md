@@ -8,6 +8,7 @@ A module reads them as `docs/extern/bridge_abi.h.md`, *Spans*, tells.
 `column_base` has a row for each table id, 0 included, and a cell in each row for each type that the module declared.
 The cells of a row are in the order the module declared the types.
 A cell holds what `get_handed` gives for the column: its offset from the shared base, 0 for no column, or `BRIDGE_CARRIED`.
+A kept table gave its block back, so storage holds 0 for each of its columns. Its cells hold `BRIDGE_CARRIED`, since the table still carries the types.
 
 After `column_base`, `kept` has a cell for each type that the module declared.
 It tells where the module reaches a component that no table keeps:

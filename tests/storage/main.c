@@ -119,6 +119,8 @@ static const storage_test_case_t CASES[] = {
     { "keepunload", storage_test_keep_unload, &PLAIN },
     { "keepblock", storage_test_keep_block, &PLAIN },
     { "keepreload", storage_test_keep_reload, &PLAIN },
+    { "keepwalk", storage_test_keep_walk, &PLAIN },
+    { "keepfilled", storage_test_keep_walk, &PLAIN },
     { "keepset", storage_test_keep_set, &SPARSE },
     { "keeptwo", storage_test_keep_two, &PLAIN },
     { "spansone", storage_test_publish_one, &PLAIN },

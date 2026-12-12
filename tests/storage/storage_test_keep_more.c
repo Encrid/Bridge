@@ -5,6 +5,7 @@
 */
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "storage_inside.h"
 #include "storage_test.h"
@@ -56,5 +57,18 @@ enum storage_test_end storage_test_keep_reload(storage_test_t *t)
     printf("reload: %s\n", bridge_reload(t->w, &a, 1) ? "refused" : "done");
     printf("before the reload %s, after it %s\n", before,
         name_kept(&t->w->storage->tables[table]));
+    return (STORAGE_TEST_DONE);
+}
+
+enum storage_test_end storage_test_keep_walk(storage_test_t *t)
+{
+    uint32_t table = 0;
+
+    (void)fill_one(t, &table);
+    if (strcmp(t->what, "keepfilled"))
+        storage_test_run(t, "destroy");
+    printf("table_keep %s: %s\n", t->more,
+        name_kept(&t->w->storage->tables[table]));
+    storage_test_run(t, "look");
     return (STORAGE_TEST_DONE);
 }
