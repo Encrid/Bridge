@@ -351,6 +351,10 @@ A tag that is a singleton has it in its kept cell while it is set.
 1 is not zero, which says absent, and is the place of no value.
 A toggled tag gets where its column would begin, and a direct-indexed tag where its cells would begin: a module finds its bits from there.
 
+A kept table has 0 rows and no columns: `table_keep` of `docs/extern/bridge.h.md`. Each type that it carries has `BRIDGE_CARRIED` in `column_base`.
+Thus a matched term has a base that is not 0, in each table of a span.
+Behind `BRIDGE_CARRIED`, a module reads no value, no bits and no count of rows that are on. A walk of 0 rows reads none of them.
+
 ## bridge_on_unload
 
 `enum bridge_on_unload` tells what happens to the entities of a component when the last module that declares it unloads.
@@ -810,7 +814,8 @@ Rows and blocks stay the same until the next barrier, as the spans do.
 
 `column_base` of the header is where a `uint32_t` for each table and each declared type begins.
 The cell of table `T` and slot `s` is at `column_base + 4 * (T * types + s)`.
-It holds where the column of the type is in that table: 0 if the table does not carry it, and `BRIDGE_CARRIED` for a tag.
+It holds where the column of the type is in that table: 0 if the table does not carry it.
+It holds `BRIDGE_CARRIED` for a tag, and for each type of a kept table, which has no columns.
 
 `stride` holds the size of each type. `rows` and `blocks` hold the row count and the block of each table, in the shared memory.
 `write` tells whether the module can write a type, and `kind` gives its storage layout.
