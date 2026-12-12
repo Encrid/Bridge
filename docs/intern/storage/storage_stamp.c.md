@@ -13,6 +13,7 @@ The subtractions wrap, so a compare stays right for 2147483648 ticks. Past that,
 1. `list_due` calls `storage_filter_spans` for each due system that filters, just before its job runs.
 2. `account_job` calls `storage_mark_written` for each due system, after its level ran. The number is `ticks`, the tick of the level.
 3. `schedule_run_batch` then adds 1 to `ticks`, and so does the end of a barrier and a toggle of the host.
+4. An apply in an exclusive system marks with the tick of its level, and `abi_apply_now` calls `storage_filter_spans` again: `docs/intern/abi/abi_now.c.md`.
 
 Thus each system of a level sees the same numbers, and a later level sees the marks of the levels before it.
 
