@@ -11,12 +11,13 @@
 static inline void say_unapplied(bridge_world_t *w, module_t *m)
 {
     say_t about = { m, nullptr, BRIDGE_ERR };
-    const char *what[4] = { "tables", "columns", "references", "heap" };
-    const char *unit[4] = { "", " bytes", "", " bytes" };
-    uint32_t most[4] = { w->tables, w->columns_len, w->references,
-        w->heap_len };
+    const char *what[5] = { "tables", "columns", "references", "heap",
+        "messages" };
+    const char *unit[5] = { "", " bytes", "", " bytes", " bytes" };
+    uint32_t most[5] = { w->tables, w->columns_len, w->references,
+        w->heap_len, w->messages_len };
 
-    for (uint32_t i = 0; i < 4; i++) {
+    for (uint32_t i = 0; i < 5; i++) {
         if (!m->left[i])
             continue;
         say_about(w, &about, "module '%s': [budget] %s of %u%s is used up. "

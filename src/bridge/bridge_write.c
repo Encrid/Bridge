@@ -32,6 +32,8 @@ static int queue_edit(module_t *m, const bridge_edit_t *e)
             e->type));
     if (e->kind == BRIDGE_EDIT_DETACH)
         return (abi_detach(m, a, r));
+    if (e->kind == BRIDGE_EDIT_SEND)
+        return (bridge_send_edit(m, e, a[1]));
     if (e->kind != BRIDGE_EDIT_ATTACH)
         return (bridge_check_toggle(m, e, a[1]));
     if (e->value && bridge_stage_value(m, m->declared[a[1]], e->value))

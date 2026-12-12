@@ -65,4 +65,4 @@ Last, `abi_check_lists` lists the lists and strings, or refuses them: `docs/inte
 | `parse_descriptor` | Reads the descriptor of the type being declared into its layout. 1 with a refusal. |
 | `abi_check_size` | Refuses a type that its descriptor lays out as another size, or another alignment, than the compiler of the module did. The refusal names the size of a `bridge_text_t` for a type that holds one. |
 | `check_room` | At a reload, works out how values are carried over where the type changed. Refuses a type that is one more than a budget allows. |
-| `abi_read_layout` | Reads and lays out the descriptor, and checks it against what the module stated, against the budgets, for its references and for its lists. 1 with a refusal, and nothing left allocated. |
+| `abi_read_layout` | Reads and lays out the descriptor, and checks it against what the module stated, against the budgets, and for its references and lists. Checks a message with `abi_check_message`. 1 with a refusal, and nothing left allocated. |

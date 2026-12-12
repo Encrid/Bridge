@@ -5,7 +5,7 @@
 */
 #include "abi.h"
 
-constexpr uint32_t ABI_ENTRY_COUNT = 14;
+constexpr uint32_t ABI_ENTRY_COUNT = 15;
 constexpr enum backend_type I = BACKEND_I32;
 constexpr enum backend_type L = BACKEND_I64;
 
@@ -23,7 +23,8 @@ static const abi_entry_t ABI_ENTRIES[ABI_ENTRY_COUNT] = {
     { "queued", abi_queued, { I, I }, 2, { I }, 1 },
     { "holders", abi_holders, { I }, 1, { I }, 1 },
     { "clone", abi_clone, { I }, 1, { I }, 1 },
-    { "resize", abi_resize, { I }, 1, {}, 0 }
+    { "resize", abi_resize, { I }, 1, {}, 0 },
+    { "send", abi_send, { I, I }, 2, {}, 0 }
 };
 
 int abi_define(module_t *m, backend_err_t *err)

@@ -11,6 +11,7 @@
     #include "storage_inside.h"
 
 constexpr uint32_t ITEMS = sizeof(bridge_items_t);
+constexpr uint32_t MESSAGE_HEAD = 8;
 
 typedef struct {
     storage_t *r;
@@ -63,6 +64,9 @@ void storage_doom_changed(storage_t *r);
 [[nodiscard]] uint32_t storage_copy_lists(storage_t *r, uint64_t from,
     uint32_t to, const storage_type_t *type);
 
+[[nodiscard]] uint32_t storage_send(storage_t *r, const change_t *ch,
+    const uint8_t *value);
+void storage_drop_messages(storage_t *r, const storage_type_t *type);
 [[nodiscard]] uint32_t storage_resize(storage_t *r, const change_t *ch,
     const uint8_t *asked);
 

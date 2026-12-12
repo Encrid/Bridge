@@ -51,6 +51,8 @@
 {
     if (ch->op == CHANGE_RESIZE)
         m->left[3] += storage_resize(r, ch, value);
+    else if (ch->op == CHANGE_SEND)
+        m->left[4] += storage_send(r, ch, value);
     else
         write_value(r, m, ch, value);
 }

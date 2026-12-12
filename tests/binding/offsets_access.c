@@ -62,3 +62,10 @@ void bridge_resize(uint32_t at)
 
     api->resize(api, at);
 }
+
+void bridge_send(uint32_t slot, uint32_t ptr)
+{
+    const test_api_t *api = test_get_table();
+
+    api->send(api, slot, ptr);
+}

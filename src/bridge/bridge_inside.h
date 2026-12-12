@@ -42,8 +42,9 @@ void bridge_leave(bridge_world_t *w, bool owner);
 
 module_t *bridge_find_writer(bridge_world_t *w, const char *identity);
 
-[[nodiscard]] int bridge_stage_value(module_t *m, const declared_type_t *c,
+int bridge_stage_value(module_t *m, const declared_type_t *c,
     const uint8_t *value);
+int bridge_send_edit(module_t *m, const bridge_edit_t *e, uint64_t slot);
 
 [[nodiscard]] int bridge_check_toggle(module_t *m, const bridge_edit_t *e,
     uint64_t slot);

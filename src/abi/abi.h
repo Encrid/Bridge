@@ -43,6 +43,8 @@ declared_type_t *abi_check_written(module_t *m, uint64_t slot,
     const char *entry);
 
 int abi_resize(void *ud, const uint64_t *a, uint64_t *r);
+int abi_send(void *ud, const uint64_t *a, uint64_t *r);
+int abi_check_events(module_t *m, const bridge_observer_statement_t *o);
 
 int abi_queue_lists(module_t *m, change_t *ch, const uint8_t *value);
 

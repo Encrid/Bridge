@@ -36,6 +36,7 @@ A lifecycle call runs alone and states nothing, so `is_stated` lets it change an
 A singleton is on no entity, so a module attaches and detaches it with the id 0, which is no entity.
 No other component takes the id 0.
 `check_owner` refuses a change of a singleton with another id, and a change of any other component with the id 0.
+It refuses each change of a message, which no entity carries.
 
 ## Functions
 
@@ -45,4 +46,4 @@ No other component takes the id 0.
 | `mark_turn` | `src/abi/abi_entry.h` | Marks where the changes of the turn in progress begin in the queue, at the first change of that turn. Refuses with a record if the marks have no room. |
 | `queue_change` | `src/abi/abi_entry.h` | Adds a change to the queue of the module, with a copy of its value after it, and writes what is left into the header. 1 if refused. |
 | `is_stated` | `src/abi/abi_entry.h` | Whether the system or the observer that runs states the component among its changes. True for a lifecycle call. |
-| `check_owner` | `src/abi/abi_entry.h` | Refuses a change of a singleton that names an entity, and a change of anything else that names none. 1 if refused. |
+| `check_owner` | `src/abi/abi_entry.h` | Refuses a change of a message, a change of a singleton that names an entity, and a change of anything else that names none. 1 if refused. |

@@ -28,7 +28,7 @@ void host_init(host_t *h, int argc, char **argv)
         .systems = 128, .terms = 8, .modules = 8, .persistent = 4096,
         .columns = 1 << 20, .sparse_sets = BRIDGE_NONE,
         .direct_indexed = BRIDGE_NONE, .references = BRIDGE_NONE,
-        .heap = 4096 };
+        .heap = 4096, .messages = 4096 };
 
     *h = (host_t){ .what = argc > 1 ? argv[1] : "" };
     h->backends[0] = (bridge_backend_t){ "guarded", BRIDGE_TESTS_ALL_PATH,

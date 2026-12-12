@@ -83,6 +83,7 @@ uint32_t abi_get_element_size(const schema_field_t *f);
 uint32_t abi_count_in(const schema_t *s, uint32_t kinds);
 
 int abi_check_lists(declaring_t *g);
+int abi_check_message(declaring_t *g);
 
 void abi_add_run(relaying_t *l, uint32_t from, uint32_t to, uint32_t len);
 

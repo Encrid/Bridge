@@ -46,6 +46,9 @@ static void write_all(storage_t *r)
 
 void storage_apply(storage_t *r)
 {
+    if (r->w->messages_fresh)
+        r->w->message_used = 0;
+    r->w->messages_fresh = false;
     heap_settle(&r->w->heap);
     fold_all(r);
     reserve_all(r);
