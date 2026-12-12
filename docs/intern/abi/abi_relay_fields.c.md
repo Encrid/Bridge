@@ -14,7 +14,7 @@ For each field of the struct as it was, in order:
 5. Refuse a field of another type: `docs/extern/bridge_abi.h.md`, *At a reload*.
 6. If the array is now shorter, record its end as a loss.
 7. If the field is a struct that this reload changed, match its fields, element by element.
-8. Else record a run: the elements that both have, from the old offset to the new one.
+8. Else record a run: the elements that both have, from the old offset to the new one. An element takes `size` of the new field, as the schema laid it out.
 
 What is new in the struct is in no run, so it stays zero.
 
