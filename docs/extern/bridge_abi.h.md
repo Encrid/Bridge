@@ -145,6 +145,7 @@ Thus the module can wait for the next barrier to make a change that does not fit
 `BRIDGE_CHANGE_BYTES(n)` is the bytes of a change with a value of `n` bytes: `BRIDGE_CHANGE_HEAD`, and `n` rounded up to a multiple of 8.
 A `detach` and a `destroy` take `BRIDGE_CHANGE_BYTES(0)`. An `attach` takes `BRIDGE_CHANGE_BYTES` of the size of its value.
 A `clone` of `count` sources takes `BRIDGE_CHANGE_BYTES(16 * count)`, and a `resize` takes `BRIDGE_CHANGE_BYTES(8)`.
+A `send` takes `BRIDGE_CHANGE_BYTES` of the size of its type.
 
 An `attach` of a list whose items lie in the scratch arena also takes those items, rounded up to 8 bytes: *Lists*.
 A change fits while its bytes are at most `changes_left`.
@@ -253,7 +254,7 @@ A line whose text is not in the scratch arena gets a text of Bridge: *The log li
 
 ## bridge_entries_t
 
-`bridge_entries_t` gives the names and the signatures of the fourteen entries that a module calls.
+`bridge_entries_t` gives the names and the signatures of the fifteen entries that a module calls.
 It is no layout: no memory holds it.
 A backend gives the entries to a module under these names, in the namespace `BRIDGE_NAMESPACE`.
 How a module reaches an entry, for example as an import or in a table, is the business of the backend.
@@ -274,10 +275,11 @@ How a module reaches an entry, for example as an import or in a table, is the bu
 | `holders` | `at` | How many entities name the target in a component of the slot. | At any time. |
 | `clone` | `at` | How many new ids it wrote. | At any time. |
 | `resize` | `at` | None. | At any time. |
+| `send` | `slot`, `ptr` | None. | At any time. |
 
 `at` is where the struct of the entry is, in the scratch arena. An id has 64 bits, and each other value has 32 bits.
 A slot is the number of a type, a system or an observer among those of the module, from 0.
-The barrier after the call applies `destroy`, `attach`, `detach`, `clone` and `resize`. No entry changes the storage at once.
+The barrier after the call applies `destroy`, `attach`, `detach`, `clone`, `resize` and `send`. No entry changes the storage at once.
 An exclusive system has a barrier right after it: *add_system*.
 
 An entry that cannot do what it gets refuses the call. Then the invocation that made the call fails.
@@ -387,6 +389,7 @@ The author states it, since the code that reads the component depends on it.
 | `BRIDGE_TOGGLE` | A column of a table, and a bit for each row that tells whether the row is on. | What an entity always has, and sometimes does not use. |
 | `BRIDGE_DIRECT_INDEXED` | A cell for each entity. It is in no archetype. | What a module reaches by id much more often than it walks. |
 | `BRIDGE_SINGLETON` | One value for the deployment, on no entity. | One value, for example the settings of a module. |
+| `BRIDGE_MESSAGE` | A value that a barrier hands to observers, on no entity and in no table. | An event, with no entity for each: *send*. |
 
 In this section, `e` is the low 32 bits of the id of an entity. Each offset is an offset into the shared memory.
 
@@ -526,6 +529,7 @@ If `before_count` is 0, Bridge does not read `before`.
 | `BRIDGE_ON_ENTER` | Did not match the terms, and now matches them. |
 | `BRIDGE_ON_ATTACH` | Matches the terms, and the barrier applied an attach of one of them. |
 | `BRIDGE_ON_LEAVE` | Matched the terms, and no longer matches them, or was destroyed and is no husk that matches them. |
+| `BRIDGE_ON_MESSAGE` | Is none: the barrier applied a `send` of the type of the term. This event is heard alone: *send*. |
 
 An observer of A and not B hears an entity with A enter when a module detaches B, and leave when a module attaches B.
 A write in place raises no event. To have a new value heard, attach it.
@@ -540,7 +544,7 @@ A detach of what is not there, and a change of a dead id, raise nothing.
 | `count` | How many items of `bridge_trigger_t` the observer has at this barrier. |
 | `at` | Where the first item is, in the private memory. |
 
-Each `bridge_trigger_t` is one entity that triggered the observer:
+Each `bridge_trigger_t` is one entity that triggered the observer. An observer of `BRIDGE_ON_MESSAGE` has values in place of triggers: *send*.
 
 | Field | Content |
 | --- | --- |
@@ -919,6 +923,30 @@ A room of more than `N` items is a block of the heap. A room of `N` or fewer put
 A room below `count` keeps the first items, as many as fit.
 A `resize` needs the grant and the `changes` of an `attach`, and an entity that holds the type at the barrier.
 
+## send
+
+`send` sends a message: a value of a type that no entity carries, for observers to hear.
+It gets `slot`, a type that the module declared with `BRIDGE_MESSAGE`, and `ptr`, where the value is in the scratch arena.
+`BRIDGE_ZEROED` as `ptr` sends a value of zeros. A tag takes only `BRIDGE_ZEROED`.
+A `send` needs the grant and the `changes` of an `attach`. It takes `BRIDGE_CHANGE_BYTES` of the size of the type: *bridge_header_t*.
+
+The barrier applies each send in run order, with the other changes. So the order of the messages is the same at each run.
+It copies the value into the batch of the host, and lists it for each observer of the type.
+A send past `[budget] messages` is not applied, as a change past `[budget] heap` is not: `docs/extern/bridge.h.md`, *The messages*.
+
+A message type has no field of a list, of a string, or of a reference that clears or cascades.
+No entity carries it, so `attach`, `detach` and `resize` refuse it. No system has a term of it.
+
+Only an observer of `BRIDGE_ON_MESSAGE` reads it. That observer has one term: the type, with `BRIDGE_AND` and `BRIDGE_READ`.
+Its list holds the values, in the order of the sends, and no `bridge_trigger_t`.
+`at` is a multiple of 8, and value `k` begins at `at` plus `k` times the size of the type. `count` is how many came at this barrier.
+The list takes room in the span region, and holds at most as many values as there would be triggers.
+
+What the observer sends in turn is heard at the next barrier, as with each change of an observer.
+The messages of a step stay until the first barrier after the next call of the host. Until then the host reads them: `bridge_read_messages`.
+A host also sends with `bridge_write`: `BRIDGE_EDIT_SEND`.
+The record of this design is `docs/decisions/messages.md`.
+
 ## describe
 
 `describe` gives the declaration and the layout of a type of the world, by its name or by its index.
@@ -1061,7 +1089,7 @@ A second ask of a type before the barrier asks for nothing more, so the type get
 
 ## queued
 
-`queued` copies the changes that the module queued since the last barrier: each `attach`, `detach`, `destroy` and `clone`, in order.
+`queued` copies the changes that the module queued since the last barrier: each `attach`, `detach`, `destroy`, `clone`, `resize` and `send`, in order.
 A module reads what it will change before a barrier applies it, for example to skip a second spawn of one thing.
 It gets `out`, where the room for the copy begins, and `len`, the bytes of the room. `out` is a multiple of 8, and the room lies in the scratch arena.
 
@@ -1069,7 +1097,7 @@ The result is how many bytes the changes take. Each change takes `BRIDGE_CHANGE_
 A result above `len` writes nothing. Then the module calls again with that much room, as for `describe`.
 So a call with a `len` of 0 asks only for the size, and a result of 0 tells that nothing waits.
 
-Each change begins with a `bridge_change_t`, and the value of an `attach` follows it, zero-filled up to a multiple of 8.
+Each change begins with a `bridge_change_t`, and the value of an `attach` or a `send` follows it, zero-filled up to a multiple of 8.
 After a `clone` come 16 bytes for each source: its id, then the new id.
 After a `resize` come 8 bytes: `field`, then `room`.
 The value of an attach is followed by the items of each list whose `at` is not 0, each list at a multiple of 8.
@@ -1077,9 +1105,9 @@ There, `at` tells where the items of the list begin, counted from the start of t
 
 | Field | Content |
 | --- | --- |
-| `id` | The entity, or 0 for a singleton. |
-| `slot` | The slot of the component, or `BRIDGE_NO_SLOT` for a `destroy` and a `clone`. |
-| `kind` | `BRIDGE_CHANGE_DESTROY`, `BRIDGE_CHANGE_ATTACH`, `BRIDGE_CHANGE_DETACH`, `BRIDGE_CHANGE_CLONE` or `BRIDGE_CHANGE_RESIZE`: an item of `enum bridge_change_kind`. |
+| `id` | The entity, or 0 for a singleton and a `send`. |
+| `slot` | The slot of the component or the message, or `BRIDGE_NO_SLOT` for a `destroy` and a `clone`. |
+| `kind` | `BRIDGE_CHANGE_DESTROY`, `BRIDGE_CHANGE_ATTACH`, `BRIDGE_CHANGE_DETACH`, `BRIDGE_CHANGE_CLONE`, `BRIDGE_CHANGE_RESIZE` or `BRIDGE_CHANGE_SEND`: an item of `enum bridge_change_kind`. |
 | `size` | How many bytes the value has, with the items of its lists. 0 for a `detach` and a `destroy`, 16 for each source of a `clone`, and 8 for a `resize`. |
 | `pad` | 0. |
 
@@ -1248,6 +1276,8 @@ Only a system names a phase, so a reason about a phase has no form for an observ
 - `type '<type>' is direct-indexed, and [budget] columns of <bytes> bytes has no room for a cell of <bytes> bytes for each of <count> entities`
 - `type '<type>' has another component layout here: fingerprint <fingerprint>, and it was declared with <fingerprint>`
 - `type '<type>' is stated as <layout> here, and it was declared as <layout>`
+- `type '<type>' is a message, and [budget] messages is none`
+- `type '<type>' is a message, and holds a list, a string or a reference that clears or cascades`
 - `type '<type>' states on_destroy <item> here, and it was declared with <item>`
 - `out of memory: there was none for what it declares`
 - `out of memory: there was none for type '<type>'`
@@ -1316,6 +1346,7 @@ An ask can also fail for want of memory, with the reason that `declare` writes f
 - `observe: its statement has <bytes> bytes, and this Bridge reads <bytes>`
 - `observe is called outside init`
 - `observe: its events are unset, or name one there is not`
+- `observe: BRIDGE_ON_MESSAGE is heard alone, with one term`
 - `it registers one more than [budget] systems of <count>`
 - `a system asks for <count> terms, which is more than [budget] terms of <count>`
 - `system: its name has <count> bytes, and a name has 1 to 127`
@@ -1361,6 +1392,9 @@ An ask can also fail for want of memory, with the reason that `declare` writes f
 - `term <index> of system '<name>': '<component>' is kept in a sparse set, and only the term that leads the walk is of BRIDGE_CHANGED`
 - `term <index> of system '<name>': '<component>' is a singleton, and is on no entity a system walks. It is stated optional and read where it is`
 - `term <index> of system '<name>': '<component>' is direct-indexed, and does not select what a system walks. It is stated optional and reached by the entity's id`
+- `term <index> of system '<name>': '<component>' is a message, which only an observer of BRIDGE_ON_MESSAGE reads`
+- `term <index> of observer '<name>': an observer of BRIDGE_ON_MESSAGE hears a message, and '<component>' is none`
+- `term <index> of observer '<name>': an observer of BRIDGE_ON_MESSAGE reads its message, with BRIDGE_AND and BRIDGE_READ`
 
 ### A change
 
@@ -1378,6 +1412,7 @@ An ask can also fail for want of memory, with the reason that `declare` writes f
 - `attach: the id 0 is no entity, and '<component>' is not a singleton`
 - `attach: the list at byte <bytes> of '<component>' counts <count> items, and its room in the row holds <count>`
 - `attach: the items of the list at byte <bytes> of '<component>' lie outside the scratch arena`
+- `attach: '<component>' is a message, which no entity carries`
 - `destroy: the id 0 is no entity`
 - `it stated that it queues no change`
 - `its changes of <bytes> bytes are used up`
@@ -1408,6 +1443,10 @@ For `detach`, a reason says `detach` in place of `attach`.
 - `resize: its statement has <bytes> bytes, and this Bridge reads <bytes>`
 - `resize: '<component>' has no list at byte <bytes>`
 - `resize: a room of <count> items, for the list at byte <bytes> of '<component>', is more than [budget] heap of <bytes> bytes`
+
+`send` writes the reasons of `attach` about its slot, its grant, a tag and the scratch arena, with `send` in place of `attach`. It also writes this one:
+
+- `send: '<component>' is no message`
 
 `holders` writes one of these reasons when it refuses a call:
 

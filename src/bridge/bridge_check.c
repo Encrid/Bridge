@@ -25,6 +25,8 @@ bool bridge_enter(bridge_world_t *w, bool *owner)
 
     *owner = atomic_compare_exchange_strong_explicit(&w->caller, &was, me,
         memory_order_acquire, memory_order_relaxed);
+    if (*owner)
+        w->messages_fresh = true;
     return (*owner || was == me);
 }
 

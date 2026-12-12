@@ -15,3 +15,4 @@ Thus the attach of the module reads the items where a module would have put them
 | `count_staged` | The bytes of the value and of the items of its lists. |
 | `move_heads` | Turns each `at` of the staged value into an offset of the scratch arena. |
 | `bridge_stage_value` | Copies the value and its items into the scratch arena. 1 with a refusal. |
+| `bridge_send_edit` | Refuses an id that is not 0, stages the value, and calls `abi_send`. 1 with a refusal. |

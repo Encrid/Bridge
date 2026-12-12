@@ -57,7 +57,6 @@ int abi_observe(void *ud, const uint64_t *at, uint64_t *r)
     module_t *m = ud;
     bridge_observer_statement_t o;
     const void *stated = abi_get_stated(m, at[0], sizeof(o), "observe");
-    uint32_t known = BRIDGE_ON_ENTER | BRIDGE_ON_ATTACH | BRIDGE_ON_LEAVE;
     subscribing_t g;
 
     if (!stated)
@@ -65,9 +64,8 @@ int abi_observe(void *ud, const uint64_t *at, uint64_t *r)
     memcpy(&o, stated, sizeof(o));
     if (!m->in_init)
         return (abi_refuse(m, "observe is called outside init"));
-    if (!o.events || o.events & ~known)
-        return (abi_refuse(m, "observe: its events are unset, or name one "
-            "there is not"));
+    if (abi_check_events(m, &o))
+        return (1);
     g = (subscribing_t){ m, o.name, o.name_len, o.terms, o.term_count,
         o.changes, o.change_count, o.before, o.before_count,
         m->w->phase_count, o.events };

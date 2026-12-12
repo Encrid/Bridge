@@ -97,6 +97,10 @@ void storage_undeclare(storage_t *r, storage_type_t *type);
     const storage_listener_t *listener);
 
 void storage_forget(storage_t *r, storage_terms_t *terms);
+void storage_hear_messages(storage_t *r, storage_terms_t *o);
+void storage_unhear_messages(storage_t *r, const storage_terms_t *o);
+int storage_read_messages(const storage_t *r, const storage_type_t *type,
+    uint8_t *out, uint32_t len);
 
 void storage_apply(storage_t *r);
 

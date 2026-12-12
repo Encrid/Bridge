@@ -47,7 +47,8 @@ enum bridge_storage : uint32_t {
     BRIDGE_SPARSE_SET = 2,
     BRIDGE_TOGGLE = 3,
     BRIDGE_DIRECT_INDEXED = 4,
-    BRIDGE_SINGLETON = 5
+    BRIDGE_SINGLETON = 5,
+    BRIDGE_MESSAGE = 6
 };
 
 enum bridge_access : uint8_t {
@@ -91,7 +92,8 @@ static_assert(offsetof(bridge_term_t, field) == 6);
 enum bridge_event : uint32_t {
     BRIDGE_ON_ENTER = 1,
     BRIDGE_ON_ATTACH = 2,
-    BRIDGE_ON_LEAVE = 4
+    BRIDGE_ON_LEAVE = 4,
+    BRIDGE_ON_MESSAGE = 8
 };
 
 typedef struct {
@@ -444,7 +446,8 @@ enum bridge_change_kind : uint32_t {
     BRIDGE_CHANGE_ATTACH = 2,
     BRIDGE_CHANGE_DETACH = 3,
     BRIDGE_CHANGE_CLONE = 4,
-    BRIDGE_CHANGE_RESIZE = 5
+    BRIDGE_CHANGE_RESIZE = 5,
+    BRIDGE_CHANGE_SEND = 6
 };
 
 typedef struct {
@@ -574,6 +577,7 @@ typedef struct {
     uint32_t (*holders)(uint32_t at);
     uint32_t (*clone)(uint32_t at);
     void (*resize)(uint32_t at);
+    void (*send)(uint32_t slot, uint32_t ptr);
 } bridge_entries_t;
 
     #ifdef __cplusplus

@@ -47,3 +47,18 @@ int bridge_stage_value(module_t *m, const declared_type_t *c,
     move_heads(m, c);
     return (0);
 }
+
+int bridge_send_edit(module_t *m, const bridge_edit_t *e, uint64_t slot)
+{
+    uint64_t a[2] = { slot, BRIDGE_ZEROED };
+    uint64_t r[1] = {};
+
+    if (e->id)
+        return (abi_refuse(m, "send: a message is on no entity, and its id "
+            "is 0"));
+    if (e->value && bridge_stage_value(m, m->declared[slot], e->value))
+        return (1);
+    if (e->value)
+        a[1] = m->scratch;
+    return (abi_send(m, a, r));
+}

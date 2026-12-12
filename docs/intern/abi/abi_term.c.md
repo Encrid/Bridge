@@ -44,6 +44,6 @@ If the call in progress has a refusal already, `abi_check_term` refuses the term
 | Function | Result |
 | --- | --- |
 | `check_values` | Refuses a term whose access or operator is unset, or is not one there is, and a term of `BRIDGE_CHANGED` that cannot be. |
-| `check_target` | Refuses a field on a term that is no target term, and a target term of an observer. |
+| `check_target` | Refuses a field on a term that is no target term, and a target term of an observer. Then checks a message term with `abi_check_heard`. |
 | `check_walked` | Refuses a term of a system that selects by what a system does not walk. A target term walks nothing. |
 | `abi_check_term` | Refuses a term that asks for what a query may not. 1 with a refusal. |

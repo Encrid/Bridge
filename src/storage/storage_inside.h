@@ -40,6 +40,7 @@ struct storage_type {
     uint32_t keep_count;
     storage_list_t *lists;
     uint32_t list_count;
+    storage_terms_t *hearers;
 };
 
 typedef struct {
@@ -68,6 +69,7 @@ struct storage_terms {
     enum bridge_event events;
     storage_heard_t heard;
     void *ctx;
+    storage_terms_t *next_hearer;
 };
 
 typedef struct {

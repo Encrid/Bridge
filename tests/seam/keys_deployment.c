@@ -61,6 +61,8 @@ static const test_edit_t TEST_DEPLOYMENT_EDITS[] = {
     { "references=no limit",
         offsetof(bridge_config_t, budget.references), 8, BRIDGE_NO_LIMIT },
     { "heap=8", offsetof(bridge_config_t, budget.heap), 8, 8 },
+    { "messages=0", offsetof(bridge_config_t, budget.messages), 8, 0 },
+    { "messages=-5", offsetof(bridge_config_t, budget.messages), 8, -5 },
     { "heap=no limit",
         offsetof(bridge_config_t, budget.heap), 8, BRIDGE_NO_LIMIT },
     { "profile=0", offsetof(bridge_config_t, profile), 1, 0 },

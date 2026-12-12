@@ -36,6 +36,7 @@ static void usage_fill(bridge_world_t *w, bridge_budget_t *b, bool peak)
     b->direct_indexed = w->direct_indexed - direct;
     b->references = peak ? su.references_peak : su.references;
     b->heap = peak ? w->heap.space.peak : w->heap.space.used;
+    b->messages = peak ? w->message_peak : w->message_used;
     b->pad = 0;
 }
 
