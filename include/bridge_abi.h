@@ -281,19 +281,38 @@ enum bridge_field_kind : uint32_t {
 };
 
 typedef struct {
-    bridge_declaration_t declaration;
+    uint32_t struct_size;
+    uint32_t name;
+    uint32_t name_len;
+    enum bridge_kind kind;
+    uint32_t size;
+    uint32_t align;
+    uint32_t desc;
+    uint32_t desc_len;
+    enum bridge_on_unload on_unload;
+    enum bridge_storage storage;
+    enum bridge_on_destroy on_destroy;
+} bridge_declared_t;
+static_assert(sizeof(bridge_declared_t) == 44);
+static_assert(alignof(bridge_declared_t) == 4);
+static_assert(offsetof(bridge_declared_t, on_destroy) == 40);
+
+typedef struct {
+    bridge_declared_t declaration;
     uint32_t fields;
     uint32_t field_count;
     uint32_t constants;
     uint32_t constant_count;
+    enum bridge_on_clone on_clone;
 } bridge_description_t;
 static_assert(sizeof(bridge_description_t) == 64);
 static_assert(alignof(bridge_description_t) == 4);
 static_assert(offsetof(bridge_description_t, declaration) == 0);
-static_assert(offsetof(bridge_description_t, fields) == 48);
-static_assert(offsetof(bridge_description_t, field_count) == 52);
-static_assert(offsetof(bridge_description_t, constants) == 56);
-static_assert(offsetof(bridge_description_t, constant_count) == 60);
+static_assert(offsetof(bridge_description_t, fields) == 44);
+static_assert(offsetof(bridge_description_t, field_count) == 48);
+static_assert(offsetof(bridge_description_t, constants) == 52);
+static_assert(offsetof(bridge_description_t, constant_count) == 56);
+static_assert(offsetof(bridge_description_t, on_clone) == 60);
 
 typedef struct {
     uint32_t name;

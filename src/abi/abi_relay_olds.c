@@ -13,7 +13,7 @@ static int read_name(relay_olds_t *o, uint32_t i)
 {
     const bridge_buffer_t *b = &o->was[i];
     bridge_description_t h;
-    const bridge_declaration_t *d = &h.declaration;
+    const bridge_declared_t *d = &h.declaration;
 
     if (abi_read_sized(o->m, b, i, &h))
         return (1);
