@@ -73,17 +73,17 @@ Thus option B adds a rule of the terms and a mark of which term leads, and no da
 
 | Need | A | B | C | D |
 | --- | --- | --- | --- | --- |
-| Fast | No: a walk of each table | Yes: a test for each row of a cell that is near | Yes | Partly: a pass at each barrier |
+| Fast | No: a walk of each table | Partly: a walk costs the set that the author put first | Yes: a walk costs the smallest set | Partly: a pass at each barrier |
 | Scalable | No: a system for each set | Yes | Yes | No: memory for each row |
 | Future-proof | No | Yes | Yes | Partly |
 | Modular | Yes | Yes | Yes | Yes |
 | Composable | Partly | Yes | Yes | Yes |
 | Extensible | Partly | Yes | Yes | Yes |
-| Minimal | Yes | Yes: no data | No: spans that move | No |
-| Explicit | Yes | Yes: the order of the terms says which set leads | No: the lead changes with sizes | Yes |
+| Minimal | Yes | Yes: no data | Yes: no data, and a pass over the terms at each barrier | No |
+| Explicit | Yes | Yes: the order of the terms says which set leads | Yes: a stated rule picks the lead, the smallest set, then the earliest | Yes |
 | Portable | Yes | Yes | Yes | Yes |
 | Deterministic | Yes | Yes | Yes, by size and then order | Yes |
-| Control | Yes | Yes: the author puts the smaller set first | No | No |
+| Control | Yes | Partly: the author picks the lead, but cannot know the sizes at run time | Partly: the author picks the sets, and Bridge picks the lead | No |
 
 ## 7. Tailor
 

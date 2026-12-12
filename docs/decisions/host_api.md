@@ -53,12 +53,12 @@ What the references teach:
 
 ## 4. The options
 
-| Option | Pros | Cons |
-| --- | --- | --- |
-| A. The current state: a tool is a module | No host function. | The owner placed the tools in the host. A module sees only its own slots, and runs only in a phase. |
-| B. Host functions between phases, with writes that queue for the next barrier | One more path into the queue. | The write shows only after the next phase. A save cannot check what it wrote before the game runs. |
-| C. Host functions between phases, with writes that apply at once through the code of a barrier | A write shows at once. The fold, the observers and the publish of a barrier do the work, so one code applies each change. | A barrier for each call of a write. A list of writes in one call keeps it to one. |
-| D. C, with writes that change storage in place, with no fold | No barrier. | A second path for each change: the observers, the spans and the counts each need their own code. |
+| Option | Pros | Cons | In the end |
+| --- | --- | --- | --- |
+| A. The current state: a tool is a module | No host function. | The owner placed the tools in the host. A module sees only its own slots, and runs only in a phase. | Tools as modules, which see only their slots, and only in a phase. |
+| B. Host functions between phases, with writes that queue for the next barrier | One more path into the queue. | The write shows only after the next phase. A save cannot check what it wrote before the game runs. | Reads at any time, and writes that show only after the next phase. |
+| C. Host functions between phases, with writes that apply at once through the code of a barrier | A write shows at once. The fold, the observers and the publish of a barrier do the work, so one code applies each change. | A barrier for each call of a write. A list of writes in one call keeps it to one. | Reads, and writes that show before the call returns, through the one code of a barrier. |
+| D. C, with writes that change storage in place, with no fold | No barrier. | A second path for each change: the observers, the spans and the counts each need their own code. | Writes with no barrier, and a second path for each change. |
 
 ## 5. Overlap
 
@@ -175,11 +175,11 @@ A descriptor whose old name is a field of now is refused, as is one old name sta
 The compiler never reads `was`, so the layout of the module stays as it was.
 The old names live in the descriptor, so a module in any language states them as text.
 
-| Option | Why not |
-| --- | --- |
-| A rename table in the config of a load | The rename belongs to the type, and each module that declares it would repeat it. |
-| An attribute on the field, inside the braces | The body is the C struct as well, and C has no such attribute. |
-| A match by offset and type when names differ | It guesses: a field removed and one added at its place would pass as a rename. |
+| Option | Why not | The condition that brings it back |
+| --- | --- | --- |
+| A rename table in the config of a load | The rename belongs to the type, and each module that declares it would repeat it. | A deployment must rename a field of a module that it cannot change. |
+| An attribute on the field, inside the braces | The body is the C struct as well, and C has no such attribute. | A descriptor that is no C struct. |
+| A match by offset and type when names differ | It guesses: a field removed and one added at its place would pass as a rename. | A tool where a person confirms each rename that it guesses. |
 
 | Backend | What it needs |
 | --- | --- |
@@ -202,11 +202,11 @@ The refusal of an unset `on_clone` holds for a declaration alone. A declaration 
 
 A description of v0.12.0 states no size, so a relay of this Bridge reads none of them. No save of that version is known.
 
-| Option | Why not |
-| --- | --- |
-| A number of a version in the description | It says the same as a size, and a reader needs a table that maps each number to a layout. |
-| A refusal of each size but the one of now | Each save made before a new field would be lost. |
-| The size of the declaration alone | The fields after the declaration could grow with no mark. |
+| Option | Why not | The condition that brings it back |
+| --- | --- | --- |
+| A number of a version in the description | It says the same as a size, and a reader needs a table that maps each number to a layout. | A field that must come inside the description, not at its end. |
+| A refusal of each size but the one of now | Each save made before a new field would be lost. | A deployment that never reads a save of an older build. |
+| The size of the declaration alone | The fields after the declaration could grow with no mark. | Fields after the declaration that never change. |
 
 ## 8. Conclusion
 
@@ -219,3 +219,10 @@ C6, the match of a query, came with `bridge_match`: `docs/decisions/host_query.m
 | A | A tool that must run inside a phase, as a system. |
 | B | A write that must wait for the next phase by design. |
 | D | A profile that shows the barrier of a write as a cost that matters. |
+
+The verdicts on what the references give a tool beyond these functions:
+
+- A read of one component of one entity by its id, as Bevy, flecs and EnTT give: In, by Fast. A tool reads one entity, as an inspector shows its selection, and now it walks the ids of each table. No function of the host gives it yet.
+- A type that the host registers with no module: Out. A type comes from the descriptor of a module, which owns its grants and its reload. A host that needs a type loads a module that declares it. It comes back if a type must exist with no module loaded.
+- A write of one field by its path: Out. `bridge_write` attaches a whole value, so the host reads the value, changes the field, and writes it. It comes back if copies of large values show in a profile.
+- A watch of changes, or a capture of the changes of a frame, for a tool: Out. A module observes the changes and sends them as messages. The host reads them with `bridge_read_messages`. It comes back if the net blocks need a capture that a module cannot give.
