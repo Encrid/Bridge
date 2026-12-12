@@ -41,7 +41,8 @@ static void read_all(void *arg)
     printf(" column %d cells %d text %d\n",
         bridge_read_column(h->w, 1, 0, &column),
         bridge_read_cells(h->w, 0, nullptr, 0),
-        (int)bridge_read_list(h->w, (bridge_list_ref_t){}, &bytes));
+        (int)bridge_read_list(h->w, (bridge_list_ref_t){}, &bytes,
+            nullptr));
     write_all(h);
 }
 
@@ -70,9 +71,9 @@ static void read_wrong(host_t *h)
 
     printf("null column %d, null bytes %d, no such type %d of %d\n",
         bridge_read_column(h->w, n > 0 ? rows[0].table : 1, 0, nullptr),
-        (int)bridge_read_list(h->w, (bridge_list_ref_t){}, nullptr),
+        (int)bridge_read_list(h->w, (bridge_list_ref_t){}, nullptr, nullptr),
         (int)bridge_read_list(h->w, (bridge_list_ref_t){ 0, UINT32_MAX, 0 },
-            &bytes), n);
+            &bytes, nullptr), n);
 }
 
 void test_shown_sink(host_t *h)

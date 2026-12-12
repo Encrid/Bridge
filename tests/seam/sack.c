@@ -56,6 +56,7 @@ void test_hold_sack(host_t *h)
     host_load(h, &a);
     host_run_frames(h, 3);
     say_heap(h, "at three");
+    test_say_rooms(h);
     host_run_frames(h, 2);
     say_heap(h, "at five");
     if (reloads)

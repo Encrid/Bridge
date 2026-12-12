@@ -59,9 +59,10 @@ int bridge_count_types(bridge_world_t *w)
 }
 
 int64_t bridge_read_list(bridge_world_t *w, bridge_list_ref_t ref,
-    const void **items)
+    const void **items, uint32_t *room)
 {
     const declared_type_t *c;
+    storage_list_view_t view = {};
     bool owner;
     int64_t result = -1;
 
@@ -70,7 +71,11 @@ int64_t bridge_read_list(bridge_world_t *w, bridge_list_ref_t ref,
     c = owner && items && ref.type < w->listed_count ? w->listed[ref.type]
         : nullptr;
     if (c)
-        result = storage_read_list(w->storage, c->type, &ref, items);
+        result = storage_read_list(w->storage, c->type, &ref, &view);
+    if (result >= 0)
+        *items = view.items;
+    if (result >= 0 && room)
+        *room = view.room;
     bridge_leave(w, owner);
     return (result);
 }

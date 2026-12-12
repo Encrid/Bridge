@@ -24,4 +24,4 @@ It reads no byte and checks no owner, so it gives any bytes of the heap that the
 | `describe_now` | The size of the description, written if the buffer holds it. 0 if no type is found. |
 | `bridge_describe` | Claims the world, and calls `describe_now`. -1 when it cannot claim the world. |
 | `bridge_count_types` | The length of the list of the world. -1 when it cannot claim the world. |
-| `bridge_read_list` | The count of the list with a pointer to its items. -1 for a null pointer, a type past the list, no such list, or when it cannot claim the world. |
+| `bridge_read_list` | The count of the list. It also writes where the items are, and how many fit when `room` is not null. -1 for a null pointer, a type past the list, no such list, or when it cannot claim the world. |
