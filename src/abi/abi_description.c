@@ -70,7 +70,7 @@ void abi_write_description(describing_t *d)
         .name_len = (uint32_t)strlen(c->name),
         .kind = c->kind, .size = c->size, .align = c->align,
         .desc_len = c->desc_len, .storage = c->storage,
-        .on_destroy = c->on_destroy };
+        .on_destroy = c->on_destroy, .on_clone = c->on_clone };
     dc->name = put_text(d, c->name, dc->name_len);
     dc->desc = put_text(d, c->desc, c->desc_len);
     memcpy(to, &h, sizeof(h));

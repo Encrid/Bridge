@@ -25,7 +25,8 @@ void wrong_declare_align_other(void)
     bridge_declaration_t d = { sizeof(bridge_declaration_t),
         bridge_put("game:Position", 13), 13,
         BRIDGE_STRUCT, 8, 8, bridge_put(position_t_desc, len), len,
-        BRIDGE_STRIP, BRIDGE_TABLE, BRIDGE_ON_DESTROY_REMOVE };
+        BRIDGE_STRIP, BRIDGE_TABLE, BRIDGE_ON_DESTROY_REMOVE,
+        BRIDGE_ON_CLONE_COPY };
 
     bridge_declare(bridge_put(&d, sizeof(d)));
 }
@@ -155,7 +156,8 @@ void wrong_declare_near_namespace(void)
     bridge_declaration_t e = { sizeof(bridge_declaration_t),
         bridge_put("game:Odd2", 9), 9, BRIDGE_STRUCT,
         1, 1, bridge_put(desc, sizeof(desc) - 1), sizeof(desc) - 1,
-        BRIDGE_STRIP, BRIDGE_TABLE, BRIDGE_ON_DESTROY_REMOVE };
+        BRIDGE_STRIP, BRIDGE_TABLE, BRIDGE_ON_DESTROY_REMOVE,
+        BRIDGE_ON_CLONE_COPY };
 
     d.name = bridge_put("gamex:Odd", 9);
     d.name_len = 9;

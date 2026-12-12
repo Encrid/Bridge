@@ -42,6 +42,11 @@ enum bridge_on_destroy : uint32_t {
     BRIDGE_ON_DESTROY_KEEP = 2
 };
 
+enum bridge_on_clone : uint32_t {
+    BRIDGE_ON_CLONE_COPY = 1,
+    BRIDGE_ON_CLONE_SKIP = 2
+};
+
 enum bridge_storage : uint32_t {
     BRIDGE_TABLE = 1,
     BRIDGE_SPARSE_SET = 2,
@@ -119,8 +124,9 @@ typedef struct {
     enum bridge_on_unload on_unload;
     enum bridge_storage storage;
     enum bridge_on_destroy on_destroy;
+    enum bridge_on_clone on_clone;
 } bridge_declaration_t;
-static_assert(sizeof(bridge_declaration_t) == 44);
+static_assert(sizeof(bridge_declaration_t) == 48);
 static_assert(alignof(bridge_declaration_t) == 4);
 static_assert(offsetof(bridge_declaration_t, struct_size) == 0);
 static_assert(offsetof(bridge_declaration_t, name) == 4);
@@ -133,6 +139,7 @@ static_assert(offsetof(bridge_declaration_t, desc_len) == 28);
 static_assert(offsetof(bridge_declaration_t, on_unload) == 32);
 static_assert(offsetof(bridge_declaration_t, storage) == 36);
 static_assert(offsetof(bridge_declaration_t, on_destroy) == 40);
+static_assert(offsetof(bridge_declaration_t, on_clone) == 44);
 
 typedef struct {
     uint32_t struct_size;
@@ -280,13 +287,13 @@ typedef struct {
     uint32_t constants;
     uint32_t constant_count;
 } bridge_description_t;
-static_assert(sizeof(bridge_description_t) == 60);
+static_assert(sizeof(bridge_description_t) == 64);
 static_assert(alignof(bridge_description_t) == 4);
 static_assert(offsetof(bridge_description_t, declaration) == 0);
-static_assert(offsetof(bridge_description_t, fields) == 44);
-static_assert(offsetof(bridge_description_t, field_count) == 48);
-static_assert(offsetof(bridge_description_t, constants) == 52);
-static_assert(offsetof(bridge_description_t, constant_count) == 56);
+static_assert(offsetof(bridge_description_t, fields) == 48);
+static_assert(offsetof(bridge_description_t, field_count) == 52);
+static_assert(offsetof(bridge_description_t, constants) == 56);
+static_assert(offsetof(bridge_description_t, constant_count) == 60);
 
 typedef struct {
     uint32_t name;

@@ -70,6 +70,7 @@ Storage holds the rows of a component, and this record is what a load checks.
 | `kind` | What it is: a struct, an enum, a bitmask or a tag. |
 | `storage` | The storage layout that each declarer stated. |
 | `on_destroy` | What a destroy does to it, an item of `enum bridge_on_destroy` that each declarer states: `docs/intern/abi/abi_on_destroy.c.md`, *One on_destroy for each type*. |
+| `on_clone` | Whether `clone` copies it, an item of `enum bridge_on_clone` that each declarer states: `docs/intern/abi/abi_on_clone.c.md`, *One on_clone for each type*. |
 | `size`, `align` | Its size and its alignment. |
 | `fingerprint` | The fingerprint of its descriptor, which names its layout in a record: `docs/intern/abi/abi_stated.c.md`, *The fingerprint*. |
 | `desc`, `desc_len` | A copy of its descriptor, which a later declaration is compared with: `docs/intern/abi/abi_layout.c.md`, *One layout*. |

@@ -10,7 +10,7 @@
 
 BRIDGE_EXPORT(init) int init(void)
 {
-    BRIDGE_DECLARE_AS(BRIDGE_STRUCT, "game:Position", position_t,
-        BRIDGE_DELETE, (enum bridge_storage)KEPT, ON_DESTROY);
+    BRIDGE_DECLARE_ALL(BRIDGE_STRUCT, "game:Position", position_t,
+        BRIDGE_DELETE, (enum bridge_storage)KEPT, ON_DESTROY, ON_CLONE);
     return (0);
 }
