@@ -17,6 +17,8 @@ When `validate` is on, it first checks the writes of the system against the last
 No observer runs during the apply, so the call never enters a module.
 Each observer runs at the barrier that follows the level: `docs/intern/schedule/schedule_run.c.md`.
 The apply can lay out the span region again, so it writes `access` of the header for the system once more.
+When the system has a term of `BRIDGE_CHANGED`, it filters the slot again, at the tick of the level: `docs/intern/storage/storage_stamp.c.md`.
+The apply can write the slot with no filter, and the filter of the start of the call misses the changes of the call.
 
 ## Functions
 

@@ -18,6 +18,8 @@ int abi_apply_now(module_t *m, int refused)
         schedule_validate_system(m->systems[run->slot]);
     block_note_work(m->w, m);
     block_apply(m->w, false);
+    if (run->filters)
+        storage_filter_spans(m->w->storage, run);
     h->access = m->access_at + run->slot * m->declared_count;
     return (0);
 }
