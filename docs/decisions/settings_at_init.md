@@ -72,15 +72,15 @@ What the references teach:
 
 ## 4. The options
 
-| Option | Pros | Cons |
-| --- | --- | --- |
-| A. The current state: settings only in the config component, after `init` | No change. | No module can declare or register from a setting. |
-| B. A list of the settings in the scratch arena before `init` and `reload`, and a header field that tells where | Each setting with its kind. No entry, so no backend has to define a new one. Nothing is kept after the call. | The header grows by 8 bytes. A module reads the list itself. |
-| C. B, as one text of `key=value` lines | One text, easy to show. | Each module parses text, a value loses its kind, and a text value needs an escape. |
-| D. An entry `setting(at)` that finds one setting by its key or its index | Like `describe`. | BB-Native refuses an entry it does not know, so it must ship with Bridge again. Bridge keeps a copy of the settings for each module. |
-| E. Bridge writes the config component before `init` | The module reads its config as it does now. | The component is declared in `init`. Bridge would need the descriptor from the host, before the module runs. |
-| F. Two calls: `init` declares the config component, Bridge writes it, then a new export declares the rest | Typed. | A new export, a new step, a new timeout, and a new failure for each backend. |
-| G. B, kept in a region of the private memory for the whole life of the instance | A system can read its settings too. | Memory for each module at each time. A system reads the config component already. |
+| Option | Pros | Cons | What it gives in the end |
+| --- | --- | --- | --- |
+| A. The current state: settings only in the config component, after `init` | No change. | No module can declare or register from a setting. | Modules that cannot declare or register from a setting. |
+| B. A list of the settings in the scratch arena before `init` and `reload`, and a header field that tells where | Each setting with its kind. No entry, so no backend has to define a new one. Nothing is kept after the call. | The header grows by 8 bytes. A module reads the list itself. | Typed settings at `init` and `reload`, and a header 8 bytes larger. |
+| C. B, as one text of `key=value` lines | One text, easy to show. | Each module parses text, a value loses its kind, and a text value needs an escape. | Settings as text, which each module parses and escapes. |
+| D. An entry `setting(at)` that finds one setting by its key or its index | Like `describe`. | BB-Native refuses an entry it does not know, so it must ship with Bridge again. Bridge keeps a copy of the settings for each module. | Settings found one at a time, and a BB-Native that must ship with Bridge again. |
+| E. Bridge writes the config component before `init` | The module reads its config as it does now. | The component is declared in `init`. Bridge would need the descriptor from the host, before the module runs. | The config component written before `init`, from a descriptor the host must give first. |
+| F. Two calls: `init` declares the config component, Bridge writes it, then a new export declares the rest | Typed. | A new export, a new step, a new timeout, and a new failure for each backend. | A typed config before the rest, at the cost of a new export and step in each backend. |
+| G. B, kept in a region of the private memory for the whole life of the instance | A system can read its settings too. | Memory for each module at each time. A system reads the config component already. | Settings that each system can read, kept in memory for the whole instance. |
 
 ## 5. Overlap
 
