@@ -506,6 +506,7 @@ void test_relay_frozen(host_t *h);
 void test_say_rooms(host_t *h);
 void test_hold_sack(host_t *h);
 void test_say_toggle_none(host_t *h);
+void test_say_skip(host_t *h);
 void test_say_relay_bad(host_t *h);
 void test_shown_sink(host_t *h);
 

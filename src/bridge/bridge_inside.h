@@ -52,6 +52,8 @@ int bridge_send_edit(module_t *m, const bridge_edit_t *e, uint64_t slot);
 [[nodiscard]] int bridge_apply_toggles(bridge_world_t *w, const module_t *m,
     const bridge_edit_t *edits, uint32_t count);
 
+[[nodiscard]] int bridge_say_skipped(bridge_world_t *w, module_t *m);
+
 [[nodiscard]] int bridge_load_now(bridge_world_t *w,
     const bridge_artifact_t *a);
 

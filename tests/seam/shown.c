@@ -77,6 +77,7 @@ static const struct {
     { "relay-smaller", test_say_relay_sized },
     { "relay-larger", test_say_relay_sized },
     { "relay-text", test_say_relay_text },
+    { "skip-dead", test_say_skip }, { "skip-alive", test_say_skip },
 };
 
 void test_shown(host_t *h)

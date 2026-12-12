@@ -618,6 +618,8 @@ BRIDGE_API [[nodiscard]] int bridge_spawn_in(bridge_world_t *w,
 BRIDGE_API int64_t bridge_alloc(bridge_world_t *w, const char *identity,
     const void *bytes, uint32_t len);
 
+constexpr int BRIDGE_WRITE_SKIPPED = 2;
+
 BRIDGE_API [[nodiscard]] int bridge_write(bridge_world_t *w,
     const char *identity, const bridge_edit_t *edits, uint32_t count);
 
