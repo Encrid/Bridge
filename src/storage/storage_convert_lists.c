@@ -5,7 +5,6 @@
 */
 #include "storage_list.h"
 
-/* An at before a run wraps past its len, so one test skips the run. */
 static uint32_t map_offset(const storage_move_t *move, uint32_t at)
 {
     const storage_run_t *run = move->runs;
