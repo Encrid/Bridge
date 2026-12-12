@@ -123,7 +123,8 @@ void storage_validate_baseline(storage_t *r);
 void storage_let_use(const storage_t *r, module_t *m,
     const storage_type_t *type, bool write);
 
-void storage_let_keep(storage_t *r, const storage_type_t *type, bool keep);
+void storage_let_keep(storage_t *r, const storage_type_t *type, bool keep,
+    bool copied);
 
 uint32_t storage_reserve(storage_t *r, uint32_t range, uint64_t *ids,
     uint32_t want);

@@ -51,7 +51,7 @@ bool storage_make_fold(storage_t *r)
     r->before = calloc(r->words, 8);
     r->masked = calloc(r->words, 8);
     r->in_table = calloc(r->words, 8);
-    r->husk_types = calloc(r->words, 8);
+    r->husk_types = calloc(2 * r->words, 8);
     r->husks = calloc(r->bit_words, 8);
     r->heap = calloc(r->w->max_modules, sizeof(*r->heap));
     if (!r->work || !r->changed || !r->folded || !r->dest || !r->attached)

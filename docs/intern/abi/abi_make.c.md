@@ -22,6 +22,8 @@ The types that the fields name are no more than the fields, so the room for them
 
 The type keeps the copy of its descriptor that the parse made.
 It keeps the `on_destroy` of the declaration: `docs/intern/abi/abi_on_destroy.c.md`, *One on_destroy for each type*.
+It keeps its `on_clone` too: `docs/intern/abi/abi_on_clone.c.md`, *One on_clone for each type*.
+
 If the type replaces a type at a reload, the old type is marked `superseded`, and the new type keeps it in `replaces`.
 The type keeps the list of its lists and strings in `lists` and `list_count`, and frees it: `docs/intern/abi/abi_lists.c.md`.
 The new type holds each declared type that one of its fields names.

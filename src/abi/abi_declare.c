@@ -72,7 +72,8 @@ static uint32_t take_slot(declaring_t *g)
     m->may_write[i] = abi_is_writable(m, c);
     storage_let_use(m->w->storage, m, c->type, m->may_write[i]);
     storage_let_keep(m->w->storage, c->type,
-        c->on_destroy == BRIDGE_ON_DESTROY_KEEP);
+        c->on_destroy == BRIDGE_ON_DESTROY_KEEP,
+        c->on_clone == BRIDGE_ON_CLONE_COPY);
     c->declarers++;
     m->w->layout_moved = 1;
     m->declared_count++;

@@ -8,6 +8,11 @@
 
     #include "storage_fold.h"
 
+static inline uint64_t *get_uncopied(const storage_t *r)
+{
+    return (r->husk_types + r->words);
+}
+
 static inline bool is_husk(const storage_t *r, uint32_t index)
 {
     return (set_has(r->husks, index) || r->folded[index] & HUSKED);

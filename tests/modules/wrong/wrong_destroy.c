@@ -21,6 +21,22 @@ void wrong_declare_on_destroy_three(void)
     bridge_declare(bridge_put(&d, sizeof(d)));
 }
 
+void wrong_declare_on_clone_unset(void)
+{
+    bridge_declaration_t d = wrong_state_type();
+
+    d.on_clone = (enum bridge_on_clone)0;
+    bridge_declare(bridge_put(&d, sizeof(d)));
+}
+
+void wrong_declare_on_clone_three(void)
+{
+    bridge_declaration_t d = wrong_state_type();
+
+    d.on_clone = (enum bridge_on_clone)3;
+    bridge_declare(bridge_put(&d, sizeof(d)));
+}
+
 void wrong_declare_singleton_keep(void)
 {
     bridge_declaration_t d = wrong_state_type();

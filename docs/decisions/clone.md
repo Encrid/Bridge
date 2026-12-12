@@ -103,13 +103,14 @@ Option B is the base. The rows below give the forks, the choices, and the needs 
 | The remap | In each copied value, a reference of any kind that names a source of the same call names its copy instead. A reference out of the list stays as it is. | Explicit |
 | A source twice | Each gets its own copy. A reference to it names the first copy. | Deterministic |
 | After the clone | An attach or a detach of a new id, in the same phase, applies over the copy at the same barrier. | Explicit |
-| A prefab | A tag of the module. Each query states `BRIDGE_NOT` of it. The module detaches the tag from each copy in the same phase. | Explicit, Minimal |
+| A prefab | A tag of the module that states `BRIDGE_ON_CLONE_SKIP`. Each query states `BRIDGE_NOT` of it. No copy carries the tag, so the template alone keeps it, as Unity's `Prefab`. | Explicit, Minimal |
+| `BRIDGE_ON_CLONE_SKIP` | `on_clone` of a declaration: `BRIDGE_ON_CLONE_COPY` or `BRIDGE_ON_CLONE_SKIP`. 0 is refused. A type of `BRIDGE_ON_CLONE_SKIP` is never copied, as each type of `BRIDGE_ON_DESTROY_KEEP`. All declarers agree on it, at a reload too. | Explicit |
 | `BRIDGE_ON_DESTROY_KEEP` | Not copied: its declarer stated that one entity owns what it holds. An observer of the module gives the copy its own, as Unity does. | Explicit |
 | A husk | It carries only components of `BRIDGE_ON_DESTROY_KEEP`, so its copy carries nothing. | Explicit |
 | A dead source, or one made in the same phase | The copy carries nothing: the phase saw no component on it. The id stays good. | Deterministic |
 | A table and a toggle | The value is copied. A row of a toggle keeps its bit: on or off. | Explicit |
 | A sparse set and direct-indexed | The value is copied, and the copy has it. | Explicit |
-| A singleton | On no entity, so not copied. | Explicit |
+| A singleton | On no entity, so not copied. It may state either value of `on_clone`. | Explicit |
 | A field of clear or cascade | Copied, then remapped. The index gets its entry, with the copy as holder, at the same barrier. | Explicit |
 | The grants | The module must be able to write each component that it copies: its own namespace, or a grant of `write`. Else `clone` refuses the call, and names the component. | Modular |
 | The statement of a system | None, as for `spawn` and `destroy`. No other system can name a new id in the phase, so no attach of it conflicts. | Minimal |
@@ -128,10 +129,12 @@ It also refuses a count of 0, a source of id 0, room outside the scratch arena, 
 | Bridge | A change of 24 bytes and 16 for each source. At the call, a read of each source for the grants. At the barrier, a pass that places the copies and copies their values, before any other entity moves. |
 | BB-Native | The 13th entry, `clone`, in `enum native_entry` and `bridge_api_t`. `bridge_clone_t` and `BRIDGE_CHANGE_CLONE` come with the header. |
 | BB-Wasm | The import `clone`, and the same types in the SDK. |
+| The flag | `on_clone` takes 4 bytes in `bridge_declaration_t` and in `bridge_description_t`. Bridge keeps one bit for each type of the world, beside the bits of `BRIDGE_ON_DESTROY_KEEP`. Each SDK states `on_clone` in each declaration. |
 
 ### The versions
 
 `BRIDGE_ABI` keeps 1 while the module seam is open: `docs/extern/bridge.h.md`, *BRIDGE_HOST_ABI*.
+`on_clone` grows `bridge_declaration_t` from 44 to 48 bytes, and `bridge_description_t` from 60 to 64. Each module and host builds again.
 
 ## 8. Conclusion
 
@@ -140,3 +143,8 @@ The record chooses option B, with *7. Tailor*: the entry `clone` of a list, a co
 - Option A stays for an entity that is made of new values.
 - Option C is rejected: a group would take a call per member, and the remap would be the module's.
 - Option D is rejected: a read through the template breaks Fast.
+
+The behaviors of *3. References* that the tailor answers:
+
+- Unity's `Prefab`: a tag of `BRIDGE_ON_CLONE_SKIP`. The flag also serves Bevy's `ComponentCloneBehavior::Ignore`.
+- flecs `DontInherit`: no type is inherited, as option D is rejected. A copy leaves out each type of `BRIDGE_ON_CLONE_SKIP`.
