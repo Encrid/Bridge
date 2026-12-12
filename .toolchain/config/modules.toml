@@ -683,7 +683,7 @@ variants = [{ name = "copier-count", defines = ["BRIDGE_ROWS_CHECKED", "BAD=1"] 
 name = "bag"
 sources = ["tests/modules/bag.c", "tests/binding/offsets_*.c"]
 defines = ["BRIDGE_ROWS_CHECKED"]
-variants = [{ name = "bag-over", defines = ["BRIDGE_ROWS_CHECKED", "BAG_OVER"] }, { name = "bag-outside", defines = ["BRIDGE_ROWS_CHECKED", "BAG_OUTSIDE"] }, { name = "bag-field", defines = ["BRIDGE_ROWS_CHECKED", "BAG_FIELD"] }, { name = "bag-huge", defines = ["BRIDGE_ROWS_CHECKED", "BAG_HUGE"] }, { name = "bag-nested", defines = ["BRIDGE_ROWS_CHECKED", "BAG_NESTED"] }, { name = "bag-old", defines = ["BRIDGE_ROWS_CHECKED", "BAG_OLD"] }, { name = "bag-drop", defines = ["BRIDGE_ROWS_CHECKED", "BAG_DROP"] }, { name = "bag-room", defines = ["BRIDGE_ROWS_CHECKED", "BAG_ROOM"] }]
+variants = [{ name = "bag-over", defines = ["BRIDGE_ROWS_CHECKED", "BAG_OVER"] }, { name = "bag-outside", defines = ["BRIDGE_ROWS_CHECKED", "BAG_OUTSIDE"] }, { name = "bag-field", defines = ["BRIDGE_ROWS_CHECKED", "BAG_FIELD"] }, { name = "bag-huge", defines = ["BRIDGE_ROWS_CHECKED", "BAG_HUGE"] }, { name = "bag-nested", defines = ["BRIDGE_ROWS_CHECKED", "BAG_NESTED"] }, { name = "bag-drop", defines = ["BRIDGE_ROWS_CHECKED", "BAG_DROP"] }, { name = "bag-room", defines = ["BRIDGE_ROWS_CHECKED", "BAG_ROOM"] }]
 
 [[modules]]
 name = "sack"

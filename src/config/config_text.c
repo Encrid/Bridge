@@ -27,7 +27,7 @@ int config_seed_text(config_seed_t *seed, const schema_field_t *field,
     const bridge_setting_t *s)
 {
     uint32_t len = get_text_len(s);
-    bridge_text_t text = { 0, len, 0, 0 };
+    bridge_text_t text = { 0, len };
 
     if (s->kind != BRIDGE_STRING)
         return (config_say_misfit(seed, s, "a struct, which only text into "

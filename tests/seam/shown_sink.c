@@ -41,7 +41,7 @@ static void read_all(void *arg)
     printf(" column %d cells %d text %d\n",
         bridge_read_column(h->w, 1, 0, &column),
         bridge_read_cells(h->w, 0, nullptr, 0),
-        bridge_read_list(h->w, 0, 0, &bytes));
+        (int)bridge_read_list(h->w, (bridge_list_ref_t){}, &bytes));
     write_all(h);
 }
 
@@ -68,10 +68,11 @@ static void read_wrong(host_t *h)
     const void *bytes = nullptr;
     int n = bridge_list_tables(h->w, rows, 4);
 
-    printf("null column %d, null bytes %d, past the arena %d of %d\n",
+    printf("null column %d, null bytes %d, no such type %d of %d\n",
         bridge_read_column(h->w, n > 0 ? rows[0].table : 1, 0, nullptr),
-        bridge_read_list(h->w, 0, 0, nullptr),
-        bridge_read_list(h->w, UINT32_MAX - 8, 8, &bytes), n);
+        (int)bridge_read_list(h->w, (bridge_list_ref_t){}, nullptr),
+        (int)bridge_read_list(h->w, (bridge_list_ref_t){ 0, UINT32_MAX, 0 },
+            &bytes), n);
 }
 
 void test_shown_sink(host_t *h)

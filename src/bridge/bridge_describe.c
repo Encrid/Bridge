@@ -58,19 +58,19 @@ int bridge_count_types(bridge_world_t *w)
     return (result);
 }
 
-int bridge_read_list(bridge_world_t *w, uint32_t at, uint32_t len,
-    const void **bytes)
+int64_t bridge_read_list(bridge_world_t *w, bridge_list_ref_t ref,
+    const void **items)
 {
+    const declared_type_t *c;
     bool owner;
-    int result = -1;
+    int64_t result = -1;
 
     if (!bridge_enter(w, &owner))
         return (-1);
-    if (owner && bytes)
-        result = at >= w->heap_at && (uint64_t)at + len
-            <= (uint64_t)w->heap_at + w->heap_len;
-    if (result == 1)
-        *bytes = w->shared + at;
+    c = owner && items && ref.type < w->listed_count ? w->listed[ref.type]
+        : nullptr;
+    if (c)
+        result = storage_read_list(w->storage, c->type, &ref, items);
     bridge_leave(w, owner);
     return (result);
 }

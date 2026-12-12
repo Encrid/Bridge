@@ -15,7 +15,7 @@ Otherwise, for each changed entity, in the order of the fold:
 
 1. `take_values` copies into `was` the value of each moved type that the entity has.
 2. `place_one` places the entity.
-3. `write_values` writes each value it had as its new type, where the entity now has that type.
+3. `write_values` writes each value it had as its new type, where the entity now has that type. It carries the cells of its lists: `docs/intern/storage/storage_convert_lists.c.md`.
 
 A new value is zero, except for the runs of the move, which `write_runs` copies.
 Last, each block of the heap that an old type owned passes to its new type, with `heap_rekey`.

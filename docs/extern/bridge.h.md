@@ -1295,18 +1295,17 @@ It is -1 too for a type of the tables, which `bridge_read_column` reads.
 
 ## bridge_read_list
 
-`bridge_read_list` gives the items of a list, or the bytes of a string, that lie in the heap.
+`bridge_read_list` gives the items of a list, or the bytes of a string, of one entity.
+The row keeps no `at`, so the host names the list, and Bridge finds its items from the cell: `docs/extern/bridge_abi.h.md`, *The cells of a list*.
 
 | Parameter | Content |
 | --- | --- |
 | `w` | The world. |
-| `at` | `at` of the head: of a `bridge_items_t` or of a `bridge_text_t`. |
-| `len` | How many bytes: `count` times the size of an item, or `len` of a string. |
-| `bytes` | Where Bridge writes a pointer to the first byte. |
+| `ref` | A `bridge_list_ref_t`: `id`, the entity, 0 for a singleton. `type`, the index of the type in the list of `bridge_describe`. `field`, the offset of its head in the type. |
+| `items` | Where Bridge writes a pointer to the first item, in the row or in the heap. |
 
-The result is 1 with the pointer, when the bytes lie in the heap: `docs/extern/bridge_abi.h.md`, *Lists*.
-It is 0 for bytes outside the heap, and -1 for a null `bytes` or a call that cannot read.
-A head whose `at` is 0 keeps its items in the row, after the head, and the column gives them.
+The result is how many items the list holds, bounded by their room, with the pointer.
+It is -1 for a null `items`, or a type past the list. It is -1 too for an entity without the type, a field that is no list, or a call that cannot read.
 A string has no zero at its end. A module wrote the bytes, so a host checks them as it checks any input.
 
 ## bridge_read_messages

@@ -71,6 +71,16 @@ uint32_t acc_has(uint32_t slot, uint32_t id);
 uint32_t acc_is_on(uint32_t slot, uint32_t table, uint32_t row);
 void acc_set_toggle(uint32_t slot, uint32_t table, uint32_t row, uint32_t on);
 
+typedef struct {
+    uint32_t items;
+    uint32_t count;
+    uint32_t room;
+    uint32_t item;
+} acc_list_t;
+
+acc_list_t acc_get_list(uint32_t slot, uint32_t a, uint32_t b, uint32_t field);
+uint32_t acc_get_item_32(const acc_list_t *l, uint32_t i);
+
 uint32_t acc_get_own_32(uint32_t at);
 uint64_t acc_get_own_64(uint32_t at);
 void acc_set_own_32(uint32_t at, uint32_t v);

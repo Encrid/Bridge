@@ -132,7 +132,10 @@ Bridge writes it. The module writes only `scratch_used` and `ring_head`.
 | `settings` | Where the list of the settings of the module begins: *The settings*. 0 when the list is empty, and after the first barrier. |
 | `setting_count` | How many settings the list holds. 0 after the first barrier. |
 | `access` | Where the row of access of the system that runs begins: *Access*. 0 while no system runs. |
-| `size` | The size of the header in bytes, 136: *The size of the header*. |
+| `size` | The size of the header in bytes, 148: *The size of the header*. |
+| `heap_lo` | The low bound of the heap, in the shared memory: *Lists*. |
+| `heap_hi` | The high bound of the heap, in the shared memory. |
+| `lists` | Where a `uint32_t` for each declared type begins: *The cells of a list*. It holds where the record of its lists is, in the shared memory, or 0 for none. |
 
 Bridge writes `barriers`, `place`, `system`, `observer` and `access` before each dispatch.
 `system` is `0xFFFFFFFF`, and `observer` and `access` are 0, while no system runs, for example in `init`.
@@ -159,6 +162,7 @@ A backend that does not trust a module reads a cell only through them, and stops
 `owned` lists the ranges of the shared arena that the module can write, up to `BRIDGE_OWNED_CAP` of them.
 The count comes first, and then that many pairs of an offset and a length.
 `arena_lo` and `arena_hi` bound the bytes of the shared arena that the module can read.
+`heap_lo` and `heap_hi` bound the heap, where the blocks of the lists lie. A module reads a block, and never writes past it.
 
 ### The size of the header
 
@@ -703,7 +707,7 @@ So the rows take the declared types times the systems and observers, in bytes.
 ## The span region
 
 Bridge lays the span region of a module in one order, and a backend can rely on it to bound each region.
-`queries`, `observers`, `column_base`, `kept`, `stride`, `write`, `kind` and `owned` of the header give where each region begins.
+`queries`, `observers`, `column_base`, `kept`, `stride`, `write`, `kind`, `lists` and `owned` of the header give where each region begins.
 Each region ends where the next one begins:
 
 | Region | Where it begins | Its bytes |
@@ -715,7 +719,8 @@ Each region ends where the next one begins:
 | `stride` | `kept` + 4 times `types` | 4 times `types` |
 | `write` | `stride` + 4 times `types` | 4 times `types` |
 | `kind` | `write` + 4 times `types` | 4 times `types` |
-| `owned` | `kind` + 4 times `types` | 4 + 8 times `BRIDGE_OWNED_CAP` |
+| `lists` | `kind` + 4 times `types` | 4 times `types` |
+| `owned` | `lists` + 4 times `types` | 4 + 8 times `BRIDGE_OWNED_CAP` |
 | The rows of access | `owned` + 4 + 8 times `BRIDGE_OWNED_CAP` | `types` for each system and each observer: *Access* |
 | The spans and the lists | After the rows of access, at a multiple of 8 | What the queries and the observers match |
 
@@ -883,28 +888,60 @@ Its descriptor is the text that the macro expands to: `struct { bridge_items_t h
 
 | Field | Content |
 | --- | --- |
-| `at` | 0 while the items lie in the row. Else where they are, in the heap of the shared memory. |
-| `count` | How many items the list holds. |
-| `room` | How many items fit where they are. |
-| `pad` | 0. |
+| `at` | In a row, 0: Bridge writes it, and never reads it. In a value that a module or the host hands over, where the items are: *The hand-over*. |
+| `count` | How many items the list holds. A system that writes the type writes it in place. |
 
-A string is a list of bytes whose room in the row is 0. `bridge_text_t` has the same four fields, with `len` in place of `count`.
+A string is a list of bytes whose room in the row is 0. `bridge_text_t` has the same two fields, with `len` in place of `count`.
 A field can have this type in each namespace, and no module declares it.
 The heap is `[budget] heap` of the deployment: `docs/extern/bridge.h.md`, *The heap*.
 With a heap of `BRIDGE_NONE`, `declare` refuses each type that holds a list or a string.
 
 Each list owns its items, so no two rows share them. Bridge places, moves, copies and frees them, and no module frees them.
 
-- An `attach` hands over the items. With `at` at 0, they are the items in the row. Else `at` is where `count` items lie in the scratch arena, and `attach` copies them into its change.
+- An `attach` hands over the items: *The hand-over*.
 - At the barrier, a list of `N` items or fewer goes in the row. A longer list takes a block of the heap with room for `count` items.
 - An attach over a value, a `detach` and a `destroy` free its blocks at their barrier, once its observers ran. So a reader in a phase never sees a block freed under it.
 - A `clone` gives the copy blocks of its own, with the same items.
 - An unload frees the blocks of the rows that go, and a row that stays keeps them.
 
-A system that writes the type changes the items and `count` in place, up to `room`. For more room, it calls `resize`.
+A system that writes the type changes the items and `count` in place, up to the room of the cell. For more room, it calls `resize`.
 With the heap full, an attach or a clone gets an empty list, and a `resize` changes nothing.
 Then the module fails at that barrier, and the record names `[budget] heap`: `docs/extern/bridge.h.md`, *Running out*.
 At a reload, each list field of the type must stay, with its item type and `N`. New list fields and moved ones are fine.
+
+### The cells of a list
+
+Where the items are, and their room, lie outside the row, in a cell that only a barrier writes: `docs/decisions/list_fields.md`, *The place of the cell*.
+So a module that writes its row reaches no block but its own.
+At `declare`, a type with lists gets one block of the column region. `lists` of the header gives where it is, by slot:
+
+| Part | Content |
+| --- | --- |
+| `bridge_list_record_t` | `count`: how many lists and strings the type holds. `cells`: where its cells begin, in the shared memory. |
+| A `bridge_list_field_t` for each list | `field`: the offset of its head. `item`: the size of an item. `room`: `N`, the room in the row. `pad`: 0. |
+| The cells | A `bridge_list_cell_t` for each list and each index of `[budget] entities`. A singleton has one row of cells. |
+
+`bridge_list_cell_t` holds `at` and `room`. `at` is 0 while the items lie in the row, else where their block is in the heap. `room` is how many items fit there.
+The cell of list `k` of entity index `e` is at `cells` + 8 times (`e` times `count` + `k`).
+The index is the low 32 bits of the entity id, and 0 for a singleton. The cells stay put when rows move.
+
+An accessor that reads list `field` of a coordinate takes these steps, and traps at each step that fails:
+
+1. Bound the 8 bytes of the head at `field`, as for any read of a component.
+2. Read the record of the slot from `lists`. Trap on 0.
+3. Find `k`, the list whose `field` matches. Trap if none does.
+4. Find the index of the entity. A table or a toggle reads the id from `blocks`. A direct-indexed type has it, and a singleton uses 0.
+5. Read `at` and `room` from the cell of `k` and the index.
+6. Read `count` from the row, and bound it by `room`.
+7. With `at` at 0, the items follow the head in the row. Else trap unless `at` to `at` + `room` times `item` lies between `heap_lo` and `heap_hi`.
+
+Native builds read lists through the same accessors, so one rule holds in both backends.
+
+### The hand-over
+
+A value that a module or the host hands over gives its items by `at` of its head: an attach, and an edit of `bridge_write`.
+With `at` at 0, they are the items in the row. Else `at` is where `count` items lie: in the scratch arena for an attach, from the start of the value for the host.
+`attach` copies them into its change. The barrier writes the cell, and writes `at` 0 in the row.
 
 ## resize
 
@@ -1274,6 +1311,9 @@ Only a system names a phase, so a reason about a phase has no form for an observ
 - `type '<type>' is one more than [budget] direct_indexed of <count>`
 - `type '<type>' is a singleton, and [budget] columns of <bytes> bytes has no room for its <bytes> bytes`
 - `type '<type>' is direct-indexed, and [budget] columns of <bytes> bytes has no room for a cell of <bytes> bytes for each of <count> entities`
+- `type '<type>' holds <count> lists or strings, and [budget] columns of <bytes> bytes has no room for their cells`
+
+When a singleton or a direct-indexed type holds lists, its reason ends with `, and the cells of its lists`.
 - `type '<type>' has another component layout here: fingerprint <fingerprint>, and it was declared with <fingerprint>`
 - `type '<type>' is stated as <layout> here, and it was declared as <layout>`
 - `type '<type>' is a message, and [budget] messages is none`
@@ -1288,7 +1328,6 @@ Only a system names a phase, so a reason about a phase has no form for an observ
 - `type '<type>' holds a list or a string, and [budget] heap is none`
 - `type '<type>' holds a list whose items hold a string, a list or a reference`
 - `out of memory: there was none for the lists of type '<type>'`
-- `type '<type>' is <bytes> bytes in the module and <bytes> by its descriptor, where a bridge_text_t has 16 bytes: a module built for an older Bridge has 8`
 
 `declare is called outside init` also tells a call outside `reload`.
 `<item>` is the name of an item of `enum bridge_on_destroy`, for example `BRIDGE_ON_DESTROY_KEEP`.

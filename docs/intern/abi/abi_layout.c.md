@@ -13,7 +13,6 @@ So the type and its descriptor cannot be different.
 The compiler of the module lays out the type, and the module states its size and its alignment at `declare`.
 Bridge reads only the descriptor, and `src/schema/schema.c` lays the type out from the text as C does: `docs/extern/bridge_schema.h.md`, *The type set*.
 A declaration whose stated size or alignment is not what the text lays out to is refused, with both.
-A type with a `bridge_text_t` also says that the head has 16 bytes, so a module built for an older Bridge is told why.
 
 The layout also gives the fields by name, and they stay in Bridge: a module is held to the size, the alignment and the descriptor.
 Bridge uses the fields to write the settings of a module, `docs/intern/config/config.c.md`, *The settings component*.
