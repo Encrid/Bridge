@@ -1,28 +1,35 @@
 # The exclusive systems
 
-The question: how does the rest of a phase see what a system changed, and how does a module read what it queued?
-State: decided on 2026-12-11, by `docs/contributing/needs.md`: *8. Conclusion*.
+The question: how does the rest of a phase see what a system changed, and how does a system see its own change?
+State: decided on 2026-12-12, by `docs/contributing/needs.md`: *8. Conclusion*.
+The owner approved the fix on 2026-12-10: an opt-in exclusive system, as Bevy has, that runs alone and whose changes apply at once.
 
 ## 0. Where it sits
 
 A system queues its attaches, detaches and destroys, and the barrier after the phase applies them.
-So nothing in a phase sees a change of that phase: not the next system, and not the module that queued it.
-Some work needs the change at once. A spawner makes entities that the next system walks, or a step builds what the rest reads.
+So nothing in a phase sees a change of that phase: not the next system, and not the system that made it.
+Some work needs the change at once. A spawner makes an entity, sets it up and reads it back in one call.
 
 Any project on Bridge with a chain of structural steps in one frame meets this. Today it splits them over phases.
-A solution runs a system alone at a stated place, and applies its changes before the next one. A module also reads its own queue.
+A solution lets a system run alone and apply each change at its call. Bridge then writes the views again.
+It matters now: the release of v0.13.0 queued the changes of an exclusive system, which differs from the approval.
 
 ## 1. The problem
 
 - `schedule_run` runs each level of a phase, and `bridge_run_phase` runs the barrier only after the last one.
 - A system that runs alone has no way to say so. The scheduler runs any two systems that do not conflict at once.
-- `m->queue` holds what the module queued, on the side of Bridge, and the module has no call that reads it.
+- An entry of a change only queues. The next line of the system reads the storage as the last barrier left it.
+- A change moves rows between tables, so the spans, the row counts and the cells of the module go stale.
+- A barrier runs observers, and an observer of the module that calls would enter that instance during its call.
+- `m->queue` holds what the module queued, and a module of a shared system has no call that reads it.
 
 ## 2. What is written
 
 ```text
 docs/extern/bridge_abi.h.md, *attach and detach*
   "attach queues a component for an entity, with its value."
+docs/extern/bridge_abi.h.md, *Spans*
+  "A span stays good until the next barrier, and it does not change before then."
 docs/extern/bridge_abi.h.md, *Conflicts*
   "Two systems of different modules that conflict in one phase need a pair of the deployment, or a chain of pairs."
 docs/contributing/needs.md, *Deterministic*
@@ -35,78 +42,84 @@ The reports in `D:/Work/m42/research` hold these sources, read on 2026-12-10.
 
 | Reference | What it does |
 | --- | --- |
-| Bevy, exclusive systems: https://docs.rs/bevy/latest/bevy/ecs/system/trait.ExclusiveSystemParam.html | A system that takes `&mut World` runs alone. Its changes apply at once, and the schedule applies the deferred commands of the others at sync points. |
-| flecs, `immediate` systems: https://github.com/SanderMertens/flecs/blob/master/docs/Systems.md | The system runs with a writable world, and serializes the pipeline. It may not move entities of the table it walks. |
-| Unity Entities, structural changes: https://docs.unity3d.com/Packages/com.unity.entities@1.3/manual/concepts-structural-changes.html | Each change through `EntityManager` is a sync point: every scheduled job completes first. |
+| Bevy, `&mut World`: `crates/bevy_ecs/src/world/mod.rs:1243`, `crates/bevy_ecs/src/world/deferred_world.rs:23-26` | An exclusive system takes the whole world and runs alone. Each spawn, insert and remove moves the entity at the call. Hooks and observers run inline, with a world that forbids structural changes. |
+| flecs, `immediate` systems: `docs/Systems.md:1500-1590` | The system runs with a writable world, and serializes the pipeline. It may not move entities in or out of the table it walks, since that table is locked. |
+| Unity Entities, `EntityManager`: `E/Documentation~/concepts-structural-changes.md:36-42` | Each change is a sync point: every scheduled job completes first, and the change applies at the call. |
 
 What the references teach:
 
 - Each one makes the system a point where nothing else runs, before and after.
-- None of them lets a change land in the middle of a walk of the same table.
+- Each one applies the change at the call, so the next line sees it.
+- None of them lets a change land safely in the middle of a walk of the same table.
 - A command buffer of Bevy or Unity cannot be read back. Bridge holds the queue, so it can show it.
 
 ## 4. The options
 
-| Option | Pros | Cons |
-| --- | --- | --- |
-| A. The current state: changes apply after the phase | One barrier for each phase. | A chain of structural steps needs a phase for each step. |
-| B. An exclusive system applies each change at the call, as Bevy | The system sees each change at once. | The barrier runs inside a call of the module. An observer of that module would enter an instance in a call, and spans change under a walk. |
-| C. An exclusive system runs alone in its level, with a barrier before it and after it. A module reads its queue with an entry | The barrier runs between calls, as now. The rest of the phase sees the changes. The module sees its queue at any time. | Two barriers for each exclusive system, when there is work. |
-| D. C, with the exclusive system placed by Bridge at the end of its phase | No order to state. | One place only, and a meaning by absence. |
+| Option | Pros | Cons | What it gives in the end |
+| --- | --- | --- | --- |
+| A. Changes apply after the phase | One barrier for each phase. | A chain of structural steps needs a phase for each step. | One phase for each structural step of a frame. |
+| B. An exclusive system runs a whole barrier at each change, in the call | The system sees each change at once. | Observers run inside the call, so an observer of that module enters its instance in a call. | Immediate changes, and observers that re-enter a module. |
+| C. The current state: an exclusive system runs alone between two barriers, and its changes queue. A module reads its queue with `queued` | The barrier runs between calls. The rest of the phase sees the changes. | The system never sees its own change. | A system that reads what it will change, and sees it only after its call. |
+| D. C, with Bridge placing the exclusive system at the end of its phase | No order to state. | One place only, and a meaning by absence. | C at one fixed place. |
+| E. An exclusive system applies each change at its call, and Bridge writes the views again before the entry returns. Observers hear the changes at the barrier after the system | The next line sees each change. No module code runs during the call. | An apply for each change. The module reads its spans and rows again after each change. | The approved exclusive system: create, set up and read back an entity in one call. |
 
 ## 5. Overlap
 
-- The barrier already runs between phases and after `bridge_write`, and does nothing for a world with no work.
+- The barrier already applies the queue, refills the ids and writes the views. An apply is that part of it, with no observer run.
 - The conflict rule already demands an order for two systems that conflict, through `before` and `[order]`.
 - The levels already put two ordered systems in two levels.
-- `find` already shows how an entry joins `bridge_entries_t`.
+- `queued` already shows the queue. It stays for the shared systems, and gives 0 in an exclusive one.
 
 ## 6. The needs
 
-| Need | A | B | C | D |
-| --- | --- | --- | --- | --- |
-| Fast | Partly: a phase for each step | No: a barrier for each change | Yes: a barrier only where stated | Yes |
-| Scalable | Yes | No | Yes | Yes |
-| Future-proof | No | Partly | Yes | Partly |
-| Modular | Yes | Yes | Yes | Yes |
-| Composable | Yes | No: re-entry into a module | Yes | Partly: two exclusive systems at one end |
-| Extensible | No | Yes | Yes | Partly |
-| Minimal | Yes | No | Yes: the code of a barrier, and one entry | Yes |
-| Explicit | Yes | Partly | Yes: the place is stated by orders | No |
-| Portable | Yes | No: re-entry breaks WebAssembly | Yes | Yes |
-| Deterministic | Yes | Partly | Yes: a stated place, and no other system at once | Yes |
-| Control | Partly | Yes | Yes | No |
+| Need | A | B | C | D | E |
+| --- | --- | --- | --- | --- | --- |
+| Fast | Partly: a phase for each step | No: a barrier and an observer run for each change | Yes | Yes | Partly: an apply for each change, paid only by the system that asks |
+| Scalable | Yes | No | Yes | Yes | Yes: the apply costs its change, and the views of the modules that changed |
+| Future-proof | No | Partly | Partly: the next line never sees the change | Partly | Yes |
+| Modular | Yes | Yes | Yes | Yes | Yes |
+| Composable | Yes | No: re-entry into a module | Yes | Partly: two exclusive systems at one end | Yes: no module code runs in the call |
+| Extensible | No | Yes | Partly | Partly | Yes |
+| Minimal | Yes | No | Yes | Yes | Yes: the apply of a barrier, and no new entry |
+| Explicit | Yes | Partly | Yes | No | Yes: the place is stated by orders, and each change applies at its call |
+| Portable | Yes | No: re-entry breaks a backend that forbids it | Yes | Yes | Yes: the accessors of both backends read the header at each access |
+| Deterministic | Yes | Partly | Yes | Yes | Yes: one system runs, and its changes apply in the order of its calls |
+| Control | Partly | Yes | Partly | No | Yes |
 
 ## 7. Tailor
 
-Each choice below refines option C, with the need it serves.
+Each choice below refines option E, with the need it serves.
 
 | Choice | Need |
 | --- | --- |
 | `run` is a field of the statement of a system: `BRIDGE_RUN_SHARED` or `BRIDGE_RUN_EXCLUSIVE`. Zero is unset, and refused. | Explicit |
 | It conflicts with every other system of the phase. So each pair needs an order, by `before` or by `[order]`, as any conflict does. | Explicit, Deterministic |
-| Ordered against all, it is alone in its level, and runs by itself. | Deterministic |
+| Ordered against all, it is alone in its level, and runs by itself on the calling thread. | Deterministic |
 | A barrier runs before its level, so it sees each change of the levels before. Another runs after, so the levels after see its changes. | Explicit |
-| A barrier with no work does nothing, so an exclusive system in a quiet phase costs a test. | Fast |
-| An exclusive system still queues its changes, and walks spans that stay as they were during its call. | Portable, Minimal |
+| Each `destroy`, `attach`, `detach`, `clone`, `resize` and `send` of the system applies before the entry returns. | Explicit |
+| The apply writes the spans, the cells, the row counts and the entity index again, as a barrier does. The module reads them again after each change. | Explicit, Portable |
+| The apply runs no observer. The observers hear each change of the call, in order, at the barrier after the system. | Composable, Portable |
+| The apply keeps the scratch arena, the log and the count of barriers. Thus a change number and an offset of the call stay good. | Deterministic |
+| The apply turns no asked type into a slot. `find` keeps its rule: a slot never appears in a call. | Explicit |
+| A fault of an apply counts at the barrier after the system, as any fault of a barrier. | Minimal |
 | An observer may not be exclusive: it already runs at the barrier. | Minimal |
-| A new entry `queued` copies the queue of the module into its scratch arena. Each change gives the entity, the slot, the kind and the value. | Explicit, Minimal |
-| `queued` gives the bytes of the queue, and copies only into a room that holds them all. A module then asks again with more room. | Control |
+| `queued` stays: a shared system reads what it will change, and an exclusive system reads 0. | Control |
 
-The `run` field takes the statement to 48 bytes, and `queued` is the 11th entry. `BRIDGE_ABI` stays 1, since nothing ships against the seam yet.
+`BRIDGE_ABI` stays 1: no layout and no entry changes.
 
 | Backend | What it needs |
 | --- | --- |
-| BB-Native | `run` in its copy of the statement. `queued` after `find`, as the 11th item of its entry list, with its name and its function pointer. |
-| BB-Wasm | The same in the SDK, and the import `queued` that the load checks. |
+| BB-Native | No cache of the header, a span, a row count or a cell across an entry call of a change. Its accessors already read the header at each access. |
+| BB-Wasm | The same. `bridge_wasm.wat` already reads the header at each access. |
 | Bridge-Host | Nothing. |
 
 ## 8. Conclusion
 
-Option C, with the choices of *7. Tailor*.
+Option E, with the choices of *7. Tailor*.
 
 | Option | The condition that brings it back |
 | --- | --- |
 | A | Never: `BRIDGE_RUN_SHARED` keeps it for each system. |
-| B | A backend where a module can be entered while it is in a call, and storage that a walk can see change. |
+| B | Each backend states that a module can be entered while it is in a call, and a case needs an observer before the next line. |
+| C | A deployment where the apply of each change costs more than a phase can give. `queued` already gives the read of the queue. |
 | D | A deployment that wants exclusive systems with no order to state, at a cost it accepts. |
