@@ -692,6 +692,16 @@ defines = ["BRIDGE_ROWS_CHECKED"]
 variants = [{ name = "sack-forge", defines = ["BRIDGE_ROWS_CHECKED", "SACK_FORGE"] }, { name = "sack-refuse", defines = ["BRIDGE_ROWS_CHECKED", "SACK_REFUSE"] }, { name = "sack-queue", defines = ["BRIDGE_ROWS_CHECKED", "SACK_QUEUE"] }, { name = "sack-short", defines = ["BRIDGE_ROWS_CHECKED", "SACK_SHORT"] }, { name = "sack-flat", defines = ["BRIDGE_ROWS_CHECKED", "SACK_FLAT"] }, { name = "sack-other", defines = ["BRIDGE_ROWS_CHECKED", "SACK_OTHER"] }, { name = "sack-wide", defines = ["BRIDGE_ROWS_CHECKED", "SACK_WIDE"] }, { name = "sack-turn", defines = ["BRIDGE_ROWS_CHECKED", "SACK_TURN"] }]
 
 [[modules]]
+name = "chat"
+sources = ["tests/modules/chat.c", "tests/binding/offsets_*.c"]
+variants = [{ name = "chat-second", defines = ["CHAT_SECOND"] }]
+
+[[modules]]
+name = "place"
+sources = ["tests/modules/place.c", "tests/binding/offsets_*.c"]
+variants = [{ name = "place-turned", defines = ["PLACE_TURNED"] }]
+
+[[modules]]
 name = "template"
 sources = ["tests/modules/template.c", "tests/binding/offsets_*.c"]
 variants = [{ name = "template-copied", defines = ["TEMPLATE_COPIED"] }]
