@@ -1596,6 +1596,10 @@ An attach gives each list and string in the form of a queued change: `docs/exter
 A head whose `at` is 0 keeps its items in the row. Else `at` tells where its items begin after the value, counted from the start of the value.
 The items of each list begin at a multiple of 8.
 
+## BRIDGE_WRITE_SKIPPED
+
+`BRIDGE_WRITE_SKIPPED` is 2: a result of `bridge_write` that applied its list in part. Some of its edits changed nothing, and a record counts them.
+
 ## bridge_write
 
 `bridge_write` applies a list of edits as a module, in one barrier, before it returns.
@@ -1609,6 +1613,13 @@ The items of each list begin at a multiple of 8.
 
 The result is 0 when each edit applied, and 1 when none did.
 It is 1 too, with a record, when a toggle edit names an entity with no row of the type. The other edits apply.
+
+Else it is `BRIDGE_WRITE_SKIPPED`, 2, with a record, when the barrier skipped an edit of an entity. The other edits apply.
+Such an edit names an entity that is dead, or that an edit before it in the barrier destroyed.
+A husk counts too, for an attach and for a destroy: `docs/extern/bridge_abi.h.md`, *A husk*.
+A detach of a component that a live entity does not carry still gives 0.
+`docs/decisions/write_skips.md` tells why.
+
 Bridge checks each edit as the module's own entry checks it: the grant, the type and the id: `docs/extern/bridge_abi.h.md`, *attach and detach*.
 It checks the whole list before the first edit applies, so a refusal writes nothing.
 
@@ -1749,6 +1760,7 @@ A relay short of memory gives one of these, or another reason of *Out of memory*
 - `module '<module>' allocates nothing: <reason>`
 - `module '<module>' writes nothing: <reason>`
 - `module '<module>' toggles nothing of entity <id>: it holds no '<component>'`
+- `module '<module>' changes nothing with <count> of its edits: their entity is dead, or a husk that they cannot change`, at the level `BRIDGE_WARN`
 
 The reason of `the host spawns nothing` for an id is `is in no range`, `has the generation 0 or 4294967295`, or `is not free`.
 The reason of `allocates nothing` is the refusal of `alloc`: `docs/extern/bridge_abi.h.md`, *Messages*.
