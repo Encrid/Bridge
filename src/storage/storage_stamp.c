@@ -13,11 +13,10 @@ static bool has_changed(uint32_t number, const bridge_system_t *s,
     uint32_t now)
 {
     uint32_t age = now - s->seen;
-    uint32_t since = number - s->seen;
 
     if (!s->ran || age >= 2147483648u)
         return (true);
-    return (since < age);
+    return (now - number < age);
 }
 
 static bool table_changed(const storage_t *r, const bridge_system_t *s,
