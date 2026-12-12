@@ -18,7 +18,7 @@ int main(void)
         .tables = 8, .types = 8, .systems = 8, .terms = 8, .modules = 4,
         .persistent = 4096, .columns = 1 << 16, .sparse_sets = BRIDGE_NONE,
         .direct_indexed = BRIDGE_NONE, .references = BRIDGE_NONE,
-        .heap = 4096 },
+        .heap = 4096, .messages = BRIDGE_NONE },
         .profile = BRIDGE_FALSE,
         .validate = BRIDGE_FALSE, .track_changes = BRIDGE_FALSE,
         .observer_passes = 1, .stack = 1 << 20,

@@ -67,5 +67,7 @@ int block_check_budget(bridge_world_t *w, const bridge_budget_t *budget)
     if (is_miscounted(w, "heap", budget->heap)
         || is_short_heap(w, budget->heap))
         return (1);
+    if (is_miscounted(w, "messages", budget->messages))
+        return (1);
     return (block_check_counts(w, budget));
 }

@@ -84,7 +84,8 @@ int abi_read_layout(declaring_t *g)
     if (g->d.kind != BRIDGE_TAG && parse_descriptor(g))
         return (1);
     if (!abi_check_size(g, g->s.size, g->s.align) && !check_room(g)
-        && !abi_check_refs(g) && !abi_check_lists(g))
+        && !abi_check_refs(g) && !abi_check_lists(g)
+        && !abi_check_message(g))
         return (0);
     free(g->refs.at);
     g->refs.at = nullptr;

@@ -40,4 +40,4 @@ A change at a time would move the entity 5 times, and leave 4 tables behind.
 | --- | --- |
 | `fold_all` | The first step. Takes each run of the queues in order, and folds it with `fold_run`. |
 | `write_all` | The fifth step. Takes each run of the queues in order again, and applies each change with `apply_change`. |
-| `storage_apply` | Frees the marked blocks with `heap_settle`. Then does the 6 steps: `fold_all`, `reserve_all`, `tell_all`, `storage_place_clones`, `storage_doom_changed` and `place_all`, `write_all`, and `settle_all`. Before `settle_all`, it updates the index of references. After it, it destroys the doomed holders: `docs/intern/storage/storage_refs.c.md`. |
+| `storage_apply` | Empties the batch of messages after a call of the host. Frees the marked blocks with `heap_settle`. Then does the 6 steps: `fold_all`, `reserve_all`, `tell_all`, `storage_place_clones`, `storage_doom_changed` and `place_all`, `write_all`, and `settle_all`. Before `settle_all`, it updates the index of references. After it, it destroys the doomed holders: `docs/intern/storage/storage_refs.c.md`. |

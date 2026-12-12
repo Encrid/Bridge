@@ -39,5 +39,6 @@ void block_destroy(bridge_world_t *w)
     free(w->column_space.gaps);
     free(w->arena_space.gaps);
     heap_free(&w->heap);
+    free(w->messages);
     free_types(w);
 }

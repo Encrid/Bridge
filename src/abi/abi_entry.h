@@ -69,6 +69,9 @@ static inline bool is_stated(const bridge_system_t *s,
 static inline int check_owner(module_t *m, const char *entry, uint64_t id,
     const declared_type_t *c)
 {
+    if (c->storage == BRIDGE_MESSAGE)
+        return (abi_refuse(m, "%s: '%s' is a message, which no entity "
+            "carries", entry, c->name));
     if (c->storage == BRIDGE_SINGLETON && id)
         return (abi_refuse(m, "%s: '%s' is a singleton, and its id is 0",
             entry, c->name));

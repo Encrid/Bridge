@@ -32,6 +32,7 @@ Either may be none, which is `BRIDGE_NONE`. Zero is unset, and the check refuses
 It may be none too, and then `declare` refuses such a field.
 
 `heap` is a key because the lists and strings that outgrow their rows live there: `docs/intern/region/heap.h.md`.
+`messages` is a key because the batch of one call of the host lives there: `docs/intern/storage/storage_message.c.md`.
 It may be none, and then `declare` refuses each type that holds lists or strings.
 
 `modules` bounds how many records of modules exist at one time.
@@ -51,7 +52,7 @@ A floor that clamps a value would change what the deployment stated, with nobody
 ## The checks
 
 1. Refuse the first of the eight amounts left at 0: `entities`, `persistent`, `columns`, `modules`, `tables`, `types`, `systems`, `terms`.
-2. Refuse `sparse_sets`, `direct_indexed`, `references` or `heap` that is neither `BRIDGE_NONE` nor a count from 1 to `UINT32_MAX`.
+2. Refuse `sparse_sets`, `direct_indexed`, `references`, `heap` or `messages` that is neither `BRIDGE_NONE` nor a count from 1 to `UINT32_MAX`.
 3. Refuse the counts that storage or its hash of tables cannot hold: `docs/intern/block/block_counts.c.md`, *The checks*.
 
 The first fault ends the check, with one record that names the key.

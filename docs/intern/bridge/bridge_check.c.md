@@ -49,7 +49,7 @@ Nothing is sent to another thread, and nothing is deferred: the call on the wron
 | Function | Result |
 | --- | --- |
 | `is_repair` | Gives whether a call names the module that stopped the world, by its identity without the version. `stopped_stem` is set whenever `stopped_by` is. |
-| `bridge_enter` | Claims the world for the calling thread. Gives false if another thread has it; sets `owner` if this call took it. |
+| `bridge_enter` | Claims the world for the calling thread. Gives false if another thread has it; sets `owner` if this call took it. A call that took it sets `messages_fresh`. |
 | `bridge_leave` | Gives the world back, if `owner` says that this call took it. |
 | `bridge_check_entry` | 1, with a record, if a module is pinned to another thread. Else 0. |
 | `bridge_check_call` | 1 if `bridge_check_entry` refuses, or, with a record, if the world stopped and the call does not repair it. Else 0. |

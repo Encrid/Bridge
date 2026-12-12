@@ -297,6 +297,7 @@ A record names a key as a TOML file does: `[budget] entities` is `entities` of `
 | `direct_indexed` | How many components can be direct-indexed, or `BRIDGE_NONE`. |
 | `references` | The most fields of `bridge_ref_clear_t` and `bridge_ref_cascade_t` on entities at once, a field of 0 included, or `BRIDGE_NONE`: *References*. |
 | `heap` | The size of the heap, in bytes: the lists and the strings of the components, or `BRIDGE_NONE`: *The heap*. |
+| `messages` | The bytes of the messages that one call of the host applies, or `BRIDGE_NONE`: *The messages*. |
 
 `entities`, `persistent` and `columns` are each at most `UINT32_MAX`, since an offset has 32 bits.
 The shared memory is at most 4 GiB, since an offset into it has 32 bits.
@@ -329,6 +330,16 @@ Bridge keeps a record of the blocks outside the shared memory: 32 bytes for each
 With `BRIDGE_NONE`, the world has no heap, and a type with a list or a string is refused at `declare`.
 `bridge_usage` reports the end of the last block, and its high-water, as for `columns`.
 
+### The messages
+
+`messages` sizes a batch in the host memory: the messages that the barriers of one call of the host apply.
+Each message takes 8 bytes, a type index and a size, then its value rounded up to a multiple of 8.
+The first barrier of the next call empties the batch. Until then, `bridge_read_messages` reads it.
+A message is a value of a type of `BRIDGE_MESSAGE`, that no entity carries: `docs/extern/bridge_abi.h.md`, *send*.
+
+With `BRIDGE_NONE`, the world has no batch, and a message type is refused at `declare`.
+`bridge_usage` reports the bytes of the batch, and its high-water.
+
 ### Running out
 
 This table tells what happens when a budget runs out:
@@ -345,6 +356,7 @@ This table tells what happens when a budget runs out:
 | The `spans` of a module | A barrier | Bridge stops the module. |
 | `tables`, `columns`, `references` | A barrier | Bridge does not apply the changes to an entity, and each module that asked one fails at that barrier. |
 | `heap` | A barrier | The list of an attach or a clone is empty, and a `resize` keeps the old room. Each module that asked one fails at that barrier. |
+| `messages` | A barrier | A send past the batch is not applied, and no observer hears it. Each module that asked one fails at that barrier. |
 | The `log_ring` of a module | A line of the log | The ring drops the line, and a record counts it. |
 
 An entity whose changes Bridge does not apply keeps its components and its values, and no observer hears of it.
@@ -1065,7 +1077,7 @@ Each field holds the same key as in `bridge_budget_t`, a count or bytes, so a ho
 The use now covers every key: the counts, the arena and column bytes, and the two kinds of slot measured against their caps.
 A tier that is off reads 0. `terms` is the most terms that one system has, since the budget bounds terms per system.
 
-The high-water holds for the entities, tables, arena bytes and column bytes, which rise and fall while a world runs.
+The high-water holds for the entities, tables, arena bytes, column bytes, heap and messages, which rise and fall while a world runs.
 With ranges, the high-water of the entities starts at the end of the last range, less 1.
 For the other keys `most` equals `used`: a host adds and drops them itself, and Bridge keeps no mark of its own.
 If another thread runs a call of the world, this one changes nothing and gives -1: *The library*.
@@ -1297,6 +1309,22 @@ It is 0 for bytes outside the heap, and -1 for a null `bytes` or a call that can
 A head whose `at` is 0 keeps its items in the row, after the head, and the column gives them.
 A string has no zero at its end. A module wrote the bytes, so a host checks them as it checks any input.
 
+## bridge_read_messages
+
+`bridge_read_messages` copies the values of the messages of one type, from the batch of the last call: *The messages*.
+
+| Parameter | Content |
+| --- | --- |
+| `w` | The world. |
+| `type` | The index of a type of `BRIDGE_MESSAGE`, in the list of `bridge_describe`. |
+| `out` | Where Bridge copies the values, one after another, in the order of the sends. Or null. |
+| `len` | How many bytes `out` holds. |
+
+The result is how many messages of the type the batch holds. Bridge copies as many values as fit in `len`.
+So a host with too small a room calls again with the result times the size of the type.
+The result is -1 for an index past the list, for a type of no message, or for a call that cannot read.
+A value holds no list and no string, so a host reads it with no other call.
+
 ## Listing what runs
 
 A tool of the host lists the systems and the observers of the world: a profiler, an inspector, or a check of the deployment.
@@ -1495,6 +1523,7 @@ A string for a component goes in its edit instead, since the field owns its byte
 | `BRIDGE_EDIT_DETACH` | Detaches the type from the entity, as `detach` does. |
 | `BRIDGE_EDIT_DESTROY` | Destroys the entity, as `destroy` does. Bridge ignores `type`. |
 | `BRIDGE_EDIT_TOGGLE` | Turns the row of a toggle on or off, by `value`. The entity must hold the type once the barrier of the call has run. |
+| `BRIDGE_EDIT_SEND` | Sends a message of the type, with `value`, as `send` does. The id is 0. |
 
 An attach of a toggle turns its row on, so a host that restores a row that was off attaches, then toggles off.
 Bridge sets the bits of the toggle edits after the barrier of the call, and counts each column again, so the count stays right.
@@ -1507,8 +1536,8 @@ Bridge sets the bits of the toggle edits after the barrier of the call, and coun
 | --- | --- |
 | `kind` | An item of `enum bridge_edit_kind`. |
 | `type` | The index of the type in the list of `bridge_describe`. The module must have declared it. |
-| `id` | The entity id. A singleton has the id 0. |
-| `value` | For an attach, the bytes of the value, as large as the type, then the items of its lists. Null attaches a value of zeros. For a toggle, one byte: 0 is off, and any other is on. Null is off. Bridge reads it for no other kind. |
+| `id` | The entity id. A singleton and a message have the id 0. |
+| `value` | For an attach or a send, the bytes of the value, as large as the type, then the items of its lists. Null gives a value of zeros. For a toggle, one byte: 0 is off, and any other is on. Null is off. Bridge reads it for no other kind. |
 
 An attach gives each list and string in the form of a queued change: `docs/extern/bridge_abi.h.md`, *queued*.
 A head whose `at` is 0 keeps its items in the row. Else `at` tells where its items begin after the value, counted from the start of the value.
@@ -1665,6 +1694,7 @@ The reason of `writes nothing` is the refusal of the entry of the edit, or one o
 - `toggle: '<component>' is kept as no toggle`
 - `it may not toggle '<component>': no grant says so`
 - `toggle: the id 0 is no entity`
+- `send: a message is on no entity, and its id is 0`
 
 ### A module refused
 
@@ -1833,6 +1863,7 @@ Rows in a second table make a second span of the same archetype.
 - `module '<module>': [budget] columns of <bytes> bytes is used up. Not applied, of the changes it asked: <count>`
 - `module '<module>': [budget] references of <count> is used up. Not applied, of the changes it asked: <count>`
 - `module '<module>': [budget] heap of <bytes> bytes is used up. Not applied, of the changes it asked: <count>`
+- `module '<module>': [budget] messages of <bytes> bytes is used up. Not applied, of the changes it asked: <count>`
 
 The reason of `failed` is `it answered <status>`, the text of the backend, or a refusal of an entry.
 For an observer, a record that names a system names the observer.

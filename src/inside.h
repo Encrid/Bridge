@@ -201,7 +201,7 @@ struct module {
     int changed_now;
     const char *fault_now;
     const void *reached;
-    uint32_t left[4];
+    uint32_t left[5];
     uint64_t *writable;
     uint32_t barred;
     uint32_t unhanded;
@@ -237,7 +237,8 @@ enum change_op : uint32_t {
     CHANGE_DETACH = 3,
     CHANGE_CLONE = 4,
     CHANGE_RESIZE = 5,
-    CHANGE_SKIPPED = 6
+    CHANGE_SEND = 6,
+    CHANGE_SKIPPED = 7
 };
 
 typedef struct {
@@ -329,6 +330,11 @@ struct bridge_world {
     heap_t heap;
     uint32_t heap_at;
     uint32_t heap_len;
+    uint8_t *messages;
+    uint32_t messages_len;
+    uint32_t message_used;
+    uint32_t message_peak;
+    bool messages_fresh;
     int layout_moved;
     uint32_t tables;
     uint32_t max_types;
