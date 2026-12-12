@@ -18,6 +18,8 @@ static const storage_test_edit_t EDITS[] = {
     { "give0", BRIDGE_EDIT_ATTACH, "mark:B", 0 },
     { "drop1", BRIDGE_EDIT_DETACH, "mark:B", 1 },
     { "kill1", BRIDGE_EDIT_DESTROY, nullptr, 1 },
+    { "kill0", BRIDGE_EDIT_DESTROY, nullptr, 0 },
+    { "tagz", BRIDGE_EDIT_ATTACH, "mark:Z", 1 },
     { "killall", BRIDGE_EDIT_DESTROY, nullptr, 0 },
     { "killall", BRIDGE_EDIT_DESTROY, nullptr, 1 },
     { "dropt", BRIDGE_EDIT_DETACH, "mark:T", 0 },
