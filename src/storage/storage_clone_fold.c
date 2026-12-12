@@ -5,6 +5,7 @@
 */
 #include "storage_change.h"
 #include "storage_clone.h"
+#include "storage_husk.h"
 #include "storage_runs.h"
 
 static void take_set(storage_t *r, uint64_t from, uint32_t to)
@@ -16,7 +17,7 @@ static void take_set(storage_t *r, uint64_t from, uint32_t to)
 
     get_carried(r, (uint32_t)from, carried);
     for (uint32_t w = 0; w < r->words; w++) {
-        bits = carried[w] & ~r->husk_types[w];
+        bits = carried[w] & ~get_uncopied(r)[w];
         work[w] |= bits;
         if (r->observer_count)
             attached[w] |= bits;

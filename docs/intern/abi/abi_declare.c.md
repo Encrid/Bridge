@@ -26,10 +26,10 @@ So no entry finds the slot of a type: `declare` does it.
 `describe` finds a type by its name, and gives no slot: `docs/intern/abi/abi_describe.c.md`.
 
 A new slot keeps three things: the type, the `on_unload` policy that the module stated, and whether the module may write the type.
-The slot does not keep `on_destroy`: `docs/intern/abi/abi_on_destroy.c.md`, *One on_destroy for each type*.
+The slot does not keep `on_destroy` or `on_clone`: `docs/intern/abi/abi_on_destroy.c.md`, *One on_destroy for each type*.
 A module may write a type of its own namespace, and a type that a write grant names.
 If it may, storage records it: that gives the module a stake in an entity that carries the type.
-`storage_let_keep` tells storage whether a destroy keeps the type: `docs/intern/storage/storage_husk.c.md`, *The types that a husk keeps*.
+`storage_let_keep` tells storage whether a destroy keeps the type, and whether a clone copies it: `docs/intern/storage/storage_husk.c.md`, *The types that a husk keeps*.
 The type counts one more declarer, and the world notes in `layout_moved` that a declaration changed.
 
 ## Functions
@@ -39,5 +39,5 @@ The type counts one more declarer, and the world notes in `layout_moved` that a 
 | `read_stated` | Copies the declaration and its name out of the scratch arena. 1 with a refusal, also outside the first call. |
 | `abi_make_slots` | Makes room for one more slot of the module after its asked types, and for the set of the types that it may write. 1 with a refusal if there is no memory. |
 | `abi_is_writable` | Whether a module may write a type: one of its own namespace, or one that a write grant names. |
-| `take_slot` | The slot of the module for the type: the slot that it had, or a new one. A new slot also calls `storage_let_keep`, with true for a type of `BRIDGE_ON_DESTROY_KEEP`. |
+| `take_slot` | The slot of the module for the type: the slot that it had, or a new one. A new slot also calls `storage_let_keep`, with `keep` true for a type of `BRIDGE_ON_DESTROY_KEEP`, and `copied` true for one of `BRIDGE_ON_CLONE_COPY`. |
 | `abi_declare` | `declare(at) -> slot`. |

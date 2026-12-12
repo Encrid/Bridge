@@ -19,7 +19,7 @@ A row is copied with `memcpy`, so its place needs no alignment of the compiler.
 
 ## The rows
 
-The declaration gives the kind, the size, the alignment, the storage layout and the `on_destroy` of the type.
+The declaration gives the kind, the size, the alignment, the storage layout, the `on_destroy` and the `on_clone` of the type.
 It leaves `on_unload` at 0, for each declarer sets it: `docs/extern/bridge_abi.h.md`, *describe*.
 A field gives its offset, and its count if it is an array: `docs/intern/schema/schema.h.md`, *schema_field_t*.
 A list gives its room in that place.

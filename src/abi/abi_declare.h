@@ -110,6 +110,10 @@ int abi_check_on_destroy(const declaring_t *g);
 
 int abi_check_same_on_destroy(const declaring_t *g);
 
+int abi_check_on_clone(const declaring_t *g);
+
+int abi_check_same_on_clone(const declaring_t *g);
+
 int abi_read_layout(declaring_t *g);
 
 int abi_check_refs(declaring_t *g);

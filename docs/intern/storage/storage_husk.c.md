@@ -1,6 +1,6 @@
 # src/storage/storage_husk.c
 
-This file keeps the set of the types that a destroy leaves on a husk.
+This file keeps the set of the types that a destroy leaves on a husk, and the set of those that a clone leaves out.
 It also deletes the carriers of a component at an unload, as a destroy does.
 
 ## The types that a husk keeps
@@ -8,9 +8,10 @@ It also deletes the carriers of a component at an unload, as a destroy does.
 `husk_types` is in `docs/intern/storage/storage_inside.h.md`, *A husk*.
 `storage_let_keep` puts a type in it or takes the type out, with `set_write`.
 Each new slot of a module calls it, with true for a type of `BRIDGE_ON_DESTROY_KEEP`: `docs/intern/abi/abi_declare.c.md`, *The slots*.
+It also writes the set of `get_uncopied`: a type of `husk_types`, or one of `BRIDGE_ON_CLONE_SKIP`.
 Before an unload drops a type, `module_release_types` takes out each type that only the leaving module declares: `docs/intern/module/module_types.c.md`, *The steps*.
 
-`storage_declare` does not get `on_destroy`.
+`storage_declare` gets neither `on_destroy` nor `on_clone`.
 The set changes when a declarer comes or goes, and not when a type is made.
 
 ## A delete at an unload
@@ -35,6 +36,6 @@ A carrier that is a husk keeps its other types of `husk_types`, or goes when non
 
 | Function | Result |
 | --- | --- |
-| `storage_let_keep` | Puts a type in `husk_types` when `keep` is true. Else it takes the type out of the set. |
+| `storage_let_keep` | Puts a type in `husk_types` when `keep` is true. Else it takes the type out of the set. Puts it in the set of `get_uncopied` when `keep` is true or `copied` false, and else takes it out. |
 | `fold_carrier` | Folds the delete of the carrier at `index`, as `storage_visit_carriers` calls it. The context is the deleted type. |
 | `storage_delete_carriers` | Destroys each carrier of a type as a destroy does, through the steps of a barrier. Gives how many carriers are left for want of room for their husks. |

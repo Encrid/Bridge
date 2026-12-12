@@ -76,7 +76,8 @@ void module_release_types(bridge_world_t *w, module_t *m, bool by_policy)
     m->asked_count = 0;
     while (i < m->declared_count) {
         if (m->policy[i] && m->declared[i]->declarers == 1)
-            storage_let_keep(w->storage, m->declared[i]->type, false);
+            storage_let_keep(w->storage, m->declared[i]->type, false,
+                true);
         i++;
     }
     while (i) {

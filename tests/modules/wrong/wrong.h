@@ -91,6 +91,8 @@ void wrong_declare_tag_with_desc(void);
 void wrong_declare_unload_four(void);
 void wrong_declare_on_destroy_unset(void);
 void wrong_declare_on_destroy_three(void);
+void wrong_declare_on_clone_unset(void);
+void wrong_declare_on_clone_three(void);
 void wrong_declare_singleton_keep(void);
 void wrong_observe_nine_terms(void);
 void wrong_system_terms_outside(void);
