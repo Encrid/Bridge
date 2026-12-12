@@ -61,16 +61,16 @@ void abi_write_description(describing_t *d)
     uint8_t *to = d->base + d->l.out;
     bridge_description_t h = { .fields = d->l.out + (uint32_t)sizeof(h),
         .field_count = c->s.field_count, .constants = d->constants,
-        .constant_count = c->s.constant_count };
-    bridge_declaration_t *dc = &h.declaration;
+        .constant_count = c->s.constant_count, .on_clone = c->on_clone };
+    bridge_declared_t *dc = &h.declaration;
 
     d->text = d->constants
         + c->s.constant_count * (uint32_t)sizeof(bridge_constant_t);
-    *dc = (bridge_declaration_t){ .struct_size = sizeof(h),
+    *dc = (bridge_declared_t){ .struct_size = sizeof(h),
         .name_len = (uint32_t)strlen(c->name),
         .kind = c->kind, .size = c->size, .align = c->align,
         .desc_len = c->desc_len, .storage = c->storage,
-        .on_destroy = c->on_destroy, .on_clone = c->on_clone };
+        .on_destroy = c->on_destroy };
     dc->name = put_text(d, c->name, dc->name_len);
     dc->desc = put_text(d, c->desc, c->desc_len);
     memcpy(to, &h, sizeof(h));

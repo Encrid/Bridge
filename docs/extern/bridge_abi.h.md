@@ -296,6 +296,8 @@ On another backend, the call returns, and the invocation fails when it ends.
 Each struct that an entry gets at `at` begins with `struct_size`: `bridge_declaration_t`, `bridge_system_statement_t`, `bridge_observer_statement_t`, `bridge_lookup_t`, `bridge_holders_t`, `bridge_clone_t` and `bridge_resize_t`.
 The entry reads it first, and refuses each other value than the size that this Bridge reads.
 Thus a module built against an older `bridge_abi.h` is refused, and never misread: `docs/decisions/statement_size.md`.
+So no statement is a format that lasts, and a new field may go inside it, as `on_clone` did in `bridge_declaration_t`.
+A description lasts, so its fields keep their place: *The size of a description*.
 In each older layout, the first field is the offset of a name in the scratch arena, which is above the size of each struct.
 
 ## declare
@@ -1050,14 +1052,16 @@ A text has no zero at its end.
 
 | Field | Content |
 | --- | --- |
-| `declaration` | The declaration of the type, as its declarers state it: a `bridge_declaration_t`. `struct_size` is the size of the whole description: *The size of a description*. `name` and `desc` point into the room. `on_unload` is 0, since each declarer states its own. |
+| `declaration` | The declaration of the type, as its declarers state it, but `on_clone`: a `bridge_declared_t`, the first 44 bytes of a `bridge_declaration_t`. `struct_size` is the size of the whole description: *The size of a description*. `name` and `desc` point into the room. `on_unload` is 0, since each declarer states its own. |
 | `fields` | Where the rows of the fields are: a `bridge_field_t` for each field of a struct, in the order of the descriptor. |
 | `field_count` | How many fields the type has. 0 for an enum, a bitmask and a tag. |
 | `constants` | Where the rows of the constants are, at a multiple of 8: a `bridge_constant_t` for each constant, in the order of the descriptor. |
 | `constant_count` | How many constants the type has. 0 for a struct and a tag. |
+| `on_clone` | Whether `clone` copies the type: an item of `enum bridge_on_clone`. It comes last, since a description is a format that lasts. |
 
 A tag has a `desc_len` of 0, no field and no constant.
-To declare the type, set `on_unload` and set `struct_size` to `sizeof(bridge_declaration_t)`, and give the address of `declaration` to `declare` in `init` or `reload`.
+To declare the type, copy `declaration` into a `bridge_declaration_t`, and set its `on_clone` from the description.
+Then set `on_unload`, set `struct_size` to `sizeof(bridge_declaration_t)`, and give its address to `declare` in `init` or `reload`.
 A module needs a grant to declare a type of another namespace, as for each type: *Grants*.
 
 #### The size of a description
@@ -1067,7 +1071,8 @@ A host keeps descriptions in its saves, and hands them back to `bridge_relay`. T
 
 - A later field of a description comes at its end, never inside it.
 - `bridge_relay` reads a description of each size that a Bridge wrote, from 32 bytes up: through `desc_len`.
-- A field that lies past `struct_size` is absent, and reads as 0: no `on_unload`, `storage`, `on_destroy` or `on_clone`, no field rows and no constant rows.
+- A field that lies past `struct_size` is absent, and reads as 0: no `on_unload`, `storage` or `on_destroy`, no field rows and no constant rows.
+- `on_clone` is absent below 64 bytes. A host reads it as `BRIDGE_ON_CLONE_COPY`, the behavior of the Bridge that wrote it. The refusal of 0 holds for `declare` alone.
 - A size above the one that this Bridge knows is refused, with both sizes in the record.
 
 The decision is `docs/decisions/host_api.md`, *The size of a description*.

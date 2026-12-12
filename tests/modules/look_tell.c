@@ -15,7 +15,7 @@ static const char *get_text(const test_api_t *api, uint32_t at)
 static void tell_fields(const test_api_t *api,
     const bridge_description_t *d)
 {
-    const bridge_declaration_t *dc = &d->declaration;
+    const bridge_declared_t *dc = &d->declaration;
     const bridge_field_t *f = (const bridge_field_t *)(api->private_base
         + d->fields);
     char line[256];
@@ -33,7 +33,7 @@ static void tell_fields(const test_api_t *api,
 static void tell_constants(const test_api_t *api,
     const bridge_description_t *d)
 {
-    const bridge_declaration_t *dc = &d->declaration;
+    const bridge_declared_t *dc = &d->declaration;
     const bridge_constant_t *k = (const bridge_constant_t *)(
         api->private_base + d->constants);
     char line[256];
@@ -50,7 +50,7 @@ void look_tell(const test_api_t *api, uint32_t out)
 {
     const bridge_description_t *d = (const bridge_description_t *)(
         api->private_base + out);
-    const bridge_declaration_t *dc = &d->declaration;
+    const bridge_declared_t *dc = &d->declaration;
     char line[512];
 
     snprintf(line, sizeof(line), "type %.*s kind %u size %u align %u storage "
