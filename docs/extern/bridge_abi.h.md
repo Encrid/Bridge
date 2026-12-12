@@ -1501,9 +1501,11 @@ For `detach`, a reason says `detach` in place of `attach`.
 - `resize: '<component>' has no list at byte <bytes>`
 - `resize: a room of <count> items, for the list at byte <bytes> of '<component>', is more than [budget] heap of <bytes> bytes`
 
-`send` writes the reasons of `attach` about its slot, its grant, a tag and the scratch arena, with `send` in place of `attach`. It also writes this one:
+`send` writes the reasons of `attach` about its slot and its grant, with `send` in place of `attach`. It also writes these:
 
 - `send: '<component>' is no message`
+- `send: '<component>' is a tag, and is handed a value`
+- `send: the value lies outside the scratch arena`
 
 `holders` writes one of these reasons when it refuses a call:
 
