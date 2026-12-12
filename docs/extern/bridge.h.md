@@ -1396,7 +1396,7 @@ The result is the number of terms. Bridge fills at most `max` items. It is -1 fo
 | `out` | An array of `max` places in the list, or null. |
 | `max` | How many items `out` holds. |
 
-The result is the number of those systems, which are all of the same module. Bridge fills at most `max` places, from the lowest.
+The result is the number of those systems, which are all of the same module and kind. An observer runs after observers only. Bridge fills at most `max` places, from the lowest.
 It is -1 for a place past the list. An order that `bridge_set_order` gives does not show here.
 
 ## Carrying a value to a new layout

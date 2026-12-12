@@ -639,6 +639,7 @@ name = "shown"
 path = true
 sources = ["tests/modules/shown.c", "tests/modules/shown_more.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
 defines = ["BRIDGE_ROWS_CHECKED"]
+variants = [{ name = "shown-kinds", defines = ["BRIDGE_ROWS_CHECKED", "SHOWN_BEFORE=2"] }]
 
 [[modules]]
 name = "finder"
