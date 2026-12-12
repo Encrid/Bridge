@@ -78,6 +78,9 @@ static const struct {
     { "relay-smaller", test_say_relay_sized },
     { "relay-larger", test_say_relay_sized },
     { "relay-text", test_say_relay_text },
+    { "found-reload", test_say_found_reload },
+    { "found-pending", test_say_found_pending },
+    { "found-none", test_say_found_pending },
 };
 
 void test_shown(host_t *h)
