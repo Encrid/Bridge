@@ -53,6 +53,8 @@ bool storage_test_script_world(storage_test_t *t, const char *step)
         storage_test_script_trace(t);
     else if (!strcmp(step, "names"))
         storage_test_script_names(t);
+    else if (!strcmp(step, "keep"))
+        t->w->table_keep = 9;
     else
         return (false);
     return (true);
