@@ -40,6 +40,7 @@ The header is the `bridge_header_t` at offset 0 of the private memory: `docs/ext
 | `stride`, `write`, `kind` | A cell per type for its size, whether the module may write it, and its storage layout. |
 | `owned` | After them: the count of owned ranges, then the ranges of the shared arena the module may write. |
 | `arena_lo`, `arena_hi` | The bounds of the shared arena that the module may read. |
+| `heap_lo`, `heap_hi` | The bounds of the heap. |
 | `entity_index`, `entities` | The offset of the entity index, and `[budget] entities`. |
 | `changes_left` | `queue_room` less `queue_len`, by `block_write_room`. |
 
@@ -59,7 +60,7 @@ So `spans` is a key whose value an author can only estimate, and a deployment co
 
 `write_caps` writes `abi` and `size`. It lays `kept` after `column_base`, and the stride, write and kind of each type after `kept`.
 It points `rows` and `blocks` at the table directory.
-It also sets `arena_lo` and `arena_hi` to the bounds of the shared arena that a module may read.
+It also sets `arena_lo` and `arena_hi` to the bounds of the shared arena that a module may read. `heap_lo` and `heap_hi` get those of the heap.
 It writes `entities` too, the value of `[budget] entities`.
 
 `write_owned` writes the module's owned ranges after the table, up to `BRIDGE_OWNED_CAP` of them.

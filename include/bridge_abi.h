@@ -356,8 +356,11 @@ typedef struct {
     uint32_t setting_count;
     uint32_t access;
     uint32_t size;
+    uint32_t heap_lo;
+    uint32_t heap_hi;
+    uint32_t lists;
 } bridge_header_t;
-static_assert(sizeof(bridge_header_t) == 136);
+static_assert(sizeof(bridge_header_t) == 148);
 static_assert(alignof(bridge_header_t) == 4);
 static_assert(offsetof(bridge_header_t, abi) == 0);
 static_assert(offsetof(bridge_header_t, scratch) == 4);
@@ -393,6 +396,9 @@ static_assert(offsetof(bridge_header_t, settings) == 120);
 static_assert(offsetof(bridge_header_t, setting_count) == 124);
 static_assert(offsetof(bridge_header_t, access) == 128);
 static_assert(offsetof(bridge_header_t, size) == 132);
+static_assert(offsetof(bridge_header_t, heap_lo) == 136);
+static_assert(offsetof(bridge_header_t, heap_hi) == 140);
+static_assert(offsetof(bridge_header_t, lists) == 144);
 
 enum bridge_given_kind : uint32_t {
     BRIDGE_GIVEN_BOOL = 1,
@@ -477,32 +483,55 @@ static_assert(offsetof(bridge_query_t, at) == 4);
 typedef struct {
     uint32_t at;
     uint32_t len;
-    uint32_t room;
-    uint32_t pad;
 } bridge_text_t;
 
 typedef uint64_t bridge_ref_keep_t;
 typedef uint64_t bridge_ref_clear_t;
 typedef uint64_t bridge_ref_cascade_t;
-static_assert(sizeof(bridge_text_t) == 16);
+static_assert(sizeof(bridge_text_t) == 8);
 static_assert(alignof(bridge_text_t) == 4);
 static_assert(offsetof(bridge_text_t, at) == 0);
 static_assert(offsetof(bridge_text_t, len) == 4);
-static_assert(offsetof(bridge_text_t, room) == 8);
-static_assert(offsetof(bridge_text_t, pad) == 12);
 
 typedef struct {
     uint32_t at;
     uint32_t count;
-    uint32_t room;
-    uint32_t pad;
 } bridge_items_t;
-static_assert(sizeof(bridge_items_t) == 16);
+static_assert(sizeof(bridge_items_t) == 8);
 static_assert(alignof(bridge_items_t) == 4);
 static_assert(offsetof(bridge_items_t, at) == 0);
 static_assert(offsetof(bridge_items_t, count) == 4);
-static_assert(offsetof(bridge_items_t, room) == 8);
-static_assert(offsetof(bridge_items_t, pad) == 12);
+
+typedef struct {
+    uint32_t at;
+    uint32_t room;
+} bridge_list_cell_t;
+static_assert(sizeof(bridge_list_cell_t) == 8);
+static_assert(alignof(bridge_list_cell_t) == 4);
+static_assert(offsetof(bridge_list_cell_t, at) == 0);
+static_assert(offsetof(bridge_list_cell_t, room) == 4);
+
+typedef struct {
+    uint32_t field;
+    uint32_t item;
+    uint32_t room;
+    uint32_t pad;
+} bridge_list_field_t;
+static_assert(sizeof(bridge_list_field_t) == 16);
+static_assert(alignof(bridge_list_field_t) == 4);
+static_assert(offsetof(bridge_list_field_t, field) == 0);
+static_assert(offsetof(bridge_list_field_t, item) == 4);
+static_assert(offsetof(bridge_list_field_t, room) == 8);
+static_assert(offsetof(bridge_list_field_t, pad) == 12);
+
+typedef struct {
+    uint32_t count;
+    uint32_t cells;
+} bridge_list_record_t;
+static_assert(sizeof(bridge_list_record_t) == 8);
+static_assert(alignof(bridge_list_record_t) == 4);
+static_assert(offsetof(bridge_list_record_t, count) == 0);
+static_assert(offsetof(bridge_list_record_t, cells) == 4);
 
     #define BRIDGE_LIST(type, room) \
         struct { bridge_items_t head; type items[room]; }

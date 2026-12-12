@@ -40,6 +40,8 @@ struct storage_type {
     uint32_t keep_count;
     storage_list_t *lists;
     uint32_t list_count;
+    uint32_t list_record;
+    uint32_t list_len;
     storage_terms_t *hearers;
 };
 

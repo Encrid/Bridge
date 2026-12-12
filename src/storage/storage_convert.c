@@ -8,6 +8,7 @@
 
 #include "storage_convert.h"
 #include "storage_forget.h"
+#include "storage_list.h"
 #include "storage_place.h"
 
 static void take_values(const convert_t *c, uint32_t index, uint32_t *had)
@@ -54,6 +55,8 @@ static void write_values(const convert_t *c, uint32_t index,
         owner = move->to->kept == BRIDGE_SINGLETON ? 0 : index;
         if (had[k])
             write_runs(c, k, c->was + at, get_value(c->r, owner, move->to));
+        if (had[k] && move->from->list_count)
+            storage_carry_cells(c->r, move, owner);
         at += move->from->size;
         k++;
     }
