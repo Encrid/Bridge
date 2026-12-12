@@ -483,6 +483,10 @@ void test_say_toggle(host_t *h);
 void test_say_spawn_more(host_t *h);
 
 void test_ranges(host_t *h);
+void test_ids_reload(host_t *h);
+void test_ids_generation(host_t *h);
+void test_ents(host_t *h);
+void test_terms(host_t *h);
 
 void test_ranges_refused(host_t *h);
 

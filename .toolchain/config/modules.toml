@@ -674,6 +674,18 @@ defines = ["BRIDGE_ROWS_CHECKED"]
 variants = [{ name = "follow-first", defines = ["BRIDGE_ROWS_CHECKED", "BAD=1"] }, { name = "follow-not", defines = ["BRIDGE_ROWS_CHECKED", "BAD=2"] }, { name = "follow-field", defines = ["BRIDGE_ROWS_CHECKED", "BAD=3"] }, { name = "follow-keep", defines = ["BRIDGE_ROWS_CHECKED", "BAD=4"] }, { name = "follow-changed", defines = ["BRIDGE_ROWS_CHECKED", "BAD=5"] }, { name = "follow-observer", defines = ["BRIDGE_ROWS_CHECKED", "BAD=6"] }, { name = "follow-pad", defines = ["BRIDGE_ROWS_CHECKED", "BAD=7"] }]
 
 [[modules]]
+name = "ents"
+sources = ["tests/modules/ents/ents.c", "tests/modules/ents/ents_make.c", "tests/modules/ents/ents_hear.c", "tests/modules/ents/ents_look.c", "tests/binding/offsets_*.c"]
+defines = ["BRIDGE_ROWS_CHECKED"]
+variants = [{ name = "ents-plain", defines = ["BRIDGE_ROWS_CHECKED", "ENTS_PLAIN"] }, { name = "ents-keep-a", defines = ["BRIDGE_ROWS_CHECKED", "ENTS_KEEP_A"] }, { name = "ents-touch", defines = ["BRIDGE_ROWS_CHECKED", "ENTS_TOUCH"] }, { name = "ents-write-obs", defines = ["BRIDGE_ROWS_CHECKED", "ENTS_WRITE_OBS"] }, { name = "ents-once", defines = ["BRIDGE_ROWS_CHECKED", "ENTS_ONCE"] }, { name = "ents-alive", defines = ["BRIDGE_ROWS_CHECKED", "ENTS_ALIVE"] }, { name = "ents-table-one", defines = ["BRIDGE_ROWS_CHECKED", "ENTS_TABLE_ONE"] }, { name = "ents-dead", defines = ["BRIDGE_ROWS_CHECKED", "ENTS_DEAD"] }]
+
+[[modules]]
+name = "terms"
+sources = ["tests/modules/ents/terms.c", "tests/modules/ents/terms_tie.c", "tests/modules/ents/terms_order.c", "tests/binding/offsets_*.c"]
+defines = ["BRIDGE_ROWS_CHECKED"]
+variants = [{ name = "terms-swap", defines = ["BRIDGE_ROWS_CHECKED", "TERMS_SWAP"] }, { name = "terms-player", defines = ["BRIDGE_ROWS_CHECKED", "TERMS_PLAYER"] }]
+
+[[modules]]
 name = "copier"
 sources = ["tests/modules/copier/copier.c", "tests/modules/copier/copier_make.c", "tests/modules/copier/copier_look.c", "tests/binding/offsets_*.c"]
 defines = ["BRIDGE_ROWS_CHECKED"]
