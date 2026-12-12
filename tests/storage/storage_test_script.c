@@ -10,7 +10,7 @@
 
 static const char *const SCRIPT_PHASES[] = { "see", "seet", "see2", "writeb",
     "flip", "look", "skip", "idlet", "idlefail", "rows", "stray", "raw",
-    "walk" };
+    "walk", "kept" };
 
 static char script_path[256];
 
@@ -59,7 +59,8 @@ static void run_step(storage_test_t *t, const char *step, size_t len)
 
     (void)snprintf(name, sizeof(name), "%.*s", (int)len, step);
     if (!storage_test_script_host(t, name)
-        && !storage_test_script_world(t, name))
+        && !storage_test_script_world(t, name)
+        && !storage_test_script_kept(t, name))
         storage_test_run(t, name);
 }
 
