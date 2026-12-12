@@ -209,6 +209,7 @@ struct module {
     uint64_t *writable;
     uint32_t barred;
     uint32_t unhanded;
+    uint32_t skipped;
     declared_type_t *config;
     int in_init;
     int stopped;
