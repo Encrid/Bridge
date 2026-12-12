@@ -152,6 +152,9 @@ How `storage_convert` ended.
 | `storage_add_system` | Takes the terms of a system: `docs/intern/storage/storage_terms.c.md`, *Functions*. |
 | `storage_add_observer` | Takes the terms of an observer: `docs/intern/storage/storage_terms.c.md`, *Functions*. |
 | `storage_forget` | Forgets a record of terms: `docs/intern/storage/storage_terms.c.md`, *Functions*. |
+| `storage_hear_messages` | Lets an observer hear its message type: `docs/intern/storage/storage_message.c.md`, *Functions*. |
+| `storage_unhear_messages` | Stops an observer hearing its message type: `docs/intern/storage/storage_message.c.md`, *Functions*. |
+| `storage_read_messages` | Copies the values of one message type for the host: `docs/intern/storage/storage_message.c.md`, *Functions*. |
 | `storage_apply` | Applies the queue of each module: `docs/intern/storage/storage_apply.c.md`, *The steps of a barrier*. |
 | `storage_validate_scan` | Reports to the caller every type with a changed column: `docs/intern/storage/storage_validate.c.md`, *Functions*. |
 | `storage_validate_baseline` | Takes the columns as the baseline of the next check: `docs/intern/storage/storage_validate.c.md`, *Functions*. |

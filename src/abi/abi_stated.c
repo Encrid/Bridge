@@ -40,7 +40,7 @@ static int check_policy(declaring_t *g)
             "namespace's, and no grant names it", g->name));
     if (d->on_unload < BRIDGE_STRIP || d->on_unload > BRIDGE_DELETE)
         return (abi_refuse(m, "type '%s': on_unload is unset", g->name));
-    if (d->storage < BRIDGE_TABLE || d->storage > BRIDGE_SINGLETON)
+    if (d->storage < BRIDGE_TABLE || d->storage > BRIDGE_MESSAGE)
         return (abi_refuse(m, "type '%s': its storage layout is unset",
             g->name));
     return (0);

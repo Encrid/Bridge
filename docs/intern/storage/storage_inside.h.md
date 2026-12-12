@@ -157,6 +157,7 @@ A declared type, `struct storage_type`.
 | `ref_at`, `ref_count` | Its fields of clear and cascade: `docs/intern/storage/storage_ref.h.md`, *A place of a reference*. |
 | `keep_count` | Its fields that keep, listed in `ref_at` after the others. |
 | `lists`, `list_count` | Its list fields and strings: `docs/intern/storage/storage_lists.c.md`. |
+| `hearers` | A message type: the first observer that hears it: `docs/intern/storage/storage_message.c.md`. |
 
 ### storage_terms_t
 
@@ -175,6 +176,7 @@ The terms of one system or observer, `struct storage_terms`.
 | `picks`, `follows` | A system: whether it picks its lead at each barrier, and whether it has a target term. |
 | `lead_rows` | A system that storage writes at each barrier: whether its span or its list held a row. |
 | `events`, `heard`, `ctx` | An observer: what `storage_listener_t` gave. |
+| `next_hearer` | An observer of a message: the next observer that hears the same type. |
 
 ### table_t
 

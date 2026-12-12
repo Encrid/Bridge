@@ -22,6 +22,7 @@ Each thing that they use got its room when the world was made or when a module l
 | The marks that order the queues | When a module gets a system, and before a lifecycle call | One for each system of the module. |
 | The heap that orders the runs of a barrier | At create | `[budget] modules` long. |
 | The record of the blocks of `[budget] heap` | At create | One block for each 16 bytes of the heap. |
+| The batch of messages | At create | `[budget] messages` bytes: `docs/intern/storage/storage_message.c.md`. |
 
 A load, a reload and an unload of a module allocate, and so do the creation and the destruction of a world.
 They allocate the record of the module, of each of its systems and of each of its types, and the rooms above.
@@ -163,7 +164,7 @@ A system and an observer are a query and a function either way, so one record se
 | `max_failures`, `failures` | The `max_system_failures` of its config, and the count of the failures that are no system's. |
 | `changed_now`, `fault_now` | At this barrier: it changed an entity, and the words of its fault, or null. |
 | `reached` | The system whose count reached the number, if one did. |
-| `left` | How many of its changes this barrier did not apply, by cause: no table, no columns, no references, or no heap. |
+| `left` | How many of its changes this barrier did not apply, by cause: no table, no columns, no references, no heap, or no batch room. |
 | `writable` | 2 sets of types, as storage numbers them: the types that it may write, then the types that it declares. |
 | `barred` | How many entities it asked to destroy at this barrier that carry none of those types. |
 | `unhanded` | The count of the held-id attaches and detaches it asked this barrier. |
@@ -258,6 +259,8 @@ A `schedule_pairs_t` holds the pairs of `[order]`: `docs/intern/schedule/schedul
 | `arena`, `arena_len` | Where the persistent arena begins, and its length. |
 | `columns`, `columns_len` | Where the column region begins, and its length. |
 | `heap`, `heap_at`, `heap_len` | The heap of the lists and strings, where it begins, and its length: `docs/intern/region/heap.h.md`. |
+| `messages`, `messages_len`, `message_used`, `message_peak` | The batch of messages, its length, the end of its last record, and the high-water of that end. |
+| `messages_fresh` | Set by a call of the host. The next barrier empties the batch: `docs/intern/storage/storage_message.c.md`. |
 | `sparse_sets`, `sparse` | `[budget] sparse_sets`, and where their indexes begin: one after another, each a `u32` for each entity there may be. |
 | `direct_indexed`, `direct` | `[budget] direct_indexed`, and where their bits begin: one after another, each a bit for each entity there may be. |
 | `directory` | Where the table directory begins: `docs/intern/block/block_layout.c.md`. |
@@ -297,7 +300,8 @@ So a range given back never asks for memory.
 | `CHANGE_DETACH` | 3: a queued `detach`. |
 | `CHANGE_CLONE` | 4: a queued `clone`. |
 | `CHANGE_RESIZE` | 5: a queued `resize`: `docs/intern/storage/storage_list_resize.c.md`. |
-| `CHANGE_SKIPPED` | 6: a queued attach or destroy of a husk, which the fold did not apply. The barrier writes no value of it. |
+| `CHANGE_SEND` | 6: a queued `send`: `docs/intern/storage/storage_message.c.md`. |
+| `CHANGE_SKIPPED` | 7: a queued attach or destroy of a husk, which the fold did not apply. The barrier writes no value of it. |
 | `TURN_LIFECYCLE` | `1 << 32`: the turns of the lifecycle calls. |
 | `TURN_SYSTEM` | `2 << 32`: the turns of the systems of a phase. |
 | `NAME_MOST` | 127: the longest name, in bytes, that a declared type, a system or an observer can have. The longest identity of a module is `BRIDGE_IDENTITY_MOST` of `include/bridge.h`. |

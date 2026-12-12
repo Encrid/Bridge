@@ -135,11 +135,11 @@ void wrong_system_ghost(void)
     add_named("ghost", 5);
 }
 
-void wrong_observe_events_eight(void)
+void wrong_observe_events_sixteen(void)
 {
     bridge_observer_statement_t o = wrong_state_observer();
 
-    o.events = (enum bridge_event)8;
+    o.events = (enum bridge_event)16;
     bridge_observe(bridge_put(&o, sizeof(o)));
 }
 

@@ -14,18 +14,18 @@ static int write_list(publish_t *p, uint32_t q)
     uint32_t queries = (uint32_t)sizeof(bridge_query_t) * m->system_count;
     bridge_list_t *slot = (bridge_list_t *)(m->priv + m->spans + queries) + q;
     bridge_trigger_t trigger = {};
-    uint32_t k = 0;
 
+    if (sys->events & BRIDGE_ON_MESSAGE)
+        return (storage_write_messages(p, q));
     if (p->at + (uint64_t)sys->pending_count * sizeof(trigger) > p->end)
         return (1);
     slot->count = sys->pending_count;
     slot->at = (uint32_t)p->at;
-    while (k < sys->pending_count) {
+    for (uint32_t k = 0; k < sys->pending_count; k++) {
         trigger.id = sys->pending[k].id;
         trigger.events = sys->pending[k].events;
         memcpy(m->priv + p->at, &trigger, sizeof(trigger));
         p->at += sizeof(trigger);
-        k++;
     }
     return (0);
 }

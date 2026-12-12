@@ -27,6 +27,7 @@ Each `_now` function does the work of its public function, once the call has the
 | `bridge_check_call` | `src/bridge/bridge_check.c` | Checks a call before it runs: `docs/intern/bridge/bridge_check.c.md`, *Functions*. |
 | `bridge_find_writer` | `src/bridge/bridge_spawn.c` | Finds the running module of an identity: `docs/intern/bridge/bridge_spawn.c.md`, *Functions*. |
 | `bridge_stage_value` | `src/bridge/bridge_stage.c` | Stages the value of a host edit, with its items: `docs/intern/bridge/bridge_stage.c.md`, *Functions*. |
+| `bridge_send_edit` | `src/bridge/bridge_stage.c` | Sends the message of a host edit: `docs/intern/bridge/bridge_stage.c.md`, *Functions*. |
 | `bridge_check_toggle` | `src/bridge/bridge_toggle.c` | Checks a toggle edit: `docs/intern/bridge/bridge_toggle.c.md`, *Functions*. |
 | `bridge_apply_toggles` | `src/bridge/bridge_toggle.c` | Sets the bits of the toggle edits: `docs/intern/bridge/bridge_toggle.c.md`, *Functions*. |
 | `bridge_load_now` | `src/bridge/bridge_load.c` | The work of `bridge_load`: `docs/intern/bridge/bridge_load.c.md`, *Functions*. |

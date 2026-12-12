@@ -27,6 +27,8 @@ typedef struct {
     const char *full;
 } publish_t;
 
+int storage_write_messages(publish_t *p, uint32_t q);
+
 typedef struct {
     const storage_t *r;
     const bridge_system_t *sys;
