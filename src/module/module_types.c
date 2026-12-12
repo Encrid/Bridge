@@ -37,6 +37,7 @@ static void delete_type(bridge_world_t *w, declared_type_t *c)
     uint32_t k = 0;
 
     storage_undeclare(w->storage, c->type);
+    c->lists = nullptr;
     unlist_type(w, c);
     while (k < c->dep_count) {
         named = c->deps[k];
@@ -75,7 +76,8 @@ void module_release_types(bridge_world_t *w, module_t *m, bool by_policy)
     m->asked_count = 0;
     while (i < m->declared_count) {
         if (m->policy[i] && m->declared[i]->declarers == 1)
-            storage_let_keep(w->storage, m->declared[i]->type, false);
+            storage_let_keep(w->storage, m->declared[i]->type, false,
+                true);
         i++;
     }
     while (i) {

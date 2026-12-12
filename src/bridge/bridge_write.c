@@ -32,15 +32,14 @@ static int queue_edit(module_t *m, const bridge_edit_t *e)
             e->type));
     if (e->kind == BRIDGE_EDIT_DETACH)
         return (abi_detach(m, a, r));
+    if (e->kind == BRIDGE_EDIT_SEND)
+        return (bridge_send_edit(m, e, a[1]));
     if (e->kind != BRIDGE_EDIT_ATTACH)
         return (bridge_check_toggle(m, e, a[1]));
-    if (e->value && m->declared[a[1]]->size > m->scratch_len)
-        return (abi_refuse(m, "the value of '%s' does not fit in its scratch "
-            "arena", m->declared[a[1]]->name));
-    if (e->value) {
-        memcpy(m->priv + m->scratch, e->value, m->declared[a[1]]->size);
+    if (e->value && bridge_stage_value(m, m->declared[a[1]], e->value))
+        return (1);
+    if (e->value)
         a[2] = m->scratch;
-    }
     return (abi_attach(m, a, r));
 }
 

@@ -12,7 +12,7 @@ static const int32_t VALUE[3] = { 1, 2, 3 };
 
 static void bend(old_t *o, bridge_buffer_t *b, int k)
 {
-    bridge_declaration_t *d = &o->d.declaration;
+    bridge_declared_t *d = &o->d.declaration;
 
     if (k == 0)
         d->name_len = 0;

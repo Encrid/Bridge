@@ -110,7 +110,7 @@ int abi_subscribe(subscribing_t *g, uint64_t *r)
         i++;
     }
     if (refused || abi_check_groups(g) || abi_lead_sparse(g)
-        || abi_check_targets(g)) {
+        || abi_check_targets(g) || abi_room_removed(g)) {
         abi_free_subscriber(g);
         return (1);
     }

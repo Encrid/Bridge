@@ -1,6 +1,6 @@
 # src/abi/abi_define.c
 
-This file defines the thirteen imports of the ABI for the instance of a module, each with the signature that it is declared with.
+This file defines the fifteen imports of the ABI for the instance of a module, each with the signature that it is declared with.
 
 ## The signatures
 
@@ -39,6 +39,8 @@ find          (I32)              -> I32
 queued        (I32, I32)         -> I32
 holders       (I32)              -> I32
 clone         (I32)              -> I32
+resize        (I32)
+send          (I32, I32)
 ```
 
 Each import is in the namespace `BRIDGE_NAMESPACE`, which is `bridge`, under the name of its entry.
@@ -49,12 +51,12 @@ If the backend refuses an import, `abi_define` stops there and gives 1, with `er
 
 | Constant | Value |
 | --- | --- |
-| `ABI_ENTRY_COUNT` | 13, the number of entries. |
+| `ABI_ENTRY_COUNT` | 15, the number of entries. |
 | `I`, `L` | `BACKEND_I32` and `BACKEND_I64`, short names for the table of entries. |
-| `ABI_ENTRIES` | The thirteen entries, each an `abi_entry_t`: its name, its function and its signature. |
+| `ABI_ENTRIES` | The fifteen entries, each an `abi_entry_t`: its name, its function and its signature. |
 
 ## Functions
 
 | Function | Result |
 | --- | --- |
-| `abi_define` | Defines the thirteen imports for the instance of a module, each handed the module when it is called. 1, with `err`, if the backend refuses one. |
+| `abi_define` | Defines the fifteen imports for the instance of a module, each handed the module when it is called. 1, with `err`, if the backend refuses one. |

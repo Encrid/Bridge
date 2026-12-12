@@ -33,7 +33,7 @@ int abi_destroy(void *ud, const uint64_t *a, [[maybe_unused]] uint64_t *r)
     return (queue_change(ud, &ch, nullptr));
 }
 
-static declared_type_t *check_written(module_t *m, uint64_t slot,
+declared_type_t *abi_check_written(module_t *m, uint64_t slot,
     const char *entry)
 {
     const bridge_system_t *s = m->running;
@@ -58,7 +58,7 @@ static declared_type_t *check_written(module_t *m, uint64_t slot,
 int abi_attach(void *ud, const uint64_t *a, [[maybe_unused]] uint64_t *r)
 {
     module_t *m = ud;
-    declared_type_t *c = check_written(m, a[1], "attach");
+    declared_type_t *c = abi_check_written(m, a[1], "attach");
     change_t ch = { a[0], c, c ? c->size : 0, CHANGE_ATTACH };
     const void *value = c ? c->zero : nullptr;
 
@@ -74,13 +74,15 @@ int abi_attach(void *ud, const uint64_t *a, [[maybe_unused]] uint64_t *r)
             "arena"));
     if (check_owner(m, "attach", a[0], c))
         return (1);
+    if (c->list_count)
+        return (abi_queue_lists(m, &ch, value));
     return (queue_change(m, &ch, value));
 }
 
 int abi_detach(void *ud, const uint64_t *a, [[maybe_unused]] uint64_t *r)
 {
     module_t *m = ud;
-    declared_type_t *c = check_written(m, a[1], "detach");
+    declared_type_t *c = abi_check_written(m, a[1], "detach");
     change_t ch = { a[0], c, 0, CHANGE_DETACH };
 
     if (!c || check_owner(m, "detach", a[0], c))

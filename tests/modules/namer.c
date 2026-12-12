@@ -15,19 +15,15 @@ static uint32_t saying;
 BRIDGE_EXPORT(say) int say(void)
 {
     char text[32];
-    uint32_t span;
-    uint32_t table;
+    acc_list_t l;
     uint32_t len;
 
     if (!bridge_get_span_count(saying))
         return (0);
-    span = bridge_get_span(saying, 0);
-    table = bridge_get_span_table(span);
-    len = BRIDGE_GET(name_t, text.len, name, table, 0);
-    if (len > sizeof(text))
-        len = sizeof(text);
-    acc_copy_from_shared(text,
-        BRIDGE_GET(name_t, text.at, name, table, 0), len);
+    l = acc_get_list(name, bridge_get_span_table(bridge_get_span(saying, 0)),
+        0, (uint32_t)offsetof(name_t, text));
+    len = l.count < sizeof(text) ? l.count : (uint32_t)sizeof(text);
+    acc_copy_from_shared(text, l.items, len);
     bridge_log(BRIDGE_LOG_INFO, &(bridge_line_t){ text, len, 0, 0 });
     return (0);
 }
@@ -42,8 +38,7 @@ BRIDGE_EXPORT(init) int init(void)
     saying = BRIDGE_ADD_SYSTEM("say", "update", terms, 1, nullptr, 0,
         nullptr, 0);
 #ifndef READER
-    n.text.at = bridge_alloc(n.text.len);
-    acc_copy_to_shared(n.text.at, HELLO, n.text.len);
+    n.text.at = bridge_put(HELLO, n.text.len);
     BRIDGE_ATTACH(bridge_spawn(), name, n);
 #endif
 #ifdef BLANK

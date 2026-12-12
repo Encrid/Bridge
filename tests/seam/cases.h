@@ -93,8 +93,6 @@ void test_start_elsewhere(test_elsewhere_t *e, bridge_world_t *w, int frames);
 void test_join_elsewhere(test_elsewhere_t *e);
 
 typedef struct {
-    uint32_t path_at[4];
-    uint32_t path_count;
     uint32_t out_of_step;
     bool quiet;
     bridge_setting_t settings[10];
@@ -428,7 +426,6 @@ void test_state_small_arena(host_t *h);
 void test_configure_twice(host_t *h);
 void test_reload_configured(host_t *h);
 void test_drop_configured(host_t *h);
-void test_reseed(host_t *h);
 void test_leave_no_room(host_t *h);
 void test_configure_table(host_t *h);
 void test_churn(host_t *h);
@@ -476,8 +473,10 @@ void test_say_write(host_t *h);
 void test_say_refused(host_t *h);
 void test_say_systems(host_t *h);
 void test_say_systems_two(host_t *h);
+void test_say_systems_kinds(host_t *h);
 void test_say_relay(host_t *h);
 void test_say_relay_sized(host_t *h);
+void test_say_relay_text(host_t *h);
 void test_say_found(host_t *h);
 void test_say_found_late(host_t *h);
 void test_say_found_twice(host_t *h);
@@ -485,6 +484,10 @@ void test_say_toggle(host_t *h);
 void test_say_spawn_more(host_t *h);
 
 void test_ranges(host_t *h);
+void test_ids_reload(host_t *h);
+void test_ids_generation(host_t *h);
+void test_ents(host_t *h);
+void test_terms(host_t *h);
 
 void test_ranges_refused(host_t *h);
 
@@ -493,6 +496,16 @@ void test_tether(host_t *h);
 void test_follow(host_t *h);
 
 void test_copier(host_t *h);
+
+void test_hold_lists(host_t *h);
+void test_hold_post(host_t *h);
+void test_hold_leave(host_t *h);
+void test_hold_template(host_t *h);
+void test_hold_place(host_t *h);
+void test_hold_chat(host_t *h);
+void test_relay_frozen(host_t *h);
+void test_say_rooms(host_t *h);
+void test_hold_sack(host_t *h);
 void test_say_toggle_none(host_t *h);
 void test_say_relay_bad(host_t *h);
 void test_shown_sink(host_t *h);

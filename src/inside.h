@@ -9,6 +9,7 @@
     #include "bridge.h"
     #include "bridge_abi.h"
     #include "bridge_backend.h"
+    #include "heap.h"
     #include "os.h"
     #include "pool.h"
     #include "region.h"
@@ -39,6 +40,7 @@ struct declared_type {
     enum bridge_kind kind;
     enum bridge_storage storage;
     enum bridge_on_destroy on_destroy;
+    enum bridge_on_clone on_clone;
     uint32_t size;
     uint32_t align;
     uint64_t fingerprint;
@@ -49,6 +51,8 @@ struct declared_type {
     declared_type_t **deps;
     uint32_t dep_count;
     void *zero;
+    const storage_list_t *lists;
+    uint32_t list_count;
     declared_type_t *replaces;
     bool superseded;
     uint32_t listed;
@@ -69,6 +73,7 @@ typedef struct {
     enum bridge_oper stated;
     uint16_t follows;
     uint16_t field;
+    uint32_t size;
 } system_term_t;
 
 struct system_use {
@@ -105,6 +110,8 @@ typedef struct bridge_system {
     pending_t *pending;
     uint32_t pending_count;
     uint32_t pending_room;
+    uint8_t *removed;
+    uint32_t removed_size;
     struct bridge_system *next_triggered;
     uint32_t place;
     uint32_t span_at;
@@ -198,13 +205,11 @@ struct module {
     int changed_now;
     const char *fault_now;
     const void *reached;
-    uint32_t left[3];
+    uint32_t left[5];
     uint64_t *writable;
     uint32_t barred;
     uint32_t unhanded;
     declared_type_t *config;
-    uint32_t text_at;
-    uint32_t text_room;
     int in_init;
     int stopped;
     const void *running;
@@ -235,7 +240,9 @@ enum change_op : uint32_t {
     CHANGE_ATTACH = 2,
     CHANGE_DETACH = 3,
     CHANGE_CLONE = 4,
-    CHANGE_SKIPPED = 5
+    CHANGE_RESIZE = 5,
+    CHANGE_SEND = 6,
+    CHANGE_SKIPPED = 7
 };
 
 typedef struct {
@@ -249,14 +256,6 @@ static_assert(sizeof(change_t) == BRIDGE_CHANGE_HEAD);
 constexpr uint64_t TURN_LIFECYCLE = 1ull << 32;
 constexpr uint64_t TURN_SYSTEM = 2ull << 32;
 constexpr uint32_t NAME_MOST = 127;
-
-typedef struct {
-    char *stem;
-    uint32_t at;
-    uint32_t room;
-    range_t *owned;
-    uint32_t own_count;
-} kept_text_t;
 
 typedef struct {
     char *module;
@@ -332,6 +331,14 @@ struct bridge_world {
     uint32_t directory;
     region_t arena_space;
     region_t column_space;
+    heap_t heap;
+    uint32_t heap_at;
+    uint32_t heap_len;
+    uint8_t *messages;
+    uint32_t messages_len;
+    uint32_t message_used;
+    uint32_t message_peak;
+    bool messages_fresh;
     int layout_moved;
     uint32_t tables;
     uint32_t max_types;
@@ -342,8 +349,6 @@ struct bridge_world {
     uint32_t type_count;
     declared_type_t **listed;
     uint32_t listed_count;
-    kept_text_t *kept;
-    uint32_t kept_count;
     bridge_system_t **systems;
     uint32_t system_count;
     module_t *modules;

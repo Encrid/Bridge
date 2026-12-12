@@ -24,6 +24,7 @@ typedef struct {
     declared_type_t *was;
     schema_t s;
     storage_refs_t refs;
+    storage_lists_t lists;
 } declaring_t;
 
 typedef struct {
@@ -33,6 +34,12 @@ typedef struct {
 } lister_t;
 
 typedef struct {
+    storage_list_t *out;
+    uint32_t n;
+    bool nested;
+} list_lister_t;
+
+typedef struct {
     module_t *m;
     uint32_t rows;
     storage_run_t *runs;
@@ -40,6 +47,7 @@ typedef struct {
     char lost[240];
     size_t lost_len;
     bool short_of;
+    bool live;
 } relaying_t;
 
 typedef struct {
@@ -70,11 +78,18 @@ void abi_say_others(const module_t *m, const declared_type_t *c,
 
 bool abi_accepts(module_t *m, const char *name, uint32_t rows);
 
-uint32_t abi_get_element_size(const schema_field_t *f);
+
+uint32_t abi_count_in(const schema_t *s, uint32_t kinds);
+
+int abi_check_lists(declaring_t *g);
+int abi_check_message(declaring_t *g);
 
 void abi_add_run(relaying_t *l, uint32_t from, uint32_t to, uint32_t len);
 
 void abi_say_lost(relaying_t *l, const char *name);
+
+int abi_check_relay_list(relaying_t *l, const char *path,
+    const schema_field_t *old, const schema_field_t *new);
 
 bool abi_names_superseded(const declared_type_t *c);
 
@@ -95,6 +110,10 @@ int abi_check_on_destroy(const declaring_t *g);
 
 int abi_check_same_on_destroy(const declaring_t *g);
 
+int abi_check_on_clone(const declaring_t *g);
+
+int abi_check_same_on_clone(const declaring_t *g);
+
 int abi_read_layout(declaring_t *g);
 
 int abi_check_refs(declaring_t *g);
@@ -104,6 +123,8 @@ int abi_check_size(declaring_t *g, uint32_t size, uint32_t align);
 int abi_replace_type(declaring_t *g);
 
 int abi_make_type(declaring_t *g);
+
+int abi_say_unmade(declaring_t *g, declared_type_t *c);
 
 int abi_make_slots(module_t *m);
 

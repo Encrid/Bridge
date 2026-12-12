@@ -26,6 +26,8 @@ const declared_type_t *abi_find_described(const describing_t *d);
 
 uint64_t abi_get_constants_at(const schema_t *s);
 
+const char *abi_field_type(const schema_field_t *f);
+
 uint64_t abi_measure_description(const declared_type_t *c);
 
 void abi_write_description(describing_t *d);

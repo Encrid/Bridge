@@ -12,6 +12,7 @@ These files check the type, make it, and lay it out again at a reload.
 | `relaying_t` | A struct being laid out again at a reload. |
 | `relay_at_t` | Where in a value a struct is being matched. |
 | `lister_t` | Where `list_field` writes the offsets of references, and whether it lists those that keep: `docs/intern/abi/abi_refs.c.md`. |
+| `list_lister_t` | Where the walk of lists writes each `storage_list_t` in `out`, how many `n` it wrote, and `nested`: an item holds what a list may not. `docs/intern/abi/abi_lists.c.md`. |
 
 `abi_others_t` names the modules because a host needs to know them: to unload them is what lets the layout of a component change.
 
@@ -30,6 +31,7 @@ These files check the type, make it, and lay it out again at a reload.
 | `was` | At a reload, the type of that name that this one replaces. |
 | `s` | The layout, read from the descriptor. |
 | `refs` | The fields of references of the layout, as a `storage_refs_t`: `docs/intern/abi/abi_refs.c.md`. |
+| `lists` | The lists and strings of the layout, as a `storage_lists_t`: `docs/intern/abi/abi_lists.c.md`. |
 
 ### relaying_t
 
@@ -40,6 +42,7 @@ These files check the type, make it, and lay it out again at a reload.
 | `runs`, `run_count` | The runs of bytes carried over. |
 | `lost`, `lost_len` | By name, what goes and this reload does not accept. |
 | `short_of` | There was no memory for a run. |
+| `live` | The rows are in storage, so a list field must stay as it was: `docs/intern/abi/abi_relay_lists.c.md`. False for `bridge_relay`. |
 
 ### relay_at_t
 
@@ -70,9 +73,11 @@ These files check the type, make it, and lay it out again at a reload.
 | `abi_find_type` | `src/abi/abi_names.c` | Finds a type that a field names: `docs/intern/abi/abi_names.c.md`, *Functions*. |
 | `abi_say_others` | `src/abi/abi_names.c` | Names the other declarers: `docs/intern/abi/abi_names.c.md`, *Functions*. |
 | `abi_accepts` | `src/abi/abi_relay_run.c` | Whether a reload accepts a loss: `docs/intern/abi/abi_relay_run.c.md`, *Functions*. |
-| `abi_get_element_size` | `src/abi/abi_relay_run.c` | The size of one element: `docs/intern/abi/abi_relay_run.c.md`, *Functions*. |
+| `abi_count_in` | `src/abi/abi_refs.c` | How many fields of some kinds a layout holds: `docs/intern/abi/abi_refs.c.md`, *Functions*. |
+| `abi_check_lists` | `src/abi/abi_lists.c` | Finds the list fields of a declaration: `docs/intern/abi/abi_lists.c.md`, *Functions*. |
 | `abi_add_run` | `src/abi/abi_relay_run.c` | Records a run: `docs/intern/abi/abi_relay_run.c.md`, *Functions*. |
 | `abi_say_lost` | `src/abi/abi_relay_run.c` | Records a loss by name: `docs/intern/abi/abi_relay_run.c.md`, *Functions*. |
+| `abi_check_relay_list` | `src/abi/abi_relay_lists.c` | Refuses a list that a reload drops or changes: `docs/intern/abi/abi_relay_lists.c.md`, *Functions*. |
 | `abi_names_superseded` | `src/abi/abi_moved.c` | Whether a field names a type that the reload made anew: `docs/intern/abi/abi_moved.c.md`, *Functions*. |
 | `abi_find_holder` | `src/abi/abi_moved.c` | Finds a type that holds `c`: `docs/intern/abi/abi_moved.c.md`, *Functions*. |
 | `abi_check_move` | `src/abi/abi_moved.c` | Checks a move to another storage layout: `docs/intern/abi/abi_moved.c.md`, *Functions*. |
@@ -81,7 +86,11 @@ These files check the type, make it, and lay it out again at a reload.
 | `abi_check_stated` | `src/abi/abi_stated.c` | Checks what a declaration states: `docs/intern/abi/abi_stated.c.md`, *Functions*. |
 | `abi_check_on_destroy` | `src/abi/abi_on_destroy.c` | Checks the `on_destroy` that a declaration states: `docs/intern/abi/abi_on_destroy.c.md`, *Functions*. 1 with a refusal. |
 | `abi_check_same_on_destroy` | `src/abi/abi_on_destroy.c` | Checks that a declaration agrees with the `on_destroy` of its type: `docs/intern/abi/abi_on_destroy.c.md`, *Functions*. 1 with a refusal. |
+| `abi_check_on_clone` | `src/abi/abi_on_clone.c` | Checks the `on_clone` that a declaration states: `docs/intern/abi/abi_on_clone.c.md`, *Functions*. 1 with a refusal. |
+| `abi_check_same_on_clone` | `src/abi/abi_on_clone.c` | Checks that a declaration agrees with the `on_clone` of its type: `docs/intern/abi/abi_on_clone.c.md`, *Functions*. 1 with a refusal. |
 | `abi_read_layout` | `src/abi/abi_layout.c` | Reads and checks the descriptor: `docs/intern/abi/abi_layout.c.md`, *Functions*. |
+| `abi_check_message` | `src/abi/abi_message.c` | Checks a message type: `docs/intern/abi/abi_message.c.md`, *Functions*. |
 | `abi_check_size` | `src/abi/abi_layout.c` | Checks the stated size and alignment: `docs/intern/abi/abi_layout.c.md`, *Functions*. 1 with a refusal. |
 | `abi_replace_type` | `src/abi/abi_replace.c` | Decides what becomes of an earlier type: `docs/intern/abi/abi_replace.c.md`, *Functions*. |
 | `abi_make_type` | `src/abi/abi_make.c` | Makes a declared type: `docs/intern/abi/abi_make.c.md`, *Functions*. |
+| `abi_say_unmade` | `src/abi/abi_unmade.c` | Refuses a type that was not made: `docs/intern/abi/abi_unmade.c.md`, *Functions*. |

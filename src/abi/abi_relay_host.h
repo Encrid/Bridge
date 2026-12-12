@@ -32,7 +32,7 @@ static inline bool abi_fits_in(const bridge_buffer_t *b, uint32_t at,
 }
 
 static inline bool abi_is_described(const bridge_buffer_t *b,
-    const bridge_declaration_t *d)
+    const bridge_declared_t *d)
 {
     const char *at = b->at;
 

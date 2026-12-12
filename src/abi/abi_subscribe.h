@@ -44,6 +44,9 @@ int abi_alloc_subscriber(subscribing_t *g);
 void abi_free_subscriber(subscribing_t *g);
 
 int abi_check_term(subscribing_t *g, const bridge_term_t *t);
+int abi_room_removed(subscribing_t *g);
+int abi_check_heard(subscribing_t *g, const bridge_term_t *t,
+    const declared_type_t *c);
 
 [[nodiscard]]
 int abi_check_member(subscribing_t *g, const declared_type_t *c);

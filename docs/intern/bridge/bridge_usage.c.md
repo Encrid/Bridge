@@ -4,9 +4,9 @@ This file answers `bridge_usage`: it gathers the use of every budget key, at the
 
 ## What it gathers
 
-`usage_fill` reads one `bridge_budget_t` from the world. It takes the counts, the arena and column bytes, each tier counted against its cap, and `most_terms` for the term key.
+`usage_fill` reads one `bridge_budget_t` from the world. It takes the counts, the arena, heap, message and column bytes, each tier counted against its cap, and `most_terms` for the term key.
 The entities and the tables come from storage: `docs/intern/storage/storage_usage.c.md`, *What it counts*.
-With its `peak` flag set it takes the high-water of the entities, tables and the two byte regions; without it, the figure now. The rest of the keys carry no mark, so both reads land on the same number.
+With its `peak` flag set it takes the high-water of the entities, tables, references and the three byte regions; without it, the figure now. The rest of the keys carry no mark, so both reads land on the same number.
 
 `bridge_usage_now` fills `used`, `most`, or both, by whichever the caller passed.
 `bridge_usage` wraps it; it holds the world to read a settled state, yet asks for no ownership.

@@ -12,7 +12,7 @@ Each function has the name of a request, as the functions of the backend seam do
 - At an unload, Bridge drops a component that nobody declares any more.
 
 The header does not tell how storage works a barrier: `docs/intern/storage/storage_apply.c.md`, *The steps of a barrier*, tells it.
-To storage, a type is a size, an alignment, a storage layout and whether a destroy keeps it, and nothing more.
+To storage, a type is a size, an alignment and a storage layout. It also knows whether a destroy keeps it and whether a clone copies it.
 `src/schema/schema.c` reads the fields of a type and the constants of an enum from its text, and Bridge keeps them outside storage.
 
 ## Storage layouts
@@ -49,10 +49,19 @@ Storage gets the type and the operator, and not the access: read or write is for
 | `type` | The declared type of the term. |
 | `oper` | `BRIDGE_AND`, `BRIDGE_NOT` or `BRIDGE_OPTIONAL`. |
 
+### storage_shape_t
+
+What `storage_declare` needs of a type: its `size` and `align`, `kept`, its storage layout, and `lists`, how many lists and strings it holds.
+
+### storage_list_view_t
+
+What `storage_read_list` gives of a list beside its count: `items`, a pointer to the first item, and `room`, how many items fit there.
+
 ### storage_heard_t
 
 The function that storage calls for an observer: one call for each change of an entity, in the order storage applies the changes.
 It gets the context of the observer, the id of the entity and the events that the observer is owed.
+With `BRIDGE_ON_LEAVE`, it also gets `olds`: where the value of each term lies, before the rows move, or 0. Else `olds` is null.
 
 ### storage_listener_t
 
@@ -73,6 +82,18 @@ The fields of references of a type, as `abi_check_refs` lists them.
 | `at` | The offsets, shifted left by one. The fields that keep come last. |
 | `count` | How many clear or cascade. |
 | `keeps` | How many keep. |
+
+### storage_list_t, storage_lists_t
+
+A list field or a string of a type, as `abi_check_lists` lists them: `docs/intern/storage/storage_lists.c.md`.
+
+| Field | Content |
+| --- | --- |
+| `at` | Where the head lies in the value. |
+| `item` | The size of one item: 1 for a string. |
+| `room` | How many items fit in the row: 0 for a string. |
+
+A `storage_lists_t` is `at`, the entries, and `count` of them.
 
 ### storage_run_t
 
@@ -133,20 +154,23 @@ How `storage_convert` ended.
 | --- | --- |
 | `storage_create` | Makes the storage of a world: `docs/intern/storage/storage_create.c.md`, *Functions*. |
 | `storage_destroy` | Frees the storage of a world: `docs/intern/storage/storage_create.c.md`, *Functions*. |
-| `storage_declare` | Declares a type: `docs/intern/storage/storage_declare.c.md`, *Functions*. |
+| `storage_declare` | Declares a type of a `storage_shape_t`: its size, its alignment, its storage layout and how many lists it holds. `docs/intern/storage/storage_declare.c.md`, *Functions*. |
 | `storage_count_free_sets` | Counts the free slots of sparse sets: `docs/intern/storage/storage_slots.c.md`, *Functions*. |
 | `storage_count_free_direct` | Counts the free direct-indexed slots: `docs/intern/storage/storage_slots.c.md`, *Functions*. |
 | `storage_undeclare` | Forgets a type: `docs/intern/storage/storage_slots.c.md`, *Functions*. |
 | `storage_add_system` | Takes the terms of a system: `docs/intern/storage/storage_terms.c.md`, *Functions*. |
 | `storage_add_observer` | Takes the terms of an observer: `docs/intern/storage/storage_terms.c.md`, *Functions*. |
 | `storage_forget` | Forgets a record of terms: `docs/intern/storage/storage_terms.c.md`, *Functions*. |
+| `storage_hear_messages` | Lets an observer hear its message type: `docs/intern/storage/storage_message.c.md`, *Functions*. |
+| `storage_unhear_messages` | Stops an observer hearing its message type: `docs/intern/storage/storage_message.c.md`, *Functions*. |
+| `storage_read_messages` | Copies the values of one message type for the host: `docs/intern/storage/storage_message.c.md`, *Functions*. |
 | `storage_apply` | Applies the queue of each module: `docs/intern/storage/storage_apply.c.md`, *The steps of a barrier*. |
 | `storage_validate_scan` | Reports to the caller every type with a changed column: `docs/intern/storage/storage_validate.c.md`, *Functions*. |
 | `storage_validate_baseline` | Takes the columns as the baseline of the next check: `docs/intern/storage/storage_validate.c.md`, *Functions*. |
 | `storage_validate_cells` | Checks the blocks out of the tables for `validate`: `docs/intern/storage/storage_validate_cells.c.md`, *Functions*. |
 | `storage_make_writable` | Makes the set `writable` of a module: `docs/intern/storage/storage_slots.c.md`, *Functions*. |
 | `storage_let_use` | Records what a module declares, and what it may write: `docs/intern/storage/storage_slots.c.md`, *Functions*. |
-| `storage_let_keep` | Records whether a destroy keeps a type: `docs/intern/storage/storage_husk.c.md`, *Functions*. |
+| `storage_let_keep` | Records whether a destroy keeps a type, and whether a clone copies it: `docs/intern/storage/storage_husk.c.md`, *Functions*. |
 | `storage_reserve` | Sets ids aside for a module: `docs/intern/storage/storage_ids.c.md`, *Functions*. |
 | `storage_publish` | Writes what a module reads: `docs/intern/storage/storage_publish.c.md`, *Functions*. |
 | `storage_end_publish` | Forgets which tables changed: `docs/intern/storage/storage_publish.c.md`, *Functions*. |
@@ -174,6 +198,11 @@ How `storage_convert` ended.
 | `storage_make_refs` | Makes the index of references: `docs/intern/storage/storage_refs.c.md`, *Functions*. |
 | `storage_drop_refs` | Frees it: `docs/intern/storage/storage_refs.c.md`, *Functions*. |
 | `storage_set_refs` | Gives a type its list of references: `docs/intern/storage/storage_holders.c.md`, *Functions*. |
+| `storage_set_lists` | Gives a type its list fields: `docs/intern/storage/storage_lists.c.md`, *Functions*. |
+| `storage_find_list` | Finds the list field of a type at an offset: `docs/intern/storage/storage_lists.c.md`, *Functions*. |
+| `storage_take_list_cells` | Takes the cells of a type at its declaration: `docs/intern/storage/storage_lists.c.md`, *The cells*. |
+| `storage_read_list` | Answers `bridge_read_list`: `docs/intern/storage/storage_list_read.c.md`. It fills a `storage_list_view_t`: `items` and `room`. |
+| `storage_forget_fields` | Frees the references and lists of a type that goes: `docs/intern/storage/storage_lists.c.md`, *Functions*. |
 | `storage_room_refs` | Counts the room of references at a barrier: `docs/intern/storage/storage_refs.c.md`, *Functions*. |
 | `storage_fold_clone` | Folds a clone change: `docs/intern/storage/storage_clone_fold.c.md`, *Functions*. |
 | `storage_place_clones` | Places the copies of each clone change: `docs/intern/storage/storage_clone_fold.c.md`, *Functions*. |
@@ -186,6 +215,6 @@ How `storage_convert` ended.
 | `storage_list_holders` | Lists the holders of a target: `docs/intern/storage/storage_holders.c.md`, *Functions*. |
 | `storage_mend_refs` | Mends the index after a step with no fold: `docs/intern/storage/storage_ref_mend.c.md`, *Functions*. |
 | `storage_hand_out` | Ends the hold on a list of ids: `docs/intern/storage/storage_held.c.md`, *The ids that a block holds*. |
-| `storage_give_single` | Gives a singleton its value: `docs/intern/storage/storage_ids.c.md`, *Functions*. |
+| `storage_give_single` | Gives a singleton its value, or nothing when a list finds no block: `docs/intern/storage/storage_ids.c.md`, *Functions*. |
 | `storage_is_alive` | Tells whether an entity exists: `docs/intern/storage/storage_ids.c.md`, *Functions*. |
 | `storage_visit_values` | Reads each value of a type: `docs/intern/storage/storage_values.c.md`, *Functions*. |

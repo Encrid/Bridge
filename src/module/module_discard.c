@@ -15,6 +15,7 @@ static void free_system(bridge_world_t *w, bridge_system_t *s)
         w->parked--;
     free(s->asked);
     free(s->pending);
+    free(s->removed);
     free(s->name);
     free(s->full);
     free(s);

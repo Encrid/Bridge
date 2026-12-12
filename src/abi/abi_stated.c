@@ -40,7 +40,7 @@ static int check_policy(declaring_t *g)
             "namespace's, and no grant names it", g->name));
     if (d->on_unload < BRIDGE_STRIP || d->on_unload > BRIDGE_DELETE)
         return (abi_refuse(m, "type '%s': on_unload is unset", g->name));
-    if (d->storage < BRIDGE_TABLE || d->storage > BRIDGE_SINGLETON)
+    if (d->storage < BRIDGE_TABLE || d->storage > BRIDGE_MESSAGE)
         return (abi_refuse(m, "type '%s': its storage layout is unset",
             g->name));
     return (0);
@@ -61,7 +61,8 @@ int abi_check_stated(declaring_t *g)
 {
     const char *desc = g->d.kind == BRIDGE_TAG ? "" : g->desc;
 
-    if (check_kind(g) || check_policy(g) || abi_check_on_destroy(g))
+    if (check_kind(g) || check_policy(g) || abi_check_on_destroy(g)
+        || abi_check_on_clone(g))
         return (1);
     g->print = abi_hash_text(desc, g->d.desc_len) ^ g->d.kind;
     return (0);

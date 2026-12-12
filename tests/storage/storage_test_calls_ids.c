@@ -8,6 +8,8 @@
 #include "storage.h"
 #include "storage_test.h"
 
+static const storage_shape_t single = { 4, 4, BRIDGE_SINGLETON, 0 };
+
 static void say_usage(const storage_t *r, const char *when)
 {
     storage_usage_t u = storage_usage(r);
@@ -18,12 +20,12 @@ static void say_usage(const storage_t *r, const char *when)
 
 static void read_single(storage_t *r)
 {
-    storage_type_t *one = storage_declare(r, 4, 4, BRIDGE_SINGLETON);
+    storage_type_t *one = storage_declare(r, &single);
     uint32_t read[2] = {};
     uint32_t value = 7;
 
     storage_visit_values(r, one, storage_test_count_value, &read[0]);
-    storage_give_single(r, one, &value, 4);
+    (void)storage_give_single(r, one, &value, 4);
     storage_visit_values(r, one, storage_test_count_value, &read[1]);
     printf("values of a singleton read: %u with no value, %u with a value\n",
         read[0], read[1]);

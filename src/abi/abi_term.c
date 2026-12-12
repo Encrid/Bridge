@@ -26,7 +26,8 @@ static int check_values(subscribing_t *g, const bridge_term_t *t)
     return (0);
 }
 
-static int check_target(subscribing_t *g, const bridge_term_t *t)
+static int check_target(subscribing_t *g, const bridge_term_t *t,
+    const declared_type_t *c)
 {
     if (t->field && t->oper < BRIDGE_TARGET_AND)
         return (abi_refuse(g->m, "%s: its field is %u, and only a target "
@@ -34,7 +35,7 @@ static int check_target(subscribing_t *g, const bridge_term_t *t)
     if (t->oper >= BRIDGE_TARGET_AND && g->events)
         return (abi_refuse(g->m, "%s: an observer hears the components of "
             "its own entity, so it has no target term", g->of));
-    return (0);
+    return (abi_check_heard(g, t, c));
 }
 
 static int check_walked(subscribing_t *g, const bridge_term_t *t,
@@ -63,7 +64,7 @@ int abi_check_term(subscribing_t *g, const bridge_term_t *t)
         return (abi_refuse(m, "%s names slot %u, which it never declared",
             g->of, t->slot));
     c = m->declared[t->slot];
-    if (check_values(g, t) || check_target(g, t))
+    if (check_values(g, t) || check_target(g, t, c))
         return (1);
     if (t->access == BRIDGE_WRITE && !abi_is_writable(m, c))
         return (abi_refuse(m, "%s '%s' may not write '%s': no grant says so",

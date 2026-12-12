@@ -48,3 +48,17 @@ uint32_t tests_clone(const test_api_t *api, uint32_t at)
 
     return ((uint32_t)tests_enter(api, TESTS_CLONE, args));
 }
+
+void tests_resize(const test_api_t *api, uint32_t at)
+{
+    uint64_t args[1] = { at };
+
+    (void)tests_enter(api, TESTS_RESIZE, args);
+}
+
+void tests_send(const test_api_t *api, uint32_t slot, uint32_t ptr)
+{
+    uint64_t args[2] = { slot, ptr };
+
+    (void)tests_enter(api, TESTS_SEND, args);
+}

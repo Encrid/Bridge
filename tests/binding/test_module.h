@@ -20,7 +20,8 @@
             test_put(api, name, sizeof(name) - 1), sizeof(name) - 1, \
             kind, sizeof(T), alignof(T), \
             test_put(api, T##_desc, sizeof(T##_desc) - 1), \
-            sizeof(T##_desc) - 1, on_unload, storage, on_destroy))
+            sizeof(T##_desc) - 1, on_unload, storage, on_destroy, \
+            BRIDGE_ON_CLONE_COPY))
     #define TEST_DECLARE(api, kind, name, T, on_unload, storage) \
         TEST_DECLARE_AS(api, kind, name, T, on_unload, storage, \
             BRIDGE_ON_DESTROY_REMOVE)
@@ -31,7 +32,7 @@
         (api)->declare(api, TEST_STATE(api, bridge_declaration_t, \
             test_put(api, name, sizeof(name) - 1), sizeof(name) - 1, \
             BRIDGE_TAG, 0, 1, 0, 0, on_unload, storage, \
-            BRIDGE_ON_DESTROY_REMOVE))
+            BRIDGE_ON_DESTROY_REMOVE, BRIDGE_ON_CLONE_COPY))
 
     #define TEST_ADD_SYSTEM(api, name, phase, terms, count, changes, \
         change_count, before, before_count) \
