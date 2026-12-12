@@ -730,7 +730,9 @@ Each row holds a byte per declared type, by slot:
 During the call of a system, `access` of the header points at its row.
 A backend checks each read and write of a value or a toggle bit against that row. It traps a call that reaches past it.
 A walk of a column through the spans of a query is the fast path. The terms of the query bound it, so it checks no single access.
+
 While no system runs, `access` is 0, and only the grant counts: `init`, `reload` and `shutdown` run alone.
+Thus in these calls a module may touch any type of its own namespace or of a grant. No other system runs, so no order is at stake.
 
 So the rows take the declared types times the systems and observers, in bytes.
 `docs/decisions/access_checks.md` tells why each world keeps them, with no key to turn them off.

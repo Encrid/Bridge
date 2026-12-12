@@ -8,8 +8,9 @@ The decision is `docs/decisions/list_fields.md`.
 The heap hands out its bytes as a region does: `docs/intern/region/region.h.md`.
 Beside the gaps, it keeps a record of each block that it handed out, sorted by offset.
 Each block names its owner: the entity and the type whose field holds it.
+
 Storage reaches a block only through a cell of a list, which only a barrier writes, so a head that a module forged reaches nothing.
-The type of the owner lets a type mark each of its blocks at once, and a reload give them to the type that replaces it.
+The type of the owner lets a type mark each of its blocks at once. A reload gives them to the type that replaces it.
 The record lies outside the shared memory, where no module writes.
 
 ## Types

@@ -88,7 +88,7 @@ Option C is the base. Each choice names the need it serves.
 | A row byte is 0 for no term, and `BRIDGE_READ` or `BRIDGE_WRITE` as the terms state. | Minimal, Portable |
 | A term of `BRIDGE_NOT` gives 0. An optional term gives its access, since the system reads the value where it is. | Explicit |
 | `access` of the header is where the row of the system that runs is, in the private memory. It is 0 between two calls and in a call of the life cycle. | Explicit |
-| At 0, a backend checks only the grant, as now: `init`, `reload` and `shutdown` run alone. | Explicit |
+| At 0, a backend checks only the grant, as now: `init`, `reload` and `shutdown` run alone. Thus outside a system, the namespace and the grants of a module bound what it reads and writes. No system runs beside it, so no order of the scheduler is at stake, and the grant alone guards the other modules. | Explicit |
 | A backend refuses a read of a type at 0, and a write below `BRIDGE_WRITE`, like a write with no grant. | Explicit, Deterministic |
 | `validate` covers direct-indexed and singleton cells too, so a raw write to them draws the warning. | Explicit |
 | The header grows to 136 bytes and states its size in `size`. Each backend refuses a size it was not built for. | Explicit, Deterministic |
