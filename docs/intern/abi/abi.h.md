@@ -114,6 +114,7 @@ The signature of an `abi_entry_t` is `params` and `param_count`, and `results` a
 | `abi_park` | `src/abi/abi_alloc.c` | Parks a system for a reload: `docs/intern/abi/abi_alloc.c.md`, *Functions*. |
 | `abi_unpark` | `src/abi/abi_alloc.c` | Puts a parked system back: `docs/intern/abi/abi_alloc.c.md`, *Functions*. |
 | `abi_hear` | `src/abi/abi_system.c` | Lists a change for an observer: `docs/intern/abi/abi_system.c.md`, *Functions*. |
+| `abi_keep_removed` | `src/abi/abi_removed.c` | Keeps the removed values of a trigger: `docs/intern/abi/abi_removed.c.md`, *Functions*. |
 | `abi_declare` | `src/abi/abi_declare.c` | `declare(at) -> slot`: `docs/intern/abi/abi_declare.c.md`, *Functions*. |
 | `abi_add_system` | `src/abi/abi_system.c` | `add_system(at) -> slot`: `docs/intern/abi/abi_system.c.md`, *Functions*. |
 | `abi_observe` | `src/abi/abi_system.c` | `observe(at) -> slot`: `docs/intern/abi/abi_system.c.md`, *Functions*. |

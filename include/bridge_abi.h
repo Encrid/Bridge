@@ -99,13 +99,13 @@ enum bridge_event : uint32_t {
 typedef struct {
     uint64_t id;
     enum bridge_event events;
-    uint32_t pad;
+    uint32_t removed;
 } bridge_trigger_t;
 static_assert(sizeof(bridge_trigger_t) == 16);
 static_assert(alignof(bridge_trigger_t) == 8);
 static_assert(offsetof(bridge_trigger_t, id) == 0);
 static_assert(offsetof(bridge_trigger_t, events) == 8);
-static_assert(offsetof(bridge_trigger_t, pad) == 12);
+static_assert(offsetof(bridge_trigger_t, removed) == 12);
 
 typedef struct {
     uint32_t struct_size;

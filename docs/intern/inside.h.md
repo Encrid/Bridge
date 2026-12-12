@@ -35,7 +35,7 @@ None of them is on the hot path.
 | `open_backend_t` | A backend that the deployment configured, opened. |
 | `declared_type_t` | A component or another declared type, by its namespaced name. |
 | `pending_t` | Who triggered an observer since the last barrier, and how: `id` and `events`. |
-| `system_term_t` | What the conflict graph reads of a term. `touches` is the component, or null where it reads nothing. `writes` is false for `BRIDGE_NOT`, and `filters` true for `BRIDGE_CHANGED`. `stated` is the operator as the module stated it, for `bridge_system_terms`. A target term keeps the term it `follows` and its `field`, and `touches` nothing for `BRIDGE_TARGET_NOT`. |
+| `system_term_t` | What the conflict graph reads of a term. `touches` is the component, or null where it reads nothing. `writes` is false for `BRIDGE_NOT`, and `filters` true for `BRIDGE_CHANGED`. `stated` is the operator as the module stated it, for `bridge_system_terms`. A target term keeps the term it `follows` and its `field`, and `touches` nothing for `BRIDGE_TARGET_NOT`. `size` is the size of its type. |
 | `system_use_t` | One use of a component by a system in the index: its system `s`, its `type`, and the `next` use of the type. |
 | `bridge_system_t` | A system or an observer. |
 | `module_mark_t` | Where the changes of one turn begin in the queue of a module: `turn` and `at`. |
@@ -116,6 +116,7 @@ A system and an observer are a query and a function either way, so one record se
 | `ran` | Whether the system ran once since it was made. |
 | `seen` | `barriers` of the world at its last run: `docs/intern/storage/storage_stamp.c.md`, *The match*. |
 | `pending`, `pending_count`, `pending_room` | Who triggered it since the last barrier, how many, and the room of the list. |
+| `removed`, `removed_size` | The record of removed values of each pending trigger, and the bytes of one: `docs/intern/abi/abi_removed.c.md`. |
 | `next_triggered` | The next observer of the list `triggered` of the world: `docs/intern/schedule/schedule_triggered.c.md`, *The list*. |
 | `place` | Its place in its phase, from 0, at its dispatch: `docs/intern/schedule/schedule_jobs.c.md`, *The turn of a system*. |
 | `span_at`, `span_room` | Where storage last wrote its spans in the span region, and how many spans that place holds: `docs/intern/storage/storage_spans.c.md`. |

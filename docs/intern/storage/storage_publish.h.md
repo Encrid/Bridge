@@ -57,6 +57,7 @@ One module that storage writes for.
 | `storage_publish_spans` | Writes the spans of a module: `docs/intern/storage/storage_spans.c.md`, *Functions*. |
 | `storage_publish_lists` | Writes the lists of the observers: `docs/intern/storage/storage_publish.c.md`, *Functions*. |
 | `storage_write_messages` | Writes the list of a message observer: `docs/intern/storage/storage_message.c.md`, *Functions*. |
+| `storage_write_triggers` | Writes the list of an observer of entity events: `docs/intern/storage/storage_triggers.c.md`. |
 | `storage_pick_lead` | The table of the smallest set that leads a system: `docs/intern/storage/storage_spans.c.md`, *Functions*. |
 | `storage_publish_targets` | Writes the lists of ids: `docs/intern/storage/storage_targets.c.md`, *Functions*. |
 | `get_access_bytes` | How many bytes the rows of access of a module take: its systems and observers, times its declared types. |

@@ -554,12 +554,29 @@ Each `bridge_trigger_t` is one entity that triggered the observer. An observer o
 | --- | --- |
 | `id` | The id of the entity. It is 0 for a singleton. |
 | `events` | Each event that holds for the entity at this barrier: a mask of items of `enum bridge_event`. |
-| `pad` | 4 bytes of padding. |
+| `removed` | With `BRIDGE_ON_LEAVE`, where the values that the entity held lie, in the private memory: *Removed values*. Else 0. |
 
 Bridge calls an observer one time at a barrier, and only if its list is not empty.
 An observer reads ids, and not rows: *bridge_entity_t*. An id that names nothing was destroyed.
 What an observer queues applies at the next barrier. Thus a chain of three observers takes three barriers.
 A list that does not fit in the span region of the module stops the module.
+
+### Removed values
+
+A trigger of `BRIDGE_ON_LEAVE` carries the value of each term, as the entity held it at the start of the barrier.
+So an observer reads what a detach or a destroy took, for example to release what the value names.
+
+At `removed` lie a mask, then the values. The mask has a bit for each term, in 64-bit words: one word for each 64 terms.
+A set bit tells that the entity had a value of that term.
+Each term follows, in order, from a multiple of 8, with the bytes of its type.
+Bytes of a term with no value are zero. A tag, and a term of `BRIDGE_NOT` or `BRIDGE_TARGET_NOT`, take no bytes.
+
+The record of each trigger comes after all the triggers of the list, and the spans of the module must hold both.
+A list with its records that outgrows them stops the module, as a list alone does.
+A list or a string in a value keeps its count, with `at` 0. The cells of the entity are gone, so the copy has no items.
+The values are a copy. A write to them changes nothing in the world.
+
+The record of this design is `docs/decisions/removed_values.md`.
 
 ## bridge_term_t
 
@@ -1406,6 +1423,7 @@ An ask can also fail for want of memory, with the reason that `declare` writes f
 - `before <index> of system '<name>' names slot <slot>, which is not an earlier system`
 - `before <index> of system '<name>' names system '<name>', which is of another phase`
 - `out of memory: there was none for system '<name>'`
+- `out of memory: there was none for the removed values of observer '<name>'`
 
 ### A term
 

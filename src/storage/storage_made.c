@@ -92,7 +92,9 @@ bool storage_make_terms(storage_t *r)
     r->term_opers = calloc(terms, sizeof(*r->term_opers));
     r->systems = calloc(room, sizeof(*r->systems));
     r->observers = calloc(room, sizeof(*r->observers));
+    r->olds = calloc((size_t)r->w->max_terms + 1, sizeof(*r->olds));
     if (!r->types || !r->type_pool || !r->terms_pool || !r->lists)
         return (false);
-    return (r->term_types && r->term_opers && r->systems && r->observers);
+    return (r->term_types && r->term_opers && r->systems && r->observers
+        && r->olds);
 }
