@@ -17,8 +17,13 @@ static inline uint64_t *get_who(const storage_t *r, const table_t *tab)
 static inline uint32_t get_handed(const storage_t *r, uint32_t t,
     uint32_t type, uint32_t column)
 {
-    if (!column && bits_has(get_set(r, t), type))
-        return (BRIDGE_CARRIED);
+    const storage_type_t *s;
+
+    if (!column && bits_has(get_set(r, t), type)) {
+        s = r->types[type];
+        return (s->size || s->kept == BRIDGE_TOGGLE ? BRIDGE_EMPTY_COLUMN
+            : BRIDGE_CARRIED);
+    }
     if (!r->tags || !column)
         return (column);
     if (r->types[type]->size || r->types[type]->kept == BRIDGE_TOGGLE)
