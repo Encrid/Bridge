@@ -45,12 +45,12 @@ What the references teach:
 
 ## 4. The options
 
-| Option | Pros | Cons |
-| --- | --- | --- |
-| A. The current state: no check | Nothing to write. | An old module is misread, and fails with a wrong reason, or runs wrong. |
-| B. Grow the header at each change of a statement | The backends refuse at once. | A module never reads the header size, so it is not refused. |
-| C. `BRIDGE_ABI` goes to 2 | One number for all. | The seam is not complete, and the number would move at each field. |
-| D. `struct_size` as the first field of each struct that an entry gets, checked first | Refuses the module that wrote the struct, with a reason that names the sizes. | Four bytes in each struct, and one more argument in each statement. |
+| Option | Pros | Cons | In the end |
+| --- | --- | --- | --- |
+| A. The current state: no check | Nothing to write. | An old module is misread, and fails with a wrong reason, or runs wrong. | An old module is misread, with no reason. |
+| B. Grow the header at each change of a statement | The backends refuse at once. | A module never reads the header size, so it is not refused. | The backends refuse an old header, and an old module is still misread. |
+| C. `BRIDGE_ABI` goes to 2 | One number for all. | The seam is not complete, and the number would move at each field. | One number for all, which moves at each field while the seam is open. |
+| D. `struct_size` as the first field of each struct that an entry gets, checked first | Refuses the module that wrote the struct, with a reason that names the sizes. | Four bytes in each struct, and one more argument in each statement. | Each entry refuses an old struct, with both sizes in its reason. |
 
 ## 5. Overlap
 
@@ -95,3 +95,5 @@ Option D, with the choices of *7. Tailor*.
 | A | Never: it misreads. |
 | B | A layout that a backend reads, as the header is. |
 | C | The seam is complete, and `BRIDGE_ABI` moves to 2. |
+
+`sType` of Vulkan names a layout, not a size: Out. A new field comes only at the end, so a size orders the layouts with no table of names. It comes back if a struct must take a field in its middle, or two layouts share one size.

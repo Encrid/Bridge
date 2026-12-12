@@ -65,12 +65,12 @@ What the references teach:
 
 ## 4. The options
 
-| Option | Pros | Cons |
-| --- | --- | --- |
-| A. The current state: each module keeps its own mark | No change of Bridge. | Each module writes a flag or a copy for each row, and walks each row to find it. |
-| B. A number for each column of each table, set by the systems with a write term, and a term that reads it | No cost for each row. A table that did not change costs one compare. | Coarse: a write of one row marks the whole column. |
-| C. B, with a mark for each row | A system walks only the changed rows. | Memory and a store for each row, also for a type that no query filters. |
-| D. An event `BRIDGE_ON_CHANGE` for each row that a system wrote | An observer hears a write. | Bridge does not know which row changed, so each row of a marked column is an event. The list of an observer has no bound. |
+| Option | Pros | Cons | In the end |
+| --- | --- | --- | --- |
+| A. The current state: each module keeps its own mark | No change of Bridge. | Each module writes a flag or a copy for each row, and walks each row to find it. | Each module that needs a change keeps its own mark, and walks each row to find it. |
+| B. A number for each column of each table, set by the systems with a write term, and a term that reads it | No cost for each row. A table that did not change costs one compare. | Coarse: a write of one row marks the whole column. | A system skips each table whose column did not change, at one compare for each table. |
+| C. B, with a mark for each row | A system walks only the changed rows. | Memory and a store for each row, also for a type that no query filters. | A system walks only the changed rows, and each row of each type pays memory and a store. |
+| D. An event `BRIDGE_ON_CHANGE` for each row that a system wrote | An observer hears a write. | Bridge does not know which row changed, so each row of a marked column is an event. The list of an observer has no bound. | An observer hears each row of each written column, in a list with no bound. |
 
 ## 5. Overlap
 
@@ -165,6 +165,14 @@ Both seam numbers, `BRIDGE_ABI` and `BRIDGE_HOST_ABI`, keep the value 1 until th
 
 Option B is chosen, as *7. Tailor* shapes it: one number for each column, counted in barriers, and the operator `BRIDGE_CHANGED`.
 
-- Option A is rejected: each module would do the same work. A module that needs a mark finer than a column still keeps one.
-- Option C is rejected: it takes memory and a store for each row, also for a type that no query filters.
-- Option D is rejected: an observer hears an attach, and a system with `BRIDGE_CHANGED` sees a write in place.
+- Option A is rejected: each module would do the same work. A module that needs a mark finer than a column still keeps one. It comes back for a deployment that sets `track_changes` to `BRIDGE_FALSE`.
+- Option C is rejected: it takes memory and a store for each row, also for a type that no query filters. It comes back if filtered systems change few rows of large tables. A walk of a marked column then costs more than marks of rows.
+- Option D is rejected: an observer hears an attach, and a system with `BRIDGE_CHANGED` sees a write in place. It comes back if Bridge learns which row a system wrote, such as through an entry that each write goes through.
+
+Other behaviors of the references, each with its verdict:
+
+- The reactive storage of EnTT, a set of the entities that changed: Out, as option C. It comes back on the condition of option C.
+- `AllocateClone` of Unity marks the chunk where the clone goes: In, and Bridge does it. A clone marks each column where the barrier writes it.
+- A filter of structural change, as the order version of Unity, the counters of flecs and `ChunkSerialModificationNumber` of Mass: Out. An observer hears each attach, detach and destroy. It comes back if a system must skip each table whose rows did not move. An observer must then cost more than a number for each table.
+- `set_if_neq` and `bypass_change_detection` of Bevy: Out. A mark comes from the write term of a system that ran, not from a store. Thus a compare of values saves no mark. A write with no mark would hide it from each filter: Explicit. They come back with option C.
+- `Added` and `Spawned` of Bevy, as a term of a query: Out. An observer of `BRIDGE_ON_ATTACH` hears each attach, and an attach marks its column. It comes back if one span must hold just the rows added since the last run of a system, and an observer list costs more.

@@ -47,12 +47,12 @@ What the references teach:
 
 ## 4. The options
 
-| Option | Pros | Cons |
-| --- | --- | --- |
-| A. The current state: each system runs | Nothing to state. | A call for each system that has nothing to do. |
-| B. Bridge skips each system whose matched tables are empty, as flecs | No statement. | A system with work beyond its walk stops running, and its author has no say. |
-| C. A system states `idle`: it runs, or it skips a phase with no row. Bridge counts the matched tables that hold a row | The author decides. One test of a count for each system. | One more field in the statement of a system. |
-| D. A setting of the deployment that turns B on or off | One field for all. | The deployment does not know the work of each system. |
+| Option | Pros | Cons | In the end |
+| --- | --- | --- | --- |
+| A. The current state: each system runs | Nothing to state. | A call for each system that has nothing to do. | Each system runs, also with nothing to do. |
+| B. Bridge skips each system whose matched tables are empty, as flecs | No statement. | A system with work beyond its walk stops running, and its author has no say. | Each system whose tables are empty skips, also one with work beyond its walk. |
+| C. A system states `idle`: it runs, or it skips a phase with no row. Bridge counts the matched tables that hold a row | The author decides. One test of a count for each system. | One more field in the statement of a system. | The author chooses, and a skip costs one test of a count. |
+| D. A setting of the deployment that turns B on or off | One field for all. | The deployment does not know the work of each system. | One switch for the deployment, which does not know the work of each system. |
 
 ## 5. Overlap
 
@@ -83,7 +83,7 @@ Each choice below builds on option C and names its need.
 | Choice | Need |
 | --- | --- |
 | `idle` is a field of the statement: `BRIDGE_IDLE_RUN` or `BRIDGE_IDLE_SKIP`. Zero is unset, and `add_system` refuses it. | Explicit |
-| A skip needs a term of `BRIDGE_AND` to wait for, else `add_system` refuses it. | Explicit |
+| A skip needs a term that selects, to wait for: `BRIDGE_AND`, `BRIDGE_CHANGED` or `BRIDGE_OR`. Else `add_system` refuses it. | Explicit |
 | A system is idle when the tables of its spans hold no row: a table of an archetype, or the table of a sparse set. | Fast, Deterministic |
 | Rows of a toggle count whether on or off, as Unity ignores filters. The bits are the module's to test. | Minimal |
 | Each record of terms counts its tables with rows. A table that fills or empties at a barrier changes the count of each record that lists it. | Fast, Scalable |
@@ -107,3 +107,10 @@ Option C, with the choices of *7. Tailor*.
 | A | Never: `BRIDGE_IDLE_RUN` keeps it for each system that wants it. |
 | B | A module ABI where a system states its work beyond the walk some other way. |
 | D | A deployment that must turn every skip off at once, such as a debug run. |
+
+Behaviors of the research that step 3 and the table leave open:
+
+- Unity runs a system when each of its required queries has an entity, or any of them: Out. A system has one query, so all and any are the same. It comes back if a system gets more than one query.
+- Run conditions, states, a rate and a fixed step, of Bevy, Unity, flecs and Mass: Out. The host calls each phase at its own rate, a fixed step too: `docs/extern/bridge.h.md`, *bridge_run_phase*. A system tests a singleton of state, and returns. It comes back if those calls with nothing to do show in a profile.
+- A system that a tool turns off and on, as Unity and Mass do: In, by Control. A tool turns a system off with no change of its module. A new host function would give it; none is built.
+- One run of one system, outside its phase: Out. A system runs in its phase, where the scheduler orders it against the others: Deterministic. It comes back if a tool must run one system alone. A pause of each system is a host that does not call the phase.

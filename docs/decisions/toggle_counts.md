@@ -47,12 +47,12 @@ What the references teach:
 
 ## 4. The options
 
-| Option | Pros | Cons |
-| --- | --- | --- |
-| A. The current state: the module tests each bit | Nothing to count. | Each walk tests each row. |
-| B. Bridge counts at each barrier, and leaves a table out of the spans when none is on | A walk never meets a table with none on. | The count is old after a system of the phase writes bits, so a reader misses rows. The spans change when a count meets 0. |
-| C. Bridge counts at each barrier, and after each level where a system with a term of `BRIDGE_WRITE` on a toggle ran. The count goes in the header of the column | Each reader sees an exact count, since the scheduler keeps the writer of a toggle and its reader in two levels. No span changes. | A count for each table of each writer, after its level. |
-| D. An entry that turns a bit and updates the count, as Unity | Exact at each write. | A call for each bit, and a call costs most in WebAssembly. A module that writes the bit itself still breaks the count. |
+| Option | Pros | Cons | In the end |
+| --- | --- | --- | --- |
+| A. The current state: the module tests each bit | Nothing to count. | Each walk tests each row. | Each walk tests each row, also of a table with none on. |
+| B. Bridge counts at each barrier, and leaves a table out of the spans when none is on | A walk never meets a table with none on. | The count is old after a system of the phase writes bits, so a reader misses rows. The spans change when a count meets 0. | A walk skips each table with none on, and a reader can miss the rows that its phase turned on. |
+| C. Bridge counts at each barrier, and after each level where a system with a term of `BRIDGE_WRITE` on a toggle ran. The count goes in the header of the column | Each reader sees an exact count, since the scheduler keeps the writer of a toggle and its reader in two levels. No span changes. | A count for each table of each writer, after its level. | Each reader sees an exact count, and the spans stay. |
+| D. An entry that turns a bit and updates the count, as Unity | Exact at each write. | A call for each bit, and a call costs most in WebAssembly. A module that writes the bit itself still breaks the count. | An exact count at each write, at a call for each bit. |
 
 ## 5. Overlap
 
@@ -101,3 +101,5 @@ Option C, with the choices of *7. Tailor*.
 | A | Never: a module can still test each bit. |
 | B | A count that a writer cannot make old, such as an entry that each write goes through. |
 | D | A backend where a call costs less than a count, and a module that never writes a bit itself. |
+
+`Disabled` of Bevy, an entity that each query skips unless it names the filter: Out. A filter that holds by default gives a meaning to an absence: Explicit. A module does the same with a tag type and a term of `BRIDGE_NOT`. It comes back if a project must hide an entity from modules that never name its tag, such as mods built before it.

@@ -8,8 +8,8 @@
 
 static bool is_after(const bridge_system_t *s, const bridge_system_t *t)
 {
-    return (t->m == s->m && t->slot < s->slot
-        && bits_has(s->stated_before, t->slot));
+    return (t->m == s->m && t->observer == s->observer
+        && t->slot < s->slot && bits_has(s->stated_before, t->slot));
 }
 
 static int list_after(bridge_world_t *w, const bridge_system_t *s,
