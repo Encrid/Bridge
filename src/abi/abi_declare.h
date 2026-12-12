@@ -78,7 +78,6 @@ void abi_say_others(const module_t *m, const declared_type_t *c,
 
 bool abi_accepts(module_t *m, const char *name, uint32_t rows);
 
-uint32_t abi_get_element_size(const schema_field_t *f);
 
 uint32_t abi_count_in(const schema_t *s, uint32_t kinds);
 
