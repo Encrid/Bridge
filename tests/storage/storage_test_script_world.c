@@ -41,8 +41,8 @@ static void reload_marks(bridge_world_t *w)
 bool storage_test_script_world(storage_test_t *t, const char *step)
 {
     if (!strcmp(step, "age")) {
-        t->w->barriers += 2'147'483'648u;
-        printf("age: barriers %u\n", t->w->barriers);
+        t->w->ticks += 2'147'483'648u;
+        printf("age: ticks %u\n", t->w->ticks);
     } else if (!strcmp(step, "ids"))
         say_tables(t->w);
     else if (!strcmp(step, "profile"))

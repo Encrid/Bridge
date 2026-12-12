@@ -49,5 +49,6 @@ void marks_add_idle(void);
 void marks_add_rows(void);
 void marks_add_raw(void);
 void marks_add_kept(void);
+void marks_add_order(void);
 
 #endif
