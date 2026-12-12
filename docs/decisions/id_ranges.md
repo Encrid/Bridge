@@ -54,12 +54,12 @@ What the references teach:
 
 ## 4. The options
 
-| Option | Pros | Cons |
-| --- | --- | --- |
-| A. The current state: a map of the net id to the local id, in the host | No change. | A find for each reference of each frame. A save remaps each reference. |
-| B. Ranges in the deployment. A range names the module whose spawns fill from it, or none. The host places an id in a range, or takes the lowest free one. | One id on each peer, with no map. The spawns of a module never reach another range. | A bit for each index, and two functions. |
-| C. As B, with an active range that the host switches, as flecs does | No module name in the deployment. | A state that each spawn reads. A system of another module spawns into the wrong range. |
-| D. A place at any index, as Bevy does | No setting. | The free list must give up any index. A module can take the index before the host places it. |
+| Option | Pros | Cons | In the end |
+| --- | --- | --- | --- |
+| A. The current state: a map of the net id to the local id, in the host | No change. | A find for each reference of each frame. A save remaps each reference. | Each project keeps its own map, and pays a find for each reference. |
+| B. Ranges in the deployment. A range names the module whose spawns fill from it, or none. The host places an id in a range, or takes the lowest free one. | One id on each peer, with no map. The spawns of a module never reach another range. | A bit for each index, and two functions. | A peer, a save and a replay name one entity by one id. |
+| C. As B, with an active range that the host switches, as flecs does | No module name in the deployment. | A state that each spawn reads. A system of another module spawns into the wrong range. | Ids agree only while each spawn reads the right state. |
+| D. A place at any index, as Bevy does | No setting. | The free list must give up any index. A module can take the index before the host places it. | A host places any id, but a module can take the index first. |
 
 ## 5. Overlap
 
@@ -124,5 +124,5 @@ Option B is the base. The rows give each fork, the choice of Bridge, and the nee
 The record chooses option B, with *7. Tailor*: ranges of the deployment, a module for each range or none, and two functions of the host.
 
 - Option A stays for a project that maps ids of its own, such as a peer of another engine.
-- Option C comes back never: a hidden state breaks Explicit.
-- Option D comes back never: an index that the allocator can give out breaks Deterministic.
+- Option C is rejected: a hidden state breaks Explicit. It comes back if one range must serve modules that the deployment cannot list.
+- Option D is rejected: an index that the allocator can give out breaks Deterministic. It comes back if the allocator can hold back each index that the host names, at no cost to a spawn.

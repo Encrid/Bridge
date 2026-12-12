@@ -64,13 +64,13 @@ What the references teach:
 
 ## 4. The options
 
-| Option | Pros | Cons |
-| --- | --- | --- |
-| A. The current state: a `uint64_t` that the module knows | No change. | No policy, no remap, no holders. Each project writes it again. |
-| B. A type of the type set for an id, with the policy in its name. An index of the holders for the fields that have a policy, sized by the budget | The descriptor states each id and its policy. A destroy finds its holders in the index. | An index that costs memory for each reference. A field with a policy changes only by an attach. |
-| C. As B, with one policy for each type, in `bridge_declaration_t` | One field in a struct. | A component with two relations of two policies needs two components. The policy is far from the field. |
-| D. As B, and Bridge reads each written column again at the barrier, to keep the index right after a write in place | A system can write the id in place. | A read and a find in the index for each row of each written column, at each barrier, also when no id changed. |
-| E. Pairs and wildcards, as flecs | A query can match by target. | A table for each target, and a larger query engine: Scalable and Minimal break. |
+| Option | Pros | Cons | In the end |
+| --- | --- | --- | --- |
+| A. The current state: a `uint64_t` that the module knows | No change. | No policy, no remap, no holders. Each project writes it again. | Each project writes its own policy and remap, and no two agree. |
+| B. A type of the type set for an id, with the policy in its name. An index of the holders for the fields that have a policy, sized by the budget | The descriptor states each id and its policy. A destroy finds its holders in the index. | An index that costs memory for each reference. A field with a policy changes only by an attach. | Each field states its policy, and a destroy finds each holder. |
+| C. As B, with one policy for each type, in `bridge_declaration_t` | One field in a struct. | A component with two relations of two policies needs two components. The policy is far from the field. | Two policies on one component need two components. |
+| D. As B, and Bridge reads each written column again at the barrier, to keep the index right after a write in place | A system can write the id in place. | A read and a find in the index for each row of each written column, at each barrier, also when no id changed. | A system writes ids in place, and each barrier reads each written row. |
+| E. Pairs and wildcards, as flecs | A query can match by target. | A table for each target, and a larger query engine: Scalable and Minimal break. | Queries match by target, and the tables split for each target. |
 
 ## 5. Overlap
 
@@ -118,7 +118,7 @@ Option B is the base. Each fork has a row: what Bridge does, and which need chos
 | A singleton | It can hold keep and clear. `declare` refuses a singleton with a field of cascade, since a singleton is never destroyed. | Explicit |
 | Depth | A field of a struct and an item of an array count, at each depth. | Explicit |
 | The settings | No setting fills a field of a reference: an id is no value of a config. | Explicit |
-| The remap | Bridge gives no remap. `describe` gives the kind and the offset of each field, and a save or a load remaps from them. | Minimal |
+| The remap | `clone` remaps each reference inside its list of sources: `docs/decisions/clone.md`. For a save or a load, `describe` gives the kind and the offset of each field, and the host remaps from them. | Minimal |
 | A hierarchy | A module: a component with a field of `bridge_ref_cascade_t` to the parent, and `holders` for the children. | Modular |
 
 ### describe
@@ -154,6 +154,13 @@ The numbers `BRIDGE_ABI` and `BRIDGE_HOST_ABI` keep 1 while their seams are open
 The choice is option B with the forks of *7. Tailor*: three names of the type set, an index for clear and cascade, and the entry `holders`.
 
 - Option A stays for a field that is no id, or that its author keeps as a `uint64_t`.
-- Option C comes back never: a component can hold two relations of two policies.
+- Option C is rejected: a component can hold two relations of two policies. It comes back if no component holds more than one relation.
 - Option D returns as a setting when a profile shows an attach of a reference that costs more than a read of the rows.
-- Option E comes back never: pairs and wildcards break Scalable and Minimal.
+- Option E is rejected: pairs and wildcards break Scalable and Minimal. It returns when a query must find its target in the archetype, and the list of a target term is too slow.
+
+The behaviors of *3. References* that the tailor does not state:
+
+- flecs `Panic`: Out. A destroy that one module queues would stop the module of a holder, which breaks Modular. It comes back if a project needs a destroy refused while a holder names its target.
+- A removal of the component when its target goes, as flecs `Remove` and a Bevy relation: Out. The component can hold more fields than the reference, and a removal would drop them. A clear writes 0, which a reader tests: Explicit. It comes back if a component that holds only its reference must leave its holder, so that a query skips it.
+- A remap, as Unity and Bevy give it: In. `clone` remaps inside its list, and a host remaps a save from `describe`.
+- A query of the holders, as Bevy keeps them on the target: Out. The entry `holders` gives them for one target, and no term matches on them. A term would need the holders in the archetype, as option E. It comes back if a system must walk the holders of many targets in each phase.
