@@ -31,7 +31,7 @@ static void account_job(bridge_world_t *w, const schedule_job_t *job)
         storage_count_written(w->storage, job->list[i]);
         storage_mark_written(w->storage, job->list[i]);
         job->list[i]->ran = true;
-        job->list[i]->seen = w->barriers;
+        job->list[i]->seen = w->ticks;
         schedule_note_asks(w, job->list[i]);
     }
 }
@@ -49,6 +49,7 @@ void schedule_run_batch(schedule_pass_t *pass)
     for (uint32_t k = 0; k < pass->count; k++)
         account_job(w, w->run_handed[k]);
     pass->count = 0;
+    w->ticks++;
 }
 
 static void run_jobs(schedule_pass_t *pass, uint32_t first)

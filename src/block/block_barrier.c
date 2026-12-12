@@ -31,6 +31,7 @@ static void finish_barrier(bridge_world_t *w)
     }
     block_keep_work(w);
     w->barriers++;
+    w->ticks++;
 }
 
 static void run_barrier(bridge_world_t *w)

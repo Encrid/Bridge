@@ -15,7 +15,7 @@ This file runs the barrier: what happens between two phases, in an order that ne
 8. The failure budgets of each module with work are settled: `src/schedule/schedule_account.c`.
 9. The log ring of each module with work is drained to the sink: `docs/intern/block/block_log.c.md`, *The log ring*.
 10. The work list keeps the modules that still have work: `docs/intern/block/block_work.c.md`.
-11. The count of barriers goes up by 1.
+11. The count of barriers goes up by 1, and so does `ticks`. A later level sees the marks of this barrier.
 
 Steps 1 and 8 first sort the work list: `docs/intern/block/block_sort.c.md`.
 

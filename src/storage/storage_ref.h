@@ -72,7 +72,7 @@ static inline void clear_named(storage_t *r, uint32_t holder,
         cleared |= !(type->ref_at[k] & REF_CASCADE);
     }
     if (cleared)
-        stamp_type(r, r->index[holder].table, type, r->w->barriers + 1);
+        stamp_type(r, r->index[holder].table, type, r->w->ticks);
 }
 
 #endif
