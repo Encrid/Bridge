@@ -157,7 +157,7 @@ The refusals of `describe` are in `docs/extern/bridge_abi.h.md`, *A description*
 The decision is option A, in the form of *7. Tailor*: one entry `describe`, with the fields that Bridge laid out.
 
 - Option B comes back as a helper of an SDK, over the description, and never as an entry of Bridge.
-- Option C comes back when a tool of a host must list the types. It gives the same description, through the same code.
+- Option C comes back when a tool of a host must list the types. It gives the same description, through the same code. That came: `docs/decisions/host_api.md` gives `bridge_describe` and `bridge_count_types` to the host.
 - Option D comes back for a tool that runs with no world, for example a check at build time.
 - Option E comes back if a profile shows the calls of `describe` in a round.
 

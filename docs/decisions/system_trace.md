@@ -48,12 +48,12 @@ What the references teach:
 
 ## 4. The options
 
-| Option | Pros | Cons |
-| --- | --- | --- |
-| A. The current state: the sums of `profile` | Nothing new. | No timeline. |
-| B. A function of the host, set on the world, called at the begin and the end of each run, on the thread of the run | The host maps each call to its profiler. One test of a pointer when unset. | The host's function must bear calls from each worker at once. |
-| C. A flag at build time that compiles the calls in, as flecs | Nothing at all when off. | A second build of the library to profile, so a shipped game cannot turn it on. |
-| D. A buffer of events that the host reads after the phase | No call on the workers. | A copy for each run, memory to budget, and the spans land after the fact, off the timeline of the host. |
+| Option | Pros | Cons | In the end |
+| --- | --- | --- | --- |
+| A. The current state: the sums of `profile` | Nothing new. | No timeline. | Sums of time for each system, and no timeline. |
+| B. A function of the host, set on the world, called at the begin and the end of each run, on the thread of the run | The host maps each call to its profiler. One test of a pointer when unset. | The host's function must bear calls from each worker at once. | A span for each run on the timeline of the profiler of the host, at one test when unset. |
+| C. A flag at build time that compiles the calls in, as flecs | Nothing at all when off. | A second build of the library to profile, so a shipped game cannot turn it on. | No cost when off, and a second build to profile. |
+| D. A buffer of events that the host reads after the phase | No call on the workers. | A copy for each run, memory to budget, and the spans land after the fact, off the timeline of the host. | Spans that land after the phase, off the timeline of the host. |
 
 ## 5. Overlap
 
@@ -108,3 +108,9 @@ Option B, with the choices of *7. Tailor*.
 | A | Never: `profile` stays for its sums. |
 | C | A profile that shows the test of the pointer as a cost that matters. |
 | D | A host whose profiler cannot take a call from a worker thread. |
+
+The verdicts on the other parts of the references:
+
+- flecs gives a file and a line with each span: Out. A module states no place in its source for a system, and the full name finds it. It comes back if the module ABI states a source place for each system.
+- Mass shows the queries and the chunks of a processor: Out. Bridge sees the call into a module, not its walk. A module traces its walk with the profiler of its backend. It comes back if a host must see each table that a system walks.
+- A span for the barrier, as Bevy shows its apply step: In, by Explicit. The barrier runs inside the call of a phase, so a host cannot time it apart from the systems. It needs a new step of `bridge_trace_t`, which is not built.

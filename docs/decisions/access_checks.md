@@ -46,12 +46,12 @@ What the references teach:
 
 ## 4. The options
 
-| Option | Pros | Cons |
-| --- | --- | --- |
-| A. The current state: the grant of the module | No cost. | A system writes what it did not declare, and races. |
-| B. An entry that reads or writes a value, checked by Bridge | Bridge checks each access itself. | A call for each access, where a system now reads memory. |
-| C. A row of access per system in the private memory, and its offset in the header while it runs | A backend checks each access with one load. Bridge stores one offset at each call. | A byte per declared type and per system or observer. |
-| D. C, with the rows laid only while a deployment key turns them on | No cost while it is off. | One more key. A deployment that turns it off trusts each module. |
+| Option | Pros | Cons | In the end |
+| --- | --- | --- | --- |
+| A. The current state: the grant of the module | No cost. | A system writes what it did not declare, and races. | No cost, and a system can write what it did not declare. |
+| B. An entry that reads or writes a value, checked by Bridge | Bridge checks each access itself. | A call for each access, where a system now reads memory. | Bridge checks each access, at a call for each one. |
+| C. A row of access per system in the private memory, and its offset in the header while it runs | A backend checks each access with one load. Bridge stores one offset at each call. | A byte per declared type and per system or observer. | Each access is checked with one load, in each deployment. |
+| D. C, with the rows laid only while a deployment key turns them on | No cost while it is off. | One more key. A deployment that turns it off trusts each module. | Checked access while a key turns it on, and trust in each module while it is off. |
 
 ## 5. Overlap
 
@@ -142,3 +142,5 @@ An older backend does not know `size`. So the backends move in lockstep with thi
 | A | None: a write that escapes the scheduler is a fault. |
 | B | A backend that cannot read the private memory between two calls. |
 | D | A profile that shows the rows or the check as a cost that a deployment must drop. |
+
+flecs checks in debug builds which thread holds the world: In, and Bridge does it in each build. A call of the world from another thread, while a call runs, gives -1: `docs/extern/bridge.h.md`, *The library*.
