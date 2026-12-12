@@ -11,5 +11,6 @@
 uint32_t test_find_name(const char *name, uint32_t len);
 void test_say_late(void);
 void test_add_twin(void);
+void test_add_heard(uint32_t pos);
 
 #endif
