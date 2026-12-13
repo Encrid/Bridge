@@ -113,4 +113,4 @@ The verdicts on the other parts of the references:
 
 - flecs gives a file and a line with each span: Out. A module states no place in its source for a system, and the full name finds it. It comes back if the module ABI states a source place for each system.
 - Mass shows the queries and the chunks of a processor: Out. Bridge sees the call into a module, not its walk. A module traces its walk with the profiler of its backend. It comes back if a host must see each table that a system walks.
-- A span for the barrier, as Bevy shows its apply step: In, by Explicit. The barrier runs inside the call of a phase, so a host cannot time it apart from the systems. It needs a new step of `bridge_trace_t`, which is not built.
+- A span for the barrier, as Bevy shows its apply step: In, by Explicit. The barrier runs inside the call of a phase, so a host cannot time it apart from the systems. Built by `docs/decisions/barrier_trace.md`.
