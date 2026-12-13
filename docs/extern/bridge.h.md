@@ -1924,6 +1924,9 @@ The reason is a text of the backend, a refusal of an entry of the module, or one
 - `the operating system would not give its private memory of <bytes> bytes`
 - `out of memory: there was none to call its <export> with`
 - `out of memory: there was none for the list of its imports`
+- `out of memory: there was none for the slices of its systems`
+- `out of memory: there was none for its worker <slice>`
+- `its copy into worker <slice> failed: <reason>`
 - `its <export> answered <status>`
 - `its <export> <reason>`
 - `its spawns of <count> do not fit under [budget] entities of <count>`
@@ -1946,6 +1949,7 @@ The reason is a text of the backend, a refusal of an entry of the module, or one
 - `the [order] pair of '<system>' and '<system>' orders nothing: they run in different phases`
 
 `its <export> <reason>` tells that the export did not return: the reason is the text of the backend.
+`its copy into worker <slice> failed` tells that `instance_copy` failed for that slice: the reason is the text of the backend.
 In the reason of the spans, `<count> tables` is the count of table ids: *The private memory*.
 A conflict names the full names of the two systems. A conflict of observers is at the barrier.
 

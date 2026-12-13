@@ -109,8 +109,18 @@ void module_settle_share(bridge_world_t *w, module_t *m);
 [[nodiscard]] int module_call(module_t *m, const module_call_t *call,
     backend_err_t *err);
 
+[[nodiscard]] int module_make_own(module_t *m,
+    const bridge_module_config_t *cfg, backend_err_t *err);
+
 [[nodiscard]] int module_make_instance(module_t *m, const module_start_t *st,
     backend_err_t *err);
+
+module_t *module_clone_worker(module_t *m, uint8_t slice);
+
+[[nodiscard]] int module_make_workers(module_t *m,
+    const bridge_module_config_t *cfg, backend_err_t *err);
+
+void module_drop_workers(bridge_world_t *w, module_t *m);
 
 [[nodiscard]] int module_start(module_t *m, const module_start_t *st,
     backend_err_t *err);

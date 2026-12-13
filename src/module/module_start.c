@@ -51,8 +51,8 @@ static int find_exports(module_t *m, backend_err_t *err)
     while (i < m->system_count + m->observer_count) {
         s = i < m->system_count ? m->systems[i]
             : m->observers[i - m->system_count];
-        s->fn = api->instance_get_func(m->instance, s->name, err);
-        if (!s->fn)
+        s->one.fn = api->instance_get_func(m->instance, s->name, err);
+        if (!s->one.fn)
             return (1);
         i++;
     }
@@ -80,6 +80,8 @@ int module_start(module_t *m, const module_start_t *st, backend_err_t *err)
         return (1);
     module_give_settings(m, &st->a->cfg);
     if (call_first(m, st, err) || find_exports(m, err))
+        return (1);
+    if (module_make_workers(m, &st->a->cfg, err))
         return (1);
     return (check_losses(m, err) || check_spans(m, err));
 }

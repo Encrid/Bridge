@@ -136,6 +136,10 @@ What a module starts from.
 | `module_give_share` | `src/module/module_share.c` | Gives a share back: `docs/intern/module/module_share.c.md`, *Functions*. |
 | `module_settle_share` | `src/module/module_share.c` | Settles a share at an unload: `docs/intern/module/module_share.c.md`, *Functions*. |
 | `module_call` | `src/module/module_call.c` | Calls a lifecycle export: `docs/intern/module/module_call.c.md`, *Functions*. |
+| `module_make_own` | `src/module/module_instance.c` | Makes the private memory and the instance: `docs/intern/module/module_instance.c.md`, *Functions*. |
 | `module_make_instance` | `src/module/module_instance.c` | Makes the instance of a module: `docs/intern/module/module_instance.c.md`, *Functions*. |
+| `module_clone_worker` | `src/module/module_worker.c` | Makes the record of a worker: `docs/intern/module/module_worker.c.md`, *Functions*. |
+| `module_make_workers` | `src/module/module_workers.c` | Starts the workers of a module: `docs/intern/module/module_workers.c.md`, *Functions*. |
+| `module_drop_workers` | `src/module/module_worker.c` | Frees the workers of a module: `docs/intern/module/module_worker.c.md`, *Functions*. |
 | `module_start` | `src/module/module_start.c` | Starts a module: `docs/intern/module/module_start.c.md`, *Functions*. |
 | `module_shut_down_new` | `src/module/module_shutdown.c` | Runs the `shutdown` of a new instance that fails: `docs/intern/module/module_shutdown.c.md`, *Functions*. |
