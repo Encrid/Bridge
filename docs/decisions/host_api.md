@@ -131,6 +131,7 @@ The room of the queue of the module bounds a list: `changes` of its config. A lo
 | `bridge_table_types` | C2. The type indices of a table. |
 | `bridge_read_column` | C2. The base, the stride and the rows of a type in a table, and its bits for a toggle. |
 | `bridge_read_cells` | C2. The ids and the values of a type kept out of the tables, by id. |
+| `bridge_read_value` | C2. One component of an entity named by id, copied into a buffer of the caller, with its state: `docs/decisions/read_value.md`. |
 | `bridge_read_list` | C2. A list's items or a string's bytes, named by entity, type and field: `docs/decisions/list_fields.md`. |
 | `bridge_read_messages` | C2. The values of one message type that the last call applied: `docs/decisions/messages.md`. |
 | `bridge_spawn` | C3. Ids from the reserve of a module, as its `spawn` gives them. It refills the reserve first when it holds too few. |
@@ -222,7 +223,7 @@ C6, the match of a query, came with `bridge_match`: `docs/decisions/host_query.m
 
 The verdicts on what the references give a tool beyond these functions:
 
-- A read of one component of one entity by its id, as Bevy, flecs and EnTT give: In, by Fast. A tool reads one entity, as an inspector shows its selection, and now it walks the ids of each table. No function of the host gives it yet.
+- A read of one component of one entity by its id, as Bevy, flecs and EnTT give: In, by Fast. A tool reads one entity, as an inspector shows its selection. `bridge_read_value` gives it: `docs/decisions/read_value.md`.
 - A type that the host registers with no module: Out. A type comes from the descriptor of a module, which owns its grants and its reload. A host that needs a type loads a module that declares it. It comes back if a type must exist with no module loaded.
 - A write of one field by its path: Out. `bridge_write` attaches a whole value, so the host reads the value, changes the field, and writes it. It comes back if copies of large values show in a profile.
 - A watch of changes, or a capture of the changes of a frame, for a tool: Out. A module observes the changes and sends them as messages. The host reads them with `bridge_read_messages`. It comes back if the net blocks need a capture that a module cannot give.

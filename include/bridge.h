@@ -589,6 +589,11 @@ BRIDGE_API int bridge_read_column(bridge_world_t *w, uint32_t table,
 BRIDGE_API int bridge_read_cells(bridge_world_t *w, uint32_t type,
     bridge_cell_t *out, int max);
 
+constexpr int BRIDGE_READ_OFF = 2;
+
+BRIDGE_API int bridge_read_value(bridge_world_t *w, uint64_t id,
+    uint32_t type, bridge_buffer_t out);
+
 BRIDGE_API int bridge_read_messages(bridge_world_t *w, uint32_t type,
     void *out, uint32_t len);
 

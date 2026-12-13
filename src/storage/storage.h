@@ -235,6 +235,9 @@ int storage_read_column(const storage_t *r, uint32_t t,
 int storage_read_cells(const storage_t *r, const storage_type_t *type,
     bridge_cell_t *out, int max);
 
+int storage_read_value(const storage_t *r, uint64_t id,
+    const storage_type_t *type, bridge_buffer_t out);
+
 typedef struct {
     const bridge_match_t *query;
     uint64_t *out;
