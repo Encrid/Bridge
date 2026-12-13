@@ -153,11 +153,12 @@ static inline bool tests_knows_header(const test_api_t *api, uint32_t known,
     backend_err_t *err)
 {
     uint32_t size = ((const bridge_header_t *)api->private_base)->size;
+    uint32_t whole = known ? known : BRIDGE_HEADER_WHOLE;
 
-    if (size == known)
+    if (size == whole || (!known && size == sizeof(bridge_header_t)))
         return (true);
     snprintf(err->text, sizeof(err->text), "the header has %u bytes, and "
-        "this backend knows only a header of %u", size, known);
+        "this backend knows only a header of %u", size, whole);
     return (false);
 }
 

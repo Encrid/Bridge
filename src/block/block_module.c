@@ -40,10 +40,12 @@ void block_hand_out(bridge_world_t *w)
     }
 }
 
-static void write_caps(bridge_header_t *h, const bridge_world_t *w)
+static void write_caps(bridge_header_t *h, const bridge_world_t *w,
+    const module_t *m)
 {
     h->abi = BRIDGE_ABI;
-    h->size = (uint32_t)sizeof(bridge_header_t);
+    h->size = m->split > 1 ? (uint32_t)sizeof(*h) : BRIDGE_HEADER_WHOLE;
+    h->slices = m->split > 1;
     h->kept = h->column_base + 4u * h->types * h->tables;
     h->rows = w->directory;
     h->blocks = w->directory + 4u * h->tables;
@@ -93,7 +95,7 @@ int block_write_header(bridge_world_t *w, module_t *m)
     h->types = m->declared_count;
     h->tables = storage_count_tables(w->storage);
     h->entity_index = block_get_offset(w, w->index);
-    write_caps(h, w);
+    write_caps(h, w, m);
     write_owned(h, m);
     block_write_room(m);
     return (h->entity_index == 0);

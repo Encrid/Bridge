@@ -574,7 +574,8 @@ The host states each field: zero is unset, and a load refuses it. A count of an 
 | `reload_timeout` | The longest time of one call of `reload`, in nanoseconds, or `BRIDGE_NO_LIMIT`. |
 | `shutdown_timeout` | The longest time of one call of `shutdown`, in nanoseconds, or `BRIDGE_NO_LIMIT`. |
 | `log_level` | The highest level of a line that the module writes: 1 to `BRIDGE_LEVEL_MOST`. |
-| `pad1` | 3 bytes of padding. |
+| `split` | How many slices a system of `BRIDGE_RUN_SPLIT` runs in, 1 to 255. 0 is unset, and means 1. |
+| `pad1` | 2 bytes of padding. |
 | `scratch` | The size of the scratch arena of the module, in bytes. |
 | `log_ring` | The size of the log ring of the module, in bytes: one record of 32 bytes at least. |
 | `spans` | The size of the span region of the module, in bytes. Bridge rounds what the region must hold up to a multiple of 8. |
