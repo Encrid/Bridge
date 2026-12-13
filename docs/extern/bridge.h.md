@@ -1301,6 +1301,32 @@ A singleton gives 1 once a module set it, and 0 before.
 The result is -1 for an index past the list, or for a call that cannot read.
 It is -1 too for a type of the tables, which `bridge_read_column` reads.
 
+## BRIDGE_READ_OFF
+
+`BRIDGE_READ_OFF` is 2: a result of `bridge_read_value` for a toggle that the entity holds and that is off.
+
+## bridge_read_value
+
+`bridge_read_value` copies the value of one type of one entity, named by its id, into a buffer of the host.
+A tool reads one entity with it, as an inspector reads its selection.
+
+| Parameter | Content |
+| --- | --- |
+| `w` | The world. |
+| `id` | The entity id. 0 names a singleton. |
+| `type` | The index of the type. |
+| `out` | The buffer that Bridge copies the value into. A null `at` copies nothing, and the result still tells the state. |
+
+The result is 1 when the entity holds the type, with the value copied, and 0 when the live entity lacks it.
+It is `BRIDGE_READ_OFF`, 2, with the value copied, for a toggle that is off.
+A tag copies no byte, and gives 1 or 0 as a value does. A singleton gives 1 once a module set it, and 0 before.
+
+The result is -1 for a dead id, an index past the list, or a type of `BRIDGE_MESSAGE`.
+It is -1 too for an id other than 0 of a singleton, and for the id 0 of another type.
+It is -1, with no byte written, for a `len` below the size of the type. It is -1 too for a call that cannot read.
+
+The host owns the copy, so it stays good across a write.
+
 ## bridge_read_list
 
 `bridge_read_list` gives the items of a list, or the bytes of a string, of one entity.
