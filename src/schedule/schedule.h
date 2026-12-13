@@ -38,6 +38,8 @@ typedef struct {
 
 static inline bool schedule_is_due(const bridge_system_t *s)
 {
+    if (s->off)
+        return (false);
     if (s->observer)
         return (s->pending_count != 0);
     return (!s->skips_idle || storage_holds_rows(s->matched));

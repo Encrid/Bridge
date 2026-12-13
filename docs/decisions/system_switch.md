@@ -107,7 +107,7 @@ Option C is the base. Each choice below gives the need that decides it.
 | An off system gets no call of the trace. Its calls and its time in `bridge_profile` stay as they were. | Explicit |
 | A reload keeps the switch by name. A system of the new module is off when the old system of its name and kind was off. A new name starts on. | Control, Composable |
 | An unload drops the switch with the module. A load starts each system on. | Minimal |
-| A place past the list gives 1, with the record `no system is at place <n>: the world lists <count>`. Nothing changes. | Explicit |
+| A place past the list is refused with a record of the place and of the length of the list. The result is 1, and nothing changes. | Explicit |
 | From the sink, or from another thread during a call, the result is 1 with no record, as for `bridge_set_order`. A module pinned to another thread refuses it with a record. | Deterministic |
 | A world that stopped takes the switch, since the switch changes no row. | Control |
 | The switch takes effect at the next call of a phase. A host calls it between two phases, as `bridge_set_order`. | Deterministic |

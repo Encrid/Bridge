@@ -621,6 +621,10 @@ BRIDGE_API int bridge_system_terms(bridge_world_t *w, uint32_t system,
 BRIDGE_API int bridge_system_after(bridge_world_t *w, uint32_t system,
     uint32_t *out, int max);
 
+BRIDGE_API int bridge_set_system(bridge_world_t *w, uint32_t system, bool on);
+
+BRIDGE_API int bridge_system_on(bridge_world_t *w, uint32_t system);
+
 BRIDGE_API int bridge_match(bridge_world_t *w, const bridge_match_t *query,
     uint64_t *out, int max);
 

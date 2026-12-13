@@ -361,6 +361,12 @@ void test_forgive(host_t *h);
 void test_fail_unlimited(host_t *h);
 void test_run_ender(host_t *h);
 void test_run_changed(host_t *h);
+
+void test_switch(host_t *h);
+void test_switch_set(host_t *h, const char *name, bool on);
+void test_switch_on(host_t *h, const char *name);
+void test_switch_calls(host_t *h, const char *name);
+void test_switch_past(host_t *h);
 void test_run_either(host_t *h);
 void test_run_pair(host_t *h);
 void test_run_idler(host_t *h);
