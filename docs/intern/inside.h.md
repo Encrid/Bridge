@@ -110,6 +110,7 @@ A system and an observer are a query and a function either way, so one record se
 | `at` | Its place in `systems` of the world at the last build. |
 | `grouped` | The stamp of the last group that held it: `docs/intern/schedule/schedule_group.c.md`, *The steps*. |
 | `parked` | Whether a reload parked it: `docs/intern/abi/abi_alloc.c.md`, *A parked system*. |
+| `off` | Whether a host turned it off: `docs/intern/bridge/bridge_switch.c.md`. |
 | `observer` | Whether it is an observer. |
 | `skips_idle` | Whether the system stated `BRIDGE_IDLE_SKIP`: it runs only when its tables hold a row. |
 | `exclusive` | Whether the system stated `BRIDGE_RUN_EXCLUSIVE`: it runs alone, between two barriers. |

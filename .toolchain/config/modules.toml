@@ -119,6 +119,11 @@ defines = ["BRIDGE_ROWS_CHECKED"]
 variants = [{ name = "idler-zero", defines = ["BRIDGE_ROWS_CHECKED", "IDLE_ZERO"] }, { name = "idler-three", defines = ["BRIDGE_ROWS_CHECKED", "IDLE_THREE"] }, { name = "idler-optional", defines = ["BRIDGE_ROWS_CHECKED", "IDLE_OPTIONAL"] }, { name = "idler-none", defines = ["BRIDGE_ROWS_CHECKED", "IDLE_NONE"] }]
 
 [[modules]]
+name = "switcher"
+sources = ["tests/modules/switcher.c", "tests/modules/switcher_init.c", "tests/binding/offsets_*.c"]
+defines = ["BRIDGE_ROWS_CHECKED"]
+
+[[modules]]
 name = "changed"
 sources = ["tests/modules/changed.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
 defines = ["BRIDGE_ROWS_CHECKED"]

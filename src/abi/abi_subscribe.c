@@ -91,6 +91,7 @@ static uint32_t list_system(subscribing_t *g)
         m->systems[m->system_count++] = g->s;
     g->s->fresh = true;
     g->s->dirty = true;
+    g->s->off = abi_was_off(g);
     schedule_index_system(g->s);
     return (g->slot);
 }
