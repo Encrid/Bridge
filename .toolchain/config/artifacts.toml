@@ -26,10 +26,21 @@ kind = "library"
 test = true
 folder = "backends"
 path = true
-sources = ["tests/backend/tests_abi.c", "tests/backend/tests_backend.c", "tests/backend/tests_memory.c", "tests/backend/tests_define.c", "tests/backend/tests_module.c", "tests/backend/tests_instance.c", "tests/backend/tests_func.c", "tests/backend/tests_load.c", "tests/backend/tests_phase.c", "tests/backend/tests_moves.c", "tests/backend/tests_elements.c"]
+sources = ["tests/backend/tests_abi.c", "tests/backend/tests_backend.c", "tests/backend/tests_memory.c", "tests/backend/tests_define.c", "tests/backend/tests_module.c", "tests/backend/tests_instance.c", "tests/backend/tests_func.c", "tests/backend/tests_load.c", "tests/backend/tests_phase.c", "tests/backend/tests_moves.c", "tests/backend/tests_elements.c", "tests/backend/tests_copy.c"]
 include = ["include", "{bridge_os}/include", "tests/binding"]
 flags = ["{quiet}", "{system_defines}", "{system_libraries}", "{aligned}"]
 variants = [{ name = "bridge_tests_all" }]
+link = ["{bridge_os}/os.a"]
+
+[[artifact]]
+name = "bridge_copyless"
+kind = "library"
+test = true
+folder = "backends"
+path = true
+sources = ["tests/backend/tests_abi.c", "tests/backend/tests_backend.c", "tests/backend/tests_memory.c", "tests/backend/tests_define.c", "tests/backend/tests_module.c", "tests/backend/tests_instance.c", "tests/backend/tests_func.c", "tests/backend/tests_load.c", "tests/backend/tests_phase.c", "tests/backend/tests_moves.c", "tests/backend/tests_elements.c"]
+include = ["include", "{bridge_os}/include", "tests/binding"]
+flags = ["{quiet}", "{system_defines}", "{system_libraries}", "{aligned}"]
 link = ["{bridge_os}/os.a"]
 
 [[artifact]]
