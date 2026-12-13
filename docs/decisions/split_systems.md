@@ -104,7 +104,7 @@ Each choice below refines option B, with the need it serves.
 | Choice | Need |
 | --- | --- |
 | `run` takes a third item, `BRIDGE_RUN_SPLIT`. The module opts in for each system, since its code must walk a slice. | Explicit, Modular |
-| `split` of the module config is how many slices each split system of the module runs. 1 runs it in one call. A load refuses a `split` of zero. | Control |
+| `split` of the module config is how many slices each split system of the module runs. 1 runs it in one call. 0 is unset and runs as 1, since a host of v0.16.0 leaves the byte 0. | Control |
 | `split` takes the byte of padding after `log_level`, so the size of the config stays. It is 1 to 255. | Minimal |
 | Slice i of a table of `n` rows is the rows from `n * i / split` to `n * (i + 1) / split`. Each product is of 64 bits, and the division rounds down. | Explicit, Deterministic |
 | A module whose `split` is 1 gets the header of 148 bytes, as v0.16.0 lays it. No byte of it moves. | Future-proof |
