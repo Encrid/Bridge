@@ -99,11 +99,12 @@ Option C is the base. Each choice below names the need that decides it.
 | The function is `bridge_read_value`, with the world, the id, the index of the type and a `bridge_buffer_t`. The other reads name what they give, as `bridge_read_cells`. | Explicit |
 | A held type gives 1. A live entity without the type gives 0. | Explicit |
 | The result is `BRIDGE_READ_OFF`, 2, a constant of `include/bridge.h`, for a toggle that is off. Bridge still copies the value. | Explicit, Minimal |
-| A dead id gives -1, as flecs and Unity refuse it. So 0 says only that a live entity lacks the type. | Explicit |
+| A dead id, not 0, gives `BRIDGE_READ_DEAD`, 3, and copies nothing. A selection dies at run time, and that is no fault of the caller. So it gets a result of its own, as `BRIDGE_WRITE_SKIPPED` of `bridge_write` does. -1 stays for a wrong call. | Explicit, Composable |
 | The id 0 names a singleton, as `bridge_read_list` names it. Another id of a singleton gives -1, and 0 of another type gives -1. | Composable |
-| A buffer too short for the type is refused with -1, and Bridge writes no byte into it. A null `at` copies nothing, so a host learns only the state. | Explicit, Control |
+| A buffer too short for the type is refused with -1, and Bridge writes no byte into it. The check comes first, so a dead id with a short buffer gives -1 too. A null `at` copies nothing, so a host learns only the state. | Explicit, Control |
 | A tag has no bytes to copy. Its result tells only if the entity holds it. | Minimal |
 | A type of `BRIDGE_MESSAGE`, or an index past the list, gives -1. | Explicit |
+| `bridge_read_list` keeps -1 for a dead id. Its result is a released contract, so this record does not change it. | Future-proof |
 | The read claims the world as each read of `docs/extern/bridge.h.md`, *Reading the world*, does, and changes nothing. | Deterministic |
 
 The signature is new, and no struct changes. So `BRIDGE_HOST_ABI` stays 1.
@@ -117,3 +118,4 @@ Option C, with the choices of *7. Tailor*.
 | A | Never: the verdict of `docs/decisions/host_api.md` asks for a read by id. |
 | B | A profile that shows the copy of large values as a cost that matters. |
 | D | A tool that reads the states of many toggles in one call, which one call for each entity does not give. |
+| `bridge_read_list` with a dead result of its own | A host that reads the lists of an entity that dies at run time, and must tell that from a wrong call. That change takes its own pull request and its own record. |

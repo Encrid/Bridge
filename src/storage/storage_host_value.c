@@ -26,8 +26,10 @@ static int find_value(const storage_t *r, uint64_t id,
 {
     if (type->kept == BRIDGE_SINGLETON)
         return (id ? -1 : type->set != 0);
-    if (type->kept == BRIDGE_MESSAGE || !is_alive(r, id))
+    if (type->kept == BRIDGE_MESSAGE || !id)
         return (-1);
+    if (!is_alive(r, id))
+        return (BRIDGE_READ_DEAD);
     return (storage_has_type(r, id, type));
 }
 
