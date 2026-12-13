@@ -135,10 +135,12 @@ Bridge writes it. The module writes only `scratch_used` and `ring_head`.
 | `settings` | Where the list of the settings of the module begins: *The settings*. 0 when the list is empty, and after the first barrier. |
 | `setting_count` | How many settings the list holds. 0 after the first barrier. |
 | `access` | Where the row of access of the system that runs begins: *Access*. 0 while no system runs. |
-| `size` | The size of the header in bytes, 148: *The size of the header*. |
+| `size` | The size of the header in bytes, 148 or 152: *The size of the header*. |
 | `heap_lo` | The low bound of the heap, in the shared memory: *Lists*. |
 | `heap_hi` | The high bound of the heap, in the shared memory. |
 | `lists` | Where a `uint32_t` for each declared type begins: *The cells of a list*. It holds where the record of its lists is, in the shared memory, or 0 for none. |
+| `slice` | The slice of the call that runs, from 0. In a header of 152 bytes only. |
+| `slices` | How many slices the call has. In a header of 152 bytes only. |
 
 Bridge writes `barriers`, `place`, `system`, `observer` and `access` before each dispatch.
 `system` is `0xFFFFFFFF`, and `observer` and `access` are 0, while no system runs, for example in `init`.
@@ -169,7 +171,11 @@ The count comes first, and then that many pairs of an offset and a length.
 
 ### The size of the header
 
-`size` of the header tells how many bytes the header has: `sizeof(bridge_header_t)` of the Bridge that wrote it.
+`size` of the header tells how many bytes the header has.
+For a `split` of 1, Bridge lays `BRIDGE_HEADER_WHOLE`, 148 bytes, the header of v0.16.0. For a larger `split`, it lays `sizeof(bridge_header_t)`, 152 bytes.
+A module reads `slice` and `slices` only in a header of 152 bytes. In a header of 148 bytes, it runs slice 0 of 1.
+Neither size moves the scratch arena, which begins at byte 152.
+
 Bridge writes it before the backend creates the instance, so the backend reads it in `instance_create`.
 A backend refuses an unknown size with one line: `the header has <size> bytes, and this backend knows only a header of <known>`.
 Thus a backend built for another header fails the load, and never writes over a field that it does not know.
@@ -509,6 +515,7 @@ Choose `BRIDGE_IDLE_RUN` where the system does more than walk, for example spawn
 | --- | --- |
 | `BRIDGE_RUN_SHARED` | The system runs with each system that it does not conflict with: *Conflicts*. |
 | `BRIDGE_RUN_EXCLUSIVE` | The system runs alone, between two barriers, and each of its changes applies at its call. |
+| `BRIDGE_RUN_SPLIT` | The system runs as `BRIDGE_RUN_SHARED` does, in slices of each table: `docs/decisions/split_systems.md`. Until the workers come, it runs in one slice. |
 
 Zero in `run` is unset, and `add_system` refuses it, as each value that is not an item.
 Each other system of the phase then needs an order against it, as for a conflict.
@@ -1477,7 +1484,7 @@ An ask can also fail for want of memory, with the reason that `declare` writes f
 - `a system states <count> changes, and the module declared <count> types`
 - `system '<name>' states idle <value>, which is neither BRIDGE_IDLE_RUN nor BRIDGE_IDLE_SKIP`
 - `system '<name>' skips when idle, and no term of BRIDGE_AND, BRIDGE_CHANGED or BRIDGE_OR selects a row for it`
-- `system '<name>' states run <value>, which is neither BRIDGE_RUN_SHARED nor BRIDGE_RUN_EXCLUSIVE`
+- `system '<name>' states run <value>, which is not BRIDGE_RUN_SHARED, BRIDGE_RUN_EXCLUSIVE or BRIDGE_RUN_SPLIT`
 - `'<name>' is a reserved name, and no system may take it`
 - `'<name>' has '<character>' in it, and no system may have '@' or ':' in its name`
 - `'<name>' is registered twice`

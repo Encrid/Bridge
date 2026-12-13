@@ -108,9 +108,9 @@ Each choice below refines option B, with the need it serves.
 | `split` takes the byte of padding after `log_level`, so the size of the config stays. It is 1 to 255. | Minimal |
 | Slice i of a table of `n` rows is the rows from `n * i / split` to `n * (i + 1) / split`. Each product is of 64 bits, and the division rounds down. | Explicit, Deterministic |
 | A module whose `split` is 1 gets the header of 148 bytes, as v0.16.0 lays it. No byte of it moves. | Future-proof |
-| A module whose `split` is above 1 gets 156 bytes: `slice` and `slices` follow `lists`, and `size` says 156. | Explicit |
-| A module reads `slice` and `slices` only when `size` is 156. Else it reads slice 0 of 1. | Explicit |
-| A released backend refuses the header of 156 bytes with its line, and runs a module of `split` 1 as before. | Portable |
+| A module whose `split` is above 1 gets 152 bytes: `slice` and `slices`, of 16 bits each, follow `lists`, and `size` says 152. The scratch arena begins at 152 in both, so no region moves. | Explicit |
+| A module reads `slice` and `slices` only when `size` is 152. Else it reads slice 0 of 1. | Explicit |
+| A released backend refuses the header of 152 bytes with its line, and runs a module of `split` 1 as before. | Portable |
 | At a load or a reload, Bridge makes `split` minus 1 more instances, the workers, when the module has a split system. They run no `init`. | Minimal |
 | A worker starts as a copy of the own state of the instance of the module, after `init`, and again after each `reload`. | Deterministic |
 | The copy is the new backend entry `instance_copy`, which a backend states with `BACKEND_COPY`. A copy that fails fails the load or the reload, with its line. | Explicit |
@@ -140,8 +140,8 @@ A copy costs, for each worker, the bytes of the own memory of the module, at eac
 
 | Part | What it needs |
 | --- | --- |
-| BB-Native | The header of 156 bytes, and 148. `BACKEND_COPY`, with an `instance_copy` that copies nothing. The `self` of `bridge_module.h` is `thread_local`, and takes the api of any instance of the module. A case runs a split system of 2 slices that uses `self` on each row under ThreadSanitizer. Its false variant keeps `self` a plain global, and ThreadSanitizer reports it. |
-| BB-Wasm | The header of 156 bytes, and 148. `BACKEND_COPY`, with an `instance_copy` of the memory and the mutable globals of the module. |
+| BB-Native | The header of 152 bytes, and 148. `BACKEND_COPY`, with an `instance_copy` that copies nothing. The `self` of `bridge_module.h` is `thread_local`, and takes the api of any instance of the module. A case runs a split system of 2 slices that uses `self` on each row under ThreadSanitizer. Its false variant keeps `self` a plain global, and ThreadSanitizer reports it. |
+| BB-Wasm | The header of 152 bytes, and 148. `BACKEND_COPY`, with an `instance_copy` of the memory and the mutable globals of the module. |
 | Bridge-Host | `split` in the config of each module, 1 by default. |
 
 ## 8. Conclusion

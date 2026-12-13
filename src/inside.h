@@ -150,6 +150,7 @@ struct module {
     backend_instance_t *instance;
     backend_memory_t *memory;
     uint8_t *priv;
+    uint8_t split;
     size_t priv_len;
     size_t priv_reserve;
     uint32_t scratch;
