@@ -1035,7 +1035,7 @@ Bridge calls `fn` twice for each run: a begin, then an end, on the thread that r
 Systems run on each worker of the pool at once, so `fn` must bear calls from several threads at once.
 A host maps the two steps to its profiler, for example a span of Unreal Insights or of Tracy.
 
-A system that does not run gets no call: an idle one, or an observer that heard nothing.
+A system that does not run gets no call: an idle one, one that is off, or an observer that heard nothing.
 Bridge reads no clock for the trace. With no function set, a run costs one test of a pointer.
 The calls change no result, so a trace never changes what a world does.
 
@@ -1441,6 +1441,52 @@ The result is the number of terms. Bridge fills at most `max` items. It is -1 fo
 
 The result is the number of those systems, which are all of the same module and kind. An observer runs after observers only. Bridge fills at most `max` places, from the lowest.
 It is -1 for a place past the list. An order that `bridge_set_order` gives does not show here.
+
+## Turning a system off
+
+A tool of the host can stop a system or an observer for a while, and leave its module as it is.
+A debugger stops one behavior and watches the world without it, for example.
+
+
+An off system takes no turn in its phase. It gets no call, no step of the trace, and no count in `bridge_profile`.
+Its place in the schedule stays: the level, what it runs after, and the conflicts that a load checked. An off exclusive system keeps the barriers around it.
+So the other systems run as they run when it is on.
+
+On again, a term of `BRIDGE_CHANGED` sees each change made since its last run, once: `docs/extern/bridge_abi.h.md`, *Changed columns*.
+An off observer hears no event. An event that comes while it is off is lost.
+
+A load starts each system on, and an unload drops its switch.
+A reload keeps the switch by name: a new system is off when the old one of its name and kind was off.
+
+## bridge_set_system
+
+`bridge_set_system` turns one system or observer off or on.
+
+| Parameter | Content |
+| --- | --- |
+| `w` | The world. |
+| `system` | The place of the system in the list of `bridge_list_systems`. |
+| `on` | `true` to turn it on, `false` to turn it off. |
+
+The result is 0 when the switch is set, even when it was already so.
+A place past the list gives 1 and changes nothing. Its record reads `no system is at place <n>: the world lists <count>`.
+It is 1 for a null world, from the sink, or from another thread while a call of the world runs: *The library*.
+A pinned module refuses a call from a thread other than its own, with a record: *A call refused*.
+
+The next phase that runs reads the new switch. Call it between two phases, as `bridge_set_order`.
+A world that stopped takes the switch too, since the switch changes no row.
+
+## bridge_system_on
+
+`bridge_system_on` tells whether one system or observer is on.
+
+| Parameter | Content |
+| --- | --- |
+| `w` | The world. |
+| `system` | The place of the system in the list of `bridge_list_systems`. |
+
+The result is 1 when it is on, and 0 when it is off.
+It is -1 for a place past the list, and for a call that cannot read: *Reading the world*.
 
 ## Matching a query
 
