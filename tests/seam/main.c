@@ -20,6 +20,8 @@ static const host_case_t TEST_CASES[] = {
         test_edit_backend, "", test_set_both },
     { "backend.settings-none-where-one-is-needed-refused",
         test_edit_backend, "untold", test_set_both },
+    { "BACKEND_COPY-stated-without-instance_copy-refused",
+        test_edit_backend, "copyless", test_set_both },
     { "backend.name-twice-refused",
         test_edit_backend, "twice", test_set_both },
     { "backend.library-cannot-open-refused",

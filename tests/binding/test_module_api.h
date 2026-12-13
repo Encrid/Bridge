@@ -47,6 +47,7 @@ struct test_api {
     void (*send)(const test_api_t *api, uint32_t slot, uint32_t ptr);
     uint8_t *shared_base;
     uint8_t *private_base;
+    uint8_t *own;
     void (*trap)(const test_api_t *api);
     void (*spend)(const test_api_t *api, uint64_t units);
     void (*wait)(const test_api_t *api, uint64_t nanos);
