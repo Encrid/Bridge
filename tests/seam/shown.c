@@ -87,6 +87,9 @@ static const struct {
     { "skip-toggled", test_say_skip_list },
     { "skip-only", test_say_skip_list }, { "skip-absent", test_say_skip_list },
     { "skip-once", test_say_skip_list }, { "skip-twice", test_say_skip_list },
+    { "value-all", test_say_value }, { "value-bare", test_say_value },
+    { "value-dead", test_say_value }, { "value-off", test_say_value },
+    { "value-on", test_say_value }, { "value-short", test_say_value },
 };
 
 void test_shown(host_t *h)
