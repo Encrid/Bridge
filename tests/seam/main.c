@@ -1332,7 +1332,7 @@ static const host_case_t TEST_CASES[] = {
         test_shown, "value-all", test_set_shown },
     { "bridge_read_value-of-an-entity-without-the-type-gives-0",
         test_shown, "value-bare", test_set_shown },
-    { "bridge_read_value-of-a-dead-id-refused",
+    { "bridge_read_value-of-a-dead-id-gives-BRIDGE_READ_DEAD",
         test_shown, "value-dead", test_set_shown },
     { "bridge_read_value-of-a-tag-gives-1-and-copies-nothing",
         test_shown, "value-all", test_set_shown },
