@@ -1,0 +1,156 @@
+# The split systems
+
+The question: how does one system walk its rows on several threads at once, with the same results as on one?
+State: decided on 2026-12-13, by `docs/contributing/needs.md`: *8. Conclusion*.
+The owner approved item T1 of the coverage list: one system on several threads, opt-in, with one Wasm instance for each worker.
+
+## 0. Where it sits
+
+The pool of a world runs the systems of one level at once, but each system runs in one call on one thread.
+A system with most of the rows of a frame, as a move over each body, keeps one core busy while the others wait.
+Each project on Bridge with one heavy system meets this, and a game of many bodies has one.
+A module cannot split the work itself: a Wasm module makes no thread, and an instance takes one call at a time.
+A solution runs one system as several calls, each over its own part of each table, and merges their changes in a stated order.
+
+## 1. The problem
+
+- An instance is the unit that runs, and only one thread calls it at any moment.
+- Each system and observer of a module takes its turn on the one instance of that module.
+- The private memory of an instance holds its header, scratch arena, log ring, spans and the queue state of its calls.
+- `spawn` takes ids from one block of the module, so two calls at once would race on it.
+- The barrier applies queued changes by call order, and that order must not depend on the threads.
+- A native module of BB-Native keeps the api of its first instance in a global, and fails a call from another.
+- A module walks each span from row 0 to the row count, and knows no part of a table.
+- A backend refuses each header size that it does not know. A released backend knows 148 bytes only.
+- `init` sets the own memory of an instance: its globals and its static data. A new instance has none of it.
+
+## 2. What is written
+
+```text
+docs/extern/bridge_backend.h.md, *Instances*
+  "An instance is of the backend of its image. Bridge calls an instance from one thread at a time."
+docs/extern/bridge_backend.h.md, *backend_capability*
+  "BACKEND_SIDE_BY_SIDE | Two instances of one module can exist at one time."
+docs/extern/bridge.h.md, *bridge_run_phase*
+  "The systems and the observers of one module run one after another, and each one from its start to its return."
+docs/extern/bridge_abi.h.md, *The size of the header*
+  "A backend refuses an unknown size with one line"
+docs/extern/bridge_abi.h.md, *The state of a module*
+  "A module keeps its state in the world: in components, singletons and its share of the persistent arena."
+docs/contributing/needs.md, *Deterministic*
+  "No result depends on the time, on the order of the threads or on an address of memory."
+```
+
+## 3. References
+
+Each source below comes from the reports in `D:/Work/m42/research`, read on 2026-12-13.
+
+| Reference | What it does |
+| --- | --- |
+| flecs, `multi_threaded` systems: `research/scratch_flecs/docs/Systems.md:1682-1690` | The scheduler runs the system on each worker. It cuts each table into N contiguous slices, where N is the count of threads. |
+| flecs, `ecs_worker_iter`: `research/scratch_flecs/src/iter.c:1012-1050` | A worker of index i of N walks slice i of each table. The same entity stays on the same thread until the next sync point. |
+| Bevy, `Query::par_iter`: `research/scratch/bevy/crates/bevy_ecs/src/query/par_iter.rs:15-76` | One task for each batch. Small storages group into one batch, and large ones split into ranges. |
+| Bevy, `BatchingStrategy`: `research/scratch/bevy/crates/bevy_ecs/src/batching.rs:24-34` | It sets the limits of a batch and the batches for each thread. |
+| Unity Entities, `IJobChunk.ScheduleParallel`: `research/src/unity_entities/entities/package/Unity.Entities/IJobChunk.cs:175,327-332` | One job for each chunk of at most 128 entities, on the workers of the job system. |
+| Unity Entities, playback of a parallel command buffer: `research/src/unity_entities/entities/package/Documentation~/systems-entity-command-buffer-playback.md:3-14` | The order of recording depends on the jobs. A sort key that does not depend on them makes the playback deterministic. |
+| Mass, `FMassEntityQuery::ParallelForEachEntityChunk`, `SetParallelCommandBufferEnabled` | One job for each chunk, and one command buffer for each job, merged after the jobs. |
+
+What the references teach:
+
+- Each of them splits the rows of one system, by chunk, by batch or by slice of each table.
+- flecs cuts each table into one slice for each worker, so no slice waits on a queue.
+- Each change from a part goes to a buffer of that part. Unity sorts by a key, so the playback does not depend on the jobs.
+- Bevy and Unity hand out batches to free threads. Thus the part that a thread runs depends on the timing.
+
+## 4. The options
+
+| Option | Pros | Cons | What it gives in the end |
+| --- | --- | --- | --- |
+| A. The current state: one call, and the split is the business of the module | No new seam. | A Wasm module makes no thread. A native one would run its threads outside the pool and the order. | One core for the heaviest system. |
+| B. Bridge cuts each table into `split` slices. An instance of the module for each slice walks it, and the barrier applies the changes in slice order | The part of each call is fixed by the setting. Each instance has its own ids, scratch and queue. | A copy of the span region for each extra instance. A tiny table gives tiny slices. | One system on `split` threads, with one result for each value of `split`. |
+| C. Batches of a stated row count, handed to free instances as Bevy and Unity do | A balance that follows the time of each batch. | The instance that runs a batch depends on the timing, and so do the ids that `spawn` gives. | A result that depends on the threads, unless ids get a scheme for each batch. |
+| D. B, with whole tables as the parts | No row bounds to learn. | One large table runs on one thread, the case that matters. | No gain for a world of one big table. |
+| E. A thread of the module inside one call | The module splits as it wants. | Wasm has no threads here. The calls of an instance stop being one at a time. | A native-only feature, outside the pool and the order. |
+
+## 5. Overlap
+
+- The pool already runs the jobs of a level, and joins them before the next level.
+- `BACKEND_SIDE_BY_SIDE` already lets two instances of one module exist, for a reload.
+- A barrier already writes the span region of each module whose views changed.
+- The queue, the log ring, the spawn block and the scratch arena are already state of one instance.
+- `run` of the statement already takes an item for how a system runs. A split is a third way.
+- `size` of the header already tells a backend and a module which fields exist.
+
+## 6. The needs
+
+| Need | A | B | C | D | E |
+| --- | --- | --- | --- | --- | --- |
+| Fast | No: one core | Yes: `split` cores, and a copy of the spans only when they change | Yes | Partly | Partly |
+| Scalable | No | Yes: each slice grows with its share of the rows | Yes | No: one table on one core | Partly |
+| Future-proof | No | Yes | Partly: an id scheme to add later | Partly | No |
+| Modular | Yes | Yes: a module opts in, and others do not see it | Yes | Yes | No: the module owns threads |
+| Composable | Yes | Yes: the slices of one system write disjoint rows | Yes | Yes | No |
+| Extensible | Partly | Yes | Yes | Partly | Partly |
+| Minimal | Yes | Yes: one item of `run`, one config field and two header fields | No: a batch size, a queue and an id scheme | Yes | No |
+| Explicit | Yes | Yes: the slice and the count are in the header | Partly | Yes | No |
+| Portable | Yes | Yes: each backend with `BACKEND_SIDE_BY_SIDE` | Yes | Yes | No: no threads in Wasm |
+| Deterministic | Yes | Yes: the result depends on `split`, a stated value, and not on the threads | No | Yes | No |
+| Control | No | Yes: `split` is a setting of the deployment | Yes | Partly | Partly |
+
+## 7. Tailor
+
+Each choice below refines option B, with the need it serves.
+
+| Choice | Need |
+| --- | --- |
+| `run` takes a third item, `BRIDGE_RUN_SPLIT`. The module opts in for each system, since its code must walk a slice. | Explicit, Modular |
+| `split` of the module config is how many slices each split system of the module runs. 1 runs it in one call. A load refuses a `split` of zero. | Control |
+| `split` takes the byte of padding after `log_level`, so the size of the config stays. It is 1 to 255. | Minimal |
+| Slice i of a table of `n` rows is the rows from `n * i / split` to `n * (i + 1) / split`. Each product is of 64 bits, and the division rounds down. | Explicit, Deterministic |
+| A module whose `split` is 1 gets the header of 148 bytes, as v0.16.0 lays it. No byte of it moves. | Future-proof |
+| A module whose `split` is above 1 gets 156 bytes: `slice` and `slices` follow `lists`, and `size` says 156. | Explicit |
+| A module reads `slice` and `slices` only when `size` is 156. Else it reads slice 0 of 1. | Explicit |
+| A released backend refuses the header of 156 bytes with its line, and runs a module of `split` 1 as before. | Portable |
+| At a load or a reload, Bridge makes `split` minus 1 more instances, the workers, when the module has a split system. They run no `init`. | Minimal |
+| A worker starts as a copy of the own state of the instance of the module, after `init`, and again after each `reload`. | Deterministic |
+| The copy is the new backend entry `instance_copy`, which a backend states with `BACKEND_COPY`. A copy that fails fails the load or the reload, with its line. | Explicit |
+| A native backend copies nothing: each instance of a library shares its globals. A Wasm backend copies the memory and the mutable globals. | Portable |
+| What a module changes in its own memory after `init` is not copied. It keeps that state in the world: `docs/extern/bridge_abi.h.md`, *The state of a module*. | Minimal |
+| A worker has a private memory of the sizes of the config, with its own scratch arena, log ring, spawn block and room for changes. | Deterministic |
+| Slice 0 runs on the instance of the module, and slice i on worker i. So the ids, the scratch and the queue of a slice never depend on the threads. | Deterministic |
+| A barrier that writes the span region of the module copies it into each worker. | Fast |
+| The barrier applies the changes of the slices in slice order, at the place of the system among the calls. | Deterministic |
+| The barrier gives the log lines of the slices in slice order. | Deterministic |
+| A failure, `BRIDGE_END` or `BRIDGE_AGAIN` of any slice counts as one of the system. The work limit holds for each slice. | Explicit |
+| The slices of one system run at once, on any thread of the pool. A pinned module runs them one after another on its thread. | Fast, Portable |
+| A slice writes in place only the rows of its slice. It reads the other rows only of types that the system does not write. | Composable |
+| A native split system writes no global of its module. The slices of a native module share its globals and run at once, so such a write is a race. | Deterministic |
+| Each state of one call that a backend keeps for a module, as the api of the call, is thread-local or passed in. So no slice reads the api of another. | Deterministic |
+| ThreadSanitizer of the pinned LLVM clang checks the rule, as AddressSanitizer checks leaks. It covers the Linux and macOS targets. Windows has no ThreadSanitizer. | Explicit |
+| A Wasm split system has no such race: each worker has its own memory and its own globals. | Portable |
+| A split system writes no singleton and no kept cell in place. It attaches it, and the slices apply in slice order. | Deterministic |
+| The idle test, the change ticks and the switch of a system hold for the system, not for each slice. | Minimal |
+| The trace gives a begin and an end for each slice, with the name of the system. The profile counts each slice as a call. | Explicit |
+| An observer and an exclusive system cannot split. An observer runs at the barrier, and an exclusive system runs alone. | Minimal |
+| A load refuses a `split` above 1 on a backend without `BACKEND_SIDE_BY_SIDE` and `BACKEND_COPY`. | Portable |
+
+The header grows only at its end, and only for a `split` above 1. Thus a module and a backend of v0.16.0 run as before at `split` 1.
+`BRIDGE_ABI`, `BRIDGE_HOST_ABI` and `BACKEND_ABI` stay 1. The config keeps its size.
+A copy costs, for each worker, the bytes of the own memory of the module, at each load and reload. A phase copies nothing.
+
+| Part | What it needs |
+| --- | --- |
+| BB-Native | The header of 156 bytes, and 148. `BACKEND_COPY`, with an `instance_copy` that copies nothing. The `self` of `bridge_module.h` is `thread_local`, and takes the api of any instance of the module. A case runs a split system of 2 slices that uses `self` on each row under ThreadSanitizer. Its false variant keeps `self` a plain global, and ThreadSanitizer reports it. |
+| BB-Wasm | The header of 156 bytes, and 148. `BACKEND_COPY`, with an `instance_copy` of the memory and the mutable globals of the module. |
+| Bridge-Host | `split` in the config of each module, 1 by default. |
+
+## 8. Conclusion
+
+Option B, with the choices of *7. Tailor*.
+
+| Option | The condition that brings it back |
+| --- | --- |
+| A | Never: a module that does not opt in keeps it. |
+| C | A profile where the slices of one system take times that differ by more than the gain, with a scheme of ids for each batch. |
+| D | A backend whose instances cannot share the rows of one table. |
+| E | A backend whose modules run threads inside the pool, with a stated order of their changes. |
