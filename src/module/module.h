@@ -11,6 +11,7 @@
 
 constexpr uint32_t MODULE_SCRATCH_AT = 152;
 static_assert(sizeof(bridge_header_t) <= MODULE_SCRATCH_AT);
+static_assert(BRIDGE_SLICE_AT + sizeof(bridge_slice_t) <= MODULE_SCRATCH_AT);
 
 typedef struct {
     bridge_world_t *w;

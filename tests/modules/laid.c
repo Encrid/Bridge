@@ -20,6 +20,12 @@ TEST_EXPORT void test_header_whole(void)
 }
 #endif
 
+#ifdef LAID_GROWN
+TEST_EXPORT void test_header_grown(void)
+{
+}
+#endif
+
 BRIDGE_EXPORT(init) int init(void)
 {
     uint32_t i = 0;

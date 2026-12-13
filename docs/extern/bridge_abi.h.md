@@ -139,8 +139,6 @@ Bridge writes it. The module writes only `scratch_used` and `ring_head`.
 | `heap_lo` | The low bound of the heap, in the shared memory: *Lists*. |
 | `heap_hi` | The high bound of the heap, in the shared memory. |
 | `lists` | Where a `uint32_t` for each declared type begins: *The cells of a list*. It holds where the record of its lists is, in the shared memory, or 0 for none. |
-| `slice` | The slice of the call that runs, from 0. In a header of 152 bytes only. |
-| `slices` | How many slices the call has. In a header of 152 bytes only. |
 
 Bridge writes `barriers`, `place`, `system`, `observer` and `access` before each dispatch.
 `system` is `0xFFFFFFFF`, and `observer` and `access` are 0, while no system runs, for example in `init`.
@@ -172,9 +170,17 @@ The count comes first, and then that many pairs of an offset and a length.
 ### The size of the header
 
 `size` of the header tells how many bytes the header has.
-For a `split` of 1, Bridge lays `BRIDGE_HEADER_WHOLE`, 148 bytes, the header of v0.16.0. For a larger `split`, it lays `sizeof(bridge_header_t)`, 152 bytes.
-A module reads `slice` and `slices` only in a header of 152 bytes. In a header of 148 bytes, it runs slice 0 of 1.
+For a `split` of 1, it is `sizeof(bridge_header_t)`, 148 bytes, the header of v0.16.0.
+For a larger `split`, it is `BRIDGE_HEADER_SPLIT`, 152 bytes: a `bridge_slice_t` follows the header, at `BRIDGE_SLICE_AT`.
+A module reads the `bridge_slice_t` only in a header of 152 bytes. In a header of 148 bytes, it runs slice 0 of 1.
 Neither size moves the scratch arena, which begins at byte 152.
+
+`bridge_header_t` keeps its 148 bytes. A backend that knows only `sizeof(bridge_header_t)` thus runs each module of `split` 1, built on either header file.
+
+| Field of `bridge_slice_t` | Content |
+| --- | --- |
+| `slice` | The slice of the call that runs, from 0. |
+| `slices` | How many slices the call has. |
 
 Bridge writes it before the backend creates the instance, so the backend reads it in `instance_create`.
 A backend refuses an unknown size with one line: `the header has <size> bytes, and this backend knows only a header of <known>`.
