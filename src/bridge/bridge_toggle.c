@@ -46,5 +46,7 @@ int bridge_apply_toggles(bridge_world_t *w, const module_t *m,
             "no '%s'", m->identity, (unsigned long long)edits[i].id, c->name);
         result = 1;
     }
+    if (w->validate)
+        storage_validate_baseline(w->storage);
     return (result);
 }

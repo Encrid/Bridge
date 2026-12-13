@@ -78,6 +78,18 @@ static const struct {
     { "relay-smaller", test_say_relay_sized },
     { "relay-larger", test_say_relay_sized },
     { "relay-text", test_say_relay_text },
+    { "found-reload", test_say_found_reload },
+    { "found-pending", test_say_found_pending },
+    { "found-none", test_say_found_pending },
+    { "skip-dead", test_say_skip }, { "skip-alive", test_say_skip },
+    { "skip-after", test_say_skip_list }, { "skip-apart", test_say_skip_list },
+    { "skip-refused", test_say_skip_list },
+    { "skip-toggled", test_say_skip_list },
+    { "skip-only", test_say_skip_list }, { "skip-absent", test_say_skip_list },
+    { "skip-once", test_say_skip_list }, { "skip-twice", test_say_skip_list },
+    { "value-all", test_say_value }, { "value-bare", test_say_value },
+    { "value-dead", test_say_value }, { "value-off", test_say_value },
+    { "value-on", test_say_value }, { "value-short", test_say_value },
 };
 
 void test_shown(host_t *h)

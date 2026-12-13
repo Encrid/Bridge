@@ -57,12 +57,12 @@ What the references teach:
 
 ## 4. The options
 
-| Option | Pros | Cons |
-| --- | --- | --- |
-| A. The current state: a system for each member, or optional terms | No change. | A slot of `systems` for each member, or a walk of each table. |
-| B. An operator `BRIDGE_OR`. Adjacent terms of it are a group, and a table matches when it carries one of them at least | One check for each table. The module reads `column_base`, as for `BRIDGE_OPTIONAL`. | One more operator. |
-| C. As flecs: `BRIDGE_OR` on each member but the last | The same match as B. | The last member has an operator that means `BRIDGE_AND` alone, and something else after an or. |
-| D. A field of a group number in `bridge_term_t` | Two groups can be adjacent. | The padding of the term changes meaning. Two ways to write one query. |
+| Option | Pros | Cons | In the end |
+| --- | --- | --- | --- |
+| A. The current state: a system for each member, or optional terms | No change. | A slot of `systems` for each member, or a walk of each table. | A system for each member, or a walk of each table with optional terms. |
+| B. An operator `BRIDGE_OR`. Adjacent terms of it are a group, and a table matches when it carries one of them at least | One check for each table. The module reads `column_base`, as for `BRIDGE_OPTIONAL`. | One more operator. | One system walks each table that carries a member, and reads which member by its cell. |
+| C. As flecs: `BRIDGE_OR` on each member but the last | The same match as B. | The last member has an operator that means `BRIDGE_AND` alone, and something else after an or. | The match of B, with one operator that means two things. |
+| D. A field of a group number in `bridge_term_t` | Two groups can be adjacent. | The padding of the term changes meaning. Two ways to write one query. | Adjacent groups, and two ways to write each query. |
 
 ## 5. Overlap
 
@@ -125,6 +125,14 @@ The module seam is open, so `BRIDGE_ABI` keeps 1: `docs/extern/bridge.h.md`, *BR
 
 Option B is chosen, shaped by *7. Tailor*: the operator `BRIDGE_OR`, and a group of adjacent terms.
 
-- Option A is rejected: a system for each member repeats the code, and optional terms walk each table. A query whose members are of a sparse set still uses it.
-- Option C is rejected: one term with two meanings breaks Explicit.
-- Option D is rejected: a new field, and two ways to write one query. Two groups with no term between them are one group.
+- Option A is rejected: a system for each member repeats the code, and optional terms walk each table. It comes back for a group whose members are of a sparse set, which no table carries.
+- Option C is rejected: one term with two meanings breaks Explicit. It comes back if `bridge_term_t` must map each term of flecs one to one.
+- Option D is rejected: a new field, and two ways to write one query. Two groups with no term between them are one group. It comes back if two such groups must stay two groups.
+
+Each other form of the references gets a verdict here:
+
+- The terms of a chain of flecs have one source: In, and Bridge does it. Each member tests the walked entity. A target term has no `BRIDGE_OR`, so no group follows a reference.
+- `any_of` of EnTT tests one entity: In, through the SDKs. `BRIDGE_HAS` of each member tests one entity in each storage kind: `docs/decisions/module_api.md`.
+- `AddAdditionalQuery` of Unity, a union of whole descriptions: Out. A system has one query, and a group joins single types. Two descriptions are two systems. It comes back once systems hold two queries or more.
+- `OrFrom`, `AndFrom` and `NotFrom` of flecs, over the components of a type: Out. A term names one type, so a query states each type it reads: Explicit. It comes back if a query must follow a list of types that changes after the load.
+- Bevy keeps the access of a query in a normal form, and proves that two queries share no entity: Out. Each member counts as touched in each table, so two systems with one member type in common never run at once. It comes back if a measure finds that this order costs more than the proof would.

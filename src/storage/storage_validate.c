@@ -3,7 +3,9 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bits.h"
 #include "hash.h"
+#include "storage_bytes.h"
 #include "storage_reach.h"
 #include "storage_sets.h"
 #include "storage_walk.h"
@@ -16,9 +18,15 @@ static uint64_t *get_col_hash(const storage_t *r, uint32_t t)
 static uint64_t hash_column(const storage_t *r, uint32_t t, uint32_t id)
 {
     const table_t *tab = &r->tables[t];
+    uint32_t column = get_columns(r, t)[id];
     size_t len = (size_t)r->types[id]->size * tab->rows;
+    uint64_t h = hash_fnv1a(r->w->shared + column, len);
 
-    return (hash_fnv1a(r->w->shared + get_columns(r, t)[id], len));
+    if (r->types[id]->kept != BRIDGE_TOGGLE || !tab->rows)
+        return (h);
+    len = 8u * (size_t)bits_words(tab->rows);
+    return (h ^ 31u * hash_fnv1a(r->w->shared
+        + get_bits(column, tab->room), len));
 }
 
 static void scan_table(storage_t *r, uint32_t t, storage_changed_fn_t fn,

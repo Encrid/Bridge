@@ -50,11 +50,11 @@ enum fold : uint32_t {
 {
     uint32_t index = (uint32_t)ch->id;
     uint32_t type = ch->op == CHANGE_DESTROY ? 0 : ch->c->type->id;
-    bool attach = ch->op == CHANGE_ATTACH;
     enum fold verdict = foldable(r, ch);
 
-    if (verdict == FOLD_UNHANDED)
-        m->unhanded++;
+    m->unhanded += verdict == FOLD_UNHANDED;
+    m->skipped += ch->op != CHANGE_SEND
+        && (verdict == FOLD_SKIP || verdict == FOLD_HUSK);
     if (verdict != FOLD_APPLY)
         return (verdict);
     begin_entity(r, index);
@@ -62,10 +62,10 @@ enum fold : uint32_t {
         fold_destroy(r, m, index);
         return (verdict);
     }
-    set_write(get_work(r, index), type, attach);
+    set_write(get_work(r, index), type, ch->op == CHANGE_ATTACH);
     if (r->observer_count)
-        set_write(get_attached(r, index), type, attach);
-    if (!attach)
+        set_write(get_attached(r, index), type, ch->op == CHANGE_ATTACH);
+    if (ch->op != CHANGE_ATTACH)
         end_husk(r, index);
     return (verdict);
 }

@@ -8,9 +8,9 @@ The count is in the header of the column, after the `uint32_t` that says where t
 `count_on` adds the bits of the rows of the table, one 64-bit word at a time. It skips the bits past the last row, which a module can have left set.
 A table that waits empty has no column, so it has no count.
 
-Storage counts at two times:
+Storage counts at three times:
 
-1. At the barrier, `storage_end_publish` counts each toggle of each touched table. An attach, a detach and a move each touch the table.
+1. At the barrier, `storage_end_publish` counts each toggle of each live table, touched or not. A bit that a system writes under a read term is then right again.
 2. After each level, `account_job` counts the toggles that each due system writes, in the tables of its spans.
 3. After the barrier of `bridge_write`, `storage_set_toggle` counts the column of each bit it sets.
 
@@ -24,4 +24,4 @@ The scheduler puts a writer of a toggle and a reader of it in two levels. So eac
 | `count_on` | Counts the rows on of toggle `id` in table `t`, and writes the count in the header of its column. |
 | `storage_count_table` | Counts each toggle of table `t`. |
 | `storage_count_written` | Counts each toggle that system `s` writes, in each table of its spans. |
-| `storage_set_toggle` | Sets or clears the bit of the row of a live entity in the column of a toggle, counts the column, and marks it changed. False when the entity has no such row. |
+| `storage_set_toggle` | Sets or clears the bit of a live entity in a toggle, counts the column, and marks it with a new tick: `docs/intern/storage/storage_stamp.c.md`. False when the entity has no such row. |

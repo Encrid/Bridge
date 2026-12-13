@@ -46,12 +46,12 @@ What the references teach:
 
 ## 4. The options
 
-| Option | Pros | Cons |
-| --- | --- | --- |
-| A. The current state: the grant of the module | No cost. | A system writes what it did not declare, and races. |
-| B. An entry that reads or writes a value, checked by Bridge | Bridge checks each access itself. | A call for each access, where a system now reads memory. |
-| C. A row of access per system in the private memory, and its offset in the header while it runs | A backend checks each access with one load. Bridge stores one offset at each call. | A byte per declared type and per system or observer. |
-| D. C, with the rows laid only while a deployment key turns them on | No cost while it is off. | One more key. A deployment that turns it off trusts each module. |
+| Option | Pros | Cons | In the end |
+| --- | --- | --- | --- |
+| A. The current state: the grant of the module | No cost. | A system writes what it did not declare, and races. | No cost, and a system can write what it did not declare. |
+| B. An entry that reads or writes a value, checked by Bridge | Bridge checks each access itself. | A call for each access, where a system now reads memory. | Bridge checks each access, at a call for each one. |
+| C. A row of access per system in the private memory, and its offset in the header while it runs | A backend checks each access with one load. Bridge stores one offset at each call. | A byte per declared type and per system or observer. | Each access is checked with one load, in each deployment. |
+| D. C, with the rows laid only while a deployment key turns them on | No cost while it is off. | One more key. A deployment that turns it off trusts each module. | Checked access while a key turns it on, and trust in each module while it is off. |
 
 ## 5. Overlap
 
@@ -91,6 +91,7 @@ Option C is the base. Each choice names the need it serves.
 | At 0, a backend checks only the grant, as now: `init`, `reload` and `shutdown` run alone. Thus outside a system, the namespace and the grants of a module bound what it reads and writes. No system runs beside it, so no order of the scheduler is at stake, and the grant alone guards the other modules. | Explicit |
 | A backend refuses a read of a type at 0, and a write below `BRIDGE_WRITE`, like a write with no grant. | Explicit, Deterministic |
 | `validate` covers direct-indexed and singleton cells too, so a raw write to them draws the warning. | Explicit |
+| `validate` hashes the bits of a toggle column with its values. A bit turned with no term of `BRIDGE_WRITE` draws the warning. | Explicit |
 | The header grows to 136 bytes and states its size in `size`. Each backend refuses a size it was not built for. | Explicit, Deterministic |
 | A backend reads where the scratch arena begins from `scratch` of the header, and never from a constant. | Future-proof, Portable |
 
@@ -142,3 +143,5 @@ An older backend does not know `size`. So the backends move in lockstep with thi
 | A | None: a write that escapes the scheduler is a fault. |
 | B | A backend that cannot read the private memory between two calls. |
 | D | A profile that shows the rows or the check as a cost that a deployment must drop. |
+
+flecs checks in debug builds which thread holds the world: In, and Bridge does it in each build. A call of the world from another thread, while a call runs, gives -1: `docs/extern/bridge.h.md`, *The library*.

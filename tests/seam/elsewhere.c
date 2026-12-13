@@ -27,8 +27,10 @@ static void work_elsewhere(void *arg)
 {
     test_elsewhere_t *e = arg;
 
-    if (e->frames < 0)
+    if (e->frames == -1)
         e->result = bridge_destroy(e->w);
+    if (e->frames == -2)
+        e->result = bridge_set_system(e->w, 0, false);
     if (!e->frames)
         e->result = bridge_run_phase(e->w, "update");
     if (e->frames > 0)

@@ -19,6 +19,8 @@ Then the call writes the reason, and changes nothing.
 `write_now` runs one barrier once the whole list is queued: `block_barrier`.
 The barrier folds the queue, runs the observers, counts the toggles and publishes the spans, as after a phase.
 After it, `bridge_apply_toggles` sets the bits of the toggle edits, and counts their columns again.
+Then `bridge_say_skipped` tells the edits that the fold skipped: `docs/intern/bridge/bridge_skipped.c.md`.
+`queue_all` sets `skipped` of the module to 0 first, so the count is of this list alone.
 A list of 0 edits queues nothing, and still runs the barrier, as a phase with no system would.
 
 ## Functions
@@ -28,5 +30,5 @@ A list of 0 edits queues nothing, and still runs the barrier, as a phase with no
 | `find_slot` | The slot of the module for a type index, or `UINT64_MAX` when the module did not declare it. |
 | `queue_edit` | Queues one edit through the entry of its kind, and a send through `bridge_send_edit`. 1 with the reason when refused. |
 | `queue_all` | Queues the whole list, or none of it. |
-| `write_now` | Queues the list, runs the barrier and sets the toggle bits. 1 with a record when refused. |
+| `write_now` | Queues the list, runs the barrier and sets the toggle bits. 1 with a record when refused, or when a toggle finds no row. Else the result of `bridge_say_skipped`. |
 | `bridge_write` | Claims the world and calls `write_now`. 1 when it cannot claim it. |

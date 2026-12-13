@@ -1009,21 +1009,23 @@ The time and the count stay 0 while `profile` is off. A pull never resets a coun
 
 ## bridge_trace_t
 
-`bridge_trace_t` is one step of a run of a system or an observer, as the function of `bridge_set_trace` gets it.
+`bridge_trace_t` is one step of a run of a system or an observer, or of a barrier, as the function of `bridge_set_trace` gets it.
 
 | Field | Content |
 | --- | --- |
-| `name` | The name of the system or observer, as `module:name`, as in `bridge_profile_row_t`. |
+| `name` | The name of the system or observer, as `module:name`, as in `bridge_profile_row_t`. For a barrier, `barrier`. |
 | `name_len` | How many bytes `name` has, with no zero after them. |
-| `step` | `BRIDGE_TRACE_BEGIN` just before the call into the module, and `BRIDGE_TRACE_END` just after it. |
-| `observer` | 1 for an observer, 0 for a system. |
-| `pad` | 2 bytes of padding. |
+| `step` | `BRIDGE_TRACE_BEGIN` just before the call into the module, and `BRIDGE_TRACE_END` just after it. For a barrier, just before it applies the queues, and just after Bridge counts it. |
+| `observer` | 1 for an observer, 0 for a system or a barrier. |
+| `barrier` | 1 for a barrier, 0 for a run. |
+| `pad` | 1 byte of padding. |
 
 The name stays good until its module unloads or reloads. So a host can make one span of its profiler for each name, and reuse it.
+The name `barrier` stays good for the life of the library. It has no colon, so no system or observer has it.
 
 ## bridge_set_trace
 
-`bridge_set_trace` sets the function that hears each run of a system or an observer: `bridge_trace_fn_t`, with `ud`.
+`bridge_set_trace` sets the function that hears each run of a system or an observer, and each barrier: `bridge_trace_fn_t`, with `ud`.
 
 | Parameter | Content |
 | --- | --- |
@@ -1035,8 +1037,15 @@ Bridge calls `fn` twice for each run: a begin, then an end, on the thread that r
 Systems run on each worker of the pool at once, so `fn` must bear calls from several threads at once.
 A host maps the two steps to its profiler, for example a span of Unreal Insights or of Tracy.
 
-A system that does not run gets no call: an idle one, or an observer that heard nothing.
-Bridge reads no clock for the trace. With no function set, a run costs one test of a pointer.
+Bridge calls `fn` twice for each barrier too, on the thread that called the world.
+Each barrier shows: the one after a phase, the two around an exclusive system, and the one of `bridge_write`, load, unload or reload.
+Each observer pass is a barrier of its own, so the count of barrier spans matches `barriers` of the module header.
+The observers that a barrier runs show their spans inside the span of that barrier.
+The apply at the call of an exclusive system falls inside the span of that system, and shows no barrier: `docs/decisions/barrier_trace.md`.
+A host built on v0.15.0 sees a balanced pair named `barrier`, as for a system.
+
+A system that does not run gets no call: an idle one, one that is off, or an observer that heard nothing.
+Bridge reads no clock for the trace. With no function set, a run or a barrier costs one test of a pointer.
 The calls change no result, so a trace never changes what a world does.
 
 The result is 0. It is 1 for a null world, from the sink, or from another thread while a call of the world runs: *The library*.
@@ -1054,6 +1063,8 @@ Bridge runs the systems one at a time while `validate` is on, so the warning nam
 
 The hashes take 8 bytes for each table id and each type, and Bridge takes them only while `validate` is on.
 It hashes the cells of each direct-indexed type and each singleton too, and warns the same way.
+The hash of a toggle column takes its bits too, so a bit that a system turns with no write term draws the warning.
+A host toggle edit, an attach and each apply of a barrier set the new hashes, and warn nobody.
 The check covers the columns and those cells, and not the entity index or the strings. It finds a stray write, not a fault that only a race brings.
 
 ## track_changes
@@ -1114,6 +1125,7 @@ A call from a second thread, while the world is busy with a call, gives -1 and w
 
 The systems and the observers of one module run one after another, and each one from its start to its return.
 An exclusive system runs alone in step 1, with steps 2 to 5 right before it and right after it: `docs/extern/bridge_abi.h.md`, *add_system*.
+In its call, each change applies at once, and its observers run at the barrier after it: `docs/extern/bridge_abi.h.md`, *An apply*.
 
 The result is 0 if the phase ran. A system that failed is a record, and does not change the result.
 
@@ -1130,6 +1142,11 @@ A system sees the same entities, tables and rows for the whole of a phase. An en
 A value that a system writes in place is there at once. A system that runs after it in the phase reads it, since Bridge copies no column.
 A host can call a phase more often than another, for example a phase of physics at a fixed rate.
 Bridge does not know if a host forgets a phase.
+
+A phase with no work takes 0.1 to 0.2 us while the caches are warm.
+A probe, not kept in the tests, timed two modules and an idle phase.
+After 64 MiB of other memory work, the same phase took 3.5 us at best, and 7.6 us as the median.
+Thus a host that sees some 3 us at the first phase of its frame pays for cold caches after its own work.
 
 ## bridge_set_order
 
@@ -1293,6 +1310,41 @@ A singleton gives 1 once a module set it, and 0 before.
 The result is -1 for an index past the list, or for a call that cannot read.
 It is -1 too for a type of the tables, which `bridge_read_column` reads.
 
+## BRIDGE_READ_OFF
+
+`BRIDGE_READ_OFF` is 2: a result of `bridge_read_value` for a toggle that the entity holds and that is off.
+
+## BRIDGE_READ_DEAD
+
+`BRIDGE_READ_DEAD` is 3: a result of `bridge_read_value` for an id that is not alive. Bridge copies no byte.
+A selection can die between two reads, so this result is an event of the run, and not a fault of the call.
+
+## bridge_read_value
+
+`bridge_read_value` copies the value of one type of one entity, named by its id, into a buffer of the host.
+A tool reads one entity with it, as an inspector reads its selection.
+
+| Parameter | Content |
+| --- | --- |
+| `w` | The world. |
+| `id` | The entity id. 0 names a singleton. |
+| `type` | The index of the type. |
+| `out` | The buffer that Bridge copies the value into. A null `at` copies nothing, and the result still tells the state. |
+
+The result is 1 when the entity holds the type, with the value copied, and 0 when the live entity lacks it.
+It is `BRIDGE_READ_OFF`, 2, with the value copied, for a toggle that is off.
+A tag copies no byte, and gives 1 or 0 as a value does. A singleton gives 1 once a module set it, and 0 before.
+It is `BRIDGE_READ_DEAD`, 3, with no byte copied, for a dead id other than 0.
+Such an id was destroyed, is of an old generation, or was never handed out.
+
+The result is -1 only for a wrong call: an index past the list, or a type of `BRIDGE_MESSAGE`.
+It is -1 too for an id other than 0 of a singleton, and for the id 0 of another type.
+It is -1, with no byte written, for a `len` below the size of the type. Bridge checks the size first.
+So a short buffer gives -1 for a dead id too.
+It is -1 too for a call that cannot read.
+
+The host owns the copy, so it stays good across a write. `docs/decisions/read_value.md` tells why.
+
 ## bridge_read_list
 
 `bridge_read_list` gives the items of a list, or the bytes of a string, of one entity.
@@ -1398,6 +1450,98 @@ The result is the number of terms. Bridge fills at most `max` items. It is -1 fo
 
 The result is the number of those systems, which are all of the same module and kind. An observer runs after observers only. Bridge fills at most `max` places, from the lowest.
 It is -1 for a place past the list. An order that `bridge_set_order` gives does not show here.
+
+## Turning a system off
+
+A tool of the host can stop a system or an observer for a while, and leave its module as it is.
+A debugger stops one behavior and watches the world without it, for example.
+`docs/decisions/system_switch.md` tells why the schedule keeps an off system.
+
+An off system takes no turn in its phase. It gets no call, no step of the trace, and no count in `bridge_profile`.
+Its place in the schedule stays: the level, what it runs after, and the conflicts that a load checked. An off exclusive system keeps the barriers around it.
+So the other systems run as they run when it is on.
+
+On again, a term of `BRIDGE_CHANGED` sees each change made since its last run, once: `docs/extern/bridge_abi.h.md`, *Changed columns*.
+An off observer hears no event. An event that comes while it is off is lost.
+
+A load starts each system on, and an unload drops its switch.
+A reload keeps the switch by name: a new system is off when the old one of its name and kind was off.
+
+## bridge_set_system
+
+`bridge_set_system` turns one system or observer off or on.
+
+| Parameter | Content |
+| --- | --- |
+| `w` | The world. |
+| `system` | The place of the system in the list of `bridge_list_systems`. |
+| `on` | `true` to turn it on, `false` to turn it off. |
+
+The result is 0 when the switch is set, even when it was already so.
+A place past the list gives 1 and changes nothing. Its record reads `no system is at place <n>: the world lists <count>`.
+It is 1 for a null world, from the sink, or from another thread while a call of the world runs: *The library*.
+A pinned module refuses a call from a thread other than its own, with a record: *A call refused*.
+
+The next phase that runs reads the new switch. Call it between two phases, as `bridge_set_order`.
+A world that stopped takes the switch too, since the switch changes no row.
+
+## bridge_system_on
+
+`bridge_system_on` tells whether one system or observer is on.
+
+| Parameter | Content |
+| --- | --- |
+| `w` | The world. |
+| `system` | The place of the system in the list of `bridge_list_systems`. |
+
+The result is 1 when it is on, and 0 when it is off.
+It is -1 for a place past the list, and for a call that cannot read: *Reading the world*.
+
+## Matching a query
+
+A tool of the host asks which entities pass some terms: an inspector that shows what a system walks, for example.
+The match reads as *Reading the world* does, and changes nothing.
+`docs/decisions/host_query.md` tells why Bridge runs the terms, and not the host.
+
+## bridge_match_t
+
+`bridge_match_t` is a query of the host.
+
+| Field | Content |
+| --- | --- |
+| `terms` | The terms, as `bridge_system_terms` gives them: *bridge_system_term_t*. |
+| `count` | How many terms there are: 1 to `terms` of `[budget]`. |
+| `pad` | Not read. |
+
+`type` of a term is an index of the list. Bridge does not read `access` or `pad` of a term.
+The operators that a match takes are `BRIDGE_AND`, `BRIDGE_NOT`, `BRIDGE_OPTIONAL` and `BRIDGE_OR`: `docs/extern/bridge_abi.h.md`, *bridge_term_t*.
+The match refuses `BRIDGE_CHANGED`: a host query has no run before this one to compare with.
+It refuses target terms too, since this struct carries no field of a reference.
+
+## bridge_match
+
+`bridge_match` gives the entities that a query matches.
+
+| Parameter | Content |
+| --- | --- |
+| `w` | The world. |
+| `query` | The query. |
+| `out` | An array of `max` entity ids, or null. |
+| `max` | How many items `out` holds. |
+
+The result is the number of matched entities. `out` gets at most `max` of them, first walked first.
+It is -1 for a query that it refuses, with a record: *A match refused*. It is -1 too if the call cannot read.
+
+A system with the same terms walks the same rows: `docs/extern/bridge_abi.h.md`, *bridge_term_t*.
+
+- Any And or Or term on a table or toggle type gives a walk of the tables, by id, with rows in their order.
+- Without one, the set of the fewest entries among the And terms leads, and the earlier term wins a tie. An empty set gives nothing.
+- With no And or Or term at all, each archetype table is walked, and the tables of the sets are not.
+
+On each walked row, Bridge runs every term, sets included, and keeps the entities that pass them all.
+Toggle bits are not tested, as for a system: `bridge_read_column` gives them.
+Singletons and direct-indexed types only take `BRIDGE_OPTIONAL`. Each member of an Or group is kept in a table or a toggle.
+So a call costs one test per term and per walked row.
 
 ## Carrying a value to a new layout
 
@@ -1544,6 +1688,10 @@ An attach gives each list and string in the form of a queued change: `docs/exter
 A head whose `at` is 0 keeps its items in the row. Else `at` tells where its items begin after the value, counted from the start of the value.
 The items of each list begin at a multiple of 8.
 
+## BRIDGE_WRITE_SKIPPED
+
+`BRIDGE_WRITE_SKIPPED` is 2: a result of `bridge_write` that applied its list in part. Some of its edits changed nothing, and a record counts them.
+
 ## bridge_write
 
 `bridge_write` applies a list of edits as a module, in one barrier, before it returns.
@@ -1557,6 +1705,13 @@ The items of each list begin at a multiple of 8.
 
 The result is 0 when each edit applied, and 1 when none did.
 It is 1 too, with a record, when a toggle edit names an entity with no row of the type. The other edits apply.
+
+Else it is `BRIDGE_WRITE_SKIPPED`, 2, with a record, when the barrier skipped an edit of an entity. The other edits apply.
+Such an edit names an entity that is dead, or that an edit before it in the barrier destroyed.
+A husk counts too, for an attach and for a destroy: `docs/extern/bridge_abi.h.md`, *A husk*.
+A detach of a component that a live entity does not carry still gives 0.
+`docs/decisions/write_skips.md` tells why.
+
 Bridge checks each edit as the module's own entry checks it: the grant, the type and the id: `docs/extern/bridge_abi.h.md`, *attach and detach*.
 It checks the whole list before the first edit applies, so a refusal writes nothing.
 
@@ -1668,6 +1823,20 @@ A relay short of memory gives one of these, or another reason of *Out of memory*
 - `out of memory: there was none for the descriptions`
 - `out of memory: there was none for the name of description <index>`
 
+### A match refused
+
+`bridge_match` writes one of these records when it refuses a query:
+
+- `no query matches: it gives no term`
+- `no query matches: it gives <count> terms, and [budget] terms is <count>`
+- `no query matches: term <index> names type <index>, and the world has <count>`
+- `no query matches: term <index>: its operator is <number>, and a match takes BRIDGE_AND, BRIDGE_NOT, BRIDGE_OPTIONAL and BRIDGE_OR`
+- `no query matches: term <index>: '<component>' is kept in no table and no sparse set, so it is stated optional`
+- `no query matches: term <index>: '<component>' is kept in no table, and a group of BRIDGE_OR selects tables`
+- `no query matches: term <index> is a group of BRIDGE_OR alone, which BRIDGE_AND states`
+
+`it gives no term` names a null query, null terms, and a count of 0.
+
 ### A write refused
 
 `bridge_spawn`, `bridge_spawn_at`, `bridge_spawn_in`, `bridge_alloc` and `bridge_write` write one of these records when they refuse the call:
@@ -1683,6 +1852,7 @@ A relay short of memory gives one of these, or another reason of *Out of memory*
 - `module '<module>' allocates nothing: <reason>`
 - `module '<module>' writes nothing: <reason>`
 - `module '<module>' toggles nothing of entity <id>: it holds no '<component>'`
+- `module '<module>' changes nothing with <count> of its edits: their entity is dead, or a husk that they cannot change`, at the level `BRIDGE_WARN`
 
 The reason of `the host spawns nothing` for an id is `is in no range`, `has the generation 0 or 4294967295`, or `is not free`.
 The reason of `allocates nothing` is the refusal of `alloc`: `docs/extern/bridge_abi.h.md`, *Messages*.

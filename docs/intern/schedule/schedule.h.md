@@ -159,6 +159,7 @@ One phase that `schedule_run` runs.
 | `schedule_room` | Makes the room of the schedule: `docs/intern/schedule/schedule_account.c.md`, *Functions*. |
 | `schedule_run` | Runs one phase: `docs/intern/schedule/schedule_run.c.md`, *Functions*. |
 | `schedule_trace` | Tells the host one step of a run: `docs/intern/schedule/schedule_trace.c.md`, *Functions*. |
+| `schedule_trace_barrier` | Tells the host one step of a barrier: `docs/intern/schedule/schedule_trace.c.md`, *Functions*. |
 | `schedule_account` | Settles the failure budgets: `docs/intern/schedule/schedule_account.c.md`, *Functions*. |
 | `schedule_note_asks` | Notes a system that gave `BRIDGE_END` or `BRIDGE_AGAIN`: `docs/intern/schedule/schedule_account.c.md`, *Functions*. |
 | `schedule_init_matrix` | Makes an empty matrix: `docs/intern/schedule/schedule_matrix.c.md`, *Functions*. |
@@ -188,7 +189,7 @@ One phase that `schedule_run` runs.
 | `schedule_is_unordered` | Tells whether two systems conflict while nothing orders them: `docs/intern/schedule/schedule_check.c.md`, *Functions*. |
 | `schedule_check_phase` | Refuses a phase that it cannot schedule: `docs/intern/schedule/schedule_check.c.md`, *Functions*. |
 | `schedule_run_job` | Runs one job: `docs/intern/schedule/schedule_dispatch.c.md`, *Functions*. |
-| `schedule_is_due` | Tells if a system runs in its job now. An observer runs when something triggered it. A system runs unless it skips when idle with no row. |
+| `schedule_is_due` | Tells if a system runs in its job now. A system or an observer that a host turned off never runs. An observer runs when something triggered it. A system runs unless it skips when idle with no row. |
 | `schedule_commit_jobs` | Makes the jobs of the last build: `docs/intern/schedule/schedule_commit.c.md`, *Functions*. |
 | `schedule_find_jobs` | Finds the first job of a phase: `docs/intern/schedule/schedule_jobs.c.md`, *Functions*. |
 | `schedule_hand_job` | Gives a job and its due systems to a level: `docs/intern/schedule/schedule_jobs.c.md`, *Functions*. |

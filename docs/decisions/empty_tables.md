@@ -50,13 +50,13 @@ What the references teach:
 
 ## 4. The options
 
-| Option | Pros | Cons |
-| --- | --- | --- |
-| A. The current state: free at the barrier that emptied it | The least memory. | A table that empties and fills again costs a new table, a match against each query, and new spans, each time. |
-| B. Never free, as Bevy | No cost to fill again. | The ids and the matches of each archetype ever made stay. A world that makes many archetypes runs out of table ids. |
-| C. Keep for a count of barriers that a setting states, as flecs | The deployment chooses. A table that flickers stays. | A list of the empty tables, in order of age. |
-| D. C, and the empty table gives its block of columns back at once | The kept table costs no column memory, so it never makes a grow fail. | A table that fills again takes a block again. |
-| E. A pool of empty blocks, as Unity | Blocks come back fast. | Bridge has no fixed block size: a block fits its table. |
+| Option | Pros | Cons | In the end |
+| --- | --- | --- | --- |
+| A. The current state: free at the barrier that emptied it | The least memory. | A table that empties and fills again costs a new table, a match against each query, and new spans, each time. | The least memory, and a new table and its matches each time a table fills again. |
+| B. Never free, as Bevy | No cost to fill again. | The ids and the matches of each archetype ever made stay. A world that makes many archetypes runs out of table ids. | No cost to fill again, and a world that can run out of table ids. |
+| C. Keep for a count of barriers that a setting states, as flecs | The deployment chooses. A table that flickers stays. | A list of the empty tables, in order of age. | A table that flickers stays with its columns, for a count of barriers. |
+| D. C, and the empty table gives its block of columns back at once | The kept table costs no column memory, so it never makes a grow fail. | A table that fills again takes a block again. | A table that flickers stays with no column memory, and takes a block again when it fills. |
+| E. A pool of empty blocks, as Unity | Blocks come back fast. | Bridge has no fixed block size: a block fits its table. | Blocks that come back fast, for a storage of one block size, which Bridge is not. |
 
 ## 5. Overlap
 
@@ -96,8 +96,10 @@ Option D is the base. Each choice below names the need that it serves.
 | When a new archetype finds no table id, storage frees the oldest empty table first. So an empty table that waits fails no change that 1 would let through. | Control |
 | An unload and a reload free each empty table, since they remove types that a table can hold. | Explicit |
 | A kept table stays in the spans, with 0 rows. Its spans then do not change while it is empty. | Fast |
+| A kept table gives `BRIDGE_EMPTY_COLUMN` to each of its types with bytes and to each of its toggled tags. Its other tags keep `BRIDGE_CARRIED`. | Explicit, Composable |
+| Bridge keeps the first 8 bytes of the shared memory 0 for the life of the world. The bits and the count of the empty column sit there. | Composable |
 
-The setting is a `uint32_t` at offset 148 of `bridge_config_t`, where `pad4` is now. The size of the struct stays 152 bytes.
+The setting is a `uint32_t` of `bridge_config_t`, in room that was padding, so the struct kept its size. The static checks of `include/bridge.h` state its offset.
 `BRIDGE_HOST_ABI` stays 1, since the host seam is not complete.
 
 The host memory: 12 bytes for each table id, for the list and the age.
@@ -112,3 +114,28 @@ Option D, with the choices of *7. Tailor*.
 | B | A deployment that needs no table freed sets `table_keep` to its most. |
 | C | A measure where the take of a block again costs more than the column memory that a kept block holds. |
 | E | Blocks of one fixed size in storage. |
+
+What step 3 lists and the table above leaves open:
+
+- flecs keeps its empty tables apart from the walk of a query: Out. A kept table stays in the spans with 0 rows, so they do not change while it is empty: Fast. It comes back if walks of kept tables cost more, in a measure, than a write of the spans at each empty and fill.
+- A kept table holds no column, so its base cannot be a column. The base was taken again after a release. The released SDKs are BB-Native v0.15.0 and BB-Wasm v0.17.0. Before they test the rows, they read the count of a toggle at the base less 12, and its bits at the base less 16.
+  That met the condition of the shared column below. Each base weighed, with its end and its verdict, follows.
+
+| Base | Pros | Cons | What it gives in the end | Verdict |
+| --- | --- | --- | --- | --- |
+| 0, as the first build gave | No change. | A group of `BRIDGE_OR` reads 0 as a lack, which is false: Explicit. | Kept tables that a group of `BRIDGE_OR` misreads. | Out |
+| `BRIDGE_CARRIED`, 1, as the second build gave | The value of a tag. | The base less 12 wraps, so a released module reads out of bounds or traps: Composable. | Modules built today that fail on a kept toggle. | Out |
+| A shared column of no rows in `[budget] columns` | The base lies in the column space. | 16 bytes of the column budget, for what reserved bytes give: Minimal. | The same reads, at a cost of column memory. | Out |
+| A new ABI that refuses the released modules | Each module states that it tests the rows first. | Each module built today breaks, for a fault of Bridge: Composable, Future-proof. | A break of each module, and no gain in the end. | Out |
+| `BRIDGE_EMPTY_COLUMN`, 16 | No memory. Its bits and its count sit in the reserved 8 bytes, which read 0. | Bridge must keep those bytes 0. | A base that no reader misreads, and that each released module reads in bounds. | In |
+
+The conditions that bring back each base that is Out:
+
+- 0: never, since a group of `BRIDGE_OR` reads 0 as a lack.
+- `BRIDGE_CARRIED`: no released SDK reads the count or the bits before it tests the rows.
+- The shared column: a backend must bound each base to the column space.
+- A new ABI: the reserved bytes must hold something else.
+
+Other references that step 3 lists:
+
+- Bevy and Unity match a new table through an index of the components: Out. Storage tests a new table against each query once, when it makes the table. A kept table makes that rarer. It comes back if that match shows in a profile, at a barrier that makes many tables.

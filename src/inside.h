@@ -101,6 +101,7 @@ typedef struct bridge_system {
     uint32_t at;
     uint64_t grouped;
     int parked;
+    bool off;
     int observer;
     bool skips_idle;
     bool exclusive;
@@ -209,6 +210,7 @@ struct module {
     uint64_t *writable;
     uint32_t barred;
     uint32_t unhanded;
+    uint32_t skipped;
     declared_type_t *config;
     int in_init;
     int stopped;
@@ -295,6 +297,7 @@ struct bridge_world {
     char **phases;
     uint32_t phase_count;
     uint32_t barriers;
+    uint32_t ticks;
     bool end_asked;
     bool again_asked;
     uint32_t turns;

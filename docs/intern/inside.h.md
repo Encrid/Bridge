@@ -110,12 +110,13 @@ A system and an observer are a query and a function either way, so one record se
 | `at` | Its place in `systems` of the world at the last build. |
 | `grouped` | The stamp of the last group that held it: `docs/intern/schedule/schedule_group.c.md`, *The steps*. |
 | `parked` | Whether a reload parked it: `docs/intern/abi/abi_alloc.c.md`, *A parked system*. |
+| `off` | Whether a host turned it off: `docs/intern/bridge/bridge_switch.c.md`. |
 | `observer` | Whether it is an observer. |
 | `skips_idle` | Whether the system stated `BRIDGE_IDLE_SKIP`: it runs only when its tables hold a row. |
 | `exclusive` | Whether the system stated `BRIDGE_RUN_EXCLUSIVE`: it runs alone, between two barriers. |
 | `filters` | Whether a term of the system is `BRIDGE_CHANGED`, so its query slot is filtered before each run. |
 | `ran` | Whether the system ran once since it was made. |
-| `seen` | `barriers` of the world at its last run: `docs/intern/storage/storage_stamp.c.md`, *The match*. |
+| `seen` | `ticks` of the world at its last run: `docs/intern/storage/storage_stamp.c.md`, *The match*. |
 | `pending`, `pending_count`, `pending_room` | Who triggered it since the last barrier, how many, and the room of the list. |
 | `removed`, `removed_size` | The record of removed values of each pending trigger, and the bytes of one: `docs/intern/abi/abi_removed.c.md`. |
 | `next_triggered` | The next observer of the list `triggered` of the world: `docs/intern/schedule/schedule_triggered.c.md`, *The list*. |
@@ -164,12 +165,13 @@ A system and an observer are a query and a function either way, so one record se
 | `hot_reload`, `on_error` | What its config states for them. |
 | `shutdown`, `shutdown_timeout` | Its export `shutdown`, and the timeout of that call. |
 | `max_failures`, `failures` | The `max_system_failures` of its config, and the count of the failures that are no system's. |
-| `changed_now`, `fault_now` | At this barrier: it changed an entity, and the words of its fault, or null. |
+| `changed_now`, `fault_now` | At this barrier, or at an apply since the last one: it changed an entity, and the words of its fault, or null. |
 | `reached` | The system whose count reached the number, if one did. |
 | `left` | How many of its changes this barrier did not apply, by cause: no table, no columns, no references, no heap, or no batch room. |
 | `writable` | 2 sets of types, as storage numbers them: the types that it may write, then the types that it declares. |
 | `barred` | How many entities it asked to destroy at this barrier that carry none of those types. |
 | `unhanded` | The count of the held-id attaches and detaches it asked this barrier. |
+| `skipped` | How many of its attaches, detaches and destroys changed nothing, since `bridge_write` last set it to 0: their entity was dead, or a husk. |
 | `config` | The component that its settings seeded. |
 | `in_init`, `stopped` | It is in its first call, and it is stopped. |
 | `running`, `turn` | What runs in it now, or null for a lifecycle call, and the turn of that call. |
@@ -243,6 +245,7 @@ A `schedule_pairs_t` holds the pairs of `[order]`: `docs/intern/schedule/schedul
 | `stopped_why`, `stopped_name` | The two arrays that `stopped_by` and `stopped_stem` point at. |
 | `phases`, `phase_count` | The phases of the deployment, by name. |
 | `barriers` | The count of barriers that ran. |
+| `ticks` | The tick of the marks of changes. A level, a barrier or a toggle by the host adds 1: `docs/intern/storage/storage_stamp.c.md`. |
 | `end_asked` | Whether a system or an observer gave `BRIDGE_END` since the last phase that ran. |
 | `again_asked` | Whether a system of the phase that runs gave `BRIDGE_AGAIN`. |
 | `turns` | How many lifecycle calls ran since the last barrier. |
@@ -281,7 +284,7 @@ A `schedule_pairs_t` holds the pairs of `[order]`: `docs/intern/schedule/schedul
 | `profile` | Whether a phase times each system and observer: true when `profile` of the config is `BRIDGE_TRUE`. `docs/intern/schedule/schedule_dispatch.c.md`, *The time*. |
 | `validate` | Whether a phase checks each column for a write no system declared: true when `validate` of the config is `BRIDGE_TRUE`. `docs/intern/schedule/schedule_dispatch.c.md`, *The check*. |
 | `track_changes` | Whether storage marks the columns that change: true when `track_changes` of the config is `BRIDGE_TRUE`. |
-| `trace`, `trace_ud` | The function that hears each run, and its `ud`: what `bridge_set_trace` set. Null while no host listens. |
+| `trace`, `trace_ud` | The function that hears each run and each barrier, and its `ud`: what `bridge_set_trace` set. Null while no host listens. |
 | `observer_passes` | From the deployment: how many barriers a call can run: `docs/intern/block/block_barrier.c.md`, *Passes*. |
 | `table_growth`, `table_hash_fill`, `table_retry`, `table_keep` | The four keys of the deployment that tune storage: `docs/intern/storage/storage_grow.h.md`, *Growth*, `docs/intern/storage/storage_made.c.md`, *The hash of tables*, `docs/intern/storage/storage_room.h.md`, *Running out*, and `docs/intern/storage/storage_keep.h.md`. |
 

@@ -30,6 +30,7 @@ Each `_now` function does the work of its public function, once the call has the
 | `bridge_send_edit` | `src/bridge/bridge_stage.c` | Sends the message of a host edit: `docs/intern/bridge/bridge_stage.c.md`, *Functions*. |
 | `bridge_check_toggle` | `src/bridge/bridge_toggle.c` | Checks a toggle edit: `docs/intern/bridge/bridge_toggle.c.md`, *Functions*. |
 | `bridge_apply_toggles` | `src/bridge/bridge_toggle.c` | Sets the bits of the toggle edits: `docs/intern/bridge/bridge_toggle.c.md`, *Functions*. |
+| `bridge_say_skipped` | `src/bridge/bridge_skipped.c` | Tells the edits of a write that changed nothing: `docs/intern/bridge/bridge_skipped.c.md`, *Functions*. |
 | `bridge_load_now` | `src/bridge/bridge_load.c` | The work of `bridge_load`: `docs/intern/bridge/bridge_load.c.md`, *Functions*. |
 | `bridge_unload_now` | `src/bridge/bridge_unload.c` | The work of `bridge_unload`: `docs/intern/bridge/bridge_unload.c.md`, *Functions*. |
 | `bridge_reload_now` | `src/bridge/bridge_reload.c` | The work of `bridge_reload`: `docs/intern/bridge/bridge_reload.c.md`, *Functions*. |

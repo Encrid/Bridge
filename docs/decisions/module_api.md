@@ -72,14 +72,14 @@ What the references teach:
 
 ## 4. The options
 
-| Option | Pros | Cons |
-| --- | --- | --- |
-| A. The current state: two APIs, and each project writes its own layer | No change. | Each project writes and tests the same layer again. The layers drift from the backends. |
-| B. One header in Bridge that names the macros, and each backend gives the bodies under them | One file states the names. | Bridge ships a header that does not compile alone. Bridge knows how each backend calls a module. A new backend changes Bridge. |
-| C. A header `bridge_module.h` in each backend, with the same names and meanings | Each backend owns its bodies, as it owns its SDK now. The module includes one name and builds for either backend. | Two headers keep one contract. A test module of the same bytes in each backend holds them together. |
-| D. As C, but each macro takes a context, which BB-Wasm ignores | No variable in the module. | Each function of a game that reaches Bridge takes the context and hands it on. |
-| E. BB-Native calls each export with no argument, and a module asks the backend for its table | The exports of the two backends are the same. | A module links to the library of BB-Native. The backend changes, and each native module of today breaks. |
-| F. One header with `#if` on the target, in Bridge or in a new project | One file. | The header knows both backends. It is a new part, or it puts the backends into Bridge. |
+| Option | Pros | Cons | What it gives in the end |
+| --- | --- | --- | --- |
+| A. The current state: two APIs, and each project writes its own layer | No change. | Each project writes and tests the same layer again. The layers drift from the backends. | Two APIs, and a layer in each project that drifts from the backends. |
+| B. One header in Bridge that names the macros, and each backend gives the bodies under them | One file states the names. | Bridge ships a header that does not compile alone. Bridge knows how each backend calls a module. A new backend changes Bridge. | A Bridge header that knows how each backend calls a module. |
+| C. A header `bridge_module.h` in each backend, with the same names and meanings | Each backend owns its bodies, as it owns its SDK now. The module includes one name and builds for either backend. | Two headers keep one contract. A test module of the same bytes in each backend holds them together. | One set of names for a module, kept by two headers and shared test modules. |
+| D. As C, but each macro takes a context, which BB-Wasm ignores | No variable in the module. | Each function of a game that reaches Bridge takes the context and hands it on. | One set of names, and a context that each game function hands on. |
+| E. BB-Native calls each export with no argument, and a module asks the backend for its table | The exports of the two backends are the same. | A module links to the library of BB-Native. The backend changes, and each native module of today breaks. | The same exports, and each native module of today broken. |
+| F. One header with `#if` on the target, in Bridge or in a new project | One file. | The header knows both backends. It is a new part, or it puts the backends into Bridge. | One header that knows both backends, in Bridge or in a new part. |
 
 ## 5. Overlap
 
