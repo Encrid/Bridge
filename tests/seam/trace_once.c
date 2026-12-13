@@ -18,6 +18,8 @@ static void hear_at_once([[maybe_unused]] void *ud, const bridge_trace_t *t)
     unsigned now;
     unsigned seen;
 
+    if (t->barrier)
+        return;
     if (t->step == BRIDGE_TRACE_END) {
         atomic_fetch_sub(&inside, 1);
         return;
