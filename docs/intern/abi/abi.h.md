@@ -130,6 +130,8 @@ The signature of an `abi_entry_t` is `params` and `param_count`, and `results` a
 | `abi_alloc` | `src/abi/abi_alloc.c` | `alloc(len) -> offset`: `docs/intern/abi/abi_alloc.c.md`, *Functions*. |
 | `abi_describe` | `src/abi/abi_describe.c` | `describe(at) -> size`: `docs/intern/abi/abi_describe.c.md`, *Functions*. |
 | `abi_find` | `src/abi/abi_find.c` | `find(at) -> slot`: `docs/intern/abi/abi_find.c.md`, *Functions*. |
+| `abi_alloc_whole` | `src/abi/abi_slice.c` | `alloc`, refused in a slice: `docs/intern/abi/abi_slice.c.md`, *Functions*. |
+| `abi_find_whole` | `src/abi/abi_slice.c` | `find`, refused in a slice: `docs/intern/abi/abi_slice.c.md`, *Functions*. |
 | `abi_queued` | `src/abi/abi_queued.c` | `queued(out, len) -> size`: `docs/intern/abi/abi_queued.c.md`, *Functions*. |
 | `abi_holders` | `src/abi/abi_holders.c` | `holders(at) -> count`: `docs/intern/abi/abi_holders.c.md`, *Functions*. |
 | `abi_clone` | `src/abi/abi_clone.c` | `clone(at) -> count`: `docs/intern/abi/abi_clone.c.md`, *Functions*. |

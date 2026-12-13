@@ -77,12 +77,12 @@ void schedule_note_asks(bridge_world_t *w, const bridge_system_t *s)
 {
     say_t about = { s->m, s, BRIDGE_INFO };
 
-    if (s->again) {
+    if (s->one.again) {
         w->again_asked = true;
         say_about(w, &about, "system '%s' asks for its phase again",
             s->name);
     }
-    if (!s->ended)
+    if (!s->one.ended)
         return;
     w->end_asked = true;
     say_about(w, &about, "%s '%s' asks for the end of the run",

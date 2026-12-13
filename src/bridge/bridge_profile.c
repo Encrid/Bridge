@@ -14,8 +14,8 @@ static int profile_rows(bridge_world_t *w, bridge_profile_row_t *out, int max)
         s = w->systems[count];
         if (out && count < max) {
             out[count].name = s->full;
-            out[count].calls = s->calls;
-            out[count].nanos = s->nanos;
+            out[count].calls = s->one.calls;
+            out[count].nanos = s->one.nanos;
         }
         count++;
     }

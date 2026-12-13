@@ -10,23 +10,25 @@ static void count_failure(bridge_world_t *w, bridge_system_t *s)
     say_t about = { s->m, s, BRIDGE_ERR };
     module_t *m = s->m;
 
-    if (!s->failed && s->failures)
+    if (!s->one.failed && s->failures)
         s->failures--;
-    if (!s->failed)
+    if (!s->one.failed)
         return;
     s->failures++;
     if (m->max_failures > 0 && s->failures >= m->max_failures && !m->reached)
         m->reached = s;
     say_about(w, &about, "%s '%s' failed: %s",
-        s->observer ? "observer" : "system", s->name, s->why);
+        s->observer ? "observer" : "system", s->name, s->one.why);
 }
 
 static void account_job(bridge_world_t *w, const schedule_job_t *job)
 {
     block_note_work(w, job->m);
-    for (uint32_t i = 0; i < job->count; i++) {
+    for (uint32_t i = 0; !job->m->main && i < job->count; i++) {
         if (!schedule_is_due(job->list[i]))
             continue;
+        if (job->list[i]->slices)
+            schedule_fold_slices(job->list[i]);
         count_failure(w, job->list[i]);
         storage_count_written(w->storage, job->list[i]);
         storage_mark_written(w->storage, job->list[i]);
@@ -49,6 +51,7 @@ void schedule_run_batch(schedule_pass_t *pass)
     for (uint32_t k = 0; k < pass->count; k++)
         account_job(w, w->run_handed[k]);
     pass->count = 0;
+    pass->slices = 0;
     w->ticks++;
 }
 

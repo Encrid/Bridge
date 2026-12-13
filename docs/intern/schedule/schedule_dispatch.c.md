@@ -13,11 +13,18 @@ So at one time only one system can write a given component, and the header names
 `run_system` takes it from `slot` of the system.
 For an observer, it is the slot among the observers, and `observer` is 1.
 
-`get_access_row` gives `access`: the row of the system among the rows of the module, systems first and then observers.
+`write_call` writes these, and `access`: the row of the system among the rows of the module, systems first and then observers.
 The backend checks each read and each write in place against that row: `docs/intern/storage/storage_access.c.md`.
 After the call, `system` is `UINT32_MAX`, and `observer` and `access` are 0.
 While the system runs, `running` and `turn` of the module hold the system and its turn.
 The entries that the system calls read them: `src/abi/abi_calls.c` checks the stated changes, and `src/abi/abi_entry.h` marks the turn in the queue.
+
+## Slices
+
+A system with slices writes the result of its call in the `slice_t` of its slice, and a system without slices in `one`.
+So two slices of one system never write one field: `docs/intern/schedule/schedule_slices.c.md`.
+On a worker, `schedule_run_job` runs only the systems with slices.
+In a header of 152 bytes, `slices` is the count of slices of a system with slices, and 1 for any other system.
 
 ## The work limit
 
@@ -62,6 +69,6 @@ When `validate` is off, it makes no check, and the cost is one test.
 | --- | --- |
 | `call_system` | Sets the work limit, calls the system, and marks it failed with a reason, ended, or asked again, by what the call gave. |
 | `after_call` | Times the run when `profile` is on, checks the columns when `validate` is on, then clears the header. |
-| `get_access_row` | Where the row of access of a system or an observer is, in the private memory of its module. |
+| `write_call` | Writes in the header which system runs, its row of access, and how many slices it has when the module splits. |
 | `run_system` | Writes which system runs in the header, and calls it between the two steps of the trace when a host listens. Then `after_call` ends the run. |
 | `schedule_run_job` | What a thread runs: the due systems of one job, in the order the module registered them. |

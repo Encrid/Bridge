@@ -193,6 +193,9 @@ One phase that `schedule_run` runs.
 | `schedule_commit_jobs` | Makes the jobs of the last build: `docs/intern/schedule/schedule_commit.c.md`, *Functions*. |
 | `schedule_find_jobs` | Finds the first job of a phase: `docs/intern/schedule/schedule_jobs.c.md`, *Functions*. |
 | `schedule_hand_job` | Gives a job and its due systems to a level: `docs/intern/schedule/schedule_jobs.c.md`, *Functions*. |
+| `schedule_hand_slices` | Gives a job to each worker of a module: `docs/intern/schedule/schedule_slices.c.md`, *Functions*. |
+| `schedule_fold_slices` | Merges the slices of a system: `docs/intern/schedule/schedule_slices.c.md`, *Functions*. |
+| `schedule_room_slices` | Grows the room for the workers: `docs/intern/schedule/schedule_slices.c.md`, *Functions*. |
 | `schedule_run_batch` | Runs and counts the handed jobs of a level: `docs/intern/schedule/schedule_run.c.md`, *Functions*. |
 | `schedule_trigger` | Lists a triggered observer: `docs/intern/schedule/schedule_triggered.c.md`, *Functions*. |
 | `schedule_untrigger` | Drops the observers of a module from the list: `docs/intern/schedule/schedule_triggered.c.md`, *Functions*. |

@@ -103,6 +103,7 @@ struct backend_instance {
     uint64_t element_limit;
     uint64_t elements;
     backend_func_t *funcs;
+    bool copied;
     uint8_t own[TESTS_OWN_BYTES];
 };
 
