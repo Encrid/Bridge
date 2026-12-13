@@ -496,6 +496,7 @@ void test_say_found_twice(host_t *h);
 void test_say_found_reload(host_t *h);
 void test_say_found_pending(host_t *h);
 void test_say_toggle(host_t *h);
+void test_say_value(host_t *h);
 void test_say_spawn_more(host_t *h);
 
 void test_ranges(host_t *h);

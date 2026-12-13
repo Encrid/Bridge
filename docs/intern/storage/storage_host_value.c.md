@@ -1,0 +1,20 @@
+# src/storage/storage_host_value.c
+
+This file reads for the host one component of an entity, in each storage layout.
+`docs/intern/bridge/bridge_read_value.c.md` claims the world first.
+
+## The steps
+
+1. A room smaller than the type, with a non-null `at`, is refused first, with -1.
+2. A singleton takes only the id 0, and gives 1 when it is set. A message type and a dead id give -1.
+3. `storage_has_type` tells if the live entity holds the type, in each layout, a tag too. 0 when it does not.
+4. `get_value` finds the value, and the bytes go to the buffer. A tag and a null `at` copy nothing.
+5. A toggle reads the bit of its row, and gives `BRIDGE_READ_OFF` when it is off.
+
+## Functions
+
+| Function | Result |
+| --- | --- |
+| `is_off` | Whether the toggle of the row of an entity is off. False for a type that is no toggle. |
+| `find_value` | 1 when the entity holds the type, 0 when the live entity lacks it, and -1 for an id that the type cannot hold. |
+| `storage_read_value` | Copies the value, and gives 1, `BRIDGE_READ_OFF`, 0 or -1 as *The steps* tells. |
