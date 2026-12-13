@@ -1832,6 +1832,8 @@ static const host_case_t TEST_CASES[] = {
         test_run_alone, "alone-split", test_set_noting },
     { "bridge_header_t-of-split-1-has-the-148-bytes-of-v0.16.0",
         test_split_header, "laid-whole 1", test_set_noting },
+    { "bridge_header_t-with-the-slice-fields-in-it-refuses-split-1",
+        test_split_header, "laid-grown 1", test_set_noting },
     { "bridge_header_t-of-split-0-has-148-bytes",
         test_split_header, "laid 0", test_set_noting },
     { "bridge_header_t-moved-offset-misses-the-frozen-table",
