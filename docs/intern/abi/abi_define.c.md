@@ -45,6 +45,7 @@ send          (I32, I32)
 
 Each import is in the namespace `BRIDGE_NAMESPACE`, which is `bridge`, under the name of its entry.
 Each is defined with the module as `ud`, so the entry is handed the module when it is called.
+The six entries of a change go through their form of `src/abi/abi_now.c`, which applies the change in an exclusive system.
 If the backend refuses an import, `abi_define` stops there and gives 1, with `err`.
 
 ## Constants

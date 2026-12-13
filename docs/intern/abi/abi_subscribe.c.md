@@ -10,10 +10,11 @@ This file registers a system or an observer: it reads what the module stated, ha
 4. Read its terms, one by one: `docs/intern/abi/abi_term.c.md`.
 5. If Bridge refuses a change, a slot of `before` or a term, free what it had, and give 1.
 6. Hand the terms to storage, and list the system among those of the world and of its module.
-7. Mark the system fresh and dirty, and put it into the index of the components.
+7. Mark the system fresh and dirty, take the old switch, and put it into the index of the components.
 8. Give its slot.
 
 Step 7 makes the next build check the system and give its group its levels: `docs/intern/schedule/schedule_marks.c.md`.
+In a reload, the switch comes from the system that it replaces: `docs/intern/abi/abi_switch.c.md`.
 
 ## The changes
 

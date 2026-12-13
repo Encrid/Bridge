@@ -43,6 +43,8 @@ static void say_odd_reads(host_t *h)
         bridge_read_messages(h->w, hit, nullptr, 0),
         bridge_read_messages(h->w, test_find_type(h, "post:Mark"), one, 8),
         bridge_read_messages(h->w, 999, one, 8));
+    printf("a message read as a value: %d\n", bridge_read_value(h->w, 1,
+        hit, (bridge_buffer_t){ one, 8 }));
 }
 
 static void send_from_host(host_t *h)

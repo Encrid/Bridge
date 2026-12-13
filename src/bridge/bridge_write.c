@@ -50,6 +50,7 @@ static int queue_all(module_t *m, const bridge_edit_t *edits, uint32_t count)
     uint32_t i = 0;
 
     m->refused = 0;
+    m->skipped = 0;
     block_note_work(m->w, m);
     m->turn = TURN_LIFECYCLE | m->w->turns++;
     if (count && !edits)
@@ -68,6 +69,8 @@ static int write_now(bridge_world_t *w, const char *identity,
     const bridge_edit_t *edits, uint32_t count)
 {
     module_t *m = bridge_find_writer(w, identity);
+    int toggled;
+    int skipped;
 
     if (!m)
         return (1);
@@ -76,7 +79,9 @@ static int write_now(bridge_world_t *w, const char *identity,
         return (1);
     }
     block_barrier(w);
-    return (bridge_apply_toggles(w, m, edits, count));
+    toggled = bridge_apply_toggles(w, m, edits, count);
+    skipped = bridge_say_skipped(w, m);
+    return (toggled ? toggled : skipped);
 }
 
 int bridge_write(bridge_world_t *w, const char *identity,

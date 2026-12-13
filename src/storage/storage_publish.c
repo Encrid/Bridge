@@ -72,12 +72,13 @@ void storage_end_publish(storage_t *r)
         rows[t] = r->tables[t].rows;
         blocks[t] = r->tables[t].block;
         storage_note_filled(r, t);
-        if (r->tables[t].live)
-            storage_count_table(r, t);
         r->tables[t].touched = false;
         r->tables[t].reshaped = false;
     }
     r->dirty_count = 0;
+    for (t = 1; t < r->table_high; t++)
+        if (r->tables[t].live)
+            storage_count_table(r, t);
 }
 
 uint32_t storage_count_tables(storage_t *r)

@@ -119,10 +119,21 @@ defines = ["BRIDGE_ROWS_CHECKED"]
 variants = [{ name = "idler-zero", defines = ["BRIDGE_ROWS_CHECKED", "IDLE_ZERO"] }, { name = "idler-three", defines = ["BRIDGE_ROWS_CHECKED", "IDLE_THREE"] }, { name = "idler-optional", defines = ["BRIDGE_ROWS_CHECKED", "IDLE_OPTIONAL"] }, { name = "idler-none", defines = ["BRIDGE_ROWS_CHECKED", "IDLE_NONE"] }]
 
 [[modules]]
+name = "switcher"
+sources = ["tests/modules/switcher.c", "tests/modules/switcher_init.c", "tests/binding/offsets_*.c"]
+defines = ["BRIDGE_ROWS_CHECKED"]
+
+[[modules]]
 name = "changed"
 sources = ["tests/modules/changed.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
 defines = ["BRIDGE_ROWS_CHECKED"]
 variants = [{ name = "changed-poke", defines = ["BRIDGE_ROWS_CHECKED", "CHANGED_POKE"] }, { name = "changed-observe", defines = ["BRIDGE_ROWS_CHECKED", "CHANGED_OBSERVE"] }]
+
+[[modules]]
+name = "marks"
+sources = ["tests/modules/marks.c", "tests/modules/marks_see.c", "tests/modules/marks_write.c", "tests/modules/marks_idle.c", "tests/modules/marks_rows.c", "tests/modules/marks_raw.c", "tests/modules/marks_kept.c", "tests/modules/marks_order.c", "tests/modules/marks_now.c", "tests/binding/offsets_*.c"]
+defines = ["BRIDGE_ROWS_CHECKED"]
+variants = [{ name = "marks-single", defines = ["BRIDGE_ROWS_CHECKED", "MARKS_SINGLE"] }, { name = "marks-direct", defines = ["BRIDGE_ROWS_CHECKED", "MARKS_DIRECT"] }, { name = "marks-band", defines = ["BRIDGE_ROWS_CHECKED", "MARKS_B_AND"] }, { name = "marks-obsread", defines = ["BRIDGE_ROWS_CHECKED", "MARKS_OBS_READ"] }, { name = "marks-straywrite", defines = ["BRIDGE_ROWS_CHECKED", "MARKS_STRAY_WRITE"] }, { name = "marks-tag", defines = ["BRIDGE_ROWS_CHECKED", "MARKS_TAG"] }, { name = "marks-xshared", defines = ["BRIDGE_ROWS_CHECKED", "MARKS_X_SHARED"] }]
 
 [[modules]]
 name = "either"
@@ -140,7 +151,7 @@ variants = [{ name = "pair-changed", defines = ["BRIDGE_ROWS_CHECKED", "PAIR_CHA
 name = "alone"
 sources = ["tests/modules/alone.c", "tests/modules/alone_reload.c", "tests/binding/offsets_*.c"]
 defines = ["BRIDGE_ROWS_CHECKED"]
-variants = [{ name = "alone-zero", defines = ["BRIDGE_ROWS_CHECKED", "ALONE_ZERO"] }, { name = "alone-three", defines = ["BRIDGE_ROWS_CHECKED", "ALONE_THREE"] }, { name = "alone-loose", defines = ["BRIDGE_ROWS_CHECKED", "ALONE_LOOSE"] }, { name = "alone-outside", defines = ["BRIDGE_ROWS_CHECKED", "ALONE_OUTSIDE"] }, { name = "alone-odd", defines = ["BRIDGE_ROWS_CHECKED", "ALONE_ODD"] }]
+variants = [{ name = "alone-zero", defines = ["BRIDGE_ROWS_CHECKED", "ALONE_ZERO"] }, { name = "alone-three", defines = ["BRIDGE_ROWS_CHECKED", "ALONE_THREE"] }, { name = "alone-loose", defines = ["BRIDGE_ROWS_CHECKED", "ALONE_LOOSE"] }, { name = "alone-outside", defines = ["BRIDGE_ROWS_CHECKED", "ALONE_OUTSIDE"] }, { name = "alone-odd", defines = ["BRIDGE_ROWS_CHECKED", "ALONE_ODD"] }, { name = "alone-shared", defines = ["BRIDGE_ROWS_CHECKED", "ALONE_SHARED"] }]
 
 [[modules]]
 name = "ender"
@@ -635,6 +646,12 @@ defines = ["BRIDGE_ROWS_CHECKED"]
 variants = [{ name = "trespass-write", defines = ["BRIDGE_ROWS_CHECKED", "ACCESS=BRIDGE_WRITE"] }, { name = "trespass-other", defines = ["BRIDGE_ROWS_CHECKED", "READ_OTHER"] }, { name = "trespass-single", defines = ["BRIDGE_ROWS_CHECKED", "ACCESS=BRIDGE_WRITE", "WRITE_SINGLE"] }, { name = "trespass-raw", defines = ["BRIDGE_ROWS_CHECKED", "ACCESS=BRIDGE_WRITE", "RAW_SINGLE"] }, { name = "trespass-old", defines = ["BRIDGE_ROWS_CHECKED", "OLD_HEADER"] }]
 
 [[modules]]
+name = "matched"
+path = true
+sources = ["tests/modules/matched.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
+defines = ["BRIDGE_ROWS_CHECKED"]
+
+[[modules]]
 name = "shown"
 path = true
 sources = ["tests/modules/shown.c", "tests/modules/shown_more.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
@@ -647,6 +664,12 @@ path = true
 sources = ["tests/modules/finder.c", "tests/modules/finder_late.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
 defines = ["BRIDGE_ROWS_CHECKED"]
 variants = [{ name = "finder-late", defines = ["BRIDGE_ROWS_CHECKED", "FIND_LATE"] }, { name = "finder-twice", defines = ["BRIDGE_ROWS_CHECKED", "FIND_TWICE"] }, { name = "finder-bad", defines = ["BRIDGE_ROWS_CHECKED", "FIND_BAD"] }]
+
+[[modules]]
+name = "finder_reload"
+sources = ["tests/modules/finder.c", "tests/modules/finder_late.c", "tests/modules/finder_reload.c", "tests/binding/offsets_*.c"]
+defines = ["BRIDGE_ROWS_CHECKED"]
+variants = [{ name = "finder-heard", defines = ["BRIDGE_ROWS_CHECKED", "FIND_HEARD"] }]
 
 [[modules]]
 name = "given"
@@ -718,6 +741,11 @@ variants = [{ name = "chat-second", defines = ["CHAT_SECOND"] }]
 name = "place"
 sources = ["tests/modules/place.c", "tests/binding/offsets_*.c"]
 variants = [{ name = "place-turned", defines = ["PLACE_TURNED"] }]
+
+[[modules]]
+name = "instant"
+sources = ["tests/modules/instant.c", "tests/modules/instant_end.c", "tests/binding/offsets_*.c"]
+variants = [{ name = "instant-shared", defines = ["INSTANT_SHARED"] }]
 
 [[modules]]
 name = "template"

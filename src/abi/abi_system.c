@@ -14,7 +14,7 @@ void abi_hear(void *ctx, uint64_t id, enum bridge_event event,
     bridge_system_t *s = ctx;
     uint32_t n = s->pending_count;
 
-    if (n > s->pending_room)
+    if (n > s->pending_room || s->off)
         return;
     if (n && s->pending[n - 1].id == id) {
         s->pending[n - 1].events |= event;

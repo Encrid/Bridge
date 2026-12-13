@@ -86,7 +86,10 @@ A module imports each thing from the namespace `BRIDGE_NAMESPACE`, `bridge`. It 
 
 A module gets only the memories that it imports. Only the module and Bridge read its private memory.
 An offset into a memory counts from the start of that memory.
-Offset 0 of the shared memory is reserved, and its first 8 bytes hold nothing. Thus an offset of 0 says absent.
+
+Offset 0 of the shared memory is reserved. Thus an offset of 0 says absent.
+Bridge keeps its first 8 bytes 0 for the life of the world, and writes none of them.
+The empty column of a kept table reads them. Its bits are at offset 0, and its count of rows that are on is at offset 4.
 
 The private memory holds, in this order: the header at offset 0, the scratch arena, the log ring and the span region.
 The config of the module sizes them: `docs/extern/bridge.h.md`, *The private memory*.
@@ -283,8 +286,8 @@ How a module reaches an entry, for example as an import or in a table, is the bu
 
 `at` is where the struct of the entry is, in the scratch arena. An id has 64 bits, and each other value has 32 bits.
 A slot is the number of a type, a system or an observer among those of the module, from 0.
-The barrier after the call applies `destroy`, `attach`, `detach`, `clone`, `resize` and `send`. No entry changes the storage at once.
-An exclusive system has a barrier right after it: *add_system*.
+The barrier after the call applies `destroy`, `attach`, `detach`, `clone`, `resize` and `send`.
+In an exclusive system, each of them applies before the entry returns: *add_system*, *An apply*.
 
 An entry that cannot do what it gets refuses the call. Then the invocation that made the call fails.
 The first refusal of an invocation is its reason: *Messages*.
@@ -350,6 +353,13 @@ It is the base in a span, the cell in `column_base`, and the cell in the index o
 A tag that is a singleton has it in its kept cell while it is set.
 1 is not zero, which says absent, and is the place of no value.
 A toggled tag gets where its column would begin, and a direct-indexed tag where its cells would begin: a module finds its bits from there.
+
+A kept table has 0 rows and no columns: `table_keep` of `docs/extern/bridge.h.md`.
+Each type with bytes that it carries, and each toggled tag, has `BRIDGE_EMPTY_COLUMN`, 16, in `column_base`. A tag that is not toggled has `BRIDGE_CARRIED`, as in any table.
+Thus a matched term has a base that is not 0, in each table of a span.
+
+The empty column has no value. Its bits and its count of rows that are on sit in the reserved bytes at offset 0, so its count reads 0.
+A walk that reads the count before it tests the rows thus stays in bounds, and a walk of 0 rows reads no value.
 
 ## bridge_on_unload
 
@@ -429,11 +439,12 @@ The count is current at every point where a module can read it. Two writers keep
 | Writer | When it writes the count |
 | --- | --- |
 | A backend | Each toggle write that flips a bit adds 1 or takes 1 at once. A write that leaves the bit as it was changes nothing. |
-| Bridge | Each barrier counts the bits again, and so does the end of each level for each toggle that a system of the level writes. Its count is the authority. |
+| Bridge | Each barrier counts the bits of each live table again. The end of each level counts each toggle that a system of the level writes. Its count is the authority. |
 
 Any other writer of toggle bits keeps the count the same way, as a backend does.
 A walk skips a table whose count is 0, and reads a table whose count is its row count with no test of a bit. Else it tests each bit.
 A raw write of a bit, past the toggle write of the backend, makes the count wrong until Bridge counts again.
+With a write term, that is the end of the level. With no write term, it is the next barrier.
 
 An attach gives a toggle that is on. An attach of a toggle that the entity carries writes the value, and keeps the bit.
 `attach` and `detach` give and take a singleton with the id 0. A system writes a field of a singleton where it is, with a term of `BRIDGE_WRITE`.
@@ -488,7 +499,7 @@ A system with no term runs one time in each run of its phase.
 
 Zero in `idle` is unset, and `add_system` refuses it, as each value that is not an item.
 A system that skips needs a term of `BRIDGE_AND`. Without one, it has no row of its own, so `add_system` refuses the skip.
-Rows change only at a barrier, so a skip holds until the next one. Each run of the phase tests it again, and so does each level after an exclusive system.
+Rows change only at a barrier or an apply, so a skip holds until the next one. Each run of the phase tests it again, and so does each level after an exclusive system.
 
 A table of a sparse set counts as a table. A toggle with each row off still counts its rows: the bits are the module's to test.
 A skipped system gets no turn and no call. Its failures, its writes and its profile do not count the phase.
@@ -497,7 +508,7 @@ Choose `BRIDGE_IDLE_RUN` where the system does more than walk, for example spawn
 | Item | Meaning |
 | --- | --- |
 | `BRIDGE_RUN_SHARED` | The system runs with each system that it does not conflict with: *Conflicts*. |
-| `BRIDGE_RUN_EXCLUSIVE` | The system runs alone, between two barriers. |
+| `BRIDGE_RUN_EXCLUSIVE` | The system runs alone, between two barriers, and each of its changes applies at its call. |
 
 Zero in `run` is unset, and `add_system` refuses it, as each value that is not an item.
 Each other system of the phase then needs an order against it, as for a conflict.
@@ -506,8 +517,29 @@ So the exclusive system runs by itself, and these orders place it in the phase.
 A barrier runs right before an exclusive system, and another right after it.
 So it reads each change of the systems before it, and the systems after it read its changes.
 Each of the two barriers runs the observers that its changes trigger, as the barrier after a phase does.
-In its call, its changes are queued as in any other, and its spans stay as they are.
-A barrier with nothing to apply costs nearly nothing. Choose `BRIDGE_RUN_SHARED` where no later system of the phase needs the changes.
+
+Each of the two barriers counts in `barriers` of the header, also with nothing to apply. So a phase with an exclusive system makes three barriers, and a phase without one makes one.
+A barrier with nothing to apply still drains the logs and settles the failures of the modules that ran. Choose `BRIDGE_RUN_SHARED` where no later system of the phase needs the changes.
+
+### An apply
+
+In an exclusive system, each `destroy`, `attach`, `detach`, `clone`, `resize` and `send` applies before the entry returns.
+An apply is the part of a barrier that changes the storage, sets ids aside and writes the views. So the next line of the system sees the change.
+Where this document says that a barrier applies a change, an exclusive system reads the apply of its call.
+
+An apply writes the spans, the cells, the row counts, the blocks and the entity index again, as a barrier does.
+A change moves rows, and a table fills each hole with its last row.
+So after each change, the module reads `at` of each query, the row counts and each cell again.
+A walk of a table that a change moves reads that table again, or walks a list of ids that it kept.
+A list block that a change freed is free at the next apply. Read the list again after each change.
+
+An apply runs no observer, so no module code runs during the call.
+The observers hear each change of the call at the barrier after the system, in the order of the changes.
+An entity that changes two times in the call can come two times in the list of an observer.
+
+An apply keeps the scratch arena, the log ring and `barriers` of the header. So an offset of the call stays good.
+It turns no asked type into a slot: *find*. A fault that it finds counts at the barrier after the system.
+`queued` gives 0 in an exclusive system, since nothing waits.
 
 Each slot of `before` is a slot that `add_system` gave to an earlier system of the module, in the same phase: *Conflicts*.
 `before` holds at most as many slots as the module has earlier systems. A slot can come two times.
@@ -656,7 +688,8 @@ The query matches a table that holds a member of each group, if its other terms 
 ### Changed columns
 
 A term of `BRIDGE_CHANGED` needs `track_changes` of the deployment: `docs/extern/bridge.h.md`, *track_changes*.
-Each column of each table holds the count of barriers at its last change.
+Each column of each table holds the tick of its last change.
+A tick counts the levels of systems, the barriers and the toggles that the host turns.
 
 - A system that ran gives the number to each column that a term of `BRIDGE_WRITE` names, in each table of its spans. It does so also when it wrote no value.
 - An attach marks the column that receives its value. A detach and a destroy give no number.
@@ -664,8 +697,13 @@ Each column of each table holds the count of barriers at its last change.
 - A table of a sparse set has the column of its component, which an attach and a write term mark too.
 
 Just before such a system runs, Bridge writes in its query slot only the tables whose filtered columns changed since its last run.
+Thus each such system sees each change once, at its first run after the change, in any order of the systems.
+A system that runs after a writer in its phase sees the writes of this run. One that runs before the writer sees them later.
+
 At the first run, and after a reload, the slot holds each table that the terms match. They are fewer or the same, so `at` does not move.
-At its next run, a system sees what it wrote itself.
+Like `Changed` of Bevy, the next run of a system skips what it wrote. Each other such system sees it once.
+
+In an exclusive system, an apply in the call gives the tick of the call, and Bridge filters the slot again. The system sees the change in that call.
 `BRIDGE_IDLE_SKIP` reads the tables before the filter: a system with no changed table runs, and walks no span.
 An observer hears no write in place, so `observe` refuses a term of `BRIDGE_CHANGED`.
 
@@ -768,7 +806,7 @@ A load and a reload lay the region again, so the offsets hold from one barrier t
 ## Spans
 
 At each barrier, Bridge writes into the private memory a span for each table that a query matches.
-A span stays good until the next barrier, and it does not change before then.
+A span stays good until the next barrier, and it does not change before then. In an exclusive system, it stays good until the next change: *An apply*.
 `queries` of the header is where the query slots begin: a `bridge_query_t` for each slot of a system.
 
 | Field | Content |
@@ -810,7 +848,8 @@ Rows and blocks stay the same until the next barrier, as the spans do.
 
 `column_base` of the header is where a `uint32_t` for each table and each declared type begins.
 The cell of table `T` and slot `s` is at `column_base + 4 * (T * types + s)`.
-It holds where the column of the type is in that table: 0 if the table does not carry it, and `BRIDGE_CARRIED` for a tag.
+It holds where the column of the type is in that table: 0 if the table does not carry it.
+It holds `BRIDGE_CARRIED` for a plain tag. A kept table, which has no columns, holds `BRIDGE_EMPTY_COLUMN` for each other type that it carries.
 
 `stride` holds the size of each type. `rows` and `blocks` hold the row count and the block of each table, in the shared memory.
 `write` tells whether the module can write a type, and `kind` gives its storage layout.
@@ -860,14 +899,14 @@ The id comes from a block that a barrier set aside for the module: `spawns` of i
 Thus a system can use the new id at once, for example in the value of a component that it attaches to another entity.
 
 `spawn` refuses the call when the module states `BRIDGE_NONE` for `spawns`, when the block is used up, and when the world has no more entities.
-A query can match the new entity from the next barrier on.
+A query can match the new entity from the next barrier on, or from the apply of its attach in an exclusive system.
 The entity index shows it from that barrier on too. Before it, the generation there does not match the id.
 
 ## destroy
 
 `destroy` queues the destruction of the entity `id`. The barrier destroys it, with each component on it.
 A component of `BRIDGE_ON_DESTROY_KEEP` stays, and keeps the entity as a husk: *A husk*.
-A destroyed entity stays readable for the rest of the phase.
+A destroyed entity stays readable for the rest of the phase. In an exclusive system, it goes at the call: *An apply*.
 
 The module must be able to write a component that the entity carries, or the entity must carry nothing.
 The barrier checks it against what the entity carried before that barrier.
@@ -935,7 +974,7 @@ Each list owns its items, so no two rows share them. Bridge places, moves, copie
 
 - An `attach` hands over the items: *The hand-over*.
 - At the barrier, a list of `N` items or fewer goes in the row. A longer list takes a block of the heap with room for `count` items.
-- An attach over a value, a `detach` and a `destroy` free its blocks at their barrier, once its observers ran. So a reader in a phase never sees a block freed under it.
+- An attach over a value, a `detach` and a `destroy` free its blocks at their barrier, once its observers ran. So a reader in a phase never sees a block freed under it. An exclusive system reads its lists again after each change: *An apply*.
 - A `clone` gives the copy blocks of its own, with the same items.
 - An unload frees the blocks of the rows that go, and a row that stays keeps them.
 
@@ -1159,13 +1198,14 @@ A reload of a declarer that changes the layout of the type is refused while anot
 In a phase, it gives `BRIDGE_NO_SLOT` for a type the module does not hold yet, and asks for that type.
 
 The next barrier turns each asked type into a slot, and lays the span region out for it. Each `find` after it gives that slot.
-A slot never appears in a call: the cells of the span region stay as the last barrier laid them out.
+A slot never appears in a call: the span region keeps the layout of the last barrier, also after an apply.
 A second ask of a type before the barrier asks for nothing more, so the type gets one slot.
 
 ## queued
 
 `queued` copies the changes that the module queued since the last barrier: each `attach`, `detach`, `destroy`, `clone`, `resize` and `send`, in order.
 A module reads what it will change before a barrier applies it, for example to skip a second spawn of one thing.
+An exclusive system reads 0, since each of its changes applied at its call.
 It gets `out`, where the room for the copy begins, and `len`, the bytes of the room. `out` is a multiple of 8, and the room lies in the scratch arena.
 
 The result is how many bytes the changes take. Each change takes `BRIDGE_CHANGE_BYTES` of the size of its value: *bridge_header_t*.
@@ -1436,7 +1476,7 @@ An ask can also fail for want of memory, with the reason that `declare` writes f
 - `system: a name, a term or a change lies outside the scratch arena`
 - `a system states <count> changes, and the module declared <count> types`
 - `system '<name>' states idle <value>, which is neither BRIDGE_IDLE_RUN nor BRIDGE_IDLE_SKIP`
-- `system '<name>' skips when idle, and no term of BRIDGE_AND selects a row for it`
+- `system '<name>' skips when idle, and no term of BRIDGE_AND, BRIDGE_CHANGED or BRIDGE_OR selects a row for it`
 - `system '<name>' states run <value>, which is neither BRIDGE_RUN_SHARED nor BRIDGE_RUN_EXCLUSIVE`
 - `'<name>' is a reserved name, and no system may take it`
 - `'<name>' has '<character>' in it, and no system may have '@' or ':' in its name`

@@ -50,3 +50,4 @@ A system and an observer are each a query and a function, so one registration se
 | `abi_read_before` | `src/abi/abi_before.c` | Reads the slots of `before`: `docs/intern/abi/abi_before.c.md`, *Functions*. |
 | `abi_read_phase` | `src/abi/abi_phase.c` | Finds the phase of a system: `docs/intern/abi/abi_phase.c.md`, *Functions*. |
 | `abi_subscribe` | `src/abi/abi_subscribe.c` | Registers a system or an observer: `docs/intern/abi/abi_subscribe.c.md`, *Functions*. |
+| `abi_was_off` | `src/abi/abi_switch.c` | Whether the system that a reload replaces was off: `docs/intern/abi/abi_switch.c.md`, *Functions*. |

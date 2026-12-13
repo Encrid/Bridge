@@ -55,6 +55,9 @@ BRIDGE_EXPORT(init) int init(void)
 #ifdef FIND_TWICE
     test_add_twin();
 #endif
+#ifdef FIND_HEARD
+    test_add_heard(pos);
+#endif
     BRIDGE_ATTACH(bridge_spawn(), pos, p);
     return (0);
 }
