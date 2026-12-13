@@ -65,6 +65,8 @@ int abi_read_before(const subscribing_t *g);
 
 int abi_subscribe(subscribing_t *g, uint64_t *r);
 
+bool abi_was_off(const subscribing_t *g);
+
 int abi_read_phase(module_t *m, const bridge_system_statement_t *st,
     uint32_t *phase);
 
