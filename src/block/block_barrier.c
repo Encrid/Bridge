@@ -25,9 +25,13 @@ static void finish_barrier(bridge_world_t *w)
 
 static void run_barrier(bridge_world_t *w)
 {
+    if (w->trace)
+        schedule_trace_barrier(w, BRIDGE_TRACE_BEGIN);
     block_apply(w, true);
     schedule_run(w, w->phase_count);
     finish_barrier(w);
+    if (w->trace)
+        schedule_trace_barrier(w, BRIDGE_TRACE_END);
 }
 
 static bool has_queued(const bridge_world_t *w)

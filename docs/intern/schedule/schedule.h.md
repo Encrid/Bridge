@@ -159,6 +159,7 @@ One phase that `schedule_run` runs.
 | `schedule_room` | Makes the room of the schedule: `docs/intern/schedule/schedule_account.c.md`, *Functions*. |
 | `schedule_run` | Runs one phase: `docs/intern/schedule/schedule_run.c.md`, *Functions*. |
 | `schedule_trace` | Tells the host one step of a run: `docs/intern/schedule/schedule_trace.c.md`, *Functions*. |
+| `schedule_trace_barrier` | Tells the host one step of a barrier: `docs/intern/schedule/schedule_trace.c.md`, *Functions*. |
 | `schedule_account` | Settles the failure budgets: `docs/intern/schedule/schedule_account.c.md`, *Functions*. |
 | `schedule_note_asks` | Notes a system that gave `BRIDGE_END` or `BRIDGE_AGAIN`: `docs/intern/schedule/schedule_account.c.md`, *Functions*. |
 | `schedule_init_matrix` | Makes an empty matrix: `docs/intern/schedule/schedule_matrix.c.md`, *Functions*. |

@@ -372,6 +372,7 @@ void test_run_pair(host_t *h);
 void test_run_idler(host_t *h);
 void test_run_traced(host_t *h);
 void test_trace_at_once(host_t *h);
+void test_trace_barriers(host_t *h);
 void test_run_alone(host_t *h);
 void test_run_alone_checked(host_t *h);
 void test_run_instant(host_t *h);
