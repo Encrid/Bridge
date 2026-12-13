@@ -51,4 +51,6 @@ void test_switch_past(host_t *h)
 
     printf("past %d: set %d, on %d\n", n, result,
         bridge_system_on(h->w, (uint32_t)n));
+    printf("no world: set %d, on %d\n", bridge_set_system(nullptr, 0, false),
+        bridge_system_on(nullptr, 0));
 }

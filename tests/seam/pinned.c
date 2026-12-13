@@ -59,6 +59,7 @@ void test_call_from_wrong_thread(host_t *h)
     load_pinned(h, strcmp(h->arg, "unpinned") ? BRIDGE_TRUE : BRIDGE_FALSE);
     printf("from another thread: %s\n",
         call_elsewhere(h->w, 0) ? "refused" : "ran");
+    printf("switch from another thread: %d\n", call_elsewhere(h->w, -2));
     if (!call_elsewhere(h->w, -1)) {
         printf("destroy from another thread: done\nalive\n");
         return;
