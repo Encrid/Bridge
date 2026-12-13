@@ -13,12 +13,17 @@ static atomic_uint begins;
 static atomic_uint ends;
 static atomic_uint unpaired;
 static atomic_uint walks;
+static atomic_uint barriers;
 static thread_local int depth;
 
 static void hear_trace(void *ud, const bridge_trace_t *t)
 {
     if (ud || t->observer)
         atomic_fetch_add(&unpaired, 1);
+    if (t->barrier) {
+        atomic_fetch_add(&barriers, t->step == BRIDGE_TRACE_BEGIN);
+        return;
+    }
     if (t->step == BRIDGE_TRACE_END) {
         atomic_fetch_add(&ends, 1);
         if (--depth)
@@ -47,6 +52,7 @@ void test_run_traced(host_t *h)
     printf("traced: %u begins, %u ends, %u unpaired, %u of walk\n",
         atomic_load(&begins), atomic_load(&ends), atomic_load(&unpaired),
         atomic_load(&walks));
+    printf("barriers: %u\n", atomic_load(&barriers));
     printf("off %d\n", bridge_set_trace(h->w, nullptr, h));
     host_run_frames(h, 1);
     printf("after off: %u begins\n", atomic_load(&begins));

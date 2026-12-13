@@ -284,7 +284,7 @@ A `schedule_pairs_t` holds the pairs of `[order]`: `docs/intern/schedule/schedul
 | `profile` | Whether a phase times each system and observer: true when `profile` of the config is `BRIDGE_TRUE`. `docs/intern/schedule/schedule_dispatch.c.md`, *The time*. |
 | `validate` | Whether a phase checks each column for a write no system declared: true when `validate` of the config is `BRIDGE_TRUE`. `docs/intern/schedule/schedule_dispatch.c.md`, *The check*. |
 | `track_changes` | Whether storage marks the columns that change: true when `track_changes` of the config is `BRIDGE_TRUE`. |
-| `trace`, `trace_ud` | The function that hears each run, and its `ud`: what `bridge_set_trace` set. Null while no host listens. |
+| `trace`, `trace_ud` | The function that hears each run and each barrier, and its `ud`: what `bridge_set_trace` set. Null while no host listens. |
 | `observer_passes` | From the deployment: how many barriers a call can run: `docs/intern/block/block_barrier.c.md`, *Passes*. |
 | `table_growth`, `table_hash_fill`, `table_retry`, `table_keep` | The four keys of the deployment that tune storage: `docs/intern/storage/storage_grow.h.md`, *Growth*, `docs/intern/storage/storage_made.c.md`, *The hash of tables*, `docs/intern/storage/storage_room.h.md`, *Running out*, and `docs/intern/storage/storage_keep.h.md`. |
 

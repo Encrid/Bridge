@@ -380,7 +380,8 @@ typedef struct {
     uint32_t name_len;
     enum bridge_trace_step step;
     uint8_t observer;
-    uint16_t pad;
+    uint8_t barrier;
+    uint8_t pad;
 } bridge_trace_t;
 static_assert(sizeof(bridge_trace_t) == 16);
 static_assert(alignof(bridge_trace_t) == 8);
@@ -388,7 +389,8 @@ static_assert(offsetof(bridge_trace_t, name) == 0);
 static_assert(offsetof(bridge_trace_t, name_len) == 8);
 static_assert(offsetof(bridge_trace_t, step) == 12);
 static_assert(offsetof(bridge_trace_t, observer) == 13);
-static_assert(offsetof(bridge_trace_t, pad) == 14);
+static_assert(offsetof(bridge_trace_t, barrier) == 14);
+static_assert(offsetof(bridge_trace_t, pad) == 15);
 
 typedef void (*bridge_trace_fn_t)(void *ud, const bridge_trace_t *t);
 
