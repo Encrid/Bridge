@@ -27,6 +27,7 @@ typedef struct {
     backend_api_t api;
     backend_t *be;
     enum backend_capability capabilities;
+    backend_copy_fn_t copy;
     backend_memory_t *shared;
     uint64_t reservation;
     uint64_t guard;

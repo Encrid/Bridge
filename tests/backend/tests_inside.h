@@ -78,6 +78,8 @@ struct backend_module {
     uint32_t header;
 };
 
+constexpr uint32_t TESTS_OWN_BYTES = 64;
+
 struct backend_func {
     backend_instance_t *instance;
     void *fn;
@@ -101,6 +103,7 @@ struct backend_instance {
     uint64_t element_limit;
     uint64_t elements;
     backend_func_t *funcs;
+    uint8_t own[TESTS_OWN_BYTES];
 };
 
 typedef struct {

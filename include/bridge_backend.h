@@ -40,7 +40,8 @@ enum backend_capability : uint32_t {
     BACKEND_RELOAD = 1 << 4,
     BACKEND_SIDE_BY_SIDE = 1 << 5,
     BACKEND_UNLOAD = 1 << 6,
-    BACKEND_ELEMENT_LIMIT = 1 << 7
+    BACKEND_ELEMENT_LIMIT = 1 << 7,
+    BACKEND_COPY = 1 << 8
 };
 
 enum backend_setting_kind : uint8_t {
@@ -231,6 +232,9 @@ constexpr uint32_t BACKEND_ENTRY_COUNT = 19;
         X("call")
     #define BACKEND_ENTRY_TEXT(name) name,
 static_assert(sizeof(backend_api_t) == BACKEND_ENTRY_COUNT * sizeof(void *));
+
+typedef int (*backend_copy_fn_t)(backend_instance_t *to,
+    const backend_instance_t *from, backend_err_t *err);
 
 BRIDGE_API [[nodiscard]] void *backend_open(const char *path,
     backend_api_t *api, backend_err_t *err);

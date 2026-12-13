@@ -16,6 +16,7 @@ The header gives the list as a macro, and not as an array. A header gives a valu
 
 `bridge_create` opens the library that the deployment names, and finds each entry by its name: `docs/extern/bridge.h.md`, *bridge_backend_t*.
 A library that lacks an entry is not a backend, and `bridge_create` refuses the world.
+`instance_copy` is the one entry outside the 19. A backend exports it only when it states `BACKEND_COPY`: *instance_copy*.
 The structs follow the rules of the host seam: `docs/extern/bridge.h.md`, *The layouts*.
 A backend is a work based on Bridge, since it compiles with this header: `readme.md`, *License*.
 
@@ -110,6 +111,7 @@ Each capability is a promise. State only what the backend keeps.
 | `BACKEND_RELOAD` | A reload can replace a module while the world runs. | `hot_reload` |
 | `BACKEND_SIDE_BY_SIDE` | Two instances of one module can exist at one time. | None. |
 | `BACKEND_UNLOAD` | Bridge can take the library out of the process after `backend_destroy`. | None. |
+| `BACKEND_COPY` | The library exports `instance_copy`. | A `split` above 1 |
 
 If the backend does not state a capability that the config of a module demands, a load refuses the module: `docs/extern/bridge.h.md`, *The limits*.
 `BACKEND_SIDE_BY_SIDE` decides the order of a reload: `docs/extern/bridge.h.md`, *bridge_reload*.
@@ -212,6 +214,20 @@ Bridge sets the work limit before each invocation of a system, since what is lef
 Bridge sets the timeout before each call of `init`, `reload` and `shutdown`. The backend converts it to the unit of its clock.
 Bridge sets the memory limit and the element limit one time, after it made the instance.
 Bridge calls each of the four only for a limit above zero, and only on a backend with the capability.
+
+## instance_copy
+
+`backend_copy_fn_t` is the shape of `instance_copy`: `int instance_copy(backend_instance_t *to, const backend_instance_t *from, backend_err_t *err)`.
+It is not a field of `backend_api_t`, so a backend of v0.16.0 still opens.
+Bridge looks for the entry only when the backend states `BACKEND_COPY`. If the entry is missing, `bridge_create` refuses the world with one line.
+
+`instance_copy` makes the own state of `to` equal to that of `from`. Both are instances of one image, and neither runs during the copy.
+The own state is the memory of the module and its mutable globals. The memories that Bridge hands out are not part of it.
+
+A backend whose instances share their globals, as one native library does, copies nothing and gives 0.
+A backend grows the memory of `to` when the memory of `from` is larger.
+It gives 0, or a value that is not 0 with `err`.
+Bridge uses the copy for the workers of a split system: `docs/decisions/split_systems.md`.
 
 ## define_func
 
