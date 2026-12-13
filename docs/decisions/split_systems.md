@@ -108,7 +108,8 @@ Each choice below refines option B, with the need it serves.
 | `split` takes the byte of padding after `log_level`, so the size of the config stays. It is 1 to 255. | Minimal |
 | Slice i of a table of `n` rows is the rows from `n * i / split` to `n * (i + 1) / split`. Each product is of 64 bits, and the division rounds down. | Explicit, Deterministic |
 | A module whose `split` is 1 gets the header of 148 bytes, as v0.16.0 lays it. No byte of it moves. | Future-proof |
-| A module whose `split` is above 1 gets 152 bytes: `slice` and `slices`, of 16 bits each, follow `lists`, and `size` says 152. The scratch arena begins at 152 in both, so no region moves. | Explicit |
+| A module whose `split` is above 1 gets 152 bytes, and `size` says 152. A `bridge_slice_t` follows the header at 148: `slice` and `slices`, of 16 bits each. The scratch arena begins at 152 in both, so no region moves. | Explicit |
+| `bridge_header_t` stays 148 bytes, and `bridge_slice_t` is a struct of its own. A backend rebuilt on the new header file, with no change of its own, still runs each module of `split` 1. | Future-proof |
 | A module reads `slice` and `slices` only when `size` is 152. Else it reads slice 0 of 1. | Explicit |
 | A released backend refuses the header of 152 bytes with its line, and runs a module of `split` 1 as before. | Portable |
 | At a load or a reload, Bridge makes `split` minus 1 more instances, the workers, when the module has a split system. They run no `init`. | Minimal |

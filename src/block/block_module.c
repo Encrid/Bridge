@@ -44,8 +44,8 @@ static void write_caps(bridge_header_t *h, const bridge_world_t *w,
     const module_t *m)
 {
     h->abi = BRIDGE_ABI;
-    h->size = m->split > 1 ? (uint32_t)sizeof(*h) : BRIDGE_HEADER_WHOLE;
-    h->slices = m->split > 1;
+    h->size = m->split > 1 ? BRIDGE_HEADER_SPLIT : (uint32_t)sizeof(*h);
+    ((bridge_slice_t *)(m->priv + BRIDGE_SLICE_AT))->slices = m->split > 1;
     h->kept = h->column_base + 4u * h->types * h->tables;
     h->rows = w->directory;
     h->blocks = w->directory + 4u * h->tables;

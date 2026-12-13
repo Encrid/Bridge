@@ -766,4 +766,4 @@ variants = [{ name = "post-text", defines = ["POST_TEXT"] }, { name = "post-tag-
 name = "laid"
 sources = ["tests/modules/laid.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
 defines = ["BRIDGE_ROWS_CHECKED"]
-variants = [{ name = "laid-whole", defines = ["BRIDGE_ROWS_CHECKED", "LAID_WHOLE"] }, { name = "laid-moved", defines = ["BRIDGE_ROWS_CHECKED", "LAID_WHOLE", "LAID_MOVED"] }]
+variants = [{ name = "laid-whole", defines = ["BRIDGE_ROWS_CHECKED", "LAID_WHOLE"] }, { name = "laid-moved", defines = ["BRIDGE_ROWS_CHECKED", "LAID_WHOLE", "LAID_MOVED"] }, { name = "laid-grown", defines = ["BRIDGE_ROWS_CHECKED", "LAID_GROWN"] }]

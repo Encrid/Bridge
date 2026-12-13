@@ -387,10 +387,8 @@ typedef struct {
     uint32_t heap_lo;
     uint32_t heap_hi;
     uint32_t lists;
-    uint16_t slice;
-    uint16_t slices;
 } bridge_header_t;
-static_assert(sizeof(bridge_header_t) == 152);
+static_assert(sizeof(bridge_header_t) == 148);
 static_assert(alignof(bridge_header_t) == 4);
 static_assert(offsetof(bridge_header_t, abi) == 0);
 static_assert(offsetof(bridge_header_t, scratch) == 4);
@@ -429,10 +427,19 @@ static_assert(offsetof(bridge_header_t, size) == 132);
 static_assert(offsetof(bridge_header_t, heap_lo) == 136);
 static_assert(offsetof(bridge_header_t, heap_hi) == 140);
 static_assert(offsetof(bridge_header_t, lists) == 144);
-static_assert(offsetof(bridge_header_t, slice) == 148);
-static_assert(offsetof(bridge_header_t, slices) == 150);
 
-constexpr uint32_t BRIDGE_HEADER_WHOLE = 148;
+typedef struct {
+    uint16_t slice;
+    uint16_t slices;
+} bridge_slice_t;
+static_assert(sizeof(bridge_slice_t) == 4);
+static_assert(alignof(bridge_slice_t) == 2);
+static_assert(offsetof(bridge_slice_t, slice) == 0);
+static_assert(offsetof(bridge_slice_t, slices) == 2);
+
+constexpr uint32_t BRIDGE_SLICE_AT = sizeof(bridge_header_t);
+constexpr uint32_t BRIDGE_HEADER_SPLIT = BRIDGE_SLICE_AT
+    + sizeof(bridge_slice_t);
 
 enum bridge_given_kind : uint32_t {
     BRIDGE_GIVEN_BOOL = 1,
