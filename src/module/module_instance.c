@@ -56,6 +56,27 @@ static backend_instance_t *create_instance(const module_t *m,
     return (api->instance_create(m->image, memories, lent, err));
 }
 
+int module_make_own(module_t *m, const bridge_module_config_t *cfg,
+    backend_err_t *err)
+{
+    open_backend_t *o = m->on;
+
+    if (module_take_private(m, cfg, err))
+        return (1);
+    if (block_write_header(m->w, m))
+        return (module_fail(err, "the entity index is outside the block"));
+    m->instance = create_instance(m, err);
+    if (!m->instance || abi_define(m, err))
+        return (1);
+    if (cfg->memory_limit > 0)
+        o->api.instance_set_memory_limit(m->instance,
+            (uint64_t)cfg->memory_limit);
+    if (cfg->element_limit > 0)
+        o->api.instance_set_element_limit(m->instance,
+            (uint64_t)cfg->element_limit);
+    return (0);
+}
+
 int module_make_instance(module_t *m, const module_start_t *st,
     backend_err_t *err)
 {
@@ -64,18 +85,7 @@ int module_make_instance(module_t *m, const module_start_t *st,
     backend_source_t source = { a->bytes, a->len, a->path, st->demands, 0 };
 
     m->image = o->api.module_compile(o->be, &source, err);
-    if (!m->image || module_take_private(m, &a->cfg, err))
+    if (!m->image)
         return (1);
-    if (block_write_header(m->w, m))
-        return (module_fail(err, "the entity index is outside the block"));
-    m->instance = create_instance(m, err);
-    if (!m->instance || abi_define(m, err))
-        return (1);
-    if (a->cfg.memory_limit > 0)
-        o->api.instance_set_memory_limit(m->instance,
-            (uint64_t)a->cfg.memory_limit);
-    if (a->cfg.element_limit > 0)
-        o->api.instance_set_element_limit(m->instance,
-            (uint64_t)a->cfg.element_limit);
-    return (0);
+    return (module_make_own(m, &a->cfg, err));
 }

@@ -83,6 +83,16 @@ struct system_use {
     system_use_t *next;
 };
 
+typedef struct {
+    backend_func_t *fn;
+    uint64_t calls;
+    uint64_t nanos;
+    int failed;
+    int ended;
+    int again;
+    char why[256];
+} slice_t;
+
 typedef struct bridge_system {
     module_t *m;
     char *name;
@@ -94,7 +104,9 @@ typedef struct bridge_system {
     storage_term_t *asked;
     enum bridge_event events;
     uint32_t terms;
-    backend_func_t *fn;
+    slice_t one;
+    slice_t *slices;
+    bool split;
     uint32_t level;
     uint32_t job;
     bool fresh;
@@ -119,10 +131,6 @@ typedef struct bridge_system {
     uint32_t span_at;
     uint32_t span_room;
     uint64_t turn;
-    int failed;
-    char why[256];
-    int ended;
-    int again;
     int64_t failures;
     declared_type_t **changes;
     uint32_t change_count;
@@ -130,8 +138,6 @@ typedef struct bridge_system {
     uint64_t *stated_before;
     system_use_t *use;
     uint32_t use_count;
-    uint64_t calls;
-    uint64_t nanos;
     system_term_t term[];
 } bridge_system_t;
 
@@ -151,6 +157,10 @@ struct module {
     backend_memory_t *memory;
     uint8_t *priv;
     uint8_t split;
+    uint8_t slice;
+    module_t **workers;
+    module_t *main;
+    uint32_t published;
     size_t priv_len;
     size_t priv_reserve;
     uint32_t scratch;
@@ -309,6 +319,8 @@ struct bridge_world {
     void **run_handed;
     void **run_lists;
     uint8_t *run_callers;
+    void *run_slices;
+    uint32_t worker_count;
     uint32_t job_count;
     bridge_system_t *triggered;
     void **build_in;

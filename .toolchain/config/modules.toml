@@ -767,3 +767,9 @@ name = "laid"
 sources = ["tests/modules/laid.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
 defines = ["BRIDGE_ROWS_CHECKED"]
 variants = [{ name = "laid-whole", defines = ["BRIDGE_ROWS_CHECKED", "LAID_WHOLE"] }, { name = "laid-moved", defines = ["BRIDGE_ROWS_CHECKED", "LAID_WHOLE", "LAID_MOVED"] }, { name = "laid-grown", defines = ["BRIDGE_ROWS_CHECKED", "LAID_GROWN"] }]
+
+[[modules]]
+name = "sliced"
+sources = ["tests/modules/sliced.c", "tests/modules/sliced_reload.c", "tests/binding/offsets_*.c"]
+defines = ["BRIDGE_ROWS_CHECKED"]
+variants = [{ name = "sliced-hollow", defines = ["BRIDGE_ROWS_CHECKED", "SLICED_HOLLOW"] }, { name = "sliced-fail", defines = ["BRIDGE_ROWS_CHECKED", "SLICED_FAIL"] }, { name = "sliced-alloc", defines = ["BRIDGE_ROWS_CHECKED", "SLICED_ALLOC"] }, { name = "sliced-find", defines = ["BRIDGE_ROWS_CHECKED", "SLICED_FIND"] }, { name = "sliced-copy-fails", defines = ["BRIDGE_ROWS_CHECKED", "SLICED_COPY_FAILS"] }, { name = "sliced-blind", defines = ["BRIDGE_ROWS_CHECKED", "SLICED_BLIND"] }]

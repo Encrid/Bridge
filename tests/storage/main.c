@@ -25,7 +25,7 @@ static const bridge_setting_t KEEPS[4] = {
 };
 
 static const bridge_setting_t KEEPS_ALL[4] = {
-    { "capabilities", BRIDGE_INT, {}, { .i = 63 | 1 << 7 } },
+    { "capabilities", BRIDGE_INT, {}, { .i = 63 | 1 << 7 | 1 << 8 } },
     { "reservation", BRIDGE_INT, {}, { .i = INT64_C(1) << 32 } },
     { "guard", BRIDGE_INT, {}, { .i = 65'536 } },
     { "granule", BRIDGE_INT, {}, { .i = 65'536 } }
@@ -77,6 +77,8 @@ static const storage_test_room_t OWN_SHOWN = { BACKENDS + 1, 1, 1, 32'768,
     64 << 20, 1, 1, false, true, .heaped = true };
 static const storage_test_room_t OWN_HEAPED = { BACKENDS + 1, 1, 1, 32'768,
     64 << 20, BRIDGE_NONE, BRIDGE_NONE, false, true, .heaped = true };
+static const storage_test_room_t OWN_SPLIT = { BACKENDS, 2, 1, 32'768,
+    64 << 20, BRIDGE_NONE, BRIDGE_NONE, false, true };
 static const storage_test_room_t OWN_VALIDATED = { BACKENDS + 1, 1, 1,
     32'768, 64 << 20, BRIDGE_NONE, BRIDGE_NONE, false, true, true, true,
     true };
@@ -92,6 +94,7 @@ static const storage_test_case_t CASES[] = {
     { "hostfat", storage_test_host_fat, &ONE_OF_EACH },
     { "nomemoryconfig", storage_test_configure_live, &OWN_HEAPED },
     { "nomemorythreads", storage_test_live, &OWN_FOUR_THREADS },
+    { "nomemorysplit", storage_test_split_live, &OWN_SPLIT },
     { "nomemoryvalid", storage_test_live, &OWN_VALIDATED },
     { "nomemorygroup", storage_test_group_live, &OWN_BOTH_BACKENDS },
     { "script", storage_test_script, &OWN_BOTH_BACKENDS },

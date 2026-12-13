@@ -31,6 +31,7 @@ static void free_schedule(bridge_world_t *w)
     free(w->run_handed);
     free(w->run_lists);
     free(w->run_callers);
+    free(w->run_slices);
     free(w->build_in);
     free(w->build_bits);
 }

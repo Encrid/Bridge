@@ -129,6 +129,8 @@ Each choice below refines option B, with the need it serves.
 | Each state of one call that a backend keeps for a module, as the api of the call, is thread-local or passed in. So no slice reads the api of another. | Deterministic |
 | ThreadSanitizer of the pinned LLVM clang checks the rule, as AddressSanitizer checks leaks. It covers the Linux and macOS targets. Windows has no ThreadSanitizer. | Explicit |
 | A Wasm split system has no such race: each worker has its own memory and its own globals. | Portable |
+| A split system calls neither `alloc` nor `find`, since the order of such calls in slices would depend on the threads. The entry refuses the call, and the system fails. | Deterministic |
+| Each slice keeps the result of its call apart. The barrier folds the results of the slices into the system, in slice order. | Deterministic |
 | A split system writes no singleton and no kept cell in place. It attaches it, and the slices apply in slice order. | Deterministic |
 | The idle test, the change ticks and the switch of a system hold for the system, not for each slice. | Minimal |
 | The trace gives a begin and an end for each slice, with the name of the system. The profile counts each slice as a call. | Explicit |

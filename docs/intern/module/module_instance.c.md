@@ -15,6 +15,8 @@ A module gets the memories that it imports, and no other.
 6. Define the eight imports of the ABI: `docs/intern/abi/abi_define.c.md`, *The signatures*.
 7. Set `memory_limit` and `element_limit` on the instance, each if it is above 0.
 
+Steps 2 to 7 are `module_make_own`, since a worker of a split system takes them too, with the image of the module.
+
 The demands tell the backend which guarantees the config asks for.
 A guarantee can cost something at each instruction, and a backend need not compile in a guarantee that the module declined.
 
@@ -47,4 +49,5 @@ Without memory for the room, the load fails: `docs/extern/bridge.h.md`, *A load 
 | `is_text` | Gives whether `len` bytes at `at` are the text `text`. |
 | `lend_memory` | Writes the memory that an import asks for, if it is one of the two there are. Gives how many it wrote. |
 | `create_instance` | Reads each import of the image, and makes the instance with the memories that it imports. Gives the instance, or null with `err`. |
-| `module_make_instance` | Compiles the image of a module, reserves its private memory, and makes its instance with the memories it imports and the ABI. Gives 1 with `err`. |
+| `module_make_own` | Reserves the private memory of a module or a worker, and makes its instance with the memories it imports and the ABI. Gives 1 with `err`. |
+| `module_make_instance` | Compiles the image of a module, then calls `module_make_own`. Gives 1 with `err`. |
