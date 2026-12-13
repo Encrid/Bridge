@@ -521,7 +521,7 @@ Choose `BRIDGE_IDLE_RUN` where the system does more than walk, for example spawn
 | --- | --- |
 | `BRIDGE_RUN_SHARED` | The system runs with each system that it does not conflict with: *Conflicts*. |
 | `BRIDGE_RUN_EXCLUSIVE` | The system runs alone, between two barriers, and each of its changes applies at its call. |
-| `BRIDGE_RUN_SPLIT` | The system runs as `BRIDGE_RUN_SHARED` does, in slices of each table: `docs/decisions/split_systems.md`. Until the workers come, it runs in one slice. |
+| `BRIDGE_RUN_SPLIT` | The system runs as `BRIDGE_RUN_SHARED` does, in `split` slices of each table, which run at once: `docs/decisions/split_systems.md`. |
 
 Zero in `run` is unset, and `add_system` refuses it, as each value that is not an item.
 Each other system of the phase then needs an order against it, as for a conflict.
@@ -966,6 +966,8 @@ It gives their offset into the shared memory. Bridge rounds `len` up to a multip
 Nothing frees the bytes while the module is loaded, and an offset into the share is good only while the module is loaded.
 The arena holds what the module keeps for itself. A component keeps a list or a string in the heap instead: *Lists*.
 
+A system of `BRIDGE_RUN_SPLIT` in more than one slice cannot call `alloc`, since its slices run at once. The call fails the system.
+
 ## Lists
 
 A component keeps a list of any length in a list field: `docs/decisions/list_fields.md`.
@@ -1204,6 +1206,8 @@ A type that the module already holds gives its slot again, so `find` and `declar
 The result is `BRIDGE_NO_SLOT` when no type has the name or the index, and for a type of another namespace that no grant names.
 `BRIDGE_NO_SLOT` is `UINT32_MAX`, which no slot reaches.
 A slot of `find` holds the type, as a slot of `declare` does. The type stays in the world while a module holds it.
+
+A system of `BRIDGE_RUN_SPLIT` in more than one slice cannot call `find`, as for `alloc`.
 When its last declarer unloads, its `on_unload` applies to its entities, and the type stays, empty, until each finder unloads.
 A reload of a declarer that changes the layout of the type is refused while another module holds it: *At a reload*.
 
@@ -1555,6 +1559,7 @@ An ask can also fail for want of memory, with the reason that `declare` writes f
 - `out of memory: there was none for the mark of its queue`
 - `alloc: it stated that it keeps nothing in the persistent arena`
 - `alloc: its persistent of <bytes> bytes is exhausted`
+- `<entry>: '<name>' splits, and the slices of a system run at once, so the order of the call would not be fixed`
 
 For `detach`, a reason says `detach` in place of `attach`.
 

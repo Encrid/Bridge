@@ -76,6 +76,7 @@ static void hand_over(subscribing_t *g)
     s->slot = g->slot;
     s->skips_idle = g->idle == BRIDGE_IDLE_SKIP;
     s->exclusive = g->run == BRIDGE_RUN_EXCLUSIVE;
+    s->split = !g->events && g->run == BRIDGE_RUN_SPLIT;
     g->m->renewed += s->matched && storage_renews(s->matched);
 }
 
