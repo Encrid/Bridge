@@ -9,7 +9,7 @@ The switch is `off` of the system. A new system has it at 0, so it starts on.
 `schedule_is_due` reads it first, so an off system takes no turn, gets no call and counts no run.
 `abi_hear` reads it too, so an off observer keeps no change.
 The schedule does not change: the system keeps its job, its level and the barriers around it.
-`seen` stays the value of the last run, so a filter sees each change since then at the next run.
+`seen` stays the tick of the last run, so a filter sees each change since then at the next run: `docs/intern/storage/storage_stamp.c.md`.
 
 ## Functions
 

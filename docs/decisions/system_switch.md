@@ -19,7 +19,7 @@ A solution gives the host one call that turns a system off and on, and one that 
 - A host names a system by its place in the list of `bridge_list_systems`, and has no other handle.
 - `bridge_system_row_t` has no `struct_size`, so a new field changes its layout for each host.
 - An off system must not change the order or the barriers of the others, or a result depends on the switch.
-- A filter of `BRIDGE_CHANGED` compares against the last run of its system. An off system has no new run.
+- A filter of `BRIDGE_CHANGED` compares the tick of a change against `seen`, the tick of the last run. An off system has no new run.
 - A reload makes each system of the module anew, so a flag on the old system is lost.
 
 ## 2. What is written
@@ -102,7 +102,8 @@ Option C is the base. Each choice below gives the need that decides it.
 | `int bridge_system_on(bridge_world_t *w, uint32_t system)` tells the switch: 1 on, 0 off, -1 for a place past the list. No field of `bridge_system_row_t` changes, since it has no `struct_size`. | Explicit, Future-proof |
 | The schedule keeps an off system: its level, its order with the others, and its check of conflicts. So a system on again never meets a conflict that its load did not check. | Deterministic, Explicit |
 | An off exclusive system keeps the barriers before it and after it. The others see the same barriers as when it is on. | Deterministic |
-| `seen` of an off system keeps the value of its last run. On again, its filter of `BRIDGE_CHANGED` sees each change made while it was off, once. | Explicit |
+| Only a run sets `seen`, so an off system keeps the tick of its last run. On again, each change made while it was off has `now - number < now - seen`. So its filter of `BRIDGE_CHANGED` sees each such change, once. | Explicit |
+| An off spell of 2147483648 ticks or more makes the next run a first run, which matches each table: `docs/decisions/change_detection.md`, *7. Tailor*. | Explicit |
 | An off observer hears no event. An event while it is off is lost, as in flecs. A queue for it would grow with no bound. | Minimal, Explicit |
 | An off system gets no call of the trace. Its calls and its time in `bridge_profile` stay as they were. | Explicit |
 | A reload keeps the switch by name. A system of the new module is off when the old system of its name and kind was off. A new name starts on. | Control, Composable |
