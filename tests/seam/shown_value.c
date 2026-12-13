@@ -71,10 +71,12 @@ static void say_edges(host_t *h, uint64_t id)
         (bridge_buffer_t){ &v, 4 }));
     printf(" %d, world of an id %d", v, bridge_read_value(h->w, id, world,
         (bridge_buffer_t){}));
-    printf(", id 0 %d, old generation %d, past the list %d, bare %d\n",
+    printf(", id 0 %d, old generation %d, past the list %d",
         bridge_read_value(h->w, 0, pos, (bridge_buffer_t){}),
         bridge_read_value(h->w, id ^ (1ull << 32), pos, (bridge_buffer_t){}),
-        bridge_read_value(h->w, id, 999, (bridge_buffer_t){}),
+        bridge_read_value(h->w, id, 999, (bridge_buffer_t){}));
+    printf(", short of a dead id %d, bare %d\n", bridge_read_value(h->w,
+        id ^ (1ull << 32), pos, (bridge_buffer_t){ &v, 4 }),
         bridge_read_value(h->w, id, pos, (bridge_buffer_t){}));
 }
 

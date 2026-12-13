@@ -1305,6 +1305,11 @@ It is -1 too for a type of the tables, which `bridge_read_column` reads.
 
 `BRIDGE_READ_OFF` is 2: a result of `bridge_read_value` for a toggle that the entity holds and that is off.
 
+## BRIDGE_READ_DEAD
+
+`BRIDGE_READ_DEAD` is 3: a result of `bridge_read_value` for an id that is not alive. Bridge copies no byte.
+A selection can die between two reads, so this result is an event of the run, and not a fault of the call.
+
 ## bridge_read_value
 
 `bridge_read_value` copies the value of one type of one entity, named by its id, into a buffer of the host.
@@ -1320,10 +1325,14 @@ A tool reads one entity with it, as an inspector reads its selection.
 The result is 1 when the entity holds the type, with the value copied, and 0 when the live entity lacks it.
 It is `BRIDGE_READ_OFF`, 2, with the value copied, for a toggle that is off.
 A tag copies no byte, and gives 1 or 0 as a value does. A singleton gives 1 once a module set it, and 0 before.
+It is `BRIDGE_READ_DEAD`, 3, with no byte copied, for a dead id other than 0.
+Such an id was destroyed, is of an old generation, or was never handed out.
 
-The result is -1 for a dead id, an index past the list, or a type of `BRIDGE_MESSAGE`.
+The result is -1 only for a wrong call: an index past the list, or a type of `BRIDGE_MESSAGE`.
 It is -1 too for an id other than 0 of a singleton, and for the id 0 of another type.
-It is -1, with no byte written, for a `len` below the size of the type. It is -1 too for a call that cannot read.
+It is -1, with no byte written, for a `len` below the size of the type. Bridge checks the size first.
+So a short buffer gives -1 for a dead id too.
+It is -1 too for a call that cannot read.
 
 The host owns the copy, so it stays good across a write.
 
