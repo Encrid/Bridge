@@ -121,6 +121,8 @@ void test_edit_backend(host_t *h)
         h->backends[1] = (bridge_backend_t){ "plain", BRIDGE_PLAIN_REFUSING_PATH };
     if (!strcmp(h->arg, "module"))
         h->backends[1].library = OK_PATH;
+    if (!strcmp(h->arg, "copyless"))
+        h->backends[0].library = BRIDGE_COPYLESS_PATH;
     if (!strcmp(h->arg, "untold"))
         h->backends[1] = (bridge_backend_t){ "plain", BRIDGE_TESTS_PATH };
     host_open_only(h);
