@@ -72,6 +72,8 @@ void storage_end_publish(storage_t *r)
         rows[t] = r->tables[t].rows;
         blocks[t] = r->tables[t].block;
         storage_note_filled(r, t);
+        if (r->row_stamps)
+            r->row_stamps[t] = r->w->ticks;
         r->tables[t].touched = false;
         r->tables[t].reshaped = false;
     }

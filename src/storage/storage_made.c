@@ -11,10 +11,12 @@ static bool make_marks(storage_t *r, size_t tables)
 {
     if (r->w->validate)
         r->col_hash = calloc(tables * r->type_room, 8);
-    if (r->w->track_changes)
+    if (r->w->track_changes) {
         r->stamps = calloc(tables * r->type_room, 4);
+        r->row_stamps = calloc(tables, 4);
+    }
     return ((!r->w->validate || r->col_hash)
-        && (!r->w->track_changes || r->stamps));
+        && (!r->w->track_changes || (r->stamps && r->row_stamps)));
 }
 
 bool storage_make_tables(storage_t *r)

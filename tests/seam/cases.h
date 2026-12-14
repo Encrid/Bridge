@@ -538,5 +538,6 @@ void test_say_skip_list(host_t *h);
 void test_write_husk(host_t *h);
 void test_say_relay_bad(host_t *h);
 void test_shown_sink(host_t *h);
+void test_shown_changes(host_t *h);
 
 #endif
