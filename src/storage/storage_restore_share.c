@@ -46,6 +46,17 @@ static void read_range(bridge_world_t *w, image_in_t *in, module_t *m,
         m->owned[i] = range;
 }
 
+static void put_cursors(module_t *m, const uint32_t *v)
+{
+    m->own_count = v[0];
+    m->own_next = v[1];
+    m->arena_at = v[2];
+    m->arena_left = v[3];
+    m->arena_share = 0;
+    for (uint32_t i = 0; i < v[0]; i++)
+        m->arena_share += m->owned[i].len;
+}
+
 void storage_restore_share(bridge_world_t *w, image_in_t *in, module_t *m)
 {
     uint32_t v[5] = {};
@@ -59,10 +70,6 @@ void storage_restore_share(bridge_world_t *w, image_in_t *in, module_t *m)
     for (v[4] = 0; v[4] < v[0] && !in->why; v[4]++)
         read_range(w, in, m, v);
     in->last += v[0];
-    if (!in->write)
-        return;
-    m->own_count = v[0];
-    m->own_next = v[1];
-    m->arena_at = v[2];
-    m->arena_left = v[3];
+    if (in->write)
+        put_cursors(m, v);
 }
