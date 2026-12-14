@@ -377,6 +377,7 @@ void test_run_alone(host_t *h);
 void test_split_header(host_t *h);
 void test_run_sliced(host_t *h);
 void test_run_sliced_reload(host_t *h);
+void test_list_split(host_t *h);
 void test_run_alone_checked(host_t *h);
 void test_run_instant(host_t *h);
 void test_run_beside(host_t *h);
