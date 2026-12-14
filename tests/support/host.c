@@ -77,7 +77,7 @@ int host_open(host_t *h)
 void host_close(host_t *h)
 {
     if (getenv("HOST_SWEEP"))
-        host_sweep_image(h);
+        host_sweep_image(h, getenv("HOST_SWEEP"));
     host_check_image(h->w);
     (void)bridge_destroy(h->w);
     printf("alive\n");
