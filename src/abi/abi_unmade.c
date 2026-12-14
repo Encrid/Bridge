@@ -28,6 +28,8 @@ static int say_unfit(declaring_t *g)
 
 int abi_say_unmade(declaring_t *g, declared_type_t *c)
 {
+    free(g->refs.at);
+    free(g->lists.at);
     schema_free(&g->s);
     free(g->text);
     g->text = nullptr;

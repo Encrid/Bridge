@@ -31,13 +31,6 @@ static void put_id(const bridge_world_t *w, uint32_t id, image_out_t *o)
     }
 }
 
-static void put_types(const storage_t *r, image_out_t *o)
-{
-    image_put_u32(o, r->w->listed_count);
-    for (uint32_t id = 0; id < r->type_room; id++)
-        put_id(r->w, id, o);
-}
-
 static void put_systems(const bridge_world_t *w, image_out_t *o)
 {
     const bridge_system_t *s;
@@ -51,9 +44,16 @@ static void put_systems(const bridge_world_t *w, image_out_t *o)
     }
 }
 
-void storage_image_manifest(const storage_t *r, image_out_t *o)
+void storage_image_kinds(const storage_t *r, image_out_t *o)
 {
     put_modules(r->w, o);
-    put_types(r, o);
+    image_put_u32(o, r->w->listed_count);
+    for (uint32_t id = 0; id < r->type_room; id++)
+        put_id(r->w, id, o);
+}
+
+void storage_image_manifest(const storage_t *r, image_out_t *o)
+{
+    storage_image_kinds(r, o);
     put_systems(r->w, o);
 }

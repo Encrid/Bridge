@@ -1439,8 +1439,8 @@ Bridge allocates nothing for a take, and the take changes nothing in the world.
 The result is -1 if the call cannot read, or after the world stopped.
 
 The image starts with the magic `BRIDGIMG`, its version, its kind, the tick, its length and the hash of its shape.
-The shape is the modules in load order, the types by storage id, the systems in order, the budget and the knobs.
-Only a world of the same version and the same shape can take the image back.
+The shape is the modules in load order, the types by storage id, the systems in any order, the budget and the knobs.
+Only a world of the same version and the same shape can take the image back: *bridge_apply_image*.
 
 ## bridge_checksum
 
@@ -1448,6 +1448,55 @@ Only a world of the same version and the same shape can take the image back.
 It is the FNV-1a hash of 64 bits of the image that `bridge_take_image` would give now, without its header of 40 bytes.
 It needs no buffer, so a host compares the state of peers at each tick for the cost of one pass.
 The result is 0, or -1 with a null `out`, if the call cannot read, or after the world stopped.
+
+## bridge_apply_image
+
+`bridge_apply_image` sets the world to the state that an image holds, between two phases.
+
+| Parameter | Content |
+| --- | --- |
+| `w` | The world. |
+| `at` | The image, as `bridge_take_image` gives it. |
+| `len` | The length of the image in bytes. |
+
+Bridge reads the image as bytes that it cannot trust, and checks all of it before the first write.
+It checks each count, offset and length against the image and against `[budget]`, in 64 bits.
+It checks the order of the sections, the place of each part, and the hash of the shape.
+After the write, it checks that the tables, the index and the shared memory agree.
+
+The result is 0 when the world holds the state of the image. Then its checksum equals the checksum of the image.
+The result is 1 when Bridge refuses the image, with an error line that tells the reason. Then the world keeps its state.
+The result is -1 with a null `at`, if the call cannot write, or after the world stopped.
+
+The world must have the modules of the image in the same order, with their types at the same storage ids.
+The systems can be in another order: the apply puts them in the order of the image.
+A peer that joins a world gets the same storage ids with *bridge_seed_image*.
+
+`bridge_apply_image` writes this record when it refuses the image:
+
+- `the image is refused: <reason>`
+
+The reason tells the first check that failed. When a type of the world differs from the image, the reason is one of these:
+
+- `type '<type>' is at id <id> in the image and at id <id> in this world`
+- `type '<type>' of the image is not in this world`
+
+## bridge_seed_image
+
+`bridge_seed_image` reads the manifest of an image into a world before its first load, with the parameters of *bridge_apply_image*.
+A storage id depends on the history of a world: a reload or an unload changes the ids that later types get.
+After a seed, each type that a module declares takes the storage id and the slot that the image gives to its name.
+So a peer that joins seeds the world, then loads its modules as the image lists them, and applies the image.
+
+A type that the image does not name, or whose id is taken, gets the first free id, and the apply refuses the image.
+The result is 0 when the world holds the seed. It is 1 with an error line if a module is loaded or the image is refused.
+The result is -1 with a null `at`, if the call cannot write, or after the world stopped.
+
+`bridge_seed_image` writes this record when it refuses the image:
+
+- `the seed is refused: <reason>`
+
+The reason is `a seed needs a world with no modules`, or the first check of the image that failed.
 
 ## Listing what runs
 

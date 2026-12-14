@@ -28,7 +28,7 @@ static void write_one(host_t *h, bool gone)
         (void)bridge_write(h->w, ME, &e[1], 1);
 }
 
-static void fill_world(host_t *h, int spawns)
+void test_fill_image(host_t *h, int spawns)
 {
     bridge_artifact_t a;
 
@@ -56,7 +56,7 @@ static void say_two(host_t *h, uint8_t *first, int64_t len, uint64_t sum)
     uint8_t *other;
     uint64_t other_sum = 0;
 
-    fill_world(h, strcmp(h->arg, "other") ? 2 : 3);
+    test_fill_image(h, strcmp(h->arg, "other") ? 2 : 3);
     other = test_take_whole(h->w, &other_len);
     (void)bridge_checksum(h->w, &other_sum);
     printf("same bytes %s\n", other && len == other_len && !memcmp(first,
@@ -94,7 +94,7 @@ void test_shown_image(host_t *h)
     uint64_t sum = 0;
     uint64_t hash = 1'469'598'103'934'665'603ull;
 
-    fill_world(h, 2);
+    test_fill_image(h, 2);
     whole = test_take_whole(h->w, &len);
     if (!strcmp(h->arg, "sum-after-write"))
         (void)bridge_spawn(h->w, ME, &(uint64_t){ 0 }, 1);

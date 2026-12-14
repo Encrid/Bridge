@@ -35,5 +35,7 @@ void test_take_stopped(host_t *h)
     len = bridge_take_image(h->w, (bridge_buffer_t){ nullptr, 0 });
     printf("take %s\n", len > 0 ? "sized" : "refused");
     printf("checksum %d\n", bridge_checksum(h->w, &sum));
+    printf("apply %d seed %d\n", bridge_apply_image(h->w, &sum, 8),
+        bridge_seed_image(h->w, &sum, 8));
     host_close(h);
 }
