@@ -8,6 +8,9 @@
 
 #include "module.h"
 
+static_assert(offsetof(module_t, arena_at) < offsetof(module_t, owned)
+    && offsetof(module_t, own_room) < offsetof(module_t, queue));
+
 static void reset_runs(module_t *k)
 {
     k->instance = nullptr;
@@ -26,6 +29,8 @@ static void reset_runs(module_t *k)
     k->mark_at = 0;
     k->published = ~k->published;
     memset(k->left, 0, sizeof(k->left));
+    memset(&k->arena_at, 0, offsetof(module_t, queue)
+        - offsetof(module_t, arena_at));
 }
 
 static void reset_links(module_t *k, module_t *m, uint8_t slice)

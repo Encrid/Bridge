@@ -70,3 +70,50 @@ void test_run_sliced_reload(host_t *h)
     host_run_frames(h, 1);
     host_close(h);
 }
+
+static void open_kept(host_t *h, bool grow)
+{
+    bridge_artifact_t a;
+    bridge_artifact_t n;
+
+    h->cfg.threads = 4;
+    if (host_open(h))
+        return;
+    test_state_guarded(&a, "sliced:sliced@0.1.0", "sliced-keep");
+    a.cfg.split = 3;
+    a.cfg.spawns = 16;
+    a.cfg.persistent = 64;
+    a.cfg.reloadable = BRIDGE_TRUE;
+    a.cfg.hot_reload = BRIDGE_TRUE;
+    host_load(h, &a);
+    test_state_guarded_minting(&n, "game:namer@0.1.0", "namer");
+    n.cfg.persistent = 64;
+    host_load(h, &n);
+    a.cfg.persistent = 512;
+    if (grow)
+        host_reload(h, &a);
+}
+
+void test_apply_split(host_t *h)
+{
+    bridge_world_t *server;
+    bridge_module_usage_row_t row[2] = {};
+    int64_t len = 0;
+    uint8_t *image;
+
+    open_kept(h, true);
+    server = h->w;
+    host_run_frames_unsaid(server, 2);
+    image = test_take_whole(server, &len);
+    open_kept(h, false);
+    if (image)
+        printf("applied %d\n", bridge_apply_image(h->w, image,
+            (uint64_t)len));
+    host_run_frames(h, 3);
+    (void)bridge_module_usage(h->w, row, 2);
+    printf("share %lld\n", (long long)row[0].persistent);
+    host_close(h);
+    h->w = server;
+    free(image);
+    host_close(h);
+}
