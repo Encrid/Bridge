@@ -306,6 +306,8 @@ storage_type_t *storage_test_find_type(const bridge_world_t *w,
 void storage_test_count_value(void *ctx, const uint8_t *value);
 enum storage_test_end storage_test_call_on_rows(storage_test_t *t);
 enum storage_test_end storage_test_call_on_ids(storage_test_t *t);
+enum storage_test_end storage_test_seat_seeds(storage_test_t *t);
+enum storage_test_end storage_test_image_live(storage_test_t *t);
 enum storage_test_end storage_test_call_on_tables(storage_test_t *t);
 enum storage_test_end storage_test_call_on_direct(storage_test_t *t);
 

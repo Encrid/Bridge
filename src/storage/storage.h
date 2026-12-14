@@ -91,6 +91,7 @@ typedef struct {
     uint32_t align;
     enum bridge_storage kept;
     uint32_t lists;
+    const char *name;
 } storage_shape_t;
 
 [[nodiscard]] storage_type_t *storage_declare(storage_t *r,
@@ -238,6 +239,12 @@ int storage_list_changes(const storage_t *r, uint32_t since,
     bridge_changed_t *out, int max);
 
 uint64_t storage_take_image(const storage_t *r, uint8_t *at, uint64_t room);
+
+int storage_apply_image(storage_t *r, const void *at, uint64_t len,
+    char *why);
+
+int storage_seed_image(storage_t *r, const void *at, uint64_t len,
+    char *why);
 
 uint64_t storage_sum_image(const storage_t *r);
 

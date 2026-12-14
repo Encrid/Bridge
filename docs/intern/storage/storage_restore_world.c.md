@@ -1,0 +1,20 @@
+# src/storage/storage_restore_world.c
+
+This file reads two sections of an image, 2 and 3: `docs/intern/storage/storage_image_world.c.md`.
+
+## The checks
+
+A flag must be 0 or 1, and the ticks must equal the ticks of the header.
+The count of the id ranges must equal the count of the world, and each `low` must be inside the bits of the entities.
+The index must hold at most `entities` entries, and its free head must be below `high`.
+The entries themselves are checked after the write: `docs/intern/storage/storage_check_index.c.md`.
+The pass that writes sets each entry and each bit past `high` to zero.
+
+## Functions
+
+| Function | Result |
+| --- | --- |
+| `set_world` | Writes the values of the section 2. |
+| `storage_restore_world` | Reads the section 2. |
+| `clear_past` | Sets the index and the bits past `high` to zero. |
+| `storage_restore_index` | Reads the section 3, and keeps `high` in the stream for the sections after it. |

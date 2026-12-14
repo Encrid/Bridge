@@ -51,7 +51,8 @@ Storage gets the type and the operator, and not the access: read or write is for
 
 ### storage_shape_t
 
-What `storage_declare` needs of a type: its `size` and `align`, `kept`, its storage layout, and `lists`, how many lists and strings it holds.
+What `storage_declare` needs of a type: its `size` and `align`, and `kept`, its storage layout.
+`lists` tells how many lists and strings it holds, and a seed finds the type by its `name`.
 
 ### storage_list_view_t
 
@@ -211,6 +212,8 @@ How `storage_convert` ended.
 | `storage_list_changes` | What changed at or after a tick, for the host: `docs/intern/storage/storage_changes.c.md`, *Functions*. |
 | `storage_take_image` | The length of the image, and the image when it fits: `docs/intern/storage/storage_image.c.md`. |
 | `storage_sum_image` | The checksum of the sections: `docs/intern/storage/storage_image.c.md`. |
+| `storage_apply_image` | Sets the world to the state of an image: `docs/intern/storage/storage_restore.c.md`. |
+| `storage_seed_image` | Keeps the ids of the types of an image for the declares to come: `docs/intern/storage/storage_seed.c.md`. |
 | `storage_read_value` | A copy of a component of an entity, with its state: `docs/intern/storage/storage_host_value.c.md`, *Functions*. |
 | `storage_match` | The entities that a query of the host matches: `docs/intern/storage/storage_match.c.md`, *Functions*. |
 | `storage_count_tables` | Counts the table ids: `docs/intern/storage/storage_publish.c.md`, *Functions*. |

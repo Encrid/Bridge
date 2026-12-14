@@ -7,13 +7,21 @@
 
 #include "host.h"
 
+static bool quiet;
+
+void host_hush(bool hush)
+{
+    quiet = hush;
+}
+
 void host_print_record([[maybe_unused]] void *ud, const bridge_record_t *r)
 {
     const char *identity = r->identity ? r->identity : "-";
     const char *system = r->system ? r->system : "-";
 
-    printf("record[%d] %s/%s: %.*s %u %u\n", r->level, identity, system,
-        (int)r->len, r->text, r->arg[0], r->arg[1]);
+    if (!quiet)
+        printf("record[%d] %s/%s: %.*s %u %u\n", r->level, identity,
+            system, (int)r->len, r->text, r->arg[0], r->arg[1]);
 }
 
 void host_load(host_t *h, const bridge_artifact_t *a)

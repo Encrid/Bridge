@@ -4,11 +4,11 @@ This file writes the references, the section 7 of an image: `docs/intern/storage
 
 ## The section
 
-It holds `ref_high` and `ref_free`, then each entry of the pool from 1 to `ref_high`, free entries too.
+It holds `ref_high`, `ref_free`, `ref_used` and a zero, then each entry of the pool from 1 to `ref_high`, free entries too.
 An entry puts its target, its holder, its type and its three links, in 32 bytes.
 Then come `by_target` and `by_holder` up to `high`: the head of the list of each entity.
 Since each new entry goes first in its list, the image keeps the pool as it is.
-A world with no reference puts two zeros.
+A world with no reference puts four zeros.
 
 ## Functions
 

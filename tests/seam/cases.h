@@ -543,5 +543,14 @@ void test_shown_changes(host_t *h);
 void test_shown_image(host_t *h);
 void test_take_stopped(host_t *h);
 uint8_t *test_take_whole(bridge_world_t *w, int64_t *len);
+void test_fill_image(host_t *h, int spawns);
+void test_apply_image(host_t *h);
+void test_step_image(host_t *h);
+void test_queue_image(host_t *h);
+void test_peak_image(host_t *h);
+void test_flip_image(host_t *h);
+void test_set_quiet(host_t *h);
+void test_join_image(host_t *h);
+void test_set_join(host_t *h);
 
 #endif

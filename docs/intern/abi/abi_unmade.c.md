@@ -11,4 +11,4 @@ A singleton or a direct-indexed type takes its own cells first, then those of it
 | Function | Result |
 | --- | --- |
 | `say_unfit` | Refuses the type for want of room in `[budget] columns`, with the size that the type asked for. Gives 1. |
-| `abi_say_unmade` | Frees the copied descriptor of a type that is not made, and the type. Then it refuses the type: for want of memory, or of room. Gives 1. |
+| `abi_say_unmade` | Frees the copied descriptor, the references and the lists of a type that is not made, and the type. Then it refuses the type: for want of memory, or of room. Gives 1. |

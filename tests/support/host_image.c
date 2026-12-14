@@ -16,6 +16,15 @@ static uint64_t hash_sections(const uint8_t *at, int64_t len)
     return (hash);
 }
 
+static bool is_round(bridge_world_t *w, const uint8_t *at, int64_t len,
+    uint64_t sum)
+{
+    uint64_t again = 0;
+
+    return (!bridge_apply_image(w, at, (uint64_t)len)
+        && !bridge_checksum(w, &again) && again == sum);
+}
+
 void host_check_image(bridge_world_t *w)
 {
     int64_t len = w ? bridge_take_image(w, (bridge_buffer_t){}) : -1;
@@ -26,7 +35,8 @@ void host_check_image(bridge_world_t *w)
     if (!at)
         return;
     same = bridge_take_image(w, (bridge_buffer_t){ at, (uint64_t)len })
-        == len && !bridge_checksum(w, &sum) && sum == hash_sections(at, len);
+        == len && !bridge_checksum(w, &sum) && sum == hash_sections(at, len)
+        && is_round(w, at, len, sum);
     free(at);
     if (!same)
         abort();

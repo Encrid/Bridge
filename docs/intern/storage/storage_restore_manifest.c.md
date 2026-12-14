@@ -1,0 +1,20 @@
+# src/storage/storage_restore_manifest.c
+
+This file reads section 1 of an image, which holds the manifest: `docs/intern/storage/storage_image_manifest.c.md`.
+
+## The checks
+
+The modules must be the modules of the world, in the same order and with the same split.
+Each type must have the same id, slot, storage, size, fingerprint and name as in the world.
+When a type differs, the reason names it, with its id in the image and its id in the world.
+A peer that loads its modules in another order gets other ids, and this reason tells it so: `docs/extern/bridge.h.md`, *bridge_seed_image*.
+
+## Functions
+
+| Function | Result |
+| --- | --- |
+| `read_modules` | Checks the identity and the split of each module. |
+| `say_moved` | Puts into `line` the reason that names a type of the image. |
+| `read_type` | Checks one type of the image against the type of the world. |
+| `read_id` | Checks the type of the world at one storage id. |
+| `storage_restore_manifest` | Checks the modules and the types, then calls `storage_restore_order` for the systems. |
