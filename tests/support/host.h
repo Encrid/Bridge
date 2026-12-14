@@ -47,6 +47,8 @@ int host_run(host_t *h, const host_case_t *cases, size_t count);
 
 void host_close(host_t *h);
 
+void host_check_image(bridge_world_t *w);
+
 void host_open_only(host_t *h);
 
 void host_print_record(void *ud, const bridge_record_t *r);

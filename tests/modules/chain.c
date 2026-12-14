@@ -38,6 +38,10 @@ BRIDGE_EXPORT(got_a) int got_a(void)
     BRIDGE_LOG(BRIDGE_LOG_INFO, "hop A", 0, 0);
     if (bridge_get_trigger_count(on_a))
         BRIDGE_ATTACH(entity, b, link);
+#ifdef REAP
+    BRIDGE_LOG(BRIDGE_LOG_INFO, "reap", 0, 0);
+    bridge_destroy(entity);
+#endif
     return (0);
 }
 
