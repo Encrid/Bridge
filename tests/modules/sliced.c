@@ -39,10 +39,46 @@ BRIDGE_EXPORT(seed) int seed(void)
 #ifdef SLICED_ALLOC
     (void)bridge_alloc(8);
 #endif
-    for (uint32_t i = 0; frame == 1 && i < 10; i++)
+#ifdef SLICED_LATE
+    if (frame == 2)
+        sliced_find();
+#endif
+    for (uint32_t i = 0; frame == 1 && i < 10; i++) {
+        b.n = (int32_t)i;
         BRIDGE_ATTACH(bridge_spawn(), item, b);
+    }
     return (0);
 }
+
+#ifdef SLICED_STALE
+static uint32_t first_access[4];
+
+static void keep_first_access(uint32_t slice)
+{
+    if (!first_access[slice])
+        first_access[slice] = BRIDGE_HEADER(access);
+    if (slice)
+        acc_set_own_32(offsetof(bridge_header_t, access),
+            first_access[slice]);
+}
+#endif
+
+#ifdef SLICED_GET
+static int sum_slice(uint64_t from, uint64_t to, uint32_t slice)
+{
+    uint32_t span = bridge_get_span(walk_q, 0);
+    uint32_t sum = 0;
+
+#ifdef SLICED_STALE
+    keep_first_access(slice);
+#endif
+    for (uint64_t r = from; r < to; r++)
+        sum += (uint32_t)BRIDGE_GET(born_t, n, item,
+            bridge_get_span_table(span), (uint32_t)r);
+    BRIDGE_LOG(BRIDGE_LOG_INFO, "sum", slice, sum);
+    return (0);
+}
+#endif
 
 BRIDGE_EXPORT(walk) int walk(void)
 {
@@ -64,6 +100,9 @@ BRIDGE_EXPORT(walk) int walk(void)
     return ((int)bridge_alloc(8) * 0);
 #elif defined(SLICED_FIND)
     return ((int)bridge_find(UINT32_MAX) * 0);
+#elif defined(SLICED_GET)
+    return (sum_slice(n * slice / slices, n * (slice + 1) / slices,
+        (uint32_t)slice));
 #else
     return (0);
 #endif

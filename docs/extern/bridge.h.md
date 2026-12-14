@@ -1071,7 +1071,7 @@ The check covers the columns and those cells, and not the entity index or the st
 ## track_changes
 
 `track_changes` of `bridge_config_t` at `BRIDGE_TRUE` lets a system walk only the tables whose columns changed.
-Bridge then keeps a `uint32_t` for each table id and each type: the count of barriers at the last change of the column.
+Bridge then keeps a `uint32_t` for each table id and each type: the tick of the world at the last change of the column.
 At `BRIDGE_FALSE` Bridge takes none of that memory, and refuses each term of `BRIDGE_CHANGED`.
 What marks a column, and what a filtered query slot holds: `docs/extern/bridge_abi.h.md`, *Changed columns*.
 
