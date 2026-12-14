@@ -36,7 +36,7 @@ BRIDGE_EXPORT(seed) int seed(void)
     born_t b = { 0 };
 
     frame++;
-#ifdef SLICED_ALLOC
+#if defined(SLICED_ALLOC) || defined(SLICED_KEEP)
     (void)bridge_alloc(8);
 #endif
 #ifdef SLICED_LATE
