@@ -8,7 +8,8 @@ The checksum pass uses it to find a write that no running system declared:
 
 It hashes a column of each type that a live table keeps, from the first table.
 A tag with no toggle hashes to a constant, so it never looks changed.
-It does not hash the entity index, the string arena, a singleton or a direct-indexed cell.
+It also hashes the cells of each singleton and each direct-indexed type, in one hash for each type.
+It does not hash the entity index or the string arena.
 The index has its own cheap check, and a wrong string shows itself to whoever reads it.
 
 A toggle column hashes its values and then the words of its bits, one bit for each row.
