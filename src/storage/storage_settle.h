@@ -7,6 +7,7 @@
     #define BRIDGE_SRC_STORAGE_SETTLE_H
 
     #include "storage_forget.h"
+    #include "storage_workers.h"
 
 static inline void say_unapplied(bridge_world_t *w, module_t *m)
 {
@@ -79,6 +80,7 @@ static inline void settle_all(storage_t *r)
     m = r->w->work;
     empty_queues(r->w);
     forget_all(r);
+    storage_fold_workers(r->w);
     while (m) {
         say_unapplied(r->w, m);
         say_barred(r->w, m);

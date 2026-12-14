@@ -9,6 +9,7 @@
     #include "test_offsets.h"
 
 int sliced_register(uint8_t own);
+void sliced_find(void);
 
 BRIDGE_EXPORT(shutdown) int shutdown(void);
 BRIDGE_EXPORT(reload) int reload(void);
