@@ -135,7 +135,7 @@ Bridge writes it. The module writes only `scratch_used` and `ring_head`.
 | `settings` | Where the list of the settings of the module begins: *The settings*. 0 when the list is empty, and after the first barrier. |
 | `setting_count` | How many settings the list holds. 0 after the first barrier. |
 | `access` | Where the row of access of the system that runs begins: *Access*. 0 while no system runs. |
-| `size` | The size of the header in bytes, 148: *The size of the header*. |
+| `size` | The size of the header in bytes, 148 or 152: *The size of the header*. |
 | `heap_lo` | The low bound of the heap, in the shared memory: *Lists*. |
 | `heap_hi` | The high bound of the heap, in the shared memory. |
 | `lists` | Where a `uint32_t` for each declared type begins: *The cells of a list*. It holds where the record of its lists is, in the shared memory, or 0 for none. |
@@ -169,7 +169,19 @@ The count comes first, and then that many pairs of an offset and a length.
 
 ### The size of the header
 
-`size` of the header tells how many bytes the header has: `sizeof(bridge_header_t)` of the Bridge that wrote it.
+`size` of the header tells how many bytes the header has.
+For a `split` of 1, it is `sizeof(bridge_header_t)`, 148 bytes, the header of v0.16.0.
+For a larger `split`, it is `BRIDGE_HEADER_SPLIT`, 152 bytes: a `bridge_slice_t` follows the header, at `BRIDGE_SLICE_AT`.
+A module reads the `bridge_slice_t` only in a header of 152 bytes. In a header of 148 bytes, it runs slice 0 of 1.
+Neither size moves the scratch arena, which begins at byte 152.
+
+`bridge_header_t` keeps its 148 bytes. A backend that knows only `sizeof(bridge_header_t)` thus runs each module of `split` 1, built on either header file.
+
+| Field of `bridge_slice_t` | Content |
+| --- | --- |
+| `slice` | The slice of the call that runs, from 0. |
+| `slices` | How many slices the call has. |
+
 Bridge writes it before the backend creates the instance, so the backend reads it in `instance_create`.
 A backend refuses an unknown size with one line: `the header has <size> bytes, and this backend knows only a header of <known>`.
 Thus a backend built for another header fails the load, and never writes over a field that it does not know.
@@ -509,6 +521,7 @@ Choose `BRIDGE_IDLE_RUN` where the system does more than walk, for example spawn
 | --- | --- |
 | `BRIDGE_RUN_SHARED` | The system runs with each system that it does not conflict with: *Conflicts*. |
 | `BRIDGE_RUN_EXCLUSIVE` | The system runs alone, between two barriers, and each of its changes applies at its call. |
+| `BRIDGE_RUN_SPLIT` | The system runs as `BRIDGE_RUN_SHARED` does, in `split` slices of each table, which run at once: `docs/decisions/split_systems.md`. |
 
 Zero in `run` is unset, and `add_system` refuses it, as each value that is not an item.
 Each other system of the phase then needs an order against it, as for a conflict.
@@ -953,6 +966,8 @@ It gives their offset into the shared memory. Bridge rounds `len` up to a multip
 Nothing frees the bytes while the module is loaded, and an offset into the share is good only while the module is loaded.
 The arena holds what the module keeps for itself. A component keeps a list or a string in the heap instead: *Lists*.
 
+A system of `BRIDGE_RUN_SPLIT` in more than one slice cannot call `alloc`, since its slices run at once. The call fails the system.
+
 ## Lists
 
 A component keeps a list of any length in a list field: `docs/decisions/list_fields.md`.
@@ -1191,6 +1206,8 @@ A type that the module already holds gives its slot again, so `find` and `declar
 The result is `BRIDGE_NO_SLOT` when no type has the name or the index, and for a type of another namespace that no grant names.
 `BRIDGE_NO_SLOT` is `UINT32_MAX`, which no slot reaches.
 A slot of `find` holds the type, as a slot of `declare` does. The type stays in the world while a module holds it.
+
+A system of `BRIDGE_RUN_SPLIT` in more than one slice cannot call `find`, as for `alloc`.
 When its last declarer unloads, its `on_unload` applies to its entities, and the type stays, empty, until each finder unloads.
 A reload of a declarer that changes the layout of the type is refused while another module holds it: *At a reload*.
 
@@ -1477,7 +1494,7 @@ An ask can also fail for want of memory, with the reason that `declare` writes f
 - `a system states <count> changes, and the module declared <count> types`
 - `system '<name>' states idle <value>, which is neither BRIDGE_IDLE_RUN nor BRIDGE_IDLE_SKIP`
 - `system '<name>' skips when idle, and no term of BRIDGE_AND, BRIDGE_CHANGED or BRIDGE_OR selects a row for it`
-- `system '<name>' states run <value>, which is neither BRIDGE_RUN_SHARED nor BRIDGE_RUN_EXCLUSIVE`
+- `system '<name>' states run <value>, which is not BRIDGE_RUN_SHARED, BRIDGE_RUN_EXCLUSIVE or BRIDGE_RUN_SPLIT`
 - `'<name>' is a reserved name, and no system may take it`
 - `'<name>' has '<character>' in it, and no system may have '@' or ':' in its name`
 - `'<name>' is registered twice`
@@ -1542,6 +1559,7 @@ An ask can also fail for want of memory, with the reason that `declare` writes f
 - `out of memory: there was none for the mark of its queue`
 - `alloc: it stated that it keeps nothing in the persistent arena`
 - `alloc: its persistent of <bytes> bytes is exhausted`
+- `<entry>: '<name>' splits, and the slices of a system run at once, so the order of the call would not be fixed`
 
 For `detach`, a reason says `detach` in place of `attach`.
 

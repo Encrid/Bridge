@@ -67,8 +67,11 @@ BACKEND_EXPORT backend_module_t *module_compile([[maybe_unused]] backend_t *b,
     m->lone = os_lib_get_symbol(lib, "test_import_shared_only") != nullptr;
     m->unanswered = os_lib_get_symbol(lib, "test_answer_nothing") != nullptr;
     m->reshaped = tests_find_reshape(lib);
-    m->header = os_lib_get_symbol(lib, "test_old_header") ? 128u
-        : (uint32_t)sizeof(bridge_header_t);
+    m->header = os_lib_get_symbol(lib, "test_old_header") ? 128u : 0u;
+    if (os_lib_get_symbol(lib, "test_header_whole"))
+        m->header = (uint32_t)sizeof(bridge_header_t);
+    if (os_lib_get_symbol(lib, "test_header_grown"))
+        m->header = BRIDGE_HEADER_SPLIT;
     return (m);
 }
 

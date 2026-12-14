@@ -33,6 +33,18 @@ static int check_shape(bridge_world_t *w, const open_backend_t *o,
     return (0);
 }
 
+static int find_copy(bridge_world_t *w, open_backend_t *o)
+{
+    if (!(o->capabilities & BACKEND_COPY))
+        return (0);
+    o->copy = (backend_copy_fn_t)os_lib_get_symbol(o->lib, "instance_copy");
+    if (o->copy)
+        return (0);
+    say_error(w, "backend '%s' states BACKEND_COPY, and its library has "
+        "no entry 'instance_copy'", o->name);
+    return (1);
+}
+
 static int take_shape(bridge_world_t *w, open_backend_t *o)
 {
     uint64_t reservation = 0;
@@ -40,6 +52,8 @@ static int take_shape(bridge_world_t *w, open_backend_t *o)
     uint64_t granule = 0;
 
     o->capabilities = o->api.backend_get_capabilities(o->be);
+    if (find_copy(w, o))
+        return (1);
     o->api.memory_get_shape(o->be, &reservation, &guard, &granule);
     o->reservation = reservation;
     o->guard = guard;

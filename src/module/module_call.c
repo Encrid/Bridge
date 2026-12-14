@@ -19,6 +19,7 @@ static void place_regions(module_t *m, const bridge_module_config_t *cfg,
     m->spans = at->spans;
     m->spans_len = cfg->spans;
     header->log_level = cfg->log_level;
+    m->split = cfg->split > 1 ? cfg->split : 1;
     header->system = UINT32_MAX;
     header->access = 0;
 }
