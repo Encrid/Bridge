@@ -1019,7 +1019,10 @@ run = ["{out}/seam{exe}"]
 alone = true
 claims = { status = 0 }
 rows = [
-    { name = "sweep-of-module_config-spoiled-after-each-call-changes-nothing", in = "+env HOST_SWEEP=1 module_config-spoiled-after-each-call-changes-nothing", claims = { matches = ["swept [0-9]+ words: refused [1-9][0-9]*, applied [0-9]+, the sum kept yes", "swept the seed: refused [1-9][0-9]*, seeded [0-9]+, the whole seeded yes"], lacks = ["the sum kept no"] }, false = "module_config-spoiled-after-each-call-changes-nothing" },
+    { name = "sweep-1-of-4-of-module_config-spoiled-after-each-call-changes-nothing", in = "+env HOST_SWEEP=0/4 module_config-spoiled-after-each-call-changes-nothing", claims = { matches = ["swept [0-9]+ words: refused [1-9][0-9]*, applied [0-9]+, the sum kept yes", "swept the seed: refused [1-9][0-9]*, seeded [0-9]+, the whole seeded yes"], lacks = ["the sum kept no"] }, false = "module_config-spoiled-after-each-call-changes-nothing" },
+    { name = "sweep-2-of-4-of-module_config-spoiled-after-each-call-changes-nothing", in = "+env HOST_SWEEP=1/4 module_config-spoiled-after-each-call-changes-nothing", claims = { matches = ["swept [0-9]+ words: refused [1-9][0-9]*, applied [0-9]+, the sum kept yes", "swept the seed: refused [1-9][0-9]*, seeded [0-9]+, the whole seeded yes"], lacks = ["the sum kept no"] }, false = "module_config-spoiled-after-each-call-changes-nothing" },
+    { name = "sweep-3-of-4-of-module_config-spoiled-after-each-call-changes-nothing", in = "+env HOST_SWEEP=2/4 module_config-spoiled-after-each-call-changes-nothing", claims = { matches = ["swept [0-9]+ words: refused [1-9][0-9]*, applied [0-9]+, the sum kept yes", "swept the seed: refused [1-9][0-9]*, seeded [0-9]+, the whole seeded yes"], lacks = ["the sum kept no"] }, false = "module_config-spoiled-after-each-call-changes-nothing" },
+    { name = "sweep-4-of-4-of-module_config-spoiled-after-each-call-changes-nothing", in = "+env HOST_SWEEP=3/4 module_config-spoiled-after-each-call-changes-nothing", claims = { matches = ["swept [0-9]+ words: refused [1-9][0-9]*, applied [0-9]+, the sum kept yes", "swept the seed: refused [1-9][0-9]*, seeded [0-9]+, the whole seeded yes"], lacks = ["the sum kept no"] }, false = "module_config-spoiled-after-each-call-changes-nothing" },
 ]
 
 [[case]]

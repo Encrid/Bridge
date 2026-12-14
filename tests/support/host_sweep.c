@@ -71,7 +71,7 @@ static void sweep_seeds(host_t *h, uint8_t *image, int64_t *f)
 {
     bridge_world_t *w = bridge_create(&h->cfg, h->sink, h->ud);
 
-    for (f[1] = 0; w && f[1] + 4 <= f[0]; f[1] += 4)
+    for (f[1] = f[8]; w && f[1] + 4 <= f[0]; f[1] += f[9])
         try_seed(w, image, image + f[0], f);
     host_hush(false);
     printf("swept %lld words: refused %lld, applied %lld, the sum kept %s\n",
@@ -83,13 +83,15 @@ static void sweep_seeds(host_t *h, uint8_t *image, int64_t *f)
     (void)bridge_destroy(w);
 }
 
-void host_sweep_image(host_t *h)
+void host_sweep_image(host_t *h, const char *how)
 {
     bridge_world_t *w = h->w;
     int64_t len = w ? bridge_take_image(w, (bridge_buffer_t){}) : -1;
     uint8_t *image = len > 0 ? malloc(2 * (size_t)len) : nullptr;
     uint64_t sum = 0;
-    int64_t f[8] = { len };
+    const char *slash = strchr(how, '/');
+    int64_t f[10] = { len, [8] = slash ? 4 * strtoll(how, nullptr, 10) : 0,
+        [9] = slash ? 4 * strtoll(slash + 1, nullptr, 10) : 4 };
 
     if (!image || bridge_take_image(w, (bridge_buffer_t){ image,
         (uint64_t)len }) != len || bridge_checksum(w, &sum)) {
@@ -99,7 +101,7 @@ void host_sweep_image(host_t *h)
     memcpy(image + len, image, (size_t)len);
     f[5] = (int64_t)sum;
     host_hush(true);
-    for (f[1] = 0; f[1] + 4 <= len; f[1] += 4)
+    for (f[1] = f[8]; f[1] + 4 <= len; f[1] += f[9])
         try_word(w, image, image + len, f);
     sweep_seeds(h, image, f);
     free(image);
