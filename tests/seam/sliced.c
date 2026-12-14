@@ -9,6 +9,22 @@
 
 #include "cases.h"
 
+static const char *const READ[1] = { "shown:Pos" };
+
+static void grant_shown(host_t *h, bridge_artifact_t *a)
+{
+    bridge_artifact_t s;
+
+    if (!strstr(h->arg, "late") && !strstr(h->arg, "stale"))
+        return;
+    test_state_guarded(&s, "shown:shown@0.1.0", "shown");
+    s.cfg.spawns = 8;
+    s.cfg.persistent = 256;
+    host_load(h, &s);
+    a->cfg.read = READ;
+    a->cfg.read_count = 1;
+}
+
 void test_run_sliced(host_t *h)
 {
     bridge_artifact_t a;
@@ -17,6 +33,10 @@ void test_run_sliced(host_t *h)
     size_t len = gap ? (size_t)(gap - h->arg) : 0;
 
     h->cfg.threads = 4;
+    h->cfg.budget.sparse_sets = 1;
+    h->cfg.budget.direct_indexed = 1;
+    if (strstr(h->arg, "tight"))
+        h->cfg.budget.tables = 1;
     if (host_open(h) || len >= sizeof(name))
         return;
     memcpy(name, h->arg, len);
@@ -27,6 +47,7 @@ void test_run_sliced(host_t *h)
         a.cfg.pinned = BRIDGE_TRUE;
     if (strstr(h->arg, "alloc"))
         a.cfg.persistent = 64;
+    grant_shown(h, &a);
     host_load(h, &a);
     host_run_frames(h, 3);
     host_close(h);

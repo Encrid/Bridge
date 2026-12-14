@@ -15,6 +15,7 @@ It says how many entities the module asked to destroy that carry nothing that it
 `say_unhanded` writes an error record for the attaches and detaches of a held id, and says how many storage left undone.
 Each record sets `fault_now` of the module to the words of its fault, so the barrier counts against its budget: `docs/intern/schedule/schedule.h.md`, *The failure budget*.
 `settle_all` first sorts the work list, so the records come in the order of the modules: `docs/intern/block/block_sort.c.md`.
+Before it tells a module, it folds the counts of its workers into it: `docs/intern/storage/storage_workers.h.md`.
 
 `empty_queues` sets `changed_now` of each module that queued something, for the same budget.
 It never clears it: an apply of an exclusive system and the barrier after it both count, and `schedule_account` clears it.

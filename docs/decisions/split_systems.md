@@ -127,9 +127,12 @@ Each choice below refines option B, with the need it serves.
 | A slice writes in place only the rows of its slice. It reads the other rows only of types that the system does not write. | Composable |
 | A native split system writes no global of its module. The slices of a native module share its globals and run at once, so such a write is a race. | Deterministic |
 | Each state of one call that a backend keeps for a module, as the api of the call, is thread-local or passed in. So no slice reads the api of another. | Deterministic |
-| ThreadSanitizer of the pinned LLVM clang checks the rule, as AddressSanitizer checks leaks. It covers the Linux and macOS targets. Windows has no ThreadSanitizer. | Explicit |
+| A case on each target checks the rule. Each slice writes a value of its own into `self`, waits on an atomic until the other slice has started, and reads `self` again. | Explicit |
+| The false variant of that case keeps `self` a plain global, so one slice reads the value of the other. It fails on each target, Windows too. | Explicit |
 | A Wasm split system has no such race: each worker has its own memory and its own globals. | Portable |
 | A split system calls neither `alloc` nor `find`, since the order of such calls in slices would depend on the threads. The entry refuses the call, and the system fails. | Deterministic |
+| Each hand-out gives each worker the place of the access table, the end of the spans and the type lists of its module. These change after the clone. | Deterministic |
+| The barrier adds the faults that the changes of a worker met to the module, so each fault counts once for the module. | Explicit |
 | Each slice keeps the result of its call apart. The barrier folds the results of the slices into the system, in slice order. | Deterministic |
 | A split system writes no singleton and no kept cell in place. It attaches it, and the slices apply in slice order. | Deterministic |
 | The idle test, the change ticks and the switch of a system hold for the system, not for each slice. | Minimal |
@@ -137,13 +140,17 @@ Each choice below refines option B, with the need it serves.
 | An observer and an exclusive system cannot split. An observer runs at the barrier, and an exclusive system runs alone. | Minimal |
 | A load refuses a `split` above 1 on a backend without `BACKEND_SIDE_BY_SIDE` and `BACKEND_COPY`. | Portable |
 
+| Rejected check | Why |
+| --- | --- |
+| ThreadSanitizer on Linux and macOS | A module loaded with `dlopen` brings a second runtime, which ThreadSanitizer does not support. BB-Native has no pinned clang. macOS needs its SDK, and Windows has no ThreadSanitizer. |
+
 The header grows only at its end, and only for a `split` above 1. Thus a module and a backend of v0.16.0 run as before at `split` 1.
 `BRIDGE_ABI`, `BRIDGE_HOST_ABI` and `BACKEND_ABI` stay 1. The config keeps its size.
 A copy costs, for each worker, the bytes of the own memory of the module, at each load and reload. A phase copies nothing.
 
 | Part | What it needs |
 | --- | --- |
-| BB-Native | The header of 152 bytes, and 148. `BACKEND_COPY`, with an `instance_copy` that copies nothing. The `self` of `bridge_module.h` is `thread_local`, and takes the api of any instance of the module. A case runs a split system of 2 slices that uses `self` on each row under ThreadSanitizer. Its false variant keeps `self` a plain global, and ThreadSanitizer reports it. |
+| BB-Native | The header of 152 bytes, and 148. `BACKEND_COPY`, with an `instance_copy` that copies nothing. The `self` of `bridge_module.h` is `thread_local`, and takes the api of any instance of the module. A case on each target runs a split system of 2 slices. Each slice writes its own value into `self`, waits for the other, and reads it again. Its false variant keeps `self` a plain global, and fails. |
 | BB-Wasm | The header of 152 bytes, and 148. `BACKEND_COPY`, with an `instance_copy` of the memory and the mutable globals of the module. |
 | Bridge-Host | `split` in the config of each module, 1 by default. |
 
