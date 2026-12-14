@@ -228,6 +228,10 @@ void test_nap(host_t *h);
 void test_lanes(host_t *h);
 void test_enter_from_foreign_thread(host_t *h);
 void test_pin(host_t *h);
+
+void test_pin_run(host_t *h);
+
+void test_pin_split(host_t *h);
 void test_call_from_wrong_thread(host_t *h);
 
 void test_set_calling(host_t *h);

@@ -138,6 +138,7 @@ What one thread runs: the systems that one module has in one level, in the order
 | `count` | How many systems. |
 | `phase` | The index of the phase, and `phase_count` for the barrier. |
 | `level` | The level of the systems. |
+| `pinned` | Whether a system of the job stated `BRIDGE_RUN_PINNED`. |
 
 ### schedule_pass_t
 

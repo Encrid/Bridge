@@ -34,7 +34,7 @@ A parked system also lowers the count of parked systems of the world.
 | Function | Result |
 | --- | --- |
 | `free_system` | Takes a system out of storage, lowers the count of parked systems if it was parked, and frees it. |
-| `module_drop_systems` | Takes the systems and the observers of a module out of storage, and frees them. |
+| `module_drop_systems` | Takes the systems and the observers of a module out of storage, and frees them. Sets `pins` of the module to 0. |
 | `free_list` | Frees a list of texts. |
 | `free_record` | Frees the record of a module and every list that it holds. |
 | `module_discard` | Frees a module and what it held: its systems, its instance, its image, its private memory and its record. |

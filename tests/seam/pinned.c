@@ -20,7 +20,8 @@ static void load_pinned(host_t *h, enum bridge_flag pinned)
 {
     bridge_artifact_t a;
 
-    host_state_built(&a, "test:pinned@0.1.0", PINNED_PATH);
+    host_state_built(&a, "test:pinned@0.1.0",
+        strcmp(h->arg, "run") ? PINNED_PATH : PINNED_RUN_PATH);
     a.cfg.pinned = pinned;
     host_load(h, &a);
 }
@@ -56,7 +57,7 @@ void test_call_from_wrong_thread(host_t *h)
     h->cfg.threads = 4;
     if (host_open(h))
         return;
-    load_pinned(h, strcmp(h->arg, "unpinned") ? BRIDGE_TRUE : BRIDGE_FALSE);
+    load_pinned(h, strcmp(h->arg, "pinned") ? BRIDGE_FALSE : BRIDGE_TRUE);
     printf("from another thread: %s\n",
         call_elsewhere(h->w, 0) ? "refused" : "ran");
     printf("switch from another thread: %d\n", call_elsewhere(h->w, -2));

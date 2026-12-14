@@ -722,6 +722,8 @@ While a pinned module is loaded, call each function from the thread that loaded 
 Bridge refuses `bridge_run_phase`, `bridge_load`, `bridge_unload`, `bridge_reload` and `bridge_destroy` from another thread.
 Pinned modules run one after another, since they share one thread.
 
+A module with a system of `BRIDGE_RUN_PINNED` holds the host to the same rule: `docs/extern/bridge_abi.h.md`, *A pinned system*.
+
 ### The losses
 
 `losses` names what a reload of the module accepts to lose: `docs/extern/bridge_abi.h.md`, *When a type changes*.
