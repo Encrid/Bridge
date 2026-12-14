@@ -11,6 +11,7 @@ Its spawn block and its queue take the room of the module and one more entry, so
 `main` names the module, and `slice` is the slice that the worker runs, from 1.
 
 A worker is never in the list of the modules, so it is not published and never runs `init`.
+`reset_runs` sets its `published` apart from that of the module, so the first hand-out copies the layout into it.
 It takes a share of no arena: `lender` is null, and `alloc` refuses a slice anyway.
 
 ## Functions
