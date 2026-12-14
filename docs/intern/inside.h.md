@@ -157,7 +157,7 @@ A system and an observer are a query and a function either way, so one record se
 | `ids_short` | That the entity ceiling cut its last refill short. |
 | `spawns`, `persistent` | What its config states for `spawns` and `persistent`. |
 | `arena_at`, `arena_left`, `arena_share` | Its share of the persistent arena: where `alloc` takes next, what is left of the range, and the size of the share. |
-| `owned`, `own_count`, `own_next` | The ranges of the arena that are its share, how many, and the next that `alloc` moves to. |
+| `owned`, `own_count`, `own_next`, `own_room` | The ranges of the arena that are its share, how many, the next that `alloc` moves to, and the room of the list. |
 | `queue`, `queue_len`, `queue_room` | What it asked to change, applied at the next barrier in the order it asked, and the bytes used and stated. |
 | `read`, `write`, `read_count`, `write_count` | Its grants. |
 | `phase_from`, `phase_to`, `phase_names` | The phases that it names and the deployment calls otherwise, and which phase of the deployment each is. |

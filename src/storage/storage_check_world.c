@@ -45,6 +45,20 @@ static uint64_t count_room(const storage_t *r)
     return (room);
 }
 
+void storage_keep_peaks(storage_t *r, uint32_t *peaks, bool put)
+{
+    bridge_world_t *w = r->w;
+    uint32_t *at[5] = { &w->message_peak, &r->ref_peak, &w->heap.space.peak,
+        &w->column_space.peak, &w->arena_space.peak };
+
+    for (uint32_t i = 0; i < 5; i++) {
+        if (put)
+            *at[i] = peaks[i];
+        else
+            peaks[i] = *at[i];
+    }
+}
+
 bool storage_check_world(storage_t *r, image_in_t *in)
 {
     range_t *list = malloc((size_t)count_room(r) * sizeof(*list));
@@ -59,5 +73,6 @@ bool storage_check_world(storage_t *r, image_in_t *in)
     return (image_check(in, apart, "two places of the shared memory "
         "overlap") && storage_check_index(r, in)
         && storage_check_tables(r, in) && storage_check_sets(r, in)
-        && storage_check_refs(r, in));
+        && storage_check_refs(r, in) && storage_check_lists(r, in)
+        && storage_check_queues(r, in));
 }

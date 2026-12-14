@@ -28,7 +28,8 @@ static void read_kind(const storage_t *r, image_in_t *in, storage_seed_t *s)
     (void)image_u32(in);
     (void)image_u64(in);
     s->name = read_name(in, &s->len);
-    (void)image_check(in, s->id < r->type_room && s->slot < r->type_room,
+    (void)image_check(in, s->id < r->w->max_types
+        && s->slot < r->type_room,
         "a type of the image is past [budget] types");
 }
 

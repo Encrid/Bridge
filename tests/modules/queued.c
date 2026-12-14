@@ -6,7 +6,8 @@
 #include "bridge_schema.h"
 #include "test_offsets.h"
 
-#define QBAG_FIELDS { BRIDGE_LIST(uint32_t, 2) items; }
+#define QBAG_FIELDS { BRIDGE_LIST(uint32_t, 2) items; \
+    BRIDGE_LIST(uint32_t, 2) more; }
 #define QMARK_FIELDS { uint32_t n; }
 #define QWIDE_FIELDS { uint64_t a; uint64_t b; }
 
@@ -21,6 +22,7 @@ static const uint32_t FOUR[4] = { 1, 2, 3, 4 };
 static uint32_t slot[6];
 static uint64_t first;
 static uint64_t lone;
+static uint64_t bagged;
 
 BRIDGE_EXPORT(start) int start(void)
 {
@@ -42,17 +44,21 @@ BRIDGE_EXPORT(react) int react(void)
     qbag_t bag = {};
     qbag_t near = { .items = { { 0, 1 }, { 9 } } };
     qmark_t hit = { 7 };
-    uint32_t from = bridge_put(&first, 8);
-    uint32_t out = bridge_take_scratch(8);
+    const uint64_t two[2] = { first, first };
+    uint32_t from = bridge_put(two, sizeof(two));
+    uint32_t out = bridge_take_scratch(sizeof(two));
 
     bag.items.head = (bridge_items_t){ bridge_put(FOUR, sizeof(FOUR)), 4 };
     BRIDGE_ATTACH(first, slot[0], bag);
     BRIDGE_ATTACH(bridge_spawn(), slot[0], near);
     bridge_resize(BRIDGE_STATE(bridge_resize_t, slot[0], first,
         (uint32_t)offsetof(qbag_t, items), 6));
-    (void)bridge_clone(BRIDGE_STATE(bridge_clone_t, 1, from, out));
+    (void)bridge_clone(BRIDGE_STATE(bridge_clone_t, 2, from, out));
     bridge_detach(first, slot[3]);
     bridge_send(slot[2], bridge_put(&hit, sizeof(hit)));
+    if (bagged)
+        bridge_detach(bagged, slot[0]);
+    bagged = 0;
     return (0);
 }
 
@@ -95,8 +101,10 @@ BRIDGE_EXPORT(init) int init(void)
     first = bridge_spawn();
     lone = bridge_spawn();
     (void)declare();
+    bag.items.head = (bridge_items_t){ bridge_put(FOUR, sizeof(FOUR)), 4 };
     BRIDGE_ATTACH(lone, slot[0], bag);
     BRIDGE_ATTACH(lone, slot[1], mark);
+    bagged = lone;
     return (0);
 }
 

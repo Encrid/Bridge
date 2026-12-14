@@ -22,7 +22,8 @@ static bool is_entry_fit(const storage_t *r, uint32_t e)
         return (false);
     if (!p->table)
         return (p->row == 0 || p->row == HELD);
-    if (p->table >= r->table_high || !r->tables[p->table].live)
+    if (p->table >= r->table_high || !r->tables[p->table].live
+        || r->tables[p->table].set)
         return (false);
     tab = &r->tables[p->table];
     return (p->row < tab->rows && get_who(r, tab)[p->row]
