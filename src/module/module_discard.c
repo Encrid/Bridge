@@ -41,6 +41,7 @@ void module_drop_systems(bridge_world_t *w, module_t *m)
     w->system_count = kept;
     m->system_count = 0;
     m->observer_count = 0;
+    m->pins = 0;
 }
 
 static void free_list(char **list, uint32_t count)

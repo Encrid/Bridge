@@ -69,6 +69,7 @@ static void make_jobs(bridge_world_t *w, uint32_t at, uint32_t n)
             w->job_count++;
         }
         job->count++;
+        job->pinned |= list[i]->pinned;
         list[i]->job = (uint32_t)(job - jobs);
     }
 }

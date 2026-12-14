@@ -76,6 +76,7 @@ static void hand_over(subscribing_t *g)
     s->slot = g->slot;
     s->skips_idle = g->idle == BRIDGE_IDLE_SKIP;
     s->exclusive = g->run == BRIDGE_RUN_EXCLUSIVE;
+    s->pinned = !g->events && g->run == BRIDGE_RUN_PINNED;
     s->split = !g->events && g->run == BRIDGE_RUN_SPLIT;
     g->m->renewed += s->matched && storage_renews(s->matched);
 }
@@ -90,6 +91,7 @@ static uint32_t list_system(subscribing_t *g)
         m->observers[m->observer_count++] = g->s;
     else
         m->systems[m->system_count++] = g->s;
+    m->pins += g->s->pinned;
     g->s->fresh = true;
     g->s->dirty = true;
     g->s->off = abi_was_off(g);
