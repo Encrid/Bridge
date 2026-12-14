@@ -49,6 +49,8 @@ TEST(init)
 #if !defined(BIG) && !defined(TABLES)
     nstore_gone_count = 0;
     nstore_reused = 0;
+    for (uint32_t i = 0; i < COUNT; i++)
+        nstore_old[i] = 0;
     nstore_add_plain(api);
 #endif
     return (0);

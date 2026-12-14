@@ -22,6 +22,7 @@ enum terms_type : uint32_t {
 
 extern uint32_t terms_slot[TYPES];
 extern uint32_t terms_query[3];
+extern uint32_t terms_frame;
 
 BRIDGE_EXPORT(init) int init(void);
 
