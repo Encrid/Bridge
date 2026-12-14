@@ -51,7 +51,7 @@ void schedule_hand_job(schedule_pass_t *pass, schedule_job_t *job)
         return;
     list_due(pass, job);
     w->run_handed[pass->count] = job;
-    w->run_callers[pass->count] = (uint8_t)job->m->pinned;
+    w->run_callers[pass->count] = job->m->pinned || job->pinned;
     pass->count++;
     if (job->m->workers)
         schedule_hand_slices(pass, job);

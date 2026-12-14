@@ -27,6 +27,7 @@ typedef struct {
     uint32_t count;
     uint32_t phase;
     uint32_t level;
+    bool pinned;
 } schedule_job_t;
 
 typedef struct {

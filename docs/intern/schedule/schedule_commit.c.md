@@ -9,6 +9,7 @@ For each phase, then for the barrier, `schedule_commit_jobs` does these steps:
 1. `gather_phase` collects the systems of the phase, and leaves out the parked ones. They keep their order.
 2. `count_levels` counts the systems of each level, and `place_levels` writes them into `run_lists` by level. A level keeps the order of the list.
 3. `make_jobs` makes a job of each run of systems of one module in one level. It writes the index of each job into `job` of its systems.
+   A job with a system of `BRIDGE_RUN_PINNED` is pinned.
 
 A module puts its systems in one run of the list of the world: `docs/intern/abi/abi_subscribe.c.md`, *The slot*.
 So a module has one job in each level where it has a system.

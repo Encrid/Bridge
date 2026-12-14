@@ -41,6 +41,7 @@ A host with a pinned module loaded calls `bridge_load` and `bridge_run_phase` fr
 The author of the module states `pinned`, because only the author knows that the code needs one thread.
 Each call from another thread is refused by name, before anything runs, and so is `bridge_destroy`.
 The cost is that all pinned modules run one after another, on that one thread.
+A module with a system of `BRIDGE_RUN_PINNED` is held to its thread too, though only the job of that system runs there.
 A module that needs a thread other than the thread of the host has no way to state it.
 Nothing is sent to another thread, and nothing is deferred: the call on the wrong thread never runs.
 

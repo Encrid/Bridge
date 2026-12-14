@@ -96,6 +96,7 @@ variants = [{ name = "sleep2" }, { name = "sleep-heard", defines = ["OBSERVED"] 
 name = "pinned"
 sources = ["tests/modules/pinned.c", "tests/modules/idle.c"]
 path = true
+variants = [{ name = "pinned-run", defines = ["PINNED_RUN"] }]
 
 [[modules]]
 name = "setter"
@@ -151,7 +152,7 @@ variants = [{ name = "pair-changed", defines = ["BRIDGE_ROWS_CHECKED", "PAIR_CHA
 name = "alone"
 sources = ["tests/modules/alone.c", "tests/modules/alone_reload.c", "tests/binding/offsets_*.c"]
 defines = ["BRIDGE_ROWS_CHECKED"]
-variants = [{ name = "alone-zero", defines = ["BRIDGE_ROWS_CHECKED", "ALONE_ZERO"] }, { name = "alone-four", defines = ["BRIDGE_ROWS_CHECKED", "ALONE_FOUR"] }, { name = "alone-split", defines = ["BRIDGE_ROWS_CHECKED", "ALONE_SPLIT"] }, { name = "alone-loose", defines = ["BRIDGE_ROWS_CHECKED", "ALONE_LOOSE"] }, { name = "alone-outside", defines = ["BRIDGE_ROWS_CHECKED", "ALONE_OUTSIDE"] }, { name = "alone-odd", defines = ["BRIDGE_ROWS_CHECKED", "ALONE_ODD"] }, { name = "alone-shared", defines = ["BRIDGE_ROWS_CHECKED", "ALONE_SHARED"] }]
+variants = [{ name = "alone-zero", defines = ["BRIDGE_ROWS_CHECKED", "ALONE_ZERO"] }, { name = "alone-five", defines = ["BRIDGE_ROWS_CHECKED", "ALONE_FIVE"] }, { name = "alone-split", defines = ["BRIDGE_ROWS_CHECKED", "ALONE_SPLIT"] }, { name = "alone-loose", defines = ["BRIDGE_ROWS_CHECKED", "ALONE_LOOSE"] }, { name = "alone-outside", defines = ["BRIDGE_ROWS_CHECKED", "ALONE_OUTSIDE"] }, { name = "alone-odd", defines = ["BRIDGE_ROWS_CHECKED", "ALONE_ODD"] }, { name = "alone-shared", defines = ["BRIDGE_ROWS_CHECKED", "ALONE_SHARED"] }]
 
 [[modules]]
 name = "ender"
@@ -772,7 +773,7 @@ variants = [{ name = "laid-whole", defines = ["BRIDGE_ROWS_CHECKED", "LAID_WHOLE
 name = "sliced"
 sources = ["tests/modules/sliced.c", "tests/modules/sliced_reload.c", "tests/binding/offsets_*.c"]
 defines = ["BRIDGE_ROWS_CHECKED"]
-variants = [{ name = "sliced-hollow", defines = ["BRIDGE_ROWS_CHECKED", "SLICED_HOLLOW"] }, { name = "sliced-fail", defines = ["BRIDGE_ROWS_CHECKED", "SLICED_FAIL"] }, { name = "sliced-alloc", defines = ["BRIDGE_ROWS_CHECKED", "SLICED_ALLOC"] }, { name = "sliced-keep", defines = ["BRIDGE_ROWS_CHECKED", "SLICED_KEEP"] }, { name = "sliced-find", defines = ["BRIDGE_ROWS_CHECKED", "SLICED_FIND"] }, { name = "sliced-copy-fails", defines = ["BRIDGE_ROWS_CHECKED", "SLICED_COPY_FAILS"] }, { name = "sliced-blind", defines = ["BRIDGE_ROWS_CHECKED", "SLICED_BLIND"] }, { name = "sliced-get", defines = ["BRIDGE_ROWS_CHECKED", "SLICED_GET"] }, { name = "sliced-late", defines = ["BRIDGE_ROWS_CHECKED", "SLICED_GET", "SLICED_LATE"] }, { name = "sliced-stale", defines = ["BRIDGE_ROWS_CHECKED", "SLICED_GET", "SLICED_LATE", "SLICED_STALE"] }]
+variants = [{ name = "sliced-hollow", defines = ["BRIDGE_ROWS_CHECKED", "SLICED_HOLLOW"] }, { name = "sliced-fail", defines = ["BRIDGE_ROWS_CHECKED", "SLICED_FAIL"] }, { name = "sliced-alloc", defines = ["BRIDGE_ROWS_CHECKED", "SLICED_ALLOC"] }, { name = "sliced-keep", defines = ["BRIDGE_ROWS_CHECKED", "SLICED_KEEP"] }, { name = "sliced-find", defines = ["BRIDGE_ROWS_CHECKED", "SLICED_FIND"] }, { name = "sliced-copy-fails", defines = ["BRIDGE_ROWS_CHECKED", "SLICED_COPY_FAILS"] }, { name = "sliced-blind", defines = ["BRIDGE_ROWS_CHECKED", "SLICED_BLIND"] }, { name = "sliced-get", defines = ["BRIDGE_ROWS_CHECKED", "SLICED_GET"] }, { name = "sliced-late", defines = ["BRIDGE_ROWS_CHECKED", "SLICED_GET", "SLICED_LATE"] }, { name = "sliced-stale", defines = ["BRIDGE_ROWS_CHECKED", "SLICED_GET", "SLICED_LATE", "SLICED_STALE"] }, { name = "sliced-pin", defines = ["BRIDGE_ROWS_CHECKED", "SLICED_PIN"] }]
 
 [[modules]]
 name = "join"

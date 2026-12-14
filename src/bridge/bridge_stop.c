@@ -23,7 +23,7 @@ const module_t *bridge_find_pinned(const bridge_world_t *w)
     const module_t *m = w->modules;
     uint64_t thread = os_get_thread_id();
 
-    while (m && (!m->pinned || m->thread == thread))
+    while (m && ((!m->pinned && !m->pins) || m->thread == thread))
         m = m->next;
     return (m);
 }
