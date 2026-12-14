@@ -75,6 +75,7 @@ int host_open(host_t *h)
 
 void host_close(host_t *h)
 {
+    host_check_image(h->w);
     (void)bridge_destroy(h->w);
     printf("alive\n");
 }

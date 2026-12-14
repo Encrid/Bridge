@@ -477,7 +477,7 @@ variants = [{ name = "watcher_change", defines = ["BRIDGE_ROWS_CHECKED", "CHANGE
 name = "chain"
 sources = ["tests/modules/chain.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
 defines = ["BRIDGE_ROWS_CHECKED"]
-variants = [{ name = "chain_clash", defines = ["BRIDGE_ROWS_CHECKED", "CLASH"] }]
+variants = [{ name = "chain_clash", defines = ["BRIDGE_ROWS_CHECKED", "CLASH"] }, { name = "chain_reap", defines = ["BRIDGE_ROWS_CHECKED", "REAP"] }]
 
 [[modules]]
 name = "badobs"

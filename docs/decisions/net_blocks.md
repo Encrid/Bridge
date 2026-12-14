@@ -107,18 +107,30 @@ Each choice below refines option D, with the need it serves.
 | Choice | Need |
 | --- | --- |
 | A host takes an image, applies one or reads the checksum only between two phases. The call is refused from the sink and from another thread. | Deterministic |
+| A stopped world refuses a take and an apply, so an image holds no stop. | Minimal |
 | An image holds each part of the state that a restore needs, and nothing that Bridge can derive. | Minimal |
 | It holds the entity index up to `high`, the free list, the held rows and the spare ids of each range. | Deterministic |
 | It holds each table: its set, its rows in their order, its columns, its toggle bits and its place in the list of empty tables. | Deterministic |
 | It holds the sparse sets, the cells of each direct-indexed type, the singletons and the bits of the given cells. | Deterministic |
-| It holds the references in the order of their holders, the husks and the heap of the lists. It holds the persistent arena with the share of each module. | Deterministic |
-| It holds, for each module, its spawn block, its queue, its failures and whether it stopped. For each system, it holds its switch, its failures and its ticks. | Deterministic |
-| It holds the order of the tables of each match, the messages of the last call, the ticks and the count of barriers. | Deterministic |
-| It holds the free space of the column region, of the arena and of the heap, so each next block lands where it would have. | Deterministic |
+| It holds the pool of the references with its free entries, and the heads of both lists of each index. A list puts a new entry at its head. So no order of holders gives the pool back. | Deterministic |
+| It holds the husks and the heap of the lists. It holds the persistent arena with the share of each module. | Deterministic |
+| It holds, for each module and each worker, its spawn block, its queue with its marks and its failures. It holds whether each stopped, and whether each is in the work list. | Deterministic |
+| A queue can hold the changes of the last pass of the observers between two phases, so it is state. | Deterministic |
+| For each system, it holds its switch, its failures and the tick of its last run. No trigger waits between two phases. | Deterministic |
+| It holds the order of the tables of each match, the messages of the last call, the ticks and the count of barriers. It holds the asks for the end and for the phase again. | Deterministic |
+| It holds the free space of the column region, of the arena and of the heap, so each next block lands where it would have. An apply makes room for the gaps of the image. | Deterministic |
 | An apply derives the rest: the second index of each set, the hash of the sets, the toggle counts, the shared index and each span. | Minimal |
-| An image names a type by its index in the order of the loads, and a change in a queue by its slot. It holds no pointer. | Deterministic |
+| A take writes only the rows in use, masks the toggle bits past the last row, and zeroes the pad bytes of queues and messages. So equal states give equal bytes. | Deterministic |
+| An image names a type by its storage id, in a change of a queue too. It holds no pointer. | Deterministic |
+| A storage id depends on history: a declare takes the first free id, and an unload moves the last type into the hole. The slot of a set does too. | Explicit |
 | The image starts with a header: a magic, its version, its kind, its tick and its length. | Explicit |
-| The header also holds a hash of the shape of the world. The shape is the identity of each module in load order, the fingerprint of each type and the budget. | Explicit |
+| A manifest follows the header. It holds the identity of each module in load order, and each type by storage id with its name, fingerprint and slot. It holds the full name of each system in the order of the world. | Explicit |
+| The header also holds a hash of the shape of the world: the manifest, the budget, and each knob of the config that changes runs. | Explicit |
+| A peer that joins creates its world and seeds it from the manifest of an image. It then loads the modules in the order of the manifest, and applies the image. | Deterministic, Composable |
+| The seed reserves each storage id and slot of the manifest for its name. A declare of that name takes them, and a declare of another name takes the first free id that is not reserved. | Deterministic |
+| An apply puts the cells and the list record of each type at the places of the image. It takes the gaps of the column region too. | Deterministic |
+| An apply puts the systems in the order of the manifest, since that order sets the order of the jobs of a level. It refuses a world whose systems differ. | Deterministic |
+| A world loaded in its own order, with no seed, can hold other ids. The apply refuses it with a line that names the first type at another id. | Explicit |
 | The sections follow in a fixed order, each with its length. Each number is little-endian, as on each target of Bridge. | Portable |
 | An image holds the bytes in use, never a budget. So it holds the rows of each table, the used part of the heap and the used part of each share. | Scalable |
 | A query gives the size of an image, and the call writes it into a buffer of the host only when the whole image fits. Bridge allocates nothing for it. | Control, Fast |
@@ -166,4 +178,6 @@ Option D, with the choices of *7. Tailor*.
 | B | A need to move an image across versions of Bridge. The save part of Bridge-Host already does that. |
 | C | A host that needs only a restore in one process, and a case that shows the take of D as its cost. |
 | E | A platform where the protection of the pages is cheap and stated, and a checksum that does not need the bytes. |
+| An apply that maps the ids of the image to the ids of the world | Never: the layout of a block and the fold walk the types in id order, so another order of ids gives other runs. |
+| Ids in the order of the names, the same in each world | A case where the seed cannot give the ids back. Each declare would then move each table to its new layout. |
 | A tick for each block of the heap | A case where the heap dominates the size of a delta. |
