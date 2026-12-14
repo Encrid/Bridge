@@ -7,6 +7,8 @@ This file reads the share of one module in the persistent arena, for `docs/inter
 Each range must be inside the arena. The range in use must hold the place and the rest of the module.
 The bytes of a range come up to its use: all of a range before it, and none after it.
 The pass that checks grows the list of the ranges of the module when the image holds more.
+`own_room` keeps the room of the list apart from `own_count`.
+So the apply of the copy of the world after a refusal finds its room, and asks for no memory.
 
 ## Functions
 

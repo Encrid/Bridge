@@ -3,68 +3,8 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
-#include <stdlib.h>
-
 #include "storage.h"
 #include "storage_read.h"
-
-static bool take_marks(module_t *m, uint32_t count)
-{
-    uint64_t want = (uint64_t)count + m->system_count + m->observer_count + 1;
-    module_mark_t *marks;
-
-    if (want <= m->mark_room)
-        return (true);
-    marks = realloc(m->marks, (size_t)want * sizeof(*marks));
-    if (!marks)
-        return (false);
-    m->marks = marks;
-    m->mark_room = (uint32_t)want;
-    return (true);
-}
-
-static void read_marks(module_t *m, image_in_t *in, uint32_t count,
-    uint32_t len)
-{
-    module_mark_t mark;
-    uint32_t prev = 0;
-
-    for (uint32_t i = 0; i < count; i++) {
-        mark.turn = image_u64(in);
-        mark.at = image_u32(in);
-        image_pad(in, 4);
-        if (!image_check(in, mark.at < len && (i ? mark.at > prev
-            : !mark.at), "a mark of a queue is out of its order"))
-            return;
-        prev = mark.at;
-        if (in->write)
-            m->marks[i] = mark;
-    }
-}
-
-static void read_queue(const storage_t *r, module_t *m, image_in_t *in)
-{
-    uint32_t len = image_u32(in);
-    uint32_t count = image_u32(in);
-    uint32_t at = 0;
-    uint32_t size = 1;
-
-    if (!image_check(in, len <= m->queue_room && !len == !count && 16ull
-        * count <= in->end - in->pos && take_marks(m, count), "a queue is "
-        "longer than its room"))
-        return;
-    read_marks(m, in, count, len);
-    in->last = len;
-    while (at < len && size && !in->why) {
-        size = storage_restore_change(r, m, in, at);
-        at += size;
-    }
-    if (!in->write)
-        return;
-    m->queue_len = len;
-    m->mark_count = count;
-    m->mark_at = 0;
-}
 
 static void read_module(storage_t *r, image_in_t *in, module_t *m)
 {
@@ -78,7 +18,7 @@ static void read_module(storage_t *r, image_in_t *in, module_t *m)
         "a module breaks a rule of the modules"))
         return;
     storage_restore_ids(r, in, m, v);
-    read_queue(r, m, in);
+    storage_restore_queue(r, m, in);
     if (!in->write)
         return;
     m->working = v[0] & 1u;

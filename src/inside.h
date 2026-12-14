@@ -197,6 +197,7 @@ struct module {
     range_t *owned;
     uint32_t own_count;
     uint32_t own_next;
+    uint32_t own_room;
     uint8_t *queue;
     uint32_t queue_len;
     uint32_t queue_room;

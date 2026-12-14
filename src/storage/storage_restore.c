@@ -62,7 +62,9 @@ static void write_all(storage_t *r, image_in_t *in, const uint8_t *was,
     uint64_t len)
 {
     image_in_t back = { .at = was, .end = len };
+    uint32_t peaks[5] = {};
 
+    storage_keep_peaks(r, peaks, false);
     if (read_all(r, in, true)) {
         storage_rebuild(r);
         (void)storage_check_world(r, in);
@@ -71,6 +73,7 @@ static void write_all(storage_t *r, image_in_t *in, const uint8_t *was,
         return;
     (void)read_all(r, &back, true);
     storage_rebuild(r);
+    storage_keep_peaks(r, peaks, true);
 }
 
 int storage_apply_image(storage_t *r, const void *at, uint64_t len,

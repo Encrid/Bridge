@@ -15,11 +15,26 @@ static void set_world(bridge_world_t *w, const uint32_t *v)
     w->turns = v[4];
 }
 
+static void read_ranges(bridge_world_t *w, image_in_t *in)
+{
+    id_range_t *g;
+    uint32_t low;
+
+    (void)image_check(in, image_u32(in) == w->range_count, "it holds "
+        "another count of id ranges");
+    for (uint32_t i = 0; i < w->range_count && !in->why; i++) {
+        g = &w->ranges[i];
+        low = image_u32(in);
+        if (image_check(in, low >= g->first / 64u && low <= (uint64_t)g->end
+            / 64u + (g->end % 64u != 0), "an id range takes from outside "
+            "its range") && in->write)
+            g->low = low;
+    }
+}
+
 void storage_restore_world(storage_t *r, image_in_t *in)
 {
-    bridge_world_t *w = r->w;
     uint32_t v[5];
-    uint32_t low;
 
     for (uint32_t i = 0; i < 5; i++)
         v[i] = image_u32(in);
@@ -27,16 +42,9 @@ void storage_restore_world(storage_t *r, image_in_t *in)
         "nor 1");
     (void)image_check(in, !memcmp(in->at + 16, &v[1], 4), "its header "
         "holds other ticks than its world");
-    (void)image_check(in, image_u32(in) == w->range_count, "it holds "
-        "another count of id ranges");
-    for (uint32_t i = 0; i < w->range_count && !in->why; i++) {
-        low = image_u32(in);
-        if (image_check(in, low <= r->bit_words, "an id range starts past "
-            "the entities") && in->write)
-            w->ranges[i].low = low;
-    }
+    read_ranges(r->w, in);
     if (in->write)
-        set_world(w, v);
+        set_world(r->w, v);
 }
 
 static void clear_past(storage_t *r, uint32_t high)
