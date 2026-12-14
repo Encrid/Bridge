@@ -154,7 +154,7 @@ A take costs one copy of the state in use, and a checksum costs one pass over th
 | Bridge-Host | The net part binds the take, the apply, the checksum and the changed read. It keeps the chain of images and the buffers. |
 | BB-Native and BB-Wasm | No change: an image holds no part of an instance. |
 
-The work comes in this order: the record, then the checksum and the changed read, then the full image and its apply, then the delta.
+The work comes in this order: the record, then the changed read, then the full image with its apply and the checksum, then the delta.
 
 ## 8. Conclusion
 
