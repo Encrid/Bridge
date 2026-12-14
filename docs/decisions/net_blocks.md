@@ -138,8 +138,8 @@ Each choice below refines option D, with the need it serves.
 | The checksum is FNV-1a of 64 bits over the sections of the full image that the world would give now. It needs no buffer. | Minimal, Portable |
 | Two worlds of one version, one shape and one state give one checksum on each machine. A host compares the checksums of peers. | Deterministic |
 | The checksum leaves out the header, so it does not depend on the kind or the length of a buffer. | Explicit |
-| A changed read lists each column of each table whose stamp is after a tick, by table id and then by type. It also gives the tick of the world now. | Fast, Explicit |
-| A changed read also lists each table whose rows changed after that tick. It lists each singleton and direct-indexed type at each call, since no stamp marks them. | Explicit |
+| A changed read lists each column of each table whose stamp is at or after a tick, by table id and then by type. A call of its own gives the tick of the world now. | Fast, Explicit |
+| A changed read also lists each table whose rows changed at or after that tick, and a table that lost its last row. It lists each singleton and direct-indexed type at each call, since no stamp marks them. | Explicit |
 | A changed read needs `track_changes`, and gives -1 without it. | Explicit |
 | An image holds no private memory of a module, since the state of a module lives in the world. A native module that keeps state in a global breaks a rollback. | Minimal |
 | An image is not a save format: a new version of Bridge or another shape refuses it. The save part of Bridge-Host keeps its format by field name. | Explicit |

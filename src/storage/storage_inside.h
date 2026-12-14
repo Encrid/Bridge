@@ -123,6 +123,7 @@ struct storage {
     uint32_t *columns;
     uint64_t *col_hash;
     uint32_t *stamps;
+    uint32_t *row_stamps;
     uint32_t words;
     uint32_t type_room;
     uint32_t terms_room;
