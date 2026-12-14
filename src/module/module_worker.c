@@ -24,7 +24,7 @@ static void reset_runs(module_t *k)
     k->mark_count = 0;
     k->mark_room = 0;
     k->mark_at = 0;
-    k->published = 0;
+    k->published = ~k->published;
     memset(k->left, 0, sizeof(k->left));
 }
 
