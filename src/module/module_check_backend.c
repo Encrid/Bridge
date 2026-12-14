@@ -7,7 +7,7 @@
 
 static int check_kept(const module_check_t *k, uint32_t flag, const char *key)
 {
-    if (k->on->capabilities & flag)
+    if ((k->on->capabilities & flag) == flag)
         return (0);
     return (module_refuse(k->w, k->id, "it states %s, which backend '%s' "
         "cannot keep", key, k->on->name));
@@ -30,7 +30,9 @@ static int check_limits_kept(const module_check_t *k)
         || (cfg->shutdown_timeout > 0
             && check_kept(k, BACKEND_TIMEOUT, "shutdown_timeout"))
         || (cfg->hot_reload == BRIDGE_TRUE
-            && check_kept(k, BACKEND_RELOAD, "hot_reload")));
+            && check_kept(k, BACKEND_RELOAD, "hot_reload"))
+        || (cfg->split > 1 && check_kept(k,
+            BACKEND_SIDE_BY_SIDE | BACKEND_COPY, "split")));
 }
 
 int module_check_backend(const module_check_t *k)

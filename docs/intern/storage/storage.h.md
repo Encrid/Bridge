@@ -183,6 +183,7 @@ How `storage_convert` ended.
 | `storage_let_use` | Records what a module declares, and what it may write: `docs/intern/storage/storage_slots.c.md`, *Functions*. |
 | `storage_let_keep` | Records whether a destroy keeps a type, and whether a clone copies it: `docs/intern/storage/storage_husk.c.md`, *Functions*. |
 | `storage_reserve` | Sets ids aside for a module: `docs/intern/storage/storage_ids.c.md`, *Functions*. |
+| `storage_hold_runs` | Sizes the heap of the runs: `docs/intern/storage/storage_hold.c.md`, *Functions*. |
 | `storage_publish` | Writes what a module reads: `docs/intern/storage/storage_publish.c.md`, *Functions*. |
 | `storage_end_publish` | Forgets which tables changed: `docs/intern/storage/storage_publish.c.md`, *Functions*. |
 | `storage_note_filled` | Notes whether a table holds a row: `docs/intern/storage/storage_filled.c.md`, *Functions*. |

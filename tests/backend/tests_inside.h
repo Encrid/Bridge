@@ -78,6 +78,8 @@ struct backend_module {
     uint32_t header;
 };
 
+constexpr uint32_t TESTS_OWN_BYTES = 64;
+
 struct backend_func {
     backend_instance_t *instance;
     void *fn;
@@ -101,6 +103,8 @@ struct backend_instance {
     uint64_t element_limit;
     uint64_t elements;
     backend_func_t *funcs;
+    bool copied;
+    uint8_t own[TESTS_OWN_BYTES];
 };
 
 typedef struct {
@@ -150,11 +154,12 @@ static inline bool tests_knows_header(const test_api_t *api, uint32_t known,
     backend_err_t *err)
 {
     uint32_t size = ((const bridge_header_t *)api->private_base)->size;
+    uint32_t whole = known ? known : (uint32_t)sizeof(bridge_header_t);
 
-    if (size == known)
+    if (size == whole || (!known && size == BRIDGE_HEADER_SPLIT))
         return (true);
     snprintf(err->text, sizeof(err->text), "the header has %u bytes, and "
-        "this backend knows only a header of %u", size, known);
+        "this backend knows only a header of %u", size, whole);
     return (false);
 }
 

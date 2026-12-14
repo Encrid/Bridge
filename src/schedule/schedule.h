@@ -33,6 +33,7 @@ typedef struct {
     bridge_world_t *w;
     uint32_t phase;
     uint32_t count;
+    uint32_t slices;
     uint32_t ordinal;
 } schedule_pass_t;
 
@@ -128,6 +129,12 @@ void schedule_commit_jobs(bridge_world_t *w);
 uint32_t schedule_find_jobs(const bridge_world_t *w, uint32_t phase);
 
 void schedule_hand_job(schedule_pass_t *pass, schedule_job_t *job);
+
+void schedule_hand_slices(schedule_pass_t *pass, const schedule_job_t *job);
+
+void schedule_fold_slices(bridge_system_t *s);
+
+[[nodiscard]] int schedule_room_slices(bridge_world_t *w);
 
 void schedule_run_batch(schedule_pass_t *pass);
 

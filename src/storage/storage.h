@@ -204,6 +204,8 @@ void storage_unclaim(storage_t *r, uint64_t id);
 
 uint64_t storage_id_of(const storage_t *r, uint32_t index);
 
+[[nodiscard]] int storage_hold_runs(storage_t *r, uint32_t modules);
+
 [[nodiscard]] int storage_publish(storage_t *r, module_t *m,
     const char **list);
 

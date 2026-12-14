@@ -574,7 +574,8 @@ The host states each field: zero is unset, and a load refuses it. A count of an 
 | `reload_timeout` | The longest time of one call of `reload`, in nanoseconds, or `BRIDGE_NO_LIMIT`. |
 | `shutdown_timeout` | The longest time of one call of `shutdown`, in nanoseconds, or `BRIDGE_NO_LIMIT`. |
 | `log_level` | The highest level of a line that the module writes: 1 to `BRIDGE_LEVEL_MOST`. |
-| `pad1` | 3 bytes of padding. |
+| `split` | How many slices a system of `BRIDGE_RUN_SPLIT` runs in, 1 to 255. 0 is unset, and means 1. |
+| `pad1` | 2 bytes of padding. |
 | `scratch` | The size of the scratch arena of the module, in bytes. |
 | `log_ring` | The size of the log ring of the module, in bytes: one record of 32 bytes at least. |
 | `spans` | The size of the span region of the module, in bytes. Bridge rounds what the region must hold up to a multiple of 8. |
@@ -1749,6 +1750,7 @@ Each record of Bridge has the level `BRIDGE_ERR`, unless its group tells another
 - `backend '<backend>' states a granule of <count>, and a granule is 0, or a power of two up to 1073741824`
 - `backend '<backend>' states a reservation of <bytes> bytes, and the most is 4611686018427387904`
 - `backend '<backend>' states a guard of <bytes> bytes, and the most is 4611686018427387904`
+- `backend '<backend>' states BACKEND_COPY, and its library has no entry 'instance_copy'`
 - `cannot open backend library '<path>'`
 - `backend '<backend>' would not start: <reason>`
 - `backend '<backend>' cannot adopt the shared memory: <reason>`
@@ -1922,6 +1924,9 @@ The reason is a text of the backend, a refusal of an entry of the module, or one
 - `the operating system would not give its private memory of <bytes> bytes`
 - `out of memory: there was none to call its <export> with`
 - `out of memory: there was none for the list of its imports`
+- `out of memory: there was none for the slices of its systems`
+- `out of memory: there was none for its worker <slice>`
+- `its copy into worker <slice> failed: <reason>`
 - `its <export> answered <status>`
 - `its <export> <reason>`
 - `its spawns of <count> do not fit under [budget] entities of <count>`
@@ -1944,6 +1949,7 @@ The reason is a text of the backend, a refusal of an entry of the module, or one
 - `the [order] pair of '<system>' and '<system>' orders nothing: they run in different phases`
 
 `its <export> <reason>` tells that the export did not return: the reason is the text of the backend.
+`its copy into worker <slice> failed` tells that `instance_copy` failed for that slice: the reason is the text of the backend.
 In the reason of the spans, `<count> tables` is the count of table ids: *The private memory*.
 A conflict names the full names of the two systems. A conflict of observers is at the barrier.
 

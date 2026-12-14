@@ -33,8 +33,9 @@ void block_publish_all(bridge_world_t *w)
     m = all ? w->modules : w->work;
     while (m) {
         list = nullptr;
-        if (!m->stopped && storage_publish(w->storage, m, &list))
+        if (!m->stopped && !m->main && storage_publish(w->storage, m, &list))
             stop_full(w, m, list);
+        m->published++;
         m = all ? m->next : m->next_work;
     }
 }

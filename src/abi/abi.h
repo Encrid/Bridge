@@ -58,6 +58,10 @@ int abi_describe(void *ud, const uint64_t *a, uint64_t *r);
 
 int abi_find(void *ud, const uint64_t *a, uint64_t *r);
 
+int abi_alloc_whole(void *ud, const uint64_t *a, uint64_t *r);
+
+int abi_find_whole(void *ud, const uint64_t *a, uint64_t *r);
+
 int abi_queued(void *ud, const uint64_t *a, uint64_t *r);
 
 int abi_holders(void *ud, const uint64_t *a, uint64_t *r);
