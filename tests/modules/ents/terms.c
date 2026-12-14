@@ -21,6 +21,7 @@ constexpr enum terms_type TARGET = OTHER;
 
 uint32_t terms_slot[TYPES];
 uint32_t terms_query[3];
+uint32_t terms_frame;
 
 static void declare_all(void)
 {
@@ -67,6 +68,7 @@ static void add_tie(void)
 
 BRIDGE_EXPORT(init) int init(void)
 {
+    terms_frame = 0;
     declare_all();
     add_order();
     add_tie();
