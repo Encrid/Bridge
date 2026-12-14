@@ -6,6 +6,7 @@ This file reads a seed from the manifest of an image: `docs/extern/bridge.h.md`,
 
 A seed copies the body of the section 1, so it needs no buffer of the host after the call.
 For each type, it keeps its name, its storage id and its slot. The names point into the copy.
+A storage id must be below `[budget] types`. `type_room` is rounded up to 64, so an id below it can still be past the budget.
 A new seed drops the seed before it.
 
 ## Functions

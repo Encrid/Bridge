@@ -6,6 +6,9 @@ This file checks the entity index, for `docs/intern/storage/storage_check_world.
 
 The entry 0 is zero. A dead entry is not a husk, and is spare only when it is in a range.
 A live entry has a generation, and is held, empty, or at a row of a live table whose id points back to it.
+That table must not be a sparse set, because the index never points into one.
+So each entry in a table names a row of a table that the count of the rows holds.
+
 The free entries form one list from `free_head`, with no loop, and the list holds each free entry.
 The count of the entries in tables equals the count of the rows of the tables that are not sparse sets.
 
