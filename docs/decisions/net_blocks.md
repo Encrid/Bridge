@@ -125,9 +125,9 @@ Each choice below refines option D, with the need it serves.
 | A storage id depends on history: a declare takes the first free id, and an unload moves the last type into the hole. The slot of a set does too. | Explicit |
 | The image starts with a header: a magic, its version, its kind, its tick and its length. | Explicit |
 | A manifest follows the header. It holds the identity of each module in load order, and each type by storage id with its name, fingerprint and slot. It holds the full name of each system in the order of the world. | Explicit |
-| The header also holds a hash of the shape of the world: the manifest, the budget, and each knob of the config that changes runs. | Explicit |
+| The header also holds a hash of the shape of the world. The shape is what a peer must share: modules, types, systems as a set, budget and the knobs that change runs. | Explicit |
 | A peer that joins creates its world and seeds it from the manifest of an image. It then loads the modules in the order of the manifest, and applies the image. | Deterministic, Composable |
-| The seed reserves each storage id and slot of the manifest for its name. A declare of that name takes them, and a declare of another name takes the first free id that is not reserved. | Deterministic |
+| The seed keeps the storage id and the slot of each name of the manifest. A declare of that name takes them when they are free. Any other declare takes the first free id, and the apply then refuses the image. | Deterministic |
 | An apply puts the cells and the list record of each type at the places of the image. It takes the gaps of the column region too. | Deterministic |
 | An apply puts the systems in the order of the manifest, since that order sets the order of the jobs of a level. It refuses a world whose systems differ. | Deterministic |
 | A world loaded in its own order, with no seed, can hold other ids. The apply refuses it with a line that names the first type at another id. | Explicit |

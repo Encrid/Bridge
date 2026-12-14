@@ -16,6 +16,7 @@ The checksum hashes the sections and copies nothing. So one walk of the state se
 ## The header
 
 The header has 40 bytes, and each number in an image is little-endian.
+The writers put the numbers in the order of the host, so a `static_assert` stops a build for a big-endian target.
 
 | Offset | Size | Content |
 | --- | --- | --- |

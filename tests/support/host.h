@@ -49,6 +49,10 @@ void host_close(host_t *h);
 
 void host_check_image(bridge_world_t *w);
 
+void host_hush(bool quiet);
+
+void host_sweep_image(host_t *h);
+
 void host_open_only(host_t *h);
 
 void host_print_record(void *ud, const bridge_record_t *r);

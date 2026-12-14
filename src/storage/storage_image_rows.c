@@ -27,13 +27,29 @@ static void put_column(const storage_t *r, uint32_t t, uint32_t id,
     image_put_zero(o, (8u - (uint64_t)type->size * tab->rows % 8u) % 8u);
 }
 
+static uint32_t count_types(const storage_t *r, const uint64_t *set)
+{
+    uint32_t count = 0;
+
+    for (uint32_t i = 0; i < r->words; i++)
+        count += (uint32_t)__builtin_popcountll(set[i]);
+    return (count);
+}
+
 static void put_rows(const storage_t *r, uint32_t t, image_out_t *o)
 {
-    walk_t walk = walk_set(get_set(r, t));
+    const uint64_t *set = get_set(r, t);
+    walk_t walk = walk_set(set);
     uint32_t id = walk_next(r, &walk);
 
+    image_put_u32(o, t);
+    image_put_u32(o, r->tables[t].rows);
+    image_put_u32(o, count_types(r, set));
+    image_put_u32(o, 0);
     image_put(o, get_who(r, &r->tables[t]), 8ull * r->tables[t].rows);
     while (id < r->type_room) {
+        image_put_u32(o, id);
+        image_put_u32(o, 0);
         put_column(r, t, id, o);
         id = walk_next(r, &walk);
     }
@@ -41,6 +57,12 @@ static void put_rows(const storage_t *r, uint32_t t, image_out_t *o)
 
 void storage_image_rows(const storage_t *r, image_out_t *o)
 {
+    uint32_t count = 0;
+
+    for (uint32_t t = 1; t < r->table_high; t++)
+        count += r->tables[t].live && r->tables[t].rows;
+    image_put_u32(o, count);
+    image_put_u32(o, 0);
     for (uint32_t t = 1; t < r->table_high; t++)
         if (r->tables[t].live && r->tables[t].rows)
             put_rows(r, t, o);

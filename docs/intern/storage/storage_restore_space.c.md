@@ -1,0 +1,23 @@
+# src/storage/storage_restore_space.c
+
+This file reads the free space, the section 8 of an image: `docs/intern/storage/storage_image_space.c.md`.
+
+## The checks
+
+The gaps of a region must be in order, apart, and below its `used`, which must be inside the region.
+The pass that checks grows the room of the gaps when the image holds more.
+So the pass that writes always finds the room.
+
+The blocks of the heap must be in order, apart, and a whole count of `HEAP_STEP`. They must end below the `used` of the image.
+A block that a resize doomed keeps `HEAP_DYING` in its type until the next settle. The count of such blocks must equal `dying`.
+The count of shares must equal `arena_ranges`: `docs/intern/storage/storage_restore_share.c.md`.
+
+## Functions
+
+| Function | Result |
+| --- | --- |
+| `read_gaps` | Reads the gaps of a region, and checks their order. |
+| `read_region` | Reads the gaps and the `used` of a region, and gives that `used`. |
+| `read_block` | Reads one block of the heap and its bytes. Gives 1 for a doomed block. |
+| `read_heap` | Reads the heap: its gaps, then its blocks. |
+| `storage_restore_space` | Reads the section 8. |

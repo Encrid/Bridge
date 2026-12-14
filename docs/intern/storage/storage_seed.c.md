@@ -1,0 +1,18 @@
+# src/storage/storage_seed.c
+
+This file reads a seed from the manifest of an image: `docs/extern/bridge.h.md`, *bridge_seed_image*.
+
+## The seed
+
+A seed copies the body of the section 1, so it needs no buffer of the host after the call.
+For each type, it keeps its name, its storage id and its slot. The names point into the copy.
+A new seed drops the seed before it.
+
+## Functions
+
+| Function | Result |
+| --- | --- |
+| `read_name` | Reads a name and its pad, and gives its bytes. |
+| `read_kind` | Reads one type into a seed. |
+| `read_seeds` | Skips the modules and reads each type. |
+| `storage_seed_image` | Checks the header and the head of the section 1, copies its body and reads it. Gives 0 or 1. |

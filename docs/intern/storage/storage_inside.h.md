@@ -260,6 +260,11 @@ The budget sizes it when the world is made: `docs/intern/block/block_budget.c.md
 | `husk_types` | The types that a destroy leaves on an entity, then those that a clone leaves out: *A husk*. |
 | `husks` | A bit for each entity, set while the entity is a husk: *A husk*. |
 | `heap`, `heap_count` | The heap of the modules whose runs a barrier takes, and its length: `docs/intern/storage/storage_runs.h.md`, *The heap of the runs*. |
+| `seeds`, `seed_text`, `seed_count` | The seed of a world that joins, the copy of the manifest that its names point into, and its count: `docs/intern/storage/storage_seed.c.md`. |
+
+### storage_seed_t
+
+One type of a seed: its `name` and `len`, and the storage `id` and `slot` that the image gives it.
 
 ### row_move_t
 
@@ -283,4 +288,4 @@ The rows of components that storage writes again as other types: the storage `r`
 
 ## Functions
 
-The header declares no function.
+The header declares `storage_seat_seed` and `storage_drop_seeds`: `docs/intern/storage/storage_seeded.c.md`.

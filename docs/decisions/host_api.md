@@ -138,6 +138,8 @@ The room of the queue of the module bounds a list: `changes` of its config. A lo
 | `bridge_read_changes` | N1. The types and the rows of each table that changed at or after a tick: `docs/decisions/net_blocks.md`. |
 | `bridge_take_image` | N1. The image of the whole world into a buffer of the host, or its size: `docs/decisions/net_blocks.md`. |
 | `bridge_checksum` | N1. The FNV-1a hash of the sections of the image that the world would give now: `docs/decisions/net_blocks.md`. |
+| `bridge_apply_image` | N1. Puts the state of an image into the world, or refuses it with a reason: `docs/decisions/net_blocks.md`. |
+| `bridge_seed_image` | N1. Gives a world that joins the storage ids of an image, before its loads: `docs/decisions/net_blocks.md`. |
 | `bridge_spawn` | C3. Ids from the reserve of a module, as its `spawn` gives them. It refills the reserve first when it holds too few. |
 | `bridge_alloc` | C3. Copies the bytes of a text into room of what a module reserved, its `persistent`, and gives where. |
 | `bridge_write` | C3. A list of attaches, detaches, destroys, toggles and sends as a module, in one barrier. |
