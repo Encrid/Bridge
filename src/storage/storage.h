@@ -237,6 +237,10 @@ int storage_list_tables(const storage_t *r, bridge_table_row_t *out, int max);
 int storage_list_changes(const storage_t *r, uint32_t since,
     bridge_changed_t *out, int max);
 
+uint64_t storage_take_image(const storage_t *r, uint8_t *at, uint64_t room);
+
+uint64_t storage_sum_image(const storage_t *r);
+
 int storage_table_types(const storage_t *r, uint32_t t, uint32_t *out,
     int max);
 

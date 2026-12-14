@@ -46,8 +46,11 @@ static void read_all(void *arg)
         (int)bridge_read_list(h->w, (bridge_list_ref_t){}, &bytes,
             nullptr), bridge_read_messages(h->w, 0, nullptr, 0),
         bridge_read_value(h->w, 0, 0, (bridge_buffer_t){}));
-    printf(" tick %lld changes %d\n", (long long)bridge_read_tick(h->w),
-        bridge_read_changes(h->w, 0, nullptr, 0));
+    printf(" tick %lld changes %d image %lld sum %d\n",
+        (long long)bridge_read_tick(h->w),
+        bridge_read_changes(h->w, 0, nullptr, 0),
+        (long long)bridge_take_image(h->w, (bridge_buffer_t){}),
+        bridge_checksum(h->w, &(uint64_t){ 0 }));
     write_all(h);
 }
 
@@ -74,6 +77,7 @@ static void read_wrong(host_t *h)
     const void *bytes = nullptr;
     int n = bridge_list_tables(h->w, rows, 4);
 
+    printf("null sum %d\n", bridge_checksum(h->w, nullptr));
     printf("null column %d, null bytes %d, no such type %d of %d\n",
         bridge_read_column(h->w, n > 0 ? rows[0].table : 1, 0, nullptr),
         (int)bridge_read_list(h->w, (bridge_list_ref_t){}, nullptr, nullptr),

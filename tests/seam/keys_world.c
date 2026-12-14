@@ -20,7 +20,8 @@ void test_pass_chain(host_t *h)
         group_state(&a, "game:twoears@0.1.0", "twoears");
         host_load(h, &a);
     }
-    test_load_guarded(h, "game:chain@0.1.0", "chain");
+    test_load_guarded(h, "game:chain@0.1.0", strchr(h->arg, 'r')
+        ? "chain_reap" : "chain");
     (void)bridge_run_phase(h->w, "update");
     printf("one call\n");
     host_close(h);
