@@ -353,13 +353,15 @@ enum bridge_state : uint8_t {
 typedef struct {
     const char *identity;
     enum bridge_state state;
-    uint8_t pad[7];
+    uint8_t split;
+    uint8_t pad[6];
 } bridge_module_info_t;
 static_assert(sizeof(bridge_module_info_t) == 16);
 static_assert(alignof(bridge_module_info_t) == 8);
 static_assert(offsetof(bridge_module_info_t, identity) == 0);
 static_assert(offsetof(bridge_module_info_t, state) == 8);
-static_assert(offsetof(bridge_module_info_t, pad) == 9);
+static_assert(offsetof(bridge_module_info_t, split) == 9);
+static_assert(offsetof(bridge_module_info_t, pad) == 10);
 
 typedef struct {
     const char *name;
@@ -466,7 +468,7 @@ typedef struct {
     uint32_t events;
     uint32_t terms;
     uint32_t level;
-    uint32_t pad;
+    uint32_t slices;
 } bridge_system_row_t;
 static_assert(sizeof(bridge_system_row_t) == 40);
 static_assert(alignof(bridge_system_row_t) == 8);
@@ -476,7 +478,7 @@ static_assert(offsetof(bridge_system_row_t, phase) == 16);
 static_assert(offsetof(bridge_system_row_t, events) == 24);
 static_assert(offsetof(bridge_system_row_t, terms) == 28);
 static_assert(offsetof(bridge_system_row_t, level) == 32);
-static_assert(offsetof(bridge_system_row_t, pad) == 36);
+static_assert(offsetof(bridge_system_row_t, slices) == 36);
 
 typedef struct {
     uint32_t type;

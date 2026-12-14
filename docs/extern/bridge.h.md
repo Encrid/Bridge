@@ -802,7 +802,8 @@ A function gives its result. A record tells why. `bridge_list_modules` tells wha
 | --- | --- |
 | `identity` | The identity of the module. It stays good until the next load, unload or reload. |
 | `state` | Whether the module runs: an item of `enum bridge_state`. |
-| `pad` | 7 bytes of padding. |
+| `split` | How many slices its split systems run in: `split` of `bridge_module_config_t`. 1 for a module that does not split. |
+| `pad` | 6 bytes of padding. |
 
 | Item | Meaning |
 | --- | --- |
@@ -1441,7 +1442,7 @@ A load, an unload and a reload change the list, and so each place.
 | `events` | For an observer, the events it hears: a mask of `enum bridge_event`, `docs/extern/bridge_abi.h.md`. 0 for a system. |
 | `terms` | How many terms its query has. |
 | `level` | Its level in its phase. A level runs after each lower level, and its systems run in parallel. |
-| `pad` | 0. |
+| `slices` | How many slices it runs in: the split of its module for a split system, else 1. |
 
 The strings belong to Bridge, and stay good until the next call that changes the world.
 
