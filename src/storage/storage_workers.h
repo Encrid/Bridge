@@ -12,7 +12,7 @@
 
 static inline void fold_worker(module_t *m, module_t *k)
 {
-    for (uint32_t i = 0; i < 5; i++)
+    for (size_t i = 0; i < sizeof(m->left) / sizeof(m->left[0]); i++)
         m->left[i] += k->left[i];
     memset(k->left, 0, sizeof(k->left));
     m->barred += k->barred;
