@@ -118,6 +118,7 @@ typedef struct bridge_system {
     int observer;
     bool skips_idle;
     bool exclusive;
+    bool pinned;
     bool filters;
     bool ran;
     uint32_t seen;
@@ -209,6 +210,7 @@ struct module {
     uint32_t *phase_to;
     uint32_t phase_names;
     int pinned;
+    uint32_t pins;
     uint64_t thread;
     int hot_reload;
     enum bridge_on_error on_error;
