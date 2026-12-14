@@ -1423,6 +1423,32 @@ The ticks compare as the change ticks do, so the list holds across the wrap of 3
 The result is how many items there are, and Bridge writes as many as fit in `max`. So a host with too small a room calls again.
 The result is -1 while `track_changes` is off, or if the call cannot read.
 
+## bridge_take_image
+
+`bridge_take_image` writes an image of the world into a buffer of the host.
+An image holds the whole state of the world in use, with no pointer. Equal states give equal bytes.
+
+| Parameter | Content |
+| --- | --- |
+| `w` | The world. |
+| `out` | The buffer. A null `at` asks only the size. |
+
+The result is the length of the image. Bridge writes it only when `len` of `out` holds it all, and else writes nothing.
+So a host asks the size with a null buffer, then takes the image into a buffer of that size.
+Bridge allocates nothing for a take, and the take changes nothing in the world.
+The result is -1 if the call cannot read, or after the world stopped.
+
+The image starts with the magic `BRIDGIMG`, its version, its kind, the tick, its length and the hash of its shape.
+The shape is the modules in load order, the types by storage id, the systems in order, the budget and the knobs.
+Only a world of the same version and the same shape can take the image back.
+
+## bridge_checksum
+
+`bridge_checksum` writes into `out` the checksum of the state of the world, with `w` the world.
+It is the FNV-1a hash of 64 bits of the image that `bridge_take_image` would give now, without its header of 40 bytes.
+It needs no buffer, so a host compares the state of peers at each tick for the cost of one pass.
+The result is 0, or -1 with a null `out`, if the call cannot read, or after the world stopped.
+
 ## Listing what runs
 
 A tool of the host lists the systems and the observers of the world: a profiler, an inspector, or a check of the deployment.

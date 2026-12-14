@@ -540,5 +540,8 @@ void test_write_husk(host_t *h);
 void test_say_relay_bad(host_t *h);
 void test_shown_sink(host_t *h);
 void test_shown_changes(host_t *h);
+void test_shown_image(host_t *h);
+void test_take_stopped(host_t *h);
+uint8_t *test_take_whole(bridge_world_t *w, int64_t *len);
 
 #endif

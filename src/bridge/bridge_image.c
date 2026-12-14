@@ -1,0 +1,35 @@
+/*
+** Copyright (C) 2026 Enkrid
+**
+** Under the GNU Affero General Public License, version 3 only: see license.
+*/
+#include "bridge_inside.h"
+
+int64_t bridge_take_image(bridge_world_t *w, bridge_buffer_t out)
+{
+    bool owner;
+    int64_t result = -1;
+
+    if (!bridge_enter(w, &owner))
+        return (-1);
+    if (owner && !bridge_check_call(w, nullptr))
+        result = (int64_t)storage_take_image(w->storage, out.at,
+            out.at ? out.len : 0);
+    bridge_leave(w, owner);
+    return (result);
+}
+
+int bridge_checksum(bridge_world_t *w, uint64_t *out)
+{
+    bool owner;
+    int result = -1;
+
+    if (!out || !bridge_enter(w, &owner))
+        return (-1);
+    if (owner && !bridge_check_call(w, nullptr)) {
+        *out = storage_sum_image(w->storage);
+        result = 0;
+    }
+    bridge_leave(w, owner);
+    return (result);
+}
