@@ -32,6 +32,12 @@ typedef struct {
 } storage_list_t;
 
 typedef struct {
+    bridge_changed_t *out;
+    int max;
+    int count;
+} storage_changes_t;
+
+typedef struct {
     storage_list_t *at;
     uint32_t count;
 } storage_lists_t;
@@ -227,6 +233,9 @@ bool storage_set_toggle(storage_t *r, uint64_t id, const storage_type_t *type,
     bool on);
 
 int storage_list_tables(const storage_t *r, bridge_table_row_t *out, int max);
+
+int storage_list_changes(const storage_t *r, uint32_t since,
+    bridge_changed_t *out, int max);
 
 int storage_table_types(const storage_t *r, uint32_t t, uint32_t *out,
     int max);

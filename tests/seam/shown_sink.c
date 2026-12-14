@@ -40,12 +40,14 @@ static void read_all(void *arg)
         (long long)bridge_describe(h->w, nullptr, 0,
             (bridge_buffer_t){ nullptr, 0 }),
         bridge_table_types(h->w, 1, nullptr, 0));
-    printf(" column %d cells %d text %d messages %d value %d\n",
+    printf(" column %d cells %d text %d messages %d value %d",
         bridge_read_column(h->w, 1, 0, &column),
         bridge_read_cells(h->w, 0, nullptr, 0),
         (int)bridge_read_list(h->w, (bridge_list_ref_t){}, &bytes,
             nullptr), bridge_read_messages(h->w, 0, nullptr, 0),
         bridge_read_value(h->w, 0, 0, (bridge_buffer_t){}));
+    printf(" tick %lld changes %d\n", (long long)bridge_read_tick(h->w),
+        bridge_read_changes(h->w, 0, nullptr, 0));
     write_all(h);
 }
 

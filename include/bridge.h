@@ -616,6 +616,22 @@ static_assert(offsetof(bridge_list_ref_t, field) == 12);
 BRIDGE_API int64_t bridge_read_list(bridge_world_t *w, bridge_list_ref_t ref,
     const void **items, uint32_t *room);
 
+constexpr uint32_t BRIDGE_CHANGED_ROWS = UINT32_MAX;
+
+typedef struct {
+    uint32_t table;
+    uint32_t type;
+} bridge_changed_t;
+static_assert(sizeof(bridge_changed_t) == 8);
+static_assert(alignof(bridge_changed_t) == 4);
+static_assert(offsetof(bridge_changed_t, table) == 0);
+static_assert(offsetof(bridge_changed_t, type) == 4);
+
+BRIDGE_API int64_t bridge_read_tick(bridge_world_t *w);
+
+BRIDGE_API int bridge_read_changes(bridge_world_t *w, uint32_t since,
+    bridge_changed_t *out, int max);
+
 BRIDGE_API int bridge_list_systems(bridge_world_t *w, bridge_system_row_t *out,
     int max);
 

@@ -94,6 +94,16 @@ The fields of references of a type, as `abi_check_refs` lists them.
 | `count` | How many clear or cascade. |
 | `keeps` | How many keep. |
 
+### storage_changes_t
+
+Where `storage_list_changes` writes the items of `bridge_read_changes`: `docs/intern/storage/storage_changes.c.md`.
+
+| Field | Content |
+| --- | --- |
+| `out` | The items of the host. Or null. |
+| `max` | How many items `out` holds. |
+| `count` | How many items there are so far, past `max` too. |
+
 ### storage_list_t, storage_lists_t
 
 A list field or a string of a type, as `abi_check_lists` lists them: `docs/intern/storage/storage_lists.c.md`.
@@ -198,6 +208,7 @@ How `storage_convert` ended.
 | `storage_table_types` | Which types a table holds: `docs/intern/storage/storage_host.c.md`, *Functions*. |
 | `storage_read_column` | Fills a `bridge_column_t`: `docs/intern/storage/storage_host.c.md`, *Functions*. |
 | `storage_read_cells` | The cells of a type out of the tables: `docs/intern/storage/storage_host_cells.c.md`, *Functions*. |
+| `storage_list_changes` | What changed at or after a tick, for the host: `docs/intern/storage/storage_changes.c.md`, *Functions*. |
 | `storage_read_value` | A copy of a component of an entity, with its state: `docs/intern/storage/storage_host_value.c.md`, *Functions*. |
 | `storage_match` | The entities that a query of the host matches: `docs/intern/storage/storage_match.c.md`, *Functions*. |
 | `storage_count_tables` | Counts the table ids: `docs/intern/storage/storage_publish.c.md`, *Functions*. |

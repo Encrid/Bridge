@@ -1072,6 +1072,7 @@ The check covers the columns and those cells, and not the entity index or the st
 
 `track_changes` of `bridge_config_t` at `BRIDGE_TRUE` lets a system walk only the tables whose columns changed.
 Bridge then keeps a `uint32_t` for each table id and each type: the tick of the world at the last change of the column.
+Each table also keeps the tick of the last change of its rows, for `bridge_read_changes`.
 At `BRIDGE_FALSE` Bridge takes none of that memory, and refuses each term of `BRIDGE_CHANGED`.
 What marks a column, and what a filtered query slot holds: `docs/extern/bridge_abi.h.md`, *Changed columns*.
 
@@ -1378,6 +1379,48 @@ The result is how many messages of the type the batch holds. Bridge copies as ma
 So a host with too small a room calls again with the result times the size of the type.
 The result is -1 for an index past the list, for a type of no message, or for a call that cannot read.
 A value holds no list and no string, so a host reads it with no other call.
+
+## bridge_read_tick
+
+`bridge_read_tick` gives the tick of the world now, with `w` the world: *track_changes*.
+Each barrier that changes a column stamps it with this tick, and then the tick grows by 1.
+A host keeps the tick before its work, and later asks `bridge_read_changes` what changed since.
+The result is -1 if the call cannot read: *Reading the world*.
+
+## BRIDGE_CHANGED_ROWS
+
+`BRIDGE_CHANGED_ROWS`, `UINT32_MAX`, is the `type` of an item that tells that the rows of a table changed.
+
+## bridge_changed_t
+
+`bridge_changed_t` is one item of what `bridge_read_changes` lists.
+
+| Field | Content |
+| --- | --- |
+| `table` | The id of the table, as `bridge_list_tables` gives it. 0 for a type that storage keeps out of the tables. |
+| `type` | The index of the type, in the list of `bridge_describe`. Or `BRIDGE_CHANGED_ROWS` for the rows of the table. |
+
+## bridge_read_changes
+
+`bridge_read_changes` lists what changed at or after a tick, so a tool reads only those columns.
+
+| Parameter | Content |
+| --- | --- |
+| `w` | The world. |
+| `since` | A tick that `bridge_read_tick` gave. |
+| `out` | Where Bridge writes the items. Or null. |
+| `max` | How many items `out` holds. |
+
+It first lists the types kept out of the tables, with the table 0, by index.
+Singletons and direct-indexed types come at each call, since no stamp marks their cells. A sparse set comes when its column or its rows changed.
+Then it lists each table by id. A table whose rows changed comes with `BRIDGE_CHANGED_ROWS` first, then each of its types whose column changed.
+
+A spawn, a move, a destroy and a detach change the rows of a table. After a destroy, the last row takes the place of the gone row.
+A table that lost its last row since is listed with its rows, so a tool knows that it is gone.
+The ticks compare as the change ticks do, so the list holds across the wrap of 32 bits.
+
+The result is how many items there are, and Bridge writes as many as fit in `max`. So a host with too small a room calls again.
+The result is -1 while `track_changes` is off, or if the call cannot read.
 
 ## Listing what runs
 
