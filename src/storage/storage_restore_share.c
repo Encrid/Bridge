@@ -12,13 +12,14 @@ static bool take_room(module_t *m, uint32_t count)
 {
     range_t *owned;
 
-    if (count <= m->own_count)
+    if (count <= m->own_room)
         return (true);
     owned = realloc(m->owned, (size_t)count * sizeof(*owned));
     if (!owned)
         return (false);
-    memset(owned + m->own_count, 0, (count - m->own_count) * sizeof(*owned));
+    memset(owned + m->own_room, 0, (count - m->own_room) * sizeof(*owned));
     m->owned = owned;
+    m->own_room = count;
     return (true);
 }
 

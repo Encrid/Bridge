@@ -114,6 +114,8 @@ void storage_restore_share(bridge_world_t *w, image_in_t *in, module_t *m);
 
 void storage_restore_modules(storage_t *r, image_in_t *in);
 
+void storage_restore_queue(const storage_t *r, module_t *m, image_in_t *in);
+
 uint32_t storage_restore_change(const storage_t *r, module_t *m,
     image_in_t *in, uint32_t at);
 
@@ -126,6 +128,12 @@ void storage_restore_who(const storage_t *r, image_in_t *in,
 bool storage_check_sets(const storage_t *r, image_in_t *in);
 
 bool storage_check_refs(const storage_t *r, image_in_t *in);
+
+bool storage_check_lists(storage_t *r, image_in_t *in);
+
+bool storage_check_queues(storage_t *r, image_in_t *in);
+
+void storage_keep_peaks(storage_t *r, uint32_t *peaks, bool put);
 
 void storage_restore_ids(storage_t *r, image_in_t *in, module_t *m,
     const uint64_t *v);

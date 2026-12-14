@@ -20,22 +20,23 @@ static declared_type_t *find_declared(const module_t *m, uint32_t id,
 
 static bool is_change_fit(const change_t *ch, bool may)
 {
-    uint32_t size = ch->c ? ch->c->size : 0;
+    const declared_type_t *c = ch->c;
 
     if (ch->op == CHANGE_DESTROY)
         return (!ch->size);
     if (ch->op == CHANGE_CLONE)
         return (ch->size && ch->size % 16u == 0);
-    if (!ch->c)
+    if (!c)
         return (false);
-    if (ch->op == CHANGE_SEND)
-        return (ch->size == size);
-    if (!may)
+    if (ch->op == CHANGE_SEND || c->storage == BRIDGE_MESSAGE)
+        return (ch->op == CHANGE_SEND && c->storage == BRIDGE_MESSAGE
+            && !ch->id && ch->size == c->size);
+    if (!may || !ch->id != (c->storage == BRIDGE_SINGLETON))
         return (false);
-    if (ch->op == CHANGE_ATTACH && ch->c->list_count)
-        return (ch->size >= ((size + 7u) & ~7u));
+    if (ch->op == CHANGE_ATTACH && c->list_count)
+        return (ch->size >= ((c->size + 7u) & ~7u));
     if (ch->op == CHANGE_ATTACH)
-        return (ch->size == size);
+        return (ch->size == c->size);
     if (ch->op == CHANGE_DETACH)
         return (!ch->size);
     return (ch->op == CHANGE_RESIZE && ch->size == 8u);

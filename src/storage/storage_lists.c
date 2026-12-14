@@ -77,11 +77,12 @@ void storage_forget_fields(storage_t *r, storage_type_t *type)
 void storage_doom_lists(storage_t *r, uint64_t id,
     const storage_type_t *type)
 {
-    const bridge_list_cell_t *cell;
+    bridge_list_cell_t *cell;
 
     for (uint32_t k = 0; k < type->list_count; k++) {
         cell = get_list_cell(r, type, id, k);
         if (cell->at)
             heap_doom(&r->w->heap, cell->at);
+        *cell = (bridge_list_cell_t){};
     }
 }
