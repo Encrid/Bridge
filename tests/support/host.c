@@ -4,6 +4,7 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "host.h"
@@ -75,6 +76,8 @@ int host_open(host_t *h)
 
 void host_close(host_t *h)
 {
+    if (getenv("HOST_SWEEP"))
+        host_sweep_image(h);
     host_check_image(h->w);
     (void)bridge_destroy(h->w);
     printf("alive\n");

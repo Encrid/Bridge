@@ -22,6 +22,8 @@ void storage_image_refs(const storage_t *r, image_out_t *o)
 
     image_put_u32(o, high);
     image_put_u32(o, r->refs ? r->ref_free : 0);
+    image_put_u32(o, r->refs ? r->ref_used : 0);
+    image_put_u32(o, 0);
     for (uint32_t i = 1; i < high; i++)
         put_ref(&r->refs[i], o);
     if (!r->refs)

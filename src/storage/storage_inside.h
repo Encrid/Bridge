@@ -93,6 +93,14 @@ typedef struct {
     uint32_t keep_next;
 } table_t;
 
+typedef struct {
+    const uint8_t *name;
+    uint32_t len;
+    uint32_t id;
+    uint32_t slot;
+    uint32_t pad;
+} storage_seed_t;
+
 struct storage {
     bridge_world_t *w;
     bridge_entity_t *index;
@@ -170,6 +178,9 @@ struct storage {
     uint64_t *husks;
     module_t **heap;
     uint32_t heap_count;
+    storage_seed_t *seeds;
+    uint8_t *seed_text;
+    uint32_t seed_count;
 };
 
 typedef struct {
@@ -199,5 +210,10 @@ typedef struct {
     uint8_t *was;
     uint32_t *had;
 } convert_t;
+
+void storage_seat_seed(const storage_t *r, const char *name,
+    storage_type_t *type);
+
+void storage_drop_seeds(storage_t *r);
 
 #endif

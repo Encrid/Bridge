@@ -1,0 +1,63 @@
+/*
+** Copyright (C) 2026 Enkrid
+**
+** Under the GNU Affero General Public License, version 3 only: see license.
+*/
+#include <stdlib.h>
+
+#include "storage.h"
+#include "storage_read.h"
+
+static bool check_heap(const bridge_world_t *w, range_t *list)
+{
+    const heap_t *h = &w->heap;
+    uint32_t count = h->space.count;
+
+    memcpy(list, h->space.gaps, count * sizeof(*list));
+    for (uint32_t i = 0; i < h->count; i++)
+        list[count++] = (range_t){ h->blocks[i].at - h->base,
+            h->blocks[i].len };
+    return (storage_check_apart(list, count, h->space.used));
+}
+
+static bool check_arena(const bridge_world_t *w, range_t *list)
+{
+    uint32_t count = w->arena_space.count;
+
+    memcpy(list, w->arena_space.gaps, count * sizeof(*list));
+    for (const module_t *m = w->modules; m; m = m->next) {
+        for (uint32_t i = 0; i < m->own_count; i++)
+            list[count++] = (range_t){ m->owned[i].at - w->arena,
+                m->owned[i].len };
+    }
+    return (storage_check_apart(list, count, w->arena_space.used));
+}
+
+static uint64_t count_room(const storage_t *r)
+{
+    const bridge_world_t *w = r->w;
+    uint64_t room = (uint64_t)w->column_space.count + r->table_high
+        + 2ull * r->type_room + w->heap.space.count + w->heap.count
+        + w->arena_space.count + 1u;
+
+    for (const module_t *m = w->modules; m; m = m->next)
+        room += m->own_count;
+    return (room);
+}
+
+bool storage_check_world(storage_t *r, image_in_t *in)
+{
+    range_t *list = malloc((size_t)count_room(r) * sizeof(*list));
+    bool apart;
+
+    if (!list)
+        return (image_refuse(in, "there is no memory for the check of "
+            "the world"));
+    apart = storage_check_columns(r, list) && check_heap(r->w, list)
+        && check_arena(r->w, list);
+    free(list);
+    return (image_check(in, apart, "two places of the shared memory "
+        "overlap") && storage_check_index(r, in)
+        && storage_check_tables(r, in) && storage_check_sets(r, in)
+        && storage_check_refs(r, in));
+}

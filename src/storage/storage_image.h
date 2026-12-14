@@ -10,6 +10,8 @@
 
     #include "storage_inside.h"
 
+static_assert(__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__);
+
 constexpr uint64_t IMAGE_MAGIC = 0x474d494744495242ull;
 constexpr uint32_t IMAGE_VERSION = 1;
 constexpr uint32_t IMAGE_FULL = 1;
@@ -63,6 +65,8 @@ static inline void image_put_text(image_out_t *o, const char *text)
     image_put(o, text, len);
     image_put_zero(o, (4u - len % 4u) % 4u);
 }
+
+void storage_image_kinds(const storage_t *r, image_out_t *o);
 
 void storage_image_manifest(const storage_t *r, image_out_t *o);
 

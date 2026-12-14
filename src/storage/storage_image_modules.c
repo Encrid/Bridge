@@ -44,7 +44,7 @@ static void put_queue(const module_t *m, image_out_t *o)
 
 static void put_flags(const module_t *m, image_out_t *o)
 {
-    uint32_t flags = (uint32_t)m->working | (uint32_t)m->had_triggers << 1
+    uint32_t flags = (uint32_t)m->working
         | (uint32_t)(m->stopped != 0) << 2 | (uint32_t)(m->ids_short != 0) << 3
         | (uint32_t)(m->changed_now != 0) << 4;
 

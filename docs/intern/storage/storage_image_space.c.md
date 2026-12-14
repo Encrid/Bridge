@@ -8,10 +8,12 @@ This file writes the section 8 of an image, with the gaps of each region: `docs/
 | --- | --- |
 | Column region | `count`, `used`, then each gap of `column_space`. |
 | Arena region | `count`, `used`, then each gap of `arena_space`. Then `arena_ranges`. |
-| Heap | The gaps of its region, `count`, `dying`, then each block with its bytes. |
+| Heap | The gaps of its region, `count`, `dying`, then each block with its bytes. A doomed block keeps `HEAP_DYING` in its type. |
 | Shares | For each module in order: `own_count`, `own_next`, `arena_at`, `arena_left`, then each owned range. |
 
 A block of the heap puts its place, its length, its owner and its type, then the bytes of the block.
+The length of a block is a whole count of `HEAP_STEP`, 16 bytes, so its bytes need no pad to 8. An apply refuses another length.
+
 An owned range puts its place and its length, then the bytes in use. The ranges before the current one are full.
 The current range is in use up to `arena_at`, and a later range holds no byte yet.
 So a later block takes the same place in both worlds, and the bytes past the use never reach an image.

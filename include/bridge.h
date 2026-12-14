@@ -638,6 +638,12 @@ BRIDGE_API int64_t bridge_take_image(bridge_world_t *w, bridge_buffer_t out);
 
 BRIDGE_API int bridge_checksum(bridge_world_t *w, uint64_t *out);
 
+BRIDGE_API int bridge_apply_image(bridge_world_t *w, const void *at,
+    uint64_t len);
+
+BRIDGE_API int bridge_seed_image(bridge_world_t *w, const void *at,
+    uint64_t len);
+
 BRIDGE_API int bridge_list_systems(bridge_world_t *w, bridge_system_row_t *out,
     int max);
 

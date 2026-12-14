@@ -11,8 +11,7 @@ static void put_matched(const storage_terms_t *s, image_out_t *o)
     uint32_t matched = s ? s->matched : 0;
 
     image_put_u32(o, matched);
-    image_put_u32(o, s ? (uint32_t)s->changed | (uint32_t)s->lead_rows << 1
-        : 0);
+    image_put_u32(o, s ? (uint32_t)s->lead_rows << 1 : 0);
     if (matched)
         image_put(o, s->list, 4ull * matched);
     image_put_zero(o, matched % 2u * 4u);

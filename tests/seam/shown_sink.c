@@ -21,12 +21,14 @@ static void write_all(host_t *h)
         bridge_write(h->w, "shown:shown@0.1.0", nullptr, 0),
         (long long)bridge_relay(h->w, &(bridge_relay_t){}));
     printf("listed: systems %d terms %d after %d trace %d match %d switch "
-        "%d on %d\n", bridge_list_systems(h->w, nullptr, 0),
+        "%d on %d apply %d seed %d\n",
+        bridge_list_systems(h->w, nullptr, 0),
         bridge_system_terms(h->w, 0, nullptr, 0),
         bridge_system_after(h->w, 0, nullptr, 0),
         bridge_set_trace(h->w, nullptr, nullptr),
         bridge_match(h->w, nullptr, nullptr, 0),
-        bridge_set_system(h->w, 0, false), bridge_system_on(h->w, 0));
+        bridge_set_system(h->w, 0, false), bridge_system_on(h->w, 0),
+        bridge_apply_image(h->w, "x", 1), bridge_seed_image(h->w, "x", 1));
 }
 
 static void read_all(void *arg)
@@ -77,7 +79,9 @@ static void read_wrong(host_t *h)
     const void *bytes = nullptr;
     int n = bridge_list_tables(h->w, rows, 4);
 
-    printf("null sum %d\n", bridge_checksum(h->w, nullptr));
+    printf("null sum %d apply %d seed %d\n",
+        bridge_checksum(h->w, nullptr), bridge_apply_image(h->w, nullptr, 0),
+        bridge_seed_image(h->w, nullptr, 0));
     printf("null column %d, null bytes %d, no such type %d of %d\n",
         bridge_read_column(h->w, n > 0 ? rows[0].table : 1, 0, nullptr),
         (int)bridge_read_list(h->w, (bridge_list_ref_t){}, nullptr, nullptr),

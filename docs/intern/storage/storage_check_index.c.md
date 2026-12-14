@@ -1,0 +1,20 @@
+# src/storage/storage_check_index.c
+
+This file checks the entity index, for `docs/intern/storage/storage_check_world.c.md`.
+
+## The checks
+
+The entry 0 is zero. A dead entry is not a husk, and is spare only when it is in a range.
+A live entry has a generation, and is held, empty, or at a row of a live table whose id points back to it.
+The free entries form one list from `free_head`, with no loop, and the list holds each free entry.
+The count of the entries in tables equals the count of the rows of the tables that are not sparse sets.
+
+## Functions
+
+| Function | Result |
+| --- | --- |
+| `is_entry_fit` | Tells if one entry keeps the rules of the index. |
+| `count_free` | Gives the count of the free entries, and adds the count of the seated entries. |
+| `is_free_fit` | Tells if the free list holds each free entry once. |
+| `count_rows` | Gives the count of the rows of the tables that are not sparse sets. |
+| `storage_check_index` | Runs the checks of the index. |

@@ -13,7 +13,7 @@ The manifest tells a peer that joins the world how to build the same shape.
 
 A storage id and a slot depend on the history of the world.
 The order of `systems` depends on it too, since a reload puts the systems of the new module last.
-The jobs of a level run in that order, so it is part of the shape.
+The jobs of a level run in that order, so an apply gives the systems of the world that order.
 
 ## Functions
 
@@ -21,6 +21,6 @@ The jobs of a level run in that order, so it is part of the shape.
 | --- | --- |
 | `put_modules` | Puts each module with its identity and its slices. |
 | `put_id` | Puts the type of `listed` at one storage id, if there is one. |
-| `put_types` | Puts each type of `listed`, in the order of the storage ids. |
 | `put_systems` | Puts the full name of each system. |
+| `storage_image_kinds` | Puts the modules and each type of `listed`, in the order of the storage ids. The shape hashes them too. |
 | `storage_image_manifest` | Puts the three parts. |

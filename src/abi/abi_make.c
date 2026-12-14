@@ -67,7 +67,8 @@ static void keep_type(declaring_t *g, declared_type_t *c)
 
 int abi_make_type(declaring_t *g)
 {
-    storage_shape_t shape = { g->d.size, g->d.align, g->d.storage, 0 };
+    storage_shape_t shape = { g->d.size, g->d.align, g->d.storage, 0,
+        g->name };
     declared_type_t *c;
 
     if (abi_read_layout(g))
@@ -84,7 +85,5 @@ int abi_make_type(declaring_t *g)
         g->c = c;
         return (0);
     }
-    free(g->refs.at);
-    free(g->lists.at);
     return (abi_say_unmade(g, c));
 }

@@ -26,6 +26,7 @@ void storage_image_world(const storage_t *r, image_out_t *o)
     image_put_u32(o, w->ticks);
     image_put_u32(o, w->end_asked);
     image_put_u32(o, w->again_asked);
+    image_put_u32(o, w->turns);
     image_put_u32(o, w->range_count);
     for (uint32_t i = 0; i < w->range_count; i++)
         image_put_u32(o, w->ranges[i].low);
