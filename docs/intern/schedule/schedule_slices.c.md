@@ -7,8 +7,12 @@ This file hands the slices of the split systems to the threads, and folds what t
 When a job of a module with workers is handed out, each worker gets a job of its own.
 The job of a worker holds the same list. `schedule_run_job` runs on a worker only the systems with slices.
 Before the hand-out, `sync_worker` copies the layout of the header and the span region from the module into the worker.
-It copies only when the module was published again, or a system filtered its spans: `published` counts both.
+It copies the header and the spans only when the module was published again, or a system filtered its spans: `published` counts both.
+
+A new worker starts with a `published` that differs from that of the module, so its first hand-out copies.
 A pinned module gives the jobs of its workers to its own thread, so its slices run one after another.
+
+First, `sync_worker` gives the worker the fields of `module_t` that can change after the clone: `docs/intern/schedule/schedule_share.h.md`.
 
 ## The fold
 

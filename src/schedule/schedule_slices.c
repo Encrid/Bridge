@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "schedule.h"
+#include "schedule_share.h"
 
 static void sync_worker(module_t *k)
 {
@@ -15,6 +16,7 @@ static void sync_worker(module_t *k)
     constexpr size_t room = offsetof(bridge_header_t, changes_left);
     constexpr size_t rest = offsetof(bridge_header_t, settings);
 
+    schedule_share_fields(k, m);
     if (k->published == m->published)
         return;
     memcpy(k->priv + from, m->priv + from, room - from);
