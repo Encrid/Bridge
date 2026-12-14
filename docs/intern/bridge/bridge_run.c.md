@@ -17,7 +17,7 @@ Thus a module tells the host that the run is done, and the host decides what tha
 
 ## What is loaded
 
-`bridge_list_modules` tells each loaded module, and whether it still runs.
+`bridge_list_modules` tells each loaded module, whether it still runs, and its split.
 It exists because a module that loaded can stop later, past its failure budget, and nothing else says so.
 It also tells why the world stopped: the module that stopped it shows as stopped.
 `docs/extern/bridge.h.md`, *bridge_module_info_t*, tells each cause of a stop.
@@ -34,4 +34,4 @@ It writes at most `max` modules into `out`, and gives the number of all the load
 | --- | --- |
 | `take_end` | Gives 3 if `again_asked` is set, else 2 if `end_asked` is set, and else 0. It clears the flag that it gives. |
 | `bridge_run_phase_now` | Runs the systems of one phase, then its barrier. Its result is in `docs/extern/bridge.h.md`, *bridge_run_phase*. |
-| `bridge_list_modules_now` | Writes up to `max` loaded modules into `out`, each with its state, and gives how many modules are loaded. |
+| `bridge_list_modules_now` | Writes up to `max` loaded modules into `out`, each with its state and its split, and gives how many modules are loaded. |
