@@ -144,5 +144,9 @@ int sliced_register(uint8_t own)
 BRIDGE_EXPORT(init) int init(void)
 {
     frame = 0;
+#ifdef SLICED_STALE
+    for (uint32_t i = 0; i < 4; i++)
+        first_access[i] = 0;
+#endif
     return (sliced_register(42));
 }
