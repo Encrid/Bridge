@@ -184,6 +184,8 @@ struct storage {
     uint32_t seed_count;
     uint64_t follows_sum;
     bool following;
+    uint64_t delta_sum;
+    bool delta_summed;
 };
 
 typedef struct {

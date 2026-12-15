@@ -12,8 +12,8 @@ void storage_merge_column(delta_merge_t *m, image_in_t *in, image_out_t *o)
 
     image_pad(in, 4);
     len = storage_column_len(m->r, id, m->rows);
-    if (!image_check(in, len != UINT64_MAX, "a column is not a type of its "
-        "table"))
+    if (!image_check(in, len != UINT64_MAX, "a column of the delta names no "
+        "type"))
         return;
     image_put_u32(o, id);
     image_put_u32(o, 0);

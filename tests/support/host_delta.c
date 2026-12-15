@@ -65,4 +65,6 @@ void host_delta_say(void)
         printf("deltas %lld: applied %lld, refused %lld, the sum kept %s\n",
             (long long)counts[0], (long long)counts[1],
             (long long)(counts[0] - counts[1]), counts[2] ? "no" : "yes");
+    for (int i = 0; i < 3; i++)
+        counts[i] = 0;
 }

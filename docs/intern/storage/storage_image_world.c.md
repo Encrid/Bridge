@@ -25,7 +25,9 @@ So the checksum does not depend on the length of a buffer or on the tick. It nee
 ## After an apply
 
 `storage_follow` notes that the last change of the world is an apply. It keeps the checksum in `follows_sum`.
+After a delta, the checksum is the one that the delta stated, which the join matched. After a full image, it hashes the world.
 A delta applies only while the world still has that checksum: `docs/intern/storage/storage_delta.c.md`.
+
 It stamps each page with the tick before the world now.
 So a delta since the apply leaves out each page, and a delta since an earlier tick holds each page.
 
@@ -37,4 +39,4 @@ So a delta since the apply leaves out each page, and a delta since an earlier ti
 | `storage_image_world` | Puts the section 2. |
 | `storage_image_index` | Puts the section 3. |
 | `storage_sum_image` | Gives the FNV-1a hash of the sections. |
-| `storage_follow` | Notes an apply that succeeded: the checksum, and the stamps of the pages. |
+| `storage_follow` | Notes an apply that succeeded: the checksum, and the stamps of the pages. Keeps the checksum of a delta, or hashes the world. |
