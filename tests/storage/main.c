@@ -100,6 +100,7 @@ static const storage_test_case_t CASES[] = {
     { "nomemoryconfig", storage_test_configure_live, &OWN_HEAPED },
     { "nomemoryimage", storage_test_image_live, &OWN_SMALL },
     { "nomemoryimagegrow", storage_test_image_live, &OWN_SMALL },
+    { "nomemorydelta", storage_test_delta_live, &OWN_SMALL },
     { "forgegood", storage_test_forge, &OWN_SMALL },
     { "forgemark", storage_test_forge, &OWN_SMALL },
     { "forgeowner", storage_test_forge, &OWN_SMALL },

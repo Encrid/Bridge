@@ -22,7 +22,7 @@ The writers put the numbers in the order of the host, so a `static_assert` stops
 | --- | --- | --- |
 | 0 | 8 | `IMAGE_MAGIC`, the bytes `BRIDGIMG`. |
 | 8 | 4 | `IMAGE_VERSION`, 1. |
-| 12 | 4 | The kind: `IMAGE_FULL`, 1. A delta will have its own kind. |
+| 12 | 4 | The kind: `IMAGE_FULL`, 1, or `IMAGE_DELTA`, 2. |
 | 16 | 4 | `ticks` of the world. |
 | 20 | 4 | `IMAGE_SECTIONS`, the count of the sections. |
 | 24 | 8 | The length of the whole image, the header included. |
@@ -51,6 +51,19 @@ Zeros pad each body to 8 bytes, and the length leaves them out.
 An image holds no pointer. It names a type by its storage id, a table by its id and an entity by its id.
 It holds only what is in use, so two equal states give equal bytes. Each pad byte is zero.
 
+## A delta
+
+A delta has the kind `IMAGE_DELTA` and a header of 48 bytes, `IMAGE_DELTA_HEAD`.
+At offset 40 it holds `since`, the tick that the delta starts from, and then 4 zero bytes.
+The stream of a delta has `delta` set and holds `since`. Only two writers then put another form.
+
+| Section | Form in a delta |
+| --- | --- |
+| 3 | Only the pages of the index that changed: `docs/intern/storage/storage_image_pages.c.md`. |
+| 5 | Each table with rows, whole or only with the columns that changed: `docs/intern/storage/storage_image_rows.c.md`. |
+
+Each other section is whole, as in a full image. `STAMP_PAGE` gives the entries of a page.
+
 ## Functions
 
 | Function | Result |
@@ -60,3 +73,5 @@ It holds only what is in use, so two equal states give equal bytes. Each pad byt
 | `image_put_u64` | Puts a number of 64 bits. |
 | `image_put_zero` | Puts fewer than 8 zero bytes. |
 | `image_put_text` | Puts a name with its length, padded to 4 bytes. |
+
+The other functions that this file states are in `docs/intern/storage/storage_image.c.md`, `docs/intern/storage/storage_image_pages.c.md` and the file of each section.

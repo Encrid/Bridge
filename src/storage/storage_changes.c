@@ -8,11 +8,6 @@
 #include "storage_sets.h"
 #include "storage_stamp.h"
 
-static bool is_since(uint32_t stamp, uint32_t since)
-{
-    return ((int32_t)(stamp - since) >= 0);
-}
-
 static void put(storage_changes_t *at, uint32_t table, uint32_t type)
 {
     if (at->out && at->count < at->max)
