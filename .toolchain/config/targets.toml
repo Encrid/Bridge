@@ -2,41 +2,41 @@
 system_defines = []
 system_libraries = []
 host_resources = ["tests/seam/seam.rc"]
-bridge_os_sha256 = "3f32ce6246cfa32385a6bddae5b12f52732a978f02f44b190560677d3d480149"
+bridge_os_sha256 = "32f9496417d31f096fa4b1aa8889811ae9807d0f0ac22c709b8728ac3f20210a"
 aligned = ["-falign-functions=64", "-falign-loops=64"]
 
 [targets.x86_64-linux-gnu]
 system_defines = []
 system_libraries = ["-lm", "-lpthread", "-ldl"]
 host_resources = []
-bridge_os_sha256 = "554a7e34df7f8d7c4fd3850a535a63eda8ae89522f191df8f5239a1f53f6e9aa"
+bridge_os_sha256 = "61b46301b9432cff1c38872839bc59f15ed83c6e9554984e880eaeeeee49fb87"
 aligned = ["-falign-functions=64", "-falign-loops=64"]
 
 [targets.aarch64-macos]
 system_defines = ["-D_DARWIN_C_SOURCE"]
 system_libraries = []
 host_resources = []
-bridge_os_sha256 = "b79fad98572bb661c4368ae8fe004e8f7f25a1b54d9bbcee865a831a5096b974"
+bridge_os_sha256 = "c5ef0cc499e6fad9663904b2e73fcc127e4231ff1c0703edeabe4e2a0b193635"
 aligned = ["-falign-functions=64", "-falign-loops=64"]
 
 [targets.aarch64-linux-gnu]
 system_defines = []
 system_libraries = ["-lm", "-lpthread", "-ldl"]
 host_resources = []
-bridge_os_sha256 = "84689c241634d4098b4bacf578b8190d081c841338eb3eac213da6159a78ff09"
+bridge_os_sha256 = "59f35262ea937e8aca895c5e83ff529415ac5dceda78d8e4d7ebeb46f2bb9bca"
 aligned = ["-falign-functions=64", "-falign-loops=64"]
 
 [targets.x86_64-macos]
 system_defines = ["-D_DARWIN_C_SOURCE"]
 system_libraries = []
 host_resources = []
-bridge_os_sha256 = "e13f074a4cbe6e30817ff0bc6583fab6daf0126d1a8d088374fa17258db36b86"
+bridge_os_sha256 = "07766f659da764b55a5756fb5ad2959976ce73585f7f2e24a49949aecc85ad24"
 aligned = ["-falign-functions=64", "-falign-loops=64"]
 
 [targets.aarch64-windows-gnu]
 system_defines = []
 system_libraries = []
 host_resources = ["tests/seam/seam.rc"]
-bridge_os_sha256 = "3cf790d8109715ce7634aa6c539a9e0e6e6a3c7ada958646d385ab852853019b"
+bridge_os_sha256 = "daca4a4be4fb6780edbe1a8bde05c140683a8e69ac688abf74dc4e6d8545e0d6"
 aligned = ["-falign-functions=64"]
 
