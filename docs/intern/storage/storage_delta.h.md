@@ -1,0 +1,32 @@
+# src/storage/storage_delta.h
+
+This file states the state of the join of a delta and the image of the world: `docs/intern/storage/storage_delta.c.md`.
+
+## The join
+
+A `delta_merge_t` reads two streams and writes one.
+`d` reads the delta, which Bridge cannot trust. `b` reads the image that the world takes of itself, the base.
+`o` writes the whole image that the join gives. It counts with no `at`, and copies with one.
+
+A section of the base never refuses, since the world wrote it. So each check of the join refuses only in `d`.
+A position in `b` comes from the base or from a check against it. So no part of the delta moves a read of the base past its end.
+
+| Field | Content |
+| --- | --- |
+| `r` | The storage of the world. It gives the size and the kind of each type of a column. |
+| `cur` | Where the next page of the delta starts, in the section 3. |
+| `base` | Where the section 3 of the base starts. |
+| `high` | The `high` of the delta in the section 3, and the last table in the section 5. |
+| `had` | The `high` of the base. |
+| `left` | The pages of the delta not yet joined, or the tables of the base not yet passed. |
+| `rows` | The rows of the table that the join reads now. |
+
+It also states the two checks of a delta, `docs/intern/storage/storage_delta_check.c.md`, and a function of the join for each section.
+
+## Functions
+
+| Function | Result |
+| --- | --- |
+| `delta_at` | Gives `n` bytes at a place of a stream, or null with a refusal when they pass its end. |
+| `delta_peek` | Gives the next number of 32 bits of the base without a read. The base holds it, since the world wrote the base. |
+| `delta_copy` | Copies the next `n` bytes of a stream to the output. |

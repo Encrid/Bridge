@@ -32,9 +32,10 @@ int abi_check_idle(const subscribing_t *g)
 int abi_check_run(const subscribing_t *g)
 {
     if (g->events || g->run == BRIDGE_RUN_SHARED
-        || g->run == BRIDGE_RUN_EXCLUSIVE || g->run == BRIDGE_RUN_SPLIT)
+        || g->run == BRIDGE_RUN_EXCLUSIVE || g->run == BRIDGE_RUN_SPLIT
+        || g->run == BRIDGE_RUN_PINNED)
         return (0);
     return (abi_refuse(g->m, "system '%s' states run %u, which is not "
-        "BRIDGE_RUN_SHARED, BRIDGE_RUN_EXCLUSIVE or BRIDGE_RUN_SPLIT",
-        g->name, g->run));
+        "BRIDGE_RUN_SHARED, BRIDGE_RUN_EXCLUSIVE, BRIDGE_RUN_SPLIT or "
+        "BRIDGE_RUN_PINNED", g->name, g->run));
 }

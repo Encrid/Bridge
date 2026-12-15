@@ -8,7 +8,7 @@ This header reads and writes the marks of the columns: `stamps` of `docs/intern/
 | Function | Result |
 | --- | --- |
 | `get_stamp` | Where the number of the column of type `id` in table `t` is. |
-| `forget_marks` | Clears the hashes and the numbers of table `t`, when storage makes, frees or keeps it. |
+| `forget_marks` | Clears the hashes, the numbers and the row stamp of table `t`, when storage makes, frees or keeps it. |
 | `stamp_column` | Gives number `number` to the column of type `id` in table `t`. |
 | `stamp_type` | Gives the number to the column of `type`: in the table of its set for a sparse set, else in table `t`. Marks no singleton and no direct-indexed type. |
 | `stamp_later` | Gives the column of type `id` in table `to` the number of table `from`, when it is later. A row that moves carries its change. |

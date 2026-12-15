@@ -522,6 +522,7 @@ Choose `BRIDGE_IDLE_RUN` where the system does more than walk, for example spawn
 | `BRIDGE_RUN_SHARED` | The system runs with each system that it does not conflict with: *Conflicts*. |
 | `BRIDGE_RUN_EXCLUSIVE` | The system runs alone, between two barriers, and each of its changes applies at its call. |
 | `BRIDGE_RUN_SPLIT` | The system runs as `BRIDGE_RUN_SHARED` does, in `split` slices of each table, which run at once. |
+| `BRIDGE_RUN_PINNED` | The system runs as `BRIDGE_RUN_SHARED` does, but on the thread that loaded its module: *A pinned system*. |
 
 Zero in `run` is unset, and `add_system` refuses it, as each value that is not an item.
 Each other system of the phase then needs an order against it, as for a conflict.
@@ -533,6 +534,19 @@ Each of the two barriers runs the observers that its changes trigger, as the bar
 
 Each of the two barriers counts in `barriers` of the header, also with nothing to apply. So a phase with an exclusive system makes three barriers, and a phase without one makes one.
 A barrier with nothing to apply still drains the logs and settles the failures of the modules that ran. Choose `BRIDGE_RUN_SHARED` where no later system of the phase needs the changes.
+
+### A pinned system
+
+Choose `BRIDGE_RUN_PINNED` for code that only one thread may call, for example a call into a window or a device of the platform.
+It conflicts with the same systems as a shared system, and has the same barriers. Only its thread differs.
+The thread of the caller of `bridge_run_phase` runs it, and the other threads of the pool run the other systems beside it.
+The other systems of its module in its level run on that thread too, since one module runs on one thread at a time.
+
+The host then keeps to the thread of the module, as for a pinned module.
+Bridge refuses a call from another thread with a record, as for a pinned module: `docs/extern/bridge.h.md`, *A pinned module*.
+The key `pinned` holds the whole module to its thread: each system, each observer and each slice.
+`BRIDGE_RUN_PINNED` holds only the job of the system. The other jobs of the module and its slices run on any thread of the pool.
+An observer runs at a barrier, on the thread of the caller, so `run` changes nothing for it.
 
 ### An apply
 
@@ -1494,7 +1508,7 @@ An ask can also fail for want of memory, with the reason that `declare` writes f
 - `a system states <count> changes, and the module declared <count> types`
 - `system '<name>' states idle <value>, which is neither BRIDGE_IDLE_RUN nor BRIDGE_IDLE_SKIP`
 - `system '<name>' skips when idle, and no term of BRIDGE_AND, BRIDGE_CHANGED or BRIDGE_OR selects a row for it`
-- `system '<name>' states run <value>, which is not BRIDGE_RUN_SHARED, BRIDGE_RUN_EXCLUSIVE or BRIDGE_RUN_SPLIT`
+- `system '<name>' states run <value>, which is not BRIDGE_RUN_SHARED, BRIDGE_RUN_EXCLUSIVE, BRIDGE_RUN_SPLIT or BRIDGE_RUN_PINNED`
 - `'<name>' is a reserved name, and no system may take it`
 - `'<name>' has '<character>' in it, and no system may have '@' or ':' in its name`
 - `'<name>' is registered twice`

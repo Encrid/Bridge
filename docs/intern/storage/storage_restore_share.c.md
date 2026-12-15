@@ -1,0 +1,23 @@
+# src/storage/storage_restore_share.c
+
+This file reads the share of one module in the persistent arena, for `docs/intern/storage/storage_restore_space.c.md`.
+
+## The checks
+
+Each range must be inside the arena. The range in use must hold the place and the rest of the module.
+The bytes of a range come up to its use: all of a range before it, and none after it.
+The pass that checks grows the list of the ranges of the module when the image holds more.
+`own_room` keeps the room of the list apart from `own_count`.
+So the apply of the copy of the world after a refusal finds its room, and asks for no memory.
+
+The image holds no `arena_share`. The write sets it to the sum of the ranges, as a load and a reload keep it.
+So a later reload grows the right share.
+
+## Functions
+
+| Function | Result |
+| --- | --- |
+| `take_room` | Grows the list of the ranges of a module. |
+| `read_range` | Reads one range and the bytes in use in it. |
+| `put_cursors` | Writes the cursors of the share, and sets `arena_share` to the sum of the lengths of its ranges. |
+| `storage_restore_share` | Reads the share of one module. |

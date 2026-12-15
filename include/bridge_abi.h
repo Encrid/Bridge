@@ -80,7 +80,8 @@ enum bridge_idle : uint32_t {
 enum bridge_run : uint32_t {
     BRIDGE_RUN_SHARED = 1,
     BRIDGE_RUN_EXCLUSIVE = 2,
-    BRIDGE_RUN_SPLIT = 3
+    BRIDGE_RUN_SPLIT = 3,
+    BRIDGE_RUN_PINNED = 4
 };
 
 typedef struct {

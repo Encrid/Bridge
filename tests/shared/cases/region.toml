@@ -6,6 +6,7 @@ run = ["{out}/region{exe}"]
 sweep = ["realloc"]
 claims = { status = 0 }
 rows = [
+    { name = "region_room-for-the-most-ranges-gives-nothing", in = "100 room 4294967295", claims = { order = ["room 4294967295: none", "used 0 peak 0 gaps 0:"] }, false = "100 room 4" },
     { name = "region_take-with-no-gap-takes-at-the-end", in = "100 take 10 take 20", claims = { order = ["take 10: at 0", "take 20: at 10", "used 30 peak 30 gaps 0:"] }, false = "100 take 10 take 30" },
     { name = "region_take-beyond-the-length-gives-nothing", in = "100 take 90 take 20", claims = { order = ["take 90: at 0", "take 20: none", "used 90 peak 90 gaps 0:"] }, false = "100 take 90 take 10" },
     { name = "region_take-fills-the-smallest-gap-that-fits", in = "100 room 4 bump 60 give 0 30 give 40 10 take 10", claims = { order = ["room 4: made", "take 10: at 40", "used 60 peak 60 gaps 1: 0+30"] }, false = "100 room 4 bump 60 give 0 30 give 40 10 take 20" },

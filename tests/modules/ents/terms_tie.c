@@ -5,8 +5,6 @@
 */
 #include "terms.h"
 
-static uint32_t frame;
-
 static uint32_t first_table(uint32_t q)
 {
     if (!bridge_get_span_count(q))
@@ -19,8 +17,8 @@ BRIDGE_EXPORT(grow) int grow(void)
     count_t v = { 1 };
     uint64_t id[2];
 
-    frame++;
-    if (frame != 1)
+    terms_frame++;
+    if (terms_frame != 1)
         return (0);
     id[0] = bridge_spawn();
     id[1] = bridge_spawn();

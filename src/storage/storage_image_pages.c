@@ -1,0 +1,56 @@
+/*
+** Copyright (C) 2026 Enkrid
+**
+** Under the GNU Affero General Public License, version 3 only: see license.
+*/
+#include "storage_image.h"
+#include "storage_stamp.h"
+
+static bool is_page_since(const storage_t *r, uint32_t page, uint32_t since)
+{
+    return (is_since(r->page_stamps[page], since));
+}
+
+static void put_page(const storage_t *r, uint32_t page, image_out_t *o)
+{
+    uint32_t first = page * STAMP_PAGE;
+    uint32_t n = r->high - first < STAMP_PAGE ? r->high - first : STAMP_PAGE;
+
+    image_put_u32(o, page);
+    image_put_u32(o, 0);
+    image_put(o, r->index + first, 12ull * n);
+    image_put_zero(o, (8u - 12ull * n % 8u) % 8u);
+    storage_image_bits(o, r->spare, first, n);
+    storage_image_bits(o, r->husks, first, n);
+}
+
+void storage_delta_index(const storage_t *r, image_out_t *o)
+{
+    uint32_t pages = (uint32_t)(((uint64_t)r->high + STAMP_PAGE - 1u)
+        / STAMP_PAGE);
+    uint32_t count = 0;
+
+    for (uint32_t p = 0; p < pages; p++)
+        count += is_page_since(r, p, o->since);
+    image_put_u32(o, r->high);
+    image_put_u32(o, r->free_head);
+    image_put_u32(o, count);
+    image_put_u32(o, 0);
+    for (uint32_t p = 0; p < pages; p++)
+        if (is_page_since(r, p, o->since))
+            put_page(r, p, o);
+}
+
+uint64_t storage_column_len(const storage_t *r, uint32_t id, uint32_t rows)
+{
+    const storage_type_t *type = id < r->type_room ? r->types[id] : nullptr;
+    uint64_t len;
+
+    if (!type)
+        return (UINT64_MAX);
+    len = (uint64_t)type->size * rows;
+    len += (8u - len % 8u) % 8u;
+    if (type->kept == BRIDGE_TOGGLE)
+        len += 8ull * ((rows + 63u) / 64u);
+    return (len);
+}

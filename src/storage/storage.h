@@ -32,6 +32,12 @@ typedef struct {
 } storage_list_t;
 
 typedef struct {
+    bridge_changed_t *out;
+    int max;
+    int count;
+} storage_changes_t;
+
+typedef struct {
     storage_list_t *at;
     uint32_t count;
 } storage_lists_t;
@@ -85,6 +91,7 @@ typedef struct {
     uint32_t align;
     enum bridge_storage kept;
     uint32_t lists;
+    const char *name;
 } storage_shape_t;
 
 [[nodiscard]] storage_type_t *storage_declare(storage_t *r,
@@ -227,6 +234,27 @@ bool storage_set_toggle(storage_t *r, uint64_t id, const storage_type_t *type,
     bool on);
 
 int storage_list_tables(const storage_t *r, bridge_table_row_t *out, int max);
+
+int storage_list_changes(const storage_t *r, uint32_t since,
+    bridge_changed_t *out, int max);
+
+uint64_t storage_take_image(const storage_t *r, uint8_t *at, uint64_t room);
+
+int storage_apply_image(storage_t *r, const void *at, uint64_t len,
+    char *why);
+
+int storage_seed_image(storage_t *r, const void *at, uint64_t len,
+    char *why);
+
+uint64_t storage_sum_image(const storage_t *r);
+
+uint64_t storage_take_delta(const storage_t *r, uint32_t since, uint8_t *at,
+    uint64_t room);
+
+int storage_apply_any(storage_t *r, const void *at, uint64_t len,
+    char *why);
+
+void storage_follow(storage_t *r);
 
 int storage_table_types(const storage_t *r, uint32_t t, uint32_t *out,
     int max);

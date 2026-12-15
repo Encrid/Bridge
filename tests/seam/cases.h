@@ -153,6 +153,10 @@ void test_set_both(host_t *h);
 void test_set_counting(host_t *h);
 void test_set_noting(host_t *h);
 
+void test_stale_cell(host_t *h);
+
+void test_apply_split(host_t *h);
+
 void test_load_named(host_t *h);
 void test_load_short(host_t *h);
 void test_create_no_sink(host_t *h);
@@ -224,6 +228,10 @@ void test_nap(host_t *h);
 void test_lanes(host_t *h);
 void test_enter_from_foreign_thread(host_t *h);
 void test_pin(host_t *h);
+
+void test_pin_run(host_t *h);
+
+void test_pin_split(host_t *h);
 void test_call_from_wrong_thread(host_t *h);
 
 void test_set_calling(host_t *h);
@@ -377,6 +385,7 @@ void test_run_alone(host_t *h);
 void test_split_header(host_t *h);
 void test_run_sliced(host_t *h);
 void test_run_sliced_reload(host_t *h);
+void test_list_split(host_t *h);
 void test_run_alone_checked(host_t *h);
 void test_run_instant(host_t *h);
 void test_run_beside(host_t *h);
@@ -538,5 +547,26 @@ void test_say_skip_list(host_t *h);
 void test_write_husk(host_t *h);
 void test_say_relay_bad(host_t *h);
 void test_shown_sink(host_t *h);
+void test_shown_changes(host_t *h);
+void test_shown_image(host_t *h);
+void test_take_stopped(host_t *h);
+uint8_t *test_take_whole(bridge_world_t *w, int64_t *len);
+void test_fill_image(host_t *h, int spawns);
+uint8_t *test_take_delta(bridge_world_t *w, uint32_t since, int64_t *len);
+bridge_world_t *test_join_drift(host_t *h, uint32_t *since, bool join);
+void test_chain_delta(host_t *h);
+void test_forge_delta(host_t *h);
+
+void test_stale_delta(host_t *h);
+void test_sweep_delta(host_t *h);
+void test_untracked_delta(host_t *h);
+void test_apply_image(host_t *h);
+void test_step_image(host_t *h);
+void test_queue_image(host_t *h);
+void test_peak_image(host_t *h);
+void test_flip_image(host_t *h);
+void test_set_quiet(host_t *h);
+void test_join_image(host_t *h);
+void test_set_join(host_t *h);
 
 #endif

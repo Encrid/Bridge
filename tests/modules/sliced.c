@@ -6,6 +6,13 @@
 #include "bridge_schema.h"
 #include "test_offsets.h"
 #include "sliced.h"
+#include "platform.h"
+
+#ifdef SLICED_PIN
+constexpr uint32_t SEED_RUN = BRIDGE_RUN_PINNED;
+#else
+constexpr uint32_t SEED_RUN = BRIDGE_RUN_SHARED;
+#endif
 
 #define BORN_FIELDS { int32_t n; }
 BRIDGE_SCHEMA_STRUCT_TYPE(born_t, BORN_FIELDS);
@@ -36,7 +43,10 @@ BRIDGE_EXPORT(seed) int seed(void)
     born_t b = { 0 };
 
     frame++;
-#ifdef SLICED_ALLOC
+#ifdef SLICED_PIN
+    BRIDGE_LOG(BRIDGE_LOG_INFO, "pin", get_thread_id(), 0);
+#endif
+#if defined(SLICED_ALLOC) || defined(SLICED_KEEP)
     (void)bridge_alloc(8);
 #endif
 #ifdef SLICED_LATE
@@ -130,8 +140,8 @@ int sliced_register(uint8_t own)
         BRIDGE_TABLE);
     born = BRIDGE_COMPONENT("sliced:Born", born_t, BRIDGE_DELETE,
         BRIDGE_TABLE);
-    before[0] = BRIDGE_ADD_SYSTEM("seed", "update", nullptr, 0, &item, 1,
-        nullptr, 0);
+    before[0] = BRIDGE_ADD_SYSTEM_RUN(BRIDGE_IDLE_RUN, SEED_RUN, "seed",
+        "update", nullptr, 0, &item, 1, nullptr, 0);
     term.slot = item;
     walk_q = BRIDGE_ADD_SYSTEM_RUN(BRIDGE_IDLE_SKIP, BRIDGE_RUN_SPLIT, "walk",
         "update", &term, 1, &born, 1, before, 1);
@@ -144,5 +154,9 @@ int sliced_register(uint8_t own)
 BRIDGE_EXPORT(init) int init(void)
 {
     frame = 0;
+#ifdef SLICED_STALE
+    for (uint32_t i = 0; i < 4; i++)
+        first_access[i] = 0;
+#endif
     return (sliced_register(42));
 }

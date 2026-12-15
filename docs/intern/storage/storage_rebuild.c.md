@@ -1,0 +1,20 @@
+# src/storage/storage_rebuild.c
+
+This file builds what storage derives from the state, after an apply: `docs/intern/storage/storage_restore.c.md`.
+
+## What it builds
+
+An image holds no value that the world can build from the state.
+For each live table, it builds the hash of the sets, the slot of a sparse set, the columns and the length of the block.
+Then it seats each row of a sparse set in the cells of its type.
+Then it builds the shown index, the lists of the terms and the directory: `docs/intern/storage/storage_rebuild_more.c.md`.
+No table is dirty after it, and no entity is doomed.
+
+## Functions
+
+| Function | Result |
+| --- | --- |
+| `rebuild_table` | Builds the slot, the name, the columns and the block length of one table. |
+| `seat_rows` | Seats each row of a sparse set. |
+| `rebuild_tables` | Clears the hash and the cells of the sets, then builds each table. |
+| `storage_rebuild` | Builds all that storage derives from the state. |

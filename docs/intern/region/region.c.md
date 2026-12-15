@@ -26,7 +26,7 @@ A gap at the top is not a gap: it becomes part of the space that was never used.
 
 | Function | Result |
 | --- | --- |
-| `region_make_room` | Makes room in the list for the gaps that `ranges` ranges can leave. False if there is not the memory. |
+| `region_make_room` | Makes room in the list for the gaps that `ranges` ranges can leave. False if there is not the memory, or if `ranges` is `UINT32_MAX`, whose room does not fit 32 bits. |
 | `region_drop_gap` | Takes gap `i` out of the list and moves the gaps after it down. |
 | `add_gap` | Records a freed piece in the gap before `i`, or in a new gap at `i`. Gives the index of its gap, or the count if the list is full. |
 | `region_give` | Gives a piece back to the region, with the steps of *A piece given back*. A full list of gaps keeps the piece out. |

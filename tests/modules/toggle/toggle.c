@@ -60,6 +60,7 @@ static void add_walks(const test_api_t *api)
 
 TEST(init)
 {
+    ntoggle_more = 0;
     ntoggle_a = TEST_COMPONENT(api, "st:A", a_t, BRIDGE_DELETE,
         BRIDGE_TABLE);
     ntoggle_b = TEST_COMPONENT(api, "st:B", b_t, BRIDGE_DELETE,

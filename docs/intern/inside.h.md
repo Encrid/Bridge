@@ -114,6 +114,7 @@ A system and an observer are a query and a function either way, so one record se
 | `observer` | Whether it is an observer. |
 | `skips_idle` | Whether the system stated `BRIDGE_IDLE_SKIP`: it runs only when its tables hold a row. |
 | `exclusive` | Whether the system stated `BRIDGE_RUN_EXCLUSIVE`: it runs alone, between two barriers. |
+| `pinned` | Whether the system stated `BRIDGE_RUN_PINNED`: its job runs on the thread of the caller. |
 | `filters` | Whether a term of the system is `BRIDGE_CHANGED`, so its query slot is filtered before each run. |
 | `ran` | Whether the system ran once since it was made. |
 | `seen` | `ticks` of the world at its last run: `docs/intern/storage/storage_stamp.c.md`, *The match*. |
@@ -157,11 +158,12 @@ A system and an observer are a query and a function either way, so one record se
 | `ids_short` | That the entity ceiling cut its last refill short. |
 | `spawns`, `persistent` | What its config states for `spawns` and `persistent`. |
 | `arena_at`, `arena_left`, `arena_share` | Its share of the persistent arena: where `alloc` takes next, what is left of the range, and the size of the share. |
-| `owned`, `own_count`, `own_next` | The ranges of the arena that are its share, how many, and the next that `alloc` moves to. |
+| `owned`, `own_count`, `own_next`, `own_room` | The ranges of the arena that are its share, how many, the next that `alloc` moves to, and the room of the list. |
 | `queue`, `queue_len`, `queue_room` | What it asked to change, applied at the next barrier in the order it asked, and the bytes used and stated. |
 | `read`, `write`, `read_count`, `write_count` | Its grants. |
 | `phase_from`, `phase_to`, `phase_names` | The phases that it names and the deployment calls otherwise, and which phase of the deployment each is. |
 | `pinned`, `thread` | Whether it is pinned, and the thread that loaded it. |
+| `pins` | How many of its systems stated `BRIDGE_RUN_PINNED`. Above 0, the module holds the host to its thread, as `pinned` does. |
 | `hot_reload`, `on_error` | What its config states for them. |
 | `shutdown`, `shutdown_timeout` | Its export `shutdown`, and the timeout of that call. |
 | `max_failures`, `failures` | The `max_system_failures` of its config, and the count of the failures that are no system's. |

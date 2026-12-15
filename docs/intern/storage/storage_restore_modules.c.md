@@ -1,0 +1,16 @@
+# src/storage/storage_restore_modules.c
+
+This file reads the modules and their workers, the section 9 of an image: `docs/intern/storage/storage_image_modules.c.md`.
+
+## The checks
+
+The flags must hold no other bit, and bit 1 must be 0. `renewed` must equal the world.
+The ids of a spawn block must fit its room, and each must be below `entities`.
+The queue of each module is read by `docs/intern/storage/storage_restore_queue.c.md`.
+
+## Functions
+
+| Function | Result |
+| --- | --- |
+| `read_module` | Reads the values, the ids and the queue of one module. |
+| `storage_restore_modules` | Reads the section 9. |

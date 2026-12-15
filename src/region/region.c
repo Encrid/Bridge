@@ -12,8 +12,10 @@ bool region_make_room(region_t *r, uint32_t ranges)
 {
     range_t *gaps;
 
-    if (ranges + 1 <= r->room)
+    if (ranges < r->room)
         return (true);
+    if (ranges == UINT32_MAX)
+        return (false);
     gaps = realloc(r->gaps, ((size_t)ranges + 1) * sizeof(*gaps));
     if (!gaps)
         return (false);
