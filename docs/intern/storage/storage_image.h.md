@@ -53,8 +53,9 @@ It holds only what is in use, so two equal states give equal bytes. Each pad byt
 
 ## A delta
 
-A delta has the kind `IMAGE_DELTA` and a header of 48 bytes, `IMAGE_DELTA_HEAD`.
+A delta has the kind `IMAGE_DELTA` and a header of 56 bytes, `IMAGE_DELTA_HEAD`.
 At offset 40 it holds `since`, the tick that the delta starts from, and then 4 zero bytes.
+At offset 48 it holds the checksum of the world that took it: the hash that a full image of that state gives.
 The stream of a delta has `delta` set and holds `since`. Only two writers then put another form.
 
 | Section | Form in a delta |

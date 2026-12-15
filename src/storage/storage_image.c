@@ -69,6 +69,7 @@ uint64_t storage_take_delta(const storage_t *r, uint32_t since, uint8_t *at,
     put_head(r, &o, IMAGE_DELTA, count.len);
     image_put_u32(&o, since);
     image_put_u32(&o, 0);
+    image_put_u64(&o, storage_sum_image(r));
     storage_image_sections(r, &o);
     return (count.len);
 }

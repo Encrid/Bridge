@@ -5,14 +5,20 @@ A full image goes to `storage_apply_image`: `docs/intern/storage/storage_restore
 
 ## A delta
 
-A delta has a header of 48 bytes: `docs/intern/storage/storage_image.h.md`, *A delta*.
+A delta has a header of 56 bytes: `docs/intern/storage/storage_image.h.md`, *A delta*.
 The apply checks the header first, then takes an image of the world: the base.
-The base must be the state that the last apply left. So the world must follow an apply, at the tick that the delta names.
-The hash of the sections of the base must equal `follows_sum`, the hash after that apply: `docs/intern/storage/storage_image_world.c.md`.
+Then it checks that the delta follows the base: `docs/intern/storage/storage_delta_check.c.md`.
 
 Then the join counts the whole image, allocates it, and writes it: `docs/intern/storage/storage_merge.c.md`.
 The header of the whole image is the header of the delta, with the kind `IMAGE_FULL` and its own length.
-The apply frees the base, then applies the whole image with each check of a full image.
+The hash of the whole image must equal the checksum that the delta states. Then the apply frees the base, and applies the whole image with each check of a full image.
+After the apply, the world keeps that checksum as `follows_sum`, so the follow does not hash the world again.
+
+## The cost
+
+An apply of a delta walks the world 2 times, to count and to write the base.
+It reads the base and the delta 2 times, to count and to write the join. It hashes the base once and the join once.
+Then it checks and writes the join in the 2 passes of a full apply.
 
 ## A refusal
 
@@ -24,8 +30,7 @@ Each refusal of the join gives one line in `why`, which holds 256 bytes.
 
 | Function | Result |
 | --- | --- |
-| `is_follow` | Checks the pad of the header, the tick, and the hash of the base. |
 | `merge` | Writes the header and joins the sections, or only counts them with a null `full`. Gives the length. |
 | `take_merged` | Takes the base, checks it, and gives the whole image in memory of its own. Null after a refusal. |
-| `apply_delta` | Checks the header, joins, and applies the whole image. Gives 0 or 1. |
+| `apply_delta` | Checks the header, joins, checks the hash of the join, and applies it. Gives 0 or 1. Notes whether the world keeps the checksum of the delta. |
 | `storage_apply_any` | Applies a delta or a full image by the kind in its header. Gives 0 or 1. |

@@ -11,6 +11,7 @@ Each section runs twice: a count gives the length for its head, then the writer 
 A take allocates nothing, and changes nothing in the world.
 
 `storage_take_delta` works the same way, with the header of a delta and a stream that holds `since`.
+Its header holds the checksum of the world too. So a take of a delta walks the world 3 times: a count, a hash and a write.
 The count of each section gets `since` and `delta` too, so its count matches its body.
 The checksum walks the sections with `storage_image_sections`: `docs/intern/storage/storage_image_world.c.md`.
 
