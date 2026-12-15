@@ -1,0 +1,62 @@
+/*
+** Copyright (C) 2026 Enkrid
+**
+** Under the GNU Affero General Public License, version 3 only: see license.
+*/
+#ifndef BRIDGE_SRC_STORAGE_DELTA_H
+    #define BRIDGE_SRC_STORAGE_DELTA_H
+
+    #include "storage_image.h"
+    #include "storage_read.h"
+    #include "storage_stamp.h"
+
+typedef struct {
+    const storage_t *r;
+    image_in_t *d;
+    image_in_t *b;
+    image_out_t *o;
+    uint64_t cur;
+    uint64_t base;
+    uint32_t high;
+    uint32_t had;
+    uint32_t left;
+    uint32_t rows;
+} delta_merge_t;
+
+static inline const uint8_t *delta_at(image_in_t *in, uint64_t at,
+    uint64_t n)
+{
+    if (n > in->end - at) {
+        (void)image_refuse(in, "it ends inside the section");
+        return (nullptr);
+    }
+    return (in->at + at);
+}
+
+static inline uint32_t delta_peek(const image_in_t *in)
+{
+    uint32_t v;
+
+    memcpy(&v, in->at + in->pos, 4);
+    return (v);
+}
+
+static inline void delta_copy(image_in_t *in, image_out_t *o, uint64_t n)
+{
+    const uint8_t *at = image_take(in, n);
+
+    if (at)
+        image_put(o, at, n);
+}
+
+void storage_merge_sections(delta_merge_t *m);
+
+void storage_merge_index(delta_merge_t *m);
+
+void storage_merge_rows(delta_merge_t *m);
+
+void storage_merge_column(delta_merge_t *m, image_in_t *in, image_out_t *o);
+
+void storage_merge_part(delta_merge_t *m, uint32_t t, uint32_t n);
+
+#endif

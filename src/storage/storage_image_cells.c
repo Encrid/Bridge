@@ -16,7 +16,7 @@ static void put_direct(const storage_t *r, const storage_type_t *type,
 {
     const uint64_t *given = r->given + (size_t)type->slot * r->bit_words;
 
-    storage_image_bits(o, given, r->high);
+    storage_image_bits(o, given, 0, r->high);
     put_padded(o, r->w->shared + type->cells + COLUMN,
         (uint64_t)type->size * r->high);
 }

@@ -8,6 +8,7 @@
 
     #include "storage_bytes.h"
     #include "storage_reach.h"
+    #include "storage_stamp.h"
     #include "storage_table.h"
     #include "storage_view.h"
     #include "storage_walk.h"
@@ -20,6 +21,7 @@ static inline void place_row(storage_t *r, uint32_t index, uint32_t t,
     p->table = t;
     p->row = row;
     r->w->index[index] = (bridge_entity_t){ t, row, p->generation };
+    stamp_page(r, index);
 }
 
 static inline void seat_row(storage_t *r, const table_t *tab, uint32_t index,

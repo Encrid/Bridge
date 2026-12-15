@@ -1444,6 +1444,29 @@ The image starts with the magic `BRIDGIMG`, its version, its kind, the tick, its
 The shape is the modules in load order, the types by storage id, the systems in any order, the budget and the knobs.
 Only a world of the same version and the same shape can take the image back: *bridge_apply_image*.
 
+## bridge_take_delta
+
+`bridge_take_delta` writes a delta image into a buffer of the host.
+A delta holds what changed at or after a tick, so a peer that holds the image of that tick gets the state of now.
+
+| Parameter | Content |
+| --- | --- |
+| `w` | The world. |
+| `since` | The tick of the image that the delta follows, as `bridge_read_tick` gave it then. |
+| `out` | The buffer. A null `at` asks only the size. |
+
+The buffer works as for *bridge_take_image*: the result is the length, and Bridge writes only a delta that fits.
+A delta needs `track_changes`. Without it, the result is -1 with an error line.
+The result is -1 too if the call cannot read, or after the world stopped.
+
+A delta holds the rows of a table whose rows changed, and else only its columns that changed.
+Of the index, it holds only the pages of 1024 entries with a change. It holds each other part of the state whole.
+A column changes by the stamps of `track_changes`. So a delta never holds a write that no term of a system allowed.
+
+`bridge_take_delta` writes this record when the world does not track changes:
+
+- `the delta is refused: it needs track_changes`
+
 ## bridge_checksum
 
 `bridge_checksum` writes into `out` the checksum of the state of the world, with `w` the world.
@@ -1458,7 +1481,7 @@ The result is 0, or -1 with a null `out`, if the call cannot read, or after the 
 | Parameter | Content |
 | --- | --- |
 | `w` | The world. |
-| `at` | The image, as `bridge_take_image` gives it. |
+| `at` | The image, as `bridge_take_image` or `bridge_take_delta` gives it. |
 | `len` | The length of the image in bytes. |
 
 Bridge reads the image as bytes that it cannot trust, and checks all of it before the first write.
@@ -1474,6 +1497,11 @@ The world must have the modules of the image in the same order, with their types
 The systems can be in another order: the apply puts them in the order of the image.
 A peer that joins a world gets the same storage ids with *bridge_seed_image*.
 
+A delta applies only to the state of the image that it follows.
+So the last change of the world must be the apply of that image, or of a delta that led to it.
+Bridge checks the tick of that image, and compares a hash of the world now with the hash after that apply.
+It then joins the delta with the state of the world, and applies the result as a full image.
+
 `bridge_apply_image` writes this record when it refuses the image:
 
 - `the image is refused: <reason>`
@@ -1482,6 +1510,12 @@ The reason tells the first check that failed. When a type of the world differs f
 
 - `type '<type>' is at id <id> in the image and at id <id> in this world`
 - `type '<type>' of the image is not in this world`
+
+For a delta, the reason can also be one of these:
+
+- `the world did not apply the image that the delta follows`
+- `the world changed after the image that the delta follows`
+- `there is no memory for the image of the delta`
 
 ## bridge_seed_image
 

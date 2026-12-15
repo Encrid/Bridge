@@ -49,6 +49,12 @@ void host_close(host_t *h);
 
 void host_check_image(bridge_world_t *w);
 
+void host_delta_before(host_t *h);
+
+void host_delta_after(host_t *h);
+
+void host_delta_say(void);
+
 void host_hush(bool quiet);
 
 void host_sweep_image(host_t *h, const char *how);

@@ -51,7 +51,7 @@ static bool check_all(storage_t *r, image_in_t *in)
 {
     uint64_t shape = 0;
 
-    if (storage_check_head(in) || !read_all(r, in, false))
+    if (storage_check_head(in, IMAGE_FULL) || !read_all(r, in, false))
         return (false);
     memcpy(&shape, in->at + 32, 8);
     return (image_check(in, shape == storage_image_shape(r), "its budget, "

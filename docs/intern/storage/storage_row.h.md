@@ -14,7 +14,7 @@ Each change marks the table touched, with no change of its columns: `reshaped` s
 
 | Function | Result |
 | --- | --- |
-| `place_row` | Records that the entity at `index` is in row `row` of table `t`. It writes both the entity index of storage and its copy in the block. |
+| `place_row` | Records that the entity at `index` is in row `row` of table `t`. It writes both the entity index of storage and its copy in the block, and stamps the page of the entry. |
 | `seat_row` | Records that the entity at `index` has row `row` of the table of a sparse set, in `where` and in the index that modules read. |
 | `append_row` | Adds a row at the end of table `t`, which has room, for the entity at `index`. Writes its id, and gives the row. |
 | `fill_row` | Copies the last row of a table into row `row`, a column at a time, with the bit of each toggled column. |

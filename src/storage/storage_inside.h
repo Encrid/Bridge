@@ -132,6 +132,7 @@ struct storage {
     uint64_t *col_hash;
     uint32_t *stamps;
     uint32_t *row_stamps;
+    uint32_t *page_stamps;
     uint32_t words;
     uint32_t type_room;
     uint32_t terms_room;
@@ -181,6 +182,8 @@ struct storage {
     storage_seed_t *seeds;
     uint8_t *seed_text;
     uint32_t seed_count;
+    uint64_t follows_sum;
+    bool following;
 };
 
 typedef struct {

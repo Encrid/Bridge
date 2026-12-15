@@ -636,6 +636,9 @@ BRIDGE_API int bridge_read_changes(bridge_world_t *w, uint32_t since,
 
 BRIDGE_API int64_t bridge_take_image(bridge_world_t *w, bridge_buffer_t out);
 
+BRIDGE_API int64_t bridge_take_delta(bridge_world_t *w, uint32_t since,
+    bridge_buffer_t out);
+
 BRIDGE_API int bridge_checksum(bridge_world_t *w, uint64_t *out);
 
 BRIDGE_API int bridge_apply_image(bridge_world_t *w, const void *at,
