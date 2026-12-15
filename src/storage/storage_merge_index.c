@@ -75,7 +75,8 @@ void storage_merge_index(delta_merge_t *m)
     count = image_u32(m->d);
     image_pad(m->d, 4);
     if (m->high <= m->r->w->entities)
-        pages = (m->high + STAMP_PAGE - 1u) / STAMP_PAGE;
+        pages = (uint32_t)(((uint64_t)m->high + STAMP_PAGE - 1u)
+            / STAMP_PAGE);
     if (!image_check(m->d, m->high <= m->r->w->entities && count <= pages,
         "the delta holds more pages than its entity index"))
         return;

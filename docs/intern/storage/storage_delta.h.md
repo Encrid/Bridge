@@ -21,6 +21,8 @@ A position in `b` comes from the base or from a check against it. So no part of 
 | `left` | The pages of the delta not yet joined, or the tables of the base not yet passed. |
 | `rows` | The rows of the table that the join reads now. |
 
+It also states the two checks of a delta, `docs/intern/storage/storage_delta_check.c.md`, and a function of the join for each section.
+
 ## Functions
 
 | Function | Result |

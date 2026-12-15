@@ -49,6 +49,12 @@ static inline void delta_copy(image_in_t *in, image_out_t *o, uint64_t n)
         image_put(o, at, n);
 }
 
+bool storage_delta_follows(const storage_t *r, image_in_t *d,
+    const uint8_t *was, uint64_t own);
+
+bool storage_delta_target(storage_t *r, image_in_t *d, const uint8_t *full,
+    uint64_t len);
+
 void storage_merge_sections(delta_merge_t *m);
 
 void storage_merge_index(delta_merge_t *m);
