@@ -50,6 +50,7 @@ static void take_share(const reloading_t *r, module_t *n, const module_t *old)
         memcpy(n->owned, old->owned, old->own_count * sizeof(*n->owned));
     n->own_count = old->own_count;
     n->own_next = old->own_next;
+    n->own_room = old->own_count + 1;
     if (r->in_place)
         n->owned[n->own_count - 1].len += r->extra;
     if (r->in_place || !r->extra)

@@ -51,7 +51,8 @@ Storage gets the type and the operator, and not the access: read or write is for
 
 ### storage_shape_t
 
-What `storage_declare` needs of a type: its `size` and `align`, `kept`, its storage layout, and `lists`, how many lists and strings it holds.
+What `storage_declare` needs of a type: its `size` and `align`, and `kept`, its storage layout.
+`lists` tells how many lists and strings it holds, and a seed finds the type by its `name`.
 
 ### storage_list_view_t
 
@@ -93,6 +94,16 @@ The fields of references of a type, as `abi_check_refs` lists them.
 | `at` | The offsets, shifted left by one. The fields that keep come last. |
 | `count` | How many clear or cascade. |
 | `keeps` | How many keep. |
+
+### storage_changes_t
+
+Where `storage_list_changes` writes the items of `bridge_read_changes`: `docs/intern/storage/storage_changes.c.md`.
+
+| Field | Content |
+| --- | --- |
+| `out` | The items of the host. Or null. |
+| `max` | How many items `out` holds. |
+| `count` | How many items there are so far, past `max` too. |
 
 ### storage_list_t, storage_lists_t
 
@@ -198,6 +209,14 @@ How `storage_convert` ended.
 | `storage_table_types` | Which types a table holds: `docs/intern/storage/storage_host.c.md`, *Functions*. |
 | `storage_read_column` | Fills a `bridge_column_t`: `docs/intern/storage/storage_host.c.md`, *Functions*. |
 | `storage_read_cells` | The cells of a type out of the tables: `docs/intern/storage/storage_host_cells.c.md`, *Functions*. |
+| `storage_list_changes` | What changed at or after a tick, for the host: `docs/intern/storage/storage_changes.c.md`, *Functions*. |
+| `storage_take_image` | The length of the image, and the image when it fits: `docs/intern/storage/storage_image.c.md`. |
+| `storage_take_delta` | The length of a delta since a tick, and the delta when it fits: `docs/intern/storage/storage_image.c.md`. |
+| `storage_sum_image` | The checksum of the sections: `docs/intern/storage/storage_image_world.c.md`. |
+| `storage_apply_image` | Sets the world to the state of an image: `docs/intern/storage/storage_restore.c.md`. |
+| `storage_apply_any` | Applies a full image or a delta: `docs/intern/storage/storage_delta.c.md`. |
+| `storage_follow` | Notes an apply that succeeded, for the next delta: `docs/intern/storage/storage_image_world.c.md`. |
+| `storage_seed_image` | Keeps the ids of the types of an image for the declares to come: `docs/intern/storage/storage_seed.c.md`. |
 | `storage_read_value` | A copy of a component of an entity, with its state: `docs/intern/storage/storage_host_value.c.md`, *Functions*. |
 | `storage_match` | The entities that a query of the host matches: `docs/intern/storage/storage_match.c.md`, *Functions*. |
 | `storage_count_tables` | Counts the table ids: `docs/intern/storage/storage_publish.c.md`, *Functions*. |

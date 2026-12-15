@@ -76,6 +76,7 @@ storage_type_t *storage_declare(storage_t *r, const storage_shape_t *shape)
     while (r->types[type.id])
         type.id++;
     type.slot = find_slot(r, kept);
+    storage_seat_seed(r, shape->name, &type);
     if (blocked && !take_cells(r, &type))
         return (nullptr);
     if (!storage_take_list_cells(r, &type, shape->lists)) {

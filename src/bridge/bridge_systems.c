@@ -11,7 +11,8 @@ static bridge_system_row_t get_row(const bridge_world_t *w,
     return ((bridge_system_row_t){ .identity = s->m->identity,
         .name = s->name, .events = s->events, .terms = s->terms,
         .phase = s->observer ? nullptr : w->phases[s->phase],
-        .level = s->level });
+        .level = s->level,
+        .slices = 1u + (uint32_t)s->split * (s->m->split - 1u) });
 }
 
 int bridge_list_systems(bridge_world_t *w, bridge_system_row_t *out, int max)

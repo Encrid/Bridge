@@ -4,6 +4,7 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "host.h"
@@ -66,6 +67,8 @@ int host_run(host_t *h, const host_case_t *cases, size_t count)
 
 int host_open(host_t *h)
 {
+    if (getenv("HOST_DELTA"))
+        h->cfg.track_changes = BRIDGE_TRUE;
     h->w = bridge_create(&h->cfg, h->sink, h->ud);
     if (h->w)
         return (0);
@@ -75,6 +78,10 @@ int host_open(host_t *h)
 
 void host_close(host_t *h)
 {
+    if (getenv("HOST_SWEEP"))
+        host_sweep_image(h, getenv("HOST_SWEEP"));
+    host_delta_say();
+    host_check_image(h->w);
     (void)bridge_destroy(h->w);
     printf("alive\n");
 }

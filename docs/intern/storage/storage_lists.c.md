@@ -15,6 +15,7 @@ The block holds the record, the fields, then a cell for each holder and each lis
 A singleton has one holder, and each other layout one for each entity index.
 
 The block is zero at first, so each cell says: the items in the row, with no room.
+A value that goes sets its cells to zero. So a cell of a holder with no value is always zero, and names no old block.
 `list_record` and `list_len` of the type keep where the block is. The span region gives it to each module: `lists` of the header.
 
 ## Functions
@@ -25,4 +26,4 @@ The block is zero at first, so each cell says: the items in the row, with no roo
 | `storage_set_lists` | Gives the list of the fields to a type, and writes its record and its fields into its block. |
 | `storage_find_list` | The list field whose head is at `at`. Each caller gives an offset of a list: `resize` checks it, and a reload keeps each list. |
 | `storage_forget_fields` | Frees the lists of fields of a type that goes, marks each of its blocks, and frees the block of its cells. |
-| `storage_doom_lists` | Marks the block of each list of an entity whose cell has an `at` that is not 0. Each caller gives an entity that holds the type: the barrier marks before it moves the rows. |
+| `storage_doom_lists` | Marks the block of each list of an entity whose cell has an `at` that is not 0, and sets each cell to zero. Each caller gives an entity that holds the type: the barrier marks before it moves the rows. |

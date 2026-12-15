@@ -8,6 +8,7 @@ The storage layouts are in `docs/extern/bridge_abi.h.md`, *Storage layouts*.
 The type takes the lowest free id.
 A type of a sparse set takes the first free slot of the sparse sets, and a direct-indexed type the first free slot of those.
 The declarer asked first how many are left, so a slot is free.
+After a seed, a type takes the id and the slot of its name when they are free: `docs/intern/storage/storage_seeded.c.md`.
 
 A direct-indexed type and a singleton take a block from the column region, made zero.
 That block is the one thing that a `declare` takes from `[budget] columns`:

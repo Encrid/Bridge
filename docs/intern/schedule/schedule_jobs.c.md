@@ -10,7 +10,7 @@ A build that passed made the jobs: `docs/intern/schedule/schedule_commit.c.md`, 
 
 1. It does not hand a job of a stopped module.
 2. It gives each due system of the job its turn and its place, in the order of the job.
-3. It puts the job into `run_handed`, and puts 1 into `run_callers` for a pinned module.
+3. It puts the job into `run_handed`, and puts 1 into `run_callers` for a pinned module or a pinned job.
 
 A system is always due. An observer is due when something triggered it since the last barrier.
 A job at the barrier comes from a triggered observer, so each handed job has a due system.

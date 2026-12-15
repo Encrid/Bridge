@@ -24,6 +24,7 @@ static int take_share(bridge_world_t *w, module_t *m)
     m->owned[0] = (range_t){ w->arena + at, share };
     m->own_count = 1;
     m->own_next = 1;
+    m->own_room = 1;
     m->arena_share = share;
     m->arena_at = w->arena + at;
     m->arena_left = share;

@@ -64,6 +64,8 @@ static const storage_test_room_t COLUMNS_ASKED = { BACKENDS + 1, 1, 1,
     32'768, 64 << 20, BRIDGE_NONE, BRIDGE_NONE, true };
 static const storage_test_room_t ONE_SET_TWO_DIRECT = { BACKENDS + 1, 1, 1,
     32'768, 64 << 20, 1, 2, false };
+static const storage_test_room_t THREE_OF_EACH = { BACKENDS + 1, 1, 1,
+    32'768, 64 << 20, 3, 3, false };
 static const storage_test_room_t ONE_OF_EACH = { BACKENDS + 1, 1, 1, 32'768,
     64 << 20, 1, 1, false };
 static const storage_test_room_t OWN_PLAIN = { BACKENDS + 1, 1, 1, 32'768,
@@ -77,6 +79,8 @@ static const storage_test_room_t OWN_SHOWN = { BACKENDS + 1, 1, 1, 32'768,
     64 << 20, 1, 1, false, true, .heaped = true };
 static const storage_test_room_t OWN_HEAPED = { BACKENDS + 1, 1, 1, 32'768,
     64 << 20, BRIDGE_NONE, BRIDGE_NONE, false, true, .heaped = true };
+static const storage_test_room_t OWN_SMALL = { BACKENDS + 1, 1, 1, 64,
+    1 << 20, BRIDGE_NONE, BRIDGE_NONE, false, true, .heaped = true };
 static const storage_test_room_t OWN_SPLIT = { BACKENDS, 2, 1, 32'768,
     64 << 20, BRIDGE_NONE, BRIDGE_NONE, false, true };
 static const storage_test_room_t OWN_VALIDATED = { BACKENDS + 1, 1, 1,
@@ -87,12 +91,33 @@ static const bridge_range_t RANGE = { "st:store", 100, 64 };
 
 static const storage_test_case_t CASES[] = {
     { "nomemory", storage_test_live, &OWN_PLAIN },
+    { "seats", storage_test_seat_seeds, &THREE_OF_EACH },
     { "nomemoryrefs", storage_test_refs_live, &OWN_PLAIN },
     { "nomemoryrelay", storage_test_relay_live, &OWN_PLAIN },
     { "nomemoryrelayempty", storage_test_relay_live, &OWN_PLAIN },
     { "nomemoryhost", storage_test_host_live, &OWN_SHOWN },
     { "hostfat", storage_test_host_fat, &ONE_OF_EACH },
     { "nomemoryconfig", storage_test_configure_live, &OWN_HEAPED },
+    { "nomemoryimage", storage_test_image_live, &OWN_SMALL },
+    { "nomemoryimagegrow", storage_test_image_live, &OWN_SMALL },
+    { "nomemorydelta", storage_test_delta_live, &OWN_SMALL },
+    { "forgegood", storage_test_forge, &OWN_SMALL },
+    { "forgemark", storage_test_forge, &OWN_SMALL },
+    { "forgeowner", storage_test_forge, &OWN_SMALL },
+    { "forgesend", storage_test_forge, &OWN_SMALL },
+    { "forgeheld", storage_test_forge, &OWN_SMALL },
+    { "forgetwice", storage_test_forge, &OWN_SMALL },
+    { "forgemade", storage_test_forge, &OWN_SMALL },
+    { "forgeremade", storage_test_forge, &OWN_SMALL },
+    { "forgeshare", storage_test_forge, &OWN_SMALL },
+    { "forgecell", storage_test_forge, &OWN_SMALL },
+    { "forgeroom", storage_test_forge, &OWN_SMALL },
+    { "forgeempty", storage_test_forge, &OWN_SMALL },
+    { "forgeindex", storage_test_forge, &OWN_SMALL },
+    { "forgelow", storage_test_forge, &OWN_SMALL },
+    { "forgehigh", storage_test_forge, &OWN_SMALL },
+    { "forgeseed", storage_test_forge, &OWN_SMALL },
+    { "forgeback", storage_test_forge, &OWN_SMALL },
     { "nomemorythreads", storage_test_live, &OWN_FOUR_THREADS },
     { "nomemorysplit", storage_test_split_live, &OWN_SPLIT },
     { "nomemoryvalid", storage_test_live, &OWN_VALIDATED },

@@ -24,7 +24,7 @@ At the first barrier after the reload, `block_refill` gives back the ids past th
 The new share is the old share and what the reload added: `src/reload/reload_share.c`.
 If the last range grew where it is, the new record has the same ranges, and the last one is longer.
 If not, the new record has one range more, and `alloc` moves to it when what is asked does not fit in the range before.
-So the list of ranges of the new record has room for the ranges of the old share, and one more.
+So the list of ranges of the new record has room for the ranges of the old share, and one more. `own_room` keeps this room.
 A module that had no share starts to allocate from the new range.
 
 ## Functions

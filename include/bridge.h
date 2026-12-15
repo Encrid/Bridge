@@ -353,13 +353,15 @@ enum bridge_state : uint8_t {
 typedef struct {
     const char *identity;
     enum bridge_state state;
-    uint8_t pad[7];
+    uint8_t split;
+    uint8_t pad[6];
 } bridge_module_info_t;
 static_assert(sizeof(bridge_module_info_t) == 16);
 static_assert(alignof(bridge_module_info_t) == 8);
 static_assert(offsetof(bridge_module_info_t, identity) == 0);
 static_assert(offsetof(bridge_module_info_t, state) == 8);
-static_assert(offsetof(bridge_module_info_t, pad) == 9);
+static_assert(offsetof(bridge_module_info_t, split) == 9);
+static_assert(offsetof(bridge_module_info_t, pad) == 10);
 
 typedef struct {
     const char *name;
@@ -466,7 +468,7 @@ typedef struct {
     uint32_t events;
     uint32_t terms;
     uint32_t level;
-    uint32_t pad;
+    uint32_t slices;
 } bridge_system_row_t;
 static_assert(sizeof(bridge_system_row_t) == 40);
 static_assert(alignof(bridge_system_row_t) == 8);
@@ -476,7 +478,7 @@ static_assert(offsetof(bridge_system_row_t, phase) == 16);
 static_assert(offsetof(bridge_system_row_t, events) == 24);
 static_assert(offsetof(bridge_system_row_t, terms) == 28);
 static_assert(offsetof(bridge_system_row_t, level) == 32);
-static_assert(offsetof(bridge_system_row_t, pad) == 36);
+static_assert(offsetof(bridge_system_row_t, slices) == 36);
 
 typedef struct {
     uint32_t type;
@@ -615,6 +617,35 @@ static_assert(offsetof(bridge_list_ref_t, field) == 12);
 
 BRIDGE_API int64_t bridge_read_list(bridge_world_t *w, bridge_list_ref_t ref,
     const void **items, uint32_t *room);
+
+constexpr uint32_t BRIDGE_CHANGED_ROWS = UINT32_MAX;
+
+typedef struct {
+    uint32_t table;
+    uint32_t type;
+} bridge_changed_t;
+static_assert(sizeof(bridge_changed_t) == 8);
+static_assert(alignof(bridge_changed_t) == 4);
+static_assert(offsetof(bridge_changed_t, table) == 0);
+static_assert(offsetof(bridge_changed_t, type) == 4);
+
+BRIDGE_API int64_t bridge_read_tick(bridge_world_t *w);
+
+BRIDGE_API int bridge_read_changes(bridge_world_t *w, uint32_t since,
+    bridge_changed_t *out, int max);
+
+BRIDGE_API int64_t bridge_take_image(bridge_world_t *w, bridge_buffer_t out);
+
+BRIDGE_API int64_t bridge_take_delta(bridge_world_t *w, uint32_t since,
+    bridge_buffer_t out);
+
+BRIDGE_API int bridge_checksum(bridge_world_t *w, uint64_t *out);
+
+BRIDGE_API int bridge_apply_image(bridge_world_t *w, const void *at,
+    uint64_t len);
+
+BRIDGE_API int bridge_seed_image(bridge_world_t *w, const void *at,
+    uint64_t len);
 
 BRIDGE_API int bridge_list_systems(bridge_world_t *w, bridge_system_row_t *out,
     int max);

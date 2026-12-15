@@ -107,30 +107,51 @@ Each choice below refines option D, with the need it serves.
 | Choice | Need |
 | --- | --- |
 | A host takes an image, applies one or reads the checksum only between two phases. The call is refused from the sink and from another thread. | Deterministic |
+| A stopped world refuses a take and an apply, so an image holds no stop. | Minimal |
 | An image holds each part of the state that a restore needs, and nothing that Bridge can derive. | Minimal |
 | It holds the entity index up to `high`, the free list, the held rows and the spare ids of each range. | Deterministic |
 | It holds each table: its set, its rows in their order, its columns, its toggle bits and its place in the list of empty tables. | Deterministic |
 | It holds the sparse sets, the cells of each direct-indexed type, the singletons and the bits of the given cells. | Deterministic |
-| It holds the references in the order of their holders, the husks and the heap of the lists. It holds the persistent arena with the share of each module. | Deterministic |
-| It holds, for each module, its spawn block, its queue, its failures and whether it stopped. For each system, it holds its switch, its failures and its ticks. | Deterministic |
-| It holds the order of the tables of each match, the messages of the last call, the ticks and the count of barriers. | Deterministic |
-| It holds the free space of the column region, of the arena and of the heap, so each next block lands where it would have. | Deterministic |
+| It holds the pool of the references with its free entries, and the heads of both lists of each index. A list puts a new entry at its head. So no order of holders gives the pool back. | Deterministic |
+| It holds the husks and the heap of the lists. It holds the persistent arena with the share of each module. | Deterministic |
+| It holds, for each module and each worker, its spawn block, its queue with its marks and its failures. It holds whether each stopped, and whether each is in the work list. | Deterministic |
+| A queue can hold the changes of the last pass of the observers between two phases, so it is state. | Deterministic |
+| For each system, it holds its switch, its failures and the tick of its last run. No trigger waits between two phases. | Deterministic |
+| It holds the order of the tables of each match, the messages of the last call, the ticks and the count of barriers. It holds the asks for the end and for the phase again. | Deterministic |
+| It holds the free space of the column region, of the arena and of the heap, so each next block lands where it would have. An apply makes room for the gaps of the image. | Deterministic |
 | An apply derives the rest: the second index of each set, the hash of the sets, the toggle counts, the shared index and each span. | Minimal |
-| An image names a type by its index in the order of the loads, and a change in a queue by its slot. It holds no pointer. | Deterministic |
+| A take writes only the rows in use, masks the toggle bits past the last row, and zeroes the pad bytes of queues and messages. So equal states give equal bytes. | Deterministic |
+| An image names a type by its storage id, in a change of a queue too. It holds no pointer. | Deterministic |
+| A storage id depends on history: a declare takes the first free id, and an unload moves the last type into the hole. The slot of a set does too. | Explicit |
 | The image starts with a header: a magic, its version, its kind, its tick and its length. | Explicit |
-| The header also holds a hash of the shape of the world. The shape is the identity of each module in load order, the fingerprint of each type and the budget. | Explicit |
+| A manifest follows the header. It holds the identity of each module in load order, and each type by storage id with its name, fingerprint and slot. It holds the full name of each system in the order of the world. | Explicit |
+| The header also holds a hash of the shape of the world. The shape is what a peer must share: modules, types, systems as a set, budget and the knobs that change runs. | Explicit |
+| A peer that joins creates its world and seeds it from the manifest of an image. It then loads the modules in the order of the manifest, and applies the image. | Deterministic, Composable |
+| The seed keeps the storage id and the slot of each name of the manifest. A declare of that name takes them when they are free. Any other declare takes the first free id, and the apply then refuses the image. | Deterministic |
+| An apply puts the cells and the list record of each type at the places of the image. It takes the gaps of the column region too. | Deterministic |
+| An apply puts the systems in the order of the manifest, since that order sets the order of the jobs of a level. It refuses a world whose systems differ. | Deterministic |
+| A world loaded in its own order, with no seed, can hold other ids. The apply refuses it with a line that names the first type at another id. | Explicit |
 | The sections follow in a fixed order, each with its length. Each number is little-endian, as on each target of Bridge. | Portable |
 | An image holds the bytes in use, never a budget. So it holds the rows of each table, the used part of the heap and the used part of each share. | Scalable |
 | A query gives the size of an image, and the call writes it into a buffer of the host only when the whole image fits. Bridge allocates nothing for it. | Control, Fast |
-| A delta image names the tick of the image that it follows. It holds each column of a table whose stamp is after that tick. | Fast |
-| A delta holds a whole table, its rows and each column, when its rows changed after that tick. A destroy moves the last row, so each column changes. | Explicit |
+| A delta image names the tick of the image that it follows. It holds each column of a table whose stamp is at or after that tick. | Fast |
+| A delta holds a whole table, its rows and each column, when its rows changed at or after that tick. A destroy moves the last row, so each column changes. | Explicit |
 | Each table keeps a tick of its rows for that, which each spawn, move, destroy and detach sets. | Explicit |
-| A delta holds each page of 1024 entries of the index that changed after that tick. Each page keeps a tick. | Fast |
+| A delta holds each page of 1024 entries of the index that changed at or after that tick. Each page keeps a tick. | Fast |
+| An apply sets the tick of each page to the tick before the image. A delta since that apply then holds no page that did not change. | Fast |
 | A delta holds each other section whole: the list of tables, free space, references, heap, arena, cells, modules, systems and messages. | Minimal |
 | A tick is after another by the rule of the change ticks, so a delta works across the wrap of 32 bits. | Deterministic |
 | A delta needs `track_changes`. Without it, the take of a delta is refused with one line. | Explicit |
 | An apply checks the whole image first: its version, its length, the shape of the world and the bounds of each section. | Explicit |
 | An apply of a delta also checks that the last change of the world was the apply of the image that the delta follows. | Explicit |
+| For that check, a world keeps the hash of its state after each apply. A delta needs that hash and the tick of its image. | Explicit |
+| An apply joins a delta and the state of the world into a whole image, and applies it. So each check of a whole image checks a delta too. | Minimal |
+| A delta states the checksum of its world when it was taken. An apply refuses a join whose hash differs, with one line. | Explicit |
+| So a delta of another world, and a delta that misses a write, are each refused, never applied. | Deterministic |
+| A write outside the access of its system has no stamp, so a delta leaves it out, and the apply refuses that delta. `validate` names such a write. | Explicit |
+| A delta must be taken after its `since`. An apply moves the tick of the world to the tick of the delta, so another delta of the same `since` is then refused. | Explicit |
+| That refuses an older delta of the same tick, and a delta of a world that applied an older image before the take. | Deterministic |
+| The sender keeps no hash of its past states, so a delta states no hash of its base. The checksum of the target and the follow check cover a wrong base. | Minimal |
 | An apply that fails changes nothing, and gives one line that names the first fault. | Explicit |
 | An apply takes each memory that it needs before it writes a byte, so a refused allocation also changes nothing. | Deterministic |
 | An apply fires no observer, counts no barrier and stamps no column. The world takes the ticks and the barriers of the image. | Deterministic |
@@ -138,8 +159,8 @@ Each choice below refines option D, with the need it serves.
 | The checksum is FNV-1a of 64 bits over the sections of the full image that the world would give now. It needs no buffer. | Minimal, Portable |
 | Two worlds of one version, one shape and one state give one checksum on each machine. A host compares the checksums of peers. | Deterministic |
 | The checksum leaves out the header, so it does not depend on the kind or the length of a buffer. | Explicit |
-| A changed read lists each column of each table whose stamp is after a tick, by table id and then by type. It also gives the tick of the world now. | Fast, Explicit |
-| A changed read also lists each table whose rows changed after that tick. It lists each singleton and direct-indexed type at each call, since no stamp marks them. | Explicit |
+| A changed read lists each column of each table whose stamp is at or after a tick, by table id and then by type. A call of its own gives the tick of the world now. | Fast, Explicit |
+| A changed read also lists each table whose rows changed at or after that tick, and a table that lost its last row. It lists each singleton and direct-indexed type at each call, since no stamp marks them. | Explicit |
 | A changed read needs `track_changes`, and gives -1 without it. | Explicit |
 | An image holds no private memory of a module, since the state of a module lives in the world. A native module that keeps state in a global breaks a rollback. | Minimal |
 | An image is not a save format: a new version of Bridge or another shape refuses it. The save part of Bridge-Host keeps its format by field name. | Explicit |
@@ -166,4 +187,6 @@ Option D, with the choices of *7. Tailor*.
 | B | A need to move an image across versions of Bridge. The save part of Bridge-Host already does that. |
 | C | A host that needs only a restore in one process, and a case that shows the take of D as its cost. |
 | E | A platform where the protection of the pages is cheap and stated, and a checksum that does not need the bytes. |
+| An apply that maps the ids of the image to the ids of the world | Never: the layout of a block and the fold walk the types in id order, so another order of ids gives other runs. |
+| Ids in the order of the names, the same in each world | A case where the seed cannot give the ids back. Each declare would then move each table to its new layout. |
 | A tick for each block of the heap | A case where the heap dominates the size of a delta. |

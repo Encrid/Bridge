@@ -9,6 +9,7 @@
     #include <string.h>
 
     #include "storage_inside.h"
+    #include "storage_page.h"
 
 static inline uint32_t *get_stamp(const storage_t *r, uint32_t t, uint32_t id)
 {
@@ -19,8 +20,10 @@ static inline void forget_marks(storage_t *r, uint32_t t)
 {
     if (r->col_hash)
         memset(r->col_hash + (size_t)t * r->type_room, 0, 8u * r->type_room);
-    if (r->stamps)
+    if (r->stamps) {
         memset(r->stamps + (size_t)t * r->type_room, 0, 4u * r->type_room);
+        r->row_stamps[t] = 0;
+    }
 }
 
 static inline void stamp_column(storage_t *r, uint32_t t, uint32_t id,

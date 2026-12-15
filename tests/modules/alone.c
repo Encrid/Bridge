@@ -13,8 +13,8 @@ BRIDGE_SCHEMA_STRUCT_DESC(mark_t, MARK_FIELDS);
 
 #if defined(ALONE_ZERO)
 constexpr uint32_t MAKE_RUN = 0;
-#elif defined(ALONE_FOUR)
-constexpr uint32_t MAKE_RUN = 4;
+#elif defined(ALONE_FIVE)
+constexpr uint32_t MAKE_RUN = 5;
 #elif defined(ALONE_SPLIT)
 constexpr uint32_t MAKE_RUN = BRIDGE_RUN_SPLIT;
 #elif defined(ALONE_SHARED)

@@ -228,6 +228,9 @@ The budget sizes it when the world is made: `docs/intern/block/block_budget.c.md
 | `columns` | For each table and type, where the column of the type is, and 0 if it has none. |
 | `col_hash` | For each table and type, the last hash of its column, for the checksum pass. Beside `columns`, and with its shape. Null while `validate` is off. |
 | `stamps` | For each table and type, the barrier after the last change of its column: `docs/intern/storage/storage_stamp.h.md`. Null while `track_changes` is off. |
+| `row_stamps` | For each table, the tick of the last barrier that changed its rows: `docs/intern/storage/storage_changes.c.md`. Null while `track_changes` is off. |
+| `delta_sum`, `delta_summed` | The checksum that the last delta stated, and whether it applied. The follow then keeps it: `docs/intern/storage/storage_delta.c.md`. |
+| `page_stamps` | The tick of the last change of each page of the index: `docs/intern/storage/storage_page.h.md`. Null while `track_changes` is off. |
 | `words`, `type_room` | How wide a set is, in 64-bit words and in types. |
 | `terms_room` | `[budget] systems`. |
 | `who` | Which entity is in which row: a twin of the column region, a cell for each 8 bytes of it. |
@@ -259,6 +262,11 @@ The budget sizes it when the world is made: `docs/intern/block/block_budget.c.md
 | `husk_types` | The types that a destroy leaves on an entity, then those that a clone leaves out: *A husk*. |
 | `husks` | A bit for each entity, set while the entity is a husk: *A husk*. |
 | `heap`, `heap_count` | The heap of the modules whose runs a barrier takes, and its length: `docs/intern/storage/storage_runs.h.md`, *The heap of the runs*. |
+| `seeds`, `seed_text`, `seed_count` | The seed of a world that joins, the copy of the manifest that its names point into, and its count: `docs/intern/storage/storage_seed.c.md`. |
+
+### storage_seed_t
+
+One type of a seed: its `name` and `len`, and the storage `id` and `slot` that the image gives it.
 
 ### row_move_t
 
@@ -282,4 +290,4 @@ The rows of components that storage writes again as other types: the storage `r`
 
 ## Functions
 
-The header declares no function.
+The header declares `storage_seat_seed` and `storage_drop_seeds`: `docs/intern/storage/storage_seeded.c.md`.

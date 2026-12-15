@@ -306,6 +306,16 @@ storage_type_t *storage_test_find_type(const bridge_world_t *w,
 void storage_test_count_value(void *ctx, const uint8_t *value);
 enum storage_test_end storage_test_call_on_rows(storage_test_t *t);
 enum storage_test_end storage_test_call_on_ids(storage_test_t *t);
+enum storage_test_end storage_test_seat_seeds(storage_test_t *t);
+enum storage_test_end storage_test_image_live(storage_test_t *t);
+enum storage_test_end storage_test_delta_live(storage_test_t *t);
+bridge_world_t *storage_test_open_queued(storage_test_t *t, int frames,
+    bool grow, bool reload);
+uint8_t *storage_test_take_whole(bridge_world_t *w, int64_t *len);
+enum storage_test_end storage_test_forge(storage_test_t *t);
+void storage_test_forge_put(void *at, const void *bytes, size_t n);
+bool storage_test_forge_queue(storage_t *r, const char *what);
+bool storage_test_forge_world(storage_t *r, const char *what);
 enum storage_test_end storage_test_call_on_tables(storage_test_t *t);
 enum storage_test_end storage_test_call_on_direct(storage_test_t *t);
 

@@ -722,6 +722,8 @@ While a pinned module is loaded, call each function from the thread that loaded 
 Bridge refuses `bridge_run_phase`, `bridge_load`, `bridge_unload`, `bridge_reload` and `bridge_destroy` from another thread.
 Pinned modules run one after another, since they share one thread.
 
+A module with a system of `BRIDGE_RUN_PINNED` holds the host to the same rule: `docs/extern/bridge_abi.h.md`, *A pinned system*.
+
 ### The losses
 
 `losses` names what a reload of the module accepts to lose: `docs/extern/bridge_abi.h.md`, *When a type changes*.
@@ -802,7 +804,8 @@ A function gives its result. A record tells why. `bridge_list_modules` tells wha
 | --- | --- |
 | `identity` | The identity of the module. It stays good until the next load, unload or reload. |
 | `state` | Whether the module runs: an item of `enum bridge_state`. |
-| `pad` | 7 bytes of padding. |
+| `split` | How many slices its split systems run in: `split` of `bridge_module_config_t`. 1 for a module that does not split. |
+| `pad` | 6 bytes of padding. |
 
 | Item | Meaning |
 | --- | --- |
@@ -1072,6 +1075,7 @@ The check covers the columns and those cells, and not the entity index or the st
 
 `track_changes` of `bridge_config_t` at `BRIDGE_TRUE` lets a system walk only the tables whose columns changed.
 Bridge then keeps a `uint32_t` for each table id and each type: the tick of the world at the last change of the column.
+Each table also keeps the tick of the last change of its rows, for `bridge_read_changes`.
 At `BRIDGE_FALSE` Bridge takes none of that memory, and refuses each term of `BRIDGE_CHANGED`.
 What marks a column, and what a filtered query slot holds: `docs/extern/bridge_abi.h.md`, *Changed columns*.
 
@@ -1379,6 +1383,170 @@ So a host with too small a room calls again with the result times the size of th
 The result is -1 for an index past the list, for a type of no message, or for a call that cannot read.
 A value holds no list and no string, so a host reads it with no other call.
 
+## bridge_read_tick
+
+`bridge_read_tick` gives the tick of the world now, with `w` the world: *track_changes*.
+Each barrier that changes a column stamps it with this tick, and then the tick grows by 1.
+A host keeps the tick before its work, and later asks `bridge_read_changes` what changed since.
+The result is -1 if the call cannot read: *Reading the world*.
+
+## BRIDGE_CHANGED_ROWS
+
+`BRIDGE_CHANGED_ROWS`, `UINT32_MAX`, is the `type` of an item that tells that the rows of a table changed.
+
+## bridge_changed_t
+
+`bridge_changed_t` is one item of what `bridge_read_changes` lists.
+
+| Field | Content |
+| --- | --- |
+| `table` | The id of the table, as `bridge_list_tables` gives it. 0 for a type that storage keeps out of the tables. |
+| `type` | The index of the type, in the list of `bridge_describe`. Or `BRIDGE_CHANGED_ROWS` for the rows of the table. |
+
+## bridge_read_changes
+
+`bridge_read_changes` lists what changed at or after a tick, so a tool reads only those columns.
+
+| Parameter | Content |
+| --- | --- |
+| `w` | The world. |
+| `since` | A tick that `bridge_read_tick` gave. |
+| `out` | Where Bridge writes the items. Or null. |
+| `max` | How many items `out` holds. |
+
+It first lists the types kept out of the tables, with the table 0, by index.
+Singletons and direct-indexed types come at each call, since no stamp marks their cells. A sparse set comes when its column or its rows changed.
+Then it lists each table by id. A table whose rows changed comes with `BRIDGE_CHANGED_ROWS` first, then each of its types whose column changed.
+
+A spawn, a move, a destroy and a detach change the rows of a table. After a destroy, the last row takes the place of the gone row.
+A table that lost its last row since is listed with its rows, so a tool knows that it is gone.
+The ticks compare as the change ticks do, so the list holds across the wrap of 32 bits.
+
+The result is how many items there are, and Bridge writes as many as fit in `max`. So a host with too small a room calls again.
+The result is -1 while `track_changes` is off, or if the call cannot read.
+
+## bridge_take_image
+
+`bridge_take_image` writes an image of the world into a buffer of the host: `docs/decisions/net_blocks.md`.
+An image holds the whole state of the world in use, with no pointer. Equal states give equal bytes.
+
+| Parameter | Content |
+| --- | --- |
+| `w` | The world. |
+| `out` | The buffer. A null `at` asks only the size. |
+
+The result is the length of the image. Bridge writes it only when `len` of `out` holds it all, and else writes nothing.
+So a host asks the size with a null buffer, then takes the image into a buffer of that size.
+Bridge allocates nothing for a take, and the take changes nothing in the world.
+The result is -1 if the call cannot read, or after the world stopped.
+
+The image starts with the magic `BRIDGIMG`, its version, its kind, the tick, its length and the hash of its shape.
+The shape is the modules in load order, the types by storage id, the systems in any order, the budget and the knobs.
+Only a world of the same version and the same shape can take the image back: *bridge_apply_image*.
+
+## bridge_take_delta
+
+`bridge_take_delta` writes a delta image into a buffer of the host: `docs/decisions/net_blocks.md`.
+A delta holds what changed at or after a tick, so a peer that holds the image of that tick gets the state of now.
+
+| Parameter | Content |
+| --- | --- |
+| `w` | The world. |
+| `since` | The tick of the image that the delta follows, as `bridge_read_tick` gave it then. |
+| `out` | The buffer. A null `at` asks only the size. |
+
+The buffer works as for *bridge_take_image*: the result is the length, and Bridge writes only a delta that fits.
+A delta needs `track_changes`. Without it, the result is -1 with an error line.
+The result is -1 too if the call cannot read, or after the world stopped.
+
+A delta holds the rows of a table whose rows changed, and else only its columns that changed.
+Of the index, it holds only the pages of 1024 entries with a change. It holds each other part of the state whole.
+A column changes by the stamps of `track_changes`. So a delta never holds a write that no term of a system allowed.
+
+A delta also states the checksum of the world at the take. An apply refuses a delta that would give another state.
+So a write that no term allowed makes the next delta refused, never a silent difference.
+
+`bridge_take_delta` writes this record when the world does not track changes:
+
+- `the delta is refused: it needs track_changes`
+
+## bridge_checksum
+
+`bridge_checksum` writes into `out` the checksum of the state of the world, with `w` the world.
+It is the FNV-1a hash of 64 bits of the image that `bridge_take_image` would give now, without its header of 40 bytes.
+It needs no buffer, so a host compares the state of peers at each tick for the cost of one pass.
+The result is 0, or -1 with a null `out`, if the call cannot read, or after the world stopped.
+
+## bridge_apply_image
+
+`bridge_apply_image` sets the world to the state that an image holds, between two phases.
+
+| Parameter | Content |
+| --- | --- |
+| `w` | The world. |
+| `at` | The image, as `bridge_take_image` or `bridge_take_delta` gives it. |
+| `len` | The length of the image in bytes. |
+
+Bridge reads the image as bytes that it cannot trust, and checks all of it before the first write.
+It checks each count, offset and length against the image and against `[budget]`, in 64 bits.
+It checks the order of the sections, the place of each part, and the hash of the shape.
+After the write, it checks that the tables, the index and the shared memory agree.
+
+The result is 0 when the world holds the state of the image. Then its checksum equals the checksum of the image.
+The result is 1 when Bridge refuses the image, with an error line that tells the reason. Then the world keeps its state.
+The result is -1 with a null `at`, if the call cannot write, or after the world stopped.
+
+The world must have the modules of the image in the same order, with their types at the same storage ids.
+The systems can be in another order: the apply puts them in the order of the image.
+A peer that joins a world gets the same storage ids with *bridge_seed_image*.
+
+A delta applies only to the state of the image that it follows.
+So the last change of the world must be the apply of that image, or of a delta that led to it.
+Bridge checks the tick of that image, and compares a hash of the world now with the hash after that apply.
+The delta must be taken after that tick, so each delta moves the tick of the world forward.
+It then joins the delta with the state of the world. It applies the result as a full image only if its hash equals the stated checksum.
+
+After a refusal, apply a full image, then the deltas that follow it.
+
+A delta taken at its own `since` is refused, so a delta needs at least one tick.
+A host that changes the state by a host call, for example `bridge_set_system`, and must send it in that tick sends a full image. Else it waits for the delta of the next frame.
+A host that runs a frame between two takes never meets this rule.
+
+`bridge_apply_image` writes this record when it refuses the image:
+
+- `the image is refused: <reason>`
+
+The reason tells the first check that failed. When a type of the world differs from the image, the reason is one of these:
+
+- `type '<type>' is at id <id> in the image and at id <id> in this world`
+- `type '<type>' of the image is not in this world`
+
+For a delta, the reason can also be one of these:
+
+- `the delta was not taken after the tick that it starts from`
+- `the world did not apply the image that the delta follows`
+- `the world changed after the image that the delta follows`
+- `the join differs from the state that the delta states`
+- `a column of the delta names no type`
+- `there is no memory for the image of the delta`
+
+## bridge_seed_image
+
+`bridge_seed_image` reads the manifest of an image into a world before its first load, with the parameters of *bridge_apply_image*.
+A storage id depends on the history of a world: a reload or an unload changes the ids that later types get.
+After a seed, each type that a module declares takes the storage id and the slot that the image gives to its name.
+So a peer that joins seeds the world, then loads its modules as the image lists them, and applies the image.
+
+A type that the image does not name, or whose id is taken, gets the first free id, and the apply refuses the image.
+The result is 0 when the world holds the seed. It is 1 with an error line if a module is loaded or the image is refused.
+The result is -1 with a null `at`, if the call cannot write, or after the world stopped.
+
+`bridge_seed_image` writes this record when it refuses the image:
+
+- `the seed is refused: <reason>`
+
+The reason is `a seed needs a world with no modules`, or the first check of the image that failed.
+
 ## Listing what runs
 
 A tool of the host lists the systems and the observers of the world: a profiler, an inspector, or a check of the deployment.
@@ -1398,7 +1566,7 @@ A load, an unload and a reload change the list, and so each place.
 | `events` | For an observer, the events it hears: a mask of `enum bridge_event`, `docs/extern/bridge_abi.h.md`. 0 for a system. |
 | `terms` | How many terms its query has. |
 | `level` | Its level in its phase. A level runs after each lower level, and its systems run in parallel. |
-| `pad` | 0. |
+| `slices` | How many slices it runs in: the split of its module for a split system, else 1. |
 
 The strings belong to Bridge, and stay good until the next call that changes the world.
 
