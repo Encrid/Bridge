@@ -31,7 +31,7 @@ static void rebuild_work(bridge_world_t *w)
 static int apply_now(bridge_world_t *w, const void *at, uint64_t len)
 {
     char why[256] = "";
-    int refused = storage_apply_image(w->storage, at, len, why);
+    int refused = storage_apply_any(w->storage, at, len, why);
 
     if (refused)
         say_error(w, "the image is refused: %s", why);
@@ -44,6 +44,8 @@ static int apply_now(bridge_world_t *w, const void *at, uint64_t len)
     if (w->validate)
         storage_validate_baseline(w->storage);
     w->layout_moved = 0;
+    if (!refused)
+        storage_follow(w->storage);
     return (refused);
 }
 

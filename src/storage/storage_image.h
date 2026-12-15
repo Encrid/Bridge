@@ -15,7 +15,9 @@ static_assert(__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__);
 constexpr uint64_t IMAGE_MAGIC = 0x474d494744495242ull;
 constexpr uint32_t IMAGE_VERSION = 1;
 constexpr uint32_t IMAGE_FULL = 1;
+constexpr uint32_t IMAGE_DELTA = 2;
 constexpr uint32_t IMAGE_HEAD = 40;
+constexpr uint32_t IMAGE_DELTA_HEAD = 48;
 constexpr uint32_t IMAGE_SECTIONS = 11;
 constexpr uint64_t IMAGE_PRIME = 1'099'511'628'211ull;
 constexpr uint64_t IMAGE_BASIS = 1'469'598'103'934'665'603ull;
@@ -24,7 +26,9 @@ typedef struct {
     uint8_t *at;
     uint64_t len;
     uint64_t hash;
+    uint32_t since;
     bool hashing;
+    bool delta;
 } image_out_t;
 
 typedef void (*image_section_fn_t)(const storage_t *r, image_out_t *o);
@@ -90,8 +94,15 @@ void storage_image_systems(const storage_t *r, image_out_t *o);
 
 void storage_image_messages(const storage_t *r, image_out_t *o);
 
-void storage_image_bits(image_out_t *o, const uint64_t *bits, uint32_t n);
+void storage_image_bits(image_out_t *o, const uint64_t *bits, uint32_t first,
+    uint32_t n);
+
+void storage_delta_index(const storage_t *r, image_out_t *o);
+
+uint64_t storage_column_len(const storage_t *r, uint32_t id, uint32_t rows);
 
 uint64_t storage_image_shape(const storage_t *r);
+
+void storage_image_sections(const storage_t *r, image_out_t *o);
 
 #endif

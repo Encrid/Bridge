@@ -6,6 +6,7 @@
 #include <stdlib.h>
 
 #include "storage_create.h"
+#include "storage_stamp.h"
 
 static bool make_marks(storage_t *r, size_t tables)
 {
@@ -14,9 +15,10 @@ static bool make_marks(storage_t *r, size_t tables)
     if (r->w->track_changes) {
         r->stamps = calloc(tables * r->type_room, 4);
         r->row_stamps = calloc(tables, 4);
+        r->page_stamps = calloc(r->w->entities / STAMP_PAGE + 1u, 4);
     }
-    return ((!r->w->validate || r->col_hash)
-        && (!r->w->track_changes || (r->stamps && r->row_stamps)));
+    return ((!r->w->validate || r->col_hash) && (!r->w->track_changes
+        || (r->stamps && r->row_stamps && r->page_stamps)));
 }
 
 bool storage_make_tables(storage_t *r)

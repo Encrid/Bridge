@@ -308,6 +308,7 @@ enum storage_test_end storage_test_call_on_rows(storage_test_t *t);
 enum storage_test_end storage_test_call_on_ids(storage_test_t *t);
 enum storage_test_end storage_test_seat_seeds(storage_test_t *t);
 enum storage_test_end storage_test_image_live(storage_test_t *t);
+enum storage_test_end storage_test_delta_live(storage_test_t *t);
 bridge_world_t *storage_test_open_queued(storage_test_t *t, int frames,
     bool grow, bool reload);
 uint8_t *storage_test_take_whole(bridge_world_t *w, int64_t *len);

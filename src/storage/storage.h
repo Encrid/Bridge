@@ -248,6 +248,14 @@ int storage_seed_image(storage_t *r, const void *at, uint64_t len,
 
 uint64_t storage_sum_image(const storage_t *r);
 
+uint64_t storage_take_delta(const storage_t *r, uint32_t since, uint8_t *at,
+    uint64_t room);
+
+int storage_apply_any(storage_t *r, const void *at, uint64_t len,
+    char *why);
+
+void storage_follow(storage_t *r);
+
 int storage_table_types(const storage_t *r, uint32_t t, uint32_t *out,
     int max);
 

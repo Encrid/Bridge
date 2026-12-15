@@ -37,6 +37,7 @@ uint32_t storage_reserve(storage_t *r, uint32_t range, uint64_t *ids,
         p = &r->index[index];
         p->table = 0;
         p->row = HELD;
+        stamp_page(r, index);
         ids[count] = (uint64_t)p->generation << 32 | index;
         count++;
         index = count < want ? take_index(r, range) : 0;

@@ -211,8 +211,11 @@ How `storage_convert` ended.
 | `storage_read_cells` | The cells of a type out of the tables: `docs/intern/storage/storage_host_cells.c.md`, *Functions*. |
 | `storage_list_changes` | What changed at or after a tick, for the host: `docs/intern/storage/storage_changes.c.md`, *Functions*. |
 | `storage_take_image` | The length of the image, and the image when it fits: `docs/intern/storage/storage_image.c.md`. |
-| `storage_sum_image` | The checksum of the sections: `docs/intern/storage/storage_image.c.md`. |
+| `storage_take_delta` | The length of a delta since a tick, and the delta when it fits: `docs/intern/storage/storage_image.c.md`. |
+| `storage_sum_image` | The checksum of the sections: `docs/intern/storage/storage_image_world.c.md`. |
 | `storage_apply_image` | Sets the world to the state of an image: `docs/intern/storage/storage_restore.c.md`. |
+| `storage_apply_any` | Applies a full image or a delta: `docs/intern/storage/storage_delta.c.md`. |
+| `storage_follow` | Notes an apply that succeeded, for the next delta: `docs/intern/storage/storage_image_world.c.md`. |
 | `storage_seed_image` | Keeps the ids of the types of an image for the declares to come: `docs/intern/storage/storage_seed.c.md`. |
 | `storage_read_value` | A copy of a component of an entity, with its state: `docs/intern/storage/storage_host_value.c.md`, *Functions*. |
 | `storage_match` | The entities that a query of the host matches: `docs/intern/storage/storage_match.c.md`, *Functions*. |

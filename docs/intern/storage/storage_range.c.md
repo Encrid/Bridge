@@ -31,3 +31,5 @@ It takes the lowest free index, so two peers that spawn in the same order get th
 | `storage_take_ranged` | Takes the lowest free index of a range, or 0 when the range has none. |
 | `storage_free_ranged` | Gives an index back to its range. |
 | `storage_drop_ranges` | Frees the bit arrays. |
+
+A take and a free of a ranged index stamp its page: `docs/intern/storage/storage_page.h.md`.

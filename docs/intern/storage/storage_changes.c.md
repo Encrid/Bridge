@@ -2,6 +2,7 @@
 
 This file lists for the host what changed at or after a tick: `docs/extern/bridge.h.md`, *bridge_read_changes*.
 It reads `stamps` and `row_stamps` of `docs/intern/storage/storage_inside.h.md`, and changes nothing.
+`is_since` of `docs/intern/storage/storage_page.h.md` compares a stamp with the tick.
 
 ## The order
 
@@ -16,7 +17,6 @@ A table that is no longer live lists only its rows. A table that lost its last r
 
 | Function | Result |
 | --- | --- |
-| `is_since` | Whether a stamp is not before a tick: their difference, as a signed 32-bit number, is 0 or more. |
 | `put` | Writes one item when it fits, and counts it in any case. |
 | `is_apart_changed` | Whether a type kept out of the tables comes in the list. |
 | `list_table` | Lists the rows and the changed columns of one table. |

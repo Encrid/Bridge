@@ -9,6 +9,7 @@
     #include <string.h>
 
     #include "storage_inside.h"
+    #include "storage_page.h"
 
 static inline uint32_t *get_stamp(const storage_t *r, uint32_t t, uint32_t id)
 {
