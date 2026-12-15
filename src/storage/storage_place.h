@@ -59,8 +59,10 @@ static inline void place_singles(storage_t *r)
         kill_entity(r, index);
         return;
     }
-    if (r->folded[index] & HUSKED)
+    if (r->folded[index] & HUSKED) {
         set_put(r->husks, index);
+        stamp_page(r, index);
+    }
     move_row(r, index, r->dest[index]);
     if (!r->apart)
         return;

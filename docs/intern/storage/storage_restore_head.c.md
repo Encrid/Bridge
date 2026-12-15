@@ -6,4 +6,4 @@ This file checks the header of an image: `docs/intern/storage/storage_image.h.md
 
 | Function | Result |
 | --- | --- |
-| `storage_check_head` | Checks the magic, the version, the kind, the count of the sections and the length. Gives 0, or 1 after a refusal. |
+| `storage_check_head` | Checks the magic, the version, the kind `kind`, the count of the sections and the length. A delta has a longer header. Gives 0, or 1 after a refusal. |

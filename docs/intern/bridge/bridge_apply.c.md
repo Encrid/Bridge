@@ -5,11 +5,13 @@ This file puts an image into the world for the host: `bridge_apply_image` and `b
 
 ## After an apply
 
-`storage_apply_image` writes the state and rebuilds what storage derives from it.
+`storage_apply_any` writes the state and rebuilds what storage derives from it. The image may be a delta: `docs/intern/storage/storage_delta.c.md`.
+
 Then this file rebuilds what the world derives from the state.
 It puts each module that has work on the work list again, and builds the schedule for the new order of the systems.
 Then it publishes all of the shared memory again, as a phase does after a load.
 It does so after a refusal too, since the pass that writes may have changed the shared memory before the copy came back.
+After an apply that succeeds, `storage_follow` notes it, so the next delta can follow it.
 
 ## Functions
 

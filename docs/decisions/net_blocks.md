@@ -134,15 +134,19 @@ Each choice below refines option D, with the need it serves.
 | The sections follow in a fixed order, each with its length. Each number is little-endian, as on each target of Bridge. | Portable |
 | An image holds the bytes in use, never a budget. So it holds the rows of each table, the used part of the heap and the used part of each share. | Scalable |
 | A query gives the size of an image, and the call writes it into a buffer of the host only when the whole image fits. Bridge allocates nothing for it. | Control, Fast |
-| A delta image names the tick of the image that it follows. It holds each column of a table whose stamp is after that tick. | Fast |
-| A delta holds a whole table, its rows and each column, when its rows changed after that tick. A destroy moves the last row, so each column changes. | Explicit |
+| A delta image names the tick of the image that it follows. It holds each column of a table whose stamp is at or after that tick. | Fast |
+| A delta holds a whole table, its rows and each column, when its rows changed at or after that tick. A destroy moves the last row, so each column changes. | Explicit |
 | Each table keeps a tick of its rows for that, which each spawn, move, destroy and detach sets. | Explicit |
-| A delta holds each page of 1024 entries of the index that changed after that tick. Each page keeps a tick. | Fast |
+| A delta holds each page of 1024 entries of the index that changed at or after that tick. Each page keeps a tick. | Fast |
+| An apply sets the tick of each page to the tick before the image. A delta since that apply then holds no page that did not change. | Fast |
 | A delta holds each other section whole: the list of tables, free space, references, heap, arena, cells, modules, systems and messages. | Minimal |
 | A tick is after another by the rule of the change ticks, so a delta works across the wrap of 32 bits. | Deterministic |
 | A delta needs `track_changes`. Without it, the take of a delta is refused with one line. | Explicit |
 | An apply checks the whole image first: its version, its length, the shape of the world and the bounds of each section. | Explicit |
 | An apply of a delta also checks that the last change of the world was the apply of the image that the delta follows. | Explicit |
+| For that check, a world keeps the hash of its state after each apply. A delta needs that hash and the tick of its image. | Explicit |
+| An apply joins a delta and the state of the world into a whole image, and applies it. So each check of a whole image checks a delta too. | Minimal |
+| A write outside the terms of a system has no stamp, so a delta leaves it out. `validate` names such a write. | Explicit |
 | An apply that fails changes nothing, and gives one line that names the first fault. | Explicit |
 | An apply takes each memory that it needs before it writes a byte, so a refused allocation also changes nothing. | Deterministic |
 | An apply fires no observer, counts no barrier and stamps no column. The world takes the ticks and the barriers of the image. | Deterministic |

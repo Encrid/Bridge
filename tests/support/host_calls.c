@@ -72,8 +72,10 @@ void host_run_frames(host_t *h, int count)
     int i = 0;
 
     while (i < count) {
+        host_delta_before(h);
         run_phase(h, "update");
         run_phase(h, "present");
+        host_delta_after(h);
         i++;
     }
 }

@@ -62,7 +62,7 @@ int storage_seed_image(storage_t *r, const void *at, uint64_t len,
     uint64_t body = 0;
 
     storage_drop_seeds(r);
-    if (!storage_check_head(&in) && image_head(&in, &body))
+    if (!storage_check_head(&in, IMAGE_FULL) && image_head(&in, &body))
         r->seed_text = malloc((size_t)body + 1u);
     if (!in.why && !r->seed_text)
         (void)image_refuse(&in, "there is no memory for the seed");

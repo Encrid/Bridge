@@ -782,6 +782,10 @@ defines = ["BRIDGE_ROWS_CHECKED"]
 variants = [{ name = "join-more", defines = ["BRIDGE_ROWS_CHECKED", "JOIN_MORE"] }, { name = "join-second", defines = ["BRIDGE_ROWS_CHECKED", "JOIN_SECOND"] }, { name = "join-other", defines = ["BRIDGE_ROWS_CHECKED", "JOIN_SECOND", "JOIN_MORE", "JOIN_OTHER"] }]
 
 [[modules]]
+name = "drift"
+sources = ["tests/modules/drift.c", "tests/binding/offsets_*.c"]
+
+[[modules]]
 name = "stale"
 sources = ["tests/modules/stale.c", "tests/binding/offsets_*.c"]
 variants = [{ name = "stale-none", defines = ["STALE_NONE"] }]

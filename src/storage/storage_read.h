@@ -82,7 +82,7 @@ bool image_text(image_in_t *in, const char *want);
 
 bool image_head(image_in_t *in, uint64_t *body);
 
-int storage_check_head(image_in_t *in);
+int storage_check_head(image_in_t *in, uint32_t kind);
 
 void storage_restore_manifest(storage_t *r, image_in_t *in);
 
