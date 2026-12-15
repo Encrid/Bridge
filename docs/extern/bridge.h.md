@@ -1508,6 +1508,10 @@ It then joins the delta with the state of the world. It applies the result as a 
 
 After a refusal, apply a full image, then the deltas that follow it.
 
+A delta taken at its own `since` is refused, so a delta needs at least one tick.
+A host that changes the state by a host call, for example `bridge_set_system`, and must send it in that tick sends a full image. Else it waits for the delta of the next frame.
+A host that runs a frame between two takes never meets this rule.
+
 `bridge_apply_image` writes this record when it refuses the image:
 
 - `the image is refused: <reason>`
