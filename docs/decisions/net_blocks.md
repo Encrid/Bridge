@@ -146,7 +146,12 @@ Each choice below refines option D, with the need it serves.
 | An apply of a delta also checks that the last change of the world was the apply of the image that the delta follows. | Explicit |
 | For that check, a world keeps the hash of its state after each apply. A delta needs that hash and the tick of its image. | Explicit |
 | An apply joins a delta and the state of the world into a whole image, and applies it. So each check of a whole image checks a delta too. | Minimal |
-| A write outside the terms of a system has no stamp, so a delta leaves it out. `validate` names such a write. | Explicit |
+| A delta states the checksum of its world when it was taken. An apply refuses a join whose hash differs, with one line. | Explicit |
+| So a delta of another world, and a delta that misses a write, are each refused, never applied. | Deterministic |
+| A write outside the access of its system has no stamp, so a delta leaves it out, and the apply refuses that delta. `validate` names such a write. | Explicit |
+| A delta must be taken after its `since`. An apply moves the tick of the world to the tick of the delta, so another delta of the same `since` is then refused. | Explicit |
+| That refuses an older delta of the same tick, and a delta of a world that applied an older image before the take. | Deterministic |
+| The sender keeps no hash of its past states, so a delta states no hash of its base. The checksum of the target and the follow check cover a wrong base. | Minimal |
 | An apply that fails changes nothing, and gives one line that names the first fault. | Explicit |
 | An apply takes each memory that it needs before it writes a byte, so a refused allocation also changes nothing. | Deterministic |
 | An apply fires no observer, counts no barrier and stamps no column. The world takes the ticks and the barriers of the image. | Deterministic |

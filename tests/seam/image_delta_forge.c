@@ -11,7 +11,7 @@
 
 static uint8_t *find_section(uint8_t *at, uint32_t k)
 {
-    uint8_t *head = at + 48;
+    uint8_t *head = at + 56;
     uint64_t len;
 
     for (uint32_t i = 1; i < k; i++) {
@@ -44,9 +44,10 @@ static int64_t forge(const char *arg, uint8_t *at, int64_t len)
 {
     uint8_t *pages = find_section(at, 3);
     uint8_t *rows = find_section(at, 5);
-    uint32_t v[5];
+    uint32_t v[6];
 
     memcpy(&v[4], rows + 8, 4);
+    memcpy(&v[5], find_whole(rows), 4);
     memcpy(v, rows + 12, 4);
     memcpy(&v[1], rows + 24, 4);
     memcpy(&v[2], pages, 4);
@@ -65,9 +66,11 @@ static int64_t forge(const char *arg, uint8_t *at, int64_t len)
     put(rows + 12, arg, "part-rows", v[0] + 1u);
     put(rows + 24, arg, "part-column", v[1] + 1u);
     put(find_whole(rows), arg, "whole-column", 0xffff);
+    put(find_whole(rows), arg, "whole-other", v[5] + 1u);
+    put(at + 16, arg, "ticks", 0);
     put(at + 12, arg, "kind", 3);
     put(at + 44, arg, "pad", 1);
-    put(at + 48, arg, "section-order", 3);
+    put(at + 56, arg, "section-order", 3);
     put(at + 24, arg, "trailing", (uint32_t)len + 8u);
     return (len + 8 * !strcmp(arg, "trailing") - 8 * !strcmp(arg, "truncated")
         - (len - 44) * !strcmp(arg, "short"));

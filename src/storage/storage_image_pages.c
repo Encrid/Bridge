@@ -26,7 +26,8 @@ static void put_page(const storage_t *r, uint32_t page, image_out_t *o)
 
 void storage_delta_index(const storage_t *r, image_out_t *o)
 {
-    uint32_t pages = (r->high + STAMP_PAGE - 1u) / STAMP_PAGE;
+    uint32_t pages = (uint32_t)(((uint64_t)r->high + STAMP_PAGE - 1u)
+        / STAMP_PAGE);
     uint32_t count = 0;
 
     for (uint32_t p = 0; p < pages; p++)

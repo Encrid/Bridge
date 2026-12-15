@@ -1463,6 +1463,9 @@ A delta holds the rows of a table whose rows changed, and else only its columns 
 Of the index, it holds only the pages of 1024 entries with a change. It holds each other part of the state whole.
 A column changes by the stamps of `track_changes`. So a delta never holds a write that no term of a system allowed.
 
+A delta also states the checksum of the world at the take. An apply refuses a delta that would give another state.
+So a write that no term allowed makes the next delta refused, never a silent difference.
+
 `bridge_take_delta` writes this record when the world does not track changes:
 
 - `the delta is refused: it needs track_changes`
@@ -1500,7 +1503,10 @@ A peer that joins a world gets the same storage ids with *bridge_seed_image*.
 A delta applies only to the state of the image that it follows.
 So the last change of the world must be the apply of that image, or of a delta that led to it.
 Bridge checks the tick of that image, and compares a hash of the world now with the hash after that apply.
-It then joins the delta with the state of the world, and applies the result as a full image.
+The delta must be taken after that tick, so each delta moves the tick of the world forward.
+It then joins the delta with the state of the world. It applies the result as a full image only if its hash equals the stated checksum.
+
+After a refusal, apply a full image, then the deltas that follow it.
 
 `bridge_apply_image` writes this record when it refuses the image:
 
@@ -1513,8 +1519,11 @@ The reason tells the first check that failed. When a type of the world differs f
 
 For a delta, the reason can also be one of these:
 
+- `the delta was not taken after the tick that it starts from`
 - `the world did not apply the image that the delta follows`
 - `the world changed after the image that the delta follows`
+- `the join differs from the state that the delta states`
+- `a column of the delta names no type`
 - `there is no memory for the image of the delta`
 
 ## bridge_seed_image

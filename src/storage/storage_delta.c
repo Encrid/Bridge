@@ -9,22 +9,6 @@
 #include "storage.h"
 #include "storage_delta.h"
 
-static bool is_follow(const storage_t *r, image_in_t *d, const uint8_t *was,
-    uint64_t own)
-{
-    image_out_t sum = { .hash = IMAGE_BASIS, .hashing = true };
-    uint32_t v[2] = {};
-
-    memcpy(v, d->at + IMAGE_HEAD, 8);
-    if (!image_check(d, !v[1], "a pad byte is not 0")
-        || !image_check(d, r->following && v[0] == r->w->ticks, "the world "
-        "did not apply the image that the delta follows"))
-        return (false);
-    image_put(&sum, was + IMAGE_HEAD, own - IMAGE_HEAD);
-    return (image_check(d, sum.hash == r->follows_sum, "the world changed "
-        "after the image that the delta follows"));
-}
-
 static uint64_t merge(const storage_t *r, image_in_t *d, const uint8_t *was,
     uint8_t *full)
 {
@@ -55,7 +39,7 @@ static uint8_t *take_merged(storage_t *r, image_in_t *d, uint64_t *len)
         (void)image_refuse(d, "there is no memory for a copy of the world");
     else
         (void)storage_take_image(r, was, own);
-    if (was && is_follow(r, d, was, own))
+    if (was && storage_delta_follows(r, d, was, own))
         *len = merge(r, d, was, nullptr);
     if (!d->why)
         full = malloc((size_t)*len);
@@ -77,10 +61,11 @@ static int apply_delta(storage_t *r, const void *at, uint64_t len,
 
     if (!storage_check_head(&d, IMAGE_DELTA))
         full = take_merged(r, &d, &size);
-    if (full)
+    if (full && storage_delta_target(r, &d, full, size))
         refused = storage_apply_image(r, full, size, why);
     else
         (void)snprintf(why, 256, "%s", d.why);
+    r->delta_summed = !refused;
     free(full);
     return (refused);
 }
