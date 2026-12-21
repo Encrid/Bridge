@@ -138,4 +138,4 @@ The conditions that bring back each base that is Out:
 
 Other references that step 3 lists:
 
-- Bevy and Unity match a new table through an index of the components: Out. Storage tests a new table against each query once, when it makes the table. A kept table makes that rarer. It comes back if that match shows in a profile, at a barrier that makes many tables.
+- Bevy and Unity match a new table through an index of the components: Out. Storage tests a new table against each query once, when it makes the table. A kept table makes that rare. An index of the components is more state to keep, for work that is not in each round (Minimal, Fast). It comes back if that match shows in a profile, at a barrier that makes many tables.
