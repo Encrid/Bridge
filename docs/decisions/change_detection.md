@@ -114,7 +114,7 @@ Option B is the base. For each fork, the table states the choice and the need be
 | A new table | Its numbers start at 0, also when it takes the id of a table that storage gave back. The rows that arrive set them. | Deterministic |
 | A toggle | The column and its bits are one column. A write term marks it, also when the system writes only a bit. An attach marks it. | Minimal |
 | A sparse set | A write term or an attach marks the table of the set. `BRIDGE_CHANGED` can be the one term that selects, as `BRIDGE_AND`. | Minimal |
-| A singleton and direct-indexed | No term of `BRIDGE_CHANGED`: such a term is `BRIDGE_OPTIONAL`, and selects no table. A module that needs it keeps a count in the value. | Minimal |
+| A singleton and direct-indexed | No term of `BRIDGE_CHANGED`: `add_system` refuses each term of such a type that is not `BRIDGE_OPTIONAL`. Such a type is stated `BRIDGE_OPTIONAL`, and selects no table. A module that needs a change keeps a count in the value. | Minimal |
 | Two terms of `BRIDGE_CHANGED` | The table carries each of them, and one of them at least changed. Thus one system recomputes from any of its inputs. | Extensible |
 | The first run | A system that never ran matches each table that its terms match. So does a system that did not run for 2147483648 ticks. A reload makes the system anew, so its next run is a first run. | Explicit |
 | `BRIDGE_IDLE_SKIP` | Reads the rows of the tables that the terms match, before the filter. A filtered system with no changed table still runs, and walks no span. | Explicit |
