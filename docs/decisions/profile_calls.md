@@ -33,7 +33,7 @@ docs/decisions/system_trace.md, *8. Conclusion*
 
 ## 3. References
 
-The research reports of `D:/Work/m42/research` hold these references, row D4, read on 2026-12-10.
+Row D4 of the research reports in `D:/Work/m42/research` gives these references, read on 2026-12-10.
 
 | Reference | What it does |
 | --- | --- |
@@ -83,12 +83,12 @@ What the references teach:
 
 ## 7. Tailor
 
-Option B is the base, and each choice names its need.
+Option B is where the choices start. Each choice gives the need it serves.
 
 | Choice | Need |
 | --- | --- |
 | `calls` counts each run of a system, as it counts each run of an observer. | Explicit |
-| A system that asks to run again counts each run. A system that is not due, or that ended, counts none. | Explicit |
+| Each run of a system that runs again adds 1 to its count. A run that does not happen adds nothing. | Explicit |
 | The count and the time stay 0 while `profile` is off. A pull never resets a count. | Control, Minimal |
 | No field of `bridge_profile_row_t` changes. | Minimal |
 
@@ -99,7 +99,7 @@ A host that sees the same cost reads it as the first touch of the memory of the 
 
 The case is `bridge_profile-times-each-system-and-observer` of `tests/shared/cases/seam.toml`. It claims a count above 0 for the system, and its false variant is `bridge_profile-off-times-nothing`.
 
-No field of a struct of the ABI changes, so `BRIDGE_ABI` stays 1.
+The ABI structs are the same as before, so `BRIDGE_ABI` does not change from 1.
 
 ## 8. Conclusion
 
@@ -111,7 +111,7 @@ Option B, with the choices of *7. Tailor*. Built by PR #122 of v0.12.0.
 | C | A host that must count runs with no time, and an add that costs nothing next to a run. |
 | D | Never alone: a host with no trace still reads `bridge_profile`. |
 
-The verdicts on the other parts of the references:
+The remaining parts of the references get these verdicts:
 
 - A marker for each system, as Unity, and a span for each system and apply step, as Bevy: In: `docs/decisions/system_trace.md` and `docs/decisions/barrier_trace.md`. A marker of Burst has no part in Bridge.
 - The profiler modules of Unity for structural changes and for memory: In, in the Bridge form. The barrier trace times each step that applies the changes. `bridge_usage` and `bridge_module_usage` give the memory, and `bridge_list_tables` gives the rows of each table.

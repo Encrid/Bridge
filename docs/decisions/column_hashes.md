@@ -6,7 +6,7 @@ State: decided on 2026-12-10, by `docs/contributing/needs.md`: *8. Conclusion*. 
 ## 0. Where it sits
 
 `validate` hashes each column after each system, and warns on a column that changed with no term of `BRIDGE_WRITE`.
-It keeps the last hash of each column in `col_hash`: 8 bytes for each table id and each type.
+It keeps the last hash of each column in `col_hash`, one `uint64_t` for each pair of a table id and a type.
 Before v0.12.0, storage took `col_hash` at `bridge_create` also with `validate` off, and never read it.
 
 Any world of Bridge meets this, since each world has tables and types.
@@ -32,7 +32,7 @@ docs/contributing/needs.md, *The needs*
 
 ## 3. References
 
-The research reports of `D:/Work/m42/research` hold these references, rows S1 and *Validate mode*, read on 2026-12-10.
+Row S1 and the row named Validate mode, in the research reports of `D:/Work/m42/research`, give these references. They were read on 2026-12-10.
 
 | Reference | What it does |
 | --- | --- |
@@ -81,16 +81,16 @@ What the references teach:
 
 ## 7. Tailor
 
-Option B is the base, and each choice names its need.
+The choices below start from option B, with the need of each.
 
 | Choice | Need |
 | --- | --- |
 | `make_marks` takes `col_hash` only with `validate` on, as it takes the stamps only with `track_changes` on. | Minimal, Control |
 | A refused allocation fails `bridge_create`, and the world is not made. | Deterministic, Explicit |
 | A reset of a table clears its row of hashes only when `col_hash` is there. | Explicit |
-| The docs state the size: 8 bytes for each table id and each type, only while `validate` is on. | Explicit |
+| The docs state what the hashes cost, and that the cost goes away when `validate` is off. | Explicit |
 
-No field of a struct of the ABI changes, so `BRIDGE_ABI` stays 1.
+The structs of the ABI keep each field, and `BRIDGE_ABI` stays at 1.
 
 ## 8. Conclusion
 
@@ -102,21 +102,21 @@ Option B, with the choices of *7. Tailor*. Built by PR #121 of v0.12.0.
 | C | A world with `validate` on whose budget of tables is too large to hash, and few live tables. |
 | D | A world where the hashes of each column do not fit, and a warning by table is enough. |
 
-The verdicts on the other parts of the references:
+Each other part of the references, and its verdict:
 
 - An archetype is one set of components, as in Unity, Bevy and Mass: In. A table of storage holds one set of components, found by a hash of its bitset.
 - Chunks of 16 KiB, as Unity, and chunks of a fixed size, as Mass: Out, by Fast and Control. A table is one block of columns in the column region, so a walk of a table has no step from chunk to chunk. `table_growth` of the world sets how a block grows. It comes back if a block that grows costs more than chunks, in a profile.
 - One array for each component and one of entities, as Unity, flecs and Bevy: In. A table has a column for each type with data, and its ids.
-- A remove that moves the last row into the hole, as Unity: In. A row that leaves takes the last row of the table into its place.
+- A remove that moves the last row into the hole, as Unity: In. When a row goes, Bridge moves the final row into the hole.
 - A chunk made when the others are full, and freed when empty, as Unity: In, in the Bridge form. A block grows by `table_growth`, and an empty table is kept for a time, then freed: `docs/decisions/empty_tables.md`.
-- A tag has no column, as flecs: In. A tag that is not toggled has no column, and `column_base` holds `BRIDGE_CARRIED` for it.
+- A tag has no column, as flecs: In. Only a toggled tag has a column; for other tags, `column_base` holds `BRIDGE_CARRIED`.
 - A graph of tables by add and remove, as flecs, and the `Edges` cache of Bevy: Out, by Minimal and Fast. A move finds its table by one probe of the hash of the bitset. A cache of edges would take memory for each table and type. It comes back if the probe shows in a profile of moves.
 - Archetypes that differ only by sparse-set components share a table, as Bevy: In. A type of `BRIDGE_SPARSE_SET` has a table of its own set, and is in no table of an archetype. So it does not split a table.
 - A component in a table by default, as Bevy: In. A type states its storage, and `BRIDGE_TABLE` is the table storage.
 - The sparse sets of EnTT, with no archetype: Out, by Fast. A walk of a table reads each column with no lookup of an id. Bridge has sparse sets as a storage that a type states: `docs/decisions/sparse_terms.md`.
 - A full-owning group of EnTT that keeps its pools in one order: Out, by Minimal. A table already keeps its columns in one order.
 - An archetype of Mass that also holds a group set: Out, by Minimal. Bridge has no group.
-- A map of Mass from each fragment type to its archetypes: Out: `docs/decisions/empty_tables.md`, *8. Conclusion*, a match through an index of the components.
+- A map of Mass from each fragment type to its archetypes: Out: `docs/decisions/empty_tables.md`, *8. Conclusion*, which rejects an index from a component to its tables.
 - Tables in one block each, in the shared column region: In. The region has one place for each table, and the table directory gives its block.
 - Each empty table freed at the end of each barrier, the old state: Out. Storage keeps an empty table for a time: `docs/decisions/empty_tables.md`.
 - `validate` hashes each column after each system, warns on a write with no write term, and runs the systems one at a time: In. That stays as before, and only the memory of the hashes moved.

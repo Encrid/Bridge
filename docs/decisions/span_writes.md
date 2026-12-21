@@ -17,8 +17,8 @@ A solution writes only the spans of the systems whose list changed. The cost of 
 - A module with many systems pays a copy of each list when one table comes or goes.
 - A list can grow past the place that its spans had. Its new spans must go somewhere else in the span region.
 - The span region has a fixed size. A list that moves leaves a hole, and the holes can fill the region.
-- The first publish of a module, and a publish after its layout moved, have no place for any list yet.
-- The docs said "A barrier writes only what changed", and the code did not.
+- When a module publishes for the first time, or after its layout moved, no list has a place yet.
+- The code broke the promise of the docs that a barrier writes only its changes.
 
 ## 2. What is written
 
@@ -33,7 +33,7 @@ docs/decisions/empty_tables.md, *8. Conclusion*
 
 ## 3. References
 
-The research reports of `D:/Work/m42/research` hold these references, row Q6, read on 2026-12-10.
+These references come from row Q6 of the research reports in `D:/Work/m42/research`, read on 2026-12-10.
 
 | Reference | What it does |
 | --- | --- |
@@ -83,12 +83,12 @@ What the references teach:
 
 ## 7. Tailor
 
-Option C is the base, and each choice names its need.
+The choices build on option C, and each one names the need that it serves.
 
 | Choice | Need |
 | --- | --- |
-| Storage keeps where it wrote the spans of each system, `span_at`, and how many its place holds, `span_room`. It reads neither back from the module. | Explicit, Modular |
-| A list that fits in its place goes there. A list that does not goes to the end of the spans, and the end moves. | Fast |
+| For each system, storage records the start of its list in `span_at` and the size of its place in `span_room`. It does not read them back from the module. | Explicit, Modular |
+| A list that fits in its place goes there. A larger list goes after the last list, and the free end moves past it. | Fast |
 | When the end has no room, storage writes each list again from the start. If they still do not fit, the module stops, as before. | Explicit |
 | The first publish, and a publish after the layout moved, write each list from the start. | Deterministic |
 | A system that picks its lead from a sparse set is written at each publish, since its lead can change with the rows. | Explicit |
@@ -96,7 +96,7 @@ Option C is the base, and each choice names its need.
 
 The cases are `storage-publish-a-shorter-list-stays-in-its-place` and the 3 cases after it, in `tests/shared/cases/storage.toml`.
 
-No field of a struct of the ABI changes, so `BRIDGE_ABI` stays 1.
+This changes no field of the ABI structs. `BRIDGE_ABI` keeps the value 1.
 
 ## 8. Conclusion
 
@@ -108,16 +108,16 @@ Option C, with the choices of *7. Tailor*. Built by PR #124 of v0.12.0.
 | B | Never: C costs less when a list grows. |
 | D | A backend where a module can read the memory of storage with no copy and no risk to storage. |
 
-The verdicts on the other parts of the references:
+For the other parts of the references, the verdicts are:
 
 - Each query of a system is cached, as in Unity, Bevy and Mass: In. A list for each system, with a map from each table to its place, holds the match.
 - Equal queries share one cache, as in Unity: Out, by Minimal and Fast. Each system keeps its own spans and its own changed mark, so a shared list still needs a copy for each system. It comes back if a profile shows many systems with equal terms.
-- Each new table is tested against each query, as `AddAdditionalArchetypes` of Unity: In. A match through an index of the components stays Out: `docs/decisions/empty_tables.md`, *8. Conclusion*.
-- A cached chunk list that a change of chunks makes old, as in Unity: In, in the Bridge form. A span holds a table id only. The row counts and the blocks are in the table directory of the world, so a change of rows changes no span.
+- Each new table is tested against each query, as `AddAdditionalArchetypes` of Unity: In. An index from each component to its tables stays Out: `docs/decisions/empty_tables.md`, *8. Conclusion*.
+- A cached chunk list that a change of chunks makes old, as in Unity: In, in the Bridge form. A span holds a table id only. The world keeps the row counts and the blocks of each table apart from the spans. Thus a change of rows touches no span.
 - `EntityQueryMask` of Unity, a test of whether an archetype matches: Out, by Minimal. A module matches by its terms, and the host matches by `bridge_match`. It comes back if a module must test one table against a query of its own.
 - `cache_kind` of flecs, a query that is not cached: In, by kind. A system query is cached. A query of the host, `bridge_match`, walks the tables at its call: `docs/decisions/host_query.md`.
 - `FLECS_CACHED_QUERIES` of flecs, the cache as an addon: Out, by Fast and Minimal. The spans are the only way that a system walks, so the cache cannot be left out.
-- The list of empty tables apart from the walk, in flecs: Out. A kept table stays in the spans with 0 rows, so that its spans do not change: `docs/decisions/empty_tables.md`.
+- The list of empty tables apart from the walk, in flecs: Out. An empty table that Bridge keeps is still in the spans, which then do not move: `docs/decisions/empty_tables.md`.
 - The bitset and the list of a `QueryState` of Bevy, and `is_dense`: In. Bridge keeps a list and a map of places. A query of sparse sets takes its lead path: `docs/decisions/sparse_terms.md`.
 - An update that looks only at the new archetypes, as Bevy: In. Storage tests each new table when it makes it, and never scans again.
 - A system owns its query state, as Bevy: In. Each system has its own record of terms.
@@ -128,4 +128,4 @@ The verdicts on the other parts of the references:
 - An owning group of EnTT that packs its entities at the front of its pools: Out, by Minimal. A table already packs each entity of one archetype in its columns.
 - The groups of EnTT that are not owning, the one owning group of a type, and the refusal of in-place delete: Out. Bridge has no group.
 - The cache of Mass, updated against a version of the archetypes: In, in the Bridge form. Storage updates at each barrier that made or freed a table.
-- The map of Mass from each requirement to its column: In. `column_base` gives the column of each type in each table.
+- The map of Mass from each requirement to its column: In. `column_base` gives, for each table, where the column of a type starts.
