@@ -36,7 +36,7 @@ None of them is on the hot path.
 | `declared_type_t` | A component or another declared type, by its namespaced name. |
 | `pending_t` | Who triggered an observer since the last barrier, and how: `id` and `events`. |
 | `system_term_t` | What the conflict graph reads of a term. `touches` is the component, or null where it reads nothing. `writes` is false for `BRIDGE_NOT`, and `filters` true for `BRIDGE_CHANGED`. `stated` is the operator as the module stated it, for `bridge_system_terms`. A target term keeps the term it `follows` and its `field`, and `touches` nothing for `BRIDGE_TARGET_NOT`. `size` is the size of its type. |
-| `say_gap_t` | The gap of the records of one failure: when its last record went, `at`, whether one went, `said`, and how many were `held` back since: `docs/intern/say/say_gap.c.md`. |
+| `say_gap_t` | The gap of the records of one failure: `docs/intern/say/say_gap.c.md`. `at` is when its last record went, and `said` is whether one went. `held` counts the records held back since. |
 | `system_use_t` | One use of a component by a system in the index: its system `s`, its `type`, and the `next` use of the type. |
 | `bridge_system_t` | A system or an observer. |
 | `module_mark_t` | Where the changes of one turn begin in the queue of a module: `turn` and `at`. |
@@ -172,7 +172,7 @@ A system and an observer are a query and a function either way, so one record se
 | `changed_now`, `fault_now` | At this barrier, or at an apply since the last one: it changed an entity, and the words of its fault, or null. |
 | `reached` | The system whose count reached the number, if one did. |
 | `left` | How many of its changes this barrier did not apply, by cause: no table, no columns, no references, no heap, or no batch room. |
-| `gaps` | The gap of the records of each fault of the module at a barrier: one for each cause of `left`, one for the barred destroys, and one for the attaches of a held id. |
+| `gaps` | One gap for each kind of barrier fault of the module. Items 0 to 4 are for the causes of `left`, 5 for the barred destroys, and 6 for the attaches to ids never handed. |
 | `writable` | 2 sets of types, as storage numbers them: the types that it may write, then the types that it declares. |
 | `barred` | How many entities it asked to destroy at this barrier that carry none of those types. |
 | `unhanded` | The count of the held-id attaches and detaches it asked this barrier. |
@@ -291,7 +291,7 @@ A `schedule_pairs_t` holds the pairs of `[order]`: `docs/intern/schedule/schedul
 | `track_changes` | Whether storage marks the columns that change: true when `track_changes` of the config is `BRIDGE_TRUE`. |
 | `trace`, `trace_ud` | The function that hears each run and each barrier, and its `ud`: what `bridge_set_trace` set. Null while no host listens. |
 | `observer_passes` | From the deployment: how many barriers a call can run: `docs/intern/block/block_barrier.c.md`, *Passes*. |
-| `failure_gap` | The least milliseconds between two records of one failure, or `BRIDGE_NONE`: `docs/intern/say/say_gap.c.md`. |
+| `failure_gap` | The value of `failure_gap` of the config, in ms, or `BRIDGE_NONE`: `docs/intern/say/say_gap.c.md`. |
 | `table_growth`, `table_hash_fill`, `table_retry`, `table_keep` | The four keys of the deployment that tune storage: `docs/intern/storage/storage_grow.h.md`, *Growth*, `docs/intern/storage/storage_made.c.md`, *The hash of tables*, `docs/intern/storage/storage_room.h.md`, *Running out*, and `docs/intern/storage/storage_keep.h.md`. |
 
 A world is stopped at a barrier, where nothing is allocated.

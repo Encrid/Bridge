@@ -644,7 +644,9 @@ A system, an observer, and each kind of fault of a module at a barrier, have rec
 `failure_gap` of `bridge_config_t` is the least time between two records of one of them, in milliseconds.
 A failure inside the gap writes no record, and Bridge counts it as held back.
 The next record of that failure ends with `. Held back since the last of these lines: <count>`.
-`BRIDGE_NONE` writes a record for each failure. A value below 0 that is not `BRIDGE_NONE` is refused, and so is 0.
+`BRIDGE_NONE` writes a record for each failure.
+
+Bridge refuses 0, and each value below 0 other than `BRIDGE_NONE`.
 The gap changes only the records: each failure counts as before.
 
 When a count gets to `max_system_failures`, Bridge stops the module at the next barrier.
@@ -2204,7 +2206,7 @@ Rows in a second table make a second span of the same archetype.
 
 `bridge_run_phase` and each other function that runs a barrier write these records:
 
-A record of a failure can end with `. Held back since the last of these lines: <count>`: *Failures*.
+When records were held back, the record of a failure ends with a count of them: *Failures*.
 
 - `system '<system>' failed: <reason>`
 - `observer '<observer>' failed: <reason>`
