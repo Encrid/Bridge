@@ -638,7 +638,7 @@ variants = [{ name = "wrong-declare-name-long", defines = ["BRIDGE_ROWS_CHECKED"
 [[modules]]
 name = "kinds"
 sources = ["tests/modules/kinds.c"]
-variants = [{ name = "kinds-other", defines = ["OTHER"] }, { name = "kinds-wide", defines = ["WIDE"] }]
+variants = [{ name = "kinds-other", defines = ["OTHER"] }, { name = "kinds-wide", defines = ["WIDE"] }, { name = "kinds-turned", defines = ["TURNED"] }]
 
 [[modules]]
 name = "trespass"
@@ -657,7 +657,7 @@ name = "shown"
 path = true
 sources = ["tests/modules/shown.c", "tests/modules/shown_more.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
 defines = ["BRIDGE_ROWS_CHECKED"]
-variants = [{ name = "shown-kinds", defines = ["BRIDGE_ROWS_CHECKED", "SHOWN_BEFORE=2"] }]
+variants = [{ name = "shown-kinds", defines = ["BRIDGE_ROWS_CHECKED", "SHOWN_BEFORE=2"] }, { name = "shown-heard", defines = ["BRIDGE_ROWS_CHECKED", "SHOWN_HEARD"] }]
 
 [[modules]]
 name = "finder"
@@ -685,7 +685,7 @@ variants = [{ name = "look-roomy", defines = ["LOOK_SHORT=0"] }, { name = "look-
 name = "tether"
 sources = ["tests/modules/tether/tether.c", "tests/modules/tether/tether_step.c", "tests/modules/tether/tether_look.c", "tests/binding/offsets_*.c"]
 defines = ["BRIDGE_ROWS_CHECKED"]
-variants = [{ name = "tether-write", defines = ["BRIDGE_ROWS_CHECKED", "WRITE"] }, { name = "tether-single", defines = ["BRIDGE_ROWS_CHECKED", "SINGLE"] }, { name = "tether-slot", defines = ["BRIDGE_ROWS_CHECKED", "BAD=1"] }, { name = "tether-odd", defines = ["BRIDGE_ROWS_CHECKED", "BAD=2"] }, { name = "tether-outside", defines = ["BRIDGE_ROWS_CHECKED", "BAD=3"] }, { name = "tether-size", defines = ["BRIDGE_ROWS_CHECKED", "BAD=4"] }]
+variants = [{ name = "tether-write", defines = ["BRIDGE_ROWS_CHECKED", "WRITE"] }, { name = "tether-single", defines = ["BRIDGE_ROWS_CHECKED", "SINGLE"] }, { name = "tether-slot", defines = ["BRIDGE_ROWS_CHECKED", "BAD=1"] }, { name = "tether-odd", defines = ["BRIDGE_ROWS_CHECKED", "BAD=2"] }, { name = "tether-outside", defines = ["BRIDGE_ROWS_CHECKED", "BAD=3"] }, { name = "tether-size", defines = ["BRIDGE_ROWS_CHECKED", "BAD=4"] }, { name = "tether-self", defines = ["BRIDGE_ROWS_CHECKED", "SELF", "SELF_OTHER=0"] }, { name = "tether-self-other", defines = ["BRIDGE_ROWS_CHECKED", "SELF", "SELF_OTHER=1"] }]
 
 [[modules]]
 name = "tether-keep"
@@ -720,7 +720,7 @@ variants = [{ name = "copier-count", defines = ["BRIDGE_ROWS_CHECKED", "BAD=1"] 
 name = "bag"
 sources = ["tests/modules/bag.c", "tests/binding/offsets_*.c"]
 defines = ["BRIDGE_ROWS_CHECKED"]
-variants = [{ name = "bag-over", defines = ["BRIDGE_ROWS_CHECKED", "BAG_OVER"] }, { name = "bag-outside", defines = ["BRIDGE_ROWS_CHECKED", "BAG_OUTSIDE"] }, { name = "bag-field", defines = ["BRIDGE_ROWS_CHECKED", "BAG_FIELD"] }, { name = "bag-huge", defines = ["BRIDGE_ROWS_CHECKED", "BAG_HUGE"] }, { name = "bag-nested", defines = ["BRIDGE_ROWS_CHECKED", "BAG_NESTED"] }, { name = "bag-drop", defines = ["BRIDGE_ROWS_CHECKED", "BAG_DROP"] }, { name = "bag-room", defines = ["BRIDGE_ROWS_CHECKED", "BAG_ROOM"] }]
+variants = [{ name = "bag-over", defines = ["BRIDGE_ROWS_CHECKED", "BAG_OVER"] }, { name = "bag-outside", defines = ["BRIDGE_ROWS_CHECKED", "BAG_OUTSIDE"] }, { name = "bag-field", defines = ["BRIDGE_ROWS_CHECKED", "BAG_FIELD"] }, { name = "bag-huge", defines = ["BRIDGE_ROWS_CHECKED", "BAG_HUGE"] }, { name = "bag-nested", defines = ["BRIDGE_ROWS_CHECKED", "BAG_NESTED"] }, { name = "bag-nested-ref", defines = ["BRIDGE_ROWS_CHECKED", "BAG_NESTED", "BAG_REF"] }, { name = "bag-nested-plain", defines = ["BRIDGE_ROWS_CHECKED", "BAG_NESTED", "BAG_PLAIN"] }, { name = "bag-drop", defines = ["BRIDGE_ROWS_CHECKED", "BAG_DROP"] }, { name = "bag-room", defines = ["BRIDGE_ROWS_CHECKED", "BAG_ROOM"] }]
 
 [[modules]]
 name = "sack"

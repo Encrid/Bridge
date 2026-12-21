@@ -1880,11 +1880,13 @@ The items of each list begin at a multiple of 8.
 The result is 0 when each edit applied, and 1 when none did.
 It is 1 too, with a record, when a toggle edit names an entity with no row of the type. The other edits apply.
 
-Else it is `BRIDGE_WRITE_SKIPPED`, 2, with a record, when the barrier skipped an edit of an entity. The other edits apply.
+Else it is `BRIDGE_WRITE_SKIPPED`, 2, with a record, when the barrier skipped an edit of the list. The other edits apply.
 Such an edit names an entity that is dead, or that an edit before it in the barrier destroyed.
 A husk counts too, for an attach and for a destroy: `docs/extern/bridge_abi.h.md`, *A husk*.
 A detach of a component that a live entity does not carry still gives 0.
 
+
+The count is of the list alone: an edit that an observer queued in a later pass of the barrier does not count.
 
 Bridge checks each edit as the module's own entry checks it: the grant, the type and the id: `docs/extern/bridge_abi.h.md`, *attach and detach*.
 It checks the whole list before the first edit applies, so a refusal writes nothing.

@@ -16,6 +16,10 @@ int abi_check_on_clone(const declaring_t *g)
     if (g->d.on_clone >= BRIDGE_ON_CLONE_COPY
         && g->d.on_clone <= BRIDGE_ON_CLONE_SKIP)
         return (0);
+    if (g->d.on_clone > BRIDGE_ON_CLONE_SKIP)
+        return (abi_refuse(g->m, "type '%s': on_clone is %u, which is no "
+            "value of enum bridge_on_clone", g->name,
+            (unsigned)g->d.on_clone));
     return (abi_refuse(g->m, "type '%s': on_clone is unset", g->name));
 }
 
