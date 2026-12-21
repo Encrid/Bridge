@@ -1229,17 +1229,19 @@ An index of a type is below this number. The result is -1 if the call cannot rea
 
 ## bridge_table_row_t
 
-`bridge_table_row_t` is one table with rows, as `bridge_list_tables` tells it.
+`bridge_table_row_t` is one table, as `bridge_list_tables` tells it.
 
 | Field | Content |
 | --- | --- |
 | `table` | The id of the table. |
-| `rows` | How many rows the table holds: 1 or more. |
-| `ids` | The entity id of each row, in the order of the rows: `rows` items. |
+| `rows` | How many rows the table holds: 1 or more, or 0 for a kept table. |
+| `ids` | The entity id of each row, in the order of the rows: `rows` items. Null for a kept table. |
+| `kept` | 1 for an empty table that storage keeps: *The empty tables*. Else 0. |
+| `pad` | Zeros. |
 
 ## bridge_list_tables
 
-`bridge_list_tables` tells each table that holds a row.
+`bridge_list_tables` tells each table that holds a row, and each empty table that storage keeps.
 
 | Parameter | Content |
 | --- | --- |
@@ -1247,8 +1249,9 @@ An index of a type is below this number. The result is -1 if the call cannot rea
 | `out` | An array of `max` items, or null. |
 | `max` | How many items `out` holds. |
 
-The result is the number of tables with a row. Bridge fills at most `max` items, by id.
-An empty table does not show, nor does the table that a sparse set keeps its values in.
+The result is the number of tables that show. Bridge fills at most `max` items, by id.
+A kept table shows with `kept` 1 and 0 rows, so a host sees its state before storage frees it.
+An empty table that storage frees does not show, nor does the table that a sparse set keeps its values in.
 The result is -1 if the call cannot read.
 
 ## bridge_table_types
@@ -1289,6 +1292,7 @@ The result is -1 for a table that does not show in `bridge_list_tables`, or if t
 | `out` | Where Bridge writes the column. |
 
 The result is 1 with the column, and 0 if the table does not hold the type.
+A kept table has no columns. Each type that it carries gives 0 rows, and its `base` and `bits` point at the empty column of `docs/extern/bridge_abi.h.md`.
 It is -1 for an index past the list, a null `out`, or a call that cannot read.
 
 ## bridge_cell_t

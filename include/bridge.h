@@ -432,12 +432,16 @@ typedef struct {
     uint32_t table;
     uint32_t rows;
     const uint64_t *ids;
+    uint8_t kept;
+    uint8_t pad[7];
 } bridge_table_row_t;
-static_assert(sizeof(bridge_table_row_t) == 16);
+static_assert(sizeof(bridge_table_row_t) == 24);
 static_assert(alignof(bridge_table_row_t) == 8);
 static_assert(offsetof(bridge_table_row_t, table) == 0);
 static_assert(offsetof(bridge_table_row_t, rows) == 4);
 static_assert(offsetof(bridge_table_row_t, ids) == 8);
+static_assert(offsetof(bridge_table_row_t, kept) == 16);
+static_assert(offsetof(bridge_table_row_t, pad) == 17);
 
 typedef struct {
     const void *base;
