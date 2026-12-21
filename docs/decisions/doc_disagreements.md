@@ -15,7 +15,7 @@ A solution makes the docs and the code agree in each place, and gives each place
 ## 1. The problem
 
 - A query of only `BRIDGE_OPTIONAL` terms: the docs said it "matches each table". The code matches no table of a sparse set, since `terms_read` needs a term of `BRIDGE_AND` for a set table.
-- The writes of the spans: the docs said "A barrier writes only what changed". The code wrote each span of a module when one of its queries changed.
+- The writes of the spans: the docs claimed that a barrier writes the changes only. The code wrote each span of a module when one of its queries changed.
 - The state of a phase: the docs said a system "sees the same state of the world for the whole of a phase". The levels run one after another on one memory with no copy, so a later level sees the writes in place of an earlier one.
 - Who writes in place: the docs said "Only a native module can write a column in place". Elsewhere they let any system write toggle bits in place. The core has no rule by backend: it gives a cell of `write` to each module, and `validate` scans for each backend.
 
@@ -38,7 +38,7 @@ These are the texts after the fix. The texts before it are in *1. The problem*.
 
 ## 3. References
 
-The research report `D:/Work/m42/research/bridge.md`, rows *Docs vs code*, lines 109 to 112, read on 2026-12-10.
+The research report `D:/Work/m42/research/bridge.md`, the rows named Docs vs code, lines 109 to 112, read on 2026-12-10.
 
 | Reference | What it says |
 | --- | --- |
@@ -89,7 +89,7 @@ Option D is the base. Each place names its side and its need.
 
 | Place | Side | Need |
 | --- | --- | --- |
-| All-optional query | The docs. A query of only `BRIDGE_OPTIONAL` matches each table of an archetype, and no table of a sparse set. A table of a set needs a term that selects it. | Explicit, Minimal |
+| All-optional query | The docs. Such a query meets the tables of the archetypes, but never the table of a sparse set. A table of a set needs a term that selects it. | Explicit, Minimal |
 | Span writes | The code: `docs/decisions/span_writes.md`. The docs keep "only what changed". | Fast, Scalable |
 | The same state for a phase | The docs. A phase holds the same entities, tables and rows. A value written in place is there at once for a later system. | Fast: no copy of a column |
 | Who writes in place | The docs. Each module writes in place what its terms state, and each backend refuses the rest. | Portable, Explicit |
@@ -103,7 +103,7 @@ Each place has a case:
 | The same state for a phase | `add_system-before-orders-two-systems-that-conflict` of `tests/shared/cases/seam.toml`: `more` reads the value that `twice` wrote in place, in the same phase, so `show` reads 3 |
 | Who writes in place | `access-a-write-under-a-read-term-trapped` of `tests/shared/cases/seam.toml`, and the other cases of `docs/decisions/access_checks.md` |
 
-No field of a struct of the ABI changes, so `BRIDGE_ABI` stays 1.
+No struct of the ABI gains or loses a field. Thus `BRIDGE_ABI` is still 1.
 
 ## 8. Conclusion
 

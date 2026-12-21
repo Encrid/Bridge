@@ -1009,8 +1009,7 @@ A module that Bridge stopped long after its load shows as `BRIDGE_STOPPED`.
 The result is the number of systems and observers. Bridge fills at most `max` items, in the order that they registered.
 The result is -1 if another thread calls while a call of the world runs: *The library*.
 Bridge times a run only while `profile` is on, at the cost of two clock reads for each run.
-The time and the count stay 0 while `profile` is off. A pull never resets a count.
-The decision is `docs/decisions/profile_calls.md`.
+The time and the count stay 0 while `profile` is off. A pull never resets a count: `docs/decisions/profile_calls.md`.
 
 ## bridge_trace_t
 
