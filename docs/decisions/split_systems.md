@@ -151,7 +151,7 @@ A copy costs, for each worker, the bytes of the own memory of the module, at eac
 
 | Part | What it needs |
 | --- | --- |
-| BB-Native | The header of 152 bytes, and 148. `BACKEND_COPY`, with an `instance_copy` that copies nothing. The `self` of `bridge_module.h` is `thread_local`, and takes the api of any instance of the module. On macOS, it is a thread key of `pthread_key_create`: dyld never unloads an image with thread-local variables, so each hot reload would keep one more image. That meets Minimal. A case on each target runs a split system of 2 slices. Each slice writes its own value into `self`, waits for the other, and reads it again. Its false variant keeps `self` a plain global, and fails. |
+| BB-Native | The header of 152 bytes, and 148. `BACKEND_COPY`, with an `instance_copy` that copies nothing. The `self` of `bridge_module.h` takes the api of any instance of the module. It is `thread_local`, or a thread key on macOS, where dyld never unloads an image with thread-local variables. A case on each target runs 2 slices, which each write their own value into `self`, wait for the other, and read it again. Its false variant keeps `self` a plain global, and fails. |
 | BB-Wasm | The header of 152 bytes, and 148. `BACKEND_COPY`, with an `instance_copy` of the memory and the mutable globals of the module. wasmtime reaches them only through the exports, so the copy takes only those that the module exports. A module of the SDK exports its memory, and its one mutable global, the stack pointer, has its start value after each call. The limit is stated in the document of `wasm_copy.c` of BB-Wasm. That meets Explicit and Portable. |
 | Bridge-Host | `split` in the config of each module, 1 by default. |
 

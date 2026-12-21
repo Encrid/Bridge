@@ -120,6 +120,9 @@ Option B is the base. Each fork has a row: what Bridge does, and which need chos
 | The settings | No setting fills a field of a reference: an id is no value of a config. | Explicit |
 | The remap | `clone` remaps each reference inside its list of sources: `docs/decisions/clone.md`. For a save or a load, `describe` gives the kind and the offset of each field, and the host remaps from them. | Minimal |
 | A hierarchy | A module: a component with a field of `bridge_ref_cascade_t` to the parent, and `holders` for the children. | Modular |
+| A self-reference of cascade | A field of cascade can name its own holder. The destroy of the holder dooms it one time, so the walk ends. | Explicit |
+| A self-reference of clear | A field of clear can name its own holder. When the holder goes, the barrier clears nothing, since the holder is gone. | Explicit |
+| A self-reference of keep | A field of keep that names its own holder stays as it is, as each field of keep. | Explicit |
 
 ### describe
 
@@ -164,3 +167,12 @@ The behaviors of *3. References* that the tailor does not state:
 - A removal of the component when its target goes, as flecs `Remove` and a Bevy relation: Out. The component can hold more fields than the reference, and a removal would drop them. A clear writes 0, which a reader tests: Explicit. It comes back if a component that holds only its reference must leave its holder, so that a query skips it.
 - A remap, as Unity and Bevy give it: In. `clone` remaps inside its list, and a host remaps a save from `describe`.
 - A query of the holders, as Bevy keeps them on the target: Out. The entry `holders` gives them for one target, and no term matches on them. A term would need the holders in the archetype, as option E, which breaks Scalable and Minimal. It comes back if a system must walk the holders of many targets in each phase.
+- A term on the value of a reference field: Out. Such a term tests each row in each round. A target term follows the reference, and the module tests a value in its walk. Needs: Scalable, Minimal. It comes back if a profile shows that the test in the walk costs more than a term.
+- A relation of Bevy that is one to one: Out. The entry `holders` gives the holders of a target, and a module refuses a second one, with no kind of its own. Needs: Minimal, Extensible. It comes back if many games need a second holder refused at the barrier.
+- A field that names its own holder: In, with the rows of a self-reference in *7. Tailor*. Need: Explicit. The case `bridge_ref_cascade_t-a-holder-that-names-itself-goes-alone` of `tests/shared/cases/seam.toml` shows it.
+- A relation of Mass with `bExclusive`, one relation for each role: Out. As for a relation that is one to one, a module refuses a second one. Needs: Minimal, Extensible. It comes back with the one to one relation.
+- An element that Mass adds to each participant of a relation: Out. A reference adds nothing to its target, so a reference moves no table. Need: Fast. It comes back when a query must find the targets that have holders.
+- The destruction policy of each role of a relation of Mass: Out. Bridge states keep, clear or cascade for each field, where the reference is. Need: Explicit. It comes back if a policy must depend on the target and not on the field.
+- The policy `Splice` of Mass, which mends the relations of the holders after a destroy: Out. A field of clear goes to 0, and an observer of the destroy mends it. Needs: Minimal, Extensible. It comes back if many games need it, and an observer cannot do it.
+- The policy `Custom` of Mass, an observer of the user: Out. A field of keep and an observer of the destroy give it, with no kind of its own. Needs: Minimal, Extensible. It comes back if a policy must run code of a module inside the barrier.
+- A copy of entities into another world, with a remap: In, through the save of Bridge-Host with `SAVE_NEW_IDS`. A move is a copy and a destroy in the source world, so it has no entry of its own: Minimal. Need: Composable. The case of Bridge-Host is in its file tests/cases/save/save.toml: a reference to a saved entity follows its new id.
