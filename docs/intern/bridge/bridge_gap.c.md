@@ -4,8 +4,8 @@ This file refuses and keeps `failure_gap` of the deployment: `docs/extern/bridge
 
 ## The key
 
-0 is unset, and `bridge_create` refuses it with `failure_gap is unset`.
-A value below 0 that is not `BRIDGE_NONE` is refused with `failure_gap is <number>, which is neither a time nor BRIDGE_NONE`.
+`bridge_create` refuses 0 as unset. It refuses a negative value too, unless that value is `BRIDGE_NONE`.
+The records of the refusals are in `docs/extern/bridge.h.md`, *The deployment*.
 Else the world keeps the value, for `docs/intern/say/say_gap.c.md`.
 
 ## Functions
