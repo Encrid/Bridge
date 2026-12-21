@@ -133,9 +133,9 @@ Each choice below refines option D, with the need it serves.
 | A take writes only the rows in use, masks the toggle bits past the last row, and zeroes the pad bytes of queues and messages. So equal states give equal bytes. | Deterministic |
 | An image names a type by its storage id, in a change of a queue too. It holds no pointer. | Deterministic |
 | A storage id depends on history: a declare takes the first free id, and an unload moves the last type into the hole. The slot of a set does too. | Explicit |
-| The image starts with a header: a magic, its version, its kind, its tick and its length. | Explicit |
+| The image starts with a header: a magic, its version, its kind, its tick, the count of its sections and its length. | Explicit |
 | A manifest follows the header. It holds the identity of each module in load order, and each type by storage id with its name, fingerprint and slot. It holds the full name of each system in the order of the world. | Explicit |
-| The header also holds a hash of the shape of the world. The shape is what a peer must share: modules, types, systems as a set, budget and the knobs that change runs. | Explicit |
+| The header also holds a hash of the shape of the world. The shape is what a peer must share: modules, types, systems as a set, budget, the knobs that change runs, the phases, and the names and pairs of `[order]`. | Explicit |
 | A peer that joins creates its world and seeds it from the manifest of an image. It then loads the modules in the order of the manifest, and applies the image. | Deterministic, Composable |
 | The seed keeps the storage id and the slot of each name of the manifest. A declare of that name takes them when they are free. Any other declare takes the first free id, and the apply then refuses the image. | Deterministic |
 | An apply puts the cells and the list record of each type at the places of the image. It takes the gaps of the column region too. | Deterministic |

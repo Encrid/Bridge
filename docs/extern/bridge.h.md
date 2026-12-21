@@ -1447,8 +1447,9 @@ So a host asks the size with a null buffer, then takes the image into a buffer o
 Bridge allocates nothing for a take, and the take changes nothing in the world.
 The result is -1 if the call cannot read, or after the world stopped.
 
-The image starts with the magic `BRIDGIMG`, its version, its kind, the tick, its length and the hash of its shape.
+The image starts with the magic `BRIDGIMG`, its version, its kind, the tick, the count of its sections, its length and the hash of its shape.
 The shape is the modules in load order, the types by storage id, the systems in any order, the budget and the knobs.
+It is also the phases, and the names and the pairs of `[order]`.
 Only a world of the same version and the same shape can take the image back: *bridge_apply_image*.
 
 ## bridge_take_delta
