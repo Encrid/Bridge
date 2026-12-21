@@ -70,6 +70,7 @@ void test_two_turns_of_one_module(host_t *h)
 
 void test_walk_optional(host_t *h)
 {
+    h->cfg.budget.sparse_sets = 1;
     if (host_open(h))
         return;
     run_duo(h, h->arg, 8);
