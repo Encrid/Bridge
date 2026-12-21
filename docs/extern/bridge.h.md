@@ -1025,6 +1025,7 @@ The result is the number of systems and observers. Bridge fills at most `max` it
 The result is -1 if another thread calls while a call of the world runs: *The library*.
 Bridge times a run only while `profile` is on, at the cost of two clock reads for each run.
 The time and the count stay 0 while `profile` is off. A pull never resets a count.
+The decision is `docs/decisions/profile_calls.md`.
 
 ## bridge_trace_t
 
@@ -1080,7 +1081,7 @@ With `validate` on, Bridge hashes each column after each system runs, and compar
 A column that changed whose type the system holds no write term for draws a warning: `system '<system>' wrote a column that it did not declare to write`.
 Bridge runs the systems one at a time while `validate` is on, so the warning names the one system, and not a set.
 
-The hashes take 8 bytes for each table id and each type, and Bridge takes them only while `validate` is on.
+The hashes take 8 bytes for each table id and each type, and Bridge takes them only while `validate` is on: `docs/decisions/column_hashes.md`.
 It hashes the cells of each direct-indexed type and each singleton too, and warns the same way.
 The hash of a toggle column takes its bits too, so a bit that a system turns with no write term draws the warning.
 A host toggle edit, an attach and each apply of a barrier set the new hashes, and warn nobody.
