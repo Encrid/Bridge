@@ -560,6 +560,8 @@ uint8_t *test_take_delta(bridge_world_t *w, uint32_t since, int64_t *len);
 bridge_world_t *test_join_drift(host_t *h, uint32_t *since, bool join);
 void test_chain_delta(host_t *h);
 void test_forge_delta(host_t *h);
+void test_row_delta(host_t *h);
+void test_apply_own(bridge_world_t *w);
 
 void test_stale_delta(host_t *h);
 void test_sweep_delta(host_t *h);

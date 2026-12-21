@@ -21,7 +21,18 @@ typedef struct {
     uint32_t had;
     uint32_t left;
     uint32_t rows;
+    uint32_t was;
+    uint32_t runs;
 } delta_merge_t;
+
+typedef struct {
+    image_in_t d;
+    uint32_t left;
+    uint32_t size;
+    uint64_t first;
+    uint64_t end;
+    const uint8_t *bits;
+} bit_runs_t;
 
 static inline const uint8_t *delta_at(image_in_t *in, uint64_t at,
     uint64_t n)
@@ -64,5 +75,11 @@ void storage_merge_rows(delta_merge_t *m);
 void storage_merge_column(delta_merge_t *m, image_in_t *in, image_out_t *o);
 
 void storage_merge_part(delta_merge_t *m, uint32_t t, uint32_t n);
+
+void storage_merge_bytes(delta_merge_t *m, const uint8_t *base,
+    uint32_t size, bool toggle);
+
+void storage_merge_bits(delta_merge_t *m, const uint8_t *base,
+    uint32_t size);
 
 #endif

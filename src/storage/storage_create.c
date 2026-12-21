@@ -7,6 +7,7 @@
 
 #include "bits.h"
 #include "storage_create.h"
+#include "storage_marks.h"
 
 static void set_sizes(storage_t *r, bridge_world_t *w)
 {
@@ -63,6 +64,7 @@ static void free_fold(storage_t *r)
 
     for (size_t i = 0; i < sizeof(parts) / sizeof(*parts); i++)
         free(parts[i]);
+    storage_drop_row_marks(r);
 }
 
 void storage_destroy(storage_t *r)
