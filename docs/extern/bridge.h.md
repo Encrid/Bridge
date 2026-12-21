@@ -1422,6 +1422,7 @@ The result is -1 if the call cannot read: *Reading the world*.
 
 It first lists the types kept out of the tables, with the table 0, by index.
 Singletons and direct-indexed types come at each call, since no stamp marks their cells. A sparse set comes when its column or its rows changed.
+A message type never comes: `bridge_read_messages` reads the messages.
 Then it lists each table by id. A table whose rows changed comes with `BRIDGE_CHANGED_ROWS` first, then each of its types whose column changed.
 
 A spawn, a move, a destroy and a detach change the rows of a table. After a destroy, the last row takes the place of the gone row.
