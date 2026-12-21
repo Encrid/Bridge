@@ -14,6 +14,7 @@
 
 static uint32_t kept_q;
 static uint32_t kept_z;
+static uint32_t orsee_q;
 
 static uint32_t get_base(uint32_t table, uint32_t slot)
 {
@@ -46,12 +47,21 @@ BRIDGE_EXPORT(kept) int kept(void)
     return (0);
 }
 
+BRIDGE_EXPORT(orsee) int orsee(void)
+{
+    marks_say_spans("orsee: spans, rows", 18, orsee_q);
+    return (0);
+}
+
 void marks_add_kept(void)
 {
-    bridge_term_t t[2] = {
+    bridge_term_t t[3] = {
         { marks_slot[MARKS_B], BRIDGE_READ, BRIDGE_OR, 0 },
-        { marks_slot[MARKS_T], BRIDGE_READ, BRIDGE_OR, 0 } };
+        { marks_slot[MARKS_T], BRIDGE_READ, BRIDGE_OR, 0 },
+        { marks_slot[MARKS_A], BRIDGE_READ, BRIDGE_CHANGED, 0 } };
 
     kept_z = MARKS_DECLARE_Z();
     kept_q = BRIDGE_ADD_SYSTEM("kept", "kept", t, 2, nullptr, 0, nullptr, 0);
+    orsee_q = BRIDGE_ADD_SYSTEM("orsee", "orsee", t, 3, nullptr, 0, nullptr,
+        0);
 }
