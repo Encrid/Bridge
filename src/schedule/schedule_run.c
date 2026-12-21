@@ -7,7 +7,7 @@
 
 static void count_failure(bridge_world_t *w, bridge_system_t *s)
 {
-    say_t about = { s->m, s, BRIDGE_ERR };
+    say_held_t about = { { s->m, s, BRIDGE_ERR }, &s->gap };
     module_t *m = s->m;
 
     if (!s->one.failed && s->failures)
@@ -17,7 +17,7 @@ static void count_failure(bridge_world_t *w, bridge_system_t *s)
     s->failures++;
     if (m->max_failures > 0 && s->failures >= m->max_failures && !m->reached)
         m->reached = s;
-    say_gapped(w, &about, &s->gap, "%s '%s' failed: %s",
+    say_gapped(w, &about, "%s '%s' failed: %s",
         s->observer ? "observer" : "system", s->name, s->one.why);
 }
 

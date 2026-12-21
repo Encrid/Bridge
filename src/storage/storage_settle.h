@@ -11,7 +11,7 @@
 
 static inline void say_unapplied(bridge_world_t *w, module_t *m)
 {
-    say_t about = { m, nullptr, BRIDGE_ERR };
+    say_held_t about = { { m, nullptr, BRIDGE_ERR }, nullptr };
     const char *what[5] = { "tables", "columns", "references", "heap",
         "messages" };
     const char *unit[5] = { "", " bytes", "", " bytes", " bytes" };
@@ -21,7 +21,8 @@ static inline void say_unapplied(bridge_world_t *w, module_t *m)
     for (uint32_t i = 0; i < 5; i++) {
         if (!m->left[i])
             continue;
-        say_gapped(w, &about, &m->gaps[i], "module '%s': [budget] %s of "
+        about.gap = &m->gaps[i];
+        say_gapped(w, &about, "module '%s': [budget] %s of "
             "%u%s is used up. Not applied, of the changes it asked: %u",
             m->identity, what[i], most[i], unit[i], m->left[i]);
         m->fault_now = "by entities it changed that could not be placed";
@@ -31,11 +32,11 @@ static inline void say_unapplied(bridge_world_t *w, module_t *m)
 
 static inline void say_barred(bridge_world_t *w, module_t *m)
 {
-    say_t about = { m, nullptr, BRIDGE_ERR };
+    say_held_t about = { { m, nullptr, BRIDGE_ERR }, &m->gaps[5] };
 
     if (!m->barred)
         return;
-    say_gapped(w, &about, &m->gaps[5], "module '%s' asked to destroy "
+    say_gapped(w, &about, "module '%s' asked to destroy "
         "entities that carry nothing it may write. Left as they were: %u",
         m->identity, m->barred);
     m->barred = 0;
@@ -45,11 +46,11 @@ static inline void say_barred(bridge_world_t *w, module_t *m)
 
 static inline void say_unhanded(bridge_world_t *w, module_t *m)
 {
-    say_t about = { m, nullptr, BRIDGE_ERR };
+    say_held_t about = { { m, nullptr, BRIDGE_ERR }, &m->gaps[6] };
 
     if (!m->unhanded)
         return;
-    say_gapped(w, &about, &m->gaps[6], "module '%s' asked to attach or "
+    say_gapped(w, &about, "module '%s' asked to attach or "
         "detach a component of an id that spawn never handed it. Left "
         "undone: %u", m->identity, m->unhanded);
     m->unhanded = 0;
