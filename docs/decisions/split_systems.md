@@ -115,7 +115,7 @@ Each choice below refines option B, with the need it serves.
 | At a load or a reload, Bridge makes `split` minus 1 more instances, the workers, when the module has a split system. They run no `init`. | Minimal |
 | A worker starts as a copy of the own state of the instance of the module, after `init`, and again after each `reload`. | Deterministic |
 | The copy is the new backend entry `instance_copy`, which a backend states with `BACKEND_COPY`. A copy that fails fails the load or the reload, with its line. | Explicit |
-| A native backend copies nothing: each instance of a library shares its globals. A Wasm backend copies the memory and the mutable globals. | Portable |
+| A native backend copies nothing: each instance of a library shares its globals. A Wasm backend copies the memory and the mutable globals that the module exports. | Portable |
 | What a module changes in its own memory after `init` is not copied. It keeps that state in the world: `docs/extern/bridge_abi.h.md`, *The state of a module*. | Minimal |
 | A worker has a private memory of the sizes of the config, with its own scratch arena, log ring, spawn block and room for changes. | Deterministic |
 | Slice 0 runs on the instance of the module, and slice i on worker i. So the ids, the scratch and the queue of a slice never depend on the threads. | Deterministic |
@@ -151,8 +151,8 @@ A copy costs, for each worker, the bytes of the own memory of the module, at eac
 
 | Part | What it needs |
 | --- | --- |
-| BB-Native | The header of 152 bytes, and 148. `BACKEND_COPY`, with an `instance_copy` that copies nothing. The `self` of `bridge_module.h` is `thread_local`, and takes the api of any instance of the module. A case on each target runs a split system of 2 slices. Each slice writes its own value into `self`, waits for the other, and reads it again. Its false variant keeps `self` a plain global, and fails. |
-| BB-Wasm | The header of 152 bytes, and 148. `BACKEND_COPY`, with an `instance_copy` of the memory and the mutable globals of the module. |
+| BB-Native | The header of 152 bytes, and 148. `BACKEND_COPY`, with an `instance_copy` that copies nothing. The `self` of `bridge_module.h` is `thread_local`, and takes the api of any instance of the module. On macOS, it is a thread key of `pthread_key_create`: dyld never unloads an image with thread-local variables, so each hot reload would keep one more image. That meets Minimal. A case on each target runs a split system of 2 slices. Each slice writes its own value into `self`, waits for the other, and reads it again. Its false variant keeps `self` a plain global, and fails. |
+| BB-Wasm | The header of 152 bytes, and 148. `BACKEND_COPY`, with an `instance_copy` of the memory and the mutable globals of the module. wasmtime reaches them only through the exports, so the copy takes only those that the module exports. A module of the SDK exports its memory, and its one mutable global, the stack pointer, has its start value after each call. The limit is stated in the document of `wasm_copy.c` of BB-Wasm. That meets Explicit and Portable. |
 | Bridge-Host | `split` in the config of each module, 1 by default. |
 
 ## 8. Conclusion
