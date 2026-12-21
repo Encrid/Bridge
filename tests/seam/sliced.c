@@ -32,17 +32,26 @@ void test_run_sliced(host_t *h)
     const char *gap = strchr(h->arg, ' ');
     size_t len = gap ? (size_t)(gap - h->arg) : 0;
 
+    const char *trip = strstr(h->arg, "trip");
+    const char *work = strstr(h->arg, "work");
+
     h->cfg.threads = 4;
     h->cfg.budget.sparse_sets = 1;
     h->cfg.budget.direct_indexed = 1;
     if (strstr(h->arg, "tight"))
         h->cfg.budget.tables = 1;
+    if (strstr(h->arg, "track"))
+        h->cfg.track_changes = BRIDGE_TRUE;
     if (host_open(h) || len >= sizeof(name))
         return;
     memcpy(name, h->arg, len);
     test_state_guarded(&a, "sliced:sliced@0.1.0", name);
     a.cfg.split = (uint8_t)atoi(gap + 1);
     a.cfg.spawns = 16;
+    if (trip)
+        a.cfg.max_system_failures = atoi(trip + 4);
+    if (work)
+        a.cfg.work_limit = atoi(work + 4);
     if (strstr(h->arg, "pinned"))
         a.cfg.pinned = BRIDGE_TRUE;
     if (strstr(h->arg, "alloc"))
@@ -71,7 +80,7 @@ void test_run_sliced_reload(host_t *h)
     host_close(h);
 }
 
-static void open_kept(host_t *h, bool grow)
+static void open_kept(host_t *h, int64_t share)
 {
     bridge_artifact_t a;
     bridge_artifact_t n;
@@ -89,8 +98,8 @@ static void open_kept(host_t *h, bool grow)
     test_state_guarded_minting(&n, "game:namer@0.1.0", "namer");
     n.cfg.persistent = 64;
     host_load(h, &n);
-    a.cfg.persistent = 512;
-    if (grow)
+    a.cfg.persistent = share;
+    if (share)
         host_reload(h, &a);
 }
 
@@ -101,11 +110,11 @@ void test_apply_split(host_t *h)
     int64_t len = 0;
     uint8_t *image;
 
-    open_kept(h, true);
+    open_kept(h, strcmp(h->arg, "grown") ? 64 : 512);
     server = h->w;
     host_run_frames_unsaid(server, 2);
     image = test_take_whole(server, &len);
-    open_kept(h, false);
+    open_kept(h, 0);
     if (image)
         printf("applied %d\n", bridge_apply_image(h->w, image,
             (uint64_t)len));
