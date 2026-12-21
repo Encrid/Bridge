@@ -116,7 +116,7 @@ Each choice below refines option D, with the need it serves.
 
 | Choice | Need |
 | --- | --- |
-| A host takes an image, applies one or reads the checksum only between two phases. The call is refused from the sink and from another thread. | Deterministic |
+| A host takes an image, applies one or reads the checksum only between two phases. The call is refused from the sink, while another thread holds a call of the world, and from a thread other than that of a pinned module. | Deterministic |
 | A stopped world refuses a take and an apply, so an image holds no stop. | Minimal |
 | An image holds each part of the state that a restore needs, and nothing that Bridge can derive. | Minimal |
 | It holds the entity index up to `high`, the free list, the held rows and the spare ids of each range. | Deterministic |
