@@ -50,7 +50,9 @@ A module does not call another module. It writes data, and the module that subsc
 
 A module keeps its state in the world: in components, singletons and its share of the persistent arena.
 A global variable of a native module can outlive a load. macOS does not unload a library at `dlclose`, so the next load finds the old values.
-Thus `init` sets each global variable that a run changes, and `reload` keeps it.
+Thus `init` sets each global variable of the module, and `reload` keeps it.
+A run of a split system writes no global, since its slices share the globals of a native module: `docs/decisions/split_systems.md`.
+State in a global breaks a rollback, since an image holds only the world: `docs/decisions/net_blocks.md`.
 
 ## BRIDGE_END
 
