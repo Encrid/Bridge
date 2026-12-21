@@ -23,7 +23,7 @@ static void finish_barrier(bridge_world_t *w)
     w->ticks++;
 }
 
-static void run_barrier(bridge_world_t *w)
+void block_barrier_once(bridge_world_t *w)
 {
     if (w->trace)
         schedule_trace_barrier(w, BRIDGE_TRACE_BEGIN);
@@ -43,14 +43,18 @@ static bool has_queued(const bridge_world_t *w)
     return (m != nullptr);
 }
 
-void block_barrier(bridge_world_t *w)
+void block_barrier_passes(bridge_world_t *w)
 {
-    uint32_t passes = 0;
+    uint32_t passes = 1;
 
-    run_barrier(w);
-    passes++;
     while (passes < w->observer_passes && has_queued(w)) {
-        run_barrier(w);
+        block_barrier_once(w);
         passes++;
     }
+}
+
+void block_barrier(bridge_world_t *w)
+{
+    block_barrier_once(w);
+    block_barrier_passes(w);
 }
