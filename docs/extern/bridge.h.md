@@ -1149,7 +1149,7 @@ A host can call a phase more often than another, for example a phase of physics 
 Bridge does not know if a host forgets a phase.
 
 A phase with no work takes 0.1 to 0.2 us while the caches are warm.
-A probe, not kept in the tests, timed two modules and an idle phase.
+A probe timed two modules and an idle phase. No case keeps it: a measure of time is no result, by Deterministic.
 After 64 MiB of other memory work, the same phase took 3.5 us at best, and 7.6 us as the median.
 Thus a host that sees some 3 us at the first phase of its frame pays for cold caches after its own work.
 
