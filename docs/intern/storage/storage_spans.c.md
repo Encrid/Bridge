@@ -24,6 +24,8 @@ At a barrier, storage writes the spans of a system only when the system reads ot
 3. If the end has no room for it, storage writes the spans of each system again, from the start.
 4. If they still do not fit in the span region, storage gives 1.
 
+
+
 A system that picks its lead is written at each publish, as *The smallest set* tells.
 The first publish of a module, and a publish after the layout moved, writes each system from the start.
 A place that a list left stays unused until storage writes each system again.

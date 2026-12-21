@@ -1026,6 +1026,7 @@ The result is -1 if another thread calls while a call of the world runs: *The li
 Bridge times a run only while `profile` is on, at the cost of two clock reads for each run.
 The time and the count stay 0 while `profile` is off. A pull never resets a count.
 
+
 ## bridge_trace_t
 
 `bridge_trace_t` is one step of a run of a system or an observer, or of a barrier, as the function of `bridge_set_trace` gets it.

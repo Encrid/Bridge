@@ -700,6 +700,7 @@ In a walk of tables, a component of a sparse set has a base of 0. The module rea
 A query whose terms are all of `BRIDGE_OPTIONAL` matches each table of an archetype, and its walk reads each one.
 It matches no table of a sparse set. Thus it never meets an entity that carries only components of sparse sets, since that entity is in no table.
 
+
 ### Groups
 
 Terms of `BRIDGE_OR` that follow one another are a group. A term of another operator ends it, and a query can hold more groups.
