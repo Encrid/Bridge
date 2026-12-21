@@ -134,9 +134,8 @@ Each choice below refines option D, with the need it serves.
 | The sections follow in a fixed order, each with its length. Each number is little-endian, as on each target of Bridge. | Portable |
 | An image holds the bytes in use, never a budget. So it holds the rows of each table, the used part of the heap and the used part of each share. | Scalable |
 | A query gives the size of an image, and the call writes it into a buffer of the host only when the whole image fits. Bridge allocates nothing for it. | Control, Fast |
-| A delta image names the tick of the image that it follows. It holds each column of a table whose stamp is at or after that tick. | Fast |
-| A delta holds a whole table, its rows and each column, when its rows changed at or after that tick. A destroy moves the last row, so each column changes. | Explicit |
-| Each table keeps a tick of its rows for that, which each spawn, move, destroy and detach sets. | Explicit |
+| A delta image names the tick of the image that it follows. It holds only the rows that changed at or after that tick: `docs/decisions/row_deltas.md`. | Scalable |
+| Each table keeps a tick of its rows, which each spawn, move, destroy and detach sets. The marks of the rows read it. | Explicit |
 | A delta holds each page of 1024 entries of the index that changed at or after that tick. Each page keeps a tick. | Fast |
 | An apply sets the tick of each page to the tick before the image. A delta since that apply then holds no page that did not change. | Fast |
 | A delta holds each other section whole: the list of tables, free space, references, heap, arena, cells, modules, systems and messages. | Minimal |

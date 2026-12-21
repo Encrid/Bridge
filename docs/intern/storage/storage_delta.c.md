@@ -33,4 +33,4 @@ Each refusal of the join gives one line in `why`, which holds 256 bytes.
 | `merge` | Writes the header and joins the sections, or only counts them with a null `full`. Gives the length. |
 | `take_merged` | Takes the base, checks it, and gives the whole image in memory of its own. Null after a refusal. |
 | `apply_delta` | Checks the header, joins, checks the hash of the join, and applies it. Gives 0 or 1. Notes whether the world keeps the checksum of the delta. |
-| `storage_apply_any` | Applies a delta or a full image by the kind in its header. Gives 0 or 1. |
+| `storage_apply_any` | Applies a delta or a full image by the kind in its header, and drops the marks of the rows after an apply: `docs/intern/storage/storage_marks.c.md`. Gives 0 or 1. |

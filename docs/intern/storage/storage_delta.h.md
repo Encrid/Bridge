@@ -20,8 +20,11 @@ A position in `b` comes from the base or from a check against it. So no part of 
 | `had` | The `high` of the base. |
 | `left` | The pages of the delta not yet joined, or the tables of the base not yet passed. |
 | `rows` | The rows of the table that the join reads now. |
+| `was` | The rows of that table in the base, for a part. |
+| `runs` | The count of the runs of the column that the join reads now, for a part. |
 
 It also states the two checks of a delta, `docs/intern/storage/storage_delta_check.c.md`, and a function of the join for each section.
+A `bit_runs_t` reads the runs of a toggle a second time, for its bits: `docs/intern/storage/storage_merge_bits.c.md`.
 
 ## Functions
 

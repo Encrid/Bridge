@@ -27,17 +27,24 @@ static void put(uint8_t *at, const char *arg, const char *want, uint32_t v)
         memcpy(at, &v, 4);
 }
 
-static uint8_t *find_whole(uint8_t *rows)
+static uint8_t *find_column(uint8_t *rows, const char *arg)
 {
     uint8_t *e = rows + 8;
     uint32_t v[4];
+    uint32_t runs;
 
     memcpy(v, e, 16);
-    while (v[3]) {
-        e += 16u + v[2] * (8u + (4ull * v[1] + 7u) / 8u * 8u);
-        memcpy(v, e, 16);
+    if (!strncmp(arg, "whole", 5))
+        return (e + 16u + 8ull * v[1]);
+    if (strcmp(arg, "part-column") && strcmp(arg, "run-past"))
+        return (e);
+    memcpy(&runs, e + 16, 4);
+    e += 24;
+    for (uint32_t i = 0; i < runs; i++) {
+        memcpy(v, e, 8);
+        e += 8u + 8ull * v[1];
     }
-    return (e + 16u + 8ull * v[1]);
+    return (e);
 }
 
 static int64_t forge(const char *arg, uint8_t *at, int64_t len)
@@ -47,9 +54,8 @@ static int64_t forge(const char *arg, uint8_t *at, int64_t len)
     uint32_t v[6];
 
     memcpy(&v[4], rows + 8, 4);
-    memcpy(&v[5], find_whole(rows), 4);
+    memcpy(&v[5], find_column(rows, arg), 4);
     memcpy(v, rows + 12, 4);
-    memcpy(&v[1], rows + 24, 4);
     memcpy(&v[2], pages, 4);
     memcpy(&v[3], pages + 8, 4);
     put(pages, arg, "high", 4096);
@@ -64,9 +70,11 @@ static int64_t forge(const char *arg, uint8_t *at, int64_t len)
     put(rows + 8, arg, "part-table", 60);
     put(rows + 8, arg, "part-gap", v[4] - 1u);
     put(rows + 12, arg, "part-rows", v[0] + 1u);
-    put(rows + 24, arg, "part-column", v[1] + 1u);
-    put(find_whole(rows), arg, "whole-column", 0xffff);
-    put(find_whole(rows), arg, "whole-other", v[5] + 1u);
+    put(find_column(rows, arg), arg, "part-column", v[5] + 1u);
+    put(find_column(rows, arg) + 8, arg, "run-past", v[0]);
+    put(rows + 12, arg, "part-many", 0x7fff'ffffu);
+    put(find_column(rows, arg), arg, "whole-column", 0xffff);
+    put(find_column(rows, arg), arg, "whole-other", v[5] + 1u);
     put(at + 16, arg, "ticks", 0);
     put(at + 12, arg, "kind", 3);
     put(at + 44, arg, "pad", 1);
@@ -108,6 +116,8 @@ void test_forge_delta(host_t *h)
 
     if (server) {
         host_run_frames_unsaid(server, 1);
+        if (!strncmp(h->arg, "whole", 5))
+            test_apply_own(server);
         delta = test_take_delta(server, since, &len);
     }
     if (delta)
