@@ -26,8 +26,8 @@ The header of each other module already shows the whole room.
 
 | Function | Result |
 | --- | --- |
-| `say_unapplied` | Tells a module how many of its changes storage did not apply, for each of the five wants. Then sets the counts to 0. |
-| `say_barred` | Tells a module how many entities it asked to destroy stay as they were. Then sets the count to 0. |
-| `say_unhanded` | Tells a module how many attaches or detaches of a held id storage left undone. Then sets the count to 0. |
+| `say_unapplied` | Tells a module how many of its changes storage did not apply, for each of the five wants, each in its own gap: `docs/intern/say/say_gap.c.md`. Then sets the counts to 0. |
+| `say_barred` | Tells a module how many entities it asked to destroy stay as they were, in its gap. Then sets the count to 0. |
+| `say_unhanded` | Tells a module how many attaches or detaches of a held id storage left undone, in its gap. Then sets the count to 0. |
 | `empty_queues` | Empties the queue of each module of the work list and its marks, and records whether the module queued something. It writes the room into the header of each module that did. |
 | `settle_all` | Ends the work of a barrier on rows. It sorts the work list, empties the queues, forgets the fold, and tells each module what storage did not apply. |

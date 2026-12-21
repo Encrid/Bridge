@@ -269,7 +269,7 @@ static void make_bridge(storage_test_t *t, const storage_test_room_t *room)
         .ranges = room->ranged ? &RANGE : nullptr,
         .range_count = room->ranged,
         .stack = 1 << 20, .table_growth = 150, .table_hash_fill = 50,
-        .table_retry = 50, .table_keep = 1 };
+        .table_retry = 50, .table_keep = 1, .failure_gap = BRIDGE_NONE };
 
     t->cfg = cfg;
     if (room->asks_columns && t->more)
