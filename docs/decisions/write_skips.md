@@ -9,8 +9,9 @@ A host writes the world with `bridge_write`: a save that loads, an inspector, or
 The id of an edit can be dead by then. Another tool destroyed the entity, or a frame came late.
 The barrier then changes nothing for that edit, and the call still gives 0.
 
-The inspector of Bridge-Host answers "done" for such an edit, and nothing happened.
-The host cannot check the id first: an entity with no component is in no table, so no read shows it.
+Before this record, the inspector of Bridge-Host answered "done" for such an edit, and nothing happened.
+A host can check an id first with `bridge_read_value`, which gives `BRIDGE_READ_DEAD` for a dead id.
+But a check before the call misses an edit after a destroy of the same id in the same list, as option D does.
 A solution tells the host, at the call, that an edit of the list changed nothing.
 
 ## 1. The problem
