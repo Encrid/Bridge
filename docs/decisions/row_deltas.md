@@ -1,0 +1,147 @@
+# The rows of a delta
+
+The question: what does a delta hold of a table whose values changed: each changed column whole, or only the rows that changed?
+State: decided on 2026-12-21, by `docs/contributing/needs.md`: *8. Conclusion*.
+It changes the delta of `docs/decisions/net_blocks.md`. The image, the apply and the checksum stay as they are.
+
+## 0. Where it sits
+
+A server sends a delta to each client after each step, since the image that the client holds.
+Bridge-Unreal replicates the net world this way, as `FFastArraySerializer` of Unreal replicates the items of an array.
+Today a delta holds each changed column whole, and each table whose rows changed whole.
+So a world of 100000 rows where one value changes sends 100000 values of that column.
+
+The cost of a delta grows with the size of the changed columns, not with the changed items. That fails the need Scalable.
+A solution gives a delta that holds only the rows that changed, of each table and of each column.
+
+## 1. The problem
+
+- Bridge does not know which rows a system writes: *2. What is written*.
+- The stamps of `track_changes` mark a column of a table, not a row.
+- A destroy moves the last row into the gone row, and stamps no column. A spawn adds a row at the end.
+- A delta follows a tick, and each client can follow another tick. So a row needs a tick, not a flag.
+- An apply joins the delta and the image of the client. So that image must have each row that the delta does not hold.
+- A delta of a table that the image of the client does not hold must be whole.
+
+## 2. What is written
+
+```text
+docs/decisions/net_blocks.md, *7. Tailor*
+  "A delta image names the tick of the image that it follows. It holds each column of a table whose stamp is at or after that tick."
+docs/decisions/net_blocks.md, *7. Tailor*
+  "A delta holds a whole table, its rows and each column, when its rows changed at or after that tick. A destroy moves the last row, so each column changes."
+docs/decisions/net_blocks.md, *7. Tailor*
+  "An apply joins a delta and the state of the world into a whole image, and applies it. So each check of a whole image checks a delta too."
+docs/decisions/net_blocks.md, *7. Tailor*
+  "A delta states the checksum of its world when it was taken. An apply refuses a join whose hash differs, with one line."
+docs/decisions/change_detection.md, *1. The problem*
+  "Bridge does not know which values a system writes. A system writes a column in place, with no call."
+docs/decisions/change_detection.md, *4. The options*, C
+  "Memory and a store for each row, also for a type that no query filters."
+docs/extern/bridge.h.md, *bridge_take_image*
+  "Bridge allocates nothing for a take, and the take changes nothing in the world."
+Bridge-Unreal docs/usage/net.md, *The limits*
+  "So the cost of a delta grows with the columns that change, and not with the items."
+```
+
+## 3. References
+
+Each source below was read on 2026-12-21.
+
+| Reference | What it does |
+| --- | --- |
+| Unreal 4.27, `FFastArraySerializer`: `Runtime/Engine/Classes/Engine/NetSerialization.h:294-316` | Game code calls `MarkItemDirty`, which gives the item a new `ReplicationKey`. The server keeps a map of ID to key for each connection. It compares the map with the array, and writes each changed or new item whole, and each deleted ID. |
+| Unity Netcode for Entities, ghost snapshots: `research/src/unity_entities/netcode/package/Documentation~/ghost-snapshots.md:11-23` | Each field of each ghost goes by a mask and a delta, against the snapshot that the client acked last: `docs/decisions/net_blocks.md`, *3. References*. |
+| Bevy 0.20, `ComponentTicks`: https://docs.rs/bevy/latest/bevy/ecs/component/struct.ComponentTicks.html | Each component of each entity keeps the tick of its last change, set by each mutable access. |
+| Unity Entities, the change version of a chunk: https://docs.unity3d.com/Packages/com.unity.entities@1.3/manual/systems-entityquery-filters.html | A version for each chunk and type, set by each system with write access. A chunk holds up to 128 entities. |
+
+What the references teach:
+
+- Each one sends by item or by a small group of items, never a whole column.
+- Unreal and Unity Netcode compare the state of now with a state that the server keeps, and do not trust the writes alone.
+- Unreal asks the game to mark each item. Bevy marks each access, at a store for each row.
+- The compare of Unreal walks each item of the array, but writes only the changed ones.
+
+## 4. The options
+
+| Option | Pros | Cons | What it gives in the end |
+| --- | --- | --- | --- |
+| A. The current state: each changed column whole, and each table whose rows changed whole | No new memory. | The bytes grow with the rows of a changed column. | A delta of one changed value of a large table costs the table. |
+| B. A tick for each row and column, set by each write of a system, as Bevy | Exact. | Bridge does not know the rows that a system writes. A module would mark each row, so the ABI and each module change. | A new contract for each module. |
+| C. A tick for each row and column, set by a compare of the rows with a copy of the last take | Exact at each take. No change of a module or of the ABI. The compare walks only the tables whose stamps changed. | A second copy of the tables, and a tick for each row and column. | A delta that holds the changed rows, at the cost of one copy of the tables. |
+| D. A delta against an image that the host gives back | No tick in Bridge. | The host keeps an image for each base, and the call changes. The compare walks the whole world at each take. | A new call, and memory for each connection. |
+| E. C, with a tick for each group of 64 rows | Less memory for the ticks. | A change of one row sends 64 rows. | A delta that grows with the groups, not with the rows. |
+
+## 5. Overlap
+
+- The stamps of `track_changes` already tell which columns and tables changed since a tick. Option C reads them to skip each table that did not change.
+- `col_hash` of `validate` hashes whole columns, for a check of debug. It cannot tell a row.
+- The merge of `storage_delta.c` already joins a delta with the image of the client. It takes the rows of the client where the delta holds none.
+- The checksum of each delta already refuses a join that differs from the state of the server. So a missed row gives a refusal, never another state.
+
+## 6. The needs
+
+| Need | A | B | C | D | E |
+| --- | --- | --- | --- | --- | --- |
+| Fast | No: each changed column whole | Partly: a store for each write | Yes: a compare of the changed tables, at a take | No: a compare of the whole world | Yes |
+| Scalable | No: grows with the columns | Yes | Yes: the bytes grow with the changed rows | Partly: the bytes yes, the compare no | Partly: grows with the groups |
+| Future-proof | Yes | No: a new contract for each module | Yes | Partly | Yes |
+| Modular | Yes | No | Yes: in storage alone | No: the host keeps the bases | Yes |
+| Composable | Yes | No | Yes | Yes | Yes |
+| Extensible | Yes | Yes | Yes | Yes | Yes |
+| Minimal | Yes | No | Yes: no new call and no new key | No: a new call | Yes |
+| Explicit | Yes | Yes | Yes: a delta states its rows | Yes | Yes |
+| Portable | Yes | Yes | Yes | Yes | Yes |
+| Deterministic | Yes | Yes | Yes: the compare reads bytes in a fixed order | Yes | Yes |
+| Control | Yes | No | Yes: the host chooses when to take, and only a take makes the marks | Yes | Yes |
+
+## 7. Tailor
+
+Each choice below refines option C, with the need it serves.
+
+| Choice | Need |
+| --- | --- |
+| Each take first refreshes the marks of the rows, once for each tick. A second take of the same tick refreshes nothing. | Fast |
+| The marks exist only with `track_changes`, and only after the first take. A world that takes no image holds none. | Control, Minimal |
+| For each table with rows, the marks hold a copy of its entities and of each column at the last refresh. Each row of each has a tick. | Scalable |
+| A refresh makes the marks of a table again only when a stamp of the table is at or after the last refresh. Else it walks no row of it. | Fast |
+| A row whose bytes differ from the copy, or that is past the rows of the copy, takes the tick before the refresh. Each other row keeps its tick. | Deterministic |
+| No change can come later than the tick before the refresh. A delta since an earlier take then holds the row, and a delta since this take leaves it out. | Explicit |
+| The bit of a toggle is part of the row: a change of the bit alone marks the row of its column. | Explicit |
+| A column with no stamp since the last refresh keeps the copy and the tick of each cell whose row keeps its entity. | Explicit |
+| So a write that no term allowed never reaches a delta. The checksum of the delta refuses the apply, as before. | Explicit |
+| A destroy moves the last row with no stamp. So when a row takes another entity, the refresh compares its cell in each column. | Deterministic |
+| A new table, or a table with other types, takes the tick before the refresh as its birth. Each of its rows is marked. | Deterministic |
+| A delta holds a table whole when it was born at or after its `since`, since the image of the client may not hold it. | Explicit |
+| Else a delta holds a part: the rows of now, then each run of rows whose entity has a tick at or after `since`. | Scalable |
+| Then each column with a row of a tick at or after `since`, with each run of such rows. | Scalable |
+| A run states its first row and its count. Then come the bits of a toggle, a byte for each row, and then the values. | Scalable |
+| An apply builds each column of the part from the column of its image and the runs of the delta. | Explicit |
+| A row past the rows of the image and in no run is 0. The checksum of the delta then refuses it. | Explicit |
+| An apply refuses a run out of its order, a run over the run before it, and a run past the rows of the table. | Explicit |
+| An apply refuses a part of a table that its image does not hold. | Explicit |
+| Since a tick with no take, a delta can miss a row that changed, then changed back before the next take. The checksum then refuses it. | Explicit |
+| So a host bases each delta on a block that it took. | Explicit |
+| An apply of an image drops each mark. After a rollback, the next take marks each row again. | Deterministic |
+| An allocation that fails in a refresh drops each mark, and the take gives -1 with one line. | Deterministic |
+| The image, the checksum and the format of each other section of a delta stay as they are. | Minimal |
+
+`IMAGE_VERSION`, `BRIDGE_ABI` and `BRIDGE_HOST_ABI` stay 1, as each version before a release does. No call and no struct of the API changes.
+A take now allocates the marks, and changes them. It still changes nothing in the world: the marks are not state of the world, and no image holds them.
+In memory, the marks cost a second copy of the tables, with 4 bytes more for each row of each column and of the entities.
+
+| Part | What it needs |
+| --- | --- |
+| Bridge-Host | No change: the net part binds the same calls. |
+| Bridge-Unreal | A new pin of Bridge. Its delta then grows with the changed rows. |
+
+## 8. Conclusion
+
+Option C, with the choices of *7. Tailor*.
+
+| Option | The condition that brings it back |
+| --- | --- |
+| A | Never: it fails the need Scalable. |
+| B | A contract that lets a module state the rows that it writes, for another need. |
+| D | A host that already keeps an image of each base, and needs no marks in Bridge. |
+| E | A case where the ticks of the rows dominate the memory of the marks. |
