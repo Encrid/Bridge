@@ -35,5 +35,6 @@ Without it, the next load of the module takes fresh room, and a record says so.
 | --- | --- | --- |
 | `say_error` | `src/say/say.c` | Says an error about no module: `docs/intern/say/say.c.md`, *Functions*. |
 | `say_about` | `src/say/say.c` | Says a record about a module: `docs/intern/say/say.c.md`, *A record of the library's own*. |
+| `say_gapped` | `src/say/say_gap.c` | Says the record of a failure, unless it falls in the gap of the failure: `docs/intern/say/say_gap.c.md`. |
 | `copy_text` | `src/say/say.c` | Copies a text: `docs/intern/say/say.c.md`, *Functions*. A caller that gets null says so. |
 | `bridge_lacks` | `src/say/say.c` | Says that there was no memory: `docs/intern/say/say.c.md`, *Functions*. |

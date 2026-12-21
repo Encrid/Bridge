@@ -366,6 +366,7 @@ void test_reach_budget(host_t *h);
 void test_stop_by_failing(host_t *h);
 void test_give_up(host_t *h);
 void test_forgive(host_t *h);
+void test_gap_failures(host_t *h);
 void test_fail_unlimited(host_t *h);
 void test_run_ender(host_t *h);
 void test_run_changed(host_t *h);

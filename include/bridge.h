@@ -167,7 +167,7 @@ typedef struct {
     uint32_t table_keep;
     const bridge_range_t *ranges;
     uint32_t range_count;
-    uint32_t pad4;
+    int32_t failure_gap;
 } bridge_config_t;
 static_assert(sizeof(bridge_config_t) == 192);
 static_assert(alignof(bridge_config_t) == 8);
@@ -195,7 +195,7 @@ static_assert(offsetof(bridge_config_t, table_retry) == 168);
 static_assert(offsetof(bridge_config_t, table_keep) == 172);
 static_assert(offsetof(bridge_config_t, ranges) == 176);
 static_assert(offsetof(bridge_config_t, range_count) == 184);
-static_assert(offsetof(bridge_config_t, pad4) == 188);
+static_assert(offsetof(bridge_config_t, failure_gap) == 188);
 
 typedef struct {
     const char *from;
