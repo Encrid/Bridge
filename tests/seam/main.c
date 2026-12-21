@@ -2156,6 +2156,8 @@ static const host_case_t TEST_CASES[] = {
         test_walk_optional, "duo-walk", test_set_guarded },
     { "BRIDGE_AND-beside-an-optional-term-walks-only-its-tables",
         test_walk_optional, "duo-walk-and", test_set_guarded },
+    { "BRIDGE_OPTIONAL-a-query-of-only-optional-terms-meets-no-entity-of-sets-alone",
+        test_walk_optional, "duo-walk-set", test_set_guarded },
     { "BRIDGE_ON_ENTER-told-with-the-attach-that-made-it",
         test_tell_events, "events 3", test_set_counting },
     { "BRIDGE_ON_ENTER-unobserved-the-attach-told-alone",

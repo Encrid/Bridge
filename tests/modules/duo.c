@@ -58,7 +58,11 @@ BRIDGE_EXPORT(init) int init(void)
     int none = 0;
 
     one = BRIDGE_DECLARE_TAG("game:One", BRIDGE_STRIP, BRIDGE_TABLE);
+#ifdef TWO_KEPT
+    two = BRIDGE_COMPONENT("game:Two", position_t, BRIDGE_STRIP, TWO_KEPT);
+#else
     two = BRIDGE_DECLARE_TAG("game:Two", BRIDGE_STRIP, BRIDGE_TABLE);
+#endif
     BRIDGE_ADD_SYSTEM("first", "update", &none, 0, &one, 1, nullptr, 0);
     BRIDGE_ADD_SYSTEM("second", "update", &none, 0, &two, 1, nullptr, 0);
 #ifdef FIRST_OPER
