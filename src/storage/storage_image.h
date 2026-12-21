@@ -27,6 +27,7 @@ typedef struct {
     uint64_t len;
     uint64_t hash;
     uint32_t since;
+    uint32_t run[2];
     bool hashing;
     bool delta;
 } image_out_t;
@@ -81,6 +82,8 @@ void storage_image_index(const storage_t *r, image_out_t *o);
 void storage_image_tables(const storage_t *r, image_out_t *o);
 
 void storage_image_rows(const storage_t *r, image_out_t *o);
+
+void storage_image_part(const storage_t *r, uint32_t t, image_out_t *o);
 
 void storage_image_cells(const storage_t *r, image_out_t *o);
 

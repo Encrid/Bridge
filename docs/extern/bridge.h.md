@@ -1437,8 +1437,10 @@ An image holds the whole state of the world in use, with no pointer. Equal state
 
 The result is the length of the image. Bridge writes it only when `len` of `out` holds it all, and else writes nothing.
 So a host asks the size with a null buffer, then takes the image into a buffer of that size.
-Bridge allocates nothing for a take, and the take changes nothing in the world.
-The result is -1 if the call cannot read, or after the world stopped.
+
+The take changes nothing in the world. Bridge allocates nothing for the image.
+With `track_changes`, a take first brings the marks of the rows up to date: *bridge_take_delta*.
+The result is -1 if the call cannot read, or after the world stopped, or if Bridge has no memory for the marks.
 
 The image starts with the magic `BRIDGIMG`, its version, its kind, the tick, its length and the hash of its shape.
 The shape is the modules in load order, the types by storage id, the systems in any order, the budget and the knobs.
@@ -1459,9 +1461,18 @@ The buffer works as for *bridge_take_image*: the result is the length, and Bridg
 A delta needs `track_changes`. Without it, the result is -1 with an error line.
 The result is -1 too if the call cannot read, or after the world stopped.
 
-A delta holds the rows of a table whose rows changed, and else only its columns that changed.
+A delta holds only the rows that changed since `since`, of each table and of each column: `docs/decisions/row_deltas.md`.
+So its bytes grow with the changed rows, not with the rows of a table.
+A table that the image of `since` may not hold comes whole.
 Of the index, it holds only the pages of 1024 entries with a change. It holds each other part of the state whole.
-A column changes by the stamps of `track_changes`. So a delta never holds a write that no term of a system allowed.
+
+To find the rows, Bridge keeps marks: the tables as they were at the last take, with a tick for each row.
+Each take brings them up to date, once for each tick, and compares only the tables with a new stamp of `track_changes`.
+So a delta never holds a write that no term of a system allowed.
+The marks take about the memory of the tables once more. They exist only after the first take, and an apply of an image drops them.
+
+A host takes a delta since the tick of an image or a delta that it took.
+Since another tick, a row can be missing, and the checksum then refuses the apply.
 
 A delta also states the checksum of the world at the take. An apply refuses a delta that would give another state.
 So a write that no term allowed makes the next delta refused, never a silent difference.
@@ -1469,6 +1480,10 @@ So a write that no term allowed makes the next delta refused, never a silent dif
 `bridge_take_delta` writes this record when the world does not track changes:
 
 - `the delta is refused: it needs track_changes`
+
+`bridge_take_image` and `bridge_take_delta` write this record when Bridge has no memory for the marks of the rows:
+
+- `the take is refused: there is no memory for the marks of the rows`
 
 ## bridge_checksum
 

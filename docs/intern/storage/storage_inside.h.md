@@ -230,6 +230,7 @@ The budget sizes it when the world is made: `docs/intern/block/block_budget.c.md
 | `stamps` | For each table and type, the barrier after the last change of its column: `docs/intern/storage/storage_stamp.h.md`. Null while `track_changes` is off. |
 | `row_stamps` | For each table, the tick of the last barrier that changed its rows: `docs/intern/storage/storage_changes.c.md`. Null while `track_changes` is off. |
 | `delta_sum`, `delta_summed` | The checksum that the last delta stated, and whether it applied. The follow then keeps it: `docs/intern/storage/storage_delta.c.md`. |
+| `row_marks`, `marked` | The mark of the rows of each table, and the tick of their last refresh: `docs/intern/storage/storage_marks.h.md`. Null until the first take with `track_changes`. |
 | `page_stamps` | The tick of the last change of each page of the index: `docs/intern/storage/storage_page.h.md`. Null while `track_changes` is off. |
 | `words`, `type_room` | How wide a set is, in 64-bit words and in types. |
 | `terms_room` | `[budget] systems`. |
