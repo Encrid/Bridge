@@ -10,14 +10,14 @@ A barrier that cannot apply a change of a module writes its record at once too, 
 A failure that repeats in each round then writes a record in each round, and floods the log of the host.
 
 The perf round of Bridge-Unreal, on 2026-12-21, met a failed attach and read the doc as if Bridge logged a failure only at a stop.
-The owner then decided: log each failed call when it happens, at most once a second for each module and call, and keep the count at the stop.
+The owner then decided this. Bridge logs each failed call when it happens, at most once a second for each module and call. The count stays for the stop.
 A solution writes the first record of a failure at once, holds back the records that follow within a gap, and counts them.
 
 ## 1. The problem
 
 - A failure that repeats in each round writes a record in each round: 60 records a second at 60 rounds a second.
 - A host that writes each record to a file, or to a screen, pays for each one, in the round.
-- A record held back must not hide the failure: the count of the failures must stay, and the next record must tell how many were held back.
+- A record held back must not hide the failure. The count of the failures stays, and the next record tells how many were held back.
 - The gap is a measure of time, so the records of one run can differ from the records of another.
 - A host must state how long the gap is, and a test must be able to see each record.
 
@@ -36,7 +36,7 @@ docs/contributing/needs.md, *The needs*
 
 | Reference | What it does |
 | --- | --- |
-| Bridge-Unreal, `FBridgeWorld::Warn`: `src/unreal/Source/BridgeUnreal/Private/BridgeWorldRefusal.cpp` of Bridge-Unreal | A warning of one place is written at most once a second, and the others are dropped. |
+| Bridge-Unreal, `FBridgeWorld::Warn`, in its file BridgeWorldRefusal.cpp | A warning of one place is written at most once a second, and the others are dropped. |
 | Linux, `printk_ratelimit` and `pr_warn_ratelimited`: https://www.kernel.org/doc/html/latest/core-api/printk-basics.html | A burst of records in an interval, then the others are dropped. A later record tells how many were suppressed. |
 
 What the references teach:
@@ -78,19 +78,19 @@ What the references teach:
 
 ## 7. Tailor
 
-Option B is the base, and each choice names its need.
+The choices below take option B as their base, and name the need of each.
 
 | Choice | Need |
 | --- | --- |
 | `failure_gap` of `bridge_config_t` is the gap in milliseconds. It takes the place of `pad4`, so the size of the struct does not change. | Control, Minimal |
 | 0 is unset, and refused, as each other key of the world. `BRIDGE_NONE` writes a record for each failure. | Explicit |
 | A host states the default of its deployment. Bridge-Host gives 1000 ms when its deployment does not state the key. | Control |
-| Each system and observer has its own gap. Each fault of a module at a barrier has its own gap: the five wants of `left`, the barred destroys, and the attaches of a held id. | Explicit |
-| The first record of a gap goes at once. The next record that goes ends with `. Held back since the last of these lines: <count>`. | Explicit |
+| A system or an observer has a gap of its own. So does each kind of barrier fault of a module. These are the five wants of `left`, the barred destroys, and the attaches to an id never handed. | Explicit |
+| The first record after a quiet gap goes at once. The record after a hold ends with the count of the held records: `docs/extern/bridge.h.md`, *Failures*. | Explicit |
 | The clock is read only when a failure happens. | Fast |
 | The counts of `max_system_failures`, and the record of the stop, see each failure, as before. | Explicit, Deterministic |
 
-No field of a struct of the ABI moves, and the size of `bridge_config_t` stays, so `BRIDGE_HOST_ABI` stays 1.
+The fields of the ABI structs keep their places, and `bridge_config_t` keeps its size. Thus `BRIDGE_HOST_ABI` stays 1.
 
 The cases are in `tests/shared/cases/seam.toml`:
 
@@ -112,6 +112,6 @@ Option B, with the choices of *7. Tailor*.
 | C | A deployment whose records must be the same on each run, beyond what `BRIDGE_NONE` gives. |
 | D | A host whose sink must decide which records to keep by rules that a gap of time cannot give. |
 
-The verdicts on the other parts of the references:
+Verdicts for the rest of the references:
 
 - A burst of records before the limit, as Linux: Out, by Minimal. One record in each gap is enough, since the next one tells the count.

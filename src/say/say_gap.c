@@ -25,9 +25,10 @@ static bool gap_open(const bridge_world_t *w, say_gap_t *g)
     return (true);
 }
 
-void say_gapped(bridge_world_t *w, const say_t *about, say_gap_t *g,
+void say_gapped(bridge_world_t *w, const say_held_t *held,
     const char *format, ...)
 {
+    say_gap_t *g = held->gap;
     char text[512];
     va_list args;
     size_t len;
@@ -42,5 +43,5 @@ void say_gapped(bridge_world_t *w, const say_t *about, say_gap_t *g,
         snprintf(text + len, sizeof(text) - len, ". Held back since the last "
             "of these lines: %u", g->held);
     g->held = 0;
-    say_about(w, about, "%s", text);
+    say_about(w, &held->about, "%s", text);
 }
