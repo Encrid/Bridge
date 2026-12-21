@@ -49,7 +49,7 @@ void marks_add_rows(void)
     bridge_term_t t[3] = {
         { marks_slot[MARKS_A], BRIDGE_READ, BRIDGE_AND, 0 },
         { marks_slot[MARKS_B], BRIDGE_READ, MARKS_B_OPER, 0 },
-        { marks_slot[MARKS_T], BRIDGE_WRITE, BRIDGE_OPTIONAL, 0 } };
+        { marks_slot[MARKS_T], MARKS_T_ACCESS, BRIDGE_OPTIONAL, 0 } };
 
     (void)BRIDGE_ADD_SYSTEM("rows", "rows", t, 3, nullptr, 0, nullptr, 0);
     t[1] = (bridge_term_t){ marks_slot[MARKS_G], MARKS_STRAY_ACCESS,
