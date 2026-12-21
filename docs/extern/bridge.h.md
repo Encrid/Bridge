@@ -440,7 +440,7 @@ It takes two arrays of `[budget] entities` bits too. With no range, it takes nei
 | `table_keep` | How many barriers in a row a table stays with no row before storage frees it: *The empty tables*. Zero is unset. |
 | `ranges` | The ranges of ids, `range_count` of them: *bridge_range_t*. |
 | `range_count` | How many ranges `ranges` holds. Zero is no range. |
-| `pad4` | 4 bytes of padding. |
+| `failure_gap` | The least milliseconds between two records of one failure: *Failures*. `BRIDGE_NONE` writes a record for each failure. Zero is unset. |
 
 A phase is a name, and nothing more. Bridge has no phase of its own, thus a deployment declares one at least.
 Each name of a phase is different, and not empty.
@@ -638,6 +638,14 @@ An invocation that fails adds 1 to the count of its system. An invocation with n
 The module also has a count of its own.
 A barrier adds 1 to it when the barrier cannot apply a change of the module, or refuses a destroy of the module.
 A barrier that applies all the changes of the module subtracts 1, down to zero.
+
+Each failure writes a record at once, when it happens: *A phase*.
+A system, an observer, and each kind of fault of a module at a barrier, have records of their own.
+`failure_gap` of `bridge_config_t` is the least time between two records of one of them, in milliseconds.
+A failure inside the gap writes no record, and Bridge counts it as held back.
+The next record of that failure ends with `. Held back since the last of these lines: <count>`.
+`BRIDGE_NONE` writes a record for each failure. A value below 0 that is not `BRIDGE_NONE` is refused, and so is 0.
+The gap changes only the records: each failure counts as before.
 
 When a count gets to `max_system_failures`, Bridge stops the module at the next barrier.
 A stopped module runs no system and no observer, and its components stay. A reload brings it back, and an unload removes it.
@@ -1910,6 +1918,7 @@ Each record of Bridge has the level `BRIDGE_ERR`, unless its group tells another
 - `table_growth is <number>, which is less than 100`
 - `table_hash_fill is <number>, which is not 1 to 99`
 - `table_retry is <number>, which is not 1 to 99`
+- `failure_gap is <number>, which is neither a time nor BRIDGE_NONE`
 - `the deployment configures no backend, and a module is run by one`
 - `backend <index> has no name`
 - `backend <index> has no library`
@@ -2194,6 +2203,8 @@ Rows in a second table make a second span of the same archetype.
 ### A phase
 
 `bridge_run_phase` and each other function that runs a barrier write these records:
+
+A record of a failure can end with `. Held back since the last of these lines: <count>`: *Failures*.
 
 - `system '<system>' failed: <reason>`
 - `observer '<observer>' failed: <reason>`
