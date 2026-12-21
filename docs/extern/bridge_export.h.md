@@ -14,4 +14,4 @@
 | A host, a backend or a test | Nothing |
 
 `docs/extern/bridge.h.md`, *The library*, tells which build defines `BRIDGE_BUILDING`.
-`BACKEND_EXPORT` of `include/bridge_backend.h` is a different mark: a backend writes it before each of the 19 entries that its own library exports.
+`BACKEND_EXPORT` of `include/bridge_backend.h` is a different mark: a backend writes it before each of the 19 entries that its own library exports. With `BACKEND_COPY`, it also writes it before `instance_copy`.
