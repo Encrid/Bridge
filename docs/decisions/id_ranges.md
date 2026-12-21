@@ -126,3 +126,9 @@ The record chooses option B, with *7. Tailor*: ranges of the deployment, a modul
 - Option A stays for a project that maps ids of its own, such as a peer of another engine.
 - Option C is rejected: a hidden state breaks Explicit. It comes back if one range must serve modules that the deployment cannot list.
 - Option D is rejected: an index that the allocator can give out breaks Deterministic. It comes back if the allocator can hold back each index that the host names, at no cost to a spawn.
+
+The behaviors of *3. References* that the tailor does not state, each with its verdict, its reason, its need, and the condition that brings it back:
+
+- flecs keeps its low ids for components: Out. A component of Bridge is a type, not an entity, so no index is kept for it. Only the index 0 stays out of each spawn, as the null id. Need: Minimal. It comes back if a type must be an entity, with components of its own.
+- EnTT `destroy(e, version)` sets the generation that the next id of the index gets: Out. A destroy adds 1 to the generation, and `bridge_spawn_at` places an id with the generation that the host gives. Need: Deterministic. It comes back if a host must set the generation of a free index with no spawn.
+- EnTT `entt_traits` lets a project choose the bits of the index and of the version: Out. An id of Bridge has a fixed layout: the index in its low 32 bits and the generation in its high 32 bits. Each part and each save reads the same layout. Need: Explicit. It comes back if a world needs more than 32 bits of index or of generation.
