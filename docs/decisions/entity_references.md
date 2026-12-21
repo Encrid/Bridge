@@ -109,7 +109,7 @@ Option B is the base. Each fork has a row: what Bridge does, and which need chos
 | The index | A field of `bridge_ref_clear_t` or `bridge_ref_cascade_t` that is not 0 is an entry of the index. | Scalable |
 | The budget | `[budget] references` states how many fields of clear or cascade the entities can carry at one time, 0 or not, or `BRIDGE_NONE`. A barrier counts them from the sets, before it moves a row. | Control, Deterministic |
 | No index | With `BRIDGE_NONE`, `declare` refuses a type with a field of clear or cascade. A field of keep needs no index. | Explicit |
-| A write in place | `add_system` refuses a term of `BRIDGE_WRITE` on a type with a field of clear or cascade. Its cell of `write` is 0. Only an attach changes it. | Fast |
+| A write in place | `add_system` and `observe` refuse a term of `BRIDGE_WRITE` on a type with a field of clear or cascade. Its cell of `write` is 0. Only an attach changes it. | Fast |
 | An attach | The barrier reads the fields of clear and cascade in the value, and changes the entries of the holder. | Explicit |
 | A dead id | A field of clear that names a dead entity gets 0 at that barrier. A holder whose field of cascade names one is destroyed before the barrier returns. | Explicit, Deterministic |
 | The holders | A new entry `holders`: the ids of the entities whose component of a slot names an entity in a field of clear or cascade. | Extensible |
@@ -163,4 +163,4 @@ The behaviors of *3. References* that the tailor does not state:
 - flecs `Panic`: Out. A destroy that one module queues would stop the module of a holder, which breaks Modular. It comes back if a project needs a destroy refused while a holder names its target.
 - A removal of the component when its target goes, as flecs `Remove` and a Bevy relation: Out. The component can hold more fields than the reference, and a removal would drop them. A clear writes 0, which a reader tests: Explicit. It comes back if a component that holds only its reference must leave its holder, so that a query skips it.
 - A remap, as Unity and Bevy give it: In. `clone` remaps inside its list, and a host remaps a save from `describe`.
-- A query of the holders, as Bevy keeps them on the target: Out. The entry `holders` gives them for one target, and no term matches on them. A term would need the holders in the archetype, as option E. It comes back if a system must walk the holders of many targets in each phase.
+- A query of the holders, as Bevy keeps them on the target: Out. The entry `holders` gives them for one target, and no term matches on them. A term would need the holders in the archetype, as option E, which breaks Scalable and Minimal. It comes back if a system must walk the holders of many targets in each phase.
