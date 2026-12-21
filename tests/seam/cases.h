@@ -509,6 +509,8 @@ void test_trace_sliced(host_t *h);
 void test_reload_sliced(host_t *h);
 void test_say_bounds(host_t *h);
 void test_say_emptied(host_t *h);
+void test_say_kept(host_t *h);
+void test_set_kept(host_t *h);
 void test_say_write(host_t *h);
 void test_say_refused(host_t *h);
 void test_say_systems(host_t *h);
