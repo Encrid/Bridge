@@ -105,7 +105,8 @@ Option C is the base. Beside each choice stands its need.
 | The rule of a reload is one function: old fields and old bytes in, new bytes and the losses by path out. | Minimal |
 | The old fields come as descriptions that `bridge_describe` wrote. A struct inside has its own, or the layout of now. | Explicit, Deterministic |
 | A relay runs the code of a reload on a stand-in module, so no second set of rules exists. | Minimal |
-| The list of the systems gives the module, the name, the phase, the events, the terms, `before`, and the order of the deployment. | Explicit |
+| The list of the systems gives the module, the name, the phase, the events, the terms and the level. `bridge_system_after` gives `before` in the module. | Explicit |
+| No read gives the pairs of `bridge_set_order`, which the order of the deployment holds. The host states the pairs, so it has them. A read that gives them back adds API for no need. | Minimal, Explicit |
 | A new entry `find` gives a module a slot for any type it may read, at any time. Its grants decide what it holds and writes. | Composable, Extensible |
 | In a phase, `find` of a type the module does not hold asks for it, and the next barrier gives the slot. | Deterministic, Fast |
 | A write sets the bit of a toggle row with a kind of its own, after the barrier of the call, and recounts the column. | Explicit |
@@ -228,9 +229,15 @@ C6, the match of a query, came with `bridge_match`: `docs/decisions/host_query.m
 | B | A write that must wait for the next phase by design. |
 | D | A profile that shows the barrier of a write as a cost that matters. |
 
+`find` leaves the ruling of the owner on which types a module sees: `docs/decisions/reflection.md`, *The rulings of the owner*.
+`describe` still gives each type to each module. `find` gives a slot only for a type of the namespace of the module or of its grants.
+A slot lets the systems of the module read the cells, and the grants state each read of a module: Explicit, Modular.
+It comes back if a generic module must read each type with no grant.
+
 The verdicts on what the references give a tool beyond these functions:
 
 - A read of one component of one entity by its id, as Bevy, flecs and EnTT give: In, by Fast. A tool reads one entity, as an inspector shows its selection. `bridge_read_value` gives it: `docs/decisions/read_value.md`.
-- A type that the host registers with no module: Out. A type comes from the descriptor of a module, which owns its grants and its reload. A host that needs a type loads a module that declares it. It comes back if a type must exist with no module loaded.
-- A write of one field by its path: Out. `bridge_write` attaches a whole value, so the host reads the value, changes the field, and writes it. It comes back if copies of large values show in a profile.
-- A watch of changes, or a capture of the changes of a frame, for a tool: Out. A module observes the changes and sends them as messages. The host reads them with `bridge_read_messages`. It comes back if the net blocks need a capture that a module cannot give.
+- A type that the host registers with no module: Out, by Modular and Explicit. A type comes from the descriptor of a module, which owns its grants and its reload. A host that needs a type loads a module that declares it. It comes back if a type must exist with no module loaded.
+- A write of one field by its path: Out, by Minimal. `bridge_write` attaches a whole value, so the host reads the value, changes the field, and writes it. It comes back if copies of large values show in a profile.
+- A watch of changes for a tool: In, by Explicit. `bridge_read_changes` lists the types and the rows that changed at or after a tick. The case `bridge_read_changes-lists-the-rows-and-columns-a-write-changed` shows it.
+- A capture of each change of a frame as a list of commands: Out, by Fast. A record of each change costs each round. `bridge_read_changes` and `bridge_take_delta` give the changes by tick. It comes back if a tool must replay each change in its order.
