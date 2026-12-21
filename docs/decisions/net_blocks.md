@@ -100,6 +100,14 @@ What the references teach:
 | Deterministic | No | No | No: unused bytes and pointers | Yes | No |
 | Control | Partly | Yes | No | Yes: the host gives the buffer and chooses when to take | Partly |
 
+This table scores each choice that *8. Conclusion* rejects in place of a choice of *7. Tailor*, by the need that decides it.
+
+| Choice | Need | How it meets the need |
+| --- | --- | --- |
+| An apply that maps the ids of the image to the ids of the world | Deterministic | No: the layout of a block and the fold walk the types in id order, so another order of ids gives other runs. |
+| Ids in the order of the names, the same in each world | Fast | No: each declare moves each table to its new layout. The seed gives the ids back with no move. |
+| A tick for each block of the heap | Minimal | No: each block keeps one more tick, and a delta needs a list of the changed blocks. A delta holds the heap whole in one copy. |
+
 ## 7. Tailor
 
 Each choice below refines option D, with the need it serves.
@@ -187,6 +195,6 @@ Option D, with the choices of *7. Tailor*.
 | B | A need to move an image across versions of Bridge. The save part of Bridge-Host already does that. |
 | C | A host that needs only a restore in one process, and a case that shows the take of D as its cost. |
 | E | A platform where the protection of the pages is cheap and stated, and a checksum that does not need the bytes. |
-| An apply that maps the ids of the image to the ids of the world | Never: the layout of a block and the fold walk the types in id order, so another order of ids gives other runs. |
-| Ids in the order of the names, the same in each world | A case where the seed cannot give the ids back. Each declare would then move each table to its new layout. |
-| A tick for each block of the heap | A case where the heap dominates the size of a delta. |
+| An apply that maps the ids of the image to the ids of the world | Never, by Deterministic: the layout of a block and the fold walk the types in id order, so another order of ids gives other runs. |
+| Ids in the order of the names, the same in each world | By Fast, a case where the seed cannot give the ids back. Each declare would then move each table to its new layout. |
+| A tick for each block of the heap | By Minimal, a case where the heap dominates the size of a delta. |
