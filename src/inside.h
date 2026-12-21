@@ -21,6 +21,12 @@ typedef struct declared_type declared_type_t;
 typedef struct system_use system_use_t;
 
 typedef struct {
+    uint64_t at;
+    uint32_t held;
+    bool said;
+} say_gap_t;
+
+typedef struct {
     char *name;
     char *path;
     void *lib;
@@ -133,6 +139,7 @@ typedef struct bridge_system {
     uint32_t span_room;
     uint64_t turn;
     int64_t failures;
+    say_gap_t gap;
     declared_type_t **changes;
     uint32_t change_count;
     uint32_t slot;
@@ -222,6 +229,7 @@ struct module {
     const char *fault_now;
     const void *reached;
     uint32_t left[5];
+    say_gap_t gaps[7];
     uint64_t *writable;
     uint32_t barred;
     uint32_t unhanded;
@@ -387,6 +395,7 @@ struct bridge_world {
     uint32_t table_hash_fill;
     uint32_t table_retry;
     uint32_t table_keep;
+    int64_t failure_gap;
 };
 
 void module_discard(bridge_world_t *w, module_t *m);
