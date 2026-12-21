@@ -153,6 +153,7 @@ Each choice below refines option D, with the need it serves.
 | A tick is after another by the rule of the change ticks, so a delta works across the wrap of 32 bits. | Deterministic |
 | A delta needs `track_changes`. Without it, the take of a delta is refused with one line. | Explicit |
 | An apply checks the whole image first: its version, its length, the shape of the world and the bounds of each section. | Explicit |
+| Then it writes the image, and checks that the world agrees: its tables, its index, its sets, its references, its lists, its queues and its shared memory. | Explicit |
 | An apply of a delta also checks that the last change of the world was the apply of the image that the delta follows. | Explicit |
 | For that check, a world keeps the hash of its state after each apply. A delta needs that hash and the tick of its image. | Explicit |
 | An apply joins a delta and the state of the world into a whole image, and applies it. So each check of a whole image checks a delta too. | Minimal |
@@ -163,7 +164,8 @@ Each choice below refines option D, with the need it serves.
 | That refuses an older delta of the same tick, and a delta of a world that applied an older image before the take. | Deterministic |
 | The sender keeps no hash of its past states, so a delta states no hash of its base. The checksum of the target and the follow check cover a wrong base. | Minimal |
 | An apply that fails changes nothing, and gives one line that names the first fault. | Explicit |
-| An apply takes each memory that it needs before it writes a byte, so a refused allocation also changes nothing. | Deterministic |
+| An apply takes a copy of the world before it writes, and refuses with no write when it has no memory for the copy. | Deterministic |
+| When the check after the write refuses, also when it has no memory, the apply puts the copy back. So a refused apply changes nothing. | Deterministic |
 | An apply fires no observer, counts no barrier and stamps no column. The world takes the ticks and the barriers of the image. | Deterministic |
 | After an apply, each system and observer writes its spans again at its next run. | Deterministic |
 | The checksum is FNV-1a of 64 bits over the sections of the full image that the world would give now. It needs no buffer. | Minimal, Portable |
