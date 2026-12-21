@@ -38,7 +38,7 @@ docs/contributing/needs.md, *The needs*
 | GCC, Visibility: https://gcc.gnu.org/wiki/Visibility | Advises `-fvisibility=hidden` for each shared library, and a mark on each entry of its API. |
 | Ulrich Drepper, How To Write Shared Libraries, 1.5: https://www.akkadia.org/drepper/dsohowto.pdf | Tells the scope of lookup of the loader of ELF, and how a definition in the global scope interposes. |
 | Microsoft, Exporting from a DLL: https://learn.microsoft.com/en-us/cpp/build/exporting-from-a-dll | A DLL exports only the names that `__declspec(dllexport)` or a `.def` file states. |
-| Apple, `ld` and the two-level namespace | A Mach-O image binds each of its own calls inside the image. It still exports each external name. |
+| Apple, `ld` and the two-level namespace: https://developer.apple.com/library/archive/documentation/DeveloperTools/Conceptual/MachOTopics/1-Articles/executing_files.html | A Mach-O image binds each of its own calls inside the image. It still exports each external name. |
 
 What the references teach:
 
@@ -72,6 +72,11 @@ Thus option D adds a flag to the archive of mosl and to each backend, and no new
 | Future-proof | No: a change of a function breaks it | No | Yes | Yes |
 | Minimal | Yes | Yes | Yes | Yes |
 | Deterministic | Partly: the binding depends on the host | Partly | Yes | Yes |
+| Fast | Yes: the exports change no round | Yes | Yes | Yes |
+| Scalable | Yes: the exports change no round | Yes | Yes | Yes |
+| Composable | No: a part in the global scope changes the calls of another part | No | Yes | Yes |
+| Extensible | Partly: mosl may only add functions | Partly | Yes | Yes |
+| Control | Yes: no setting changes | Yes | Yes | Yes |
 
 ## 7. Tailor
 
@@ -93,6 +98,6 @@ Option D, with the choices of *7. Tailor*.
 
 | Option | The condition that brings it back |
 | --- | --- |
-| A | Never: it keeps the exports. |
-| B | Never alone: D gives it with the exports hidden. |
+| A | Never: it keeps the exports, and fails Modular. |
+| B | Never alone: it keeps the exports, and fails Future-proof. D gives it with the exports hidden. |
 | C | A part that must stay on an older release of mosl for a reason of its own. Then the hidden exports keep it apart. |
