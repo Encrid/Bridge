@@ -60,7 +60,7 @@ The stream of a delta has `delta` set and holds `since`. Only four writers then 
 
 | Section | Form in a delta |
 | --- | --- |
-| 3 | Only the pages of the index that changed: `docs/intern/storage/storage_image_pages.c.md`. |
+| 3 | The index, whole or only with the pages that changed: `docs/intern/storage/storage_image_pages.c.md`. |
 | 5 | Each table with rows, whole or only with the rows that changed: `docs/intern/storage/storage_image_rows.c.md`. |
 | 6 | Each slot of cells, whole or only with the holders that changed: `docs/intern/storage/storage_image_cell_part.c.md`. |
 | 8 | The blocks of the heap and the shares, whole or only with what changed: `docs/intern/storage/storage_image_space.c.md`. |

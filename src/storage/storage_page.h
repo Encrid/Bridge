@@ -8,7 +8,7 @@
 
     #include "storage_inside.h"
 
-constexpr uint32_t STAMP_PAGE = 1024;
+constexpr uint32_t STAMP_PAGE = 64;
 
 static inline bool is_since(uint32_t stamp, uint32_t since)
 {
