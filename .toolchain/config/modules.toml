@@ -696,7 +696,7 @@ defines = ["BRIDGE_ROWS_CHECKED"]
 name = "follow"
 sources = ["tests/modules/follow/follow.c", "tests/modules/follow/follow_bad.c", "tests/modules/follow/follow_make.c", "tests/modules/follow/follow_walk.c", "tests/modules/follow/follow_more.c", "tests/binding/offsets_*.c"]
 defines = ["BRIDGE_ROWS_CHECKED"]
-variants = [{ name = "follow-first", defines = ["BRIDGE_ROWS_CHECKED", "BAD=1"] }, { name = "follow-not", defines = ["BRIDGE_ROWS_CHECKED", "BAD=2"] }, { name = "follow-field", defines = ["BRIDGE_ROWS_CHECKED", "BAD=3"] }, { name = "follow-keep", defines = ["BRIDGE_ROWS_CHECKED", "BAD=4"] }, { name = "follow-changed", defines = ["BRIDGE_ROWS_CHECKED", "BAD=5"] }, { name = "follow-observer", defines = ["BRIDGE_ROWS_CHECKED", "BAD=6"] }, { name = "follow-pad", defines = ["BRIDGE_ROWS_CHECKED", "BAD=7"] }]
+variants = [{ name = "follow-first", defines = ["BRIDGE_ROWS_CHECKED", "BAD=1"] }, { name = "follow-not", defines = ["BRIDGE_ROWS_CHECKED", "BAD=2"] }, { name = "follow-field", defines = ["BRIDGE_ROWS_CHECKED", "BAD=3"] }, { name = "follow-keep", defines = ["BRIDGE_ROWS_CHECKED", "BAD=4"] }, { name = "follow-changed", defines = ["BRIDGE_ROWS_CHECKED", "BAD=5"] }, { name = "follow-observer", defines = ["BRIDGE_ROWS_CHECKED", "BAD=6"] }, { name = "follow-pad", defines = ["BRIDGE_ROWS_CHECKED", "BAD=7"] }, { name = "follow-marked", defines = ["BRIDGE_ROWS_CHECKED", "MARKED"] }]
 
 [[modules]]
 name = "ents"
