@@ -40,7 +40,8 @@ enum storage_test_end storage_test_keep_block(storage_test_t *t)
     (void)fill_one(t, &table);
     tab = &t->w->storage->tables[table];
     before = tab->block_len;
-    storage_test_run(t, "destroy");
+    if (strcmp(t->what, "keepblockfilled"))
+        storage_test_run(t, "destroy");
     printf("table_keep %s: %s, block of columns given back: %s\n", t->more,
         name_kept(tab), before && !tab->block_len ? "yes" : "no");
     return (STORAGE_TEST_DONE);
@@ -54,7 +55,11 @@ enum storage_test_end storage_test_keep_reload(storage_test_t *t)
 
     storage_test_run(t, "destroy");
     before = name_kept(&t->w->storage->tables[table]);
-    printf("reload: %s\n", bridge_reload(t->w, &a, 1) ? "refused" : "done");
+    if (!strcmp(t->what, "keepnoreload"))
+        printf("reload: none\n");
+    else
+        printf("reload: %s\n", bridge_reload(t->w, &a, 1) ? "refused"
+            : "done");
     printf("before the reload %s, after it %s\n", before,
         name_kept(&t->w->storage->tables[table]));
     return (STORAGE_TEST_DONE);
