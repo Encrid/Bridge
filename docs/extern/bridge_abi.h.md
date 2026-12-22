@@ -559,7 +559,7 @@ Choose `BRIDGE_IDLE_RUN` where the system does more than walk, for example spawn
 | --- | --- |
 | `BRIDGE_RUN_SHARED` | The system runs with each system that it does not conflict with: *Conflicts*. |
 | `BRIDGE_RUN_EXCLUSIVE` | The system runs alone, between two barriers, and each of its changes applies at its call. |
-| `BRIDGE_RUN_SPLIT` | The system runs as `BRIDGE_RUN_SHARED` does, in `split` slices of each table, which run at once. |
+| `BRIDGE_RUN_SPLIT` | The system runs as `BRIDGE_RUN_SHARED` does, in `split` slices of each table, which run at once: *A split system*. |
 | `BRIDGE_RUN_PINNED` | The system runs as `BRIDGE_RUN_SHARED` does, but on the thread that loaded its module: *A pinned system*. |
 
 Zero in `run` is unset, and `add_system` refuses it, as each value that is not an item.
@@ -578,6 +578,19 @@ A barrier with nothing to apply still drains the logs and settles the failures o
 | A skip of a barrier around an exclusive system that has nothing to apply | Each phase then counts the same barriers, and each barrier drains the logs and settles the failures: Explicit, Scalable. | A measure where the barriers around exclusive systems with no change cost more than the work of the round. |
 | A point that the scheduler adds between two systems to apply their changes, as `auto_insert_apply_deferred` of Bevy | Bridge applies at the barrier after each phase: Fast. A system that must see a change at once states `BRIDGE_RUN_EXCLUSIVE`: Explicit. | A phase holds many chains of systems, and each must see the changes of the one before it. |
 | A change that waits for a later tick, as `DelayedCommands` of Bevy | A module keeps the due tick in a component, and its system acts at that tick: Deterministic, Modular. | Many modules keep due ticks, and their tests show in a profile. |
+
+### A split system
+
+A system of `BRIDGE_RUN_SPLIT` runs as `split` calls, the slices, at the same time.
+The code of the module keeps these rules:
+
+- In a table of `n` rows, the first row of slice `i` is `n * i / split`, and its end is `n * (i + 1) / split`. Compute each product in 64 bits, and round each quotient down.
+- A slice changes in place only the rows that it walks. Of the other rows, it reads only the types that the system never writes.
+- No slice changes a singleton or a kept cell in place. It attaches the value, and Bridge applies the attaches of the slices in slice order.
+- With a `split` above 1, a call of `alloc` or `find` from the system fails it: the entry refuses the call.
+- Bridge runs slice 0 in the instance of the module, and each other slice in the worker of its number. No worker calls `init`.
+- Each worker begins as a copy of the own memory of the instance, made after `init` and after each `reload`. Later changes of that memory do not reach it. So keep the state of the module in the world: *The state of a module*.
+- A native split system changes no global variable of its module. Its slices see the same globals at the same time, so such a change is a race.
 
 ### A pinned system
 

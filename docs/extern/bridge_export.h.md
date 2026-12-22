@@ -26,4 +26,4 @@ Thus no binary of a process binds to the copy of mosl or of Bridge in another bi
 | A part that stays on an older release of mosl | Each part pins the same release, so each binary runs the same code of the layer: Deterministic. | A part must stay on an older release for a reason of its own. The hidden exports then keep it apart. |
 
 `docs/extern/bridge.h.md`, *The library*, tells which build defines `BRIDGE_BUILDING`.
-`BACKEND_EXPORT` of `include/bridge_backend.h` is a different mark: a backend writes it before each of the 19 entries that its own library exports.
+`BACKEND_EXPORT` of `include/bridge_backend.h` is a different mark: a backend writes it before each of the 19 entries that its own library exports. With `BACKEND_COPY`, it also writes it before `instance_copy`.
