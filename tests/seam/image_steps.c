@@ -38,10 +38,11 @@ void test_step_image(host_t *h)
 
     test_fill_image(h, 2);
     server = h->w;
-    host_run_frames(h, 1);
+    host_run_frames(h, strcmp(h->arg, "before") != 0);
     image = test_take_whole(h->w, &len);
+    host_run_frames(h, !strcmp(h->arg, "before"));
     test_fill_image(h, -1);
-    if (image && strcmp(h->arg, "own"))
+    if (image)
         printf("applied %d\n", bridge_apply_image(h->w, image,
             (uint64_t)len));
     printf("same sum now %s\n", is_same(server, h->w) ? "yes" : "no");
