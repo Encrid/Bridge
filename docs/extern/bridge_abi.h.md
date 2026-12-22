@@ -599,7 +599,7 @@ The code of the module keeps these rules:
 Choose `BRIDGE_RUN_PINNED` for code that only one thread may call, for example a call into a window or a device of the platform.
 It conflicts with the same systems as a shared system, and has the same barriers. Only its thread differs.
 The thread of the caller of `bridge_run_phase` runs it, and the other threads of the pool run the other systems beside it.
-The other systems of its module in its level run on that thread too, since the instance of a module runs on one thread at a time.
+The other systems of its module in its level run on that thread too, as the instance of a module runs on one thread.
 The workers of a split module run the other slices on the pool.
 
 The host then keeps to the thread of the module, as for a pinned module.
