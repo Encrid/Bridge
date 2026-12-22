@@ -41,6 +41,9 @@ static int register_all(void)
     marks_add_kept();
     marks_add_order();
     marks_add_now();
+#ifdef MARKS_LEVEL
+    marks_add_level();
+#endif
     return (0);
 }
 
