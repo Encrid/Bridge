@@ -53,7 +53,7 @@ The references below on split systems come from research copies read on 2026-12-
 | Bevy, `BatchingStrategy`: `research/scratch/bevy/crates/bevy_ecs/src/batching.rs:24-34` | It sets the limits of a batch and the batches for each thread. |
 | Unity Entities, `IJobChunk.ScheduleParallel`: `research/src/unity_entities/entities/package/Unity.Entities/IJobChunk.cs:175,327-332` | One job for each chunk of at most 128 entities, on the workers of the job system. |
 | Unity Entities, playback of a parallel command buffer: `research/src/unity_entities/entities/package/Documentation~/systems-entity-command-buffer-playback.md:3-14` | The order of recording depends on the jobs. A sort key that does not depend on them makes the playback deterministic. |
-| Mass, `FMassEntityQuery::ParallelForEachEntityChunk`, `SetParallelCommandBufferEnabled` | One job for each chunk, and one command buffer for each job, merged after the jobs. |
+| Mass, `FMassEntityQuery::ParallelForEachEntityChunk`, `SetParallelCommandBufferEnabled`: `research/mass_scratch/api_API_Runtime_MassEntity_FMassEntityQuery_5.7.txt:131,444-456`, from https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/MassEntity/FMassEntityQuery?application_version=5.7 | One job for each chunk, and one command buffer for each job, merged after the jobs. |
 
 What the references teach:
 
@@ -78,7 +78,7 @@ What the references teach:
 - `BACKEND_SIDE_BY_SIDE` already lets two instances of one module exist, for a reload.
 - A barrier already writes the span region of each module whose views changed.
 - The queue, the log ring, the spawn block and the scratch arena are already state of one instance.
-- `run` of the statement already takes an item for how a system runs. A split is a third way.
+- `run` of the statement already takes an item for how a system runs. A split is one more item.
 - `size` of the header already tells a backend and a module which fields exist.
 
 ## 6. The needs
@@ -91,7 +91,7 @@ What the references teach:
 | Modular | Yes | Yes: a module opts in, and others do not see it | Yes | Yes | No: the module owns threads |
 | Composable | Yes | Yes: the slices of one system write disjoint rows | Yes | Yes | No |
 | Extensible | Partly | Yes | Yes | Partly | Partly |
-| Minimal | Yes | Yes: one item of `run`, one config field and two header fields | No: a batch size, a queue and an id scheme | Yes | No |
+| Minimal | Yes | Yes: one item of `run`, one config field, two header fields, and one field in each of two host rows | No: a batch size, a queue and an id scheme | Yes | No |
 | Explicit | Yes | Yes: the slice and the count are in the header | Partly | Yes | No |
 | Portable | Yes | Yes: each backend with `BACKEND_SIDE_BY_SIDE` | Yes | Yes | No: no threads in Wasm |
 | Deterministic | Yes | Yes: the result depends on `split`, a stated value, and not on the threads | No | Yes | No |
@@ -103,7 +103,7 @@ Each choice below refines option B, with the need it serves.
 
 | Choice | Need |
 | --- | --- |
-| `run` takes a third item, `BRIDGE_RUN_SPLIT`. The module opts in for each system, since its code must walk a slice. | Explicit, Modular |
+| `run` takes the item `BRIDGE_RUN_SPLIT`. The module opts in for each system, since its code must walk a slice. | Explicit, Modular |
 | `split` of the module config is how many slices each split system of the module runs. 1 runs it in one call. 0 is unset and runs as 1, since a host of v0.16.0 leaves the byte 0. | Control |
 | `split` takes the byte of padding after `log_level`, so the size of the config stays. It is 1 to 255. | Minimal |
 | Slice i of a table of `n` rows is the rows from `n * i / split` to `n * (i + 1) / split`. Each product is of 64 bits, and the division rounds down. | Explicit, Deterministic |
@@ -119,30 +119,31 @@ Each choice below refines option B, with the need it serves.
 | What a module changes in its own memory after `init` is not copied. It keeps that state in the world: `docs/extern/bridge_abi.h.md`, *The state of a module*. | Minimal |
 | A worker has a private memory of the sizes of the config, with its own scratch arena, log ring, spawn block and room for changes. | Deterministic |
 | Slice 0 runs on the instance of the module, and slice i on worker i. So the ids, the scratch and the queue of a slice never depend on the threads. | Deterministic |
-| A barrier that writes the span region of the module copies it into each worker. | Fast |
+| Each hand-out of a slice copies the span region of the module, and the fields of the header that tell its views, into the worker. It copies them only when the module has new views since the last copy. | Fast |
 | The barrier applies the changes of the slices in slice order, at the place of the system among the calls. | Deterministic |
 | The barrier gives the log lines of the slices in slice order. | Deterministic |
 | A failure, `BRIDGE_END` or `BRIDGE_AGAIN` of any slice counts as one of the system. The work limit holds for each slice. | Explicit |
-| The slices of one system run at once, on any thread of the pool. A pinned module runs them one after another on its thread. | Fast, Portable |
+| The slices of one system run at once, on any thread of the pool. A pinned module runs them one after another on its thread. A system of `BRIDGE_RUN_PINNED` does not pin the slices of its module: *The pinned system*. | Fast, Portable |
 | A slice writes in place only the rows of its slice. It reads the other rows only of types that the system does not write. | Composable |
 | A native split system writes no global of its module. The slices of a native module share its globals and run at once, so such a write is a race. | Deterministic |
 | Each state of one call that a backend keeps for a module, as the api of the call, is thread-local or passed in. So no slice reads the api of another. | Deterministic |
 | A case on each target checks the rule. Each slice writes a value of its own into `self`, waits on an atomic until the other slice has started, and reads `self` again. | Explicit |
 | The false variant of that case keeps `self` a plain global, so one slice reads the value of the other. It fails on each target, Windows too. | Explicit |
 | A Wasm split system has no such race: each worker has its own memory and its own globals. | Portable |
-| A split system calls neither `alloc` nor `find`, since the order of such calls in slices would depend on the threads. The entry refuses the call, and the system fails. | Deterministic |
+| A split system of more than one slice calls neither `alloc` nor `find`. The order of such calls in slices would depend on the threads. The entry refuses the call, and the system fails. | Deterministic |
 | Each hand-out gives each worker the place of the access table, the end of the spans and the type lists of its module. These change after the clone. | Deterministic |
 | The barrier adds the faults that the changes of a worker met to the module, so each fault counts once for the module. | Explicit |
-| Each slice keeps the result of its call apart. The barrier folds the results of the slices into the system, in slice order. | Deterministic |
+| Each slice keeps the result of its call apart. After the batch of its level, and before the barrier, Bridge folds the results of the slices into the system, in slice order. | Deterministic |
 | A split system writes no singleton and no kept cell in place. It attaches it, and the slices apply in slice order. | Deterministic |
 | The idle test, the change ticks and the switch of a system hold for the system, not for each slice. | Minimal |
 | The trace gives a begin and an end for each slice, with the name of the system. The profile counts each slice as a call. | Explicit |
 | An observer and an exclusive system cannot split. An observer runs at the barrier, and an exclusive system runs alone. | Minimal |
 | A load refuses a `split` above 1 on a backend without `BACKEND_SIDE_BY_SIDE` and `BACKEND_COPY`. | Portable |
+| `split` of `bridge_module_info_t` tells the host the split of each module, and `slices` of `bridge_system_row_t` tells how many slices each system runs. Each takes bytes of padding, so neither struct changes its size. | Explicit, Minimal |
 
 | Rejected check | Why |
 | --- | --- |
-| ThreadSanitizer on Linux and macOS | A module loaded with `dlopen` brings a second runtime, which ThreadSanitizer does not support. BB-Native has no pinned clang. macOS needs its SDK, and Windows has no ThreadSanitizer. |
+| ThreadSanitizer on Linux and macOS | Portable: it does not run on each platform of the project. A module loaded with `dlopen` brings a second runtime, which ThreadSanitizer does not support. BB-Native has no pinned clang. macOS needs its SDK, and Windows has no ThreadSanitizer. |
 
 The header grows only at its end, and only for a `split` above 1. Thus a module and a backend of v0.16.0 run as before at `split` 1.
 `BRIDGE_ABI`, `BRIDGE_HOST_ABI` and `BACKEND_ABI` stay 1. The config keeps its size.
@@ -164,3 +165,20 @@ Option B, with the choices of *7. Tailor*.
 | C | A profile where the slices of one system take times that differ by more than the gain, with a scheme of ids for each batch. |
 | D | A backend whose instances cannot share the rows of one table. |
 | E | A backend whose modules run threads inside the pool, with a stated order of their changes. |
+
+## The pinned system
+
+The question: how does one system run on the thread that loaded its module, while the other systems of the module stay on the pool?
+State: decided on 2026-12-14, with `BRIDGE_RUN_PINNED` of Bridge#175. These steps record it.
+
+| Step | Content |
+| --- | --- |
+| 0. Where it sits | A system that calls into a window or a platform device needs one thread. Before this item, only the key `pinned` gave it, so each system, observer and slice of the module ran on that thread. A split module then lost its pool. |
+| 1. The problem | The pool picks the thread of each job. The key `pinned` holds the whole module. A module cannot tell Bridge that one system needs the thread. |
+| 2. What is written | `docs/extern/bridge.h.md`, *A pinned module*, puts each system and observer of a pinned module on the thread of the caller of `bridge_run_phase`. |
+| 3. References | Unreal Engine 4.27, `FTickFunction` and `bRunOnAnyThread`: `Engine/Source/Runtime/Engine/Classes/Engine/EngineBaseTypes.h:168,214`. A tick function states whether it may run on any thread. Bevy, `NonSend` and `NonSendMarker`: `research/scratch/bevy/crates/bevy_ecs/src/change_detection/params.rs:673-686`, `research/scratch/bevy/crates/bevy_ecs/src/system/system_param.rs:1470-1471`. A system parameter makes the scheduler run that one system on the main thread. |
+| 4. The options | A. The current state: the key `pinned` only. B. A fourth item of `run`, `BRIDGE_RUN_PINNED`: the system runs as a shared one, on the thread that loaded its module. C. Two modules: one pinned module for the calls of the platform, and one module on the pool. |
+| 5. Overlap | The key `pinned` and its check of the thread of each call already exist. The pool already runs the jobs of the caller first, on the thread of the caller. B uses both, with no new struct. |
+| 6. The needs | A fails Fast and Scalable: each system of the module waits for one thread. B meets each need. For Fast and Scalable, the rest of the module keeps the pool. For Explicit, each system states its thread. For Minimal, B adds one item and no field. C fails Modular and Minimal: the state of one module splits in two, and modules share only components. |
+| 7. Tailor | A pinned system has the conflicts and the barriers of a shared system. Its job goes to the thread of the caller of `bridge_run_phase`. A module with a pinned system refuses a call from another thread, as a pinned module does. A worker of a split system runs on the pool, also in a module with a pinned system. Only the key `pinned` holds the slices to its thread. |
+| 8. Conclusion | B. A comes back for a module that each of its calls holds to one thread: it keeps the key `pinned`. C comes back never: one module with one pinned system does the same. |
