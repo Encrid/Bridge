@@ -1996,6 +1996,8 @@ An attach gives each list and string in the form of a queued change: `docs/exter
 A head whose `at` is 0 keeps its items in the row. Else `at` tells where its items begin after the value, counted from the start of the value.
 The items of each list begin at a multiple of 8.
 
+The host holds the whole value: the bytes of the type, then, for each head whose `at` is not 0, `count` items from `at`. Bridge reads that span as memcpy does, with no bound of its own. So a head that points past the buffer of the host makes Bridge read past it.
+
 ## BRIDGE_WRITE_SKIPPED
 
 `BRIDGE_WRITE_SKIPPED` is 2: a result of `bridge_write` that applied its list in part. Some of its edits changed nothing, and a record counts them.
