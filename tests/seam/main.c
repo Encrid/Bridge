@@ -1654,6 +1654,11 @@ static const host_case_t TEST_CASES[] = {
         test_shown, "skip-heard", test_set_shown },
     { "bridge_write-counts-a-skip-of-its-own-list-beside-an-observer",
         test_shown, "skip-heard-dead", test_set_shown },
+    { "bridge_write-counts-no-skip-of-a-change-that-an-earlier-call-left",
+        test_shown, "skip-heard-left", test_set_shown },
+    { "bridge_write-counts-a-skip-of-its-own-list-after-a-change-that-an-"
+        "earlier-call-left", test_shown, "skip-heard-left-dead",
+        test_set_shown },
     { "bridge_write-attach-of-a-husk-gives-BRIDGE_WRITE_SKIPPED",
         test_write_husk, "husk-attach", test_set_shown },
     { "bridge_write-destroy-of-a-husk-gives-BRIDGE_WRITE_SKIPPED",
