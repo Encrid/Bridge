@@ -58,13 +58,20 @@ void test_say_emptied(host_t *h)
 static void say_kept_row(host_t *h, const bridge_table_row_t *t)
 {
     bridge_column_t pos = {};
+    bridge_column_t lit = {};
     int held = bridge_read_column(h->w, t->table, test_find_type(h,
         "shown:Pos"), &pos);
+    int lit_held = bridge_read_column(h->w, t->table, test_find_type(h,
+        "shown:Lit"), &lit);
 
     printf("table rows %u kept %u ids %s", t->rows, t->kept,
         t->ids ? "set" : "null");
     if (held == 1)
         printf(" pos rows %u base %s", pos.rows, pos.base ? "set" : "null");
+    if (lit_held == 1 && !t->rows && lit.bits && pos.base)
+        printf(" lit bits %td bytes before base, word %llu",
+            (const uint8_t *)pos.base - (const uint8_t *)lit.bits,
+            (unsigned long long)lit.bits[0]);
     printf("\n");
 }
 

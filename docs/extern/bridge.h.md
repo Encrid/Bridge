@@ -1292,7 +1292,8 @@ The result is -1 for a table that does not show in `bridge_list_tables`, or if t
 | `out` | Where Bridge writes the column. |
 
 The result is 1 with the column, and 0 if the table does not hold the type.
-A kept table has no columns. Each type that it carries gives 0 rows, and its `base` and `bits` point at the empty column of `docs/extern/bridge_abi.h.md`.
+A kept table has no columns. Each type that it carries gives 0 rows, on the empty column of `docs/extern/bridge_abi.h.md`.
+Its `base` is at `BRIDGE_EMPTY_COLUMN`, and its `bits` at offset 0 of the shared memory, in the reserved bytes, as a module finds them.
 It is -1 for an index past the list, a null `out`, or a call that cannot read.
 
 ## bridge_cell_t
