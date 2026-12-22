@@ -14,6 +14,11 @@ static int run(int argc, char **argv)
     const char *first = argc > 2 ? "{ float x; double y; }" : nullptr;
     int failed;
 
+    if (argc > 2 && !strcmp(argv[1], "length")) {
+        failed = schema_run_length(argv[2]);
+        printf("alive\n");
+        return (failed);
+    }
     if (argc > 1 && strcmp(argv[1], "all")) {
         failed = strcmp(argv[1], "was") ? schema_run_room() : schema_run_was();
         printf("alive\n");

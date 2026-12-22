@@ -24,9 +24,12 @@ static int read_length(schema_reader_t *r, schema_laid_t *laid)
     bool below;
 
     schema_read_next(r);
-    if (!schema_get_integer(r, &count, &below) || below || count < 1
-        || count > UINT32_MAX / laid->size)
-        return (schema_refuse(r, "gives '%s' as the length of an array"));
+    if (!schema_get_integer(r, &count, &below) || below || count < 1)
+        return (schema_refuse(r, "gives '%s' as the length of an array, "
+            "where a number from 1 belongs: a constexpr name is no macro"));
+    if (count > UINT32_MAX / laid->size)
+        return (schema_refuse(r, "is more bytes than can be counted, at "
+            "'%s'"));
     field->count = (uint32_t)count;
     field->array = true;
     laid->size *= (uint32_t)count;
