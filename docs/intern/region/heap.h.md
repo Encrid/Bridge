@@ -19,7 +19,7 @@ The record lies outside the shared memory, where no module writes.
 | --- | --- |
 | `heap_owner_t` | The owner of a block: `owner`, the entity id, 0 for a singleton, and `type`, the id of the type in storage. |
 | `heap_block_t` | A block: `at`, its offset in the shared memory, `len`, its bytes, `owner`, `type` and `pad`. |
-| `heap_t` | The heap: `space`, its region, `blocks`, `count` and `room` of them, `dying`, and `base`, where it starts. |
+| `heap_t` | The heap: `space`, its region, `blocks`, `count` and `room` of them, `dying`, `base`, where it starts, and `edits`. `edits` counts the edits of its list of blocks. |
 
 `HEAP_STEP` is 16: each block is a multiple of it. `HEAP_DYING` is the bit of `type` that marks a block to free at the next barrier.
 A dying block keeps its bytes, so no reader of the phase meets a freed one.

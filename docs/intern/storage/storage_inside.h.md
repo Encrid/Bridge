@@ -232,6 +232,8 @@ The budget sizes it when the world is made: `docs/intern/block/block_budget.c.md
 | `delta_sum`, `delta_summed` | The checksum that the last delta stated, and whether it applied. The follow then keeps it: `docs/intern/storage/storage_delta.c.md`. |
 | `row_marks`, `marked` | The mark of the rows of each table, and the tick of their last refresh: `docs/intern/storage/storage_marks.h.md`. Null until the first take with `track_changes`. |
 | `cell_marks`, `type_sum`, `typed` | The marks of the section 6, the sum of the layout of the types, and the tick of its last change: `docs/intern/storage/storage_cell_marks.h.md`. |
+| `item_stamps` | For each type with lists, the tick of the last write term on it, and at `type_room` the last of all: `docs/intern/storage/storage_heap_marks.c.md`. Null while `track_changes` is off. |
+| `heap_mark`, `heap_copy`, `share_mark` | The marks of the section 8: `docs/intern/storage/storage_space_marks.h.md`. |
 | `cell_stamps` | The tick of the last write of each slot of cells: `docs/intern/storage/storage_page.h.md`. Null while `track_changes` is off. |
 | `page_stamps` | The tick of the last change of each page of the index: `docs/intern/storage/storage_page.h.md`. Null while `track_changes` is off. |
 | `words`, `type_room` | How wide a set is, in 64-bit words and in types. |

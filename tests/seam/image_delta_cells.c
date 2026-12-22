@@ -50,9 +50,9 @@ static int edit_cells(host_t *h, bridge_world_t *server, int count)
 static void say_cells(host_t *h, bridge_world_t *server, uint32_t since,
     const int64_t *v)
 {
-    int64_t len[3] = {};
+    int64_t len[5] = {};
     uint8_t *delta = test_take_delta(server, since, &len[0]);
-    uint8_t *whole = test_take_whole(server, &len[2]);
+    uint8_t *whole = test_take_whole(server, &len[4]);
     uint64_t sum[2] = { 0, 1 };
     int applied = -1;
 
@@ -60,14 +60,15 @@ static void say_cells(host_t *h, bridge_world_t *server, uint32_t since,
         applied = bridge_apply_image(h->w, delta, (uint64_t)len[0]);
     len[1] = get_section_len(delta, len[0], 56, 8);
     len[0] = get_section_len(delta, len[0], 56, 6);
-    len[2] = get_section_len(whole, len[2], 40, 6);
+    len[2] = get_section_len(whole, len[4], 40, 6);
+    len[3] = get_section_len(whole, len[4], 40, 8);
     (void)bridge_checksum(server, &sum[0]);
     (void)bridge_checksum(h->w, &sum[1]);
     printf("edited %d, applied %d, same sum %s, the cells hold %lld bytes, "
-        "%lld before the edit, %lld in an image, and the section 8 %lld\n",
-        (int)v[1], applied, sum[0] == sum[1] ? "yes" : "no",
+        "%lld before, %lld in an image; the section 8 %lld, %lld in an "
+        "image\n", (int)v[1], applied, sum[0] == sum[1] ? "yes" : "no",
         (long long)len[0], (long long)v[0], (long long)len[2],
-        (long long)len[1]);
+        (long long)len[1], (long long)len[3]);
     free(delta);
     free(whole);
 }
@@ -83,7 +84,12 @@ void test_cell_delta(host_t *h)
         empty = test_take_delta(server, since, &v[0]);
         v[0] = get_section_len(empty, v[0], 56, 6);
         free(empty);
-        v[1] = edit_cells(h, server, strstr(h->arg, "all") ? 750 : 1);
+        if (strncmp(h->arg, "stir", 4))
+            v[1] = edit_cells(h, server, strstr(h->arg, "all") ? 750 : 1);
+        else
+            v[1] = strstr(h->arg, "all") ? 750 : 1;
+        if (!strncmp(h->arg, "stir", 4))
+            host_run_frames_unsaid(server, 1);
         say_cells(h, server, since, v);
     }
     host_close(h);
