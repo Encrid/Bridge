@@ -1182,7 +1182,42 @@ claims = { status = 0 }
 rows = [
     { name = "bridge_relay-of-an-enum-field-of-the-same-type-carries", in = "bridge_relay-of-an-enum-field-of-the-same-type-carries", claims = { matches = ["same: 0, out 1 2 3, lost \\[\\]\\n.*alive"] }, false = "bridge_relay-of-an-enum-field-of-a-narrower-integer-refused" },
     { name = "bridge_relay-of-an-enum-field-whose-type-gained-a-constant-carries", in = "bridge_relay-of-an-enum-field-whose-type-gained-a-constant-carries", claims = { matches = ["added: 0, out 1 2 3, lost \\[\\]\\n.*alive"] }, false = "bridge_relay-of-an-enum-field-whose-constant-changed-refused" },
-    { name = "bridge_relay-of-an-enum-field-whose-constant-changed-refused", in = "bridge_relay-of-an-enum-field-whose-constant-changed-refused", claims = { matches = ["no value relays: type 'game:team_t': its constant 'GREEN' is 1 here and was 5, and every value kept of it would mean something else.*renumbered: -1, .*alive"] }, false = "bridge_relay-of-an-enum-field-of-the-same-type-carries" },
-    { name = "bridge_relay-of-an-enum-field-of-a-narrower-integer-refused", in = "bridge_relay-of-an-enum-field-of-a-narrower-integer-refused", claims = { matches = ["no value relays: type 'game:team_t' is an integer of 1 bytes here and was one of 2: every value kept of it would be read as another.*narrower: -1, .*alive"] }, false = "bridge_relay-of-an-enum-field-of-the-same-type-carries" },
-    { name = "bridge_relay-of-a-bitmask-field-of-a-wider-integer-refused", in = "bridge_relay-of-a-bitmask-field-of-a-wider-integer-refused", claims = { matches = ["no value relays: type 'game:flags_t' is an integer of 2 bytes here and was one of 1: every value kept of it would be read as another.*wider: -1, .*alive"] }, false = "bridge_relay-of-an-enum-field-of-the-same-type-carries" },
+    { name = "bridge_relay-of-an-enum-field-whose-constant-changed-refused", in = "bridge_relay-of-an-enum-field-whose-constant-changed-refused", claims = { matches = ["no value relays: field 'game:Body.team' of type 'game:team_t': its constant 'GREEN' is 1 here and was 5, and every value kept of it would mean something else.*renumbered: -1, .*alive"] }, false = "bridge_relay-of-an-enum-field-of-the-same-type-carries" },
+    { name = "bridge_relay-of-an-enum-field-of-a-narrower-integer-refused", in = "bridge_relay-of-an-enum-field-of-a-narrower-integer-refused", claims = { matches = ["no value relays: field 'game:Body.team' of type 'game:team_t' is an integer of 1 bytes here and was one of 2: every value kept of it would be read as another.*narrower: -1, .*alive"] }, false = "bridge_relay-of-an-enum-field-of-the-same-type-carries" },
+    { name = "bridge_relay-of-a-bitmask-field-of-a-wider-integer-refused", in = "bridge_relay-of-a-bitmask-field-of-a-wider-integer-refused", claims = { matches = ["no value relays: field 'game:Body.flags' of type 'game:flags_t' is an integer of 2 bytes here and was one of 1: every value kept of it would be read as another.*wider: -1, .*alive"] }, false = "bridge_relay-of-an-enum-field-of-the-same-type-carries" },
 ]
+
+[[case]]
+name = "bridge_relay-of-a-list-field-into-more-room-carries-its-items"
+process = "command"
+run = ["{out}/seam{exe}", "bridge_relay-of-a-list-field-into-more-room-carries-its-items"]
+claims = { matches = ["grow: 0, out 0 2 7 9 0 0 5 6\\n.*alive"] }
+false = { run = ["{out}/seam-cut{exe}", "bridge_relay-of-a-list-field-into-more-room-carries-its-items"] }
+
+[[case]]
+name = "bridge_relay-of-a-list-field-of-more-items-than-its-room-of-now-refused"
+process = "command"
+run = ["{out}/seam{exe}", "bridge_relay-of-a-list-field-of-more-items-than-its-room-of-now-refused"]
+claims = { matches = ["no value relays: field 'bag:Bag.items' holds 3 items, and its room is 2 here: a relay drops no item.*shrink: -1, out 99 99 99 99 99 99 99 99\\n.*alive"] }
+false = { run = ["{out}/seam-cut{exe}", "bridge_relay-of-a-list-field-of-more-items-than-its-room-of-now-refused"] }
+
+[[case]]
+name = "bridge_relay-of-a-list-of-an-enum-whose-constant-changed-refused"
+process = "command"
+run = ["{out}/seam{exe}", "bridge_relay-of-a-list-of-an-enum-whose-constant-changed-refused"]
+claims = { matches = ["no value relays: field 'game:Squad.teams' of type 'game:team_t': its constant 'GREEN' is 1 here and was 5, and every value kept of it would mean something else.*teams: -1, out 99 99 99 99 99 99 99 99\\n.*alive"] }
+false = { run = ["{out}/seam-cut{exe}", "bridge_relay-of-a-list-of-an-enum-whose-constant-changed-refused"] }
+
+[[case]]
+name = "bridge_relay-of-a-list-of-an-enum-of-a-wider-integer-refused"
+process = "command"
+run = ["{out}/seam{exe}", "bridge_relay-of-a-list-of-an-enum-of-a-wider-integer-refused"]
+claims = { matches = ["no value relays: field 'game:Squad.teams' of type 'game:team_t' is an integer of 1 bytes here and was one of 2: every value kept of it would be read as another.*teams: -1, out 99 99 99 99 99 99 99 99\\n.*alive"] }
+false = { run = ["{out}/seam-cut{exe}", "bridge_relay-of-a-list-of-an-enum-of-a-wider-integer-refused"] }
+
+[[case]]
+name = "bridge_relay-of-a-struct-in-a-struct-whose-enum-constant-changed-refused"
+process = "command"
+run = ["{out}/seam{exe}", "bridge_relay-of-a-struct-in-a-struct-whose-enum-constant-changed-refused"]
+claims = { matches = ["no value relays: field 'game:Crew.lead.team' of type 'game:team_t': its constant 'GREEN' is 1 here and was 5, and every value kept of it would mean something else.*crew: -1, out 99 99 99 99 99 99 99 99\\n.*alive"] }
+false = { run = ["{out}/seam-cut{exe}", "bridge_relay-of-a-struct-in-a-struct-whose-enum-constant-changed-refused"] }

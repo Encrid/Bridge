@@ -65,8 +65,8 @@ A struct that keeps no bytes still gets a list of runs, so that `runs` is not nu
 
 | Function | Result |
 | --- | --- |
-| `check_constant` | Refuses a constant that is gone from an enum or a bitmask, or that has another value. A value that a row holds must keep its meaning. |
-| `abi_check_constants` | Refuses an enum or a bitmask whose integer, or one of whose constants, changed. `abi_relay_fields` also calls it for an enum or bitmask field. |
+| `check_constant` | Refuses a constant that is gone from an enum or a bitmask, or that has another value. A value that a row holds must keep its meaning. The refusal names the type, or the field and its type. |
+| `abi_check_constants` | Refuses an enum or a bitmask whose integer, or one of whose constants, changed. `abi_relay_fields` also calls it for an enum or bitmask field, or for a list of such items. |
 | `keep_runs` | Keeps on a type how its values are carried over, or refuses for want of memory or for a loss that is not accepted. |
 | `relay_struct` | Works out how the values of a struct are carried over to what it becomes. 1 with a refusal. |
 | `abi_relay` | Works out how the values of a type are carried over to what it becomes, and keeps that on the type. 1 with a refusal. |
