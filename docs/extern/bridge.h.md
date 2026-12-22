@@ -2174,7 +2174,7 @@ A relay short of memory gives one of these, or another reason of *Out of memory*
 - `module '<module>' allocates nothing: <reason>`
 - `module '<module>' writes nothing: <reason>`
 - `module '<module>' toggles nothing of entity <id>: it holds no '<component>'`
-- `module '<module>' changes nothing with <count> of its edits: their entity is dead, or a husk that they cannot change`, at the level `BRIDGE_WARN`
+- the record of the edits that change nothing, at the level `BRIDGE_WARN`: `docs/extern/bridge_abi.h.md`, *A barrier*
 
 The reason of `the host spawns nothing` for an id is `is in no range`, `has the generation 0 or 4294967295`, or `is not free`.
 The reason of `allocates nothing` is the refusal of `alloc`: `docs/extern/bridge_abi.h.md`, *Messages*.

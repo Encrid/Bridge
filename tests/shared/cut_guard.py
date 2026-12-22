@@ -7,8 +7,12 @@ import sys
 import tempfile
 from pathlib import Path
 
-CUTS = {'BRIDGE_CUT_LIST_ITEMS': 'src/abi/abi_relay_fields.c', 'BRIDGE_CUT_NESTED_STOP': 'src/abi/abi_relay_fields.c',
-        'BRIDGE_CUT_UNDESCRIBED': 'src/abi/abi_relay_held.c'}
+CUTS = {'BRIDGE_CUT_LIST_ITEMS': 'src/abi/abi_relay_fields.c',
+        'BRIDGE_CUT_NESTED_STOP': 'src/abi/abi_relay_fields.c',
+        'BRIDGE_CUT_UNDESCRIBED': 'src/abi/abi_relay_held.c',
+        'BRIDGE_CUT_RESIZE_GENERATION': 'src/storage/storage_list_resize.c',
+        'BRIDGE_CUT_RESIZE_DROPPED': 'src/storage/storage_apply.c',
+        'BRIDGE_CUT_DELTA_MODULES_LATE': 'src/storage/storage_delta.c'}
 
 
 def compile_cut(root, values, artifact, cut, test):

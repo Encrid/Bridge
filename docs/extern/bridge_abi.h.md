@@ -1169,6 +1169,7 @@ A room below `count` keeps the first items, as many as fit.
 
 A `resize` needs the grant and the `changes` of an `attach`, and an entity that holds the type at the barrier.
 A `resize` of a dead id is nothing, and the record of the barrier counts it with the attaches and detaches: *attach and detach*.
+A `resize` of an entity that a barrier cannot place counts in the record of the budget that it lacks, as an attach does.
 
 ## send
 
@@ -1792,6 +1793,13 @@ The count includes each id that no `spawn` handed out yet.
 A barrier writes this record when it refuses an attach or a detach of an id that no `spawn` handed out yet:
 
 - `module '<module>' asked to attach or detach a component of an id that spawn never handed it. Left undone: <count>`
+
+A barrier writes this record, of the level `BRIDGE_WARN`, for each module with edits that changed nothing, other than the module of a `bridge_write`:
+
+- `module '<module>' changes nothing with <count> of its edits: their entity is dead, or a husk that they cannot change`
+
+When the module stops while its gap holds such records back, one more record comes.
+Its text is the text above with no `<count> of`, and the sum that the gap held back ends it: `docs/extern/bridge.h.md`, *Failures*.
 
 ### The log line
 

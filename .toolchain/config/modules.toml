@@ -795,7 +795,7 @@ variants = [{ name = "stale-none", defines = ["STALE_NONE"] }]
 [[modules]]
 name = "deadwrite"
 sources = ["tests/modules/deadwrite.c", "tests/binding/offsets_*.c"]
-variants = [{ name = "deadwrite-none", defines = ["DEADWRITE_NONE"] }]
+variants = [{ name = "deadwrite-none", defines = ["DEADWRITE_NONE"] }, { name = "deadwrite-drop", defines = ["DEADWRITE_DROP"] }]
 
 [[modules]]
 name = "queued"
