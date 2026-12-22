@@ -125,3 +125,8 @@ Option E, with the choices of *7. Tailor*.
 | C | A deployment where the apply of each change costs more than a phase can give. `queued` already gives the read of the queue. |
 | D | A deployment that wants exclusive systems with no order to state, at a cost it accepts. |
 | E, with a skip of a barrier that has nothing to apply | A measure where the barriers around exclusive systems with no change cost a round more than its work. |
+
+The references give two more behaviors, each with its verdict:
+
+- `auto_insert_apply_deferred` of Bevy, a sync point that Bevy adds between two ordered systems: Out, by Fast and Explicit. Bridge applies the changes of the shared systems at the barrier after the phase. A system that must see a change at once states `BRIDGE_RUN_EXCLUSIVE`, and Bridge applies each change at the call. A barrier that Bridge adds between levels would cost each round, and it is not stated. It comes back if the later levels of a phase must see the changes of shared systems, and exclusive systems cost more there.
+- `DelayedCommands` of Bevy, changes that apply after a time: Out, by Deterministic and Modular. A measure of time is no result. A module keeps the tick when a change is due in a component, and makes the change at that tick. It comes back if many modules must wait for a count of ticks, and each one keeps its own count.
