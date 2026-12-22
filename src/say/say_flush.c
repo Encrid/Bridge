@@ -14,7 +14,7 @@ static void flush_systems(bridge_world_t *w, const module_t *m)
         s = w->systems[i];
         if (s->m != m)
             continue;
-        held = (say_held_t){ { m, s, BRIDGE_ERR }, &s->gap, 0 };
+        held = (say_held_t){ { m, s, BRIDGE_ERR }, &s->gap, 0, 0 };
         say_flushed(w, &held, "%s '%s' failed",
             s->observer ? "observer" : "system", s->name);
     }
@@ -27,7 +27,7 @@ static void flush_budget(bridge_world_t *w, module_t *m)
     const char *unit[5] = { "", " bytes", "", " bytes", " bytes" };
     uint32_t most[5] = { w->tables, w->columns_len, w->references,
         w->heap_len, w->messages_len };
-    say_held_t held = { { m, nullptr, BRIDGE_ERR }, nullptr, 0 };
+    say_held_t held = { { m, nullptr, BRIDGE_ERR }, nullptr, 0, 0 };
 
     for (uint32_t i = 0; i < 5; i++) {
         held.gap = &m->gaps[i];
@@ -39,7 +39,7 @@ static void flush_budget(bridge_world_t *w, module_t *m)
 
 void say_flush_module(bridge_world_t *w, module_t *m)
 {
-    say_held_t held = { { m, nullptr, BRIDGE_ERR }, nullptr, 0 };
+    say_held_t held = { { m, nullptr, BRIDGE_ERR }, nullptr, 0, 0 };
 
     flush_systems(w, m);
     flush_budget(w, m);

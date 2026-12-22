@@ -86,7 +86,8 @@ static const test_edit_t TEST_DEPLOYMENT_EDITS[] = {
     { "table_retry=100", offsetof(bridge_config_t, table_retry), 4, 100 },
     { "table_keep=0", offsetof(bridge_config_t, table_keep), 4, 0 },
     { "failure_gap=0", offsetof(bridge_config_t, failure_gap), 4, 0 },
-    { "failure_gap=-1", offsetof(bridge_config_t, failure_gap), 4, -1 }
+    { "failure_gap=-1", offsetof(bridge_config_t, failure_gap), 4, -1 },
+    { "clock_ud=1", offsetof(bridge_config_t, clock_ud), 8, 1 }
 };
 
 void test_put_key(void *key, size_t size, int64_t value)

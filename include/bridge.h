@@ -136,6 +136,8 @@ static_assert(offsetof(bridge_range_t, module) == 0);
 static_assert(offsetof(bridge_range_t, first) == 8);
 static_assert(offsetof(bridge_range_t, count) == 12);
 
+typedef uint64_t (*bridge_clock_fn_t)(void *ud);
+
 enum bridge_flag : uint8_t {
     BRIDGE_UNSET = 0,
     BRIDGE_TRUE = 1,
@@ -168,8 +170,10 @@ typedef struct {
     const bridge_range_t *ranges;
     uint32_t range_count;
     int32_t failure_gap;
+    bridge_clock_fn_t clock;
+    void *clock_ud;
 } bridge_config_t;
-static_assert(sizeof(bridge_config_t) == 192);
+static_assert(sizeof(bridge_config_t) == 208);
 static_assert(alignof(bridge_config_t) == 8);
 static_assert(offsetof(bridge_config_t, abi) == 0);
 static_assert(offsetof(bridge_config_t, pad2) == 4);
@@ -196,6 +200,8 @@ static_assert(offsetof(bridge_config_t, table_keep) == 172);
 static_assert(offsetof(bridge_config_t, ranges) == 176);
 static_assert(offsetof(bridge_config_t, range_count) == 184);
 static_assert(offsetof(bridge_config_t, failure_gap) == 188);
+static_assert(offsetof(bridge_config_t, clock) == 192);
+static_assert(offsetof(bridge_config_t, clock_ud) == 200);
 
 typedef struct {
     const char *from;

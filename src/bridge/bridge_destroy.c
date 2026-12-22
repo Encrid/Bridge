@@ -80,6 +80,7 @@ int bridge_destroy(bridge_world_t *w)
         return (1);
     }
     end_modules(w);
+    bridge_flush_clock(w);
     free_schedule(w);
     block_destroy(w);
     pool_destroy(w->pool);

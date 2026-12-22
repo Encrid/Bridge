@@ -11,7 +11,7 @@
 
 static inline void say_unapplied(bridge_world_t *w, module_t *m)
 {
-    say_held_t about = { { m, nullptr, BRIDGE_ERR }, nullptr, 0 };
+    say_held_t about = { { m, nullptr, BRIDGE_ERR }, nullptr, 0, 0 };
     const char *what[5] = { "tables", "columns", "references", "heap",
         "messages" };
     const char *unit[5] = { "", " bytes", "", " bytes", " bytes" };
@@ -34,7 +34,7 @@ static inline void say_unapplied(bridge_world_t *w, module_t *m)
 static inline void say_barred(bridge_world_t *w, module_t *m)
 {
     say_held_t about = { { m, nullptr, BRIDGE_ERR }, &m->gaps[5],
-        m->barred };
+        m->barred, 0 };
 
     if (!m->barred)
         return;
@@ -49,7 +49,7 @@ static inline void say_barred(bridge_world_t *w, module_t *m)
 static inline void say_unhanded(bridge_world_t *w, module_t *m)
 {
     say_held_t about = { { m, nullptr, BRIDGE_ERR }, &m->gaps[6],
-        m->unhanded };
+        m->unhanded, 0 };
 
     if (!m->unhanded)
         return;

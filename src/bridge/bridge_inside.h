@@ -14,6 +14,15 @@
 [[nodiscard]] int bridge_take_gap(bridge_world_t *w,
     const bridge_config_t *cfg);
 
+[[nodiscard]] int bridge_take_clock(bridge_world_t *w,
+    const bridge_config_t *cfg);
+
+uint64_t bridge_now(bridge_world_t *w);
+
+void bridge_say_clock(bridge_world_t *w);
+
+void bridge_flush_clock(bridge_world_t *w);
+
 [[nodiscard]] int bridge_open_backends(bridge_world_t *w,
     const bridge_config_t *cfg);
 

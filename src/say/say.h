@@ -18,6 +18,7 @@ typedef struct {
     say_t about;
     say_gap_t *gap;
     uint64_t amount;
+    uint64_t at;
 } say_held_t;
 
 void say_send(bridge_world_t *w, const bridge_record_t *r);
