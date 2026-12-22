@@ -7,25 +7,27 @@ import sys
 import tempfile
 from pathlib import Path
 
-CUTS = {'bridge-cut': 'src/abi/abi_relay_fields.c', 'bridge-cut-undescribed': 'src/abi/abi_relay_held.c'}
+CUTS = {'BRIDGE_CUT_LIST_ITEMS': 'src/abi/abi_relay_fields.c', 'BRIDGE_CUT_NESTED_STOP': 'src/abi/abi_relay_fields.c',
+        'BRIDGE_CUT_UNDESCRIBED': 'src/abi/abi_relay_held.c'}
 
 
-def compile_cut(root, values, artifact, test):
-    """Compiles the file of the cut with the defines of its archive. Without test, the define BRIDGE_TEST_BUILD is left out."""
+def compile_cut(root, values, artifact, cut, test):
+    """Compiles the file of one cut with that cut alone: BRIDGE_BUILDING, the cut, and BRIDGE_TEST_BUILD only with test."""
     import shared
-    defines = [d for d in artifact['defines'] if test or d != 'BRIDGE_TEST_BUILD']
+    defines = ['BRIDGE_BUILDING', cut] + (['BRIDGE_TEST_BUILD'] if test else [])
     include = ['-I' + str(root / path) for path in shared.expanded(artifact['include'], values)]
     with tempfile.TemporaryDirectory() as made:
         done = subprocess.run([values['zig'], 'cc', '-target', values['triple'], '-mcpu=' + values['cpu'], '-std=c23',
                                *shared.expanded(artifact.get('flags', []), values), *include,
                                *['-D' + d for d in defines], '-Wno-unused-command-line-argument', '-c',
-                               str(root / CUTS[artifact['name']]), '-o', str(Path(made) / 'cut.o')],
+                               str(root / CUTS[cut]), '-o', str(Path(made) / 'cut.o')],
                               capture_output=True, text=True, cwd=root)
     errors = [line.split('error: ', 1)[1] for line in done.stderr.splitlines() if 'error: ' in line]
-    print('%s: %s %s' % (artifact['name'], 'refused' if done.returncode else 'built', ' '.join(errors)))
+    print('%s: %s %s' % (cut, 'refused' if done.returncode else 'built', ' '.join(errors)))
 
 
 def main():
+    """Reads rows of a cut and a mode, bare or test, and compiles the cut with the include and flags of its archive."""
     root = Path(sys.argv[1])
     sys.path.insert(0, str(root / '.toolchain' / 'tools'))
     import build
@@ -33,9 +35,15 @@ def main():
     config, values = build.prepared(argparse.Namespace(root=root, target=sys.argv[2], debug=False, out=None, set=[],
                                                        part=None))
     fetch.sources(config, values, False)
-    for artifact in build.artifacts(config):
-        if artifact['name'] in CUTS and artifact['kind'] == 'archive':
-            compile_cut(root, values, artifact, sys.argv[3] == 'test')
+    archives = {cut: a for a in build.artifacts(config) if a['kind'] == 'archive' for cut in a.get('defines', [])
+                if cut in CUTS}
+    for line in sys.stdin:
+        cut, mode = (line.split() + ['', ''])[:2]
+        if cut in archives and mode in ('bare', 'test'):
+            compile_cut(root, values, archives[cut], cut, mode == 'test')
+        else:
+            print('cut_guard.py: a row is a cut of %s, and bare or test' % ', '.join(CUTS))
+        print('', flush=True)
 
 
 main()
