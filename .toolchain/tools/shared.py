@@ -58,11 +58,14 @@ if Path(sys.argv[0]).name not in OUTSIDE:
 
 class Phases:
     def __init__(self, run):
-        self.run, self.at = run, time.monotonic()
+        self.run, self.at, self.cut = run, time.monotonic(), os.environ.get('C23_PHASES_CUT')
+        if self.cut is not None and os.environ.get('C23_TEST') != '1':
+            die('C23_PHASES_CUT is set, and only a case of test.py can set it')
 
     def done(self, name):
         now = time.monotonic()
-        print('the %s pass: %s took %.1f s' % (self.run, name, now - self.at), flush=True)
+        if name != self.cut:
+            print('the %s pass: %s took %.1f s' % (self.run, name, now - self.at), flush=True)
         self.at = now
 
 

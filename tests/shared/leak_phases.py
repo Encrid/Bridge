@@ -1,12 +1,14 @@
 # Copyright (C) 2026 Enkrid
 #
 # Under the GNU Affero General Public License, version 3 only: see license.
-import shutil
+import os
 import subprocess
 import sys
 from pathlib import Path
 
 # Runs the leaks pass of test.py with each phase made empty, and prints what the pass says.
+# The row cut names the last phase in C23_PHASES_CUT, so the pass does not say it.
+# The row outside does it with no C23_TEST, as a run outside test.py, so the pass refuses it.
 PASS = '''
 import argparse
 import sys
@@ -31,25 +33,16 @@ test.tallied(argparse.Namespace(broken=False, toolchain=False, copies=None, roun
 '''
 
 
-def made(root, home):
-    tree = home / 'tree'
-    shutil.copytree(root / '.toolchain' / 'tools', tree / '.toolchain' / 'tools',
-                    ignore=shutil.ignore_patterns('__pycache__'))
-    shutil.copy(root / '.toolchain' / 'toolchain.toml', tree / '.toolchain' / 'toolchain.toml')
-    return tree
-
-
 def answer(root, home, line):
-    tree = made(root, home)
-    tools = tree / '.toolchain' / 'tools'
-    if line.strip() == 'cut':
-        text = (tools / 'test.py').read_text(encoding='utf-8')
-        cut = "    phases.done('the cases')\n"
-        if cut not in text:
-            sys.exit('leak_phases: test.py has no %r' % cut)
-        (tools / 'test.py').write_text(text.replace(cut, '', 1), encoding='utf-8', newline='\n')
+    home.mkdir(parents=True, exist_ok=True)
+    env = {name: value for name, value in os.environ.items() if name != 'C23_PHASES_CUT'}
+    if line.strip() in ('cut', 'outside'):
+        env['C23_PHASES_CUT'] = 'the report'
+    if line.strip() == 'outside':
+        env.pop('C23_TEST', None)
+    tools = root / '.toolchain' / 'tools'
     done = subprocess.run([sys.executable, '-I', '-c', PASS, str(tools), str(home)], capture_output=True, text=True,
-                          errors='replace')
+                          errors='replace', env=env)
     return done.stdout + done.stderr
 
 
