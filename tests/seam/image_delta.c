@@ -67,7 +67,7 @@ bridge_world_t *test_join_drift(host_t *h, uint32_t *since, bool join)
 }
 
 static void step(bridge_world_t *server, bridge_world_t *client,
-    uint32_t *since, int *counts)
+    uint32_t *since, int *counts, bool apply)
 {
     int64_t len = 0;
     int64_t whole = bridge_take_image(server, (bridge_buffer_t){});
@@ -79,7 +79,8 @@ static void step(bridge_world_t *server, bridge_world_t *client,
     counts[3] += bridge_take_delta(server, *since, (bridge_buffer_t){
         (uint8_t *)sum, 16 }) == len && !sum[0] && sum[1] == 1;
     *since = (uint32_t)bridge_read_tick(server);
-    counts[0] += delta && !bridge_apply_image(client, delta, (uint64_t)len);
+    counts[0] += delta && apply && !bridge_apply_image(client, delta,
+        (uint64_t)len);
     (void)bridge_checksum(server, &sum[0]);
     (void)bridge_checksum(client, &sum[1]);
     counts[1] += sum[0] == sum[1];
@@ -115,11 +116,12 @@ void test_chain_delta(host_t *h)
     uint32_t since = 0;
     bridge_world_t *server = test_join_drift(h, &since,
         strcmp(h->arg, "fresh"));
+    bool chain = !strcmp(h->arg, "chain") || !strcmp(h->arg, "skip");
     int counts[4] = {};
 
-    for (int i = 0; server && !strcmp(h->arg, "chain") && i < 4; i++)
-        step(server, h->w, &since, counts);
-    if (!strcmp(h->arg, "chain"))
+    for (int i = 0; server && chain && i < 4; i++)
+        step(server, h->w, &since, counts, i != 1 || strcmp(h->arg, "skip"));
+    if (chain)
         printf("deltas applied %d, same sum %d, smaller than the image %d, "
             "sized into a short buffer %d\n", counts[0], counts[1],
             counts[2], counts[3]);
