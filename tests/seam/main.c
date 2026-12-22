@@ -293,6 +293,8 @@ static const host_case_t TEST_CASES[] = {
         test_gap_barred, "3600000 3", test_set_counting },
     { "failure_gap-none-tells-each-barred-line",
         test_gap_barred, "-2 3", test_set_counting },
+    { "failure_gap-a-line-after-the-gap-adds-the-changes-held-back",
+        test_gap_barred, "1000 3 1.2", test_set_counting },
     { "module_config.work_limit-spinning-system-ended",
         test_spend_work, "spin3", test_set_guarded },
     { "module_config.work_limit-unset-refused",
