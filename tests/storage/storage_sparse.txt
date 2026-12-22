@@ -45,12 +45,14 @@ look_b
   look_b: the table walked: rows, and of them in the set 4 1
   look_b: the table walked: the sum of A and S where both 108 0
 detach_b
+  -: module 'st:store@0.1.0' changes nothing with 1 of its edits: their entity is dead, or a husk that they cannot change 0 0
   heard_s: heard of S: entity, events 5 4
   heard_both: heard of A and S: entity, events 5 4
 look
   look: the set walked: spans, rows 1 1
   look: the set walked: the sum of its values 7 0
 destroy
+  -: module 'st:store@0.1.0' changes nothing with 2 of its edits: their entity is dead, or a husk that they cannot change 0 0
   heard_s: heard of S: entity, events 7 4
 look
   look: the set walked: spans, rows 0 0
