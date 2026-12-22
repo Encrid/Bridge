@@ -145,3 +145,5 @@ An older backend does not know `size`. So the backends move in lockstep with thi
 | D | A profile that shows the rows or the check as a cost that a deployment must drop. |
 
 flecs checks in debug builds which thread holds the world: In, and Bridge does it in each build. A call of the world from another thread, while a call runs, gives -1: `docs/extern/bridge.h.md`, *The library*.
+
+A run on one thread, as each reference gives: In. A world of one thread runs each system on the thread of the host, in a fixed order: `docs/extern/bridge.h.md`, *The threads*. Need: Control.

@@ -176,3 +176,9 @@ The behaviors of *3. References* that the tailor does not state:
 - The policy `Splice` of Mass, which mends the relations of the holders after a destroy: Out. A field of clear goes to 0, and an observer of the destroy mends it. Needs: Minimal, Extensible. It comes back if many games need it, and an observer cannot do it.
 - The policy `Custom` of Mass, an observer of the user: Out. A field of keep and an observer of the destroy give it, with no kind of its own. Needs: Minimal, Extensible. It comes back if a policy must run code of a module inside the barrier.
 - A copy of entities into another world, with a remap: In, through the save of Bridge-Host with `SAVE_NEW_IDS`. A move is a copy and a destroy in the source world, so it has no entry of its own: Minimal. Need: Composable. The case of Bridge-Host is in its file tests/cases/save/save.toml: a reference to a saved entity follows its new id.
+
+The verdicts on the hierarchies of the references:
+
+- The list of the children in a stable order, as flecs gives: In. `holders` lists them in a stable order, which repeats on each run. Need: Deterministic.
+- A depth that flecs keeps for each child: Out. A module of a hierarchy keeps it in a component. Need: Minimal. It comes back if many modules keep the same depth.
+- The helpers that spawn a hierarchy, as Bevy gives: Out, a helper of an SDK. Need: Modular. It comes back never for Bridge: an SDK can give them.

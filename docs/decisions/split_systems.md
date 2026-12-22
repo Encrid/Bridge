@@ -166,6 +166,12 @@ Option B, with the choices of *7. Tailor*.
 | D | A backend whose instances cannot share the rows of one table. |
 | E | A backend whose modules run threads inside the pool, with a stated order of their changes. |
 
+The references give three more behaviors, each with a verdict:
+
+- The index of a table and of a row in a walk: In. The module walks its spans, and a split gives `slice` and `slices`. Need: Explicit.
+- Hooks that run before and after the walk of each table: Out, code of the module in its walk. Need: Minimal. It comes back never: the module owns its walk.
+- A job system of the host in place of the pool: Out. Need: Control. It comes back if the pool and the jobs of the host fight for the same cores in a measure.
+
 ## The pinned system
 
 The question: how does one system run on the thread that loaded its module, while the other systems of the module stay on the pool?

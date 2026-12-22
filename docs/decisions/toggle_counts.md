@@ -110,3 +110,5 @@ Option C, with the choices of *7. Tailor*.
 | C with a count of the touched tables only, at the barrier | Bridge refuses a write of a bit with no write term, and the count of each live table shows in a profile. |
 
 `Disabled` of Bevy, an entity that each query skips unless it names the filter: Out. A filter that holds by default gives a meaning to an absence: Explicit. A module does the same with a tag type and a term of `BRIDGE_NOT`. It comes back if a project must hide an entity from modules that never name its tag, such as mods built before it.
+
+A toggle as a bit of the id, as flecs gives, and the storage policies of EnTT: Out. A toggle is the storage layout of its type, and a removed row leaves no hole. Need: Minimal. It comes back if the count of a toggle costs more, in a measure, than a bit of the id.

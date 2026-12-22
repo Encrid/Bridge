@@ -139,3 +139,9 @@ The conditions that bring back each base that is Out:
 Other references that step 3 lists:
 
 - Bevy and Unity match a new table through an index of the components: Out. Storage tests a new table against each query once, when it makes the table. A kept table makes that rare. An index of the components is more state to keep, for work that is not in each round (Minimal, Fast). It comes back if that match shows in a profile, at a barrier that makes many tables.
+- A remove that fills the hole with the last row of the table, as Unity does: In. Bridge does it: `docs/extern/bridge_abi.h.md`, *An apply*. Need: Fast.
+- A cache of the moves between tables, as the table graph of flecs and the edges of Bevy: Out. Need: Minimal. It comes back if the hash of the sets of types is a cost of the barrier in a measure.
+- A default storage layout, as Bevy gives: Out. The author states the layout of each type. Need: Explicit. It comes back never: a default hides a choice that changes the cost of each walk.
+- A merge of the queries of the same terms, as Unity does: Out. The spans of a query lie in the private memory of its module. Need: Modular. It comes back if a profile shows many modules with the same query as a cost of memory.
+- A kind of cache for each query, and a build option for cached queries, as flecs gives: Out. A query of a system keeps its spans, and a match of the host keeps nothing. Need: Minimal. It comes back if the spans show as a cost of memory in `bridge_module_usage`.
+- A walk that skips the update of the cache, and a query made from another, as Bevy gives: Out. Spans change only at a barrier, and a system has one query. Need: Minimal. It comes back with systems that hold two queries.

@@ -125,3 +125,9 @@ Option C, with the choices of *7. Tailor*.
 | A | Never: Control asks for a switch with no change of the code. |
 | B | A profile that shows the cost of off systems in a phase, for example thousands of them that hold levels. |
 | D | A module that must decide by itself when it runs, which `docs/decisions/idle_systems.md` gives Out. |
+
+Three more behaviors that the references give, with a verdict for each:
+
+- `OneShot` of Mass, a processor that runs one time: In. A tool turns the system off after one phase. Need: Control.
+- The gate of a processor by the net mode or the world mode, as Mass gives: Out. A deployment loads the modules of its role. Need: Modular. It comes back if one module must run in two roles with different systems.
+- The processes of EnTT, which succeed, fail, abort, and run in chains: Out. A module keeps the state of its process in a component. Need: Minimal. It comes back if many modules repeat the same chains.

@@ -126,3 +126,6 @@ flecs and Bevy keep a sparse component in the archetype, so a table answers for 
 An attach of a set would move the entity to another table, which a set exists to avoid: Fast.
 The tables would also grow with each mix of sets: Scalable.
 It comes back if a measure shows that the tests of rows cost more than those moves of tables.
+
+The view packs of EnTT, two pools of one type, and the swap of a storage: Out. A type has one storage layout, which the author states. Need: Explicit. It comes back if one type must be in two storage layouts at once.
+A view that a host builds at run time: In, through `bridge_match`: `docs/decisions/host_query.md`. Need: Control.

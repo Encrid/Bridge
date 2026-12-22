@@ -160,3 +160,5 @@ Each behavior of *3. References*, and its verdict:
 - A scene of Bevy with patches of fields: Out. The module attaches a whole value after the clone. Need: Minimal. It comes back if many copies need patches that cost more than the attaches.
 - The templates of Mass, built from configs with traits: Out. The data of the game builds them in a module or a host, and the clone of a template entity covers the spawn. Needs: Modular, Minimal. It comes back if a template must live outside the world.
 - A copy into another world: In. The save of Bridge-Host makes it, with `SAVE_NEW_IDS`, and remaps each reference. Need: Composable. Its case in tests/cases/save/save.toml of Bridge-Host loads a save with new ids.
+- The prefab types of a language, as flecs gives in C++: Out, a matter of an SDK. Need: Modular. It never comes back in Bridge, since a type of a language is no contract.
+- A cache of the layout of a tree of prefabs: Out. Need: Minimal. It comes back if the clone of trees costs much in a measure.

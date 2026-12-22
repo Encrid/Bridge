@@ -118,3 +118,5 @@ Option D, with the choices of *7. Tailor*.
 | B | A major version of the host ABI, which may change the steps. |
 | C | Never: D keeps all that C gives. |
 | E | A profile in which the apply of an exclusive system costs more than the host can find in the span of the system. |
+
+A count of the structural changes by kind, as flecs gives: Out. The span of the barrier times the apply. Need: Minimal. It comes back if a profile shows a cost of a barrier that its span cannot explain.

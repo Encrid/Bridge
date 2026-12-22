@@ -130,3 +130,10 @@ The references give two more behaviors, each with its verdict:
 
 - `auto_insert_apply_deferred` of Bevy, a sync point that Bevy adds between two ordered systems: Out, by Fast and Explicit. Bridge applies the changes of the shared systems at the barrier after the phase. A system that must see a change at once states `BRIDGE_RUN_EXCLUSIVE`, and Bridge applies each change at the call. A barrier that Bridge adds between levels would cost each round, and it is not stated. It comes back if the later levels of a phase must see the changes of shared systems, and exclusive systems cost more there.
 - `DelayedCommands` of Bevy, changes that apply after a time: Out, by Deterministic and Modular. A measure of time is no result. A module keeps the tick when a change is due in a component, and makes the change at that tick. It comes back if many modules must wait for a count of ticks, and each one keeps its own count.
+
+Other behaviors of the references, with their verdicts:
+
+- Exclusive access from a thread other than the caller, as Unity gives: Out. An exclusive system runs on the calling thread, and a host streams data in between two phases. Need: Deterministic. It comes back if a host must write the world while a phase runs.
+- Ids that a command buffer maps at playback, and commands that run a query at playback, as Unity gives: Out. `spawn` gives the final id at once, and a system runs after the barrier instead. Need: Explicit. It comes back if a module must queue more spawns than its block of `spawns` holds.
+- Sync points that flecs places from the access of the terms: Out. One barrier ends a phase, and two surround an exclusive system. Need: Explicit. It comes back if a measure finds barriers that a finer placement saves.
+- The room left for queued changes, which a module reads: In, `changes_left` of the header: `docs/extern/bridge_abi.h.md`, *bridge_header_t*. Need: Explicit.
