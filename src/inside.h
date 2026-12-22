@@ -397,6 +397,11 @@ struct bridge_world {
     uint32_t table_retry;
     uint32_t table_keep;
     int64_t failure_gap;
+    bridge_clock_fn_t clock;
+    void *clock_ud;
+    _Atomic uint64_t clock_last;
+    _Atomic uint64_t clock_back;
+    say_gap_t clock_gap;
 };
 
 void module_discard(bridge_world_t *w, module_t *m);

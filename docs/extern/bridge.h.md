@@ -441,10 +441,23 @@ It takes two arrays of `[budget] entities` bits too. With no range, it takes nei
 | `ranges` | The ranges of ids, `range_count` of them: *bridge_range_t*. |
 | `range_count` | How many ranges `ranges` holds. Zero is no range. |
 | `failure_gap` | The least milliseconds between two records of one failure: *Failures*. `BRIDGE_NONE` writes a record for each failure. Zero is unset. |
+| `clock` | The clock of the host: *The clock*. Null is the clock of the platform. |
+| `clock_ud` | The value that Bridge gives to each call of `clock`. It is null when `clock` is null. |
 
 A phase is a name, and nothing more. Bridge has no phase of its own, thus a deployment declares one at least.
 Each name of a phase is different, and not empty.
 The host calls the phases in the order that it wants, as often as it wants.
+
+### The clock
+
+`bridge_clock_fn_t` is `uint64_t (*)(void *ud)`. It gives the time of the host in nanoseconds, the unit of `os_get_now`.
+Its time only rises or stays, and each thread of the world can call it at the same time.
+Bridge reads time only through it: the gap of *Failures*, and the time of `bridge_profile`.
+With a null `clock`, Bridge reads `os_get_now` of the library of the platform.
+Bridge refuses a deployment with a `clock_ud` and no `clock`.
+
+A clock of the host that goes back cannot be refused, as it runs. So Bridge keeps the last time that it read, and uses it in place of the lower time.
+At the end of each batch of systems, Bridge writes a record of the reads that went back, at the level `BRIDGE_WARN`. The gap of *Failures* holds it back as it holds a failure.
 
 ### The threads
 
@@ -1023,7 +1036,7 @@ A module that Bridge stopped long after its load shows as `BRIDGE_STOPPED`.
 
 The result is the number of systems and observers. Bridge fills at most `max` items, in the order that they registered.
 The result is -1 if another thread calls while a call of the world runs: *The library*.
-Bridge times a run only while `profile` is on, at the cost of two clock reads for each run.
+Bridge times a run only while `profile` is on, at the cost of two clock reads for each run: *The clock*.
 The time and the count stay 0 while `profile` is off. A pull never resets a count.
 
 ## bridge_trace_t
@@ -1927,6 +1940,7 @@ Each record of Bridge has the level `BRIDGE_ERR`, unless its group tells another
 - `table_retry is <number>, which is not 1 to 99`
 - `failure_gap is unset`
 - `failure_gap is <number>, which is neither a time nor BRIDGE_NONE`
+- `clock_ud is set, but clock is null`
 - `the deployment configures no backend, and a module is run by one`
 - `backend <index> has no name`
 - `backend <index> has no library`
@@ -2241,6 +2255,12 @@ These records, at the level `BRIDGE_INFO`, tell that a system gave `BRIDGE_END` 
 This record, at the level `BRIDGE_WARN`, counts the lines that a full log ring dropped:
 
 - `<count> log lines were dropped: its ring holds <count>`
+
+This record, at the level `BRIDGE_WARN`, tells that the clock of the host went back: *The clock*.
+When the world is destroyed, a count still held ends `the clock of the host went back` as *Failures* tells.
+
+- `the clock of the host went back on <count> reads, so Bridge kept its last time`
+- `the clock of the host went back`
 
 This record, at the level `BRIDGE_WARN`, counts a module's broken log lines of a barrier. It gives the count with a level above 7 and the first such level, and the count whose text lay outside the scratch arena:
 

@@ -40,7 +40,8 @@ static int check_config(bridge_world_t *w, const bridge_config_t *cfg)
             (unsigned)BRIDGE_HOST_ABI);
         return (1);
     }
-    if (bridge_take_keys(w, cfg) || bridge_take_gap(w, cfg))
+    if (bridge_take_keys(w, cfg) || bridge_take_gap(w, cfg)
+        || bridge_take_clock(w, cfg))
         return (1);
     w->backends = calloc(backends, sizeof(*w->backends));
     w->phases = calloc(phases, sizeof(*w->phases));

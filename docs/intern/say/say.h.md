@@ -28,7 +28,7 @@ Without it, the next load of the module takes fresh room, and a record says so.
 | Type | Content |
 | --- | --- |
 | `say_t` | Whose a record is about, when it is about somebody, and how bad it is: the module `m`, the system `s` and the `level`. |
-| `say_held_t` | A `say_t` in `about`, the gap of the failure that the record tells in `gap`, and its number of changes in `amount`: `docs/intern/say/say_gap.c.md`. |
+| `say_held_t` | A `say_t` in `about`, the gap of the failure that the record tells in `gap`, and its number of changes in `amount`. `at` is a time that the gap reads in place of the clock, or 0: `docs/intern/say/say_gap.c.md`. |
 
 ## Functions
 

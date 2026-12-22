@@ -59,7 +59,7 @@ After the first release, a change to what a seam lays out or means increments th
 | Function | Result |
 | --- | --- |
 | `make_bridge` | Gives an empty world that knows its sink. If there is not the memory, it hands the sink a record of its own and gives null. |
-| `check_config` | Refuses a number of the host seam that is unset or another, the keys that `bridge_take_keys` refuses, and the `failure_gap` that `bridge_take_gap` refuses. Then makes room for the backends and the phases. 1, with a record, if refused. |
+| `check_config` | Refuses a number of the host seam that is unset or another. It also refuses what `bridge_take_keys`, `bridge_take_gap` and `bridge_take_clock` refuse. Then makes room for the backends and the phases. 1, with a record, if refused. |
 | `start_pool` | Refuses an unset `threads` or `stack`, and starts the threads that run a phase. 1, with a record, if refused. |
 | `build_bridge` | Makes each part of the world that the deployment states. 1, with a record, at the first part that is refused. |
 | `bridge_create` | Makes a world of a deployment. Gives the world, or null if the deployment cannot start. |

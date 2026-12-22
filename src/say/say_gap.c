@@ -11,14 +11,14 @@
 
 constexpr size_t SAY_GAP_LINE = 512;
 
-static bool gap_open(const bridge_world_t *w, const say_held_t *held)
+static bool gap_open(bridge_world_t *w, const say_held_t *held)
 {
     say_gap_t *g = held->gap;
     uint64_t now;
 
     if (w->failure_gap == BRIDGE_NONE)
         return (true);
-    now = os_get_now();
+    now = held->at ? held->at : bridge_now(w);
     if (g->said && now - g->at < (uint64_t)w->failure_gap * 1000000u) {
         g->held++;
         g->sum += held->amount;

@@ -7,7 +7,7 @@
 
 static void count_failure(bridge_world_t *w, bridge_system_t *s)
 {
-    say_held_t about = { { s->m, s, BRIDGE_ERR }, &s->gap, 0 };
+    say_held_t about = { { s->m, s, BRIDGE_ERR }, &s->gap, 0, 0 };
     module_t *m = s->m;
 
     if (!s->one.failed && s->failures)
@@ -50,6 +50,7 @@ void schedule_run_batch(schedule_pass_t *pass)
         pool_run(w->pool, &batch);
     for (uint32_t k = 0; k < pass->count; k++)
         account_job(w, w->run_handed[k]);
+    bridge_say_clock(w);
     pass->count = 0;
     pass->slices = 0;
     w->ticks++;
