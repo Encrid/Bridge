@@ -23,7 +23,8 @@ def links_test(artifact, named, values):
     for path in [p for p in artifact.get('link', []) if p.startswith('{out}/')]:
         name = PurePosixPath(shared.expanded([path], values)[0]).name.split('.')[0]
         if name not in named:
-            print('cut_builds.py: %s links %s, which names no artifact of the build' % (artifact['name'], path))
+            print('cut_builds.py: %s links the file %s of the build output, which names no artifact'
+                  % (artifact['name'], PurePosixPath(path).name))
             sys.exit(2)
         linked.append(named[name])
     return any(a.get('test') or is_cut(a) for a in linked)
