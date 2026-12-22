@@ -174,8 +174,8 @@ rows = [
     { name = "storage-sparsesweep", in = "sparsesweep", claims = { output = "tests/storage/storage_sparsesweep.txt" }, false = "sparsesweepa" },
     { name = "storage-sparsesweepa", in = "sparsesweepa", claims = { output = "tests/storage/storage_sparsesweepa.txt" }, false = "sparsedelete" },
     { name = "storage-sparsedelete", in = "sparsedelete", claims = { output = "tests/storage/storage_sparsedelete.txt" }, false = "sparsenone" },
-    { name = "bridge_header_t-read-by-a-plain-module", in = "stress1", claims = { output = "tests/storage/storage_stress.txt" }, false = "changes" },
-    { name = "bridge_entity_t-index-read-by-a-plain-module", in = "stress1", claims = { output = "tests/storage/storage_stress.txt" }, false = "changes" },
+    { name = "bridge_header_t-read-by-a-plain-module", in = "stress1short", claims = { output = "tests/storage/storage_stress_short.txt" }, false = "changes" },
+    { name = "bridge_entity_t-index-read-by-a-plain-module", in = "stress1short", claims = { output = "tests/storage/storage_stress_short.txt" }, false = "changes" },
     { name = "bridge_list_t-triggers-of-a-plain-observer", in = "changes", claims = { output = "tests/storage/storage_changes.txt" }, false = "shape" },
     { name = "detach-queued-and-applied-at-the-barrier", in = "changes", claims = { output = "tests/storage/storage_changes.txt" }, false = "shape" },
 ]

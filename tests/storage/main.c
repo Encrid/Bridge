@@ -225,6 +225,7 @@ static const storage_test_case_t CASES[] = {
     { "sparsehusk", storage_test_drop_sparse, &SPARSE },
     { "stress", storage_test_stress, &FOUR_THREADS },
     { "stress1", storage_test_stress, &PLAIN },
+    { "stress1short", storage_test_stress, &PLAIN },
     { "weigh", storage_test_weigh, &ONE_OF_EACH },
     { "baseline", storage_test_take_baseline, &PLAIN },
     { "measure", storage_test_measure, &PLAIN }
