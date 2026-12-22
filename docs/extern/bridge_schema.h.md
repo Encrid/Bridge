@@ -66,6 +66,9 @@ a bitmask    integer { name = value , ... }
 
 The descriptor is the text after the preprocessor replaces each macro in it.
 Thus a macro can give the length of an array, and the descriptor holds its number.
+A `constexpr` or `const` name is no macro, so the preprocessor does not replace it, and the descriptor refuses it.
+For such a length, write the number in the field, and tie it to the name with `static_assert`.
+
 The code can get the length from the field: `sizeof` of the field divided by `sizeof` of one item.
 A pointer, `size_t` and `intptr_t` are not in the set. They have 4 bytes in a module of wasm32, and 8 bytes in a native module.
 Each type of the set has one size and one alignment on each target.
@@ -140,10 +143,14 @@ The reason gives the word at which the reading stopped, or `the end of it` where
 - `counts up to a constant before '<word>' that the integer it is cannot hold`
 - `has no constant`
 - `says '<word>', which is neither a type a field can be nor one its namespace has declared`
+- `says '<word>', a type of 0 bytes`
+- `says '<word>', a type whose alignment is no power of 2`
 - `says '<word>' where a field's name belongs`
-- `gives '<word>' as the length of an array`
+- `gives '<word>' as the length of field '<field>', where a number from 1 belongs: a constexpr name is no macro`
 - `says '<word>' where an array's length ends`
 - `says '<word>' where a field ends`
+- `is more bytes than can be counted, at field '<field>' of '<word>' items`
+- `is more bytes than can be counted, at field '<field>'`
 - `is more bytes than can be counted, at '<word>'`
 - `has no field`
 - `renames '<word>', which is no field`
