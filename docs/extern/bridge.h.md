@@ -411,13 +411,13 @@ The host places an entity in any range with `bridge_spawn_at` and `bridge_spawn_
 With a range, `bridge_create` writes the entity index up to where the last range ends.
 It takes two arrays of `[budget] entities` bits too. With no range, it takes neither.
 
-Bridge never maps ids. Two worlds give one entity the same id only through the ranges and `bridge_spawn_at`.
+A host places an id only through the ranges and `bridge_spawn_at`, and Bridge keeps no map of ids.
 A project that maps ids of its own, for example a peer of another engine, keeps that map in the host.
 
-| Not used | Why |
-| --- | --- |
-| A range that a module takes at run time | It is a hidden state. |
-| An index of the common space that the host names | The allocator can give that index out, so two runs differ. |
+| Not used | Why | The condition that brings it back |
+| --- | --- | --- |
+| A range that a module takes at run time | It is a hidden state. | One range must serve modules that the deployment cannot list. |
+| An index of the common space that the host names | The allocator can give that index out, so two runs differ. | The allocator can hold back each index that the host names, at no cost to a spawn. |
 
 ## bridge_config_t
 
@@ -1729,9 +1729,9 @@ The match reads as *Reading the world* does, and changes nothing.
 Bridge runs the terms, and not the host, so a host never copies the rules of a walk.
 A match keeps nothing between calls: no handle, no cache and nothing to free. So a host that matches at each frame pays one test per term and row at each frame.
 
-| Not used | Why |
-| --- | --- |
-| A cached query of the host | It costs work at each new table, also while no tool reads it. It fits only when a profile shows the repeated match of one query as a cost. |
+| Not used | Why | The condition that brings it back |
+| --- | --- | --- |
+| A cached query of the host | It costs work at each new table, also while no tool reads it. | A profile shows the repeated match of one query as a cost that matters. |
 
 ## bridge_match_t
 
@@ -1819,10 +1819,10 @@ A tool of the host writes the world between two phases: a save that loads, an ed
 It writes as a loaded module, named by its identity, so the grants and the budgets of that module hold.
 A write applies before the call returns, through the one code of a barrier: the fold, the observers, the counts and the spans.
 
-| Not used | Why |
-| --- | --- |
-| A write in place with no barrier | The observers, the spans and the counts would each need a second path. |
-| A write that waits for the next phase | A save could not check what it wrote before the game runs. |
+| Not used | Why | The condition that brings it back |
+| --- | --- | --- |
+| A write in place with no barrier | The observers, the spans and the counts would each need a second path. | A profile shows the barrier of a write as a cost that matters. |
+| A write that waits for the next phase | A save could not check what it wrote before the game runs. | A write must wait for the next phase by design. |
 
 Each function of this part claims the world as a read does, and gives the same failure from the sink or another thread.
 A refusal writes a record and changes nothing: *A write refused*.
