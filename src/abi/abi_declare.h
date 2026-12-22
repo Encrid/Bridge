@@ -48,6 +48,7 @@ typedef struct {
     size_t lost_len;
     bool short_of;
     bool live;
+    const uint8_t *bytes;
 } relaying_t;
 
 typedef struct {
@@ -90,6 +91,8 @@ void abi_say_lost(relaying_t *l, const char *name);
 
 int abi_check_relay_list(relaying_t *l, const char *path,
     const schema_field_t *old, const schema_field_t *new);
+int abi_relay_list(relaying_t *l, const relay_at_t *at,
+    const schema_field_t *old, const schema_field_t *new);
 
 bool abi_names_superseded(const declared_type_t *c);
 
@@ -100,11 +103,13 @@ int abi_check_move(module_t *m, const declared_type_t *c,
     enum bridge_storage kept);
 
 int abi_relay_fields(relaying_t *l, const relay_at_t *at);
+int abi_relay_cells(relaying_t *l, const relay_at_t *at,
+    const schema_field_t *old, const schema_field_t *new);
 
 int abi_relay(module_t *m, declared_type_t *was, enum bridge_kind kind,
     const schema_t *is);
-int abi_check_constants(module_t *m, const declared_type_t *was,
-    const schema_t *is);
+int abi_check_constants(module_t *m, const char *what,
+    const declared_type_t *was, const schema_t *is);
 
 int abi_check_stated(declaring_t *g);
 

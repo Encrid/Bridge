@@ -528,6 +528,7 @@ void test_say_relay(host_t *h);
 void test_say_relay_sized(host_t *h);
 void test_say_relay_text(host_t *h);
 void test_relay_held(host_t *h);
+void test_relay_list(host_t *h);
 void test_say_found(host_t *h);
 void test_say_found_late(host_t *h);
 void test_say_found_twice(host_t *h);

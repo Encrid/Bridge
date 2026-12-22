@@ -43,6 +43,7 @@ These files check the type, make it, and lay it out again at a reload.
 | `lost`, `lost_len` | By name, what goes and this reload does not accept. |
 | `short_of` | There was no memory for a run. |
 | `live` | The rows are in storage, so a list field must stay as it was: `docs/intern/abi/abi_relay_lists.c.md`. False for `bridge_relay`. |
+| `bytes` | The old value of `bridge_relay`, whose list heads give the count of items. nullptr at a reload. |
 
 ### relay_at_t
 
@@ -78,12 +79,14 @@ These files check the type, make it, and lay it out again at a reload.
 | `abi_add_run` | `src/abi/abi_relay_run.c` | Records a run: `docs/intern/abi/abi_relay_run.c.md`, *Functions*. |
 | `abi_say_lost` | `src/abi/abi_relay_run.c` | Records a loss by name: `docs/intern/abi/abi_relay_run.c.md`, *Functions*. |
 | `abi_check_relay_list` | `src/abi/abi_relay_lists.c` | Refuses a list that a reload drops or changes: `docs/intern/abi/abi_relay_lists.c.md`, *Functions*. |
+| `abi_relay_list` | `src/abi/abi_relay_lists.c` | Carries the head and the items of an old list: `docs/intern/abi/abi_relay_lists.c.md`, *Functions*. 1 with a refusal. |
 | `abi_names_superseded` | `src/abi/abi_moved.c` | Whether a field names a type that the reload made anew: `docs/intern/abi/abi_moved.c.md`, *Functions*. |
 | `abi_find_holder` | `src/abi/abi_moved.c` | Finds a type that holds `c`: `docs/intern/abi/abi_moved.c.md`, *Functions*. |
 | `abi_check_move` | `src/abi/abi_moved.c` | Checks a move to another storage layout: `docs/intern/abi/abi_moved.c.md`, *Functions*. |
 | `abi_relay_fields` | `src/abi/abi_relay_fields.c` | Matches the fields of a struct: `docs/intern/abi/abi_relay_fields.c.md`, *Functions*. |
+| `abi_relay_cells` | `src/abi/abi_relay_fields.c` | Records the runs of the elements that two fields share: `docs/intern/abi/abi_relay_fields.c.md`, *Functions*. 1 with a refusal. |
 | `abi_relay` | `src/abi/abi_relay.c` | Works out how values carry over: `docs/intern/abi/abi_relay.c.md`, *Functions*. |
-| `abi_check_constants` | `src/abi/abi_relay.c` | Refuses an enum or a bitmask whose width or constants changed: `docs/intern/abi/abi_relay.c.md`, *Functions*. 1 with a refusal. |
+| `abi_check_constants` | `src/abi/abi_relay.c` | Refuses an enum or a bitmask whose width or constants changed, with the name that the refusal gives it: `docs/intern/abi/abi_relay.c.md`, *Functions*. 1 with a refusal. |
 | `abi_check_stated` | `src/abi/abi_stated.c` | Checks what a declaration states: `docs/intern/abi/abi_stated.c.md`, *Functions*. |
 | `abi_check_on_destroy` | `src/abi/abi_on_destroy.c` | Checks the `on_destroy` that a declaration states: `docs/intern/abi/abi_on_destroy.c.md`, *Functions*. 1 with a refusal. |
 | `abi_check_same_on_destroy` | `src/abi/abi_on_destroy.c` | Checks that a declaration agrees with the `on_destroy` of its type: `docs/intern/abi/abi_on_destroy.c.md`, *Functions*. 1 with a refusal. |

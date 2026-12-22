@@ -150,3 +150,21 @@ include = ["include", "tests/support", "{toolchain}/runtime"]
 defines = ["{paths}"]
 flags = ["{quiet}", "{system_defines}", "{system_libraries}", "{aligned}"]
 link = ["{out}/bridge.a", "{bridge_os}/os.a", "{host_resources}"]
+
+[[artifact]]
+name = "bridge-cut"
+kind = "archive"
+sources = ["src/**/*.c"]
+include = ["include", "{bridge_os}/include", "src", "src/abi", "src/backend", "src/block", "src/bridge", "src/config", "src/module", "src/pool", "src/region", "src/reload", "src/say", "src/schedule", "src/schema", "src/storage"]
+defines = ["BRIDGE_BUILDING", "BRIDGE_CUT_LIST_ITEMS", "BRIDGE_CUT_NESTED_STOP"]
+flags = ["{quiet}", "{hidden}", "{system_defines}"]
+
+[[artifact]]
+name = "seam-cut"
+kind = "program"
+test = true
+sources = ["tests/seam/*.c", "tests/support/host*.c", "tests/support/{system}/host*.c"]
+include = ["include", "tests/support", "{toolchain}/runtime"]
+defines = ["{paths}"]
+flags = ["{quiet}", "{system_defines}", "{system_libraries}", "{aligned}"]
+link = ["{out}/bridge-cut.a", "{bridge_os}/os.a", "{host_resources}"]
