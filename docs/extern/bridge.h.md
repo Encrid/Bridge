@@ -50,6 +50,7 @@ every            strcmp
 every            strncmp
 every            strchr
 every            strpbrk
+every            strcspn
 every            memchr
 every            strtoll
 every            strtoull
@@ -158,6 +159,7 @@ They are in the list because they are imports all the same: a new one is a depen
 | `malloc`, `calloc`, `realloc`, `free` | The library allocates records, their tables and copies of names outside a phase. It allocates nothing in a phase. |
 | `strcmp`, `strncmp`, `strchr`, `strpbrk`, `memchr` | The library compares names of modules, phases, components and settings, and a name up to its namespace. `strchr` finds where a namespace or a version ends. `strpbrk` finds an `@` or a `:` in the name of a system. `memchr` finds a zero byte in a name. |
 | `strtoll`, `strtoull` | The schema reads the constants of a descriptor with them. |
+| `strcspn` | The schema measures each word of the form of a field, to name the field of a refusal. |
 | `__errno_location`, `__error`, `_errno` | They give `errno` on Linux, macOS and Windows. `strtoll` and `strtoull` set it. |
 | `strlen`, `memcpy`, `memmove` | The library measures names, copies values and names, and closes up a run of a table. The compiler makes them inline on Windows. |
 | `snprintf`, `vsnprintf`, `__stdio_common_vsprintf` | The library writes the text of a record. On Windows, the C runtime gives both functions as `__stdio_common_vsprintf`. |
