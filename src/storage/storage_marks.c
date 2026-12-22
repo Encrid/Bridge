@@ -26,6 +26,29 @@ static bool has_moved(const storage_t *r, uint32_t t)
     return (false);
 }
 
+static bool is_alike(const storage_t *r, uint32_t t, const row_mark_t *old)
+{
+    walk_t walk = walk_set(get_set(r, t));
+    const row_mark_column_t *c = old->columns;
+    const storage_type_t *type;
+
+    if (old->rows != r->tables[t].rows
+        || memcmp(old->set, get_set(r, t), 8u * r->words))
+        return (false);
+    for (uint32_t id = walk_next(r, &walk); id < r->type_room;
+        id = walk_next(r, &walk)) {
+        type = r->types[id];
+        if (!mark_is_kept(type))
+            continue;
+        if (c == old->columns + old->count || c->id != id
+            || c->size != type->size
+            || c->toggle != (type->kept == BRIDGE_TOGGLE))
+            return (false);
+        c++;
+    }
+    return (c == old->columns + old->count);
+}
+
 static bool refresh_table(storage_t *r, uint32_t t)
 {
     row_mark_t *old = r->row_marks[t];
@@ -38,6 +61,10 @@ static bool refresh_table(storage_t *r, uint32_t t)
     }
     if (old && !has_moved(r, t))
         return (true);
+    if (old && is_alike(r, t, old)) {
+        storage_compare_marks(r, old, old, t);
+        return (true);
+    }
     now = storage_mark_table(r, t, old);
     if (!now)
         return (false);

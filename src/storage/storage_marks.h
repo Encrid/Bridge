@@ -9,6 +9,7 @@
     #include <string.h>
 
     #include "storage_inside.h"
+    #include "storage_mark_cells.h"
     #include "storage_page.h"
 
 typedef struct {
@@ -36,7 +37,13 @@ typedef struct {
     const row_mark_t *old;
     uint32_t tick;
     bool stamped;
+    mark_source_t src;
 } mark_pass_t;
+
+static inline bool mark_is_kept(const storage_type_t *type)
+{
+    return (type->size || type->kept == BRIDGE_TOGGLE);
+}
 
 static inline uint64_t mark_align(uint64_t n)
 {

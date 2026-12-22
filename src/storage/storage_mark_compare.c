@@ -4,7 +4,10 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include "storage_marks.h"
+#include "storage_bytes.h"
+#include "storage_reach.h"
 #include "storage_stamp.h"
+#include "storage_view.h"
 
 static bool is_same_shape(const storage_t *r, const row_mark_t *now,
     const row_mark_t *old)
@@ -24,21 +27,31 @@ static bool is_same_shape(const storage_t *r, const row_mark_t *now,
     return (true);
 }
 
-static bool mark_who(mark_pass_t *p)
+static bool mark_who(mark_pass_t *p, const uint64_t *who)
 {
     bool kept;
     bool marked = false;
 
     for (uint32_t i = 0; i < p->now->rows; i++) {
-        kept = p->old && i < p->old->rows
-            && p->old->who[i] == p->now->who[i];
+        kept = p->old && i < p->old->rows && p->old->who[i] == who[i];
         p->now->ticks[i] = kept ? p->old->ticks[i] : p->tick;
+        p->now->who[i] = who[i];
         marked |= !kept;
     }
     return (marked);
 }
 
-static bool mark_column(const mark_pass_t *p, row_mark_column_t *now,
+static mark_source_t get_source(const storage_t *r, uint32_t t,
+    const row_mark_column_t *c)
+{
+    uint32_t column = get_columns(r, t)[c->id];
+
+    return ((mark_source_t){ r->w->shared + column,
+        (const void *)(r->w->shared + get_bits(column, r->tables[t].room)),
+        c->size, c->toggle });
+}
+
+static void mark_column(const mark_pass_t *p, row_mark_column_t *now,
     const row_mark_column_t *old)
 {
     uint32_t width = mark_width(now);
@@ -48,34 +61,36 @@ static bool mark_column(const mark_pass_t *p, row_mark_column_t *now,
 
     for (uint32_t i = 0; i < p->now->rows; i++) {
         cell = now->cells + (size_t)i * width;
-        same = old && i < p->old->rows
-            && !memcmp(old->cells + (size_t)i * width, cell, width);
-        if (!same && old && !p->stamped && i < p->old->rows
-            && p->old->who[i] == p->now->who[i]) {
+        same = p->now->ticks[i] != p->tick && (!p->stamped
+            || mark_is_same(&p->src, i, old->cells + (size_t)i * width));
+        if (!same)
+            mark_put(&p->src, i, cell);
+        else if (now != old)
             memcpy(cell, old->cells + (size_t)i * width, width);
-            same = true;
-        }
         now->ticks[i] = same ? old->ticks[i] : p->tick;
         marked |= !same;
     }
-    return (marked);
+    now->last = marked || !old ? p->tick : old->last;
 }
 
 void storage_compare_marks(const storage_t *r, row_mark_t *now,
     const row_mark_t *old, uint32_t t)
 {
     mark_pass_t p = { now, is_same_shape(r, now, old) ? old : nullptr,
-        r->w->ticks - 1u, false };
-    const row_mark_column_t *before;
+        r->w->ticks - 1u, false, {} };
+    bool moved = false;
     row_mark_column_t *c;
 
     now->born = p.old ? p.old->born : p.tick;
-    now->last = mark_who(&p) || !p.old ? p.tick : p.old->last;
+    if (p.old != now || is_since(r->row_stamps[t], r->marked))
+        moved = mark_who(&p, get_who(r, &r->tables[t]));
+    now->last = moved || !p.old ? p.tick : p.old->last;
     for (uint32_t i = 0; i < now->count; i++) {
         c = &now->columns[i];
-        before = p.old ? &p.old->columns[i] : nullptr;
         p.stamped = is_since(*get_stamp(r, t, c->id), r->marked);
-        c->last = mark_column(&p, c, before) || !before ? p.tick
-            : before->last;
+        if (p.old == now && !p.stamped && !moved)
+            continue;
+        p.src = get_source(r, t, c);
+        mark_column(&p, c, p.old ? &p.old->columns[i] : nullptr);
     }
 }
