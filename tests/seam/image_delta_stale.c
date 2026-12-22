@@ -70,8 +70,10 @@ static void other(host_t *h, uint32_t since)
         test_state_guarded(&a, "drift:drift@0.1.0", "drift");
         a.cfg.spawns = 1600;
         host_load(h, &a);
-        test_load_built(h, "test:pinned@0.1.0", PINNED_PATH, BRIDGE_NONE);
-        host_run_frames_unsaid(h->w, 1);
+        test_state_guarded(&a, "test:pinned@0.1.0", "pinned");
+        if (strcmp(h->arg, "same"))
+            host_load(h, &a);
+        host_run_frames_unsaid(h->w, 2);
         delta = test_take_delta(h->w, since, &len);
         host_close(h);
     }
