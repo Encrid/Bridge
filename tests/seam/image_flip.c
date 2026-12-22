@@ -17,6 +17,7 @@ static void flip_one(host_t *h, const uint8_t *image, uint8_t *copy,
 
     memcpy(copy, image, (size_t)len);
     copy[f[3]] ^= 0xffu;
+    copy[32] ^= (uint8_t)!strcmp(h->arg, "shape");
     applied = bridge_apply_image(h->w, copy, (uint64_t)len);
     f[1] += applied == 1;
     f[2] += applied == 0;

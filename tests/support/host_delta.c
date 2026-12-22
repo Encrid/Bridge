@@ -5,6 +5,7 @@
 */
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "host.h"
 
@@ -44,13 +45,15 @@ void host_delta_after(host_t *h)
     int64_t len = 0;
     uint8_t *delta = base ? take(h->w, &len, true) : nullptr;
     uint64_t sum[2] = { 0, 1 };
+    bool whole = false;
 
     if (!delta)
         return;
+    whole = strcmp(getenv("HOST_DELTA"), "base") != 0;
     (void)bridge_checksum(h->w, &sum[0]);
     counts[0]++;
     if (!bridge_apply_image(h->w, base, (uint64_t)base_len)
-        && !bridge_apply_image(h->w, delta, (uint64_t)len))
+        && (!whole || !bridge_apply_image(h->w, delta, (uint64_t)len)))
         counts[1]++;
     (void)bridge_checksum(h->w, &sum[1]);
     counts[2] += sum[0] != sum[1];
