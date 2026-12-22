@@ -6,7 +6,7 @@ import sys
 import tomllib
 from pathlib import Path, PurePosixPath
 
-MODES = ('real', 'link', 'renamed', 'unlinked', 'stray')
+MODES = ('real', 'link', 'renamed', 'unlinked', 'stray', 'dist', 'outside')
 
 
 def is_cut(artifact):
@@ -16,23 +16,27 @@ def is_cut(artifact):
 
 
 def links_test(artifact, named, values):
-    """True when the artifact links a test or cut artifact of the build. A link under {out} is expanded, and its file
-    names the artifact; a link outside {out} is not of this build. A link under {out} that names no artifact stops."""
+    """True when the artifact links a test or cut artifact of the build. Each link is expanded and resolved; a link
+    whose file lies under the resolved out folder names the artifact by its file, by any spelling of the path. A link
+    outside it is not of this build. A link under it that names no artifact stops."""
     import shared
-    linked = []
-    for path in [p for p in artifact.get('link', []) if p.startswith('{out}/')]:
-        name = PurePosixPath(shared.expanded([path], values)[0]).name.split('.')[0]
-        if name not in named:
+    out, linked = Path(values['out']).resolve(), []
+    for path in artifact.get('link', []):
+        file = Path(shared.expanded([path], values)[0]).resolve()
+        if not file.is_relative_to(out):
+            continue
+        if file.name.split('.')[0] not in named:
             print('cut_builds.py: %s links the file %s of the build output, which names no artifact'
-                  % (artifact['name'], PurePosixPath(path).name))
+                  % (artifact['name'], file.name))
             sys.exit(2)
-        linked.append(named[name])
+        linked.append(named[file.name.split('.')[0]])
     return any(a.get('test') or is_cut(a) for a in linked)
 
 
 def staged(config, mode):
     """Adds the artifacts of a mode: link ships a program that links bridge-cut; renamed ships one that links a test
-    archive with a cut define and no -cut in its name; stray ships one that links a file of no artifact; unlinked ships
+    archive with a cut define and no -cut in its name; stray ships one that links a file of no artifact; dist links
+    bridge-cut by another spelling of the out folder, and outside links a file of that name outside it; unlinked ships
     the program with no link."""
     artifacts = config.setdefault('artifact', [])
     if mode == 'renamed':
@@ -40,7 +44,8 @@ def staged(config, mode):
                           'defines': ['BRIDGE_BUILDING', 'BRIDGE_CUT_UNDESCRIBED', 'BRIDGE_TEST_BUILD']})
     if mode != 'real':
         link = {'link': ['{out}/bridge-cut{library}'], 'renamed': ['{out}/bridge-relay-undescribed.a'],
-                'stray': ['{out}/bridge-gone.a']}.get(mode, [])
+                'stray': ['{out}/bridge-gone.a'], 'dist': ['{dist}/scratch/bridge-cut.a'],
+                'outside': ['{dist}/bridge-cut.a']}.get(mode, [])
         artifacts.append({'name': 'seam-shipped', 'kind': 'program', 'link': link})
     return artifacts
 
@@ -51,7 +56,10 @@ def main(root, target, path, mode):
         sys.exit(2)
     sys.path.insert(0, str(root / '.toolchain' / 'tools'))
     import build
-    _, values = build.prepared(argparse.Namespace(root=root, target=target, debug=False, out=None, set=[], part=None))
+    import fetch
+    config, values = build.prepared(argparse.Namespace(root=root, target=target, debug=False, out=None, set=[],
+                                                       part=None))
+    fetch.sources(config, values, False)
     with open(path, 'rb') as file:
         artifacts = staged(tomllib.load(file), mode)
     named = {a['name']: a for a in artifacts}
