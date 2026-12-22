@@ -6,7 +6,7 @@ This file calls the function of the host at one step of a run or of a barrier: `
 
 `run_system` tests the pointer of the world, and calls here only while a host listens. So a world with no trace pays one test for each run.
 The step carries the full name of the system, kept with its length since the registration, so no call counts bytes.
-`run_barrier` tests the same pointer before it calls here for a barrier.
+`block_barrier_once` tests the same pointer before it calls here for a barrier.
 A barrier carries the fixed name `barrier` and the flag `barrier`, which no system has.
 
 ## Functions
