@@ -1229,11 +1229,12 @@ name = "seam-relay"
 run = ["{out}/seam{exe}"]
 claims = { status = 0 }
 rows = [
-    { name = "bridge_relay-of-an-enum-field-of-the-same-type-carries", in = "bridge_relay-of-an-enum-field-of-the-same-type-carries", claims = { matches = ["same: 0, out 1 2 3, lost \\[\\]\\n.*alive"] }, false = "bridge_relay-of-an-enum-field-of-a-narrower-integer-refused" },
-    { name = "bridge_relay-of-an-enum-field-whose-type-gained-a-constant-carries", in = "bridge_relay-of-an-enum-field-whose-type-gained-a-constant-carries", claims = { matches = ["added: 0, out 1 2 3, lost \\[\\]\\n.*alive"] }, false = "bridge_relay-of-an-enum-field-whose-constant-changed-refused" },
+    { name = "bridge_relay-of-an-enum-field-of-the-same-type-carries", in = "bridge_relay-of-an-enum-field-of-the-same-type-carries", claims = { matches = ["same: 0, out 1 2 3, lost \\[\\]\\n.*alive"] }, false = "bridge_relay-of-an-enum-field-of-the-same-type-moved-carries" },
+    { name = "bridge_relay-of-an-enum-field-whose-type-gained-a-constant-carries", in = "bridge_relay-of-an-enum-field-whose-type-gained-a-constant-carries", claims = { matches = ["added: 0, out 1 2 3, lost \\[\\]\\n.*alive"] }, false = "bridge_relay-of-an-enum-field-whose-type-gained-a-constant-moved-carries" },
     { name = "bridge_relay-of-an-enum-field-whose-constant-changed-refused", in = "bridge_relay-of-an-enum-field-whose-constant-changed-refused", claims = { matches = ["no value relays: field 'game:Body.team' of type 'game:team_t': its constant 'GREEN' is 1 here and was 5, and every value kept of it would mean something else.*renumbered: -1, .*alive"] }, false = "bridge_relay-of-an-enum-field-of-the-same-type-carries" },
     { name = "bridge_relay-of-an-enum-field-of-a-narrower-integer-refused", in = "bridge_relay-of-an-enum-field-of-a-narrower-integer-refused", claims = { matches = ["no value relays: field 'game:Body.team' of type 'game:team_t' is an integer of 1 bytes here and was one of 2: every value kept of it would be read as another.*narrower: -1, .*alive"] }, false = "bridge_relay-of-an-enum-field-of-the-same-type-carries" },
     { name = "bridge_relay-of-a-bitmask-field-of-a-wider-integer-refused", in = "bridge_relay-of-a-bitmask-field-of-a-wider-integer-refused", claims = { matches = ["no value relays: field 'game:Body.flags' of type 'game:flags_t' is an integer of 2 bytes here and was one of 1: every value kept of it would be read as another.*wider: -1, .*alive"] }, false = "bridge_relay-of-an-enum-field-of-the-same-type-carries" },
+    { name = "bridge_relay-of-an-enum-field-whose-constant-went-refused", in = "bridge_relay-of-an-enum-field-whose-constant-went-refused", claims = { matches = ["no value relays: field 'game:Body.team' of type 'game:team_t' has no constant 'GOLD' here, which it had: a value kept of it would mean nothing.*dropped: -1, .*alive"] }, false = "bridge_relay-of-an-enum-field-of-the-same-type-carries" },
 ]
 
 [[case]]
