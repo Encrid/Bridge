@@ -38,7 +38,7 @@ static int read_field(schema_reader_t *r)
 {
     schema_laid_t laid = { .field = { .count = 1 } };
 
-    if (schema_set_type(r, &laid) || schema_check_type(r, &laid, 1))
+    if (schema_set_type(r, &laid) || schema_check_type(r, &laid, ""))
         return (1);
     schema_read_next(r);
     if (!schema_is_name(r))
@@ -54,6 +54,21 @@ static int read_field(schema_reader_t *r)
     if (!schema_is(r, ";"))
         return (schema_refuse(r, "says '%s' where a field ends"));
     return (place_field(r, &laid));
+}
+
+static int close_struct(schema_reader_t *r)
+{
+    schema_t *out = r->out;
+    uint64_t size;
+
+    if (!out->field_count)
+        return (schema_refuse(r, "has no field"));
+    size = ((uint64_t)out->size + out->align - 1) & ~((uint64_t)out->align - 1);
+    if (size > UINT32_MAX - 8)
+        return (schema_refuse(r, "is more bytes than can be counted, with "
+            "the padding at its end: a struct holds at most 4294967287 bytes"));
+    out->size = (uint32_t)size;
+    return (0);
 }
 
 int schema_parse_struct(schema_reader_t *r)
@@ -72,8 +87,5 @@ int schema_parse_struct(schema_reader_t *r)
     }
     if (refused)
         return (1);
-    if (!out->field_count)
-        return (schema_refuse(r, "has no field"));
-    out->size = (out->size + out->align - 1) & ~(out->align - 1);
-    return (0);
+    return (close_struct(r));
 }

@@ -5,6 +5,7 @@
 */
 #include <inttypes.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "schema_reader.h"
 
@@ -17,14 +18,24 @@ int schema_refuse_field(schema_reader_t *r, const char *what,
     return (schema_refuse(r, text));
 }
 
-void schema_peek_name(const schema_reader_t *r, int skip, char *name,
+void schema_peek_name(const schema_reader_t *r, const char *form, char *name,
     size_t size)
 {
     schema_reader_t ahead = *r;
+    bool kept = true;
+    size_t n;
 
-    for (int i = 0; i < skip; i++)
+    while (*form) {
+        n = strcspn(form, " ");
         schema_read_next(&ahead);
-    snprintf(name, size, "%s", schema_is_name(&ahead) ? ahead.word : "?");
+        if (!(n == 1 && *form == '*') && (strlen(ahead.word) != n
+            || strncmp(ahead.word, form, n)))
+            kept = false;
+        form += n + (form[n] == ' ');
+    }
+    schema_read_next(&ahead);
+    snprintf(name, size, "%s", kept && schema_is_name(&ahead) ? ahead.word
+        : "?");
 }
 
 static bool say_fault(const schema_laid_t *laid, const char *field,
@@ -52,12 +63,12 @@ static bool say_fault(const schema_laid_t *laid, const char *field,
 }
 
 int schema_check_type(schema_reader_t *r, const schema_laid_t *laid,
-    int skip)
+    const char *form)
 {
     char field[64];
     char text[256];
 
-    schema_peek_name(r, skip, field, sizeof(field));
+    schema_peek_name(r, form, field, sizeof(field));
     if (!say_fault(laid, field, text, sizeof(text)))
         return (0);
     return (schema_refuse(r, text));
