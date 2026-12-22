@@ -905,6 +905,7 @@ def changed(args, run, write, prepared=None, phases=None):
         phases.done('the preparation')
     values = dict(values, out=(Path(values['build']) / run / values['target']).as_posix())
     written = write(build.kept(config, set(args.part)) if args.part else config, values)
+    rewrite.settled(values, run)
     made = build.made(config, values, rewrite.tree(values, run))
     if phases:
         phases.done('the build of the counted tree')
