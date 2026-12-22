@@ -47,10 +47,16 @@ static void put_page(delta_merge_t *m, uint32_t page, uint32_t part)
         image_put(m->o, at, len);
 }
 
-static void put_parts(delta_merge_t *m, uint32_t pages, uint32_t count)
+static void put_parts(delta_merge_t *m, uint32_t pages, uint32_t count,
+    uint32_t whole)
 {
     uint64_t first = m->d->pos;
 
+    if (whole) {
+        delta_copy(m->d, m->o, (12ull * m->high + 7u) / 8u * 8u
+            + 16ull * ((m->high + 63u) / 64u));
+        return;
+    }
     for (uint32_t part = 0; part < 3; part++) {
         m->cur = first;
         m->left = count;
@@ -67,21 +73,23 @@ static void put_parts(delta_merge_t *m, uint32_t pages, uint32_t count)
 void storage_merge_index(delta_merge_t *m)
 {
     uint32_t pages = 0;
-    uint32_t count;
+    uint32_t v[2];
 
     m->high = image_u32(m->d);
     m->top = m->high;
     image_put_u32(m->o, m->high);
     delta_copy(m->d, m->o, 4);
-    count = image_u32(m->d);
-    image_pad(m->d, 4);
+    v[0] = image_u32(m->d);
+    v[1] = image_u32(m->d);
     if (m->high <= m->r->w->entities)
         pages = (uint32_t)(((uint64_t)m->high + STAMP_PAGE - 1u)
             / STAMP_PAGE);
-    if (!image_check(m->d, m->high <= m->r->w->entities && count <= pages,
-        "the delta holds more pages than its entity index"))
+    if (!image_check(m->d, m->high <= m->r->w->entities && v[0] <= pages,
+        "the delta holds more pages than its entity index")
+        || !image_check(m->d, v[1] <= 1u && !(v[1] && v[0]), "the index "
+        "of the delta is neither whole nor in pages"))
         return;
     m->base = m->b->pos;
     m->had = image_u32(m->b);
-    put_parts(m, pages, count);
+    put_parts(m, pages, v[0], v[1]);
 }

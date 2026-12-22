@@ -108,7 +108,7 @@ void storage_image_messages(const storage_t *r, image_out_t *o);
 void storage_image_bits(image_out_t *o, const uint64_t *bits, uint32_t first,
     uint32_t n);
 
-void storage_delta_index(const storage_t *r, image_out_t *o);
+bool storage_delta_index(const storage_t *r, image_out_t *o);
 
 uint64_t storage_column_len(const storage_t *r, uint32_t id, uint32_t rows);
 

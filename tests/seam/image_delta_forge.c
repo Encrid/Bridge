@@ -76,8 +76,8 @@ static int64_t forge(const char *arg, uint8_t *at, int64_t len)
     put(pages, arg, "high", 4096);
     put(pages + 8, arg, "high", 0);
     put(pages + 8, arg, "pages", 1000);
-    put(pages, arg, "page-past", v[2] / 1024u * 1024u);
-    put(pages, arg, "page-extra", v[2] / 1024u * 1024u);
+    put(pages, arg, "page-past", v[2] / 64u * 64u);
+    put(pages, arg, "page-extra", v[2] / 64u * 64u);
     put(pages + 8, arg, "page-extra", v[3] - 1u);
     put(pages + 20, arg, "page-pad", 1);
     put(find_share(find_section(at, 8)) + 12, arg, "share-head", 1);

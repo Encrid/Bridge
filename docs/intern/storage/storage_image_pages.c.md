@@ -4,9 +4,12 @@ This file writes the section 3 of a delta: the pages of the entity index that ch
 
 ## The pages
 
-A page holds 1024 entries of the index. `page_stamps` holds the tick of its last change: `docs/intern/storage/storage_page.h.md`.
-The section holds `high`, `free_head`, the count of the pages that it holds, and a zero.
+A page holds 64 entries of the index, so its spare bits and husk bits are one word each. `page_stamps` holds the tick of its last change: `docs/intern/storage/storage_page.h.md`.
+The section holds `high`, `free_head`, the count of the pages that it holds, and `whole`.
 Then each page with a stamp at or after `since` comes in page order.
+
+A page costs 8 bytes more than its entries in the whole form. When the pages are not smaller than the whole index, `whole` is 1 and the count 0.
+The index then follows as in a full image.
 
 A page puts its number and a zero, then its entries up to `high`, padded to 8 bytes.
 Then it puts its spare bits and its husk bits, masked at `high`.
@@ -20,6 +23,7 @@ The join of a delta reads the columns with it: `docs/intern/storage/storage_merg
 | Function | Result |
 | --- | --- |
 | `is_page_since` | Whether a page changed at or after `since`. |
+| `is_index_parted` | Whether the changed pages are smaller than the whole index. Counts them. |
 | `put_page` | Puts one page. |
-| `storage_delta_index` | Puts the section 3 of a delta. |
+| `storage_delta_index` | Puts the head of the section 3 of a delta, and its pages. True when it put pages; else the caller puts the whole index. |
 | `storage_column_len` | Gives the length of a column of type `id` with `rows` rows, or `UINT64_MAX` for an id that names no type. |

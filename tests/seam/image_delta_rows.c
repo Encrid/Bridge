@@ -35,14 +35,14 @@ bridge_table_row_t test_find_table(bridge_world_t *w, uint32_t type,
     return ((bridge_table_row_t){});
 }
 
-static int64_t get_rows_len(const uint8_t *at, int64_t len)
+static int64_t get_rows_len(const uint8_t *at, int64_t len, uint32_t want)
 {
     const uint8_t *head = at + 56;
     uint64_t n = 0;
 
-    for (uint32_t k = 1; at && k <= 5 && head + 16 <= at + len; k++) {
+    for (uint32_t k = 1; at && k <= want && head + 16 <= at + len; k++) {
         memcpy(&n, head + 8, 8);
-        if (k < 5)
+        if (k < want)
             head += 16u + ((n + 7u) & ~7ull);
     }
     return (at ? (int64_t)n : 0);
@@ -61,7 +61,7 @@ static int edit_rows(host_t *h, bridge_world_t *server, int count)
 
     if (toggle)
         e = (bridge_edit_t){ BRIDGE_EDIT_TOGGLE, lit, 0, nullptr };
-    if (!strcmp(h->arg, "destroy"))
+    if (!strncmp(h->arg, "destroy", 7))
         e.kind = BRIDGE_EDIT_DESTROY;
     for (int i = 0; i < count && t.ids && (uint32_t)i < t.rows; i++) {
         e.id = t.ids[(t.rows / 2u + (uint32_t)i) % t.rows];
@@ -77,16 +77,17 @@ static void say_rows(host_t *h, bridge_world_t *server, uint32_t since,
     uint8_t *delta = test_take_delta(server, since, &len);
     uint64_t sum[2] = { 0, 1 };
     int applied = -1;
+    int64_t index = get_rows_len(delta, len, 3);
 
     if (delta)
         applied = bridge_apply_image(h->w, delta, (uint64_t)len);
-    len = get_rows_len(delta, len);
+    len = get_rows_len(delta, len, 5);
     (void)bridge_checksum(server, &sum[0]);
     (void)bridge_checksum(h->w, &sum[1]);
     printf("edited %d, applied %d, same sum %s, the edit adds %lld bytes "
-        "to the rows\n",
+        "to the rows, the index holds %lld bytes\n",
         (int)v[1], applied, sum[0] == sum[1] ? "yes" : "no",
-        (long long)(len - v[0]));
+        (long long)(len - v[0]), (long long)index);
     free(delta);
 }
 
@@ -109,9 +110,9 @@ void test_row_delta(host_t *h)
 
     if (server) {
         empty = test_take_delta(server, since, &v[0]);
-        v[0] = get_rows_len(empty, v[0]);
+        v[0] = get_rows_len(empty, v[0], 5);
         free(empty);
-        v[1] = edit_rows(h, server, strcmp(h->arg, "all") ? 1 : 750);
+        v[1] = edit_rows(h, server, strstr(h->arg, "all") ? 750 : 1);
         say_rows(h, server, since, v);
     }
     host_close(h);

@@ -1492,7 +1492,7 @@ The result is -1 too if the call cannot read, or after the world stopped.
 A delta holds only the rows that changed since `since`, of each table and of each column.
 So its bytes grow with the changed rows, not with the rows of a table.
 A table that the image of `since` may not hold comes whole.
-Of the index, it holds only the pages of 1024 entries with a change. It holds each other part of the state whole.
+Of the index, it holds only the pages of 64 entries with a change. It holds the cells, the heap and the shares only where they changed.
 
 To find the rows, Bridge keeps marks: the tables as they were at the last take, with a tick for each row.
 Each take brings them up to date, and compares only the tables with a new stamp of `track_changes`.

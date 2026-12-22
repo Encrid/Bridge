@@ -1402,6 +1402,8 @@ static const host_case_t TEST_CASES[] = {
         test_row_delta, "toggle", test_set_shown },
     { "bridge_take_delta-of-1-destroyed-row-holds-the-moved-row",
         test_row_delta, "destroy", test_set_shown },
+    { "bridge_take_delta-of-each-destroyed-row-holds-each-page",
+        test_row_delta, "destroy-all", test_set_shown },
     { "bridge_take_delta-of-1-changed-list-holds-its-cell",
         test_cell_delta, "list", test_set_shown },
     { "bridge_take_delta-of-each-changed-list-holds-each-cell",
