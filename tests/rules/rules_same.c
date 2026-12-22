@@ -19,29 +19,38 @@ static void run_steps(rules_world_t *s, uint64_t seed)
     }
 }
 
+static rules_bytes_t run_one(rules_world_t *s, rules_try_t *t,
+    uint64_t seed)
+{
+    rules_bytes_t now = {};
+
+    if (rules_open(s, seed, RULES_SMALL))
+        snprintf(t->why, sizeof(t->why), "no world: %s", rules_last_say());
+    else {
+        run_steps(s, seed);
+        now = rules_take(s->h.w, -1);
+    }
+    if (s->h.w)
+        rules_close(s, t);
+    return (now);
+}
+
 bool rules_determinism(rules_try_t *t)
 {
-    static rules_world_t s[2];
+    static rules_world_t s;
     uint64_t other = t->flag && !strcmp(t->flag, "other") ? 1 : 0;
-    rules_bytes_t now[2] = {};
-    bool ok = !rules_open(&s[0], t->seed, RULES_SMALL)
-        && !rules_open(&s[1], t->seed + other, RULES_SMALL);
+    rules_bytes_t now[2] = { run_one(&s, t, t->seed), {} };
+    bool ok = now[0].len > 0;
 
-    if (!ok)
-        snprintf(t->why, sizeof(t->why), "no world: %s", rules_last_say());
+    if (ok)
+        now[1] = run_one(&s, t, t->seed + other);
+    ok = ok && now[1].len > 0;
     if (ok) {
-        run_steps(&s[0], t->seed);
-        run_steps(&s[1], t->seed + other);
-        now[0] = rules_take(s[0].h.w, -1);
-        now[1] = rules_take(s[1].h.w, -1);
         ok = rules_same(now[0], now[1], t, "2 runs of the seed");
         printf("determinism: seed %llu: hash %016llx\n",
             (unsigned long long)t->seed,
             (unsigned long long)rules_hash(now[1]));
     }
-    for (uint32_t i = 0; i < 2; i++)
-        if (s[i].h.w)
-            rules_close(&s[i], t);
     free(now[0].at);
     free(now[1].at);
     return (ok);

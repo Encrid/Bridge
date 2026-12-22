@@ -129,8 +129,8 @@ bool rules_refusal(rules_try_t *t)
     bool full = t->flag && !strcmp(t->flag, "full");
     rules_bytes_t base = {};
     rules_bytes_t good = {};
-    bool ok = !rules_open(&s[0], t->seed, RULES_SMALL)
-        && !rules_open(&s[1], t->seed, RULES_SMALL);
+    bool ok = !rules_open(&s[1], t->seed, RULES_SMALL)
+        && !rules_open(&s[0], t->seed, RULES_SMALL);
 
     if (ok) {
         base = rules_take(s[0].h.w, -1);

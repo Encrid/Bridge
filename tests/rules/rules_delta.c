@@ -32,7 +32,7 @@ void rules_advance(rules_world_t *s, rules_rng_t *r, int frames)
         rules_step(s, r, false);
     if (frames >= 0 && ((frames && rules_below(r, 2))
         || bridge_read_tick(s->h.w) == was))
-        host_run_frames_unsaid(s->h.w, 1);
+        rules_frame(s);
 }
 
 static bool follow(rules_world_t *server, rules_world_t *client,
@@ -97,8 +97,10 @@ static bool chain(rules_world_t *s, rules_try_t *t)
 bool rules_delta(rules_try_t *t)
 {
     static rules_world_t s[3];
-    bool ok = !rules_open(&s[0], t->seed, RULES_SMALL)
-        && !rules_open(&s[1], t->seed, 0) && !rules_open(&s[2], t->seed, 0);
+    bool order = t->flag && !strcmp(t->flag, "order");
+    bool ok = (!order || !rules_open(&s[0], t->seed, RULES_SMALL))
+        && !rules_open(&s[1], t->seed, 0) && !rules_open(&s[2], t->seed, 0)
+        && (order || !rules_open(&s[0], t->seed, RULES_SMALL));
 
     if (!ok)
         snprintf(t->why, sizeof(t->why), "no world: %s", rules_last_say());
