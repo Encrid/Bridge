@@ -317,16 +317,17 @@ The message of step 1 is `--leaks runs each case one time: it takes no --break, 
 
 The pass says where its time goes, with `Phases` of `shared.py`. Each phase has its own line, in this order:
 
-- `the leaks pass: the preparation took <seconds> s`: step 1 of *A changed run*. It compiles nothing;
+- `the leaks pass: the preparation took <seconds> s`: step 1 of *A changed run*. `ready` reads the configuration, checks the fetched sources and finds the tools. Then it takes the dependencies, and the `make` of a dependency can build;
 - `the leaks pass: the trees took <seconds> s`: the syntax trees of `counted`;
 - `the leaks pass: the rewrite took <seconds> s`: the copies and the counts of `counted`;
 - `the leaks pass: the build of the counted tree took <seconds> s`: step 4 of *A changed run*;
-- `the leaks pass: the cases took <seconds> s`: the steps 5 and 6 of *A changed run*, then the steps 3 and 4 of this list;
+- `the leaks pass: the cases took <seconds> s`: the steps 5 and 6 of *A changed run*, then the steps 3 and 4 of this list. Thus it also counts the list of the groups, with `groups_of` and `picked`;
 - `the leaks pass: the report took <seconds> s`: step 5 of this list. The line comes also when the report stops the run.
 
 A case can name a phase in the variable `C23_PHASES_CUT`, and then the pass does not say that phase.
 Outside a case of `test.py`, `C23_TEST` is not `1`, and `Phases` stops: `C23_PHASES_CUT is set, and only a case of test.py can set it`.
 The case file `tests/shared/cases/phases.toml` runs the pass with each phase made empty, and claims the 6 lines. Its false row cuts the last one with `C23_PHASES_CUT`.
+A third row has a report that stops the run, and claims the line of the report. Its false row cuts that line.
 
 ## The workers
 
