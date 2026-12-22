@@ -20,6 +20,12 @@ constexpr uint32_t EDIT_RUN = BRIDGE_RUN_SHARED;
 constexpr uint32_t EDIT_RUN = BRIDGE_RUN_EXCLUSIVE;
 #endif
 
+#if defined(INSTANT_WHOLE)
+constexpr uint32_t SHORT = 0;
+#else
+constexpr uint32_t SHORT = 8;
+#endif
+
 constexpr uint32_t ITEMS = (uint32_t)offsetof(box_t, items);
 constexpr uint32_t PATTERN = 0xABABABABu;
 
@@ -47,7 +53,8 @@ static void tell_queue(void)
 
     for (uint32_t i = 0; i < len / 4; i++)
         acc_set_own_32(out + 4 * i, PATTERN);
-    BRIDGE_LOG(BRIDGE_LOG_INFO, "short", bridge_queued(out, len - 8), len);
+    BRIDGE_LOG(BRIDGE_LOG_INFO, "short", bridge_queued(out, len - SHORT),
+        len);
     for (uint32_t i = 0; i < len / 4; i++)
         kept_all &= acc_get_own_32(out + 4 * i) == PATTERN;
     BRIDGE_LOG(BRIDGE_LOG_INFO, "untouched", kept_all, len);
