@@ -1210,7 +1210,9 @@ It reads the same types that a module reads, the rows of each table, and the cel
 
 
 Each function of this part reads, and changes nothing. It writes no record.
-It gives -1 if another thread holds a call of the world, and from the sink, where a barrier can be in progress.
+There are 3 exceptions. `bridge_apply_image` and `bridge_seed_image` change the world, and each writes a record when it refuses an image.
+`bridge_take_delta` writes a record when the world does not track changes.
+Each function gives -1 if another thread holds a call of the world, and from the sink, where a barrier can be in progress.
 
 A host names a type by its place in the list of `describe`, sorted by the bytes of the names.
 `bridge_count_types` gives the length of the list. A load, an unload and a reload change the list, and so each index.
