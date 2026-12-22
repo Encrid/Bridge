@@ -1,0 +1,17 @@
+code = ["include/**", "src/bridge/bridge_image.c", "src/bridge/bridge_apply.c", "src/bridge/bridge_write.c", "src/bridge/bridge_alloc.c", "src/storage/storage_delta*", "src/storage/storage_image*", "src/storage/storage_restore*", "src/storage/storage_merge*", "src/storage/storage_stamp*", "src/storage/storage_read*", "src/storage/storage_check_*", "tests/rules/**", "tests/support/**", "tests/modules/shown*", "tests/shared/cases/rules.toml"]
+
+# Each row tests one rule of the images over generated worlds and edits, one
+# seed after the other. A failed seed writes its line: rules <rule> --from
+# <seed> --seeds 1 runs it again. docs/extern/bridge.h.md, bridge_take_image,
+# bridge_take_delta and bridge_apply_image, give the rules; the size rule is
+# the need Scalable of docs/contributing/needs.md.
+[[case]]
+name = "rules"
+run = ["{out}/rules{exe}"]
+claims = { status = 0 }
+rows = [
+    { name = "bridge_take_delta-applied-to-the-image-at-since-gives-the-image-now", in = "delta --seeds 8", claims = { line = ["delta: seeds 1 to 8: 8 passed, 0 failed"], lacks = ["FAIL"] }, false = "delta --seeds 8 skip" },
+    { name = "bridge_take_delta-the-same-edits-give-the-same-sections-at-50-and-500-entities", in = "size --seeds 8", claims = { line = ["size: seeds 1 to 8: 8 passed, 0 failed"], lacks = ["FAIL"] }, false = "size --seeds 8 each" },
+    { name = "bridge_take_image-the-same-seed-gives-the-same-bytes", in = "determinism --seeds 8", claims = { line = ["determinism: seeds 1 to 8: 8 passed, 0 failed"], lacks = ["FAIL"] }, false = "determinism --seeds 8 other" },
+    { name = "bridge_apply_image-a-spoiled-delta-refused-or-merged-to-the-exact-image", in = "refusal --seeds 8", claims = { line = ["refusal: seeds 1 to 8: 8 passed, 0 failed"], lacks = ["FAIL"] }, false = "refusal --seeds 8 full" },
+]

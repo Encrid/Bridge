@@ -1,0 +1,80 @@
+/*
+** Copyright (C) 2026 Enkrid
+**
+** Under the GNU Affero General Public License, version 3 only: see license.
+*/
+#include <string.h>
+
+#include "rules.h"
+
+static const char ME[] = "shown:shown@0.1.0";
+
+static const char *const NAMES[RULES_TYPES] = { "shown:Pos", "shown:Mark",
+    "shown:Lit", "shown:Near", "shown:Cell", "shown:World", "shown:Label",
+    "shown:Zone" };
+
+static uint32_t find_type(bridge_world_t *w, const char *name)
+{
+    alignas(8) uint8_t room[512];
+    const bridge_description_t *d = (const void *)room;
+    int count = bridge_count_types(w);
+
+    for (int i = 0; i < count; i++)
+        if (bridge_describe(w, nullptr, (uint32_t)i, (bridge_buffer_t){
+            room, sizeof(room) }) > 0 && strlen(name)
+            == d->declaration.name_len && !memcmp(name, room
+                + d->declaration.name, d->declaration.name_len))
+            return ((uint32_t)i);
+    return (UINT32_MAX);
+}
+
+static void set_host(host_t *h)
+{
+    host_init(h, 0, nullptr);
+    h->cfg.backend_count = 1;
+    h->cfg.budget.sparse_sets = 1;
+    h->cfg.budget.direct_indexed = 1;
+    h->cfg.budget.heap = 1 << 16;
+    h->cfg.track_changes = BRIDGE_TRUE;
+    h->cfg.table_keep = 4;
+    h->sink = rules_hear;
+}
+
+static int load(rules_world_t *s)
+{
+    bridge_artifact_t a;
+
+    host_state_guarded(&a, ME, "shown");
+    a.cfg.spawns = RULES_ROOM;
+    a.cfg.persistent = 256;
+    a.cfg.changes = 4096;
+    if (bridge_load(s->h.w, &a))
+        return (1);
+    for (uint32_t i = 0; i < RULES_TYPES; i++)
+        s->types[i] = find_type(s->h.w, NAMES[i]);
+    return (0);
+}
+
+int rules_open(rules_world_t *s, uint64_t seed, uint32_t count)
+{
+    rules_rng_t r = { seed ^ 0x51ed270b27f4a1c3ull };
+
+    *s = (rules_world_t){ .base = count };
+    set_host(&s->h);
+    s->h.w = bridge_create(&s->h.cfg, s->h.sink, nullptr);
+    if (!s->h.w || load(s))
+        return (1);
+    for (uint32_t i = 0; i < count; i++)
+        rules_spawn(s, &r);
+    host_run_frames_unsaid(s->h.w, 1);
+    s->since = (uint32_t)bridge_read_tick(s->h.w);
+    return (0);
+}
+
+void rules_close(rules_world_t *s, rules_try_t *t)
+{
+    t->edits += s->edits;
+    t->skipped += s->refused;
+    (void)bridge_destroy(s->h.w);
+    s->h.w = nullptr;
+}
