@@ -72,6 +72,7 @@ The count reads the value only after the call, because before the call the value
 4. `rewrite.copied` copies `src` and `include` into `<build>/leaks/tree`.
 5. `rewritten` writes the count and the layer of `fail.py` into each copy of a file that uses such a function.
 
+With `phases`, `counted` says the time of the steps 1 to 3, the trees, and the time of the steps 4 and 5, the rewrite.
 Then `test.py` builds the copies and runs the cases, and `reported` writes the report: `.toolchain/docs/test.py.md`, *The leaks*.
 
 ## The count in a file
@@ -162,7 +163,7 @@ An exemption that excuses no kept resource is a fault, so a case that gives the 
 | `tested(effect, kinds)` | Gives the line that counts one effect, when its value is not zero. |
 | `wrapped(name, effects, kinds, declaration)` | Gives the `static` function that counts the calls of a function. |
 | `rewritten(text, path, used, ends, declared, names, kinds, outer)` | Gives a file with its count, inside `outer`, the layer of `fail.py`. |
-| `counted(config, values)` | Writes the copies with the counts and the layers, as *The steps* tells. It gives the files that count, and the kinds. |
+| `counted(config, values, phases)` | Writes the copies with the counts and the layers, as *The steps* tells. It gives the files that count, and the kinds. When `phases` is given, the trees and the rewrite each print how long they took. |
 | `added(path, files, slots)` | Gives the counts of one case, added kind by kind from the lines of its file. |
 | `excused(listed, system, case, kind)` | Tells if `listed` holds an exemption for this kept resource on this system, and counts the match. |
 | `reported(files, kinds, cases, excepted, system)` | Writes the report, as *The report* tells. `cases` gives the file of the lines of each case. |

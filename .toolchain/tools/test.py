@@ -650,11 +650,15 @@ def picked(config, groups, args):
     return chosen(groups, args.k) if args.k else groups
 
 
-def changed(args, run, write, prepared=None):
+def changed(args, run, write, prepared=None, phases=None):
     config, values = prepared or build.ready(args, True)
+    if phases:
+        phases.done('the build of the project')
     values = dict(values, out=(Path(values['build']) / run / values['target']).as_posix())
     written = write(build.kept(config, set(args.part)) if args.part else config, values)
     made = build.made(config, values, rewrite.tree(values, run))
+    if phases:
+        phases.done('the build of the counted tree')
     unlinked = [name for name, paths in made if not paths]
     if unlinked:
         die('the cases need what is linked: ' + ' '.join(unlinked))
@@ -696,10 +700,13 @@ def workers_of(args, config):
 def tallied(args):
     if args.broken or args.toolchain or args.copies or args.rounds or args.branches:
         die('--leaks runs each case one time: it takes no --break, --toolchain, --copies, --rounds or --branches')
-    config, values, (files, kinds), outputs, groups = changed(args, 'leaks', leaks.counted)
+    phases = shared.Phases('leaks')
+    config, values, (files, kinds), outputs, groups = changed(
+        args, 'leaks', lambda config, values: leaks.counted(config, values, phases), phases=phases)
     folder = Path(values['out']) / 'cases'
     cleared(folder)
     test(config, values, outputs, groups, False, False, 1, True, workers=workers_of(args, config))
+    phases.done('the cases')
     cases = [(case['name'], folder / group / ('%d.leaks' % index)) for group, listed in groups
              for index, case in enumerate(listed)]
     excepted = scoped(args, config.get('leaks', {}).get('exception', []), 'case', [name for name, _ in cases])

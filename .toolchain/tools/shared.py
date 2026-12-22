@@ -9,6 +9,7 @@ import re
 import subprocess
 import sys
 import threading
+import time
 import tomllib
 from pathlib import Path
 
@@ -53,6 +54,16 @@ def inside(root=HERE):
 
 if Path(sys.argv[0]).name not in OUTSIDE:
     inside()
+
+
+class Phases:
+    def __init__(self, run):
+        self.run, self.at = run, time.monotonic()
+
+    def done(self, name):
+        now = time.monotonic()
+        print('the %s pass: %s took %.1f s' % (self.run, name, now - self.at), flush=True)
+        self.at = now
 
 
 def die(why):
