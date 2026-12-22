@@ -5,17 +5,25 @@
 */
 #include <stdatomic.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "cases.h"
 
 static char heard[256];
 static atomic_uint heard_len;
+static uint32_t caller;
+static atomic_uint on_caller;
+static atomic_uint off_caller;
 
 static void hear_steps(void *ud, const bridge_trace_t *t)
 {
     unsigned at = atomic_fetch_add(&heard_len, 1);
     char kind = t->barrier ? 'b' : 's';
+
+    if (t->barrier)
+        atomic_fetch_add(host_get_thread_id() == caller ? &on_caller
+            : &off_caller, 1);
 
     if (t->observer)
         kind = 'o';
@@ -64,5 +72,82 @@ void test_trace_barriers(host_t *h)
         say_steps("frame", frame);
     }
     write_one(h);
+    host_close(h);
+}
+
+static void set_steps(host_t *h, bool off)
+{
+    printf("set %d\n", bridge_set_trace(h->w, hear_steps, nullptr));
+    if (off)
+        printf("off %d\n", bridge_set_trace(h->w, nullptr, nullptr));
+}
+
+void test_trace_seams(host_t *h)
+{
+    bool off = !strcmp(h->arg, "off");
+    bridge_artifact_t a;
+
+    atomic_store(&heard_len, 0);
+    if (host_open(h))
+        return;
+    set_steps(h, off);
+    test_state_guarded(&a, "alone:alone@0.1.0", "alone-shared");
+    a.cfg.spawns = 4;
+    a.cfg.reloadable = BRIDGE_TRUE;
+    a.cfg.hot_reload = BRIDGE_TRUE;
+    host_load(h, &a);
+    say_steps("load", 1);
+    host_reload(h, &a);
+    say_steps("reload", 1);
+    host_unload(h, "alone:alone@0.1.0");
+    say_steps("unload", 1);
+    host_close(h);
+}
+
+void test_trace_passes(host_t *h)
+{
+    bridge_artifact_t a;
+    unsigned len;
+    unsigned spans = 0;
+
+    h->cfg.observer_passes = (uint32_t)atoi(h->arg);
+    atomic_store(&heard_len, 0);
+    if (host_open(h))
+        return;
+    test_state_guarded(&a, "game:chain@0.1.0", "chain");
+    host_load(h, &a);
+    set_steps(h, false);
+    (void)bridge_run_phase(h->w, "update");
+    len = atomic_load(&heard_len);
+    for (unsigned i = 0; i < len && i < sizeof(heard) - 1; i++)
+        spans += heard[i] == 'B';
+    say_steps("call", 1);
+    printf("barrier spans %u\n", spans);
+    host_close(h);
+}
+
+void test_trace_threads(host_t *h)
+{
+    test_elsewhere_t e = {};
+    bridge_artifact_t a;
+
+    h->cfg.threads = 4;
+    if (host_open(h))
+        return;
+    test_state_guarded(&a, "alone:alone@0.1.0", "alone-shared");
+    a.cfg.spawns = 4;
+    host_load(h, &a);
+    caller = host_get_thread_id();
+    atomic_store(&on_caller, 0);
+    atomic_store(&off_caller, 0);
+    set_steps(h, false);
+    if (!strcmp(h->arg, "elsewhere")) {
+        test_start_elsewhere(&e, h->w, 4);
+        test_join_elsewhere(&e);
+    } else {
+        host_run_frames(h, 4);
+    }
+    printf("barrier steps on the main thread %u, on another %u\n",
+        atomic_load(&on_caller), atomic_load(&off_caller));
     host_close(h);
 }

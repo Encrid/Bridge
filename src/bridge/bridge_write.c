@@ -69,6 +69,7 @@ static int write_now(bridge_world_t *w, const char *identity,
     const bridge_edit_t *edits, uint32_t count)
 {
     module_t *m = bridge_find_writer(w, identity);
+    uint32_t of_list;
     int toggled;
     int skipped;
 
@@ -78,7 +79,10 @@ static int write_now(bridge_world_t *w, const char *identity,
         say_error(w, "module '%s' writes nothing: %s", identity, m->why);
         return (1);
     }
-    block_barrier(w);
+    block_barrier_once(w);
+    of_list = m->skipped;
+    block_barrier_passes(w);
+    m->skipped = of_list;
     toggled = bridge_apply_toggles(w, m, edits, count);
     skipped = bridge_say_skipped(w, m);
     return (toggled ? toggled : skipped);

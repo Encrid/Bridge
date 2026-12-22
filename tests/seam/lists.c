@@ -61,6 +61,8 @@ void test_hold_lists(host_t *h)
     bridge_artifact_t a;
 
     h->cfg.budget.heap = pick_heap(h->arg);
+    if (!strncmp(h->arg, "bag-nested-", 11))
+        h->cfg.budget.references = 16;
     if (host_open(h))
         return;
     test_state_guarded(&a, "bag:bag@0.1.0", !strncmp(h->arg, "bag-", 4)

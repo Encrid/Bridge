@@ -69,6 +69,8 @@ void block_hand_out(bridge_world_t *w);
 void block_apply(bridge_world_t *w, bool hold);
 
 void block_barrier(bridge_world_t *w);
+void block_barrier_once(bridge_world_t *w);
+void block_barrier_passes(bridge_world_t *w);
 
 void block_publish_all(bridge_world_t *w);
 
