@@ -15,9 +15,12 @@ int abi_check_on_destroy(const declaring_t *g)
 {
     const bridge_declaration_t *d = &g->d;
 
-    if (d->on_destroy < BRIDGE_ON_DESTROY_REMOVE
-        || d->on_destroy > BRIDGE_ON_DESTROY_KEEP)
+    if (d->on_destroy < BRIDGE_ON_DESTROY_REMOVE)
         return (abi_refuse(g->m, "type '%s': on_destroy is unset", g->name));
+    if (d->on_destroy > BRIDGE_ON_DESTROY_KEEP)
+        return (abi_refuse(g->m, "type '%s': on_destroy is %u, which is no "
+            "value of enum bridge_on_destroy", g->name,
+            (unsigned)d->on_destroy));
     if (d->storage == BRIDGE_SINGLETON
         && d->on_destroy != BRIDGE_ON_DESTROY_REMOVE)
         return (abi_refuse(g->m, "type '%s' is a singleton, and a singleton "
