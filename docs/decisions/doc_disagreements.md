@@ -38,7 +38,7 @@ These are the texts after the fix. The texts before it are in *1. The problem*.
 
 ## 3. References
 
-The research report `D:/Work/m42/research/bridge.md`, the rows named Docs vs code, lines 109 to 112, read on 2026-12-10.
+The docs and the code of Bridge v0.12.0, as read on 2026-12-10.
 
 | Reference | What it says |
 | --- | --- |

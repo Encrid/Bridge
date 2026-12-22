@@ -33,7 +33,7 @@ docs/decisions/system_trace.md, *8. Conclusion*
 
 ## 3. References
 
-Row D4 of the research reports in `D:/Work/m42/research` gives these references, read on 2026-12-10.
+The date of the read of these references: 2026-12-10.
 
 | Reference | What it does |
 | --- | --- |
