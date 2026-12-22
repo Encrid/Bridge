@@ -1865,6 +1865,7 @@ A save keeps the description of each type it wrote, as `bridge_describe` gave it
 
 `was[0]` describes the type of the value. Each other item describes a type that a field holds, in any order: a struct, an enum or a bitmask.
 A type with no old description here is read in its layout of now. So a save passes each such type whose layout it cannot vouch for.
+A field of an enum or a bitmask with no old description is refused: the width or the constants of its type could have changed.
 
 ## bridge_relay
 
@@ -2135,6 +2136,7 @@ The reason is a refusal of a reload that the change of layout meets: `docs/exter
 - `field '<path>' of type '<type>' is an integer of <bytes> bytes here and was one of <bytes>: every value kept of it would be read as another`
 - `field '<path>' of type '<type>' has no constant '<name>' here, which it had: a value kept of it would mean nothing`
 - `field '<path>' of type '<type>': its constant '<name>' is <number> here and was <number>, and every value kept of it would mean something else`
+- `field '<path>' of type '<type>' has no old description here, and a relay reads no value of it without its old width and constants`
 - `field '<path>' states <count> items at <offset>, and a relay reads only the room of <count> items in the value`
 - `field '<path>' holds <count> items, and its room is <count> here: a relay drops no item`
 

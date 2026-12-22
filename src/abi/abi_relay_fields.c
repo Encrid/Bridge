@@ -42,17 +42,14 @@ static int check_type(relaying_t *l, const relay_at_t *at,
     const declared_type_t *holds = new->type;
     enum schema_kind kind = old->kind == SCHEMA_LIST && ITEMS ? old->item
         : old->kind;
-    char what[320];
 
     if (old->kind != new->kind || (held && strcmp(holds->name, held->name))
         || (ITEMS && old->kind == SCHEMA_LIST && old->item != new->item))
         return (abi_refuse(l->m, "field '%s' is of another type than it was, "
             "and bytes of one type are not a value of another", at->path));
-    if ((kind != SCHEMA_ENUM && kind != SCHEMA_BITMASK) || held == holds)
+    if (kind != SCHEMA_ENUM && kind != SCHEMA_BITMASK)
         return (0);
-    snprintf(what, sizeof(what), "field '%s' of type '%s'", at->path,
-        held->name);
-    return (abi_check_constants(l->m, what, held, &holds->s));
+    return (abi_check_held(l, at->path, held, holds));
 }
 
 int abi_relay_cells(relaying_t *l, const relay_at_t *at,
