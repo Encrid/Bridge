@@ -28,6 +28,11 @@ BRIDGE_EXPORT(heard) int heard(void)
 {
     BRIDGE_LOG(BRIDGE_LOG_INFO, "heard",
         bridge_get_trigger_count(g_heard), 0);
+#if defined(SHOWN_HEARD)
+    for (uint32_t i = 0; i < bridge_get_trigger_count(g_heard); i++)
+        bridge_destroy(bridge_get_trigger_id(bridge_get_trigger(g_heard, i))
+            + (1ull << 32));
+#endif
     return (0);
 }
 

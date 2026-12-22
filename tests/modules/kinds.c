@@ -22,7 +22,14 @@ TEST(init)
         BRIDGE_STRIP, BRIDGE_TABLE);
     TEST_COMPONENT(api, KINDS_NAME("body_t"), body_t, BRIDGE_DELETE,
         BRIDGE_TABLE);
+#ifdef TURNED
+    TEST_DECLARE(api, BRIDGE_STRUCT, KINDS_NAME("apex_t"), vec2_t,
+        BRIDGE_STRIP, BRIDGE_TABLE);
+    TEST_DECLARE(api, BRIDGE_STRUCT, KINDS_NAME("Mark"), vec2_t,
+        BRIDGE_DELETE, BRIDGE_TABLE);
+#else
     TEST_DECLARE_TAG(api, KINDS_NAME("Mark"), BRIDGE_DELETE, BRIDGE_TABLE);
+#endif
     return (0);
 }
 
