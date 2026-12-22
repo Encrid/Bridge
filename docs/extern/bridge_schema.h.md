@@ -92,6 +92,10 @@ A reload and `bridge_relay` read them alike: a value of an old layout carries it
 An old name holds only for a layout with no field of the new name. There, the field of the new name keeps its own values.
 Keep the old names as long as an old layout can still come back, in a save or in a frame of the net.
 
+Bridge never matches a field by its offset and its type when the names differ.
+That guess would take a removed field, and a new field at its place, as a rename.
+The renames live in the descriptor, not in the config of a load, since each declarer of the type would repeat them.
+
 Bridge lays a struct out as C does. Each field is at the next multiple of its alignment.
 The size of the struct is a multiple of its largest alignment.
 `declare` refuses a type whose size or alignment is not what its descriptor lays out.

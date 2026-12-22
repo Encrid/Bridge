@@ -2,7 +2,6 @@
 
 This file makes and frees the index of references, counts its room at a barrier, and destroys the doomed holders.
 
-
 ## The make
 
 With `[budget] references` at `BRIDGE_NONE`, nothing of the index exists, and each step of the index tests `refs` and returns.

@@ -1,11 +1,13 @@
 # src/storage/storage_stamp.c
 
 This file marks the columns that the systems write, and filters the query slot of a system with a term of `BRIDGE_CHANGED`.
-
+The rules are in `docs/extern/bridge_abi.h.md`, *Changed columns*.
 
 ## The match
 
-
+`has_changed` gives true when the system never ran, or when `now - seen` is 2147483648 or more.
+Else it gives true when `now - number` is less than `now - seen`.
+A number equal to `seen` is a write of the last run of the system itself, so the system does not see it.
 The subtractions wrap, so a compare stays right for 2147483648 ticks. Past that, a column reads as changed.
 
 ## When it runs

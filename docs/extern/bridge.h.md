@@ -1,16 +1,17 @@
 # include/bridge.h
 
 `include/bridge.h` is the header that a host needs, with `include/bridge_export.h`, which it includes.
-It gives the 18 functions of the library for a host, and the structs that a host gives to them and gets from them.
+It gives the 40 functions of the library for a host, and the structs that a host gives to them and gets from them.
 
 ## The library
 
 A host links the built library: the shared library or the static library.
-The shared library exports the 18 functions of this header and the 2 functions of `include/bridge_backend.h`: `docs/extern/bridge_backend.h.md`, *backend_open*.
+The shared library exports the 40 functions of this header and the 2 functions of `include/bridge_backend.h`: `docs/extern/bridge_backend.h.md`, *backend_open*.
 `BRIDGE_API` of `include/bridge_export.h` marks each of them.
 
 The shared library holds the os layer, mosl.
 A program that links the static library `bridge.a` also links `os.a`, from the release of mosl for its target.
+Each part of one process, such as Bridge, a backend and the host, pins the same release of mosl. Each binary keeps its own hidden copy.
 
 A release ships `leaks.toml` for each target, beside the libraries and the headers.
 `leaks.toml` names `bridge_create`, which takes a world, and `bridge_destroy`, which gives it back.
@@ -409,6 +410,14 @@ The host places an entity in any range with `bridge_spawn_at` and `bridge_spawn_
 
 With a range, `bridge_create` writes the entity index up to where the last range ends.
 It takes two arrays of `[budget] entities` bits too. With no range, it takes neither.
+
+Bridge never maps ids. Two worlds give one entity the same id only through the ranges and `bridge_spawn_at`.
+A project that maps ids of its own, for example a peer of another engine, keeps that map in the host.
+
+| Not used | Why |
+| --- | --- |
+| A range that a module takes at run time | It is a hidden state. |
+| An index of the common space that the host names | The allocator can give that index out, so two runs differ. |
 
 ## bridge_config_t
 
@@ -1206,7 +1215,7 @@ Call it between two phases, as a load. Out of memory refuses the call and keeps 
 
 A tool of the host reads the world between two phases: a save, an inspector or the net.
 It reads the same types that a module reads, the rows of each table, and the cells that no table keeps.
-
+The tools live in the host, not in a module: a module sees only its own slots, and runs only in a phase.
 
 Each function of this part reads, and changes nothing. It writes no record.
 It gives -1 if another thread holds a call of the world, and from the sink, where a barrier can be in progress.
@@ -1474,6 +1483,10 @@ The image starts with the magic `BRIDGIMG`, its version, its kind, the tick, its
 The shape is the modules in load order, the types by storage id, the systems in any order, the budget and the knobs.
 Only a world of the same version and the same shape can take the image back: *bridge_apply_image*.
 
+An image holds no private memory of a module. A module that keeps state in its own memory or in a global breaks a rollback.
+Keep such state in the world.
+An image is not a save format. A save that must last across versions of Bridge uses the save part of Bridge-Host, which names each field.
+
 ## bridge_take_delta
 
 `bridge_take_delta` writes a delta image into a buffer of the host.
@@ -1542,6 +1555,7 @@ The result is -1 with a null `at`, if the call cannot write, or after the world 
 The world must have the modules of the image in the same order, with their types at the same storage ids.
 The systems can be in another order: the apply puts them in the order of the image.
 A peer that joins a world gets the same storage ids with *bridge_seed_image*.
+An apply never maps the ids of an image to other ids. The layout of a block and the fold walk the types in id order, so other ids give other runs.
 
 A delta applies only to the state of the image that it follows.
 So the last change of the world must be the apply of that image, or of a delta that led to it.
@@ -1668,7 +1682,6 @@ It is -1 for a place past the list. An order that `bridge_set_order` gives does 
 A tool of the host can stop a system or an observer for a while, and leave its module as it is.
 A debugger stops one behavior and watches the world without it, for example.
 
-
 An off system takes no turn in its phase. It gets no call, no step of the trace, and no count in `bridge_profile`.
 Its place in the schedule stays: the level, what it runs after, and the conflicts that a load checked. An off exclusive system keeps the barriers around it.
 So the other systems run as they run when it is on.
@@ -1713,7 +1726,12 @@ It is -1 for a place past the list, and for a call that cannot read: *Reading th
 
 A tool of the host asks which entities pass some terms: an inspector that shows what a system walks, for example.
 The match reads as *Reading the world* does, and changes nothing.
+Bridge runs the terms, and not the host, so a host never copies the rules of a walk.
+A match keeps nothing between calls: no handle, no cache and nothing to free. So a host that matches at each frame pays one test per term and row at each frame.
 
+| Not used | Why |
+| --- | --- |
+| A cached query of the host | It costs work at each new table, also while no tool reads it. It fits only when a profile shows the repeated match of one query as a cost. |
 
 ## bridge_match_t
 
@@ -1799,7 +1817,12 @@ It is -1 too, with a record, for a value that cannot carry: *A relay refused*.
 
 A tool of the host writes the world between two phases: a save that loads, an editor, or the net that applies a frame.
 It writes as a loaded module, named by its identity, so the grants and the budgets of that module hold.
+A write applies before the call returns, through the one code of a barrier: the fold, the observers, the counts and the spans.
 
+| Not used | Why |
+| --- | --- |
+| A write in place with no barrier | The observers, the spans and the counts would each need a second path. |
+| A write that waits for the next phase | A save could not check what it wrote before the game runs. |
 
 Each function of this part claims the world as a read does, and gives the same failure from the sink or another thread.
 A refusal writes a record and changes nothing: *A write refused*.
@@ -1922,7 +1945,6 @@ Else it is `BRIDGE_WRITE_SKIPPED`, 2, with a record, when the barrier skipped an
 Such an edit names an entity that is dead, or that an edit before it in the barrier destroyed.
 A husk counts too, for an attach and for a destroy: `docs/extern/bridge_abi.h.md`, *A husk*.
 A detach of a component that a live entity does not carry still gives 0.
-
 
 Bridge checks each edit as the module's own entry checks it: the grant, the type and the id: `docs/extern/bridge_abi.h.md`, *attach and detach*.
 It checks the whole list before the first edit applies, so a refusal writes nothing.

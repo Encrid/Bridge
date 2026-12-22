@@ -84,7 +84,6 @@ Where the next bytes of the settings go, while a start writes them into the scra
 | `items` | The offset of the next item of a list. |
 | `texts` | The offset of the next text. |
 
-
 ### module_call_t
 
 One call of a lifecycle export.

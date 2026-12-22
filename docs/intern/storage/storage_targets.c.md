@@ -2,7 +2,6 @@
 
 This file writes, at each barrier, the ids that pass each term of a system with a target term: `docs/extern/bridge_abi.h.md`, *Target terms*.
 
-
 ## The list
 
 Storage walks the tables that the system matches, or the smallest set that leads it, row by row, in their order.

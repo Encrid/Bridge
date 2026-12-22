@@ -2,7 +2,6 @@
 
 This file answers `clone`: `docs/extern/bridge_abi.h.md`, *clone*.
 
-
 ## The call
 
 The statement is read with its size first, then checked by `abi_check_clone`: `docs/intern/abi/abi_clone_check.c.md`.

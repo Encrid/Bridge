@@ -41,9 +41,10 @@ There is one table for each set, with one exception.
 A strip at an unload can leave two tables of one set: `docs/intern/storage/storage_drop.h.md`, *What unload leaves behind*.
 Then the hash finds the table that was there first, which has `named`, and the other table lives until its rows leave.
 
-A table lives while it has rows.
-Storage makes it for the first entity that is to be in it.
-Storage gives back its block and its id at the barrier where its last row leaves.
+Storage makes a table for the first entity that is to be in it.
+At the barrier where its last row leaves, the table gives back its block, and keeps its id for `table_keep` barriers: `docs/intern/storage/storage_keep.h.md`.
+Then storage frees the table and its id. It frees them earlier in the cases of `docs/extern/bridge.h.md`, *The empty tables*.
+
 The table ids are dense, from 1. The id 0 is no table: an entity with nothing on it is there.
 The next table that storage makes takes a released id again.
 

@@ -2,7 +2,6 @@
 
 This header gives the heap: the region of the shared memory that holds the items of lists and the bytes of strings.
 
-
 ## The record
 
 The heap hands out its bytes as a region does: `docs/intern/region/region.h.md`.

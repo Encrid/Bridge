@@ -2,7 +2,6 @@
 
 This file tells the host which part of its write changed nothing: `BRIDGE_WRITE_SKIPPED` of `bridge_write`.
 
-
 ## The count
 
 The fold of the barrier counts each attach, detach and destroy that it skips in `skipped` of the module.
