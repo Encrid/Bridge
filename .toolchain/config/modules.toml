@@ -123,6 +123,7 @@ variants = [{ name = "idler-zero", defines = ["BRIDGE_ROWS_CHECKED", "IDLE_ZERO"
 name = "switcher"
 sources = ["tests/modules/switcher.c", "tests/modules/switcher_init.c", "tests/binding/offsets_*.c"]
 defines = ["BRIDGE_ROWS_CHECKED"]
+variants = [{ name = "switcher-two", defines = ["BRIDGE_ROWS_CHECKED", "SWITCH_TWO"] }, { name = "switcher-new", defines = ["BRIDGE_ROWS_CHECKED", "SWITCH_NEW"] }, { name = "switcher-fail", defines = ["BRIDGE_ROWS_CHECKED", "SWITCH_FAIL"] }]
 
 [[modules]]
 name = "changed"
