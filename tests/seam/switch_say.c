@@ -44,13 +44,14 @@ void test_switch_calls(host_t *h, const char *name)
         printf("calls %s %llu\n", name, (unsigned long long)rows[at].calls);
 }
 
-void test_switch_past(host_t *h)
+void test_switch_past(host_t *h, uint32_t back)
 {
     int n = bridge_list_systems(h->w, nullptr, 0);
-    int result = bridge_set_system(h->w, (uint32_t)n, false);
+    uint32_t at = (uint32_t)n - back;
+    int result = bridge_set_system(h->w, at, false);
 
-    printf("past %d: set %d, on %d\n", n, result,
-        bridge_system_on(h->w, (uint32_t)n));
+    printf("place %u of %d: set %d, on %d\n", at, n, result,
+        bridge_system_on(h->w, at));
     printf("no world: set %d, on %d\n", bridge_set_system(nullptr, 0, false),
         bridge_system_on(nullptr, 0));
 }
