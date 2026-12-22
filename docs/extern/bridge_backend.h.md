@@ -12,7 +12,7 @@ A backend is a shared library that exports the 19 functions of `backend_api_t`, 
 The header gives the list as a macro, and not as an array. A header gives a value to no global variable: `docs/contributing/coding_style.md`, *H1 - The contents of a header*.
 `BACKEND_ENTRY_COUNT` is how many there are: 19.
 
-`BACKEND_EXPORT` exports a function from the library: a backend in C writes it before each of the 19 functions.
+`BACKEND_EXPORT` exports a function from the library: a backend in C writes it before each of the 19 functions. A backend that states `BACKEND_COPY` also writes it before `instance_copy`.
 
 `bridge_create` opens the library that the deployment names, and finds each entry by its name: `docs/extern/bridge.h.md`, *bridge_backend_t*.
 A library that lacks an entry is not a backend, and `bridge_create` refuses the world.
@@ -109,7 +109,7 @@ Each capability is a promise. State only what the backend keeps.
 | `BACKEND_MEMORY_LIMIT` | The backend keeps the own memory of a module under a ceiling. | `memory_limit` |
 | `BACKEND_ELEMENT_LIMIT` | The backend keeps the elements of the reference tables of a module under a ceiling. | `element_limit` |
 | `BACKEND_RELOAD` | A reload can replace a module while the world runs. | `hot_reload` |
-| `BACKEND_SIDE_BY_SIDE` | Two instances of one module can exist at one time. | None. |
+| `BACKEND_SIDE_BY_SIDE` | Two instances of one module can exist at one time. | A `split` above 1 |
 | `BACKEND_UNLOAD` | Bridge can take the library out of the process after `backend_destroy`. | None. |
 | `BACKEND_COPY` | The library exports `instance_copy`. | A `split` above 1 |
 

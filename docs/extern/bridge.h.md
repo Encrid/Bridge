@@ -9,7 +9,7 @@ A host links the built library: the shared library or the static library.
 The shared library exports the 40 functions of this header and the 2 functions of `include/bridge_backend.h`: `docs/extern/bridge_backend.h.md`, *backend_open*.
 `BRIDGE_API` of `include/bridge_export.h` marks each of them.
 
-The shared library holds the os layer, mosl.
+The shared library holds the os layer, mosl. It exports no function of mosl.
 A program that links the static library `bridge.a` also links `os.a`, from the release of mosl for its target.
 Each part of one process, such as Bridge, a backend and the host, pins the same release of mosl. Each binary keeps its own hidden copy.
 
@@ -1198,6 +1198,7 @@ A call from a second thread, while the world is busy with a call, gives -1 and w
 5. If the observers queued a change, and fewer than `observer_passes` barriers ran, steps 2 to 4 run again.
 
 The systems and the observers of one module run one after another, and each one from its start to its return.
+The slices of a split system are the exception. Each slice has an instance of its own, and the slices of one system overlap in time: `docs/extern/bridge_abi.h.md`, *A split system*.
 An exclusive system runs alone in step 1, with steps 2 to 5 right before it and right after it: `docs/extern/bridge_abi.h.md`, *add_system*.
 In its call, each change applies at once, and its observers run at the barrier after it: `docs/extern/bridge_abi.h.md`, *An apply*.
 
