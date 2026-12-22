@@ -97,6 +97,13 @@ static const struct {
     { "value-dead", test_say_value }, { "value-off", test_say_value },
     { "value-on", test_say_value }, { "value-short", test_say_value },
     { "kept", test_say_kept },
+    { "value-id0-pos", test_say_value_call },
+    { "value-id-pos", test_say_value_call },
+    { "value-id0-world", test_say_value_call },
+    { "value-id-world", test_say_value_call },
+    { "value-past", test_say_value_call },
+    { "value-dead-short", test_say_value_call },
+    { "value-dead-long", test_say_value_call },
 };
 
 void test_shown(host_t *h)
