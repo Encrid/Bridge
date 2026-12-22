@@ -96,4 +96,7 @@ void test_say_skip_heard(host_t *h)
     list[0] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, pos, ids[0], nullptr };
     printf("heard list %d\n", bridge_write(h->w, ME, list,
         strcmp(h->arg, "skip-heard-dead") ? 1 : 2));
+    if (strstr(h->arg, "left"))
+        printf("left list %d\n", bridge_write(h->w, ME, &list[1],
+            strcmp(h->arg, "skip-heard-left-dead") ? 0 : 1));
 }

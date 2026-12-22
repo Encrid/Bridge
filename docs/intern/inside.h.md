@@ -178,6 +178,7 @@ A system and an observer are a query and a function either way, so one record se
 | `barred` | How many entities it asked to destroy at this barrier that carry none of those types. |
 | `unhanded` | The count of the held-id attaches and detaches it asked this barrier. |
 | `skipped` | How many of its attaches, detaches and destroys changed nothing, since `bridge_write` last set it to 0: their entity was dead, or a husk. |
+| `list_from` | Where the list of the last `bridge_write` begins in its queue. A change before it does not count in `skipped`. |
 | `config` | The component that its settings seeded. |
 | `in_init`, `stopped` | It is in its first call, and it is stopped. |
 | `running`, `turn` | What runs in it now, or null for a lifecycle call, and the turn of that call. |
