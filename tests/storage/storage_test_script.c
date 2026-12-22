@@ -60,7 +60,8 @@ static void run_step(storage_test_t *t, const char *step, size_t len)
     (void)snprintf(name, sizeof(name), "%.*s", (int)len, step);
     if (!storage_test_script_host(t, name)
         && !storage_test_script_world(t, name)
-        && !storage_test_script_kept(t, name))
+        && !storage_test_script_kept(t, name)
+        && !storage_test_script_switch(t, name))
         storage_test_run(t, name);
 }
 
