@@ -12,6 +12,8 @@ Do not change `project.py` or the files of `.toolchain`.
 - zig at the version of `[zig] version` in `.toolchain/toolchain.toml`. The command `fetch` downloads this zig.
 
 The tools use the zig in `../zig/<version>`, beside the folder of `project.py`, first.
+It lies outside the project: zig names the files of its own folder by the working folder when that folder holds them.
+Thus a build run from another folder, as a test case does, would compile the C runtime of the target again.
 If that zig is not there, the tools use the zig on the path.
 The tools stop if the version of zig is not the pinned version.
 
@@ -44,11 +46,15 @@ If the command is not in the table, `project.py` stops with the message
 `project.py` gives each tool the environment of the machine with 5 changes. So no build and no case writes to a folder of the user:
 
 - `ZIG_GLOBAL_CACHE_DIR` and `ZIG_LOCAL_CACHE_DIR` are `global` and `local` in `[build] cache` of `.toolchain/toolchain.toml`;
-- `TMP`, `TEMP` and `TMPDIR` are `build/tmp` of the folder of `project.py`.
+- `TMP`, `TEMP` and `TMPDIR` are `tmp` in `[build] folder`, in the folder of `project.py`.
 
 Each child of a tool gets them too, such as zig and the commands of the cases.
+
+`shared.py` sets the same 5 variables when a tool imports it: `.toolchain/docs/shared.py.md`. Thus a tool that runs alone keeps out of the folders of the user too.
+
 `clean` and `distclean` keep the environment of the machine, as they remove the folder `build`.
-The case `tests/shared/child_env.py` proves it with a child of zig and a child of Python. Its false rows keep the folders of the user.
+`fetch` puts zig in `../zig/<version>` beside the clone. So the shared toolchain is in a folder that the user chose, not in a folder of the user.
+The case `tests/shared/child_env.py` proves it with the grandchildren of zig and of Python. Its false rows keep the folders of the user.
 
 ## Options
 
