@@ -792,6 +792,11 @@ sources = ["tests/modules/stale.c", "tests/binding/offsets_*.c"]
 variants = [{ name = "stale-none", defines = ["STALE_NONE"] }]
 
 [[modules]]
+name = "deadwrite"
+sources = ["tests/modules/deadwrite.c", "tests/binding/offsets_*.c"]
+variants = [{ name = "deadwrite-none", defines = ["DEADWRITE_NONE"] }]
+
+[[modules]]
 name = "queued"
 sources = ["tests/modules/queued.c", "tests/binding/offsets_*.c"]
 defines = ["BRIDGE_ROWS_CHECKED"]

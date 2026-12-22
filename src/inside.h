@@ -241,7 +241,7 @@ struct module {
     const char *fault_now;
     const void *reached;
     uint32_t left[5];
-    say_gap_t gaps[7];
+    say_gap_t gaps[8];
     uint64_t *writable;
     uint32_t barred;
     uint32_t unhanded;
@@ -394,6 +394,7 @@ struct bridge_world {
     module_t *modules;
     uint32_t module_count;
     module_t *work;
+    const module_t *writer;
     bool work_mixed;
     uint64_t places;
     uint32_t max_modules;

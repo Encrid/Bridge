@@ -14,4 +14,4 @@ A gap that holds nothing writes no record. A told gap is empty, so the second ru
 | --- | --- |
 | `flush_systems` | Tells the held records of the systems and the observers that the module owns. |
 | `flush_budget` | Tells the held records of each cause of `left`, with the sum of the changes not applied. |
-| `say_flush_module` | Tells each held record of the module: its systems, its budget, its barred destroys and its attaches to ids never handed. |
+| `say_flush_module` | Tells each held record of the module. These are of its systems, its budget, its barred destroys, its attaches to ids never handed, and its edits that changed nothing. |

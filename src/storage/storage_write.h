@@ -23,6 +23,18 @@
     return (r->index[index].generation == (uint32_t)(ch->id >> 32));
 }
 
+[[gnu::always_inline]] static inline bool is_written_id(const storage_t *r,
+    uint64_t id)
+{
+    uint32_t index = (uint32_t)id;
+
+    if (!index || index >= r->high || r->index[index].table == DEAD)
+        return (false);
+    if (r->folded[index] & DESTROYED)
+        return (false);
+    return (r->index[index].generation == (uint32_t)(id >> 32));
+}
+
 [[gnu::always_inline]] static inline void write_value(storage_t *r,
     module_t *m, const change_t *ch, const uint8_t *value)
 {
@@ -46,11 +58,19 @@
     stamp_type(r, r->index[index].table, ch->c->type, r->w->ticks);
 }
 
+[[gnu::always_inline]] static inline void apply_resize(storage_t *r,
+    module_t *m, const change_t *ch, const uint8_t *value)
+{
+    m->skipped += ch->c->type->kept != BRIDGE_SINGLETON
+        && !is_written_id(r, ch->id);
+    m->left[3] += storage_resize(r, ch, value);
+}
+
 [[gnu::always_inline]] static inline void apply_change(storage_t *r,
     module_t *m, const change_t *ch, const uint8_t *value)
 {
     if (ch->op == CHANGE_RESIZE)
-        m->left[3] += storage_resize(r, ch, value);
+        apply_resize(r, m, ch, value);
     else if (ch->op == CHANGE_SEND)
         m->left[4] += storage_send(r, ch, value);
     else

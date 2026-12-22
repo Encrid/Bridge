@@ -22,6 +22,7 @@ Then it checks and writes the join in the 2 passes of a full apply.
 
 ## A refusal
 
+Before the join, the apply reads the modules of the delta. So the refusal of a delta of another world names the mismatch of the modules, not the fault of a section.
 The join writes only into its own memory, so a refusal before the last apply changes nothing in the world.
 The last apply refuses as a full apply does, so the world keeps its state then too.
 Each refusal of the join gives one line in `why`, which holds 256 bytes.
@@ -31,6 +32,7 @@ Each refusal of the join gives one line in `why`, which holds 256 bytes.
 | Function | Result |
 | --- | --- |
 | `merge` | Writes the header and joins the sections, or only counts them with a null `full`. Gives the length. |
+| `check_modules` | Reads the modules of the delta from its first section, and refuses it when they differ from the modules of the world. It runs before any join, so the refusal names a world mismatch, not a section. |
 | `take_merged` | Takes the base, checks it, and gives the whole image in memory of its own. Null after a refusal. |
-| `apply_delta` | Checks the header, joins, checks the hash of the join, and applies it. Gives 0 or 1. Notes whether the world keeps the checksum of the delta. |
+| `apply_delta` | Checks the header and the modules, joins, checks the hash of the join, and applies it. Gives 0 or 1. Notes whether the world keeps the checksum of the delta. |
 | `storage_apply_any` | Applies a delta or a full image by the kind in its header, and drops the marks of the rows after an apply: `docs/intern/storage/storage_marks.c.md`. Gives 0 or 1. |

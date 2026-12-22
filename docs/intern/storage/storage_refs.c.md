@@ -13,7 +13,7 @@ Else the pool, both heads of each index, and the list of the doomed come at `sto
 `storage_room_refs` runs after the room of the tables, in `reserve_all`.
 For each changed entity that no other step dropped, it counts the fields of its set before and after the fold.
 A destroyed entity counts 0 after. An entity that would need more fields than are free is dropped, with `SHORT_REFS`.
-Each module with a change of it then fails at that barrier, as for `columns`: `docs/intern/storage/storage_settle.h.md`.
+Each module with a change of it then fails at that barrier, as for `columns`: `docs/intern/storage/storage_settle_say.h.md`.
 
 ## The doom
 

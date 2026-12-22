@@ -78,7 +78,9 @@ static int write_now(bridge_world_t *w, const char *identity,
         say_error(w, "module '%s' writes nothing: %s", identity, m->why);
         return (1);
     }
+    w->writer = m;
     block_barrier(w);
+    w->writer = nullptr;
     toggled = bridge_apply_toggles(w, m, edits, count);
     skipped = bridge_say_skipped(w, m);
     return (toggled ? toggled : skipped);
