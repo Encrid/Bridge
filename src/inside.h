@@ -246,6 +246,7 @@ struct module {
     uint32_t barred;
     uint32_t unhanded;
     uint32_t skipped;
+    uint32_t list_from;
     declared_type_t *config;
     int in_init;
     int stopped;

@@ -91,6 +91,8 @@ static const struct {
     { "skip-once", test_say_skip_list }, { "skip-twice", test_say_skip_list },
     { "skip-heard", test_say_skip_heard },
     { "skip-heard-dead", test_say_skip_heard },
+    { "skip-heard-left", test_say_skip_heard },
+    { "skip-heard-left-dead", test_say_skip_heard },
     { "value-all", test_say_value }, { "value-bare", test_say_value },
     { "value-dead", test_say_value }, { "value-off", test_say_value },
     { "value-on", test_say_value }, { "value-short", test_say_value },
@@ -102,7 +104,7 @@ void test_shown(host_t *h)
     h->cfg.budget.sparse_sets = 1;
     h->cfg.budget.direct_indexed = 1;
     if (!strncmp(h->arg, "skip-heard", 10))
-        h->cfg.observer_passes = 2;
+        h->cfg.observer_passes = strstr(h->arg, "left") ? 1 : 2;
     if (host_open(h))
         return;
     load_shown(h);
