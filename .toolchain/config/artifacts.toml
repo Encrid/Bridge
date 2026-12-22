@@ -144,6 +144,7 @@ link = ["{out}/bridge.a", "{bridge_os}/os.a", "{host_resources}"]
 [[artifact]]
 name = "bridge-cut"
 kind = "archive"
+test = true
 sources = ["src/**/*.c"]
 include = ["include", "{bridge_os}/include", "src", "src/abi", "src/backend", "src/block", "src/bridge", "src/config", "src/module", "src/pool", "src/region", "src/reload", "src/say", "src/schedule", "src/schema", "src/storage"]
 defines = ["BRIDGE_BUILDING", "BRIDGE_CUT_LIST_ITEMS", "BRIDGE_CUT_NESTED_STOP", "BRIDGE_CUT_UNDESCRIBED"]

@@ -1,4 +1,4 @@
-code = ["include/**", "src/**", "tests/shared/exports.py", "tests/shared/exports.toml", ".toolchain/config/**"]
+code = ["include/**", "src/**", "tests/shared/exports.py", "tests/shared/exports.toml", "tests/shared/cut_builds.py", "tests/shared/cut_builds_old.toml", ".toolchain/config/**"]
 
 [[case]]
 name = "the shared library of Bridge exports each function that its headers state, and no other"
@@ -13,3 +13,10 @@ process = "command"
 run = ["{python}", "{root}/tests/shared/exports.py", "--marked", "{root}/tests/shared/exports.toml", "BRIDGE_API", "{root}/include/bridge.h", "{root}/include/bridge_backend.h"]
 claims = { status = 0, line = ["marked not stated: 0", "stated, not marked: 0"] }
 false = { run = ["{python}", "{root}/tests/shared/exports.py", "--marked", "{root}/tests/shared/exports.toml", "BRIDGE_API", "{root}/include/bridge.h"] }
+
+[[case]]
+name = "the package ships no cut build: each artifact with -cut in its name or a BRIDGE_CUT_ define is a test artifact"
+process = "command"
+run = ["{python}", "{root}/tests/shared/cut_builds.py", "{root}/.toolchain/config/artifacts.toml"]
+claims = { status = 0, line = ["cut builds in the package: 0"] }
+false = { run = ["{python}", "{root}/tests/shared/cut_builds.py", "{root}/tests/shared/cut_builds_old.toml"] }
