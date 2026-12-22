@@ -703,7 +703,7 @@ A system walks the rows of tables, or the entries of one sparse set.
 - Else the smallest set of the terms of `BRIDGE_AND` leads, chosen again at each barrier. The earliest term wins a tie.
 - Each other term of a sparse set is a test of each row, by its kept cell: not 0 for `BRIDGE_AND`, 0 for `BRIDGE_NOT`.
 - Only the term that leads can be a term of `BRIDGE_CHANGED` of a sparse set.
-- A singleton or a direct-indexed component has terms of `BRIDGE_OPTIONAL` only.
+- A singleton or a direct-indexed component has terms of `BRIDGE_OPTIONAL` only. The load refuses each other term of them, also of `BRIDGE_CHANGED`: *A term*.
 
 The module, or the walk of its SDK, runs the tests of the rows, as it tests the bits of a toggle. Bridge does not.
 Since the lead moves, the walk tests each term of `BRIDGE_AND` of a set, the one that leads included: its test always passes.
@@ -1336,6 +1336,7 @@ A toggle keeps its bit. A sparse set and a direct-indexed component are copied a
 The copied references are remapped: a field of any kind that held a source of the list now holds the copy of that source.
 A reference out of the list keeps its id. When a source comes twice in the list, a reference to it names its first copy.
 Thus a group, such as a body and its wheels, comes out as a new group in one call.
+`clone` copies inside one world. A copy into another world is a save and a load of the Bridge-Host part `save` with `SAVE_NEW_IDS`, which remaps each reference.
 
 These are not copied:
 
