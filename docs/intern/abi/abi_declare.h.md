@@ -3,6 +3,8 @@
 This header gives what the files that declare a type share.
 These files check the type, make it, and lay it out again at a reload.
 
+A cut of the relay, `BRIDGE_CUT_LIST_ITEMS`, `BRIDGE_CUT_NESTED_STOP` or `BRIDGE_CUT_UNDESCRIBED`, stops the compile with an `#error` when `BRIDGE_TEST_BUILD` is not defined. The test archives `bridge-cut` and `bridge-cut-undescribed` define both. Thus a build for a package cannot hold a cut. `tests/shared/cut_guard.py` compiles each cut without `BRIDGE_TEST_BUILD`, and a case of `exports.toml` claims the refusal.
+
 ## Types
 
 | Type | Content |
