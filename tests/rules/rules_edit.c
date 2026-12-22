@@ -10,10 +10,12 @@ static const char ME[] = "shown:shown@0.1.0";
 static void put(rules_world_t *s, uint32_t kind, uint32_t type, uint64_t id,
     const void *value)
 {
-    bridge_edit_t e = { kind, s->types[type], id, value };
+    bridge_edit_t e = { kind, s->types[type], id, type == RULES_MARK
+        ? nullptr : value };
     int got = bridge_write(s->h.w, ME, &e, kind ? 1 : 0);
 
-    s->edits++;
+    s->changes += !got && (kind == BRIDGE_EDIT_DESTROY
+        || kind == BRIDGE_EDIT_ATTACH || kind == BRIDGE_EDIT_DETACH);
     s->refused += got != 0;
 }
 
@@ -42,8 +44,8 @@ void rules_spawn(rules_world_t *s, rules_rng_t *r)
     for (uint32_t i = 0; i < sizeof(more) / sizeof(*more); i++)
         if (rules_below(r, 3) == 0)
             e[n++] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, s->types[more[i]],
-                id, v };
-    s->edits += n;
+                id, more[i] == RULES_MARK ? nullptr : v };
+    s->changes++;
     s->refused += bridge_write(s->h.w, ME, e, n) != 0;
 }
 

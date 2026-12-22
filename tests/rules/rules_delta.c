@@ -23,14 +23,15 @@ bool rules_join(rules_world_t *s, rules_bytes_t image, rules_try_t *t)
     return (false);
 }
 
-void rules_advance(rules_world_t *s, rules_rng_t *r, bool frames)
+void rules_advance(rules_world_t *s, rules_rng_t *r, int frames)
 {
     uint32_t edits = 1 + rules_below(r, 3);
     int64_t was = bridge_read_tick(s->h.w);
 
     for (uint32_t i = 0; i < edits; i++)
         rules_step(s, r, false);
-    if ((frames && rules_below(r, 2)) || bridge_read_tick(s->h.w) == was)
+    if (frames >= 0 && ((frames && rules_below(r, 2))
+        || bridge_read_tick(s->h.w) == was))
         host_run_frames_unsaid(s->h.w, 1);
 }
 
@@ -43,7 +44,7 @@ static bool follow(rules_world_t *server, rules_world_t *client,
     rules_bytes_t now[2];
     bool ok;
 
-    rules_advance(server, &r, true);
+    rules_advance(server, &r, 1);
     d = rules_take(server->h.w, since);
     ok = (t->flag && !strcmp(t->flag, "skip") && step == RULES_STEPS / 2)
         || rules_join(client, d, t);
