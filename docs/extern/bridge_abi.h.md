@@ -203,7 +203,7 @@ The split adds one item of `run`, one key of the module config and the two field
 | --- | --- | --- |
 | Batches of a stated row count, handed to free instances, as Bevy and Unity do | The instance of a batch depends on the timing, and so do the ids that `spawn` gives: Deterministic. A batch size, a queue and a scheme of ids add to the API: Minimal. | A profile where the slices of one system take times that differ by more than the gain, with a scheme of ids for each batch. |
 | Threads of a module inside one call | Wasm has no threads here, and the calls of an instance stop being one at a time: Portable, Deterministic. | A backend whose modules run threads inside the pool, with a stated order of their changes. |
-| A check of the slices with ThreadSanitizer | A module loaded with `dlopen` brings a second runtime, which ThreadSanitizer does not support. Windows has no ThreadSanitizer: Portable. | ThreadSanitizer supports a module that `dlopen` loads, on each target. |
+| A check of the slices with ThreadSanitizer | A module loaded with `dlopen` brings a second runtime, which ThreadSanitizer does not support. Windows has no ThreadSanitizer: Portable. | - |
 
 A field that `BRIDGE_ABI` 1 adds grows the header and keeps `BRIDGE_ABI` at 1, while the seam is not complete.
 The backends move in lockstep with Bridge: each release names the header size that its backends must know.
@@ -575,7 +575,7 @@ A barrier with nothing to apply still drains the logs and settles the failures o
 
 | Not used | Why | The condition that brings it back |
 | --- | --- | --- |
-| A skip of a barrier around an exclusive system that has nothing to apply | Each phase then counts the same barriers, and each barrier drains the logs and settles the failures: Deterministic. | A measure where the barriers around exclusive systems with no change cost more than the work of the round. |
+| A skip of a barrier around an exclusive system that has nothing to apply | Each phase then counts the same barriers, and each barrier drains the logs and settles the failures: Explicit, Scalable. | A measure where the barriers around exclusive systems with no change cost more than the work of the round. |
 | A point that the scheduler adds between two systems to apply their changes, as `auto_insert_apply_deferred` of Bevy | Bridge applies at the barrier after each phase: Fast. A system that must see a change at once states `BRIDGE_RUN_EXCLUSIVE`: Explicit. | A phase holds many chains of systems, and each must see the changes of the one before it. |
 | A change that waits for a later tick, as `DelayedCommands` of Unity | A module keeps the due tick in a component, and its system acts at that tick: Deterministic, Modular. | Many modules keep due ticks, and their tests show in a profile. |
 

@@ -11,7 +11,7 @@ It skips a husk too, when the change attaches to it or destroys it: `docs/intern
 With a count, it writes one record of the level `BRIDGE_WARN`, and the module does not fail.
 
 A host can test an id first with `bridge_read_value`, which gives `BRIDGE_READ_DEAD` for a dead id.
-It cannot test an edit of the same list that destroys the entity first, so the count tells it.
+It cannot test an edit of the same list that destroys the entity first, nor a husk, so the count tells it.
 
 ## Functions
 

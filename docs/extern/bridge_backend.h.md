@@ -229,7 +229,7 @@ A backend grows the memory of `to` when the memory of `from` is larger.
 It gives 0, or a value that is not 0 with `err`.
 Bridge uses the copy for the workers of a split system.
 
-BB-Native copies nothing: the `self` of its `bridge_native_self.h` is `thread_local`. So each slice calls through the api of its own instance.
+BB-Native copies nothing: the `self` of its `bridge_native_self.h` is of each thread: `thread_local`, or a thread key on macOS. So each slice calls through the api of its own instance.
 A case of BB-Native runs a split system of 2 slices, and fails when `self` is a plain global.
 
 ## define_func
