@@ -18,10 +18,7 @@ static void say_bytes(const bridge_world_t *w, uint32_t at)
 
 bool storage_test_script_kept(storage_test_t *t, const char *step)
 {
-    if (!strcmp(step, "keep")) {
-        t->w->table_keep = 8;
-        printf("keep: %u\n", t->w->table_keep);
-    } else if (!strcmp(step, "reserved"))
+    if (!strcmp(step, "reserved"))
         say_bytes(t->w, 0);
     else if (!strcmp(step, "directory"))
         say_bytes(t->w, t->w->directory);
