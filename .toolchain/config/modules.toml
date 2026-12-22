@@ -140,13 +140,13 @@ variants = [{ name = "marks-single", defines = ["BRIDGE_ROWS_CHECKED", "MARKS_SI
 name = "either"
 sources = ["tests/modules/either.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
 defines = ["BRIDGE_ROWS_CHECKED"]
-variants = [{ name = "either-one", defines = ["BRIDGE_ROWS_CHECKED", "EITHER_ONE"] }, { name = "either-sparse", defines = ["BRIDGE_ROWS_CHECKED", "EITHER_SPARSE"] }]
+variants = [{ name = "either-one", defines = ["BRIDGE_ROWS_CHECKED", "EITHER_ONE"] }, { name = "either-sparse", defines = ["BRIDGE_ROWS_CHECKED", "EITHER_SPARSE"] }, { name = "either-groups", defines = ["BRIDGE_ROWS_CHECKED", "EITHER_GROUPS"] }, { name = "either-joined", defines = ["BRIDGE_ROWS_CHECKED", "EITHER_JOINED"] }, { name = "either-touch", defines = ["BRIDGE_ROWS_CHECKED", "EITHER_TOUCH"] }, { name = "either-touch-r", defines = ["BRIDGE_ROWS_CHECKED", "EITHER_TOUCH_R"] }]
 
 [[modules]]
 name = "pair"
 sources = ["tests/modules/pair.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
 defines = ["BRIDGE_ROWS_CHECKED"]
-variants = [{ name = "pair-changed", defines = ["BRIDGE_ROWS_CHECKED", "PAIR_CHANGED"] }]
+variants = [{ name = "pair-changed", defines = ["BRIDGE_ROWS_CHECKED", "PAIR_CHANGED"] }, { name = "pair-walk", defines = ["BRIDGE_ROWS_CHECKED", "PAIR_WALK"] }, { name = "pair-walk-and", defines = ["BRIDGE_ROWS_CHECKED", "PAIR_WALK_AND"] }, { name = "pair-touch-not", defines = ["BRIDGE_ROWS_CHECKED", "PAIR_TOUCH_NOT"] }, { name = "pair-touch-and", defines = ["BRIDGE_ROWS_CHECKED", "PAIR_TOUCH_AND"] }]
 
 [[modules]]
 name = "alone"

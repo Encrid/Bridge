@@ -10,7 +10,7 @@
 
 static const char *const SCRIPT_PHASES[] = { "see", "seet", "see2", "writeb",
     "flip", "look", "skip", "idlet", "idlefail", "rows", "stray", "raw",
-    "walk", "kept", "frame", "self", "xat" };
+    "walk", "kept", "frame", "self", "xat", "orsee" };
 
 static char script_path[256];
 
