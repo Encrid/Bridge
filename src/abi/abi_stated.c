@@ -41,8 +41,11 @@ static int check_policy(declaring_t *g)
     if (abi_is_foreign(m, g->name) && !granted)
         return (abi_refuse(m, "it may not declare '%s': that is another "
             "namespace's, and no grant names it", g->name));
-    if (d->on_unload < BRIDGE_STRIP || d->on_unload > BRIDGE_DELETE)
+    if (d->on_unload < BRIDGE_STRIP)
         return (abi_refuse(m, "type '%s': on_unload is unset", g->name));
+    if (d->on_unload > BRIDGE_DELETE)
+        return (abi_refuse(m, "type '%s': on_unload is %u, which is no value "
+            "of enum bridge_on_unload", g->name, (unsigned)d->on_unload));
     if (d->storage < BRIDGE_TABLE || d->storage > BRIDGE_MESSAGE)
         return (abi_refuse(m, "type '%s': its storage layout is unset",
             g->name));
