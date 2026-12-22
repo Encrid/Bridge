@@ -37,7 +37,48 @@ sys.stderr.reconfigure(encoding='utf-8')
 
 CACHES = {'ZIG_GLOBAL_CACHE_DIR': 'global', 'ZIG_LOCAL_CACHE_DIR': 'local'}
 TEMPS = ('TMP', 'TEMP', 'TMPDIR')
-OUTSIDE = ('clean.py',)
+OUTSIDE = ('clean.py', 'project.py')
+LOCAL = 'toolchain.local.toml'
+
+
+def die(why):
+    sys.exit('%s: %s' % (Path(sys.argv[0]).name, why))
+
+
+def local(root=HERE):
+    path, name = root / '.toolchain' / 'config' / LOCAL, '.toolchain/config/' + LOCAL
+    if not path.is_file():
+        return None
+    try:
+        table = tomllib.loads(path.read_text(encoding='utf-8'))
+    except (OSError, UnicodeDecodeError, ValueError) as error:
+        die("%s is no TOML: %s. Write a path of Windows in '...', or with forward slashes" % (name, error))
+    build = table.get('build', {})
+    if set(table) - {'build'} or not isinstance(build, dict) or set(build) - {'zig_global_cache'}:
+        die('%s holds only [build] zig_global_cache' % name)
+    if 'zig_global_cache' not in build:
+        return None
+    given = build['zig_global_cache']
+    if not isinstance(given, str):
+        die('%s: zig_global_cache is a text, the path of a folder' % name)
+    if not given.strip():
+        die('%s: zig_global_cache is empty: write the path of a folder, or remove the key' % name)
+    folder = root / given
+    if folder.exists() and not folder.is_dir():
+        die('%s: zig_global_cache names %s, which is a file and not a folder' % (name, folder.as_posix()))
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder
+
+
+def caches(root=HERE, cache=None):
+    if cache is None:
+        whole = root / '.toolchain' / 'toolchain.toml'
+        cache = tomllib.loads(whole.read_text(encoding='utf-8')).get('build', {}).get('cache', 'build/zig-cache')
+    found = {name: root / cache / leaf for name, leaf in CACHES.items()}
+    given = local(root)
+    if given:
+        found['ZIG_GLOBAL_CACHE_DIR'] = given
+    return found
 
 
 def inside(root=HERE):
@@ -45,9 +86,9 @@ def inside(root=HERE):
     if not whole.is_file():
         return None
     build = tomllib.loads(whole.read_text(encoding='utf-8')).get('build', {})
-    cache, temp = root / build.get('cache', 'build/zig-cache'), root / build.get('folder', 'build') / 'tmp'
+    temp = root / build.get('folder', 'build') / 'tmp'
     temp.mkdir(parents=True, exist_ok=True)
-    os.environ.update({name: str(cache / leaf) for name, leaf in CACHES.items()})
+    os.environ.update({name: str(path) for name, path in caches(root, build.get('cache', 'build/zig-cache')).items()})
     os.environ.update(dict.fromkeys(TEMPS, str(temp)))
     return temp
 
@@ -67,10 +108,6 @@ class Phases:
         if name != self.cut:
             print('the %s pass: %s took %.1f s' % (self.run, name, now - self.at), flush=True)
         self.at = now
-
-
-def die(why):
-    sys.exit('%s: %s' % (Path(sys.argv[0]).name, why))
 
 
 def known(table, what, where):
@@ -101,7 +138,8 @@ def config(root, every=False):
     own = root / '.toolchain' / 'project.toml'
     files = [('toolchain.toml', HERE / '.toolchain' / 'toolchain.toml')] + ([('project.toml', own)] if own.is_file() else [])
     where = root / '.toolchain' / 'config'
-    files += [('config/' + path.relative_to(where).as_posix(), path) for path in sorted(where.rglob('*.toml'))]
+    files += [('config/' + path.relative_to(where).as_posix(), path) for path in sorted(where.rglob('*.toml'))
+              if not path.name.endswith('.local.toml')]
     for name, path in files:
         merged(whole, tomllib.loads(path.read_text(encoding='utf-8')), name, whence)
     if own.is_file() and not every:
@@ -368,7 +406,8 @@ def ours(root, tests=False):
         for folder, subfolders, names in os.walk(root):
             subfolders[:] = [name for name in subfolders
                              if name != '__pycache__' and not (name == 'build' and Path(folder) == root)]
-            found += [(Path(folder) / name).relative_to(root).as_posix() for name in names]
+            found += [(Path(folder) / name).relative_to(root).as_posix() for name in names
+                      if not (name.endswith('.local.toml') and Path(folder) == root / '.toolchain' / 'config')]
     left_out = ('.toolchain/tests/',) if tests else ('tests/', '.toolchain/tests/')
     return [path for path in found if path and not path.startswith(left_out) and (root / path).is_file()]
 

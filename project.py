@@ -19,8 +19,13 @@ def children(root):
         build = tomllib.load(handle)['build']
     cache, temp = root / build['cache'], root / build['folder'] / 'tmp'
     temp.mkdir(parents=True, exist_ok=True)
-    return dict(os.environ, **{name: str(cache / leaf) for name, leaf in CACHES.items()},
-                **{name: str(temp) for name in TEMPS})
+    found = {name: str(cache / leaf) for name, leaf in CACHES.items()}
+    sys.path.insert(0, str(root / '.toolchain' / 'tools'))
+    import shared
+    given = shared.local(root)
+    if given:
+        found['ZIG_GLOBAL_CACHE_DIR'] = str(given)
+    return dict(os.environ, **found, **{name: str(temp) for name in TEMPS})
 
 
 def main():
