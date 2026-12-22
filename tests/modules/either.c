@@ -25,6 +25,7 @@ constexpr uint32_t KEPT = BRIDGE_TOGGLE;
 
 static uint32_t slot[3];
 static uint32_t query;
+static uint32_t groups_q;
 static uint32_t heard[3];
 static uint32_t frame;
 static uint64_t id[5];
@@ -71,6 +72,68 @@ BRIDGE_EXPORT(walk) int walk(void)
     return (0);
 }
 
+BRIDGE_EXPORT(groups) int groups(void)
+{
+    uint32_t rows = 0;
+
+    for (uint32_t s = 0; s < bridge_get_span_count(groups_q); s++)
+        rows += bridge_get_rows(bridge_get_span(groups_q, s));
+    BRIDGE_LOG(BRIDGE_LOG_INFO, "groups", frame,
+        bridge_get_span_count(groups_q));
+    BRIDGE_LOG(BRIDGE_LOG_INFO, "rows", frame, rows);
+    return (0);
+}
+
+BRIDGE_EXPORT(toucher) int toucher(void)
+{
+    return (0);
+}
+
+BRIDGE_EXPORT(member) int member(void)
+{
+    return (0);
+}
+
+#if defined(EITHER_GROUPS) || defined(EITHER_JOINED)
+    #if defined(EITHER_JOINED)
+constexpr uint8_t BETWEEN = BRIDGE_OR;
+    #else
+constexpr uint8_t BETWEEN = BRIDGE_OPTIONAL;
+    #endif
+
+static void add_groups(void)
+{
+    bridge_term_t t[5] = {{ slot[0], BRIDGE_READ, BRIDGE_OR, 0 },
+        { slot[1], BRIDGE_READ, BRIDGE_OR, 0 },
+        { slot[2], BRIDGE_READ, BETWEEN, 0 },
+        { slot[1], BRIDGE_READ, BRIDGE_OR, 0 },
+        { slot[2], BRIDGE_READ, BRIDGE_OR, 0 }};
+
+    groups_q = BRIDGE_ADD_SYSTEM("groups", "present", t, 5, nullptr, 0,
+        nullptr, 0);
+}
+#endif
+
+#if defined(EITHER_TOUCH) || defined(EITHER_TOUCH_R)
+    #if defined(EITHER_TOUCH_R)
+constexpr uint32_t TOUCHED = 2;
+    #else
+constexpr uint32_t TOUCHED = 0;
+    #endif
+
+static void add_touch(void)
+{
+    bridge_term_t t[2] = {{ slot[TOUCHED], BRIDGE_WRITE, BRIDGE_AND, 0 },
+        { slot[1], BRIDGE_READ, BRIDGE_OR, 0 }};
+
+    (void)BRIDGE_ADD_SYSTEM("toucher", "update", t, 1, nullptr, 0, nullptr,
+        0);
+    t[0] = (bridge_term_t){ slot[0], BRIDGE_READ, BRIDGE_OR, 0 };
+    (void)BRIDGE_ADD_SYSTEM("member", "update", t, 2, nullptr, 0, nullptr,
+        0);
+}
+#endif
+
 BRIDGE_EXPORT(enter) int enter(void)
 {
     BRIDGE_LOG(BRIDGE_LOG_INFO, "enter", frame,
@@ -116,5 +179,11 @@ BRIDGE_EXPORT(init) int init(void)
     t[0] = (bridge_term_t){ slot[2], BRIDGE_READ, BRIDGE_NOT, 0 };
     query = BRIDGE_ADD_SYSTEM_AS(BRIDGE_IDLE_SKIP, "walk", "present", t, 3,
         nullptr, 0, nullptr, 0);
+#if defined(EITHER_GROUPS) || defined(EITHER_JOINED)
+    add_groups();
+#endif
+#if defined(EITHER_TOUCH) || defined(EITHER_TOUCH_R)
+    add_touch();
+#endif
     return (0);
 }
