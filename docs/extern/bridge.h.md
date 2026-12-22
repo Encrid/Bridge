@@ -1726,6 +1726,10 @@ The result is the number of terms. Bridge fills at most `max` items. It is -1 fo
 The result is the number of those systems, which are all of the same module and kind. An observer runs after observers only. Bridge fills at most `max` places, from the lowest.
 It is -1 for a place past the list. An order that `bridge_set_order` gives does not show here.
 
+| Not used | Why | The condition that brings it back |
+| --- | --- | --- |
+| A read of the pairs of `bridge_set_order` | The host that calls `bridge_set_order` holds the pairs, and states them. Bridge gives the level of each system, and the before of its module. A read of the pairs is more API for a value that the host has: Minimal, Explicit. | A tool must read the order of a world whose host it cannot ask, for example an inspector that the host did not build. |
+
 ## Turning a system off
 
 A tool of the host can stop a system or an observer for a while, and leave its module as it is.

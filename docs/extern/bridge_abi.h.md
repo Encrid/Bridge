@@ -577,7 +577,7 @@ A barrier with nothing to apply still drains the logs and settles the failures o
 | --- | --- | --- |
 | A skip of a barrier around an exclusive system that has nothing to apply | Each phase then counts the same barriers, and each barrier drains the logs and settles the failures: Explicit, Scalable. | A measure where the barriers around exclusive systems with no change cost more than the work of the round. |
 | A point that the scheduler adds between two systems to apply their changes, as `auto_insert_apply_deferred` of Bevy | Bridge applies at the barrier after each phase: Fast. A system that must see a change at once states `BRIDGE_RUN_EXCLUSIVE`: Explicit. | A phase holds many chains of systems, and each must see the changes of the one before it. |
-| A change that waits for a later tick, as `DelayedCommands` of Unity | A module keeps the due tick in a component, and its system acts at that tick: Deterministic, Modular. | Many modules keep due ticks, and their tests show in a profile. |
+| A change that waits for a later tick, as `DelayedCommands` of Bevy | A module keeps the due tick in a component, and its system acts at that tick: Deterministic, Modular. | Many modules keep due ticks, and their tests show in a profile. |
 
 ### A pinned system
 
@@ -787,9 +787,9 @@ A level of the scheduler runs its systems at once, so it takes one tick, where B
 | --- | --- | --- |
 | A count of barriers as the number of a column | A filter after a writer in its phase misses each change of a writer that runs each frame: Explicit. | No phase holds a filter after a writer of its type. |
 | The marks of a phase, given after the phase | A filter after a writer sees the change a frame late, by the order of the systems: Explicit. | The systems of a level must see their changes only at the end of the phase. |
-| A filter of structural change, as the order version of Unity, the counters of flecs and `ChunkSerialModificationNumber` of Mass | An observer hears each attach, detach and destroy: Minimal. | A system must skip each table whose rows did not move, and an observer costs more than a number for each table. |
+| A filter of structural change, as the order version of Unity, the counters of flecs and `ChunkSerialModificationNumber` of Mass | An observer hears each entity that enters its terms, gets an attach of a term, or leaves them, as `BRIDGE_ON_ENTER`, `BRIDGE_ON_ATTACH` and `BRIDGE_ON_LEAVE` tell: Minimal. | A system must skip each table whose rows did not move, and an observer costs more than a number for each table. |
 | `set_if_neq` and `bypass_change_detection` of Bevy | A mark comes from the write term of a system that ran, so a compare of values saves no mark. A write with no mark would hide it from each filter: Explicit. | A mark for each row, which a compare could then save. |
-| `Added` and `Spawned` of Bevy, as a term | An observer of `BRIDGE_ON_ATTACH` hears each attach, and an attach marks its column: Minimal. | One span must hold just the rows added since the last run of a system, and an observer list costs more. |
+| `Added` and `Spawned` of Bevy, as a term | An observer of `BRIDGE_ON_ATTACH` hears each attach of a type that a term of it names, other than a term of `BRIDGE_NOT`. The entity must match the terms after the barrier. An attach also marks its column: Minimal. | One span must hold just the rows added since the last run of a system, and an observer list costs more. |
 
 ## Target terms
 
@@ -1091,6 +1091,8 @@ At a reload, each list field of the type must stay, with its item type and `N`. 
 | --- | --- | --- |
 | An entry `free` of the module | It would make two rules of ownership. A forgotten call leaks, and a save, a clone and a reload could not tell which bytes are live: Explicit, Deterministic. | A list must outlive its field. |
 | A default room, as the 128 bytes of Unity | A default would hide the size of a row: Explicit. | Most fields of the games state the same room. |
+| A map or a set in a component, as `EcsMap` of flecs, `HashMap` and `HashSet` of Bevy, or an associative container of EnTT | A list field of pairs that the module keeps in the order of the keys gives a search. Its order does not depend on an address: Deterministic, Minimal. | A profile shows the search of a sorted list as a cost that matters, for example a list of many thousand keys. |
+| A reference to a blob of shared data that does not change, as `BlobAssetReference` of Unity | Such data is a singleton, or an entity with list fields that other entities name by id: Minimal. | Many worlds must share one copy of the data, and a copy for each world costs too much memory. |
 
 ### The cells of a list
 
@@ -1139,7 +1141,10 @@ With `at` at 0, they are the items in the row. Else `at` is where `count` items 
 | `room` | How many items the new room holds. |
 
 The barrier moves the items in the order of the queues, as it applies an attach. Until then the old room serves.
-A room of more than `N` items is a block of the heap. A room of `N` or fewer puts the items back in the row.
+A room of more than `N` items is a block of the heap. A room of `N` or fewer puts the items back in the row. Thus a short list needs no block of the heap and no indirection: Fast, Minimal.
+
+A buffer of Unity never moves back into its chunk. A list that stays in its block comes back if a profile shows the moves as a cost that matters.
+
 A room below `count` keeps the first items, as many as fit.
 A `resize` needs the grant and the `changes` of an `attach`, and an entity that holds the type at the barrier.
 
@@ -1168,12 +1173,16 @@ The messages of a step stay until the first barrier after the next call of the h
 A host also sends with `bridge_write`: `BRIDGE_EDIT_SEND`.
 
 State that must last past that barrier is a component on an entity.
-A message has no target entity. A field that keeps an id names the entity, and the observer reads it.
+A message has no target entity, as an event of Bevy, flecs or Mass can have. A field that keeps an id names the entity, and the observer reads it. Thus a target needs no API of its own: Minimal. A target comes back if an observer must hear only the messages of one entity.
 
 | Not used | Why | The condition that brings it back |
 | --- | --- | --- |
 | Readers that pull with a cursor in their own phase | The host runs the phases in any order, so a reader that does not run loses messages or holds all of them. | A reader must read in its own phase, in parallel. |
 | An entity for each message | Each message costs an entity and a change of its table. An entity stays the form for a message that must last past one barrier. | No game sends more than a few messages in a frame. |
+| A reader that changes a message, as `MessageMutator` of Bevy | An observer of `BRIDGE_ON_MESSAGE` reads with `BRIDGE_READ` only. A reader that must change a message sends a new one, so each reader sees what was sent: Explicit, Deterministic. | Readers must change one message in a stated order, and a new message for each change costs too much. |
+| Queues by name, and a delivery when a call asks for it, as the dispatcher of EnTT | One message type is one queue. The barrier delivers the messages, and no call does: Minimal, Deterministic. | Two queues of one type must deliver at different times. |
+| A send after a time, as `DelaySignalEntity` of Mass | A measure of time is no result. A module keeps in a component the round when a send is due, and sends in that round: Deterministic, Modular. | Many modules must delay sends in the same way, and each keeps the same code for it. |
+| An emit that runs the observers inside the call, as `ecs_emit` of flecs or `trigger` of EnTT | Bridge delivers each message at the barrier, in a stated order. An emit in the call would run the code of other modules during a system: Deterministic. | A reader must act before the sender returns, and the next barrier is too late. |
 
 ## describe
 
@@ -1279,6 +1288,11 @@ An item of an array of `count` items is `count` times smaller than the field.
 | `BRIDGE_FIELD_REF_CASCADE` | A `bridge_ref_cascade_t`. |
 | `BRIDGE_FIELD_LIST` | A list field: *Lists*. `type` names the type of its items, and `count` is its room in the row. |
 
+| Not used | Why | The condition that brings it back |
+| --- | --- | --- |
+| An opaque type with its own code to write and read it, as `EcsOpaque` of flecs | Each field is a stated kind in the description, which the host, a save and the net read. An opaque type hides its layout from them: Explicit, Modular. | A value has a form that no field kind can state, for example a value of a library that hides its layout. |
+| A compact encoding of a value, as `FMassInt16Real` of Mass | A field has a stated width, such as `BRIDGE_FIELD_INT16`, and the module states the scale: Minimal, Explicit. | Many modules must read one field with one scale, and each states the scale again. |
+
 ### The list in time
 
 - The types change only in `bridge_load`, `bridge_unload` and `bridge_reload`. Thus each call of one phase sees the same list.
@@ -1377,6 +1391,10 @@ The policy is stated for each field, as Bevy and flecs state it for each relatio
 | A refusal of a destroy while a holder names its target, as `Panic` of flecs | A destroy that one module queues would stop the module of a holder: Modular. | A project needs a destroy refused while a holder names its target. |
 | A removal of the component when its target goes, as `Remove` of flecs and a relation of Bevy | The component can hold more fields than the reference, and a removal would drop them. A clear writes 0, which a reader tests: Explicit. | A component that holds only its reference must leave its holder, so that a query skips it. |
 | A query of the holders, as Bevy keeps them on the target | *holders* gives them for one target, and no term matches on them. A term would need the holders in the archetype, as pairs do: Minimal. | A system must walk the holders of many targets in each phase. |
+| An element that a relation adds to each entity in it, as Mass adds | A reference adds nothing to its target, so a reference moves no row to another table: Fast. | A target must find its holders in its walk, and *holders* costs too much. |
+| A policy for each role of a relation, as `DestructionPolicy` of Mass | The type of each field states keep, clear or cascade, where the reference is: Explicit. | One field must act in two ways, by the role of the entity that it names. |
+| A patch of the holder by code outside the relation, as `Splice` of Mass | A field of `bridge_ref_clear_t` becomes 0, and with `track_changes` its column counts as changed. A system with a term of `BRIDGE_CHANGED` finds it, and patches the holder with an attach: Minimal, Extensible. | Many modules must patch their holders in the same way, and each keeps the same code for it. |
+| A destroy that calls code of the user, as `Custom` of Mass | A field of `bridge_ref_keep_t` keeps the id. An observer of `BRIDGE_ON_LEAVE` hears the target go, and a read of the id finds it dead by its generation: Minimal, Extensible. | A module cannot find the holders of a field that keeps, and *holders* must list them. |
 
 ## holders
 
@@ -1395,6 +1413,10 @@ When the count does not fit `out_len`, nothing is written, and the module asks a
 The ids follow the order in which the index got them, which repeats on each run.
 The index changes only at a barrier, so a phase sees one list.
 A stale id has no holder. The entity of the singletons is the id 0.
+
+| Not used | Why | The condition that brings it back |
+| --- | --- | --- |
+| One holder for each target, as the one-to-one relations of Bevy or `bExclusive` of Mass | A field holds one id, and an entity carries one value of a component, so a holder names one target. *holders* gives the holders of a target, and a module that finds two detaches one: Minimal, Extensible. | Two modules that do not know each other must keep one relation of one holder. |
 
 ## clone
 
@@ -1444,6 +1466,11 @@ The module states each source in the list. Bridge follows no reference field to 
 | A copy of the types alone, as `copy_value` false of flecs | A value of zeros is no stated value. An attach of `BRIDGE_ZEROED` gives it where a module wants it: Explicit. | The copy of the values costs more than the writes that follow it. |
 | A copy by a loop over each pool, as EnTT gives it with `registry.storage()` | A group would take a call for each member, and the remap would be the work of the module: Minimal. | No template holds more than one entity. |
 | A copy of the name, which `ecs_clone` leaves out | Bridge has no names of entities. | Bridge names entities. |
+| The slots of the children, as flecs gives | A clone gives the new ids in the order of the sources. So a module maps a slot by its place: Minimal, Deterministic. | A module must find a copy by a name, and its place in the list cannot give it. |
+| A clone function for each type, as Bevy gives | `clone` copies the values, and an observer of the module that hears the copy enter fixes it. Bridge calls no code of a type: Minimal, Modular. | A copy must be fixed before any observer runs. |
+| A move of the components to a new entity, as `move_components` of Bevy | A clone, then a detach in the source, gives it: Minimal. | A profile shows the copy of a large component as a cost that matters. |
+| A scene with patches of fields, as the scenes of Bevy | An attach of a whole value after the clone gives it, before the barrier: Minimal. | A scene must change some fields of many copies, and the attach of whole values after the clone costs too much. |
+| A template that the data builds from settings with traits, as the templates of Mass | The data of the game builds the template in a module or in the host. The clone of the template entity then makes each spawn: Modular, Minimal. | Many modules must build entities from one form of data, and each keeps the same code for it. |
 
 ## When a type changes
 
