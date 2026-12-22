@@ -17,30 +17,37 @@ false = { run = ["{python}", "{root}/tests/shared/exports.py", "--marked", "{roo
 [[case]]
 name = "the package ships no cut build: each artifact with -cut in its name or a BRIDGE_CUT_ define is a test artifact"
 process = "command"
-run = ["{python}", "{root}/tests/shared/cut_builds.py", "{root}/.toolchain/config/artifacts.toml"]
+run = ["{python}", "{root}/tests/shared/cut_builds.py", "{root}", "{target}", "{root}/.toolchain/config/artifacts.toml"]
 claims = { status = 0, line = ["cut builds in the package: 0"] }
-false = { run = ["{python}", "{root}/tests/shared/cut_builds.py", "{root}/tests/shared/cut_builds_old.toml"] }
+false = { run = ["{python}", "{root}/tests/shared/cut_builds.py", "{root}", "{target}", "{root}/tests/shared/cut_builds_old.toml"] }
 
 [[case]]
 name = "a shipped program that links a cut archive is a cut build in the package"
 process = "command"
-run = ["{python}", "{root}/tests/shared/cut_builds.py", "{root}/.toolchain/config/artifacts.toml", "link"]
+run = ["{python}", "{root}/tests/shared/cut_builds.py", "{root}", "{target}", "{root}/.toolchain/config/artifacts.toml", "link"]
 claims = { status = 0, line = ["a cut build in the package: seam-shipped", "cut builds in the package: 1"] }
-false = { run = ["{python}", "{root}/tests/shared/cut_builds.py", "{root}/.toolchain/config/artifacts.toml", "unlinked"] }
+false = { run = ["{python}", "{root}/tests/shared/cut_builds.py", "{root}", "{target}", "{root}/.toolchain/config/artifacts.toml", "unlinked"] }
 
 [[case]]
 name = "a shipped program that links a test archive with a cut define and no -cut in its name is a cut build in the package"
 process = "command"
-run = ["{python}", "{root}/tests/shared/cut_builds.py", "{root}/.toolchain/config/artifacts.toml", "renamed"]
+run = ["{python}", "{root}/tests/shared/cut_builds.py", "{root}", "{target}", "{root}/.toolchain/config/artifacts.toml", "renamed"]
 claims = { status = 0, line = ["a cut build in the package: seam-shipped", "cut builds in the package: 1"] }
-false = { run = ["{python}", "{root}/tests/shared/cut_builds.py", "{root}/.toolchain/config/artifacts.toml", "unlinked"] }
+false = { run = ["{python}", "{root}/tests/shared/cut_builds.py", "{root}", "{target}", "{root}/.toolchain/config/artifacts.toml", "unlinked"] }
+
+[[case]]
+name = "a shipped program that links a file under the build output that names no artifact is refused, so no link escapes the check"
+process = "command"
+run = ["{python}", "{root}/tests/shared/cut_builds.py", "{root}", "{target}", "{root}/.toolchain/config/artifacts.toml", "stray"]
+claims = { status = 2, line = ["cut_builds.py: seam-shipped links {out}/bridge-gone.a, which names no artifact of the build"] }
+false = { run = ["{python}", "{root}/tests/shared/cut_builds.py", "{root}", "{target}", "{root}/.toolchain/config/artifacts.toml", "unlinked"] }
 
 [[case]]
 name = "cut_builds.py refuses a mode that it does not know, and runs no check"
 process = "command"
-run = ["{python}", "{root}/tests/shared/cut_builds.py", "{root}/.toolchain/config/artifacts.toml", "linked"]
-claims = { status = 2, line = ["cut_builds.py: no mode linked: the modes are real, link, renamed, unlinked"] }
-false = { run = ["{python}", "{root}/tests/shared/cut_builds.py", "{root}/.toolchain/config/artifacts.toml", "link"] }
+run = ["{python}", "{root}/tests/shared/cut_builds.py", "{root}", "{target}", "{root}/.toolchain/config/artifacts.toml", "linked"]
+claims = { status = 2, line = ["cut_builds.py: no mode linked: the modes are real, link, renamed, unlinked, stray"] }
+false = { run = ["{python}", "{root}/tests/shared/cut_builds.py", "{root}", "{target}", "{root}/.toolchain/config/artifacts.toml", "link"] }
 
 [[case]]
 name = "each cut of the relay alone, with no test build, stops the compile, so no package can ship a cut"
@@ -50,4 +57,5 @@ rows = [
     { name = "BRIDGE_CUT_LIST_ITEMS with no test build stops the compile", in = "BRIDGE_CUT_LIST_ITEMS bare", claims = { line = ["BRIDGE_CUT_LIST_ITEMS: refused BRIDGE_CUT_* is for the test build of Bridge only"] }, false = "BRIDGE_CUT_LIST_ITEMS test" },
     { name = "BRIDGE_CUT_NESTED_STOP with no test build stops the compile", in = "BRIDGE_CUT_NESTED_STOP bare", claims = { line = ["BRIDGE_CUT_NESTED_STOP: refused BRIDGE_CUT_* is for the test build of Bridge only"] }, false = "BRIDGE_CUT_NESTED_STOP test" },
     { name = "BRIDGE_CUT_UNDESCRIBED with no test build stops the compile", in = "BRIDGE_CUT_UNDESCRIBED bare", claims = { line = ["BRIDGE_CUT_UNDESCRIBED: refused BRIDGE_CUT_* is for the test build of Bridge only"] }, false = "BRIDGE_CUT_UNDESCRIBED test" },
+    { name = "a row that is no cut of the relay is refused with its text", in = "BRIDGE_CUT_GONE bare", claims = { line = ["cut_guard.py: the row 'BRIDGE_CUT_GONE bare' is not a cut of BRIDGE_CUT_LIST_ITEMS, BRIDGE_CUT_NESTED_STOP, BRIDGE_CUT_UNDESCRIBED, and bare or test"] }, false = "BRIDGE_CUT_LIST_ITEMS bare" },
 ]

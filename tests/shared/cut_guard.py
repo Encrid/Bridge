@@ -42,7 +42,7 @@ def main():
         if cut in archives and mode in ('bare', 'test'):
             compile_cut(root, values, archives[cut], cut, mode == 'test')
         else:
-            print('cut_guard.py: a row is a cut of %s, and bare or test' % ', '.join(CUTS))
+            print("cut_guard.py: the row '%s' is not a cut of %s, and bare or test" % (line.strip(), ', '.join(CUTS)))
         print('', flush=True)
 
 
