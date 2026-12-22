@@ -10,15 +10,25 @@ The ids added at or after `since` are thus a tail of the block. The rest of the 
 
 ## The log
 
-`ids_log` holds the count of ids added since the load, and a ring of the last 16 refills that added ids.
-Each entry holds the tick of the refill and the count before it.
-`tick` is the tick of the last change that is not a window: a refill that gives ids back, or a restore.
+`ids_log` holds the count of ids added since the load, the last restore, or the clone of a worker.
+It also holds a ring of the last 16 refills that added ids. Each entry holds the tick of the refill and the count before it.
+`tick` is the tick of the last change that a delta cannot send as a tail.
+These changes are a refill that returns ids, a restore, and a refill outside a barrier.
+
+## A refill outside a barrier
+
+A barrier advances the tick, so the ids of a refill at a barrier come after each image of an earlier tick.
+A refill outside a barrier does not advance it.
+Such refills are a spawn of the host that finds too few ids (`refill_short`), and the first refill of a load (`start_loaded`).
+An image taken at that same tick then holds the new ids, but a delta of that tick would count them in the tail again.
+So such a refill sets `tick`, and each delta of a `since` at or before it holds the whole block.
 
 ## The tail
 
 `storage_ids_tail` walks the ring from the newest entry while its tick is at or after `since`.
 The tail is the count now less the count before the oldest such entry, at most `id_count`.
 The whole block goes when `tick` is at or after `since`, or when the ring lost an entry that may be in the tail.
+A worker starts with an empty log: `reset_runs` clears the log that `module_clone_worker` copies from the main.
 
 ## Functions
 

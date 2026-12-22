@@ -83,6 +83,7 @@ static int64_t forge(const char *arg, uint8_t *at, int64_t len)
     put(find_share(find_section(at, 8)) + 12, arg, "share-head", 1);
     put(find_share(find_section(at, 8)) + 20, arg, "share-range", 1);
     put(find_section(at, 9) + 24, arg, "ids-kept", 100000);
+    put(find_section(at, 9) + 36, arg, "ids-pad", 1);
     put(find_section(at, 7), arg, "ref-gap", 1000);
     put(find_section(at, 7) + 12, arg, "ref-form", 2);
     put(rows + 8, arg, "row-order", 0);
@@ -136,7 +137,7 @@ void test_forge_delta(host_t *h)
     uint8_t *delta = nullptr;
 
     if (server) {
-        if (strcmp(h->arg, "ids-kept"))
+        if (strncmp(h->arg, "ids-", 4))
             host_run_frames_unsaid(server, 1);
         else
             printf("moved %d\n", test_move_one(h, server));

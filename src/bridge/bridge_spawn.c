@@ -29,6 +29,7 @@ static void refill_short(bridge_world_t *w, module_t *m, uint32_t count)
         return;
     storage_hand_out(w->storage, m->ids, m->id_next);
     block_refill(w, m);
+    m->ids_log.tick = w->ticks;
 }
 
 static int spawn_now(bridge_world_t *w, const char *identity, uint64_t *ids,

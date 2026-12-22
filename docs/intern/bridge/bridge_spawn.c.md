@@ -25,6 +25,6 @@ A host thus spawns any number of ids over several calls, `spawns` at most in one
 | Function | Result |
 | --- | --- |
 | `bridge_find_writer` | The running module of an identity, or null with a record. |
-| `refill_short` | Hands out the spawned ids and refills the reserve of the module, when it holds fewer than `count`. |
+| `refill_short` | Hands out the spawned ids and refills the reserve of the module, when it holds fewer than `count`. Marks the log of the ids, so a delta of this tick holds the whole block: `docs/intern/storage/storage_id_log.c.md`. |
 | `spawn_now` | Takes `count` ids, or none with a record. |
 | `bridge_spawn` | Claims the world and calls `spawn_now`. 1 when it cannot claim it. |
