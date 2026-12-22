@@ -64,6 +64,10 @@ static int run_rule(const char *name, rules_rule_fn_t run,
         "%llu, merged %llu\n", name, (unsigned long long)t.changes,
         (unsigned long long)t.skipped, (unsigned long long)t.refused,
         (unsigned long long)t.merged);
+    printf("%s: list attaches refused %llu\n", name,
+        (unsigned long long)t.lists_refused);
+    printf("%s: writes refused for a reason other than a dead entity %llu"
+        "\n", name, (unsigned long long)t.odd);
     return (failed ? 1 : 0);
 }
 

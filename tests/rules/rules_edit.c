@@ -3,20 +3,29 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include <string.h>
+
 #include "rules.h"
 
 static const char ME[] = "shown:shown@0.1.0";
 
-static void put(rules_world_t *s, uint32_t kind, uint32_t type, uint64_t id,
+static int put(rules_world_t *s, uint32_t kind, uint32_t type, uint64_t id,
     const void *value)
 {
     bridge_edit_t e = { kind, s->types[type], id, type == RULES_MARK
         ? nullptr : value };
-    int got = bridge_write(s->h.w, ME, &e, kind ? 1 : 0);
+    int got;
+    bool odd;
 
+    rules_forget();
+    got = bridge_write(s->h.w, ME, &e, kind ? 1 : 0);
+    odd = got && !strstr(rules_last_say(), "their entity is dead");
+    s->odd += odd;
     s->changes += !got && (kind == BRIDGE_EDIT_DESTROY
         || kind == BRIDGE_EDIT_ATTACH || kind == BRIDGE_EDIT_DETACH);
     s->refused += got != 0;
+    s->lists_refused += odd && type == RULES_LABEL;
+    return (got);
 }
 
 static uint64_t pick(rules_world_t *s, rules_rng_t *r)
@@ -46,23 +55,36 @@ void rules_spawn(rules_world_t *s, rules_rng_t *r)
             e[n++] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, s->types[more[i]],
                 id, more[i] == RULES_MARK ? nullptr : v };
     s->changes++;
-    s->refused += bridge_write(s->h.w, ME, e, n) != 0;
+    rules_forget();
+    if (bridge_write(s->h.w, ME, e, n)) {
+        s->refused++;
+        s->odd++;
+    }
+}
+
+static void give_old(rules_world_t *s, const uint8_t *bytes, uint32_t len,
+    uint64_t id)
+{
+    int64_t at = bridge_alloc(s->h.w, ME, bytes, len);
+    uint32_t text[2] = { (uint32_t)at, len };
+
+    if (at >= 0)
+        (void)put(s, BRIDGE_EDIT_ATTACH, RULES_LABEL, id, text);
 }
 
 static void give_list(rules_world_t *s, rules_rng_t *r, uint64_t id)
 {
-    uint8_t bytes[32];
-    uint32_t len = 1 + rules_below(r, sizeof(bytes));
-    int64_t at;
-    uint32_t text[2];
+    alignas(8) uint8_t value[8 + 32];
+    uint32_t len = 1 + rules_below(r, 32);
+    const uint32_t text[2] = { 8, len };
 
+    memcpy(value, text, sizeof(text));
     for (uint32_t i = 0; i < len; i++)
-        bytes[i] = (uint8_t)rules_next(r);
-    at = bridge_alloc(s->h.w, ME, bytes, len);
-    text[0] = (uint32_t)at;
-    text[1] = len;
-    if (at >= 0)
-        put(s, BRIDGE_EDIT_ATTACH, RULES_LABEL, id, text);
+        value[8 + i] = (uint8_t)rules_next(r);
+    if (s->old_list)
+        give_old(s, value + 8, len, id);
+    else
+        (void)put(s, BRIDGE_EDIT_ATTACH, RULES_LABEL, id, value);
 }
 
 static void edit_one(rules_world_t *s, rules_rng_t *r, uint32_t op)
@@ -75,13 +97,15 @@ static void edit_one(rules_world_t *s, rules_rng_t *r, uint32_t op)
     int32_t v[3] = { (int32_t)rules_next(r), 7, 1 };
     bool on = rules_below(r, 2);
     uint32_t type = op == 1 ? more[rules_below(r, 5)] : RULES_POS;
+    uint64_t id;
 
     if (op == 2)
         type = rules_below(r, RULES_TYPES);
     if (op == 4 || op == 5)
         type = op == 4 ? RULES_LIT : RULES_WORLD;
-    put(s, kinds[op], type, op == 5 ? 0 : pick(s, r), op == 4 ? (void *)&on
-        : (void *)v);
+    id = op == 5 || type == RULES_WORLD ? 0 : pick(s, r);
+    if (op != 4 || !put(s, BRIDGE_EDIT_ATTACH, RULES_LIT, id, v))
+        (void)put(s, kinds[op], type, id, op == 4 ? (void *)&on : (void *)v);
 }
 
 void rules_step(rules_world_t *s, rules_rng_t *r, bool each)
@@ -96,5 +120,5 @@ void rules_step(rules_world_t *s, rules_rng_t *r, bool each)
     else
         edit_one(s, r, op - 4);
     for (uint32_t i = 0; each && i < s->count; i++)
-        put(s, BRIDGE_EDIT_ATTACH, RULES_POS, s->ids[i], v);
+        (void)put(s, BRIDGE_EDIT_ATTACH, RULES_POS, s->ids[i], v);
 }

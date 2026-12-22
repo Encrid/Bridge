@@ -88,6 +88,8 @@ int rules_open(rules_world_t *s, uint64_t seed, uint32_t count)
 void rules_close(rules_world_t *s, rules_try_t *t)
 {
     t->changes += s->changes;
+    t->lists_refused += s->lists_refused;
+    t->odd += s->odd;
     t->skipped += s->refused;
     (void)bridge_destroy(s->h.w);
     s->h.w = nullptr;
