@@ -135,7 +135,7 @@ bool rules_refusal(rules_try_t *t)
     if (ok) {
         base = rules_take(s[0].h.w, -1);
         for (uint32_t i = 0; i < RULES_STEPS; i++)
-            rules_advance(&s[0], &(rules_rng_t){ t->seed + i }, true);
+            rules_advance(&s[0], &(rules_rng_t){ t->seed + i }, 1);
         good = rules_take(s[0].h.w, full ? -1 : (int64_t)s[0].since);
         ok = good.len > 16 && try_all(s, base, good, t);
     } else
