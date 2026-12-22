@@ -36,11 +36,12 @@ docs/decisions/entity_references.md, *7. Tailor*
 
 ## 3. References
 
-The research of 2026-12-10 read each source at the place given.
+The research of 2026-12-10 read each source at the place given. The row of the builtin ids of flecs was read on 2026-12-21.
 
 | Reference | A range | An id at a chosen place | What runs out |
 | --- | --- | --- | --- |
 | flecs v4.2, the manual of entities, the parts on ranges and manual ids: https://www.flecs.dev/flecs/md_docs_2EntitiesComponents.html | `ecs_entity_range_new(min, max)`, then `ecs_entity_range_set`. Each range recycles its own ids. | `ecs_make_alive(id)`, and `ecs_set_version` for the generation | The active range: an assert |
+| flecs v4.2, the manual of entities, the part Creation: https://www.flecs.dev/flecs/EntitiesComponents.html | The low ids: "Flecs creates a bunch of builtin entities, and reserves some of the id space for components" | - | - |
 | EnTT v4.0.0, the manual of the registry: https://raw.githubusercontent.com/skypjack/entt/master/docs/md/entity.md | `start_from(id)` keeps each index below `id` out of `create` | `create(hint)` | - |
 | Bevy 0.20, `World::spawn_at`: https://docs.rs/bevy/latest/bevy/ecs/world/struct.World.html | None | `spawn_at`. An index that the allocator did not give out can panic later. | - |
 | Unity Netcode for Entities, `Runtime/Snapshot/GhostComponent.cs` | None | None: `GhostInstance.ghostId` maps a net id to a local entity | - |
