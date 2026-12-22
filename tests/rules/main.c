@@ -22,16 +22,19 @@ typedef struct {
     uint64_t from;
     uint64_t seeds;
     const char *flag;
+    uint32_t sizes;
 } rules_plan_t;
 
 static void read_words(int count, char **words, rules_plan_t *p)
 {
-    *p = (rules_plan_t){ 1, 8, nullptr };
+    *p = (rules_plan_t){ 1, 8, nullptr, RULES_SIZES - 1 };
     for (int i = 2; i < count; i++) {
         if (!strcmp(words[i], "--seeds") && i + 1 < count)
             p->seeds = strtoull(words[++i], nullptr, 10);
         else if (!strcmp(words[i], "--from") && i + 1 < count)
             p->from = strtoull(words[++i], nullptr, 10);
+        else if (!strcmp(words[i], "--large"))
+            p->sizes = RULES_SIZES;
         else
             p->flag = words[i];
     }
@@ -40,7 +43,7 @@ static void read_words(int count, char **words, rules_plan_t *p)
 static int run_rule(const char *name, rules_rule_fn_t run,
     const rules_plan_t *p)
 {
-    rules_try_t t = { .flag = p->flag };
+    rules_try_t t = { .flag = p->flag, .sizes = p->sizes };
     uint64_t failed = 0;
 
     for (uint64_t s = p->from; s < p->from + p->seeds; s++) {
@@ -57,8 +60,8 @@ static int run_rule(const char *name, rules_rule_fn_t run,
         (unsigned long long)p->from, (unsigned long long)(p->from + p->seeds
             - 1), (unsigned long long)(p->seeds - failed),
         (unsigned long long)failed);
-    printf("%s: edits %llu, of them skipped %llu; applies refused %llu, "
-        "merged %llu\n", name, (unsigned long long)t.edits,
+    printf("%s: index changes %llu, writes refused %llu; applies refused "
+        "%llu, merged %llu\n", name, (unsigned long long)t.changes,
         (unsigned long long)t.skipped, (unsigned long long)t.refused,
         (unsigned long long)t.merged);
     return (failed ? 1 : 0);

@@ -9,8 +9,10 @@
     #include "host.h"
 
 constexpr uint32_t RULES_SMALL = 50;
-constexpr uint32_t RULES_LARGE = 5000;
-constexpr uint32_t RULES_SIZES = 3;
+constexpr uint32_t RULES_LARGE = 50000;
+constexpr uint32_t RULES_SIZES = 4;
+constexpr uint32_t RULES_PAGES = 512;
+constexpr uint32_t RULES_GAPS = 16;
 constexpr uint32_t RULES_ROOM = RULES_LARGE + 512;
 constexpr uint32_t RULES_TYPES = 8;
 constexpr uint32_t RULES_STEPS = 12;
@@ -39,7 +41,7 @@ typedef struct {
     uint32_t base;
     uint32_t types[RULES_TYPES];
     uint32_t since;
-    uint32_t edits;
+    uint32_t changes;
     uint32_t refused;
 } rules_world_t;
 
@@ -51,12 +53,26 @@ typedef struct {
 typedef struct {
     uint64_t seed;
     const char *flag;
-    uint64_t edits;
+    uint32_t sizes;
+    uint64_t changes;
     uint64_t skipped;
     uint64_t refused;
     uint64_t merged;
     char why[512];
 } rules_try_t;
+
+typedef struct {
+    uint32_t whole;
+    uint32_t count;
+    uint64_t rest;
+    uint32_t pages[RULES_PAGES];
+} rules_index_t;
+
+typedef struct {
+    uint32_t gaps;
+    uint32_t entries;
+    uint64_t rest;
+} rules_space_t;
 
 typedef bool (*rules_rule_fn_t)(rules_try_t *t);
 
@@ -70,7 +86,7 @@ void rules_hear(void *ud, const bridge_record_t *r);
 int rules_open(rules_world_t *s, uint64_t seed, uint32_t count);
 void rules_close(rules_world_t *s, rules_try_t *t);
 bool rules_join(rules_world_t *s, rules_bytes_t image, rules_try_t *t);
-void rules_advance(rules_world_t *s, rules_rng_t *r, bool frames);
+void rules_advance(rules_world_t *s, rules_rng_t *r, int frames);
 void rules_spawn(rules_world_t *s, rules_rng_t *r);
 void rules_step(rules_world_t *s, rules_rng_t *r, bool each);
 
@@ -80,6 +96,9 @@ bool rules_same(rules_bytes_t a, rules_bytes_t b, rules_try_t *t,
 uint64_t rules_section(rules_bytes_t b, uint32_t id, uint64_t *at);
 uint32_t rules_count_sections(rules_bytes_t b);
 uint64_t rules_hash(rules_bytes_t b);
+bool rules_read_index(rules_bytes_t d, rules_index_t *x);
+bool rules_read_space(rules_bytes_t d, rules_space_t *x);
+bool rules_page_changed(rules_bytes_t was, rules_bytes_t now, uint32_t page);
 
 rules_bytes_t rules_guard(const uint8_t *at, int64_t len);
 void rules_unguard(rules_bytes_t b);

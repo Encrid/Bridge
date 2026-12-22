@@ -15,7 +15,7 @@ static void run_steps(rules_world_t *s, uint64_t seed)
 
     for (uint32_t i = 0; i < RULES_STEPS; i++) {
         r = (rules_rng_t){ seed * 0x9e3779b97f4a7c15ull + i };
-        rules_advance(s, &r, true);
+        rules_advance(s, &r, 1);
     }
 }
 

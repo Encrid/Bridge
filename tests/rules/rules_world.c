@@ -36,6 +36,7 @@ static void set_host(host_t *h)
     host_init(h, 0, nullptr);
     h->cfg.backend_count = 1;
     h->cfg.budget.entities = 2 * RULES_ROOM;
+    h->cfg.budget.columns = 1 << 27;
     h->cfg.budget.sparse_sets = 2;
     h->cfg.budget.direct_indexed = 1;
     h->cfg.budget.heap = 1 << 16;
@@ -49,7 +50,7 @@ static int load(rules_world_t *s)
     bridge_artifact_t a;
 
     host_state_guarded(&a, ME, "shown");
-    a.cfg.spawns = RULES_ROOM;
+    a.cfg.spawns = (s->base < RULES_SMALL ? RULES_SMALL : s->base) + 512;
     a.cfg.persistent = 256;
     a.cfg.changes = 4096;
     if (bridge_load(s->h.w, &a))
@@ -86,7 +87,7 @@ int rules_open(rules_world_t *s, uint64_t seed, uint32_t count)
 
 void rules_close(rules_world_t *s, rules_try_t *t)
 {
-    t->edits += s->edits;
+    t->changes += s->changes;
     t->skipped += s->refused;
     (void)bridge_destroy(s->h.w);
     s->h.w = nullptr;
