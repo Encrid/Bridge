@@ -111,6 +111,7 @@ Option C is the base. Each choice below gives the need that decides it.
 | A place past the list is refused with a record of the place and of the length of the list. The result is 1, and nothing changes. | Explicit |
 | From the sink, or from another thread during a call, the result is 1 with no record, as for `bridge_set_order`. A module pinned to another thread refuses it with a record. | Deterministic |
 | A world that stopped takes the switch, since the switch changes no row. | Control |
+| The switch is state of the world, so an image and a delta hold it: `docs/decisions/net_blocks.md`, *7. Tailor*. A host that switches and must send that tick sends a full image. | Deterministic |
 | The switch takes effect at the next call of a phase. A host calls it between two phases, as `bridge_set_order`. | Deterministic |
 
 No field of a struct changes. Two functions join the seam of the host, which is still open. So `BRIDGE_HOST_ABI` keeps 1: `docs/extern/bridge.h.md`, *BRIDGE_HOST_ABI*.
