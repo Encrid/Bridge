@@ -245,3 +245,22 @@ include = ["include", "tests/support", "{toolchain}/runtime"]
 defines = ["{paths}"]
 flags = ["{quiet}", "{system_defines}", "{system_libraries}", "{aligned}"]
 link = ["{out}/bridge-cut-delta-modules-late.a", "{bridge_os}/os.a", "{host_resources}"]
+
+[[artifact]]
+name = "bridge-cut-resize-freed"
+kind = "archive"
+test = true
+sources = ["src/**/*.c"]
+include = ["include", "{bridge_os}/include", "src", "src/abi", "src/backend", "src/block", "src/bridge", "src/config", "src/module", "src/pool", "src/region", "src/reload", "src/say", "src/schedule", "src/schema", "src/storage"]
+defines = ["BRIDGE_BUILDING", "BRIDGE_CUT_RESIZE_FREED", "BRIDGE_TEST_BUILD"]
+flags = ["{quiet}", "{hidden}", "{system_defines}", "{aligned}"]
+
+[[artifact]]
+name = "storage-cut-resize-freed"
+kind = "program"
+test = true
+sources = ["tests/storage/*.c", "tests/support/host_copy*.c"]
+include = ["include", "tests/support", "{toolchain}/runtime", "{bridge_os}/include", "src", "src/abi", "src/backend", "src/block", "src/bridge", "src/config", "src/module", "src/pool", "src/region", "src/reload", "src/say", "src/schedule", "src/schema", "src/storage"]
+defines = ["BRIDGE_BUILDING", "{paths}"]
+flags = ["{quiet}", "{system_defines}", "{system_libraries}", "{aligned}"]
+link = ["{out}/bridge-cut-resize-freed.a", "{bridge_os}/os.a"]

@@ -8,16 +8,31 @@
 #include "storage_tell.h"
 #include "storage_value.h"
 
-static uint32_t find_resized(const storage_t *r, const change_t *ch)
+#if defined(BRIDGE_CUT_RESIZE_FREED) && !defined(BRIDGE_TEST_BUILD)
+    #error BRIDGE_CUT_* is for the test build of Bridge only
+#endif
+#ifdef BRIDGE_CUT_RESIZE_FREED
+constexpr bool ALIVE = false;
+#else
+constexpr bool ALIVE = true;
+#endif
+
+bool storage_resize_gone(const storage_t *r, uint64_t id,
+    enum bridge_storage kept)
 {
-    uint32_t index = (uint32_t)ch->id;
+    uint32_t index = (uint32_t)id;
     uint8_t folded = index < r->high ? r->folded[index] : 0;
 
     if (folded & (DESTROYED | DROPPED))
+        return (true);
+    return (kept != BRIDGE_SINGLETON && ALIVE && !is_alive(r, id));
+}
+
+static uint32_t find_resized(const storage_t *r, const change_t *ch)
+{
+    if (storage_resize_gone(r, ch->id, ch->c->type->kept))
         return (0);
-    if (ch->c->type->kept != BRIDGE_SINGLETON && !is_alive(r, ch->id))
-        return (0);
-    return (get_value(r, index, ch->c->type));
+    return (get_value(r, (uint32_t)ch->id, ch->c->type));
 }
 
 static uint32_t count_held(const storage_t *r, const storage_list_t *l,

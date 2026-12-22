@@ -100,5 +100,7 @@ void storage_doom_changed(storage_t *r);
 void storage_drop_messages(storage_t *r, const storage_type_t *type);
 [[nodiscard]] uint32_t storage_resize(storage_t *r, const change_t *ch,
     const uint8_t *asked);
+bool storage_resize_gone(const storage_t *r, uint64_t id,
+    enum bridge_storage kept);
 
 #endif

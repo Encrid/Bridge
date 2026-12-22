@@ -8,6 +8,13 @@ claims = { status = 0, matches = ["a call of 6144 frames of 4096 bytes gave [0-9
 false = { run = ["{out}/storage{exe}", "deep", "8388608"] }
 
 [[case]]
+name = "a-resize-of-the-next-generation-of-a-freed-index-finds-no-slot-and-reads-no-column"
+process = "status"
+run = ["{out}/storage{exe}", "resizefreed"]
+claims = { status = 0, matches = ["the next generation of a freed index, whose table is DEAD: found no slot: yes\\n.*alive"] }
+false = { run = ["{out}/storage-cut-resize-freed{exe}", "resizefreed"] }
+
+[[case]]
 name = "storage"
 run = ["{out}/storage{exe}"]
 claims = { status = 0 }

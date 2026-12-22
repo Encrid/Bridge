@@ -185,6 +185,7 @@ enum storage_test_end storage_test_count_all(storage_test_t *t);
 enum storage_test_end storage_test_move_many(storage_test_t *t);
 enum storage_test_end storage_test_grow_many(storage_test_t *t);
 enum storage_test_end storage_test_wrap_generation(storage_test_t *t);
+enum storage_test_end storage_test_resize_freed(storage_test_t *t);
 typedef struct {
     bridge_world_t w;
     bridge_system_t *list[BOTH_ROOM];
