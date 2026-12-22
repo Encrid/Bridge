@@ -9,11 +9,36 @@
 
 static const char ME[] = "shown:shown@0.1.0";
 
+/*
+** An index change is a destroy, an attach of a type that the entity does not
+** hold, or a detach of a type that it holds. A write of a value, a toggle and
+** an edit of a singleton change no entry of the index.
+*/
+static bool holds(rules_world_t *s, uint32_t type, uint64_t id)
+{
+    alignas(8) uint8_t value[256];
+    int got = bridge_read_value(s->h.w, id, s->types[type],
+        (bridge_buffer_t){ value, sizeof(value) });
+
+    return (got == 1 || got == BRIDGE_READ_OFF);
+}
+
+static bool moves_index(rules_world_t *s, uint32_t kind, uint32_t type,
+    uint64_t id)
+{
+    if (kind == BRIDGE_EDIT_DESTROY)
+        return (true);
+    if (!id || (kind != BRIDGE_EDIT_ATTACH && kind != BRIDGE_EDIT_DETACH))
+        return (false);
+    return (holds(s, type, id) == (kind == BRIDGE_EDIT_DETACH));
+}
+
 static int put(rules_world_t *s, uint32_t kind, uint32_t type, uint64_t id,
     const void *value)
 {
     bridge_edit_t e = { kind, s->types[type], id, type == RULES_MARK
         ? nullptr : value };
+    bool moves = moves_index(s, kind, type, id);
     int got;
     bool odd;
 
@@ -21,10 +46,10 @@ static int put(rules_world_t *s, uint32_t kind, uint32_t type, uint64_t id,
     got = bridge_write(s->h.w, ME, &e, kind ? 1 : 0);
     odd = got && !strstr(rules_last_say(), "their entity is dead");
     s->odd += odd;
-    s->changes += !got && (kind == BRIDGE_EDIT_DESTROY
-        || kind == BRIDGE_EDIT_ATTACH || kind == BRIDGE_EDIT_DETACH);
+    s->changes += !got && moves;
     s->refused += got != 0;
     s->lists_refused += odd && type == RULES_LABEL;
+    s->lists += !got && type == RULES_LABEL && kind == BRIDGE_EDIT_ATTACH;
     return (got);
 }
 
@@ -115,9 +140,10 @@ void rules_step(rules_world_t *s, rules_rng_t *r, bool each)
 
     if (op < 3)
         rules_spawn(s, r);
-    else if (op == 3)
-        give_list(s, r, pick(s, r));
-    else
+    else if (op == 3) {
+        if (!s->list_cut)
+            give_list(s, r, pick(s, r));
+    } else
         edit_one(s, r, op - 4);
     for (uint32_t i = 0; each && i < s->count; i++)
         (void)put(s, BRIDGE_EDIT_ATTACH, RULES_POS, s->ids[i], v);

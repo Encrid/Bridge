@@ -45,13 +45,18 @@ static int run_rule(const char *name, rules_rule_fn_t run,
 {
     rules_try_t t = { .flag = p->flag, .sizes = p->sizes };
     uint64_t failed = 0;
+    uint64_t lists;
 
     for (uint64_t s = p->from; s < p->from + p->seeds; s++) {
         t.seed = s;
         t.why[0] = '\0';
+        lists = t.lists;
         printf("%s: seed %llu\n", name, (unsigned long long)s);
-        if (run(&t))
+        if (run(&t)) {
+            printf("%s: seed %llu: %llu list attaches taken\n", name,
+                (unsigned long long)s, (unsigned long long)(t.lists - lists));
             continue;
+        }
         failed++;
         printf("%s: seed %llu: FAIL: %s\n", name, (unsigned long long)s,
             t.why);
@@ -64,6 +69,8 @@ static int run_rule(const char *name, rules_rule_fn_t run,
         "%llu, merged %llu\n", name, (unsigned long long)t.changes,
         (unsigned long long)t.skipped, (unsigned long long)t.refused,
         (unsigned long long)t.merged);
+    printf("%s: list attaches taken %llu\n", name,
+        (unsigned long long)t.lists);
     printf("%s: list attaches refused %llu\n", name,
         (unsigned long long)t.lists_refused);
     printf("%s: writes refused for a reason other than a dead entity %llu"
