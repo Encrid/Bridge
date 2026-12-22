@@ -1780,8 +1780,10 @@ A type with no old description here is read in its layout of now. So a save pass
 
 `bridge_relay` writes the value of `bytes` into `out`, in the layout that the type has now, with `w` the world and `r` what it reads.
 The type is the one of the world with the name of `was[0]`. An enum or a bitmask keeps its bytes when each of its constants kept its value.
-The same rule holds for each enum or bitmask field with an old description. Another width, or a constant gone or with another value, refuses the relay.
+The same rule holds for each enum or bitmask field with an old description, and for the items of each such list. Another width, or a constant gone or with another value, refuses the relay.
 A constant added refuses nothing, since each old value keeps its meaning.
+
+A list field keeps the items that its head counts, in a room that can be larger or smaller now. More items than the room of now refuses the relay.
 
 The result is how many bytes the text of the losses has, and 0 when nothing is lost.
 The text names each lost field by its path in quotes, with a comma between two.
@@ -2032,6 +2034,11 @@ The reason is a refusal of a reload that the change of layout meets: `docs/exter
 - `type '<component>' is <bytes> bytes aligned to <align>, and its descriptor makes it <bytes> aligned to <align>`
 - `the value has <bytes> bytes, and '<component>' had <bytes>`
 - `a room of <bytes> bytes holds no value of '<component>': it has <bytes>`
+- `field '<path>' of type '<type>' is an integer of <bytes> bytes here and was one of <bytes>: every value kept of it would be read as another`
+- `field '<path>' of type '<type>' has no constant '<name>' here, which it had: a value kept of it would mean nothing`
+- `field '<path>' of type '<type>': its constant '<name>' is <number> here and was <number>, and every value kept of it would mean something else`
+- `field '<path>' states <count> items at <offset>, and a relay reads only the room of <count> items in the value`
+- `field '<path>' holds <count> items, and its room is <count> here: a relay drops no item`
 
 A relay short of memory gives one of these, or another reason of *Out of memory*:
 

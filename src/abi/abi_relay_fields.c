@@ -8,6 +8,17 @@
 
 #include "abi_declare.h"
 
+#ifdef BRIDGE_CUT_LIST_ITEMS
+constexpr bool ITEMS = false;
+#else
+constexpr bool ITEMS = true;
+#endif
+#ifdef BRIDGE_CUT_NESTED_STOP
+constexpr bool STOPS = false;
+#else
+constexpr bool STOPS = true;
+#endif
+
 static const schema_field_t *find_field(const relay_at_t *at,
     const char *name)
 {
@@ -29,38 +40,50 @@ static int check_type(relaying_t *l, const relay_at_t *at,
 {
     const declared_type_t *held = old->type;
     const declared_type_t *holds = new->type;
+    enum schema_kind kind = old->kind == SCHEMA_LIST && ITEMS ? old->item
+        : old->kind;
+    char what[320];
 
-    if (old->kind != new->kind || (held && strcmp(holds->name, held->name)))
+    if (old->kind != new->kind || (held && strcmp(holds->name, held->name))
+        || (ITEMS && old->kind == SCHEMA_LIST && old->item != new->item))
         return (abi_refuse(l->m, "field '%s' is of another type than it was, "
             "and bytes of one type are not a value of another", at->path));
-    if ((old->kind != SCHEMA_ENUM && old->kind != SCHEMA_BITMASK)
-        || held == holds)
+    if ((kind != SCHEMA_ENUM && kind != SCHEMA_BITMASK) || held == holds)
         return (0);
-    return (abi_check_constants(l->m, held, &holds->s));
+    snprintf(what, sizeof(what), "field '%s' of type '%s'", at->path,
+        held->name);
+    return (abi_check_constants(l->m, what, held, &holds->s));
 }
 
-static void relay_structs(relaying_t *l, const relay_at_t *at,
+int abi_relay_cells(relaying_t *l, const relay_at_t *at,
     const schema_field_t *old, const schema_field_t *new)
 {
     const declared_type_t *held = old->type;
     const declared_type_t *holds = new->type;
     uint32_t count = old->count < new->count ? old->count : new->count;
-    relay_at_t inner = { &held->s, &holds->s, 0, 0, at->path };
+    relay_at_t inner = { held ? &held->s : nullptr, holds ? &holds->s
+        : nullptr, 0, 0, at->path };
     uint32_t k = 0;
 
+    if (old->kind != SCHEMA_STRUCT || new->type == old->type) {
+        abi_add_run(l, at->from + old->offset, at->to + new->offset,
+            count * new->size);
+        return (0);
+    }
     while (k < count) {
         inner.from = at->from + old->offset + k * held->size;
         inner.to = at->to + new->offset + k * holds->size;
-        (void)abi_relay_fields(l, &inner);
+        if (abi_relay_fields(l, &inner) && STOPS)
+            return (1);
         k++;
     }
+    return (0);
 }
 
 static int relay_field(relaying_t *l, const relay_at_t *at,
     const schema_field_t *old)
 {
     const schema_field_t *new = find_field(at, old->name);
-    uint32_t count = new && new->count < old->count ? new->count : old->count;
 
     if (abi_check_relay_list(l, at->path, old, new))
         return (1);
@@ -70,14 +93,11 @@ static int relay_field(relaying_t *l, const relay_at_t *at,
     }
     if (check_type(l, at, old, new))
         return (1);
+    if (ITEMS && old->kind == SCHEMA_LIST && l->bytes)
+        return (abi_relay_list(l, at, old, new));
     if (new->count < old->count)
         abi_say_lost(l, at->path);
-    if (old->kind == SCHEMA_STRUCT && new->type != old->type)
-        relay_structs(l, at, old, new);
-    else
-        abi_add_run(l, at->from + old->offset, at->to + new->offset,
-            count * new->size);
-    return (0);
+    return (abi_relay_cells(l, at, old, new));
 }
 
 int abi_relay_fields(relaying_t *l, const relay_at_t *at)

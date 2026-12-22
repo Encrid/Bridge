@@ -3,6 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -16,7 +17,7 @@ static const char *const KIND_NAMES[] = {
     "a tag"
 };
 
-static int check_constant(module_t *m, const declared_type_t *was,
+static int check_constant(module_t *m, const char *what,
     const schema_t *is, const schema_constant_t *old)
 {
     const schema_constant_t *new = nullptr;
@@ -28,27 +29,26 @@ static int check_constant(module_t *m, const declared_type_t *was,
         k++;
     }
     if (!new)
-        return (abi_refuse(m, "type '%s' has no constant '%s' here, which it "
-            "had: a value kept of it would mean nothing", was->name,
-            old->name));
+        return (abi_refuse(m, "%s has no constant '%s' here, which it had: a "
+            "value kept of it would mean nothing", what, old->name));
     if (new->value == old->value)
         return (0);
-    return (abi_refuse(m, "type '%s': its constant '%s' is %lld here and was "
-        "%lld, and every value kept of it would mean something else",
-        was->name, old->name, (long long)new->value, (long long)old->value));
+    return (abi_refuse(m, "%s: its constant '%s' is %lld here and was %lld, "
+        "and every value kept of it would mean something else", what,
+        old->name, (long long)new->value, (long long)old->value));
 }
 
-int abi_check_constants(module_t *m, const declared_type_t *was,
-    const schema_t *is)
+int abi_check_constants(module_t *m, const char *what,
+    const declared_type_t *was, const schema_t *is)
 {
     uint32_t i = 0;
 
     if (was->s.size != is->size)
-        return (abi_refuse(m, "type '%s' is an integer of %u bytes here and "
-            "was one of %u: every value kept of it would be read as another",
-            was->name, is->size, was->s.size));
+        return (abi_refuse(m, "%s is an integer of %u bytes here and was one "
+            "of %u: every value kept of it would be read as another", what,
+            is->size, was->s.size));
     while (i < was->s.constant_count) {
-        if (check_constant(m, was, is, &was->s.constants[i]))
+        if (check_constant(m, what, is, &was->s.constants[i]))
             return (1);
         i++;
     }
@@ -91,11 +91,14 @@ static int relay_struct(module_t *m, declared_type_t *was, const schema_t *is)
 int abi_relay(module_t *m, declared_type_t *was, enum bridge_kind kind,
     const schema_t *is)
 {
+    char what[NAME_MOST + 8];
+
+    snprintf(what, sizeof(what), "type '%s'", was->name);
     if (was->kind != kind)
         return (abi_refuse(m, "type '%s' is %s here and was %s: a reload does "
             "not change what kind of type one is", was->name,
             KIND_NAMES[kind], KIND_NAMES[was->kind]));
     if (kind != BRIDGE_STRUCT)
-        return (abi_check_constants(m, was, is));
+        return (abi_check_constants(m, what, was, is));
     return (relay_struct(m, was, is));
 }
