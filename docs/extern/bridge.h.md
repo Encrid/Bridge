@@ -328,6 +328,8 @@ A block takes a multiple of 16 bytes, so `heap` is 16 at least, and Bridge round
 Bridge takes the smallest free range that fits, and merges the ranges that a barrier frees.
 Bridge keeps a record of the blocks outside the shared memory: 32 bytes for each 16 bytes of `heap`.
 
+The heap is a region apart from the persistent arena, since the arena never frees. So a host sizes the two apart.
+
 With `BRIDGE_NONE`, the world has no heap, and a type with a list or a string is refused at `declare`.
 `bridge_usage` reports the end of the last block, and its high-water, as for `columns`.
 
@@ -418,6 +420,9 @@ A project that maps ids of its own, for example a peer of another engine, keeps 
 | --- | --- | --- |
 | A range that a module takes at run time | It is a hidden state. | One range must serve modules that the deployment cannot list. |
 | An index of the common space that the host names | The allocator can give that index out, so two runs differ. | The allocator can hold back each index that the host names, at no cost to a spawn. |
+| A range of low ids kept for Bridge, as flecs keeps one for its components | Only index 0 is kept, for the singletons. Each other range is stated: Explicit, Minimal. | A part of Bridge must keep ids of its own. |
+| A floor under each index that a spawn gives, as `start_from` of EnTT | A range of the host keeps the same indices out of the spawns of the modules: Minimal. | None: a range of the host gives it. |
+| A destroy that states the next generation, as `destroy(e, version)` of EnTT | `bridge_spawn_at` places an id with a stated generation: Minimal. | A host must set the generation of an index that it does not place. |
 
 ## bridge_config_t
 
@@ -518,6 +523,12 @@ Storage frees an empty table before its time in these cases:
 - An unload or a reload removes a type. Storage then frees each empty table.
 
 Thus a kept table never makes a change fail that would fit at 1. A higher value saves the work of a table that empties and fills again.
+
+| Not used | Why | The condition that brings it back |
+| --- | --- | --- |
+| A pool of empty blocks of one size, as Unity keeps its chunks | A block fits its table, so Bridge has no fixed block size: Minimal. | Storage takes blocks of one fixed size. |
+| Empty tables kept apart from the walk of a query, as flecs keeps them | A kept table stays in the spans with 0 rows, so the spans do not change while it is empty: Fast. | Walks of kept tables cost more, in a measure, than a write of the spans at each empty and fill. |
+| An index from each component to its tables, to match a new table, as Bevy and Unity keep it | Storage tests a new table against each query once, when it makes the table, and a kept table makes that rarer: Minimal. | That match shows in a profile, at a barrier that makes many tables. |
 
 ## bridge_phase_name_t
 
@@ -1048,6 +1059,14 @@ The result is -1 if another thread calls while a call of the world runs: *The li
 Bridge times a run only while `profile` is on, at the cost of two clock reads for each run: *The clock*.
 The time and the count stay 0 while `profile` is off. A pull never resets a count.
 
+| Not used | Why | The condition that brings it back |
+| --- | --- | --- |
+| Metrics from the members of components, as `FLECS_METRICS` | A host reads a column with `bridge_read_column` and makes its own metrics: Minimal, Extensible. | A copy of the columns for metrics shows in a profile of the host. |
+| Alerts from queries, as `FLECS_ALERTS` | A host runs `bridge_match` and raises its own alerts: Minimal, Extensible. | A match for each alert at each frame shows in a profile of the host. |
+| The profiler of the script IR of flecs | Bridge has no script. | Bridge gets a script. |
+| The place in the source of each spawn and change, as `track_location` of Bevy | The module ABI states no place in the source: Fast, Minimal. | The module ABI states a place in the source for each call. |
+| A stat category, as Mass gives one | A category of stats is a part of the host: Modular. | A tool must read stats from Bridge with no host. |
+
 ## bridge_trace_t
 
 `bridge_trace_t` is one step of a run of a system or an observer, or of a barrier, as the function of `bridge_set_trace` gets it.
@@ -1092,6 +1111,16 @@ The calls change no result, so a trace never changes what a world does.
 The result is 0. It is 1 for a null world, from the sink, or from another thread while a call of the world runs: *The library*.
 Call it between two phases, as `bridge_set_order`.
 
+A backend needs nothing for the trace. A host draws each pair as a span of its profiler, and a barrier as a span named `barrier`.
+
+| Not used | Why | The condition that brings it back |
+| --- | --- | --- |
+| New values of `step` for a barrier | A host built on v0.15.0 that takes each step but a begin as an end would lose its pairs: Future-proof. | A major version of the host ABI, which may change the steps. |
+| The name `barrier` with no field | A host would tell a barrier from a run only by its name: Explicit. | None: the field gives each thing that the name gives. |
+| A span for each apply in the call of an exclusive system | It is the work of the system, and the span of the system covers it: Minimal. | A profile in which that apply costs more than the host can find in the span of the system. |
+| A file and a line with each span, as flecs gives them | A module states no place in its source for a system, and the full name finds it: Minimal. | The module ABI states a place in the source for each system. |
+| The queries and the chunks of a run, as the trace channel of Mass shows them | Bridge sees the call into a module, not its walk. A module traces its walk with the profiler of its backend: Modular. | A host must see each table that a system walks. |
+
 ## validate
 
 `validate` of `bridge_config_t` at `BRIDGE_TRUE` turns on a check of the columns.
@@ -1119,6 +1148,7 @@ What marks a column, and what a filtered query slot holds: `docs/extern/bridge_a
 ## bridge_usage
 
 `bridge_usage` tells how much of the budget the world uses now, and the most it has used.
+With the time of a frame, which the host takes itself, it gives what `bevy_diagnostic` gives: the frame time and the count of entities.
 
 | Parameter | Content |
 | --- | --- |
@@ -1462,6 +1492,11 @@ The ticks compare as the change ticks do, so the list holds across the wrap of 3
 The result is how many items there are, and Bridge writes as many as fit in `max`. So a host with too small a room calls again.
 The result is -1 while `track_changes` is off, or if the call cannot read.
 
+| Not used | Why | The condition that brings it back |
+| --- | --- | --- |
+| A journal of each operation in a ring, as the journaling of Unity | A record of each operation costs each round: Fast. A host reads the changed rows here, and the steps with the trace. | A host must replay each operation of a round. |
+| A capture of each change of a frame, with its values | A module that needs each change observes it and sends it as a message. The host reads it with `bridge_read_messages`: Minimal. | The net needs a capture that a module cannot give. |
+
 ## bridge_take_image
 
 `bridge_take_image` writes an image of the world into a buffer of the host.
@@ -1486,6 +1521,13 @@ Only a world of the same version and the same shape can take the image back: *br
 An image holds no private memory of a module. A module that keeps state in its own memory or in a global breaks a rollback.
 Keep such state in the world.
 An image is not a save format. A save that must last across versions of Bridge uses the save part of Bridge-Host, which names each field.
+
+| Not used | Why | The condition that brings it back |
+| --- | --- | --- |
+| A state that the host builds from the reads, and writes back with `bridge_write` and `bridge_spawn_at` | The free list, the row order, the spawn blocks and the ticks would not come back, so the runs after it differ: Deterministic. | None. |
+| An image by entity and type name, as `snapshot` of EnTT and `DynamicWorld` of Bevy | The rows and the ids come back in another order, and each value goes through a description: Deterministic, Fast. | An image must move across versions of Bridge. The save part of Bridge-Host already does that. |
+| A copy of each memory of the world, at its full budget | It copies the budget, not the use. Its host pointers and unused bytes differ between machines: Scalable, Deterministic. | A host needs only a restore in one process, and the take of an image shows as its cost. |
+| Pages copied on write, through the protection of the pages | It depends on the platform and on addresses, and the first write of each page faults: Portable, Deterministic. | A platform where the protection of the pages is cheap and stated, and a checksum that does not need the bytes. |
 
 ## bridge_take_delta
 
@@ -1513,6 +1555,7 @@ So a delta never holds a write that no term of a system allowed.
 The marks take about the memory of the tables once more. They exist only after the first take, and an apply of an image drops them.
 
 A host takes a delta since the tick of an image or a delta that it took.
+Bridge keeps no state of a peer. The net part of the host picks `since`, such as the last tick that a peer acked, as the ghost snapshots of Unity Netcode do.
 Since another tick, a row can be missing, and the checksum then refuses the apply.
 
 A delta also states the checksum of the world at the take. An apply refuses a delta that would give another state.
@@ -1557,6 +1600,8 @@ The systems can be in another order: the apply puts them in the order of the ima
 A peer that joins a world gets the same storage ids with *bridge_seed_image*.
 An apply never maps the ids of an image to other ids. The layout of a block and the fold walk the types in id order, so other ids give other runs.
 
+An apply runs no observer, counts no barrier and stamps no column. The world takes the ticks and the count of barriers of the image.
+
 A delta applies only to the state of the image that it follows.
 So the last change of the world must be the apply of that image, or of a delta that led to it.
 Bridge checks the tick of that image, and compares a hash of the world now with the hash after that apply.
@@ -1593,6 +1638,10 @@ For a delta, the reason can also be one of these:
 A storage id depends on the history of a world: a reload or an unload changes the ids that later types get.
 After a seed, each type that a module declares takes the storage id and the slot that the image gives to its name.
 So a peer that joins seeds the world, then loads its modules as the image lists them, and applies the image.
+
+| Not used | Why | The condition that brings it back |
+| --- | --- | --- |
+| Storage ids in the order of the names, the same in each world | Each declare would then move each table to its new layout: Fast. | A case where the seed cannot give the ids back. |
 
 A type that the image does not name, or whose id is taken, gets the first free id, and the apply refuses the image.
 The result is 0 when the world holds the seed. It is 1 with an error line if a module is loaded or the image is refused.
@@ -1732,6 +1781,8 @@ A match keeps nothing between calls: no handle, no cache and nothing to free. So
 | Not used | Why | The condition that brings it back |
 | --- | --- | --- |
 | A cached query of the host | It costs work at each new table, also while no tool reads it. | A profile shows the repeated match of one query as a cost that matters. |
+| A term of `BRIDGE_CHANGED` in a match of the host | A host query has no run before it to compare with. `bridge_read_changes` lists what changed since a tick: Explicit. | A host must see the changes since its own last match. The host would then keep a mark of its own. |
+| A target term in a match of the host | `bridge_match_t` carries no field of a reference: Minimal. | An inspector must list what a system with a target term walks. `bridge_match_t` would then carry the fields. |
 
 ## bridge_match_t
 
@@ -1823,6 +1874,8 @@ A write applies before the call returns, through the one code of a barrier: the 
 | --- | --- | --- |
 | A write in place with no barrier | The observers, the spans and the counts would each need a second path. | A profile shows the barrier of a write as a cost that matters. |
 | A write that waits for the next phase | A save could not check what it wrote before the game runs. | A write must wait for the next phase by design. |
+| A type that the host registers with no module | A type comes from the descriptor of a module, which owns its grants and its reload: Modular. A host that needs a type loads a module that declares it. | A type must exist with no module loaded. |
+| A write of one field by its path | `bridge_write` attaches a whole value, so the host reads the value, changes the field and writes it: Minimal. | Copies of large values show in a profile. |
 
 Each function of this part claims the world as a read does, and gives the same failure from the sink or another thread.
 A refusal writes a record and changes nothing: *A write refused*.
