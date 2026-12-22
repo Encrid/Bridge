@@ -5,7 +5,9 @@ The new mark is the old mark itself when the table kept its rows and its types: 
 
 ## The ticks
 
-
+The new tick is the tick of now less 1.
+Each level, barrier and toggle moves the tick after its writes. So no change before the take is later than that tick.
+So a delta since an earlier take holds the row, and a delta since this take does not.
 
 The old mark counts only when it has the same set, and the same columns with the same sizes. Else each row takes the new tick, and `born` takes it too.
 A row keeps its old tick when the old mark holds the row, with the same id or the same cell. Else it takes the new tick.

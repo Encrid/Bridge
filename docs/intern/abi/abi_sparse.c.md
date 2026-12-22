@@ -2,7 +2,6 @@
 
 This file picks the term of a sparse set that leads the walk of a system: `docs/extern/bridge_abi.h.md`, *bridge_term_t*.
 
-
 ## The lead
 
 When a selecting term names a table or a toggle, no set leads.

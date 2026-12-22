@@ -2,7 +2,6 @@
 
 This file checks the target terms of a system: `docs/extern/bridge_abi.h.md`, *Target terms*.
 
-
 ## The checks
 
 A target term reads a reference of the last plain term ahead of it. `abi_check_targets` runs once all the terms are read.

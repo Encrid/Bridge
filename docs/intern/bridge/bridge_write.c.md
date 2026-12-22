@@ -2,7 +2,6 @@
 
 This file applies a list of edits for the host as a module: `bridge_write`.
 
-
 ## The queue
 
 `queue_all` puts each edit into the queue of the module through its own entry: `abi_attach`, `abi_detach` or `abi_destroy`.

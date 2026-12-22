@@ -186,6 +186,13 @@ Bridge writes it before the backend creates the instance, so the backend reads i
 A backend refuses an unknown size with one line: `the header has <size> bytes, and this backend knows only a header of <known>`.
 Thus a backend built for another header fails the load, and never writes over a field that it does not know.
 
+Slice `i` of a table of `n` rows is the rows from `n * i / slices` to `n * (i + 1) / slices`, in 64 bits, rounded down.
+A slice writes in place only the rows of its slice. It reads other rows only of the types that the system does not write.
+
+A split system writes no singleton and no kept cell in place. It attaches, and the barrier applies the changes of the slices in slice order.
+A split system writes no global of its module, since the slices run at once, and on BB-Native they share the globals.
+An observer never splits. A worker gets the own memory of the module as it was after `init` or `reload`, and not the later writes.
+
 A field that `BRIDGE_ABI` 1 adds grows the header and keeps `BRIDGE_ABI` at 1, while the seam is not complete.
 The backends move in lockstep with Bridge: each release names the header size that its backends must know.
 
@@ -346,6 +353,10 @@ Each module that declares a type states the same descriptor, the same kind, the 
 `declare` refuses a different one, but at a reload: *When a type changes*.
 Bridge compares the descriptors byte for byte: `docs/extern/bridge_schema.h.md`, *Layouts*.
 
+`declare` has no flag to declare a type only if a grant names it.
+A type of another namespace that no grant names is an error of the deployment: `declare` refuses it with its name, and the load fails.
+A module that can work without a type states that in a setting, and then does not declare the type.
+
 ## bridge_kind
 
 `enum bridge_kind` tells what a declared type is.
@@ -372,6 +383,12 @@ Thus a matched term has a base that is not 0, in each table of a span.
 
 The empty column has no value. Its bits and its count of rows that are on sit in the reserved bytes at offset 0, so its count reads 0.
 A walk that reads the count before it tests the rows thus stays in bounds, and a walk of 0 rows reads no value.
+
+| Base not used | Why |
+| --- | --- |
+| 0 | A group of `BRIDGE_OR` reads 0 as a lack of the member. |
+| `BRIDGE_CARRIED` | The base less 12 wraps, so a module that reads the count first reads out of bounds or traps. |
+| A shared column of no rows | It takes room of `[budget] columns` for what the reserved bytes give. |
 
 ## bridge_on_unload
 
@@ -417,7 +434,6 @@ Its `shutdown` releases what each of these components holds, because the unload 
 
 A prefab is a tag of `BRIDGE_ON_CLONE_SKIP`: each copy of the template lacks it, and the template keeps it.
 A singleton is on no entity, so it may state either item.
-
 
 ## Storage layouts
 
@@ -510,7 +526,7 @@ A system with no term runs one time in each run of its phase.
 | `BRIDGE_IDLE_SKIP` | The system runs only when the tables of its spans hold a row. A term of `BRIDGE_AND`, `BRIDGE_CHANGED` or `BRIDGE_OR` must select them. |
 
 Zero in `idle` is unset, and `add_system` refuses it, as each value that is not an item.
-A system that skips needs a term of `BRIDGE_AND`. Without one, it has no row of its own, so `add_system` refuses the skip.
+A system that skips needs a term that selects its rows: a term of `BRIDGE_AND`, `BRIDGE_OR` or `BRIDGE_CHANGED`. Else `add_system` refuses the skip.
 Rows change only at a barrier or an apply, so a skip holds until the next one. Each run of the phase tests it again, and so does each level after an exclusive system.
 
 A table of a sparse set counts as a table. A toggle with each row off still counts its rows: the bits are the module's to test.
@@ -651,8 +667,6 @@ A list with its records that outgrows them stops the module, as a list alone doe
 A list or a string in a value keeps its count, with `at` 0. The cells of the entity are gone, so the copy has no items.
 The values are a copy. A write to them changes nothing in the world.
 
-
-
 ## bridge_term_t
 
 A term is one component that a query asks for: a `bridge_term_t`.
@@ -700,12 +714,10 @@ In a walk of tables, a component of a sparse set has a base of 0. The module rea
 A query whose terms are all of `BRIDGE_OPTIONAL` matches each table of an archetype, and its walk reads each one.
 It matches no table of a sparse set. Thus it never meets an entity that carries only components of sparse sets, since that entity is in no table.
 
-
 ### Groups
 
 Terms of `BRIDGE_OR` that follow one another are a group. A term of another operator ends it, and a query can hold more groups.
 The query matches a table that holds a member of each group, if its other terms hold too. The test runs once, as storage makes the table.
-
 
 - A group has two members at least. A group of one is refused, since `BRIDGE_AND` states it.
 - Each member is a component of a table or a toggle, for a system and for an observer.
@@ -739,7 +751,6 @@ An observer hears no write in place, so `observe` refuses a term of `BRIDGE_CHAN
 
 A target term tests the entity that a reference names: an item whose owner is a player, for example.
 
-
 It follows the nearest term before it that is no target term. That term must be of `BRIDGE_AND`.
 `field` numbers the reference to follow, among the references of that type that clear or cascade, from 0, in the order of the descriptor.
 Structs and arrays are flattened in that order. A field that keeps is never followed: a system can write it in place.
@@ -761,6 +772,7 @@ The module reaches each entity by the entity index, as an observer reaches the e
 `BRIDGE_IDLE_SKIP` skips the system while its list is empty.
 A system with a target term has no term of `BRIDGE_CHANGED`, and an observer has no target term.
 Bridge writes the list past the spans, beside the observer lists. When it overflows, Bridge stops the module.
+
 ## Conflicts
 
 Two systems conflict when one writes a component that the other reads or writes, as their terms tell.
@@ -803,7 +815,12 @@ While no system runs, `access` is 0, and only the grant counts: `init`, `reload`
 Thus in these calls a module may touch any type of its own namespace or of a grant. No other system runs, so no order is at stake.
 
 So the rows take the declared types times the systems and observers, in bytes.
+Each world lays the rows, and no key of the deployment turns the check off.
+A write in place that no term states would escape the scheduler, and race with another system.
 
+| Not used | Why |
+| --- | --- |
+| A key that turns the check off | A deployment with the check off trusts each mod. The check costs about 0.5 ns for each GET and 0.9 ns for each SET in BB-Native, and nothing for a walk of a span. |
 
 ## The span region
 
@@ -1087,6 +1104,13 @@ What the observer sends in turn is heard at the next barrier, as with each chang
 The messages of a step stay until the first barrier after the next call of the host. Until then the host reads them: `bridge_read_messages`.
 A host also sends with `bridge_write`: `BRIDGE_EDIT_SEND`.
 
+State that must last past that barrier is a component on an entity.
+A message has no target entity. A field that keeps an id names the entity, and the observer reads it.
+
+| Not used | Why |
+| --- | --- |
+| Readers that pull with a cursor in their own phase | The host runs the phases in any order, so a reader that does not run loses messages or holds all of them. |
+| An entity for each message | Each message costs an entity and a change of its table. An entity stays the form for a message that must last past one barrier. |
 
 ## describe
 
@@ -1143,8 +1167,6 @@ A host keeps descriptions in its saves, and hands them back to `bridge_relay`. T
 - A field that lies past `struct_size` is absent, and reads as 0: no `on_unload`, `storage` or `on_destroy`, no field rows and no constant rows.
 - `on_clone` is absent below 64 bytes. A host reads it as `BRIDGE_ON_CLONE_COPY`, the behavior of the Bridge that wrote it. The refusal of 0 holds for `declare` alone.
 - A size above the one that this Bridge knows is refused, with both sizes in the record.
-
-
 
 `bridge_field_t` is a field of a struct:
 
@@ -1334,6 +1356,15 @@ An observer hears each copy as an entity that enters, with each component attach
 Each component that a source carries needs a grant to write it, or the namespace of the module: *Grants*.
 
 When the barrier finds no table or column for a copy, the copy stays empty, as for an attach: `docs/extern/bridge.h.md`, *Running out*.
+
+`clone` copies values. No entity reads a value through its template, so a read costs no more after a clone.
+The module states each source in the list. Bridge follows no reference field to find more sources, and keeps no group on a root.
+`clone` makes new entities only. To fill an entity that exists from a template, attach each value.
+
+| Not used | Why |
+| --- | --- |
+| Inheritance, as `IsA` of flecs | A read through the template costs time at each read. It fits only when many entities share one value that changes, and the copies cost more than the reads. |
+| A copy that follows the reference fields | It would copy entities that the call does not name. *holders* lists the entities that refer to one entity. |
 
 ## When a type changes
 
