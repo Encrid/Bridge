@@ -25,6 +25,9 @@ uint8_t *test_take_delta(bridge_world_t *w, uint32_t since, int64_t *len)
 ** Both worlds run in this one process. The tests backend opens the module by
 ** its path at each compile, so the system gives both the same loaded copy,
 ** and they share its statics. BB-Native opens a fresh copy at each compile.
+** So after the client loads, the churn of the server destroys the last id of
+** the client, which is dead in the server, and the record of that barrier
+** counts it.
 */
 bridge_world_t *test_join_drift(host_t *h, uint32_t *since, bool join)
 {

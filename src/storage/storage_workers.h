@@ -17,9 +17,11 @@ static inline void fold_worker(module_t *m, module_t *k)
     memset(k->left, 0, sizeof(k->left));
     m->barred += k->barred;
     m->unhanded += k->unhanded;
+    m->skipped += k->skipped;
     m->changed_now |= k->changed_now;
     k->barred = 0;
     k->unhanded = 0;
+    k->skipped = 0;
     k->changed_now = 0;
 }
 

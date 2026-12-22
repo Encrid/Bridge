@@ -154,6 +154,7 @@ void test_set_counting(host_t *h);
 void test_set_noting(host_t *h);
 
 void test_stale_cell(host_t *h);
+void test_dead_writes(host_t *h);
 
 void test_apply_split(host_t *h);
 

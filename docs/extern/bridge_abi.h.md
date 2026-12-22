@@ -1031,7 +1031,7 @@ The module must be able to write a component that the entity carries, or the ent
 The barrier checks it against what the entity carried before that barrier.
 An id that a module holds and that `spawn` has not handed out yet cannot be destroyed.
 Else the entity stays as it was, a record counts it, and the module fails at that barrier: `docs/extern/bridge.h.md`, *Failures*.
-A destroy of a dead id is nothing.
+A destroy of a dead id is nothing, and the record of the barrier counts it with the attaches and detaches: *attach and detach*.
 
 ### A husk
 
@@ -1058,9 +1058,12 @@ An attach of a component that the entity carries writes its new value.
 
 `detach` queues the removal of the component `slot` from the entity `id`.
 A detach of what the entity does not carry is nothing.
-An attach or a detach of a dead id is nothing.
 An attach or a detach of an id that `spawn` has not handed out yet fails the module at the barrier.
 The module never had that id.
+
+An attach or a detach of a dead id is nothing.
+Such an id names no live entity: the entity was destroyed, the id has another generation, or the id is past the index.
+The barrier then writes a `BRIDGE_WARN` record for each module with such edits, and counts them.
 
 For each of the two, `id` is 0 for a singleton, and not 0 for each other component.
 The module needs a grant to write the component, and the system that runs must state it in its `changes`.
@@ -1163,7 +1166,9 @@ A room of more than `N` items is a block of the heap. A room of `N` or fewer put
 A buffer of Unity never moves back into its chunk. A list that stays in its block comes back if a profile shows the moves as a cost that matters.
 
 A room below `count` keeps the first items, as many as fit.
+
 A `resize` needs the grant and the `changes` of an `attach`, and an entity that holds the type at the barrier.
+A `resize` of a dead id is nothing, and the record of the barrier counts it with the attaches and detaches: *attach and detach*.
 
 ## send
 

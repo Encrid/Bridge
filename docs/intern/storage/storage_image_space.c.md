@@ -1,6 +1,7 @@
 # src/storage/storage_image_space.c
 
 This file writes the section 8 of an image, with the gaps of each region: `docs/intern/storage/storage_image.h.md`.
+In a delta too, each region puts all its gaps. Their number depends on how the region is laid out, and not on how many entities the world has.
 
 ## The section
 
