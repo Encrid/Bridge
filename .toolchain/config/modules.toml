@@ -746,7 +746,7 @@ variants = [{ name = "place-turned", defines = ["PLACE_TURNED"] }]
 [[modules]]
 name = "instant"
 sources = ["tests/modules/instant.c", "tests/modules/instant_end.c", "tests/binding/offsets_*.c"]
-variants = [{ name = "instant-shared", defines = ["INSTANT_SHARED"] }]
+variants = [{ name = "instant-shared", defines = ["INSTANT_SHARED"] }, { name = "instant-whole", defines = ["INSTANT_SHARED", "INSTANT_WHOLE"] }]
 
 [[modules]]
 name = "template"
