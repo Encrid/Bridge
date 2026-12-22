@@ -51,13 +51,13 @@ static uint8_t *take_merged(storage_t *r, image_in_t *d, uint64_t *len)
     return (full);
 }
 
-static int apply_delta(storage_t *r, const void *at, uint64_t len,
-    char *why)
+static enum storage_applied apply_delta(storage_t *r, const void *at,
+    uint64_t len, char *why)
 {
     image_in_t d = { .at = at, .end = len };
     uint8_t *full = nullptr;
     uint64_t size = 0;
-    int refused = 1;
+    enum storage_applied refused = STORAGE_REFUSED;
 
     if (!storage_check_head(&d, IMAGE_DELTA))
         full = take_merged(r, &d, &size);
@@ -65,12 +65,13 @@ static int apply_delta(storage_t *r, const void *at, uint64_t len,
         refused = storage_apply_image(r, full, size, why);
     else
         (void)snprintf(why, 256, "%s", d.why);
-    r->delta_summed = !refused;
+    r->delta_summed = refused == STORAGE_APPLIED;
     free(full);
     return (refused);
 }
 
-int storage_apply_any(storage_t *r, const void *at, uint64_t len, char *why)
+enum storage_applied storage_apply_any(storage_t *r, const void *at,
+    uint64_t len, char *why)
 {
     uint32_t kind = 0;
 

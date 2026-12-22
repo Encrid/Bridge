@@ -76,12 +76,13 @@ static void write_all(storage_t *r, image_in_t *in, const uint8_t *was,
     storage_keep_peaks(r, peaks, true);
 }
 
-int storage_apply_image(storage_t *r, const void *at, uint64_t len,
-    char *why)
+enum storage_applied storage_apply_image(storage_t *r, const void *at,
+    uint64_t len, char *why)
 {
     image_in_t in = { .at = at, .end = len };
     uint64_t own = storage_take_image(r, nullptr, 0);
     uint8_t *was = nullptr;
+    enum storage_applied refused = STORAGE_REFUSED;
 
     if (check_all(r, &in))
         was = malloc((size_t)own);
@@ -91,9 +92,10 @@ int storage_apply_image(storage_t *r, const void *at, uint64_t len,
     if (!in.why) {
         (void)storage_take_image(r, was, own);
         write_all(r, &in, was, own);
+        refused = STORAGE_WROTE_BACK;
     }
     free(was);
     if (in.why)
         (void)snprintf(why, 256, "%s", in.why);
-    return (in.why != nullptr);
+    return (in.why ? refused : STORAGE_APPLIED);
 }

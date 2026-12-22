@@ -562,6 +562,7 @@ void test_stale_delta(host_t *h);
 void test_sweep_delta(host_t *h);
 void test_untracked_delta(host_t *h);
 void test_apply_image(host_t *h);
+void test_keep_image(host_t *h);
 void test_step_image(host_t *h);
 void test_queue_image(host_t *h);
 void test_peak_image(host_t *h);

@@ -15,8 +15,9 @@ Then `storage_rebuild` builds what storage derives from the state, and `storage_
 
 ## A refusal
 
-A refusal in the first pass writes nothing.
-A refusal in the second pass, or in the check of the world, applies the copy again and rebuilds.
+A refusal in the first pass writes nothing, and gives `STORAGE_REFUSED`.
+A refusal in the second pass, or in the check of the world, applies the copy again and rebuilds. It gives `STORAGE_WROTE_BACK`.
+
 The apply of the copy asks for no memory, because the first pass only grew room.
 The peaks of the messages, the references and the regions go back to their values before the write.
 So after a refusal, the world has the same checksum and the same peaks as before.
@@ -30,4 +31,4 @@ The reason goes into `why`, which holds 256 bytes.
 | `read_all` | Reads all sections in one pass, and checks that no byte follows the last. |
 | `check_all` | Runs the pass that checks, then compares the hash of the shape. |
 | `write_all` | Runs the pass that writes, rebuilds and checks. After a refusal, it applies the copy of the world again. |
-| `storage_apply_image` | Applies an image, or refuses it with the reason in `why`. Gives 0 or 1. |
+| `storage_apply_image` | Applies an image, or refuses it with the reason in `why`. Gives an item of `enum storage_applied`: `docs/intern/storage/storage.h.md`. |

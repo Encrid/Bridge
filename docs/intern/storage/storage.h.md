@@ -163,6 +163,16 @@ How `storage_convert` ended.
 | `STORAGE_NO_ROOM` | Storage changed nothing: there is no room where the rows were to go. |
 | `STORAGE_NO_MEMORY` | Storage changed nothing: it has no memory to hold the values while they move. |
 
+### enum storage_applied
+
+How `storage_apply_image` and `storage_apply_any` ended.
+
+| Value | Content |
+| --- | --- |
+| `STORAGE_APPLIED` | The world has the state of the image. |
+| `STORAGE_REFUSED` | Storage refused the image before it wrote. It wrote nothing. |
+| `STORAGE_WROTE_BACK` | Storage refused the image after it wrote, and wrote its copy of the world back. |
+
 ## Constants
 
 | Constant | Value |
