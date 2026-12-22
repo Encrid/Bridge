@@ -18,11 +18,11 @@ For each module, storage writes this:
 | What | When storage writes it |
 | --- | --- |
 | `column_base` | The cells of each table whose columns moved, if the module declares a type of it. |
-| The spans of the queries | All again, when the tables that one query of the module reads changed: the spans of the queries are one after the other. |
+| The spans of the queries | The spans of each system whose list of tables changed, or that picks its lead: `docs/intern/storage/storage_spans.c.md`, *Where the spans go*. |
 | The list of an observer | When it has something, or had something at the last barrier. |
 
 A barrier at which nothing changed writes nothing, however many tables there are.
-A span exists for each table that has rows, since a table with no row does not exist.
+A span exists for each table that a system reads, also for a kept table with no row.
 
 Storage writes all of it for a new record, since `src/bridge/bridge_load.c` and `src/bridge/bridge_reload.c` set `layout_moved` before its first barrier.
 It writes all of it again for each module when `layout_moved` of the world is set: a module came or went, or a declaration changed.
@@ -43,7 +43,7 @@ One module that storage writes for.
 | `access` | After `owned`, the rows of access: the systems, then the observers, each a byte per declared type. |
 | `at`, `end` | Where the next thing goes in its private memory, and where its span region ends. |
 | `all` | A declaration changed, or storage never wrote for the module: storage writes each table, and not only the touched ones. |
-| `again` | Storage writes every span of the module again: `docs/intern/storage/storage_spans.c.md`, *Where the spans go*. |
+| `again` | The end of the spans moved, so storage writes each list of an observer again: `docs/intern/storage/storage_spans.c.md`, *Where the spans go*. |
 | `full` | The name of the observer whose list did not fit, or null. |
 
 `lay_private` places these arrays in the private memory, one after another, and leaves `at` past them for the spans.

@@ -14,7 +14,7 @@ So a search that stops at an empty place never misses a table.
 Each system has a list of the tables that it reads, and `pos` for each table.
 A new table goes at the end of the list of each system that reads it.
 A table that leaves a list gets the last table of that list in its place.
-Each change of a list marks the system `changed`, so storage writes all the spans of its module again.
+Each change of a list marks the system `changed`, so storage writes the spans of that system again: `docs/intern/storage/storage_spans.c.md`, *Where the spans go*.
 
 ## Functions
 

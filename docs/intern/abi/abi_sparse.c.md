@@ -13,6 +13,10 @@ Storage then picks the smallest of those sets at each barrier: `docs/intern/stor
 An observer matches the types of each entity, so its terms stay as they are.
 A target term of a sparse set is no term of the walk: it stays as it is, and the list of ids tests it.
 
+| Not used | Why | The condition that brings it back |
+| --- | --- | --- |
+| A list for each system of the entities that its sets let through, made again at each barrier | Memory and a pass for each row of each set, at each barrier: Fast, Minimal. The module tests the other sets row by row instead. | The tests of rows in the modules cost more than that pass. |
+
 ## Functions
 
 | Function | Result |

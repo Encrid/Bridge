@@ -190,10 +190,20 @@ Slice `i` of a table of `n` rows is the rows from `n * i / slices` to `n * (i + 
 A slice writes in place only the rows of its slice. It reads other rows only of the types that the system does not write.
 
 A split system writes no singleton and no kept cell in place. It attaches, and the barrier applies the changes of the slices in slice order.
+Mass merges the command buffer of each job after the jobs in the same way.
 A split system writes no global of its module, since the slices run at once. An observer never splits.
+The idle test, the change ticks and the switch of a system hold for the system, not for each slice.
 
 On a backend that copies, such as BB-Wasm, a worker gets the own memory of the module after `init` or `reload`. It does not get later writes.
 On a backend whose instances share their globals, such as BB-Native, the slices share the own memory of the module: `docs/extern/bridge_backend.h.md`, *instance_copy*.
+
+The split adds one item of `run`, one key of the module config and the two fields of `bridge_slice_t`.
+
+| Not used | Why | The condition that brings it back |
+| --- | --- | --- |
+| Batches of a stated row count, handed to free instances, as Bevy and Unity do | The instance of a batch depends on the timing, and so do the ids that `spawn` gives: Deterministic. A batch size, a queue and a scheme of ids add to the API: Minimal. | A profile where the slices of one system take times that differ by more than the gain, with a scheme of ids for each batch. |
+| Threads of a module inside one call | Wasm has no threads here, and the calls of an instance stop being one at a time: Portable, Deterministic. | A backend whose modules run threads inside the pool, with a stated order of their changes. |
+| A check of the slices with ThreadSanitizer | A module loaded with `dlopen` brings a second runtime, which ThreadSanitizer does not support. Windows has no ThreadSanitizer: Portable. | ThreadSanitizer supports a module that `dlopen` loads, on each target. |
 
 A field that `BRIDGE_ABI` 1 adds grows the header and keeps `BRIDGE_ABI` at 1, while the seam is not complete.
 The backends move in lockstep with Bridge: each release names the header size that its backends must know.
@@ -476,6 +486,10 @@ A walk skips a table whose count is 0, and reads a table whose count is its row 
 A raw write of a bit, past the toggle write of the backend, makes the count wrong until Bridge counts again.
 With a write term, that is the end of the level. With no write term, it is the next barrier.
 
+| Not used | Why | The condition that brings it back |
+| --- | --- | --- |
+| An entity that each query skips unless it names the filter, as `Disabled` of Bevy | A filter that holds by default gives a meaning to an absence: Explicit. A module does the same with a tag type and a term of `BRIDGE_NOT`. | A project must hide an entity from modules that never name its tag, such as mods built before it. |
+
 An attach gives a toggle that is on. An attach of a toggle that the entity carries writes the value, and keeps the bit.
 `attach` and `detach` give and take a singleton with the id 0. A system writes a field of a singleton where it is, with a term of `BRIDGE_WRITE`.
 
@@ -535,6 +549,12 @@ A table of a sparse set counts as a table. A toggle with each row off still coun
 A skipped system gets no turn and no call. Its failures, its writes and its profile do not count the phase.
 Choose `BRIDGE_IDLE_RUN` where the system does more than walk, for example spawns the first entity.
 
+| Not used | Why | The condition that brings it back |
+| --- | --- | --- |
+| A run when each of several queries has an entity, or any of them, as Unity does | A system has one query, so all and any are the same: Minimal. | A system gets more than one query. |
+| Run conditions, states, a rate and a fixed step, as Bevy, Unity, flecs and Mass give them | The host calls each phase at its own rate, a fixed step too. A system tests a singleton of state, and returns: Minimal. | Those calls with nothing to do show in a profile. |
+| One run of one system outside its phase | A system runs in its phase, where the scheduler orders it against the others: Deterministic. A host that does not call the phase pauses each system of it. | A tool must run one system alone. |
+
 | Item | Meaning |
 | --- | --- |
 | `BRIDGE_RUN_SHARED` | The system runs with each system that it does not conflict with: *Conflicts*. |
@@ -552,6 +572,12 @@ Each of the two barriers runs the observers that its changes trigger, as the bar
 
 Each of the two barriers counts in `barriers` of the header, also with nothing to apply. So a phase with an exclusive system makes three barriers, and a phase without one makes one.
 A barrier with nothing to apply still drains the logs and settles the failures of the modules that ran. Choose `BRIDGE_RUN_SHARED` where no later system of the phase needs the changes.
+
+| Not used | Why | The condition that brings it back |
+| --- | --- | --- |
+| A skip of a barrier around an exclusive system that has nothing to apply | Each phase then counts the same barriers, and each barrier drains the logs and settles the failures: Deterministic. | A measure where the barriers around exclusive systems with no change cost more than the work of the round. |
+| A point that the scheduler adds between two systems to apply their changes, as `auto_insert_apply_deferred` of Bevy | Bridge applies at the barrier after each phase: Fast. A system that must see a change at once states `BRIDGE_RUN_EXCLUSIVE`: Explicit. | A phase holds many chains of systems, and each must see the changes of the one before it. |
+| A change that waits for a later tick, as `DelayedCommands` of Unity | A module keeps the due tick in a component, and its system acts at that tick: Deterministic, Modular. | Many modules keep due ticks, and their tests show in a profile. |
 
 ### A pinned system
 
@@ -727,6 +753,12 @@ The query matches a table that holds a member of each group, if its other terms 
 - For the scheduler, each member is touched with its access, in each table.
 - An entity enters an observer with its first member, and leaves it with its last one. A swap of members in one barrier raises `BRIDGE_ON_ATTACH` alone.
 
+| Not used | Why | The condition that brings it back |
+| --- | --- | --- |
+| A union of whole queries, as `AddAdditionalQuery` of Unity | A system has one query, and a group joins single types. Two queries are two systems: Minimal. | Systems hold two queries or more. |
+| `OrFrom`, `AndFrom` and `NotFrom` of flecs, over the components of a type | A term names one type, so a query states each type it reads: Explicit. | A query must follow a list of types that changes after the load. |
+| A normal form of the access, and a proof that two queries share no entity, as Bevy keeps them | Each member counts as touched in each table, so two systems with one member type in common never run at once: Minimal. | A measure finds that this order costs more than the proof would. |
+
 ### Changed columns
 
 A term of `BRIDGE_CHANGED` needs `track_changes` of the deployment: `docs/extern/bridge.h.md`, *track_changes*.
@@ -748,6 +780,16 @@ Like `Changed` of Bevy, the next run of a system skips what it wrote. Each other
 In an exclusive system, an apply in the call gives the tick of the call, and Bridge filters the slot again. The system sees the change in that call.
 `BRIDGE_IDLE_SKIP` reads the tables before the filter: a system with no changed table runs, and walks no span.
 An observer hears no write in place, so `observe` refuses a term of `BRIDGE_CHANGED`.
+
+A level of the scheduler runs its systems at once, so it takes one tick, where Bevy takes one for each system.
+
+| Not used | Why | The condition that brings it back |
+| --- | --- | --- |
+| A count of barriers as the number of a column | A filter after a writer in its phase misses each change of a writer that runs each frame: Explicit. | No phase holds a filter after a writer of its type. |
+| The marks of a phase, given after the phase | A filter after a writer sees the change a frame late, by the order of the systems: Explicit. | The systems of a level must see their changes only at the end of the phase. |
+| A filter of structural change, as the order version of Unity, the counters of flecs and `ChunkSerialModificationNumber` of Mass | An observer hears each attach, detach and destroy: Minimal. | A system must skip each table whose rows did not move, and an observer costs more than a number for each table. |
+| `set_if_neq` and `bypass_change_detection` of Bevy | A mark comes from the write term of a system that ran, so a compare of values saves no mark. A write with no mark would hide it from each filter: Explicit. | A mark for each row, which a compare could then save. |
+| `Added` and `Spawned` of Bevy, as a term | An observer of `BRIDGE_ON_ATTACH` hears each attach, and an attach marks its column: Minimal. | One span must hold just the rows added since the last run of a system, and an observer list costs more. |
 
 ## Target terms
 
@@ -774,6 +816,15 @@ The module reaches each entity by the entity index, as an observer reaches the e
 `BRIDGE_IDLE_SKIP` skips the system while its list is empty.
 A system with a target term has no term of `BRIDGE_CHANGED`, and an observer has no target term.
 Bridge writes the list past the spans, beside the observer lists. When it overflows, Bridge stops the module.
+
+For the schedule, a term of `BRIDGE_TARGET_AND` touches its component with its access, as each term does. A term of `BRIDGE_TARGET_NOT` touches nothing, as `BRIDGE_NOT`.
+Two target terms of one field after one walked term test one target. So a query tests several components of that target, as a variable of flecs does.
+
+| Not used | Why | The condition that brings it back |
+| --- | --- | --- |
+| A walk up to a root, as `up` of flecs | A walk of each level for each row, at each barrier, grows with the depth: Fast. A hierarchy module copies to a child what it needs of its parent. | A project must test a component at any depth, and those copies cost more than the walk. |
+| A second hop: a term that follows a field of the target | It is a walk of two levels, as `up` is: Fast. | The condition of a walk up to a root. |
+| A term on the value of a reference field, as flecs gives it | Such a term tests each row at each round: Scalable, Minimal. A target term follows the reference instead. | A query must match on the id itself, and a target term cannot state it. |
 
 ## Conflicts
 
@@ -939,6 +990,10 @@ To follow a reference costs two loads. For a relation that a system walks in eac
 The entity index is a copy that Bridge writes and does not read.
 A module that writes over it misleads the modules that read it, and changes nothing else.
 
+| Not used | Why | The condition that brings it back |
+| --- | --- | --- |
+| A layout of the id that a project chooses, as `entt_traits` of EnTT | The index of 32 bits and the generation of 32 bits are a fixed contract of each module, backend and host: Modular, Portable. | A world must hold more entities than an index of 32 bits can name. |
+
 ## spawn
 
 `spawn` gives the id of a new entity at once. The entity has no component until a barrier applies an attach to it.
@@ -1032,6 +1087,11 @@ With the heap full, an attach or a clone gets an empty list, and a `resize` chan
 Then the module fails at that barrier, and the record names `[budget] heap`: `docs/extern/bridge.h.md`, *Running out*.
 At a reload, each list field of the type must stay, with its item type and `N`. New list fields and moved ones are fine.
 
+| Not used | Why | The condition that brings it back |
+| --- | --- | --- |
+| An entry `free` of the module | It would make two rules of ownership. A forgotten call leaks, and a save, a clone and a reload could not tell which bytes are live: Explicit, Deterministic. | A list must outlive its field. |
+| A default room, as the 128 bytes of Unity | A default would hide the size of a row: Explicit. | Most fields of the games state the same room. |
+
 ### The cells of a list
 
 Where the items are, and their room, lie outside the row, in a cell that only a barrier writes.
@@ -1091,6 +1151,7 @@ It gets `slot`, a type that the module declared with `BRIDGE_MESSAGE`, and `ptr`
 A `send` needs the grant and the `changes` of an `attach`. It takes `BRIDGE_CHANGE_BYTES` of the size of the type: *bridge_header_t*.
 
 The barrier applies each send in run order, with the other changes. So the order of the messages is the same at each run.
+No observer hears a message at its send, as the dispatcher of EnTT holds its events until `update`.
 It copies the value into the batch of the host, and lists it for each observer of the type.
 A send past `[budget] messages` is not applied, as a change past `[budget] heap` is not: `docs/extern/bridge.h.md`, *The messages*.
 
@@ -1307,6 +1368,16 @@ An attach whose id is already dead clears its field at the barrier, or destroys 
 A cascade asks no grant, as its declarer chose it. A component of `BRIDGE_ON_DESTROY_KEEP` turns the holder into a husk: *A husk*.
 No observer hears a clear. With `track_changes`, the column counts as changed.
 
+The policy is stated for each field, as Bevy and flecs state it for each relation. So one component can hold two references of two policies.
+
+| Not used | Why | The condition that brings it back |
+| --- | --- | --- |
+| One policy for each type, in its declaration | A component with two references of two policies would need two components: Explicit. | No component holds more than one reference. |
+| Pairs and wildcards, as `ecs_pair` of flecs | A table for each target, and a larger query engine: Scalable, Minimal. | A query must find its target in the archetype, and the list of a target term is too slow. |
+| A refusal of a destroy while a holder names its target, as `Panic` of flecs | A destroy that one module queues would stop the module of a holder: Modular. | A project needs a destroy refused while a holder names its target. |
+| A removal of the component when its target goes, as `Remove` of flecs and a relation of Bevy | The component can hold more fields than the reference, and a removal would drop them. A clear writes 0, which a reader tests: Explicit. | A component that holds only its reference must leave its holder, so that a query skips it. |
+| A query of the holders, as Bevy keeps them on the target | *holders* gives them for one target, and no term matches on them. A term would need the holders in the archetype, as pairs do: Minimal. | A system must walk the holders of many targets in each phase. |
+
 ## holders
 
 `holders` lists the entities that name a target in a field of clear or cascade of one component.
@@ -1344,10 +1415,11 @@ A toggle keeps its bit. A sparse set and a direct-indexed component are copied a
 The copied references are remapped: a field of any kind that held a source of the list now holds the copy of that source.
 A reference out of the list keeps its id. When a source comes twice in the list, a reference to it names its first copy.
 Thus a group, such as a body and its wheels, comes out as a new group in one call.
+No other call remaps. A host remaps a save itself, from the kind and the offset of each reference field that `bridge_describe` gives.
 
 These are not copied:
 
-- a component of `BRIDGE_ON_DESTROY_KEEP`, since one entity owns what it holds;
+- a component of `BRIDGE_ON_DESTROY_KEEP`, since one entity owns what it holds: an observer of the module gives the copy its own, as Unity does;
 - a component of `BRIDGE_ON_CLONE_SKIP`, since its declarer said so;
 - a singleton, which is on no entity;
 - a source that is dead, a husk, or made in the same phase: its copy has no component, and its id stays good.
@@ -1367,6 +1439,11 @@ The module states each source in the list. Bridge follows no reference field to 
 | --- | --- | --- |
 | Inheritance, as `IsA` of flecs | A read through the template costs time at each read. | Many entities share one value that changes, and the copies cost more than the reads. |
 | A copy that follows the reference fields | It would copy entities that the call does not name. *holders* lists the entities that refer to one entity. | *holders* cannot list a group, such as a group of many levels. |
+| A group kept on the root, as `LinkedEntityGroup` of Unity | The module states the list at each call, so no buffer hides a member: Explicit. | A host must clone a group that no module lists. |
+| A copy into an entity that exists, as `ecs_clone` of flecs with a `dst`, and `clone_entity` of Bevy | It would mix two sets of components, and an attach of each value does it already: Minimal. | A module must refill many live entities from one template in each phase. |
+| A copy of the types alone, as `copy_value` false of flecs | A value of zeros is no stated value. An attach of `BRIDGE_ZEROED` gives it where a module wants it: Explicit. | The copy of the values costs more than the writes that follow it. |
+| A copy by a loop over each pool, as EnTT gives it with `registry.storage()` | A group would take a call for each member, and the remap would be the work of the module: Minimal. | No template holds more than one entity. |
+| A copy of the name, which `ecs_clone` leaves out | Bridge has no names of entities. | Bridge names entities. |
 
 ## When a type changes
 

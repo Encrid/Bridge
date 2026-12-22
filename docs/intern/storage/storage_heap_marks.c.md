@@ -11,6 +11,7 @@ When the count differs from the mark, the refresh makes a new list. It walks the
 A block with the same place, length, owner and type keeps its ticks. Another block takes the new tick, and its bytes go to the copy.
 A block whose old neighbor went away takes the new tick in `gaps`. So does `tail` when a block after the last one went away.
 The walk costs each block of the heap, as the move of the list in `heap_take` does.
+So each block keeps its own tick, and a delta holds only the blocks of the heap that changed.
 
 Only a write term lets a system write items. Such a term on a type with lists stamps the type in `item_stamps`.
 When a type has such a stamp since the last refresh, the refresh compares each of its blocks with the copy. A block that differs takes the new tick.
