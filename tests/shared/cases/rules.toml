@@ -12,8 +12,14 @@ code = ["include/**", "src/bridge/bridge_image.c", "src/bridge/bridge_apply.c", 
 # of docs/extern/bridge.h.md states; the false variant oldlist hands an
 # offset of bridge_alloc instead.
 #
+# The test modules keep C statics, and one process loads a module once, so
+# each live world shares them, and the world opened last holds them. A rule
+# opens the world that runs frames last, and the size and determinism rules
+# open one world at a time. Each rule counts the frames on a world that does
+# not hold the statics; the false variant order opens the delta server first.
+#
 # The size rule makes the same host edits in worlds of 50, 500 and 5000
-# entities, with no frame, and takes a delta of each step since the take
+# entities, one world after the other, with no frame, and takes a delta of each step since the take
 # before it. --large adds a world of 50000 entities; it takes about 4 s for
 # each seed, so the gate leaves it out. It parses each delta. At 5000 (and
 # 50000) entities:
@@ -35,14 +41,15 @@ rows = [
     { name = "bridge_take_delta-applied-to-the-image-at-since-gives-the-image-now", in = "delta --seeds 8", claims = { line = ["delta: seeds 1 to 8: 8 passed, 0 failed"], lacks = ["FAIL"] }, false = "delta --seeds 8 skip" },
     { name = "bridge_write-each-list-attach-and-each-write-on-a-live-entity-is-taken", in = "delta --seeds 8", claims = { line = ["delta: list attaches refused 0", "delta: writes refused for a reason other than a dead entity 0"] }, false = "delta --seeds 8 oldlist" },
     { name = "bridge_apply_image-a-full-image-makes-an-empty-world-equal", in = "delta --seeds 4", claims = { line = ["delta: seeds 1 to 4: 4 passed, 0 failed"], lacks = ["FAIL"] }, false = "delta --seeds 4 nojoin" },
-    { name = "bridge_take_delta-the-same-edits-give-sections-that-do-not-grow-from-500-to-5000-entities", in = "size --seeds 4", claims = { line = ["size: seeds 1 to 4: 4 passed, 0 failed", "size: writes refused for a reason other than a dead entity 0"], lacks = ["FAIL"] }, false = "size --seeds 4 each" },
+    { name = "bridge_create-a-frame-runs-only-on-the-world-that-holds-the-module-statics", in = "delta --seeds 4", claims = { line = ["delta: frames on a world that does not hold the module statics 0"] }, false = "delta --seeds 4 order" },
+    { name = "bridge_take_delta-the-same-edits-give-sections-that-do-not-grow-from-500-to-5000-entities", in = "size --seeds 4", claims = { line = ["size: seeds 1 to 4: 4 passed, 0 failed", "size: writes refused for a reason other than a dead entity 0", "size: frames on a world that does not hold the module statics 0"], lacks = ["FAIL"] }, false = "size --seeds 4 each" },
     { name = "bridge_take_delta-the-rows-section-is-never-exempt-as-whole", in = "size --seeds 1", claims = { line = ["size: seeds 1 to 1: 1 passed, 0 failed"], lacks = ["FAIL"] }, false = "size --seeds 1 whole" },
     { name = "bridge_take_delta-a-bitmap-of-each-entity-in-the-rows-is-growth", in = "size --seeds 1", claims = { line = ["size: seeds 1 to 1: 1 passed, 0 failed"], lacks = ["FAIL"] }, false = "size --seeds 1 bitmap" },
     { name = "bridge_take_delta-a-bitmap-of-each-entity-in-the-index-is-growth", in = "size --seeds 1", claims = { line = ["size: seeds 1 to 1: 1 passed, 0 failed"], lacks = ["FAIL"] }, false = "size --seeds 1 pagebits" },
     { name = "bridge_take_delta-the-space-section-holds-the-same-heap-entries-at-each-size", in = "size --seeds 1", claims = { line = ["size: seeds 1 to 1: 1 passed, 0 failed"], lacks = ["FAIL"] }, false = "size --seeds 1 space" },
     { name = "bridge_take_delta-a-delta-holds-each-of-its-11-sections", in = "size --seeds 1", claims = { line = ["size: seeds 1 to 1: 1 passed, 0 failed"], lacks = ["FAIL"] }, false = "size --seeds 1 offset" },
-    { name = "bridge_take_image-the-same-seed-gives-the-same-bytes", in = "determinism --seeds 8", claims = { line = ["determinism: seeds 1 to 8: 8 passed, 0 failed", "determinism: writes refused for a reason other than a dead entity 0"], lacks = ["FAIL"] }, false = "determinism --seeds 8 other" },
+    { name = "bridge_take_image-the-same-seed-gives-the-same-bytes", in = "determinism --seeds 8", claims = { line = ["determinism: seeds 1 to 8: 8 passed, 0 failed", "determinism: writes refused for a reason other than a dead entity 0", "determinism: frames on a world that does not hold the module statics 0"], lacks = ["FAIL"] }, false = "determinism --seeds 8 other" },
     { name = "bridge_take_image-a-seed-gives-the-same-hash-in-each-process", in = "determinism --seeds 3", claims = { line = ["determinism: seed 1: hash 10121c2be8957245", "determinism: seed 2: hash 4b7db03c91b8c39f", "determinism: seed 3: hash 693ec421f3d9e59e"], lacks = ["FAIL"] }, false = "determinism --seeds 3 other" },
-    { name = "bridge_apply_image-a-spoiled-delta-refused-or-merged-to-the-exact-image", in = "refusal --seeds 8", claims = { line = ["refusal: seeds 1 to 8: 8 passed, 0 failed", "refusal: writes refused for a reason other than a dead entity 0"], lacks = ["FAIL"] }, false = "refusal --seeds 8 full" },
+    { name = "bridge_apply_image-a-spoiled-delta-refused-or-merged-to-the-exact-image", in = "refusal --seeds 8", claims = { line = ["refusal: seeds 1 to 8: 8 passed, 0 failed", "refusal: writes refused for a reason other than a dead entity 0", "refusal: frames on a world that does not hold the module statics 0"], lacks = ["FAIL"] }, false = "refusal --seeds 8 full" },
     { name = "bridge_apply_image-a-refusal-leaves-the-world-and-its-tick-unchanged", in = "refusal --seeds 4", claims = { line = ["refusal: seeds 1 to 4: 4 passed, 0 failed"], lacks = ["FAIL"] }, false = "refusal --seeds 4 tick" },
 ]

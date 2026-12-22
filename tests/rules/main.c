@@ -68,6 +68,8 @@ static int run_rule(const char *name, rules_rule_fn_t run,
         (unsigned long long)t.lists_refused);
     printf("%s: writes refused for a reason other than a dead entity %llu"
         "\n", name, (unsigned long long)t.odd);
+    printf("%s: frames on a world that does not hold the module statics "
+        "%llu\n", name, (unsigned long long)t.foreign);
     return (failed ? 1 : 0);
 }
 

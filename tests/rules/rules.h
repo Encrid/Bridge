@@ -46,7 +46,7 @@ typedef struct {
     uint32_t lists_refused;
     uint32_t odd;
     uint32_t old_list;
-    uint32_t pad;
+    uint32_t foreign;
 } rules_world_t;
 
 typedef struct {
@@ -62,6 +62,7 @@ typedef struct {
     uint64_t lists_refused;
     uint64_t odd;
     uint64_t skipped;
+    uint64_t foreign;
     uint64_t refused;
     uint64_t merged;
     char why[512];
@@ -91,6 +92,7 @@ void rules_hear(void *ud, const bridge_record_t *r);
 
 int rules_open(rules_world_t *s, uint64_t seed, uint32_t count);
 void rules_close(rules_world_t *s, rules_try_t *t);
+void rules_frame(rules_world_t *s);
 bool rules_join(rules_world_t *s, rules_bytes_t image, rules_try_t *t);
 void rules_advance(rules_world_t *s, rules_rng_t *r, int frames);
 void rules_spawn(rules_world_t *s, rules_rng_t *r);

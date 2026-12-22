@@ -66,6 +66,20 @@ static int load(rules_world_t *s)
     return (0);
 }
 
+/*
+** The test modules keep C statics, and one process loads each module once,
+** so all live worlds share them. The world opened last holds them: only it
+** may run frames.
+*/
+static const rules_world_t *holder;
+
+void rules_frame(rules_world_t *s)
+{
+    if (s != holder)
+        s->foreign++;
+    host_run_frames_unsaid(s->h.w, 1);
+}
+
 int rules_open(rules_world_t *s, uint64_t seed, uint32_t count)
 {
     rules_rng_t r = { seed ^ 0x51ed270b27f4a1c3ull };
@@ -76,9 +90,10 @@ int rules_open(rules_world_t *s, uint64_t seed, uint32_t count)
     s->h.w = bridge_create(&s->h.cfg, s->h.sink, nullptr);
     if (!s->h.w || load(s))
         return (1);
+    holder = s;
     for (uint32_t i = 0; i < count; i++)
         rules_spawn(s, &r);
-    host_run_frames_unsaid(s->h.w, 1);
+    rules_frame(s);
     s->since = (uint32_t)bridge_read_tick(s->h.w);
     image = rules_take(s->h.w, -1);
     free(image.at);
@@ -91,6 +106,7 @@ void rules_close(rules_world_t *s, rules_try_t *t)
     t->lists_refused += s->lists_refused;
     t->odd += s->odd;
     t->skipped += s->refused;
+    t->foreign += s->foreign;
     (void)bridge_destroy(s->h.w);
     s->h.w = nullptr;
 }
