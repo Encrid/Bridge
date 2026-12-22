@@ -21,8 +21,11 @@ The barrier folds the queue, runs the observers, counts the toggles and publishe
 After it, `bridge_apply_toggles` sets the bits of the toggle edits, and counts their columns again.
 Then `bridge_say_skipped` tells the edits that the fold skipped: `docs/intern/bridge/bridge_skipped.c.md`.
 
-`queue_all` sets `skipped` of the module to 0 first. `write_now` keeps the count after the first pass, which folds only the list.
-A later pass folds what the observers of the module queued, and its skips do not count. So the count is of this list alone.
+`queue_all` sets `skipped` of the module to 0 first, and `list_from` to where the list begins in the queue.
+The last pass of an earlier call can leave changes of the observers before the list. The fold does not count a skip before `list_from`.
+`write_now` keeps the count after the first pass. A later pass folds what the observers of the module queued, and its skips do not count.
+So the count is of this list alone.
+
 A list of 0 edits queues nothing, and still runs the barrier, as a phase with no system would.
 
 ## Functions
