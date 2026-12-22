@@ -102,6 +102,7 @@ bool rules_delta(rules_try_t *t)
 
     if (!ok)
         snprintf(t->why, sizeof(t->why), "no world: %s", rules_last_say());
+    s[0].old_list = t->flag && !strcmp(t->flag, "oldlist");
     ok = ok && chain(s, t);
     for (uint32_t i = 0; i < 3; i++)
         if (s[i].h.w)
