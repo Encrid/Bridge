@@ -553,7 +553,8 @@ void test_take_stopped(host_t *h);
 uint8_t *test_take_whole(bridge_world_t *w, int64_t *len);
 void test_fill_image(host_t *h, int spawns);
 uint8_t *test_take_delta(bridge_world_t *w, uint32_t since, int64_t *len);
-bridge_world_t *test_join_drift(host_t *h, uint32_t *since, bool join);
+bridge_world_t *test_join_drift(host_t *h, uint32_t *since, bool join,
+    const char *file);
 void test_chain_delta(host_t *h);
 void test_forge_delta(host_t *h);
 

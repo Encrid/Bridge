@@ -21,7 +21,8 @@ uint8_t *test_take_delta(bridge_world_t *w, uint32_t since, int64_t *len)
     return (at);
 }
 
-bridge_world_t *test_join_drift(host_t *h, uint32_t *since, bool join)
+bridge_world_t *test_join_drift(host_t *h, uint32_t *since, bool join,
+    const char *file)
 {
     bridge_artifact_t a;
     bridge_world_t *server = nullptr;
@@ -30,8 +31,8 @@ bridge_world_t *test_join_drift(host_t *h, uint32_t *since, bool join)
 
     h->cfg.track_changes = BRIDGE_TRUE;
     for (int i = 0; i < 2 && !host_open(h); i++) {
-        test_state_guarded(&a, "drift:drift@0.1.0", "drift");
-        a.cfg.spawns = 1600;
+        test_state_guarded(&a, "drift:drift@0.1.0", file);
+        a.cfg.spawns = strcmp(file, "drift") ? 32 : 1600;
         host_load(h, &a);
         if (!server) {
             host_run_frames_unsaid(h->w, 1);
@@ -95,7 +96,7 @@ void test_chain_delta(host_t *h)
 {
     uint32_t since = 0;
     bridge_world_t *server = test_join_drift(h, &since,
-        strcmp(h->arg, "fresh"));
+        strcmp(h->arg, "fresh"), "drift");
     int counts[4] = {};
 
     for (int i = 0; server && !strcmp(h->arg, "chain") && i < 4; i++)

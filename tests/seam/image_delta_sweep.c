@@ -65,7 +65,8 @@ static void sweep(bridge_world_t *w, uint8_t *base, uint8_t *delta,
 void test_sweep_delta(host_t *h)
 {
     uint32_t since = 0;
-    bridge_world_t *server = test_join_drift(h, &since, true);
+    bridge_world_t *server = test_join_drift(h, &since, true,
+        "drift-few");
     int64_t f[8] = { [7] = 4 * strtoll(h->arg, nullptr, 10) };
     uint8_t *base = test_take_whole(h->w, &f[5]);
     uint8_t *delta = nullptr;

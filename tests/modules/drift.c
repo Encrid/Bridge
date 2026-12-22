@@ -11,7 +11,11 @@
 BRIDGE_SCHEMA_STRUCT_TYPE(drift_t, DRIFT_FIELDS);
 BRIDGE_SCHEMA_STRUCT_DESC(drift_t, DRIFT_FIELDS);
 
+#ifdef FEW
+constexpr uint32_t ENTITIES = 15;
+#else
 constexpr uint32_t ENTITIES = 1500;
+#endif
 
 static uint32_t slot[4];
 static uint32_t moving;

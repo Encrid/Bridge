@@ -102,7 +102,7 @@ static void try_forged(host_t *h, bridge_world_t *server, uint8_t *delta,
 void test_forge_delta(host_t *h)
 {
     uint32_t since = 0;
-    bridge_world_t *server = test_join_drift(h, &since, true);
+    bridge_world_t *server = test_join_drift(h, &since, true, "drift");
     int64_t len = 0;
     uint8_t *delta = nullptr;
 
