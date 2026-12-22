@@ -38,14 +38,16 @@ static const struct {
     { "wider", BODY, "game:flags_t", BRIDGE_BITMASK, 1,
         "uint8_t { SOLID = 1, HIDDEN = 2 }" },
     { "undescribed", BODY, "game:team_t", BRIDGE_ENUM, 1,
-        "uint8_t { RED, GREEN, BLUE }" }
+        "uint8_t { RED, GREEN, BLUE }" },
+    { "undescribed-team", BODY, "game:flags_t", BRIDGE_BITMASK, 2,
+        "uint16_t { SOLID = 1, HIDDEN = 2 }" }
 };
 
 static uint32_t make_other(old_t *o, bridge_buffer_t *was, size_t i)
 {
     bool team = !strcmp(OLDS[i].name, "game:team_t");
 
-    if (!strcmp(OLDS[i].arg, "undescribed"))
+    if (!strncmp(OLDS[i].arg, "undescribed", 11))
         return (2);
     *was = team ? test_make_old(o, "game:flags_t", BRIDGE_BITMASK, 2,
         "uint16_t { SOLID = 1, HIDDEN = 2 }") : test_make_old(o,
