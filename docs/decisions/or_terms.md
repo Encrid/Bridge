@@ -133,6 +133,6 @@ Each other form of the references gets a verdict here:
 
 - The terms of a chain of flecs have one source: In, and Bridge does it. Each member tests the walked entity. A target term has no `BRIDGE_OR`, so no group follows a reference.
 - `any_of` of EnTT tests one entity: In, through the SDKs. `BRIDGE_HAS` of each member tests one entity in each storage kind: `docs/decisions/module_api.md`.
-- `AddAdditionalQuery` of Unity, a union of whole descriptions: Out. A system has one query, and a group joins single types. Two descriptions are two systems. It comes back once systems hold two queries or more.
+- `AddAdditionalQuery` of Unity, a union of whole descriptions: Out, by Minimal. A system has one query, and a group joins single types. Two descriptions are two systems. It comes back once systems hold two queries or more.
 - `OrFrom`, `AndFrom` and `NotFrom` of flecs, over the components of a type: Out. A term names one type, so a query states each type it reads: Explicit. It comes back if a query must follow a list of types that changes after the load.
-- Bevy keeps the access of a query in a normal form, and proves that two queries share no entity: Out. Each member counts as touched in each table, so two systems with one member type in common never run at once. It comes back if a measure finds that this order costs more than the proof would.
+- Bevy keeps the access of a query in a normal form, and proves that two queries share no entity: Out, by Deterministic and Minimal. Each member counts as touched in each table, so two systems with one member type in common never run at once. It comes back if a measure finds that this order costs more than the proof would.
