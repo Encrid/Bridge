@@ -22,6 +22,7 @@ static void reset_runs(module_t *k)
     k->id_count = 0;
     k->id_next = 0;
     k->ids_short = 0;
+    k->ids_log = (ids_log_t){};
     k->queue_len = 0;
     k->marks = nullptr;
     k->mark_count = 0;

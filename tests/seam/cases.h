@@ -565,6 +565,7 @@ void test_row_delta(host_t *h);
 void test_cell_delta(host_t *h);
 
 void test_module_delta(host_t *h);
+void test_ids_short(host_t *h);
 
 void test_ref_delta(host_t *h);
 bool test_same_image(bridge_world_t *a, bridge_world_t *b);

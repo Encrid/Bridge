@@ -53,16 +53,19 @@ static uint32_t put_head(delta_merge_t *m, uint32_t *count)
 
 static void merge_module(delta_merge_t *m)
 {
-    uint32_t n[3] = {};
+    uint32_t n[4] = {};
     bool part = put_head(m, n) & 2u;
     const uint8_t *tail = part ? image_take(m->d, 8) : nullptr;
 
     if (m->d->why || m->b->why)
         return;
     n[2] = n[0];
-    if (tail)
+    if (tail) {
         memcpy(&n[2], tail, 4);
-    if (!image_check(m->d, n[2] <= n[0] && n[0] - n[2] <= n[1], "a module "
+        memcpy(&n[3], tail + 4, 4);
+    }
+    if (!image_check(m->d, !n[3], "a pad byte is not 0")
+        || !image_check(m->d, n[2] <= n[0] && n[0] - n[2] <= n[1], "a module "
         "of the delta keeps ids that its image does not hold"))
         return;
     move(m->b, nullptr, 8ull * (n[1] - (n[0] - n[2])));
