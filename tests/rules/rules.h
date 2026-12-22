@@ -43,6 +43,10 @@ typedef struct {
     uint32_t since;
     uint32_t changes;
     uint32_t refused;
+    uint32_t lists_refused;
+    uint32_t odd;
+    uint32_t old_list;
+    uint32_t pad;
 } rules_world_t;
 
 typedef struct {
@@ -55,6 +59,8 @@ typedef struct {
     const char *flag;
     uint32_t sizes;
     uint64_t changes;
+    uint64_t lists_refused;
+    uint64_t odd;
     uint64_t skipped;
     uint64_t refused;
     uint64_t merged;
