@@ -63,6 +63,7 @@ What the references teach:
 - A rollback needs the whole state, as GGPO states. A part of the state left out makes the runs after a load differ.
 - A binary image ties itself to a version and to a table of types, and refuses one it does not know.
 - A delta against an acked state is the work of the net part. Bridge gives only what changed.
+- A change mask of each field, as Unity Netcode sends, is finer than a column. *8. Conclusion* tells when a stamp of a row or a field comes back.
 - An image that remaps ids, or goes through reflection, is a save or a scene, not a rollback.
 
 ## 4. The options
@@ -107,6 +108,7 @@ This table scores each choice that *8. Conclusion* rejects in place of a choice 
 | An apply that maps the ids of the image to the ids of the world | Deterministic | No: the layout of a block and the fold walk the types in id order, so another order of ids gives other runs. |
 | Ids in the order of the names, the same in each world | Fast | No: each declare moves each table to its new layout. The seed gives the ids back with no move. |
 | A tick for each block of the heap | Minimal | No: each block keeps one more tick, and a delta needs a list of the changed blocks. A delta holds the heap whole in one copy. |
+| A stamp for each row or each field, as the change mask of Unity Netcode | Fast, Minimal | No: each write stamps each row or field that it changes, and each row keeps a mask. A column takes one stamp for each run of a system. |
 
 ## 7. Tailor
 
@@ -198,3 +200,4 @@ Option D, with the choices of *7. Tailor*.
 | An apply that maps the ids of the image to the ids of the world | Never, by Deterministic: the layout of a block and the fold walk the types in id order, so another order of ids gives other runs. |
 | Ids in the order of the names, the same in each world | By Fast, a case where the seed cannot give the ids back. Each declare would then move each table to its new layout. |
 | A tick for each block of the heap | By Minimal, a case where the heap dominates the size of a delta. |
+| A stamp for each row or each field, as the change mask of Unity Netcode | By Fast and Minimal, a case where the columns in which few rows change dominate the size of a delta. |
