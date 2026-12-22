@@ -163,6 +163,9 @@ static void fill_probe(const char *probe, const char *word, char *text,
         snprintf(text, size, "{ char a[%s]; double b; }", word);
     else if (!strcmp(probe, "late"))
         snprintf(text, size, "{ double b; char a[%s]; }", word);
+    else if (!strcmp(probe, "loose"))
+        snprintf(text, size, "{ struct { bridge_items_t head; float "
+            "items[%s]; float z; } l; }", word);
     else if (!strcmp(probe, "room"))
         snprintf(text, size, "{ struct { bridge_items_t head; float "
             "items[%s]; } vary; }", word);
@@ -174,7 +177,7 @@ bool schema_is_probe(const char *name)
 {
     return (!strcmp(name, "length") || !strcmp(name, "type")
         || !strcmp(name, "after") || !strcmp(name, "late")
-        || !strcmp(name, "room"));
+        || !strcmp(name, "room") || !strcmp(name, "loose"));
 }
 
 int schema_run_probe(const char *probe, const char *word)

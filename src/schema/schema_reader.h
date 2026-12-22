@@ -49,11 +49,11 @@ bool schema_get_count(const schema_reader_t *r, uint64_t *value, bool *over);
 int schema_refuse_count(schema_reader_t *r, const char *field,
     const char *what);
 
-void schema_peek_name(const schema_reader_t *r, int skip, char *name,
+void schema_peek_name(const schema_reader_t *r, const char *form, char *name,
     size_t size);
 
 int schema_check_type(schema_reader_t *r, const schema_laid_t *laid,
-    int skip);
+    const char *form);
 
 bool schema_is(const schema_reader_t *r, const char *word);
 

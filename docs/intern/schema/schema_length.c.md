@@ -15,7 +15,8 @@ So the reader refuses a length above (`UINT32_MAX` - 8 - offset) / the size of o
 
 Both refusals name the field. The first one tells what belongs there.
 It adds the hint that a `constexpr` name is no macro only when the token is a name, not for `4u` or `(`.
-The second one gives the length as written, and the limit of a struct: 4294967287 bytes.
+The second one gives the length as the reader keeps it, and the limit of a struct: 4294967287 bytes.
+A token of 64 characters or more is cut to its first 63 characters.
 
 ## Functions
 
