@@ -97,7 +97,7 @@ Option C is the base. Each choice below names the need that settles it.
 | --- | --- |
 | The result is `BRIDGE_WRITE_SKIPPED`, 2, a constant of `include/bridge.h`. So 0 and 1 keep their meaning. | Explicit, Future-proof |
 | The fold counts an attach, a detach or a destroy of `FOLD_SKIP` or `FOLD_HUSK` in `skipped` of the module. A send is no entity edit, so it does not count. | Explicit |
-| The call sets `skipped` to 0 before it queues the list. So the count is of the list alone. | Deterministic |
+| The call sets `skipped` to 0 before it queues the list. The fold counts from where the list begins, after the changes that an earlier call left. So the count is of the list alone. | Deterministic |
 | After the barrier, one record of the level `BRIDGE_WARN` gives the count. The module does not fail, since the world changed under it. | Explicit, Minimal |
 | A refusal of the list still gives 1. A toggle that finds no row still gives 1, since it was there first. Else a skipped edit gives 2. | Explicit |
 | A detach of a component that the live entity lacks still gives 0. The entity is there, and it carries what the edit asked. | Minimal |
