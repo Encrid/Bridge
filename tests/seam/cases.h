@@ -533,6 +533,7 @@ void test_follow(host_t *h);
 void test_copier(host_t *h);
 
 void test_hold_lists(host_t *h);
+void test_resize_changes(host_t *h);
 void test_hold_post(host_t *h);
 void test_hold_leave(host_t *h);
 void test_hold_template(host_t *h);
