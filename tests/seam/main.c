@@ -539,6 +539,8 @@ static const host_case_t TEST_CASES[] = {
         test_do_wrong, "wrong-declare-tag-with-desc", test_set_guarded },
     { "bridge_declaration_t-on_unload-past-the-last-refused",
         test_do_wrong, "wrong-declare-unload-four", test_set_guarded },
+    { "bridge_declaration_t-storage-past-the-last-refused",
+        test_do_wrong, "wrong-declare-storage-seven", test_set_guarded },
     { "bridge_declaration_t-on_destroy-unset-refused",
         test_do_wrong, "wrong-declare-on-destroy-unset", test_set_guarded },
     { "bridge_declaration_t-on_destroy-past-the-last-refused",
