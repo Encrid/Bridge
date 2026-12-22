@@ -53,17 +53,34 @@ static void write_one(host_t *h)
     say_steps("write", 1);
 }
 
+static void switch_make_off(host_t *h)
+{
+    bridge_system_row_t rows[8];
+    int n = bridge_list_systems(h->w, rows, 8);
+
+    for (int i = 0; i < n && i < 8; i++) {
+        if (!strcmp(rows[i].name, "make"))
+            printf("make off %d\n", bridge_set_system(h->w, (uint32_t)i,
+                false));
+    }
+}
+
 void test_trace_barriers(host_t *h)
 {
     bool off = !strcmp(h->arg, "off");
+    size_t len = strcspn(h->arg, "+");
+    char file[32] = {};
     bridge_artifact_t a;
 
     atomic_store(&heard_len, 0);
+    memcpy(file, h->arg, len < sizeof(file) ? len : sizeof(file) - 1);
     if (host_open(h))
         return;
-    test_state_guarded(&a, "alone:alone@0.1.0", off ? "alone-shared" : h->arg);
+    test_state_guarded(&a, "alone:alone@0.1.0", off ? "alone-shared" : file);
     a.cfg.spawns = 4;
     host_load(h, &a);
+    if (h->arg[len] == '+')
+        switch_make_off(h);
     printf("set %d\n", bridge_set_trace(h->w, hear_steps, nullptr));
     if (off)
         printf("off %d\n", bridge_set_trace(h->w, nullptr, nullptr));
