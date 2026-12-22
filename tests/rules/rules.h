@@ -1,0 +1,89 @@
+/*
+** Copyright (C) 2026 Enkrid
+**
+** Under the GNU Affero General Public License, version 3 only: see license.
+*/
+#ifndef TEST_RULES_H
+    #define TEST_RULES_H
+
+    #include "host.h"
+
+constexpr uint32_t RULES_SMALL = 50;
+constexpr uint32_t RULES_LARGE = 500;
+constexpr uint32_t RULES_ROOM = RULES_LARGE + 512;
+constexpr uint32_t RULES_TYPES = 8;
+constexpr uint32_t RULES_STEPS = 12;
+constexpr uint32_t RULES_TRIALS = 48;
+constexpr uint32_t RULES_SECTIONS = 11;
+
+enum rules_type : uint32_t {
+    RULES_POS,
+    RULES_MARK,
+    RULES_LIT,
+    RULES_NEAR,
+    RULES_CELL,
+    RULES_WORLD,
+    RULES_LABEL,
+    RULES_ZONE
+};
+
+typedef struct {
+    uint64_t state;
+} rules_rng_t;
+
+typedef struct {
+    host_t h;
+    uint64_t ids[RULES_ROOM];
+    uint32_t count;
+    uint32_t base;
+    uint32_t types[RULES_TYPES];
+    uint32_t since;
+    uint32_t edits;
+    uint32_t refused;
+} rules_world_t;
+
+typedef struct {
+    uint8_t *at;
+    int64_t len;
+} rules_bytes_t;
+
+typedef struct {
+    uint64_t seed;
+    const char *flag;
+    uint64_t edits;
+    uint64_t skipped;
+    uint64_t refused;
+    uint64_t merged;
+    char why[512];
+} rules_try_t;
+
+typedef bool (*rules_rule_fn_t)(rules_try_t *t);
+
+uint64_t rules_next(rules_rng_t *r);
+uint32_t rules_below(rules_rng_t *r, uint32_t n);
+
+const char *rules_last_say(void);
+void rules_forget(void);
+void rules_hear(void *ud, const bridge_record_t *r);
+
+int rules_open(rules_world_t *s, uint64_t seed, uint32_t count);
+void rules_close(rules_world_t *s, rules_try_t *t);
+bool rules_join(rules_world_t *s, rules_bytes_t image, rules_try_t *t);
+void rules_advance(rules_world_t *s, rules_rng_t *r, bool frames);
+void rules_spawn(rules_world_t *s, rules_rng_t *r);
+void rules_step(rules_world_t *s, rules_rng_t *r, bool each);
+
+rules_bytes_t rules_take(bridge_world_t *w, int64_t since);
+bool rules_same(rules_bytes_t a, rules_bytes_t b, rules_try_t *t,
+    const char *what);
+uint64_t rules_section(rules_bytes_t b, uint32_t id, uint64_t *at);
+
+rules_bytes_t rules_guard(const uint8_t *at, int64_t len);
+void rules_unguard(rules_bytes_t b);
+
+bool rules_delta(rules_try_t *t);
+bool rules_size(rules_try_t *t);
+bool rules_determinism(rules_try_t *t);
+bool rules_refusal(rules_try_t *t);
+
+#endif
