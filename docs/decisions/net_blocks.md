@@ -136,7 +136,7 @@ Each choice below refines option D, with the need it serves.
 | A query gives the size of an image, and the call writes it into a buffer of the host only when the whole image fits. Bridge allocates nothing for it. | Control, Fast |
 | A delta image names the tick of the image that it follows. It holds only the rows that changed at or after that tick: `docs/decisions/row_deltas.md`. | Scalable |
 | Each table keeps a tick of its rows, which each spawn, move, destroy and detach sets. The marks of the rows read it. | Explicit |
-| A delta holds each page of 1024 entries of the index that changed at or after that tick. Each page keeps a tick. | Fast |
+| A delta holds each page of 64 entries of the index that changed at or after that tick. Each page keeps a tick. | Fast |
 | An apply sets the tick of each page to the tick before the image. A delta since that apply then holds no page that did not change. | Fast |
 | A delta holds each other section whole: the list of tables, free space, references, heap, arena, cells, modules, systems and messages. | Minimal |
 | A tick is after another by the rule of the change ticks, so a delta works across the wrap of 32 bits. | Deterministic |
@@ -166,7 +166,7 @@ Each choice below refines option D, with the need it serves.
 | An image of one shape can go to another machine with the same deployment, as a keyframe for a peer that joins. | Composable |
 
 `BRIDGE_ABI`, `BRIDGE_HOST_ABI` and `BACKEND_ABI` stay 1. The new calls add to the host API, and no struct of v0.17.0 changes.
-A table keeps one more tick for its rows, and the index keeps one tick for each page of 1024 entries. They exist only with `track_changes`.
+A table keeps one more tick for its rows, and the index keeps one tick for each page of 64 entries. They exist only with `track_changes`.
 A take costs one copy of the state in use, and a checksum costs one pass over the same bytes.
 
 | Part | What it needs |

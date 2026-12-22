@@ -36,12 +36,12 @@ void storage_image_world(const storage_t *r, image_out_t *o)
 
 void storage_image_index(const storage_t *r, image_out_t *o)
 {
-    if (o->delta) {
-        storage_delta_index(r, o);
+    if (o->delta && storage_delta_index(r, o))
         return;
+    if (!o->delta) {
+        image_put_u32(o, r->high);
+        image_put_u32(o, r->free_head);
     }
-    image_put_u32(o, r->high);
-    image_put_u32(o, r->free_head);
     image_put(o, r->index, 12ull * r->high);
     image_put_zero(o, (8u - 12ull * r->high % 8u) % 8u);
     storage_image_bits(o, r->spare, 0, r->high);

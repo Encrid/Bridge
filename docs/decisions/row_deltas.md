@@ -153,6 +153,8 @@ Each choice below refines option C, with the need it serves.
 | The apply removes the blocks of its image between those 2 places, since the world holds no block there. | Explicit |
 | The rows of all tables of a delta must not pass the `high` of its index. So a short delta cannot ask for a large join. | Explicit |
 | An entry costs 8 bytes more than a block of the whole form. When the part is not smaller, the delta holds the blocks whole. | Fast |
+| The section 3 sent pages of 1024 entries, so 1 destroy sent 12 KiB or more. A page now holds 64 entries, one word of its bits. | Scalable |
+| When its changed pages would cost as much as the index, a delta holds the index whole. | Fast |
 | The apply refuses a share of a delta that differs from its image, so a join never reads its base out of step. | Explicit |
 | Any code of a module can write its shares, and no term names them. No stamp is possible, so each refresh compares their bytes in use. | Explicit |
 | That cost grows with the bytes in use of the arena, not with the heap or the world. A delta holds only the chunks of 64 bytes that changed. | Scalable |
@@ -167,6 +169,7 @@ A column with no stamp costs nothing. So the cost of a take grows with the writt
 
 The section 6 costs the same: only the slots with a stamp since the last refresh. So CPU grows with the written columns and slots.
 The heap costs its blocks only when its list changed, and the bytes of the stamped lists. The shares cost their bytes in use.
+The section 3 reads a tick of 4 bytes for each 64 entities. That grows with the world, but by 1 byte for each 16 entities.
 
 In memory, the marks hold a second copy of each column that a table keeps. Each row adds a toggle byte and a tick of 4 bytes.
 The entities of a table cost 12 bytes for each row. So N rows with a column of S bytes cost at most N * (S + 17) bytes.
