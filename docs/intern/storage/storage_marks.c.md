@@ -13,13 +13,13 @@ It keeps the mark of a table when neither its rows nor one of its columns has a 
 
 When the table has the rows, the set and the columns of its mark, the refresh compares the table with the mark in place.
 It allocates nothing then. Else it makes a new mark from the table and the old mark, and frees the old one.
-Then it refreshes the marks of the section 6: `docs/intern/storage/storage_cell_marks.c.md`. Then `marked` takes the tick of now.
+Then it refreshes the marks of the section 6, `docs/intern/storage/storage_cell_marks.c.md`, and of the section 8, `docs/intern/storage/storage_space_marks.h.md`. Then `marked` takes the tick of now.
 
 When an allocation fails, the refresh drops each mark, and gives false. The next take then makes each mark again.
 
 ## The drop
 
-`storage_drop_row_marks` frees each mark, `row_marks`, and the marks of the section 6.
+`storage_drop_row_marks` frees each mark, `row_marks`, and the marks of the sections 6 and 8.
 Storage drops them when it is destroyed, and after an apply that changed the world: `docs/intern/storage/storage_delta.c.md`.
 So after a rollback, each row is new to the next take.
 

@@ -33,6 +33,7 @@ typedef struct {
     uint32_t room;
     uint32_t dying;
     uint32_t base;
+    uint32_t edits;
 } heap_t;
 
 [[nodiscard]] bool heap_make(heap_t *h, uint32_t base, uint32_t len);

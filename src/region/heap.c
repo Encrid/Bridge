@@ -62,5 +62,6 @@ uint32_t heap_take(heap_t *h, uint32_t len, heap_owner_t who)
         (h->count - i) * sizeof(*h->blocks));
     h->blocks[i] = (heap_block_t){ at, want, who.owner, who.type, 0 };
     h->count++;
+    h->edits++;
     return (at);
 }

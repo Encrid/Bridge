@@ -17,7 +17,9 @@ BRIDGE_SCHEMA_STRUCT_DESC(drift_t, DRIFT_FIELDS);
 BRIDGE_SCHEMA_STRUCT_TYPE(load_t, LOAD_FIELDS);
 BRIDGE_SCHEMA_STRUCT_DESC(load_t, LOAD_FIELDS);
 
-static load_t LOAD;
+static const int32_t TWO[2] = { 4, 5 };
+static uint32_t stirring;
+static uint32_t stirs;
 #endif
 
 constexpr uint32_t ENTITIES = 1500;
@@ -53,10 +55,35 @@ BRIDGE_EXPORT(churn) int churn(void)
     return (0);
 }
 
+#if defined(DRIFT_LISTS)
+BRIDGE_EXPORT(stir) int stir(void)
+{
+    uint32_t span;
+    acc_list_t l;
+
+    stirs++;
+    for (uint32_t s = 0; s < bridge_get_span_count(stirring); s++) {
+        span = bridge_get_span(stirring, s);
+        for (uint32_t r = 0; r < bridge_get_rows(span); r++) {
+            l = acc_get_list(slot[4], bridge_get_span_table(span), r,
+                (uint32_t)offsetof(load_t, items));
+            acc_copy_to_shared(l.items, &stirs, 4);
+    #if !defined(DRIFT_ALL)
+            return (0);
+    #endif
+        }
+    }
+    return (0);
+}
+#endif
+
 static void populate(void)
 {
     drift_t d = {};
     uint64_t id;
+#if defined(DRIFT_LISTS)
+    load_t load = { { { bridge_put(TWO, sizeof(TWO)), 2 }, {} } };
+#endif
 
     last = bridge_spawn();
     BRIDGE_ATTACH(last, slot[3], d);
@@ -67,7 +94,7 @@ static void populate(void)
             BRIDGE_ATTACH(id, slot[1], d);
             BRIDGE_ATTACH(id, slot[2], d);
 #if defined(DRIFT_LISTS)
-            BRIDGE_ATTACH(id, slot[4], LOAD);
+            BRIDGE_ATTACH(id, slot[4], load);
             BRIDGE_ATTACH(id, slot[5], d);
 #endif
         }
@@ -93,6 +120,8 @@ BRIDGE_EXPORT(init) int init(void)
         BRIDGE_TABLE);
     slot[5] = BRIDGE_COMPONENT("drift:Spot", drift_t, BRIDGE_DELETE,
         BRIDGE_DIRECT_INDEXED);
+    stirring = BRIDGE_ADD_SYSTEM("stir", "update", (&(bridge_term_t){
+        slot[4], BRIDGE_WRITE, BRIDGE_AND, 0 }), 1, nullptr, 0, nullptr, 0);
 #endif
     t[0].slot = slot[0];
     moving = BRIDGE_ADD_SYSTEM("drift", "update", t, 1, nullptr, 0, nullptr,
