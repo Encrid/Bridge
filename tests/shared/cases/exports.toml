@@ -39,7 +39,7 @@ false = { run = ["{python}", "{root}/tests/shared/cut_builds.py", "{root}", "{ta
 name = "a shipped program that links a file under the build output that names no artifact is refused, so no link escapes the check"
 process = "command"
 run = ["{python}", "{root}/tests/shared/cut_builds.py", "{root}", "{target}", "{root}/.toolchain/config/artifacts.toml", "stray"]
-claims = { status = 2, line = ["cut_builds.py: seam-shipped links {out}/bridge-gone.a, which names no artifact of the build"] }
+claims = { status = 2, line = ["cut_builds.py: seam-shipped links the file bridge-gone.a of the build output, which names no artifact"] }
 false = { run = ["{python}", "{root}/tests/shared/cut_builds.py", "{root}", "{target}", "{root}/.toolchain/config/artifacts.toml", "unlinked"] }
 
 [[case]]
