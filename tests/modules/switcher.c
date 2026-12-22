@@ -23,6 +23,10 @@ BRIDGE_EXPORT(make) int make(void)
         id = bridge_spawn();
         BRIDGE_ATTACH(id, switch_mark, v);
     }
+#ifdef SWITCH_TWO
+    if (switch_frame == 2)
+        BRIDGE_ATTACH(bridge_spawn(), switch_mark, v);
+#endif
     return (0);
 }
 
@@ -42,7 +46,19 @@ BRIDGE_EXPORT(watch) int watch(void)
 
 BRIDGE_EXPORT(hear) int hear(void)
 {
+#ifdef SWITCH_NEW
+    BRIDGE_LOG(BRIDGE_LOG_INFO, "hear", switch_frame,
+        count_rows(switch_hear_q));
+#else
     BRIDGE_LOG(BRIDGE_LOG_INFO, "hear", switch_frame,
         bridge_get_trigger_count(switch_hear_q));
+#endif
     return (0);
 }
+
+#ifdef SWITCH_NEW
+BRIDGE_EXPORT(shove) int shove(void)
+{
+    return (push());
+}
+#endif
