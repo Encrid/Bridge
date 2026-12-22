@@ -1440,6 +1440,8 @@ static const host_case_t TEST_CASES[] = {
         test_take_stopped, "2", test_set_small },
     { "bridge_take_delta-follows-a-chain-of-frames",
         test_chain_delta, "chain", test_set_shown },
+    { "bridge_take_delta-of-a-chain-with-one-apply-left-out",
+        test_chain_delta, "skip", test_set_shown },
     { "bridge_take_delta-without-track_changes-refused",
         test_untracked_delta, "", test_set_shown },
     { "bridge_apply_image-of-a-delta-on-a-world-that-applied-no-image-refused",
