@@ -3,28 +3,39 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include <stdio.h>
 #include <string.h>
 
 #include "shown_relay.h"
 
 static const char BODY[] = "{ vec2_t at; team_t team; flags_t flags; "
     "float mass; }";
+static const char MOVED[] = "{ vec2_t at; flags_t flags; team_t team; "
+    "float mass; }";
 
 static const struct {
     const char *arg;
+    const char *body;
     const char *name;
     enum bridge_kind kind;
     uint32_t size;
     const char *desc;
 } OLDS[] = {
-    { "same", "game:team_t", BRIDGE_ENUM, 1,
+    { "same", BODY, "game:team_t", BRIDGE_ENUM, 1,
         "uint8_t { RED, GREEN, BLUE }" },
-    { "added", "game:team_t", BRIDGE_ENUM, 1, "uint8_t { RED, GREEN }" },
-    { "renumbered", "game:team_t", BRIDGE_ENUM, 1,
+    { "same-moved", MOVED, "game:team_t", BRIDGE_ENUM, 1,
+        "uint8_t { RED, GREEN, BLUE }" },
+    { "added", BODY, "game:team_t", BRIDGE_ENUM, 1,
+        "uint8_t { RED, GREEN }" },
+    { "added-moved", MOVED, "game:team_t", BRIDGE_ENUM, 1,
+        "uint8_t { RED, GREEN }" },
+    { "renumbered", BODY, "game:team_t", BRIDGE_ENUM, 1,
         "uint8_t { RED, GREEN = 5, BLUE }" },
-    { "narrower", "game:team_t", BRIDGE_ENUM, 2,
+    { "dropped", BODY, "game:team_t", BRIDGE_ENUM, 1,
+        "uint8_t { RED, GREEN, BLUE, GOLD }" },
+    { "narrower", BODY, "game:team_t", BRIDGE_ENUM, 2,
         "uint16_t { RED, GREEN, BLUE }" },
-    { "wider", "game:flags_t", BRIDGE_BITMASK, 1,
+    { "wider", BODY, "game:flags_t", BRIDGE_BITMASK, 1,
         "uint8_t { SOLID = 1, HIDDEN = 2 }" }
 };
 
@@ -33,15 +44,19 @@ static void relay_body(host_t *h)
     static const int32_t body[4] = { 1, 2, 3, 4 };
     old_t o[2];
     bridge_buffer_t was[2];
+    char label[16];
 
     for (size_t i = 0; i < sizeof(OLDS) / sizeof(*OLDS); i++) {
         if (strcmp(h->arg, OLDS[i].arg))
             continue;
-        was[0] = test_make_old(&o[0], "game:Body", BRIDGE_STRUCT, 16, BODY);
+        was[0] = test_make_old(&o[0], "game:Body", BRIDGE_STRUCT, 16,
+            OLDS[i].body);
         was[1] = test_make_old(&o[1], OLDS[i].name, OLDS[i].kind,
             OLDS[i].size, OLDS[i].desc);
         o[1].d.declaration.align = OLDS[i].size;
-        test_say_one_relay(h, OLDS[i].arg, was, 2, body, 16);
+        snprintf(label, sizeof(label), "%.*s",
+            (int)strcspn(OLDS[i].arg, "-"), OLDS[i].arg);
+        test_say_one_relay(h, label, was, 2, body, 16);
     }
 }
 
