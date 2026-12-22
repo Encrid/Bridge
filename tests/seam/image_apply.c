@@ -32,6 +32,7 @@ static void add_u64(uint8_t *at, uint64_t by)
 
 static int64_t spoil(const host_t *h, uint8_t *at, int64_t len)
 {
+    test_spoil_names(h->arg, at);
     if (!strcmp(h->arg, "truncated"))
         return (len - 8);
     if (!strcmp(h->arg, "short"))
