@@ -1569,6 +1569,7 @@ Only a system names a phase, so a reason about a phase has no form for an observ
 - `type '<type>' is a tag, and a tag has no bytes and no descriptor`
 - `it may not declare '<type>': that is another namespace's, and no grant names it`
 - `type '<type>': on_unload is unset`
+- `type '<type>': on_unload is <value>, which is no value of enum bridge_on_unload`
 - `type '<type>': its storage layout is unset`
 - `type '<type>': on_destroy is unset`
 - `type '<type>': on_destroy is <value>, which is no value of enum bridge_on_destroy`
