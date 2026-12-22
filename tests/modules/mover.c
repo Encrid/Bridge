@@ -7,7 +7,11 @@
 #include "game.h"
 #include "offsets_idle.h"
 
+#ifdef FEW
+constexpr uint32_t ENTITIES = 8;
+#else
 constexpr uint32_t ENTITIES = 1000;
+#endif
 
 static uint32_t position;
 static uint32_t marked;

@@ -37,7 +37,7 @@ void test_spoil_config(host_t *h)
 
     if (host_open(h))
         return;
-    test_load_mover(h);
+    test_load_module(h, "game:mover@0.1.0", "mover-few");
     test_state_reader(&a);
     call(h, &a, false, &spoiled);
     test_state_configured(h, &a, "game:settings@0.1.0");
