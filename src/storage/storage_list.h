@@ -9,6 +9,7 @@
     #include <string.h>
 
     #include "storage_inside.h"
+    #include "storage_page.h"
 
 constexpr uint32_t ITEMS = sizeof(bridge_items_t);
 constexpr uint32_t MESSAGE_HEAD = 8;
@@ -56,6 +57,7 @@ static inline void write_head(const list_at_t *at, const storage_list_t *l,
     bridge_items_t row = { 0, head.count };
 
     memcpy(at->r->w->shared + at->value + l->at, &row, sizeof(row));
+    stamp_cells(at->r, type->id, 1);
     *get_list_cell(at->r, type, at->who.owner, (uint32_t)(l - type->lists))
         = (bridge_list_cell_t){ head.at, head.room };
 }

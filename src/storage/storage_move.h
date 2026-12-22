@@ -23,6 +23,7 @@ static inline void give_cell(storage_t *r, uint32_t slot, uint32_t index,
     const storage_type_t *type = r->direct_type[slot];
     uint8_t *cells = r->w->shared + type->cells + COLUMN;
 
+    stamp_cells(r, type->id, 0);
     if (on) {
         set_put(get_given(r, slot), index);
         set_put(get_shown(r, slot), index);

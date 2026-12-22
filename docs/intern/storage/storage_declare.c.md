@@ -29,5 +29,5 @@ If the column region has no room for the block, or the block is longer than `INT
 | `find_slot` | Gives a free slot for a type of a sparse set or a direct-indexed type, and 0 for any other. |
 | `take_zeroed` | Takes `want` bytes of the column region, made zero. Gives `nullptr` if there is no room. |
 | `take_cells` | Takes the block that a direct-indexed type or a singleton needs. Gives false if `[budget] columns` has no room for it. |
-| `file_type` | Counts a declared type where its storage layout is counted: in the sparse sets, in the direct-indexed types, or in `in_table`. It also counts the types kept apart and the tags. |
+| `file_type` | Counts a declared type where its storage layout is counted: in the sparse sets, in the direct-indexed types, or in `in_table`. It also counts the types kept apart and the tags, and stamps both slots of the cells of the type. |
 | `storage_declare` | Declares a type of a shape: `size` bytes, kept in the layout `kept`, with `lists` lists. Takes its block, then the block of its cells. Gives the record of the type, or `nullptr` if a block has no room, with nothing kept. |

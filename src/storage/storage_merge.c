@@ -9,9 +9,11 @@ static void merge_body(delta_merge_t *m, uint32_t k)
 {
     if (k == 2)
         storage_merge_index(m);
-    else if (k == 4)
+    if (k == 4)
         storage_merge_rows(m);
-    else
+    if (k == 5)
+        storage_merge_cells(m);
+    if (k != 2 && k != 4 && k != 5)
         delta_copy(m->d, m->o, m->d->end - m->d->pos);
 }
 

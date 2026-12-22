@@ -70,6 +70,7 @@ void storage_merge_index(delta_merge_t *m)
     uint32_t count;
 
     m->high = image_u32(m->d);
+    m->top = m->high;
     image_put_u32(m->o, m->high);
     delta_copy(m->d, m->o, 4);
     count = image_u32(m->d);

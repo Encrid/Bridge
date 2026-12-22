@@ -18,6 +18,7 @@ A position in `b` comes from the base or from a check against it. So no part of 
 | `base` | Where the section 3 of the base starts. |
 | `high` | The `high` of the delta in the section 3, and the last table in the section 5. |
 | `had` | The `high` of the base. |
+| `top` | The `high` of the delta, kept for the section 6. |
 | `left` | The pages of the delta not yet joined, or the tables of the base not yet passed. |
 | `rows` | The rows of the table that the join reads now. |
 | `was` | The rows of that table in the base, for a part. |

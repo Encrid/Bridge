@@ -11,9 +11,18 @@
 BRIDGE_SCHEMA_STRUCT_TYPE(drift_t, DRIFT_FIELDS);
 BRIDGE_SCHEMA_STRUCT_DESC(drift_t, DRIFT_FIELDS);
 
+#if defined(DRIFT_LISTS)
+    #define LOAD_FIELDS { BRIDGE_LIST(int32_t, 1) items; }
+
+BRIDGE_SCHEMA_STRUCT_TYPE(load_t, LOAD_FIELDS);
+BRIDGE_SCHEMA_STRUCT_DESC(load_t, LOAD_FIELDS);
+
+static load_t LOAD;
+#endif
+
 constexpr uint32_t ENTITIES = 1500;
 
-static uint32_t slot[4];
+static uint32_t slot[6];
 static uint32_t moving;
 static uint64_t last;
 
@@ -57,6 +66,10 @@ static void populate(void)
         if (d.x % 2) {
             BRIDGE_ATTACH(id, slot[1], d);
             BRIDGE_ATTACH(id, slot[2], d);
+#if defined(DRIFT_LISTS)
+            BRIDGE_ATTACH(id, slot[4], LOAD);
+            BRIDGE_ATTACH(id, slot[5], d);
+#endif
         }
         d.x++;
     }
@@ -75,6 +88,12 @@ BRIDGE_EXPORT(init) int init(void)
         BRIDGE_TOGGLE);
     slot[3] = BRIDGE_COMPONENT("drift:Heavy", drift_t, BRIDGE_DELETE,
         BRIDGE_TABLE);
+#if defined(DRIFT_LISTS)
+    slot[4] = BRIDGE_COMPONENT("drift:Load", load_t, BRIDGE_DELETE,
+        BRIDGE_TABLE);
+    slot[5] = BRIDGE_COMPONENT("drift:Spot", drift_t, BRIDGE_DELETE,
+        BRIDGE_DIRECT_INDEXED);
+#endif
     t[0].slot = slot[0];
     moving = BRIDGE_ADD_SYSTEM("drift", "update", t, 1, nullptr, 0, nullptr,
         0);
