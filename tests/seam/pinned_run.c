@@ -46,6 +46,9 @@ void test_pin_split(host_t *h)
     h->cfg.budget.direct_indexed = 1;
     if (host_open(h))
         return;
+    host_state_built(&a, "test:sleep1@0.1.0", SLEEP1_PATH);
+    a.cfg.pinned = BRIDGE_TRUE;
+    host_load(h, &a);
     test_state_guarded(&a, "sliced:sliced@0.1.0", h->arg);
     a.cfg.split = 3;
     a.cfg.spawns = 16;
