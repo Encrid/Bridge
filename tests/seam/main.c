@@ -2058,6 +2058,8 @@ static const host_case_t TEST_CASES[] = {
         test_run_instant, "instant-shared", test_set_noting },
     { "queued-leaves-a-short-room-untouched",
         test_run_instant, "instant-shared", test_set_noting },
+    { "queued-fills-a-room-that-holds-the-whole-queue",
+        test_run_instant, "instant-whole", test_set_noting },
     { "BRIDGE_RUN_EXCLUSIVE-counts-three-barriers-in-a-quiet-frame",
         test_run_alone, "alone", test_set_noting },
     { "BRIDGE_RUN_EXCLUSIVE-counts-three-barriers-in-a-frame-with-work",
