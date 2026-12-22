@@ -31,7 +31,7 @@ docs/contributing/needs.md, *Deterministic*
 
 ## 3. References
 
-The sources below were read on 2026-12-10.
+The sources below on a trace of each system come from research reports read on 2026-12-10.
 
 | Reference | What it gives a profiler |
 | --- | --- |

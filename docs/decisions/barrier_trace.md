@@ -37,7 +37,7 @@ docs/extern/bridge.h.md, *Observer passes*
 
 ## 3. References
 
-The sources below were read on 2026-12-12.
+The sources below on the trace of barriers come from research reports read on 2026-12-12.
 
 | Reference | What it does for the step that applies the queued changes |
 | --- | --- |

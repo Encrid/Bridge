@@ -34,7 +34,7 @@ docs/contributing/needs.md, *Control*
 
 ## 3. References
 
-The references below were read on 2026-12-10.
+The references below on empty tables come from research reports read on 2026-12-10.
 
 | Reference | What it does with an empty table |
 | --- | --- |

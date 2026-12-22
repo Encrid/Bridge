@@ -34,7 +34,7 @@ docs/extern/bridge_abi.h.md, *Conflicts*
 
 ## 3. References
 
-The references below were read on 2026-12-10.
+The references below on toggle counts come from research reports read on 2026-12-10.
 
 | Reference | What it does |
 | --- | --- |

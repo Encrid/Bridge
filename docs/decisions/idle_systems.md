@@ -31,7 +31,7 @@ docs/contributing/needs.md, *Explicit*
 
 ## 3. References
 
-The references below were read on 2026-12-10.
+The references below on idle systems come from research reports read on 2026-12-10.
 
 | Reference | What it does |
 | --- | --- |
