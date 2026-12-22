@@ -41,20 +41,42 @@ bool rules_same(rules_bytes_t a, rules_bytes_t b, rules_try_t *t,
 
 uint64_t rules_section(rules_bytes_t b, uint32_t id, uint64_t *at)
 {
-    uint64_t kind = b.len >= 16 ? b.at[12] : 0;
-    uint64_t pos = kind == 2 ? 56 : 40;
+    uint64_t pos = b.len >= 16 && b.at && b.at[12] == 2 ? 56 : 40;
     uint32_t got;
     uint64_t len;
 
-    while (pos + 16 <= (uint64_t)b.len) {
+    *at = 0;
+    while (b.at && b.len > 0 && pos + 16 <= (uint64_t)b.len) {
         memcpy(&got, b.at + pos, 4);
         memcpy(&len, b.at + pos + 8, 8);
+        if (len > (uint64_t)b.len - pos - 16)
+            return (0);
         if (got == id + 1u) {
             *at = pos;
             return (len);
         }
         pos += 16 + len + (8u - len % 8u) % 8u;
     }
-    *at = 0;
     return (0);
+}
+
+uint32_t rules_count_sections(rules_bytes_t b)
+{
+    uint32_t found = 0;
+    uint64_t at;
+
+    for (uint32_t id = 0; id < RULES_SECTIONS; id++) {
+        (void)rules_section(b, id, &at);
+        found += at != 0;
+    }
+    return (found);
+}
+
+uint64_t rules_hash(rules_bytes_t b)
+{
+    uint64_t hash = 1'469'598'103'934'665'603ull;
+
+    for (int64_t i = 0; b.at && i < b.len; i++)
+        hash = (hash ^ b.at[i]) * 1'099'511'628'211ull;
+    return (hash);
 }

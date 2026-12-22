@@ -3,11 +3,14 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include <stdlib.h>
 #include <string.h>
 
 #include "rules.h"
 
 static const char ME[] = "shown:shown@0.1.0";
+static const char QUEUED[] = "queued:queued@0.1.0";
+static const char *const SEEN[1] = { "seen:Seen" };
 
 static const char *const NAMES[RULES_TYPES] = { "shown:Pos", "shown:Mark",
     "shown:Lit", "shown:Near", "shown:Cell", "shown:World", "shown:Label",
@@ -32,7 +35,8 @@ static void set_host(host_t *h)
 {
     host_init(h, 0, nullptr);
     h->cfg.backend_count = 1;
-    h->cfg.budget.sparse_sets = 1;
+    h->cfg.budget.entities = 2 * RULES_ROOM;
+    h->cfg.budget.sparse_sets = 2;
     h->cfg.budget.direct_indexed = 1;
     h->cfg.budget.heap = 1 << 16;
     h->cfg.track_changes = BRIDGE_TRUE;
@@ -50,6 +54,12 @@ static int load(rules_world_t *s)
     a.cfg.changes = 4096;
     if (bridge_load(s->h.w, &a))
         return (1);
+    host_state_guarded(&a, QUEUED, "queued");
+    a.cfg.spawns = 256;
+    a.cfg.read = SEEN;
+    a.cfg.read_count = 1;
+    if (bridge_load(s->h.w, &a))
+        return (1);
     for (uint32_t i = 0; i < RULES_TYPES; i++)
         s->types[i] = find_type(s->h.w, NAMES[i]);
     return (0);
@@ -58,6 +68,7 @@ static int load(rules_world_t *s)
 int rules_open(rules_world_t *s, uint64_t seed, uint32_t count)
 {
     rules_rng_t r = { seed ^ 0x51ed270b27f4a1c3ull };
+    rules_bytes_t image;
 
     *s = (rules_world_t){ .base = count };
     set_host(&s->h);
@@ -68,7 +79,9 @@ int rules_open(rules_world_t *s, uint64_t seed, uint32_t count)
         rules_spawn(s, &r);
     host_run_frames_unsaid(s->h.w, 1);
     s->since = (uint32_t)bridge_read_tick(s->h.w);
-    return (0);
+    image = rules_take(s->h.w, -1);
+    free(image.at);
+    return (image.len > 0 ? 0 : 1);
 }
 
 void rules_close(rules_world_t *s, rules_try_t *t)

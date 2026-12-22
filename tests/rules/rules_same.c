@@ -35,6 +35,9 @@ bool rules_determinism(rules_try_t *t)
         now[0] = rules_take(s[0].h.w, -1);
         now[1] = rules_take(s[1].h.w, -1);
         ok = rules_same(now[0], now[1], t, "2 runs of the seed");
+        printf("determinism: seed %llu: hash %016llx\n",
+            (unsigned long long)t->seed,
+            (unsigned long long)rules_hash(now[1]));
     }
     for (uint32_t i = 0; i < 2; i++)
         if (s[i].h.w)

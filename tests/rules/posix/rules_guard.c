@@ -24,8 +24,12 @@ rules_bytes_t rules_guard(const uint8_t *at, int64_t len)
         MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
     rules_bytes_t b = { nullptr, len };
 
-    if (base == MAP_FAILED || mprotect(base + room, page, PROT_NONE))
+    if (base == MAP_FAILED)
         return (b);
+    if (mprotect(base + room, page, PROT_NONE)) {
+        munmap(base, room + page);
+        return (b);
+    }
     b.at = base + room - (size_t)len;
     memcpy(b.at, at, (size_t)len);
     return (b);
