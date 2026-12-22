@@ -38,7 +38,7 @@ docs/contributing/needs.md, *Deterministic*
 
 ## 3. References
 
-The reports in `D:/Work/m42/research` hold these sources, read on 2026-12-10.
+The sources below, read on 2026-12-10.
 
 | Reference | What it does |
 | --- | --- |

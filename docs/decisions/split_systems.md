@@ -43,7 +43,7 @@ docs/contributing/needs.md, *Deterministic*
 
 ## 3. References
 
-Each source below comes from the reports in `D:/Work/m42/research`, read on 2026-12-13.
+Each source below was read on 2026-12-13.
 
 | Reference | What it does |
 | --- | --- |

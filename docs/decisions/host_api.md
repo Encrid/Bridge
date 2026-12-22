@@ -37,7 +37,7 @@ docs/extern/bridge_abi.h.md, *attach*
 
 ## 3. References
 
-The research reports in `D:/Work/m42/research` hold each reference, as read on 2026-12-10.
+Each reference is as read on 2026-12-10.
 
 | Reference | What the host reads and writes |
 | --- | --- |

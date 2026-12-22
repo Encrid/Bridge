@@ -40,7 +40,7 @@ docs/contributing/needs.md, *Control*
 
 ## 3. References
 
-These references were read on 2026-12-12, in the sources under `D:/Work/m42/research`.
+These references were read on 2026-12-12, at the addresses that they give.
 
 | Reference | What it does |
 | --- | --- |
