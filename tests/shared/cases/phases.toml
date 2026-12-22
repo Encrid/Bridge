@@ -1,0 +1,9 @@
+code = ["tests/shared/leak_phases.py", ".toolchain/tools/leaks.py", ".toolchain/tools/shared.py", ".toolchain/tools/test.py"]
+
+[[case]]
+name = "the phases of the leaks pass"
+run = ["{python}", "-I", "{root}/tests/shared/leak_phases.py", "{root}", "{case}"]
+claims = { status = 0 }
+rows = [
+    { name = "phases-the-leaks-pass-says-the-time-of-each-phase", in = "as is", claims = { matches = ["the leaks pass: the build of the project took [0-9]+\\.[0-9] s\nthe leaks pass: the trees took [0-9]+\\.[0-9] s\nthe leaks pass: the rewrite took [0-9]+\\.[0-9] s\nthe leaks pass: the build of the counted tree took [0-9]+\\.[0-9] s\nthe leaks pass: the cases took [0-9]+\\.[0-9] s"] }, false = "cut" },
+]

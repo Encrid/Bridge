@@ -57,7 +57,7 @@
 | `rowed(case, path)` | Checks the rows of a table, and stops at a fault: *A table*. |
 | `ruled(path, cases)` | Stops for a group that breaks a rule of `[test] tables`: `docs/contributing/tests.md`, *Its own process*. |
 | `groups_of(config, values, folder)` | Reads and checks the groups of a folder: `tests/cases`, or `.toolchain/tests/cases` of the repository `mc23t`. |
-| `changed(args, run, write, prepared)` | Does the steps of a changed run, as *A changed run* tells. It gives the config, the variables, what `write` gave, the artifacts and the groups. |
+| `changed(args, run, write, prepared, phases)` | Does the steps of a changed run, as *A changed run* tells. It gives the config, the variables, what `write` gave, the artifacts and the groups. With `phases`, it says the time of the steps 1 and 4. |
 | `scoped(args, entries, key, names)` | Gives the exemptions whose `key` matches one of the names, with `*`. With no `--part` and no `--group`, it gives all the exemptions. |
 | `measured(args)` | Runs the command `test --branches`, as *The branches* tells. |
 | `tallied(args)` | Runs the command `test --leaks`, as *The leaks* tells. |
@@ -314,6 +314,16 @@ The message of step 1 is `--branches runs each case one time: it takes no --brea
 With `--part`, step 5 reads only the exemptions whose `case` matches a case of the run, with `scoped`. Thus an exemption of a different part is no fault.
 The message of step 1 is `--leaks runs each case one time: it takes no --break, --toolchain, --copies, --rounds or --branches`.
 `.toolchain/docs/leaks.py.md` tells what the run counts, and what the report contains.
+
+The pass says where its time goes, with `Phases` of `shared.py`. Each phase has its own line, in this order:
+
+- `the leaks pass: the build of the project took <seconds> s`: step 1 of *A changed run*;
+- `the leaks pass: the trees took <seconds> s`: the syntax trees of `counted`;
+- `the leaks pass: the rewrite took <seconds> s`: the copies and the counts of `counted`;
+- `the leaks pass: the build of the counted tree took <seconds> s`: step 4 of *A changed run*;
+- `the leaks pass: the cases took <seconds> s`: step 4 of this list.
+
+The case `tests/shared/leak_phases.py` runs the pass with each phase made empty, and claims the 5 lines. Its false row cuts the last one.
 
 ## The workers
 
