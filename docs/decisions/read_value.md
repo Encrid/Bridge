@@ -39,7 +39,7 @@ docs/contributing/needs.md, *Explicit*
 
 ## 3. References
 
-Read on 2026-12-12: the references below.
+The references below were read on 2026-12-12.
 
 | Reference | What it does |
 | --- | --- |

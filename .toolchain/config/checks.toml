@@ -25,4 +25,5 @@ why = "Each coding guide states each of its rules in full, for a reader of one l
 
 [[paths.exception]]
 paths = ["tests/shared/cases/seam.toml"]
+texts = ["C\u003A/a{200}"]
 why = "The cases of a long library path claim the path that the record tells: a made-up path on a drive C, which no machine of the project holds."

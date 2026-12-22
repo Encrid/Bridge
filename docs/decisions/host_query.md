@@ -34,7 +34,7 @@ docs/extern/bridge_abi.h.md, *bridge_term_t*
 
 ## 3. References
 
-The sources, as read on 2026-12-12.
+The sources below were read on 2026-12-12.
 
 | Reference | What a tool outside the systems runs |
 | --- | --- |

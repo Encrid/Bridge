@@ -34,7 +34,7 @@ docs/extern/bridge_abi.h.md, *Conflicts*
 
 ## 3. References
 
-On 2026-12-10, each of these references was read.
+The references below were read on 2026-12-10.
 
 | Reference | What it does |
 | --- | --- |

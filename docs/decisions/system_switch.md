@@ -40,7 +40,7 @@ docs/contributing/needs.md, *Control*
 
 ## 3. References
 
-These references were read on 2026-12-12, at the addresses that they give.
+The references below were read on 2026-12-12.
 
 | Reference | What it does |
 | --- | --- |

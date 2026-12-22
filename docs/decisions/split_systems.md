@@ -43,7 +43,7 @@ docs/contributing/needs.md, *Deterministic*
 
 ## 3. References
 
-Each source below was read on 2026-12-13.
+The sources below were read on 2026-12-13.
 
 | Reference | What it does |
 | --- | --- |

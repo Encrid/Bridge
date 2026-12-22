@@ -31,7 +31,7 @@ docs/contributing/needs.md, *Deterministic*
 
 ## 3. References
 
-The read of these sources was on 2026-12-10.
+The sources below were read on 2026-12-10.
 
 | Reference | What it gives a profiler |
 | --- | --- |
