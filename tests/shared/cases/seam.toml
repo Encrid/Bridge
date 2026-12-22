@@ -1278,18 +1278,18 @@ name = "a-resize-of-the-next-generation-of-a-freed-index-changes-nothing"
 process = "command"
 run = ["{out}/seam{exe}", "attach-and-resize-of-a-dead-or-foreign-id-counted-in-a-record"]
 claims = { matches = ["changes nothing with 5 of its edits: [^\n]*\nheap in use 16 bytes, tables 1\nalive"] }
-false = { run = ["{out}/seam-cut-storage{exe}", "attach-and-resize-of-a-dead-or-foreign-id-counted-in-a-record"] }
+false = { run = ["{out}/seam-cut-resize-generation{exe}", "attach-and-resize-of-a-dead-or-foreign-id-counted-in-a-record"] }
 
 [[case]]
 name = "resize-of-an-entity-left-as-it-was-for-want-of-a-table-counted-with-its-attach"
 process = "command"
 run = ["{out}/seam{exe}", "resize-of-an-entity-left-as-it-was-for-want-of-a-table-counted-with-its-attach"]
 claims = { matches = ["module .deadwrite:deadwrite@0\\.1\\.0.: .budget. tables of 1 is used up. Not applied, of the changes it asked: 2 "] }
-false = { run = ["{out}/seam-cut-storage{exe}", "resize-of-an-entity-left-as-it-was-for-want-of-a-table-counted-with-its-attach"] }
+false = { run = ["{out}/seam-cut-resize-dropped{exe}", "resize-of-an-entity-left-as-it-was-for-want-of-a-table-counted-with-its-attach"] }
 
 [[case]]
 name = "bridge_apply_image-of-a-delta-of-another-world-refused"
 process = "command"
 run = ["{out}/seam{exe}", "bridge_apply_image-of-a-delta-of-another-world-refused"]
 claims = { matches = ["the image is refused: its modules differ from the modules of this world 0 0\napplied 1\nunchanged yes"] }
-false = { run = ["{out}/seam-cut-storage{exe}", "bridge_apply_image-of-a-delta-of-another-world-refused"] }
+false = { run = ["{out}/seam-cut-delta-modules-late{exe}", "bridge_apply_image-of-a-delta-of-another-world-refused"] }

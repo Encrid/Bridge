@@ -8,25 +8,14 @@
 #include "storage_tell.h"
 #include "storage_value.h"
 
-#if defined(BRIDGE_CUT_RESIZE_GENERATION) && !defined(BRIDGE_TEST_BUILD)
-    #error BRIDGE_CUT_* is for the test build of Bridge only
-#endif
-#ifdef BRIDGE_CUT_RESIZE_GENERATION
-constexpr bool FREED = false;
-#else
-constexpr bool FREED = true;
-#endif
-
 static uint32_t find_resized(const storage_t *r, const change_t *ch)
 {
     uint32_t index = (uint32_t)ch->id;
     uint8_t folded = index < r->high ? r->folded[index] : 0;
-    bool gone = FREED ? !is_alive(r, ch->id) : index >= r->high
-        || r->index[index].generation != (uint32_t)(ch->id >> 32);
 
     if (folded & (DESTROYED | DROPPED))
         return (0);
-    if (ch->c->type->kept != BRIDGE_SINGLETON && gone)
+    if (ch->c->type->kept != BRIDGE_SINGLETON && !is_alive(r, ch->id))
         return (0);
     return (get_value(r, index, ch->c->type));
 }

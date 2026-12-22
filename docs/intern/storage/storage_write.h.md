@@ -8,9 +8,11 @@ The barrier writes them at its fifth step, after each changed entity moved to it
 
 | Constant | Value |
 | --- | --- |
-| `DROPS` | True. The test build `bridge-cut-storage` sets `BRIDGE_CUT_RESIZE_DROPPED`, which makes it false. Then `apply_resize` does not call `count_dropped`, and a resize of an entity not placed counts nowhere. |
+| `FREED` | True. The test build `bridge-cut-resize-generation` sets `BRIDGE_CUT_RESIZE_GENERATION`, which makes it false. Then `apply_resize` checks only the index and the generation, and counts a resize of the next generation of a freed index as applied. `find_resized` still refuses it, so the cut changes only the record. The program `seam-cut-resize-generation` links it. |
+| `DROPS` | True. The test build `bridge-cut-resize-dropped` sets `BRIDGE_CUT_RESIZE_DROPPED`, which makes it false. The program `seam-cut-resize-dropped` links it. Then `apply_resize` does not call `count_dropped`, and a resize of an entity not placed counts nowhere. |
 
-Its guard: `docs/intern/storage/storage_list_resize.c.md`, *The cut*.
+Without `BRIDGE_TEST_BUILD`, a cut stops the compile with `#error BRIDGE_CUT_* is for the test build of Bridge only`.
+`tests/shared/cut_guard.py` compiles each cut alone. A case of `tests/shared/cases/exports.toml` has a row for each cut.
 
 ## Functions
 
