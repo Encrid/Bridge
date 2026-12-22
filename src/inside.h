@@ -22,6 +22,7 @@ typedef struct system_use system_use_t;
 
 typedef struct {
     uint64_t at;
+    uint64_t sum;
     uint32_t held;
     bool said;
 } say_gap_t;
