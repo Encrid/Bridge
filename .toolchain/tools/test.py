@@ -29,7 +29,7 @@ from shared import die, expand, expanded, files, known, located, status
 
 
 def environment(changes, values):
-    env = dict(os.environ)
+    env = dict(os.environ, C23_TEST='1')
     for name, value in changes.items():
         env.pop(name, None)
         if value is not False:
@@ -653,7 +653,7 @@ def picked(config, groups, args):
 def changed(args, run, write, prepared=None, phases=None):
     config, values = prepared or build.ready(args, True)
     if phases:
-        phases.done('the build of the project')
+        phases.done('the preparation')
     values = dict(values, out=(Path(values['build']) / run / values['target']).as_posix())
     written = write(build.kept(config, set(args.part)) if args.part else config, values)
     made = build.made(config, values, rewrite.tree(values, run))
@@ -710,7 +710,10 @@ def tallied(args):
     cases = [(case['name'], folder / group / ('%d.leaks' % index)) for group, listed in groups
              for index, case in enumerate(listed)]
     excepted = scoped(args, config.get('leaks', {}).get('exception', []), 'case', [name for name, _ in cases])
-    leaks.reported(files, kinds, cases, excepted, values['system'])
+    try:
+        leaks.reported(files, kinds, cases, excepted, values['system'])
+    finally:
+        phases.done('the report')
 
 
 def main():
