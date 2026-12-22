@@ -14,8 +14,7 @@ static int run(int argc, char **argv)
     const char *first = argc > 2 ? "{ float x; double y; }" : nullptr;
     int failed;
 
-    if (argc > 2 && (!strcmp(argv[1], "length") || !strcmp(argv[1], "type")
-        || !strcmp(argv[1], "after"))) {
+    if (argc > 2 && schema_is_probe(argv[1])) {
         failed = schema_run_probe(argv[1], argv[2]);
         printf("alive\n");
         return (failed);

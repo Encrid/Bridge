@@ -25,7 +25,8 @@ static int place_field(schema_reader_t *r, const schema_laid_t *laid)
 
     if (at + laid->size + 8 > UINT32_MAX)
         return (schema_refuse_field(r, "is more bytes than can be counted, "
-            "at field '%s'", field->name));
+            "at field '%s': a struct holds at most 4294967287 bytes",
+            field->name));
     field->offset = (uint32_t)at;
     out->size = (uint32_t)(at + laid->size);
     if (laid->align > out->align)
@@ -37,7 +38,7 @@ static int read_field(schema_reader_t *r)
 {
     schema_laid_t laid = { .field = { .count = 1 } };
 
-    if (schema_set_type(r, &laid))
+    if (schema_set_type(r, &laid) || schema_check_type(r, &laid, 1))
         return (1);
     schema_read_next(r);
     if (!schema_is_name(r))

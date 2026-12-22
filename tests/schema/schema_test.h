@@ -98,6 +98,8 @@ int schema_check_constants(const want_constants_t *w);
 int schema_run_structs(const char *first);
 int schema_run_constants(void);
 int schema_run_refusals(void);
+bool schema_is_probe(const char *name);
+
 int schema_run_probe(const char *probe, const char *word);
 int schema_run_room(void);
 int schema_run_was(void);

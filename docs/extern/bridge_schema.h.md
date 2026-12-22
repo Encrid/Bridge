@@ -143,15 +143,16 @@ The reason gives the word at which the reading stopped, or `the end of it` where
 - `counts up to a constant before '<word>' that the integer it is cannot hold`
 - `has no constant`
 - `says '<word>', which is neither a type a field can be nor one its namespace has declared`
-- `says '<word>', a type of 0 bytes`
-- `says '<word>', a type whose alignment is no power of 2`
+- `says '<word>', a type of 0 bytes, at field '<field>'`
+- `says '<word>', a type whose alignment <number> is no power of 2 from 1 to 8, at field '<field>'`
+- `says '<word>', a type of <bytes> bytes, which is no multiple of its alignment <number>, at field '<field>'`
 - `says '<word>' where a field's name belongs`
-- `gives '<word>' as the length of field '<field>', where a number from 1 belongs: a constexpr name is no macro`
-- `says '<word>' where an array's length ends`
+- `gives '<word>' as the length of field '<field>', where a number from 1 belongs`, followed by `: a constexpr name is no macro` when the word is a name
+- `says '<word>' where the length of field '<field>' ends`
 - `says '<word>' where a field ends`
-- `is more bytes than can be counted, at field '<field>' of '<word>' items`
-- `is more bytes than can be counted, at field '<field>'`
-- `is more bytes than can be counted, at '<word>'`
+- `is more bytes than can be counted, at field '<field>' of '<word>' items: a struct holds at most 4294967287 bytes`
+- `is more bytes than can be counted, at field '<field>': a struct holds at most 4294967287 bytes`
+- `is more bytes than can be counted, at field '<field>': a list holds at most 2147483647 bytes`
 - `has no field`
 - `renames '<word>', which is no field`
 - `says '<word>' where its old names begin`
@@ -163,7 +164,8 @@ The reason gives the word at which the reading stopped, or `the end of it` where
 - `says '<word>' where a list goes on: struct { bridge_items_t head; T items[N]; }`
 - `says '<word>' as the type of the items of a list, which is none of its types`
 - `says '<word>' as the type of the items of a list, which holds no string, list or reference`
-- `gives '<word>' as the room of a list`
+- `gives '<word>' as the room of field '<field>', where a number from 1 belongs`, with the same hint for a name
+- `gives '<word>' as the room of field '<field>', and a list holds at most 16777216 items`
 - `says '<word>' after a list, which is no array`
 
 `declare` writes this reason when the declaration and the descriptor do not agree:

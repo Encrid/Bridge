@@ -89,9 +89,9 @@ static const want_refusal_t SCHEMA_REFUSALS[] = {
     { BRIDGE_STRUCT, "{ struct { bridge_items_t head; float items; } l; }",
         "';' where a list goes on" },
     { BRIDGE_STRUCT, "{ struct { bridge_items_t head; float items[n]; } l; }",
-        "'n' as the room of a list" },
+        "'n' as the room of field 'l'" },
     { BRIDGE_STRUCT, "{ struct { bridge_items_t head; float items[-2]; } l; }",
-        "as the room of a list" },
+        "'-2' as the room of field 'l'" },
     { BRIDGE_STRUCT, "{ struct { bridge_items_t head; float items[2; } l; }",
         "';' where a list goes on" },
     { BRIDGE_STRUCT, "{ struct { bridge_items_t head; float items[2]; float "
@@ -107,15 +107,18 @@ static const want_refusal_t SCHEMA_REFUSALS[] = {
     { BRIDGE_STRUCT, "{ struct { bridge_items_t head; float things[2]; } l; }",
         "'things' where a list goes on" },
     { BRIDGE_STRUCT, "{ struct { bridge_items_t head; float items[0]; } l; }",
-        "'0' as the room of a list" },
+        "'0' as the room of field 'l'" },
     { BRIDGE_STRUCT, "{ struct { bridge_items_t head; float items[16777217]; "
-        "} l; }", "'16777217' as the room of a list" },
+        "} l; }", "'16777217' as the room of field 'l', and a list" },
     { BRIDGE_STRUCT, "{ struct { bridge_items_t head; float items[2] } l; }",
         "'}' where a list goes on" },
     { BRIDGE_STRUCT, "{ struct { bridge_items_t head; Huge items[16777216]; "
         "} l; }", "more bytes than can be counted, at" },
     { BRIDGE_STRUCT, "{ struct { bridge_items_t head; float items[2]; } "
-        "l[2]; }", "'[' after a list, which is no array" }
+        "l[2]; }", "'[' after a list, which is no array" },
+    { BRIDGE_STRUCT, "{ struct { bridge_items_t head; Empty items[2]; } l; }",
+        "'Empty', a type of 0 bytes, at field 'l'" },
+    { BRIDGE_STRUCT, "{ Empty; }", "'Empty', a type of 0 bytes, at field '?'" }
 };
 
 static int check_refusal(const want_refusal_t *w)
@@ -151,6 +154,29 @@ int schema_run_refusals(void)
     return (failed);
 }
 
+static void fill_probe(const char *probe, const char *word, char *text,
+    size_t size)
+{
+    if (!strcmp(probe, "type"))
+        snprintf(text, size, "{ %s v; }", word);
+    else if (!strcmp(probe, "after"))
+        snprintf(text, size, "{ char a[%s]; double b; }", word);
+    else if (!strcmp(probe, "late"))
+        snprintf(text, size, "{ double b; char a[%s]; }", word);
+    else if (!strcmp(probe, "room"))
+        snprintf(text, size, "{ struct { bridge_items_t head; float "
+            "items[%s]; } vary; }", word);
+    else
+        snprintf(text, size, "{ float vary[%s]; }", word);
+}
+
+bool schema_is_probe(const char *name)
+{
+    return (!strcmp(name, "length") || !strcmp(name, "type")
+        || !strcmp(name, "after") || !strcmp(name, "late")
+        || !strcmp(name, "room"));
+}
+
 int schema_run_probe(const char *probe, const char *word)
 {
     char text[160];
@@ -159,12 +185,7 @@ int schema_run_probe(const char *probe, const char *word)
         nullptr, why, sizeof(why) };
     schema_t s;
 
-    if (!strcmp(probe, "type"))
-        snprintf(text, sizeof(text), "{ %s v; }", word);
-    else if (!strcmp(probe, "after"))
-        snprintf(text, sizeof(text), "{ char a[%s]; double b; }", word);
-    else
-        snprintf(text, sizeof(text), "{ float vary[%s]; }", word);
+    fill_probe(probe, word, text, sizeof(text));
     if (schema_parse(&source, &s)) {
         printf("%s: its descriptor %s\n", text, why);
         return (0);
