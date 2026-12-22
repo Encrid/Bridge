@@ -71,7 +71,9 @@ void test_queue_image(host_t *h)
     (void)bridge_checksum(h->w, &sum[0]);
     if (image && !strcmp(h->arg, "termless"))
         image = widen_start(image, &len);
-    if (image && strcmp(h->arg, "own"))
+    if (image && !strcmp(h->arg, "empty"))
+        test_empty_queue(image, &len);
+    if (image)
         printf("applied %d\n", bridge_apply_image(h->w, image,
             (uint64_t)len));
     (void)bridge_checksum(h->w, &sum[1]);
@@ -117,7 +119,9 @@ void test_peak_image(host_t *h)
     server = h->w;
     image = test_take_whole(h->w, &len);
     open_post(h, false);
-    if (image && strcmp(h->arg, "own"))
+    if (image && !strcmp(h->arg, "empty"))
+        test_empty_messages(image, &len);
+    if (image)
         printf("applied %d\n", bridge_apply_image(h->w, image,
             (uint64_t)len));
     (void)bridge_usage(h->w, &used, &most);
