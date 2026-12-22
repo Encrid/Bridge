@@ -600,6 +600,8 @@ void test_apply_image(host_t *h);
 void test_step_image(host_t *h);
 void test_queue_image(host_t *h);
 void test_peak_image(host_t *h);
+void test_empty_queue(uint8_t *at, int64_t *len);
+void test_empty_messages(uint8_t *at, int64_t *len);
 void test_flip_image(host_t *h);
 void test_set_quiet(host_t *h);
 void test_join_image(host_t *h);
