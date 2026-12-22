@@ -225,6 +225,7 @@ Bridge looks for the entry only when the backend states `BACKEND_COPY`. If the e
 The own state is the memory of the module and its mutable globals. The memories that Bridge hands out are not part of it.
 
 A backend whose instances share their globals, as one native library does, copies nothing and gives 0.
+A backend copies the part of the own state that it can reach, and its document states what it cannot reach. For example, BB-Wasm copies only a memory and a mutable global that the module exports.
 A backend grows the memory of `to` when the memory of `from` is larger.
 It gives 0, or a value that is not 0 with `err`.
 Bridge uses the copy for the workers of a split system: `docs/decisions/split_systems.md`.
