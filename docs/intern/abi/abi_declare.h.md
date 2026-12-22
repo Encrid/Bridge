@@ -83,6 +83,7 @@ These files check the type, make it, and lay it out again at a reload.
 | `abi_check_move` | `src/abi/abi_moved.c` | Checks a move to another storage layout: `docs/intern/abi/abi_moved.c.md`, *Functions*. |
 | `abi_relay_fields` | `src/abi/abi_relay_fields.c` | Matches the fields of a struct: `docs/intern/abi/abi_relay_fields.c.md`, *Functions*. |
 | `abi_relay` | `src/abi/abi_relay.c` | Works out how values carry over: `docs/intern/abi/abi_relay.c.md`, *Functions*. |
+| `abi_check_constants` | `src/abi/abi_relay.c` | Refuses an enum or a bitmask whose width or constants changed: `docs/intern/abi/abi_relay.c.md`, *Functions*. 1 with a refusal. |
 | `abi_check_stated` | `src/abi/abi_stated.c` | Checks what a declaration states: `docs/intern/abi/abi_stated.c.md`, *Functions*. |
 | `abi_check_on_destroy` | `src/abi/abi_on_destroy.c` | Checks the `on_destroy` that a declaration states: `docs/intern/abi/abi_on_destroy.c.md`, *Functions*. 1 with a refusal. |
 | `abi_check_same_on_destroy` | `src/abi/abi_on_destroy.c` | Checks that a declaration agrees with the `on_destroy` of its type: `docs/intern/abi/abi_on_destroy.c.md`, *Functions*. 1 with a refusal. |

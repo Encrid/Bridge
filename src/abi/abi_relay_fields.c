@@ -24,14 +24,19 @@ static const schema_field_t *find_field(const relay_at_t *at,
     return (found);
 }
 
-static bool is_same_type(const schema_field_t *old, const schema_field_t *new)
+static int check_type(relaying_t *l, const relay_at_t *at,
+    const schema_field_t *old, const schema_field_t *new)
 {
     const declared_type_t *held = old->type;
     const declared_type_t *holds = new->type;
 
-    if (old->kind != new->kind)
-        return (false);
-    return (!held || !strcmp(holds->name, held->name));
+    if (old->kind != new->kind || (held && strcmp(holds->name, held->name)))
+        return (abi_refuse(l->m, "field '%s' is of another type than it was, "
+            "and bytes of one type are not a value of another", at->path));
+    if ((old->kind != SCHEMA_ENUM && old->kind != SCHEMA_BITMASK)
+        || held == holds)
+        return (0);
+    return (abi_check_constants(l->m, held, &holds->s));
 }
 
 static void relay_structs(relaying_t *l, const relay_at_t *at,
@@ -63,9 +68,8 @@ static int relay_field(relaying_t *l, const relay_at_t *at,
         abi_say_lost(l, at->path);
         return (0);
     }
-    if (!is_same_type(old, new))
-        return (abi_refuse(l->m, "field '%s' is of another type than it was, "
-            "and bytes of one type are not a value of another", at->path));
+    if (check_type(l, at, old, new))
+        return (1);
     if (new->count < old->count)
         abi_say_lost(l, at->path);
     if (old->kind == SCHEMA_STRUCT && new->type != old->type)
