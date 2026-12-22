@@ -101,7 +101,8 @@ Each choice below refines option C, with the need it serves.
 
 | Choice | Need |
 | --- | --- |
-| Each take first refreshes the marks of the rows, once for each tick. A second take of the same tick refreshes nothing. | Fast |
+| Each take first refreshes the marks. A second take of the same tick reads only what a write stamped after the first. | Explicit |
+| Each write of a host runs `block_barrier`, which moves the tick. So that second refresh is a defence: no call writes inside one tick. | Explicit |
 | The marks exist only with `track_changes`, and only after the first take. A world that takes no image holds none. | Control, Minimal |
 | For each table with rows, the marks hold a copy of its entities and of each column at the last refresh. Each row of each has a tick. | Scalable |
 | A refresh makes the marks of a table again only when a stamp of the table is at or after the last refresh. Else it walks no row of it. | Fast |
@@ -145,11 +146,14 @@ Each choice below refines option C, with the need it serves.
 | The section 8 holds each block of the heap, with the items of the lists, and each share of a module. It went whole in each delta. | Scalable |
 | So the heap has a mark too: a copy of its blocks, with a tick for each block and for the gap before it. | Scalable |
 | The heap counts each edit of its list. The refresh walks the list only when the count changed, as `heap_take` moves the list. | Fast |
-| A system writes the items of a list only through a write term on its type. So that term stamps the items of the type. | Explicit |
+| A system writes the items of a list only through a write term on its type. So that term stamps the items, also with no matched table. | Explicit |
+| A give, a copy and a resize of a list stamp its items too. A block can come back with the same place and length. | Explicit |
 | The refresh compares only the blocks of a type with such a stamp. A mark for each block would cost each write of an item. | Fast |
 | In a delta, the heap holds each changed block, and each block after a changed gap, with the place of the block before it. | Scalable |
 | The apply removes the blocks of its image between those 2 places, since the world holds no block there. | Explicit |
+| The rows of all tables of a delta must not pass the `high` of its index. So a short delta cannot ask for a large join. | Explicit |
 | An entry costs 8 bytes more than a block of the whole form. When the part is not smaller, the delta holds the blocks whole. | Fast |
+| The apply refuses a share of a delta that differs from its image, so a join never reads its base out of step. | Explicit |
 | Any code of a module can write its shares, and no term names them. No stamp is possible, so each refresh compares their bytes in use. | Explicit |
 | That cost grows with the bytes in use of the arena, not with the heap or the world. A delta holds only the chunks of 64 bytes that changed. | Scalable |
 | When the layout of the shares changed at or after `since`, the delta holds them whole. | Explicit |

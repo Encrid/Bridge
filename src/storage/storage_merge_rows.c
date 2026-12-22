@@ -35,9 +35,11 @@ static void merge_entry(delta_merge_t *m)
 
     for (uint32_t i = 0; i < 4; i++)
         v[i] = image_u32(m->d);
+    m->held += v[1];
     if (!image_check(m->d, v[0] > m->high, "a table of the delta is out of "
         "its order") || !image_check(m->d, v[3] <= 1u, "a table of the "
-        "delta is neither whole nor a part"))
+        "delta is neither whole nor a part") || !image_check(m->d, m->held
+        <= m->top, "the tables of the delta hold more rows than its index"))
         return;
     m->high = v[0];
     m->rows = v[1];
@@ -57,6 +59,7 @@ void storage_merge_rows(delta_merge_t *m)
     m->left = image_u32(m->b);
     image_pad(m->b, 4);
     m->high = 0;
+    m->held = 0;
     image_put_u32(m->o, count);
     image_put_u32(m->o, 0);
     for (uint32_t i = 0; i < count && !m->d->why; i++)

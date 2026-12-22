@@ -91,7 +91,7 @@ bool storage_mark_rows(storage_t *r)
 {
     bool done = true;
 
-    if (!r->stamps || (r->row_marks && r->marked == r->w->ticks))
+    if (!r->stamps)
         return (true);
     if (!r->row_marks)
         r->row_marks = calloc((size_t)r->table_room + 1, sizeof(row_mark_t *));

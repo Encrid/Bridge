@@ -6,7 +6,7 @@ This file joins a part of a table: the rows of a table that changed since the ba
 
 The join passes each table of the base before the table of the part. Those tables have no rows now.
 Then the base must hold the table of the part. Its rows can differ: the delta states the rows of now.
-They must not pass the entities of the world, `[budget] entities`. Else the join refuses: `a part of the delta holds more rows than the world holds entities`.
+The join of the rows already checked that the rows of all tables fit the index: `docs/intern/storage/storage_merge_rows.c.md`.
 
 The output takes the count of the types from the base.
 The ids of the rows join the runs of the ids of the delta with the ids of the base: `docs/intern/storage/storage_merge_runs.c.md`.

@@ -1495,7 +1495,7 @@ A table that the image of `since` may not hold comes whole.
 Of the index, it holds only the pages of 1024 entries with a change. It holds each other part of the state whole.
 
 To find the rows, Bridge keeps marks: the tables as they were at the last take, with a tick for each row.
-Each take brings them up to date, once for each tick, and compares only the tables with a new stamp of `track_changes`.
+Each take brings them up to date, and compares only the tables with a new stamp of `track_changes`.
 So a delta never holds a write that no term of a system allowed.
 The marks take about the memory of the tables once more. They exist only after the first take, and an apply of an image drops them.
 

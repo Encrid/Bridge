@@ -60,6 +60,8 @@ void storage_mark_written(storage_t *r, const bridge_system_t *s)
         type = s->term[k].writes ? s->term[k].touches->type : nullptr;
         if (type && type->kept == BRIDGE_DIRECT_INDEXED)
             stamp_cells(r, type->id, 0);
+        if (type && type->list_count)
+            stamp_items(r, type->id, number);
         for (uint32_t i = 0; type && i < q->matched; i++)
             stamp_type(r, q->list[i], type, number);
     }

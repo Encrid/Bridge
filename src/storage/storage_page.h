@@ -28,4 +28,13 @@ static inline void stamp_cells(const storage_t *r, uint32_t id,
         r->cell_stamps[2u * id + kind] = r->w->ticks;
 }
 
+static inline void stamp_items(const storage_t *r, uint32_t id,
+    uint32_t number)
+{
+    if (r->item_stamps) {
+        r->item_stamps[id] = number;
+        r->item_stamps[r->type_room] = number;
+    }
+}
+
 #endif
