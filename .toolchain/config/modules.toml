@@ -460,7 +460,7 @@ defines = ["BRIDGE_ROWS_CHECKED"]
 name = "twostep"
 sources = ["tests/modules/twostep.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
 defines = ["BRIDGE_ROWS_CHECKED"]
-variants = [{ name = "twostep_third", defines = ["BRIDGE_ROWS_CHECKED", "THIRD"] }, { name = "twostep_unstated", defines = ["BRIDGE_ROWS_CHECKED", "UNSTATED"] }, { name = "twostep_repeated", defines = ["BRIDGE_ROWS_CHECKED", "THIRD", "REPEATED"] }, { name = "twostep_changing", defines = ["BRIDGE_ROWS_CHECKED", "UNSTATED", "CHANGING"] }, { name = "twostep_third_unstated", defines = ["BRIDGE_ROWS_CHECKED", "THIRD", "AGAIN_UNSTATED"] }]
+variants = [{ name = "twostep_third", defines = ["BRIDGE_ROWS_CHECKED", "THIRD"] }, { name = "twostep_more_first", defines = ["BRIDGE_ROWS_CHECKED", "MORE_FIRST"] }, { name = "twostep_unstated", defines = ["BRIDGE_ROWS_CHECKED", "UNSTATED"] }, { name = "twostep_repeated", defines = ["BRIDGE_ROWS_CHECKED", "THIRD", "REPEATED"] }, { name = "twostep_changing", defines = ["BRIDGE_ROWS_CHECKED", "UNSTATED", "CHANGING"] }, { name = "twostep_third_unstated", defines = ["BRIDGE_ROWS_CHECKED", "THIRD", "AGAIN_UNSTATED"] }]
 
 [[modules]]
 name = "twostep_reloadable"
