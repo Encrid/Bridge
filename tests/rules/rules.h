@@ -15,6 +15,7 @@ constexpr uint32_t RULES_TYPES = 8;
 constexpr uint32_t RULES_STEPS = 12;
 constexpr uint32_t RULES_TRIALS = 48;
 constexpr uint32_t RULES_SECTIONS = 11;
+constexpr uint64_t RULES_SLACK = 800;
 
 enum rules_type : uint32_t {
     RULES_POS,

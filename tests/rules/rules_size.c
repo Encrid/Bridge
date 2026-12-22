@@ -28,7 +28,7 @@ static bool compare(rules_bytes_t *d, rules_bytes_t *f, rules_try_t *t,
     for (uint32_t id = 0; id < RULES_SECTIONS; id++) {
         len[0] = rules_section(d[0], id, &at);
         len[1] = rules_section(d[1], id, &at);
-        if (len[0] == len[1] || is_whole(d[0], f[0], id)
+        if (len[1] <= 2 * len[0] + RULES_SLACK || is_whole(d[0], f[0], id)
             || is_whole(d[1], f[1], id))
             continue;
         snprintf(t->why, sizeof(t->why), "step %u: section %u of the delta "
