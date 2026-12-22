@@ -1,0 +1,12 @@
+[[artifact]]
+name = "bridge-cut"
+kind = "archive"
+sources = ["src/**/*.c"]
+defines = ["BRIDGE_BUILDING", "BRIDGE_CUT_LIST_ITEMS", "BRIDGE_CUT_NESTED_STOP"]
+
+[[artifact]]
+name = "seam-cut"
+kind = "program"
+test = true
+sources = ["tests/seam/*.c"]
+link = ["{out}/bridge-cut.a"]
