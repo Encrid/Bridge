@@ -8,6 +8,12 @@ This file tells the records that the gaps of a module still hold: `docs/intern/s
 It runs again in `module_discard`, so an unload, a reload and `bridge_destroy` tell what is left.
 A gap that holds nothing writes no record. A told gap is empty, so the second run writes only what came after the first.
 
+## The lines
+
+Each line uses the words of the barrier line of its gap, with no count of its own.
+The line of the gap 7 is in `docs/extern/bridge_abi.h.md`, *A barrier*.
+The gap adds what it held back: `docs/intern/say/say_gap.c.md`.
+
 ## Functions
 
 | Function | Result |

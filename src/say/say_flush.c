@@ -51,7 +51,7 @@ void say_flush_module(bridge_world_t *w, module_t *m)
         "component of an id that spawn never handed it. Left undone",
         m->identity);
     held = (say_held_t){ { m, nullptr, BRIDGE_WARN }, &m->gaps[7], 0, 0 };
-    say_flushed(w, &held, "module '%s' changes nothing with more of its "
-        "edits, whose entity is dead or a husk that they cannot change",
+    say_flushed(w, &held, "module '%s' changes nothing with its edits: "
+        "their entity is dead, or a husk that they cannot change",
         m->identity);
 }

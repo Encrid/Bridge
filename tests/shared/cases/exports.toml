@@ -1,4 +1,4 @@
-code = ["include/**", "src/**", "tests/shared/exports.py", "tests/shared/exports.toml", ".toolchain/config/**"]
+code = ["include/**", "src/**", "tests/shared/exports.py", "tests/shared/exports.toml", "tests/shared/cut_guard.py", ".toolchain/config/**"]
 
 [[case]]
 name = "the shared library of Bridge exports each function that its headers state, and no other"
@@ -13,3 +13,13 @@ process = "command"
 run = ["{python}", "{root}/tests/shared/exports.py", "--marked", "{root}/tests/shared/exports.toml", "BRIDGE_API", "{root}/include/bridge.h", "{root}/include/bridge_backend.h"]
 claims = { status = 0, line = ["marked not stated: 0", "stated, not marked: 0"] }
 false = { run = ["{python}", "{root}/tests/shared/exports.py", "--marked", "{root}/tests/shared/exports.toml", "BRIDGE_API", "{root}/include/bridge.h"] }
+
+[[case]]
+name = "each cut of the storage alone, with no test build, stops the compile, so no package can ship a cut"
+run = ["{python}", "{root}/tests/shared/cut_guard.py", "{root}", "{target}"]
+claims = { status = 0 }
+rows = [
+    { name = "BRIDGE_CUT_RESIZE_GENERATION with no test build stops the compile", in = "BRIDGE_CUT_RESIZE_GENERATION bare", claims = { line = ["BRIDGE_CUT_RESIZE_GENERATION: refused BRIDGE_CUT_* is for the test build of Bridge only"] }, false = "BRIDGE_CUT_RESIZE_GENERATION test" },
+    { name = "BRIDGE_CUT_RESIZE_DROPPED with no test build stops the compile", in = "BRIDGE_CUT_RESIZE_DROPPED bare", claims = { line = ["BRIDGE_CUT_RESIZE_DROPPED: refused BRIDGE_CUT_* is for the test build of Bridge only"] }, false = "BRIDGE_CUT_RESIZE_DROPPED test" },
+    { name = "BRIDGE_CUT_DELTA_MODULES_LATE with no test build stops the compile", in = "BRIDGE_CUT_DELTA_MODULES_LATE bare", claims = { line = ["BRIDGE_CUT_DELTA_MODULES_LATE: refused BRIDGE_CUT_* is for the test build of Bridge only"] }, false = "BRIDGE_CUT_DELTA_MODULES_LATE test" },
+]

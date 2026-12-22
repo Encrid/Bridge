@@ -4,12 +4,20 @@ This header writes the values that the changes carry, and applies each `resize` 
 A value with lists goes through `storage_put_value`, which places its items: `docs/intern/storage/storage_list_put.c.md`.
 The barrier writes them at its fifth step, after each changed entity moved to its table: `docs/intern/storage/storage_apply.c.md`, *The steps of a barrier*.
 
+## The cut
+
+| Constant | Value |
+| --- | --- |
+| `DROPS` | True. The test build `bridge-cut-storage` sets `BRIDGE_CUT_RESIZE_DROPPED`, which makes it false. Then `apply_resize` does not call `count_dropped`, and a resize of an entity not placed counts nowhere. |
+
+Its guard: `docs/intern/storage/storage_list_resize.c.md`, *The cut*.
+
 ## Functions
 
 | Function | Result |
 | --- | --- |
 | `is_written` | Gives whether a change is an attach whose value storage writes. The barrier changed its entity, did not destroy it or leave it as it was, and the id has its generation. |
 | `write_value` | Passes over a change of `CHANGE_SKIPPED` or `CHANGE_CLONE`. It never gets a resize, which `apply_change` takes first. Writes the value of each other change where its entity has the type. For an entity left as it was, it counts the change for the module. `left[0]` counts for want of a table, `left[1]` for want of columns, and `left[2]` for want of references. |
-| `is_written_id` | Gives whether an id names a live entity that this barrier did not destroy, with its generation. |
-| `apply_resize` | Applies a resize with `storage_resize`, and counts it in `skipped` when its id is dead: destroyed, of another generation, or past the index. A list with no block counts in `left[3]`. |
+| `count_dropped` | Counts a change of an entity that this barrier could not place, in the `left` of the budget that it lacked. Gives whether it counted. `write_value` and `apply_resize` both call it. |
+| `apply_resize` | Applies a resize with `storage_resize`. A resize of an entity left as it was counts in `left`, through `count_dropped`. Else it counts in `skipped` when its id is dead (destroyed, of another generation, or past the index), or when this barrier destroyed it. A list with no block counts in `left[3]`. |
 | `apply_change` | Applies a resize with `apply_resize`, a send with `storage_send`, and writes each other change with `write_value`. A list with no block counts in `left[3]`, and a message with no room in `left[4]`. |
