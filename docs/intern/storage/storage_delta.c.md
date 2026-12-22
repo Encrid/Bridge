@@ -31,9 +31,9 @@ Each refusal of the join gives one line in `why`, which holds 256 bytes.
 
 | Constant | Value |
 | --- | --- |
-| `FIRST` | True. The test build `bridge-cut-storage` sets `BRIDGE_CUT_DELTA_MODULES_LATE`, which makes it false. Then `apply_delta` checks the modules after the merge of the sections, as it did before the check came first. |
+| `FIRST` | True. The test build `bridge-cut-delta-modules-late` sets `BRIDGE_CUT_DELTA_MODULES_LATE`, which makes it false. The program `seam-cut-delta-modules-late` links it. Then `apply_delta` checks the modules after the merge of the sections, as it did before the check came first. |
 
-The same guard stops a build of this cut outside the test build: `docs/intern/storage/storage_list_resize.c.md`, *The cut*.
+This file has its own guard, with the same text as the guard of `docs/intern/storage/storage_write.h.md`, *The cut*.
 
 ## Functions
 

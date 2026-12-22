@@ -7,7 +7,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-CUTS = {'BRIDGE_CUT_RESIZE_GENERATION': 'src/storage/storage_list_resize.c',
+CUTS = {'BRIDGE_CUT_RESIZE_GENERATION': 'src/storage/storage_apply.c',
         'BRIDGE_CUT_RESIZE_DROPPED': 'src/storage/storage_apply.c',
         'BRIDGE_CUT_DELTA_MODULES_LATE': 'src/storage/storage_delta.c'}
 
@@ -43,7 +43,7 @@ def main():
         if cut in archives and mode in ('bare', 'test'):
             compile_cut(root, values, archives[cut], cut, mode == 'test')
         else:
-            print('cut_guard.py: a row is a cut of %s, and bare or test' % ', '.join(CUTS))
+            print("cut_guard.py: the row '%s' is not a cut of %s, and bare or test" % (line.strip(), ', '.join(CUTS)))
         print('', flush=True)
 
 
