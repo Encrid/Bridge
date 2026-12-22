@@ -8,6 +8,11 @@
 
     #include "abi.h"
 
+    #if (defined(BRIDGE_CUT_LIST_ITEMS) || defined(BRIDGE_CUT_NESTED_STOP) \
+        || defined(BRIDGE_CUT_UNDESCRIBED)) && !defined(BRIDGE_TEST_BUILD)
+        #error BRIDGE_CUT_* is for the test build of Bridge only
+    #endif
+
 typedef struct {
     char text[160];
 } abi_others_t;
