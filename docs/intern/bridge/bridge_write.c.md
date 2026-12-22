@@ -15,11 +15,13 @@ Then the call writes the reason, and changes nothing.
 
 ## The barrier
 
-`write_now` runs one barrier once the whole list is queued: `block_barrier`.
+`write_now` runs one barrier once the whole list is queued: `block_barrier_once`, then `block_barrier_passes`.
 The barrier folds the queue, runs the observers, counts the toggles and publishes the spans, as after a phase.
 After it, `bridge_apply_toggles` sets the bits of the toggle edits, and counts their columns again.
 Then `bridge_say_skipped` tells the edits that the fold skipped: `docs/intern/bridge/bridge_skipped.c.md`.
-`queue_all` sets `skipped` of the module to 0 first, so the count is of this list alone.
+
+`queue_all` sets `skipped` of the module to 0 first. `write_now` keeps the count after the first pass, which folds only the list.
+A later pass folds what the observers of the module queued, and its skips do not count. So the count is of this list alone.
 A list of 0 edits queues nothing, and still runs the barrier, as a phase with no system would.
 
 ## Functions

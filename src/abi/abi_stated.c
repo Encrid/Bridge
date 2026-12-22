@@ -20,8 +20,11 @@ static int check_kind(declaring_t *g)
     g->bare = strchr(g->name, ':');
     if (!g->bare)
         return (abi_refuse(g->m, "type '%s' has no namespace", g->name));
-    if (d->kind < BRIDGE_STRUCT || d->kind > BRIDGE_TAG)
+    if (d->kind < BRIDGE_STRUCT)
         return (abi_refuse(g->m, "type '%s': its kind is unset", g->name));
+    if (d->kind > BRIDGE_TAG)
+        return (abi_refuse(g->m, "type '%s': its kind is %u, which is no "
+            "value of enum bridge_kind", g->name, (unsigned)d->kind));
     if (d->kind == BRIDGE_TAG && (d->size || d->desc_len))
         return (abi_refuse(g->m, "type '%s' is a tag, and a tag has no bytes "
             "and no descriptor", g->name));

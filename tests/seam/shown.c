@@ -12,7 +12,8 @@ static void load_shown(host_t *h)
 {
     bridge_artifact_t a;
 
-    host_state_guarded(&a, "shown:shown@0.1.0", "shown");
+    host_state_guarded(&a, "shown:shown@0.1.0",
+        strncmp(h->arg, "skip-heard", 10) ? "shown" : "shown-heard");
     a.cfg.spawns = 8;
     a.cfg.persistent = 256;
     host_load(h, &a);
@@ -78,6 +79,7 @@ static const struct {
     { "relay-smaller", test_say_relay_sized },
     { "relay-larger", test_say_relay_sized },
     { "relay-text", test_say_relay_text },
+    { "relay-text-inside", test_say_relay_text },
     { "found-reload", test_say_found_reload },
     { "found-pending", test_say_found_pending },
     { "found-none", test_say_found_pending },
@@ -87,6 +89,8 @@ static const struct {
     { "skip-toggled", test_say_skip_list },
     { "skip-only", test_say_skip_list }, { "skip-absent", test_say_skip_list },
     { "skip-once", test_say_skip_list }, { "skip-twice", test_say_skip_list },
+    { "skip-heard", test_say_skip_heard },
+    { "skip-heard-dead", test_say_skip_heard },
     { "value-all", test_say_value }, { "value-bare", test_say_value },
     { "value-dead", test_say_value }, { "value-off", test_say_value },
     { "value-on", test_say_value }, { "value-short", test_say_value },
@@ -97,6 +101,8 @@ void test_shown(host_t *h)
 {
     h->cfg.budget.sparse_sets = 1;
     h->cfg.budget.direct_indexed = 1;
+    if (!strncmp(h->arg, "skip-heard", 10))
+        h->cfg.observer_passes = 2;
     if (host_open(h))
         return;
     load_shown(h);

@@ -21,8 +21,14 @@
 BRIDGE_SCHEMA_STRUCT_TYPE(bag_t, BAG_FIELDS);
 BRIDGE_SCHEMA_STRUCT_DESC(bag_t, BAG_FIELDS);
 
-#if defined(BAG_NESTED)
+#if defined(BAG_NESTED) && defined(BAG_REF)
+    #define INNER_FIELDS { bridge_ref_clear_t who; }
+#elif defined(BAG_NESTED) && defined(BAG_PLAIN)
+    #define INNER_FIELDS { uint64_t who; }
+#elif defined(BAG_NESTED)
     #define INNER_FIELDS { bridge_text_t word; }
+#endif
+#if defined(BAG_NESTED)
     #define DEEP_FIELDS { BRIDGE_LIST(inner_t, 1) inner; }
 
 BRIDGE_SCHEMA_STRUCT_TYPE(inner_t, INNER_FIELDS);
