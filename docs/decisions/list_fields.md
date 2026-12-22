@@ -190,5 +190,5 @@ Two choices differ from the approval, with their reasons:
 The behaviors of *3. References* that the tailor answers:
 
 - Unity's default room of 128 bytes: none. `N` is stated in each field, since a default would hide the size of a row (Explicit). A default comes back if most fields of the games state the same room.
-- Unity never moves a list back into the chunk. Bridge does, but only at a `resize` to a room of `N` or less. No list moves back by itself.
+- Unity never moves a list back into the chunk. Bridge does, but only at a `resize` to a room of `N` or less. So a short list needs no heap block and no indirection (Fast, Minimal). No list moves back by itself.
 - Bevy's `ComponentCloneBehavior`: a clone copies each list into a block of its own. A type that a clone must leave out states `BRIDGE_ON_CLONE_SKIP`: `docs/decisions/clone.md`.
