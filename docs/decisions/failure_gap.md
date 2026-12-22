@@ -105,6 +105,7 @@ The cases are in `tests/shared/cases/seam.toml`:
 | `failure_gap-a-stop-tells-the-lines-held-back` | A module that stops tells its 2 held records before the record of the stop. | `failure_gap-none-says-each-failure` |
 | `failure_gap-a-held-line-keeps-the-number-of-its-changes` | The held records of barred destroys are told at the end with the sum of their changes. | `failure_gap-none-tells-each-barred-line` |
 | `failure_gap-none-tells-each-barred-line` | `BRIDGE_NONE` tells each record of the barred destroys, and holds none back. | `failure_gap-a-held-line-keeps-the-number-of-its-changes` |
+| `failure_gap-a-line-after-the-gap-adds-the-changes-held-back` | After the gap, the next record of a barred destroy tells its changes and the sum of the changes held back. | `failure_gap-a-held-line-keeps-the-number-of-its-changes` |
 | `config.failure_gap-unset-refused` | 0 is refused. | `config.table_keep-unset-refused` |
 | `config.failure_gap-negative-refused` | -1 is refused. | `config.failure_gap-unset-refused` |
 
