@@ -41,7 +41,7 @@ docs/extern/bridge.h.md, *bridge_run_phase*
 
 ## 3. References
 
-Each link was read on 2026-12-10, and the two of Unity again on 2026-12-11.
+Each link was read on 2026-12-10, the two of Unity again on 2026-12-11, and the one of Mass on 2026-12-21.
 
 | Reference | The entry | What it does not copy | A group |
 | --- | --- | --- | --- |
@@ -51,6 +51,7 @@ Each link was read on 2026-12-10, and the two of Unity again on 2026-12-11.
 | Unity Entities 1.3, `LinkedEntityGroup`: https://docs.unity3d.com/Packages/com.unity.entities@1.3/api/Unity.Entities.LinkedEntityGroup.html | A buffer on the root | - | "EntityManager.Instantiate uses LinkedEntityGroup to instantiate the whole set of entities automatically." |
 | Bevy, `EntityCloner`: https://docs.rs/bevy/latest/bevy/ecs/entity/struct.EntityCloner.html | `clone_entity`, `spawn_clone` | A component of `ComponentCloneBehavior::Ignore` | `linked_cloning` clones the entities of a linked relationship, and maps their ids. |
 | EnTT v4.0.0, the registry: https://raw.githubusercontent.com/skypjack/entt/master/docs/md/entity.md | None: a loop over `registry.storage()` | What the loop leaves out | None |
+| Unreal 5.8, the Mass Spawner of MassGameplay: https://dev.epicgames.com/documentation/en-us/unreal-engine/overview-of-mass-gameplay-in-unreal-engine | A template of the registry: "a Mass Entity Template Registry instance that hosts information on available Entity templates". `FMassEntityTemplate` of MassEntityTemplate.h holds a composition and the initial values of its fragments. `GetOrCreateEntityTemplate` of `UMassEntityConfigAsset` builds it from the traits of a config. | - | None |
 
 What the references teach:
 
