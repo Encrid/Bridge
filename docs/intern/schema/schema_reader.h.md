@@ -72,9 +72,13 @@ A field with what it takes in a row, before the reader places it.
 | --- | --- |
 | `schema_read_next` | Reads the next token: `docs/intern/schema/schema_reader.c.md`, *Functions*. |
 | `schema_refuse` | Writes the reason of a refusal: `docs/intern/schema/schema_reader.c.md`, *Functions*. |
-| `schema_refuse_field` | Writes the reason of a refusal with the name of a field: `docs/intern/schema/schema_length.c.md`, *Functions*. |
+| `schema_refuse_field` | Writes the reason of a refusal with the name of a field: `docs/intern/schema/schema_peek.c.md`, *Functions*. |
 | `schema_get_place` | Gives the offset of the next field: `docs/intern/schema/schema_length.c.md`, *Functions*. |
 | `schema_read_length` | Reads the length of an inline array: `docs/intern/schema/schema_length.c.md`, *Functions*. |
+| `schema_get_count` | Reads a count of items: `docs/intern/schema/schema_length.c.md`, *Functions*. |
+| `schema_refuse_count` | Refuses a token as no count of items: `docs/intern/schema/schema_length.c.md`, *Functions*. |
+| `schema_peek_name` | Gives a name that comes later in the text: `docs/intern/schema/schema_peek.c.md`, *Functions*. |
+| `schema_check_type` | Refuses a field whose type cannot be laid out: `docs/intern/schema/schema_peek.c.md`, *Functions*. |
 | `schema_is` | Compares the token with a text: `docs/intern/schema/schema_reader.c.md`, *Functions*. |
 | `schema_is_name` | Whether the token is a name: `docs/intern/schema/schema_token.c.md`, *Functions*. |
 | `schema_get_integer` | Reads the token as an integer: `docs/intern/schema/schema_token.c.md`, *Functions*. |

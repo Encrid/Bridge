@@ -33,11 +33,6 @@ static int read_named(schema_reader_t *r, schema_laid_t *laid)
     if (!set_named_type(r, laid))
         return (schema_refuse(r, "says '%s', which is neither a type a "
             "field can be nor one its namespace has declared"));
-    if (!laid->size)
-        return (schema_refuse(r, "says '%s', a type of 0 bytes"));
-    if (!laid->align || (laid->align & (laid->align - 1)))
-        return (schema_refuse(r, "says '%s', a type whose alignment is no "
-            "power of 2"));
     return (0);
 }
 

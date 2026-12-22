@@ -44,6 +44,17 @@ uint64_t schema_get_place(const schema_t *out, uint32_t align);
 
 int schema_read_length(schema_reader_t *r, schema_laid_t *laid);
 
+bool schema_get_count(const schema_reader_t *r, uint64_t *value, bool *over);
+
+int schema_refuse_count(schema_reader_t *r, const char *field,
+    const char *what);
+
+void schema_peek_name(const schema_reader_t *r, int skip, char *name,
+    size_t size);
+
+int schema_check_type(schema_reader_t *r, const schema_laid_t *laid,
+    int skip);
+
 bool schema_is(const schema_reader_t *r, const char *word);
 
 bool schema_is_name(const schema_reader_t *r);

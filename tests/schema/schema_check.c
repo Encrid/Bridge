@@ -8,24 +8,30 @@
 
 #include "schema_test.h"
 
+static const struct {
+    const char *name;
+    schema_named_t named;
+} NAMED[] = {
+    { "Vec2", { BRIDGE_STRUCT, 8, 4, nullptr } },
+    { "Team", { BRIDGE_ENUM, 4, 4, nullptr } },
+    { "Flags", { BRIDGE_BITMASK, 4, 4, nullptr } },
+    { "Huge", { BRIDGE_STRUCT, 4096, 8, nullptr } },
+    { "Empty", { BRIDGE_STRUCT, 0, 4, nullptr } },
+    { "Odd", { BRIDGE_STRUCT, 6, 3, nullptr } },
+    { "Wide", { BRIDGE_STRUCT, 16, 16, nullptr } },
+    { "Ragged", { BRIDGE_STRUCT, 6, 4, nullptr } }
+};
+
 bool schema_find_named([[maybe_unused]] void *ctx, const char *name,
     schema_named_t *named)
 {
-    if (!strcmp(name, "Vec2"))
-        *named = (schema_named_t){ BRIDGE_STRUCT, 8, 4, nullptr };
-    if (!strcmp(name, "Team"))
-        *named = (schema_named_t){ BRIDGE_ENUM, 4, 4, nullptr };
-    if (!strcmp(name, "Flags"))
-        *named = (schema_named_t){ BRIDGE_BITMASK, 4, 4, nullptr };
-    if (!strcmp(name, "Huge"))
-        *named = (schema_named_t){ BRIDGE_STRUCT, 4096, 8, nullptr };
-    if (!strcmp(name, "Empty"))
-        *named = (schema_named_t){ BRIDGE_STRUCT, 0, 4, nullptr };
-    if (!strcmp(name, "Odd"))
-        *named = (schema_named_t){ BRIDGE_STRUCT, 6, 3, nullptr };
-    return (!strcmp(name, "Vec2") || !strcmp(name, "Team")
-        || !strcmp(name, "Flags") || !strcmp(name, "Huge")
-        || !strcmp(name, "Empty") || !strcmp(name, "Odd"));
+    for (size_t i = 0; i < sizeof(NAMED) / sizeof(NAMED[0]); i++) {
+        if (!strcmp(name, NAMED[i].name)) {
+            *named = NAMED[i].named;
+            return (true);
+        }
+    }
+    return (false);
 }
 
 int schema_say_failed(const char *text, const char *what)
