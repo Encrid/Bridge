@@ -506,7 +506,7 @@ variants = [{ name = "fixer_watch", defines = ["BRIDGE_ROWS_CHECKED", "WATCH"] }
 name = "nested"
 sources = ["tests/modules/nested.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
 defines = ["BRIDGE_ROWS_CHECKED"]
-variants = [{ name = "nested2", defines = ["BRIDGE_ROWS_CHECKED", "LEAVE_OUT_VEC2"] }, { name = "nested-no-team", defines = ["BRIDGE_ROWS_CHECKED", "LEAVE_OUT_TEAM"] }, { name = "nested-no-flags", defines = ["BRIDGE_ROWS_CHECKED", "LEAVE_OUT_FLAGS"] }, { name = "nested-wide-team", defines = ["BRIDGE_ROWS_CHECKED", "WIDE_TEAM_TYPE"] }, { name = "nested-wide-team-desc", defines = ["BRIDGE_ROWS_CHECKED", "WIDE_TEAM_DESC"] }, { name = "nested-wide-flags", defines = ["BRIDGE_ROWS_CHECKED", "WIDE_FLAGS_TYPE"] }, { name = "nested-wide-flags-desc", defines = ["BRIDGE_ROWS_CHECKED", "WIDE_FLAGS_DESC"] }]
+variants = [{ name = "nested2", defines = ["BRIDGE_ROWS_CHECKED", "LEAVE_OUT_VEC2"] }, { name = "nested-no-team", defines = ["BRIDGE_ROWS_CHECKED", "LEAVE_OUT_TEAM"] }, { name = "nested-no-flags", defines = ["BRIDGE_ROWS_CHECKED", "LEAVE_OUT_FLAGS"] }, { name = "nested-wide-team", defines = ["BRIDGE_ROWS_CHECKED", "WIDE_TEAM_TYPE"] }, { name = "nested-wide-team-desc", defines = ["BRIDGE_ROWS_CHECKED", "WIDE_TEAM_DESC"] }, { name = "nested-wide-flags", defines = ["BRIDGE_ROWS_CHECKED", "WIDE_FLAGS_TYPE"] }, { name = "nested-wide-flags-desc", defines = ["BRIDGE_ROWS_CHECKED", "WIDE_FLAGS_DESC"] }, { name = "nested-squad", defines = ["BRIDGE_ROWS_CHECKED", "SQUAD"] }]
 
 [[modules]]
 name = "namer"
