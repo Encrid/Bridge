@@ -43,10 +43,17 @@ claims = { status = 2, line = ["cut_builds.py: seam-shipped links the file bridg
 false = { run = ["{python}", "{root}/tests/shared/cut_builds.py", "{root}", "{target}", "{root}/.toolchain/config/artifacts.toml", "unlinked"] }
 
 [[case]]
+name = "a shipped program that links the cut archive by another spelling of the build output, through the dist folder, is a cut build in the package"
+process = "command"
+run = ["{python}", "{root}/tests/shared/cut_builds.py", "{root}", "{target}", "{root}/.toolchain/config/artifacts.toml", "dist"]
+claims = { status = 0, line = ["a cut build in the package: seam-shipped", "cut builds in the package: 1"] }
+false = { run = ["{python}", "{root}/tests/shared/cut_builds.py", "{root}", "{target}", "{root}/.toolchain/config/artifacts.toml", "outside"] }
+
+[[case]]
 name = "cut_builds.py refuses a mode that it does not know, and runs no check"
 process = "command"
 run = ["{python}", "{root}/tests/shared/cut_builds.py", "{root}", "{target}", "{root}/.toolchain/config/artifacts.toml", "linked"]
-claims = { status = 2, line = ["cut_builds.py: no mode linked: the modes are real, link, renamed, unlinked, stray"] }
+claims = { status = 2, line = ["cut_builds.py: no mode linked: the modes are real, link, renamed, unlinked, stray, dist, outside"] }
 false = { run = ["{python}", "{root}/tests/shared/cut_builds.py", "{root}", "{target}", "{root}/.toolchain/config/artifacts.toml", "link"] }
 
 [[case]]
