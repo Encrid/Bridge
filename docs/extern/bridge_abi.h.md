@@ -591,7 +591,8 @@ The code of the module keeps these rules:
 - No slice changes a singleton or a kept cell in place. It attaches the value, and Bridge applies the attaches of the slices in slice order.
 - With a `split` above 1, a call of `alloc` or `find` from the system fails it: the entry refuses the call.
 - Bridge runs slice 0 in the instance of the module, and each other slice in the worker of its number. No worker calls `init`.
-- Each worker begins as a copy of the own memory of the instance, made after `init` and after each `reload`. Later changes of that memory do not reach it. So keep the state of the module in the world: *The state of a module*.
+- On a backend that copies, each worker begins as a copy of the own memory of the instance, made after `init` and after each `reload`. Later changes of that memory do not reach it.
+- On a backend whose instances share their globals, the slices share that memory. So on each backend, keep the state of the module in the world: *The state of a module*.
 - A native split system changes no global variable of its module. Its slices see the same globals at the same time, so such a change is a race.
 
 ### A pinned system
