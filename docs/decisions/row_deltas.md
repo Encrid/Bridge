@@ -153,8 +153,12 @@ Each choice below refines option C, with the need it serves.
 | The apply removes the blocks of its image between those 2 places, since the world holds no block there. | Explicit |
 | The rows of all tables of a delta must not pass the `high` of its index. So a short delta cannot ask for a large join. | Explicit |
 | An entry costs 8 bytes more than a block of the whole form. When the part is not smaller, the delta holds the blocks whole. | Fast |
+| The section 8 holds the list of gaps of each region whole. The count of gaps follows the layout of the regions, not the count of entities. | Scalable |
+| Its heap part holds 1 entry for each changed block, and for each block after a changed gap. So its count of entries follows the changes, not the world. | Scalable |
 | The section 3 sent pages of 1024 entries, so 1 destroy sent 12 KiB or more. A page now holds 64 entries, one word of its bits. | Scalable |
 | When its changed pages would cost as much as the index, a delta holds the index whole. | Fast |
+| Each write of the index stamps its page. So a delta holds only the pages with a stamp at or after `since`. | Scalable |
+| Past the head of the section, 16 bytes, it holds no byte of the index but those pages. | Scalable |
 | The apply refuses a share of a delta that differs from its image, so a join never reads its base out of step. | Explicit |
 | Any code of a module can write its shares, and no term names them. No stamp is possible, so each refresh compares their bytes in use. | Explicit |
 | That cost grows with the bytes in use of the arena, not with the heap or the world. A delta holds only the chunks of 64 bytes that changed. | Scalable |
