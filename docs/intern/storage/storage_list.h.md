@@ -30,5 +30,6 @@ The row keeps `count` only. `at` and `room` lie in the cell of the list, by the 
 | `storage_put_value` | `src/storage/storage_list_put.c` | Writes a value with lists over the old one. |
 | `storage_copy_lists` | `src/storage/storage_list_put.c` | Gives a clone blocks of its own. |
 | `storage_resize` | `src/storage/storage_list_resize.c` | Applies a `resize`: `docs/intern/storage/storage_list_resize.c.md`, *Functions*. |
+| `storage_resize_gone` | `src/storage/storage_list_resize.c` | Tells a resize whose entity went: `docs/intern/storage/storage_list_resize.c.md`, *Functions*. |
 | `storage_send` | `src/storage/storage_message.c` | Applies a `send`: `docs/intern/storage/storage_message.c.md`, *Functions*. |
 | `storage_drop_messages` | `src/storage/storage_message_gone.c` | Drops the messages of a type that goes: `docs/intern/storage/storage_message_gone.c.md`. |

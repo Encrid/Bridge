@@ -137,6 +137,7 @@ static const storage_test_case_t CASES[] = {
     { "manymove", storage_test_move_many, &PLAIN },
     { "manygrow", storage_test_grow_many, &PLAIN },
     { "generation", storage_test_wrap_generation, &PLAIN },
+    { "resizefreed", storage_test_resize_freed, &PLAIN },
     { "deep", storage_test_go_deep, &FOUR_THREADS },
     { "pool", storage_test_run_pool, &FOUR_THREADS },
     { "both", storage_test_build_both, &PLAIN },

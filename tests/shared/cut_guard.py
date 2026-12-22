@@ -9,7 +9,8 @@ from pathlib import Path
 
 CUTS = {'BRIDGE_CUT_RESIZE_GENERATION': 'src/storage/storage_apply.c',
         'BRIDGE_CUT_RESIZE_DROPPED': 'src/storage/storage_apply.c',
-        'BRIDGE_CUT_DELTA_MODULES_LATE': 'src/storage/storage_delta.c'}
+        'BRIDGE_CUT_DELTA_MODULES_LATE': 'src/storage/storage_delta.c',
+        'BRIDGE_CUT_RESIZE_FREED': 'src/storage/storage_list_resize.c'}
 
 
 def compile_cut(root, values, artifact, cut, test):
