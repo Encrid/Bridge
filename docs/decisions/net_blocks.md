@@ -116,7 +116,7 @@ Each choice below refines option D, with the need it serves.
 
 | Choice | Need |
 | --- | --- |
-| A host takes an image, applies one or reads the checksum only between two phases. The call is refused from the sink, while another thread holds a call of the world, and from a thread other than that of a pinned module. | Deterministic |
+| A host takes an image, applies one or reads the checksum only between two phases. The call is refused from the sink and while a call of the world runs on another thread. It is also refused from a thread other than that of a pinned module. | Deterministic |
 | A stopped world refuses a take and an apply, so an image holds no stop. | Minimal |
 | An image holds each part of the state that a restore needs, and nothing that Bridge can derive. | Minimal |
 | It holds the entity index up to `high`, the free list, the held rows and the spare ids of each range. | Deterministic |
@@ -135,7 +135,7 @@ Each choice below refines option D, with the need it serves.
 | A storage id depends on history: a declare takes the first free id, and an unload moves the last type into the hole. The slot of a set does too. | Explicit |
 | The image starts with a header: a magic, its version, its kind, its tick, the count of its sections and its length. | Explicit |
 | A manifest follows the header. It holds the identity of each module in load order, and each type by storage id with its name, fingerprint and slot. It holds the full name of each system in the order of the world. | Explicit |
-| The header also holds a hash of the shape of the world. The shape is what a peer must share: modules, types, systems as a set, budget, the knobs that change runs, the phases, and the names and pairs of `[order]`. | Explicit |
+| The header also holds a hash of the shape of the world. The shape is what a peer must share. That is the modules, the types, the systems as a set and the budget. It is also the knobs that change runs, the phases, and the names and pairs of `[order]`. | Explicit |
 | A peer that joins creates its world and seeds it from the manifest of an image. It then loads the modules in the order of the manifest, and applies the image. | Deterministic, Composable |
 | The seed keeps the storage id and the slot of each name of the manifest. A declare of that name takes them when they are free. Any other declare takes the first free id, and the apply then refuses the image. | Deterministic |
 | An apply puts the cells and the list record of each type at the places of the image. It takes the gaps of the column region too. | Deterministic |
@@ -153,7 +153,7 @@ Each choice below refines option D, with the need it serves.
 | A tick is after another by the rule of the change ticks, so a delta works across the wrap of 32 bits. | Deterministic |
 | A delta needs `track_changes`. Without it, the take of a delta is refused with one line. | Explicit |
 | An apply checks the whole image first: its version, its length, the shape of the world and the bounds of each section. | Explicit |
-| Then it writes the image, and checks that the world agrees: its tables, its index, its sets, its references, its lists, its queues and its shared memory. | Explicit |
+| Then it writes the image and checks that the world agrees. It checks the tables, the index, the sets, the references, the lists, the queues and the shared memory. | Explicit |
 | An apply of a delta also checks that the last change of the world was the apply of the image that the delta follows. | Explicit |
 | For that check, a world keeps the hash of its state after each apply. A delta needs that hash and the tick of its image. | Explicit |
 | An apply joins a delta and the state of the world into a whole image, and applies it. So each check of a whole image checks a delta too. | Minimal |
