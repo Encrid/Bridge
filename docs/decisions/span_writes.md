@@ -33,7 +33,7 @@ docs/decisions/empty_tables.md, *8. Conclusion*
 
 ## 3. References
 
-These references come from row Q6 of the research reports in `D:/Work/m42/research`, read on 2026-12-10.
+These public sources were read on 2026-12-10.
 
 | Reference | What it does |
 | --- | --- |

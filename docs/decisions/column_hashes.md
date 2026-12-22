@@ -32,7 +32,7 @@ docs/contributing/needs.md, *The needs*
 
 ## 3. References
 
-Row S1 and the row named Validate mode, in the research reports of `D:/Work/m42/research`, give these references. They were read on 2026-12-10.
+Each reference was read on 2026-12-10, at its public address.
 
 | Reference | What it does |
 | --- | --- |
