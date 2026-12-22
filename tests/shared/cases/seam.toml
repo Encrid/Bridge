@@ -1183,3 +1183,15 @@ rows = [
     { name = "BRIDGE_SPARSE_SET-a-term-of-BRIDGE_NOT-touches-nothing", in = "BRIDGE_SPARSE_SET-a-term-of-BRIDGE_NOT-touches-nothing", claims = { matches = ["reader: reader 1 0\\n.*alive"], lacks = ["did not load"] }, false = "BRIDGE_SPARSE_SET-a-term-of-BRIDGE_AND-touches-its-set" },
     { name = "BRIDGE_SPARSE_SET-a-term-of-BRIDGE_AND-touches-its-set", in = "BRIDGE_SPARSE_SET-a-term-of-BRIDGE_AND-touches-its-set", claims = { matches = ["did not load: '[^']*' and '[^']*' both touch 'two:S' in phase 'update', one of them writing it, and their module states no order of them.*alive"] }, false = "BRIDGE_SPARSE_SET-a-term-of-BRIDGE_NOT-touches-nothing" },
 ]
+
+[[case]]
+name = "seam-relay"
+run = ["{out}/seam{exe}"]
+claims = { status = 0 }
+rows = [
+    { name = "bridge_relay-of-an-enum-field-of-the-same-type-carries", in = "bridge_relay-of-an-enum-field-of-the-same-type-carries", claims = { matches = ["same: 0, out 1 2 3, lost \\[\\]\\n.*alive"] }, false = "bridge_relay-of-an-enum-field-of-a-narrower-integer-refused" },
+    { name = "bridge_relay-of-an-enum-field-whose-type-gained-a-constant-carries", in = "bridge_relay-of-an-enum-field-whose-type-gained-a-constant-carries", claims = { matches = ["added: 0, out 1 2 3, lost \\[\\]\\n.*alive"] }, false = "bridge_relay-of-an-enum-field-whose-constant-changed-refused" },
+    { name = "bridge_relay-of-an-enum-field-whose-constant-changed-refused", in = "bridge_relay-of-an-enum-field-whose-constant-changed-refused", claims = { matches = ["no value relays: type 'game:team_t': its constant 'GREEN' is 1 here and was 5, and every value kept of it would mean something else.*renumbered: -1, .*alive"] }, false = "bridge_relay-of-an-enum-field-of-the-same-type-carries" },
+    { name = "bridge_relay-of-an-enum-field-of-a-narrower-integer-refused", in = "bridge_relay-of-an-enum-field-of-a-narrower-integer-refused", claims = { matches = ["no value relays: type 'game:team_t' is an integer of 1 bytes here and was one of 2: every value kept of it would be read as another.*narrower: -1, .*alive"] }, false = "bridge_relay-of-an-enum-field-of-the-same-type-carries" },
+    { name = "bridge_relay-of-a-bitmask-field-of-a-wider-integer-refused", in = "bridge_relay-of-a-bitmask-field-of-a-wider-integer-refused", claims = { matches = ["no value relays: type 'game:flags_t' is an integer of 2 bytes here and was one of 1: every value kept of it would be read as another.*wider: -1, .*alive"] }, false = "bridge_relay-of-an-enum-field-of-the-same-type-carries" },
+]

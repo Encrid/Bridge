@@ -1859,13 +1859,15 @@ A save keeps the description of each type it wrote, as `bridge_describe` gave it
 | `out` | The room for the new value: at least the size of the type now. |
 | `lost` | The room for the text of the losses, or none. |
 
-`was[0]` describes the type of the value. Each other item describes a struct that a field holds, in any order.
-A struct with no old description here is read in its layout of now. So a save passes each struct whose layout it cannot vouch for.
+`was[0]` describes the type of the value. Each other item describes a type that a field holds, in any order: a struct, an enum or a bitmask.
+A type with no old description here is read in its layout of now. So a save passes each such type whose layout it cannot vouch for.
 
 ## bridge_relay
 
 `bridge_relay` writes the value of `bytes` into `out`, in the layout that the type has now, with `w` the world and `r` what it reads.
 The type is the one of the world with the name of `was[0]`. An enum or a bitmask keeps its bytes when each of its constants kept its value.
+The same rule holds for each enum or bitmask field with an old description. Another width, or a constant gone or with another value, refuses the relay.
+A constant added refuses nothing, since each old value keeps its meaning.
 
 The result is how many bytes the text of the losses has, and 0 when nothing is lost.
 The text names each lost field by its path in quotes, with a comma between two.
