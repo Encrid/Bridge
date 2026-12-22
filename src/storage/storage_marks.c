@@ -6,6 +6,7 @@
 #include <stdlib.h>
 
 #include "storage.h"
+#include "storage_cell_marks.h"
 #include "storage_marks.h"
 #include "storage_sets.h"
 #include "storage_stamp.h"
@@ -75,6 +76,7 @@ static bool refresh_table(storage_t *r, uint32_t t)
 
 void storage_drop_row_marks(storage_t *r)
 {
+    storage_drop_cell_marks(r);
     if (!r->row_marks)
         return;
     for (uint32_t t = 0; t <= r->table_room; t++)
@@ -85,17 +87,19 @@ void storage_drop_row_marks(storage_t *r)
 
 bool storage_mark_rows(storage_t *r)
 {
+    bool done = true;
+
     if (!r->stamps || (r->row_marks && r->marked == r->w->ticks))
         return (true);
     if (!r->row_marks)
         r->row_marks = calloc((size_t)r->table_room + 1, sizeof(row_mark_t *));
     if (!r->row_marks)
         return (false);
-    for (uint32_t t = 1; t <= r->table_room; t++) {
-        if (!refresh_table(r, t)) {
-            storage_drop_row_marks(r);
-            return (false);
-        }
+    for (uint32_t t = 1; t <= r->table_room && done; t++)
+        done = refresh_table(r, t);
+    if (!done || !storage_mark_cells(r)) {
+        storage_drop_row_marks(r);
+        return (false);
     }
     r->marked = r->w->ticks;
     return (true);

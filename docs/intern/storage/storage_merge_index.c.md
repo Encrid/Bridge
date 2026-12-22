@@ -4,7 +4,7 @@ This file joins the section 3, the entity index: `docs/intern/storage/storage_im
 
 ## The pages
 
-The delta gives `high`, `free_head` and its pages. `high` must fit `[budget] entities`.
+The delta gives `high`, `free_head` and its pages. `high` must fit `[budget] entities`. `top` keeps it.
 Its count of pages must fit the pages up to `high`.
 The output holds the entries, the spare bits and the husk bits up to `high`, as a full image does.
 

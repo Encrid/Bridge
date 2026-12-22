@@ -24,4 +24,4 @@ Thus each system of a level sees the same numbers, and a later level sees the ma
 | `has_changed` | Whether a column of number `number` changed for system `s` at tick `now`. True at its first run. |
 | `table_changed` | Whether one filtered column of table `t` changed for system `s`. |
 | `storage_filter_spans` | Writes in the query slot of `s` the tables of its match that changed, at `span_at`, and their count. |
-| `storage_mark_written` | Gives `ticks` to each column that a write term of `s` names, in each table of its spans. Does nothing while `track_changes` is off. |
+| `storage_mark_written` | Gives `ticks` to each column that a write term of `s` names, in each table of its spans. It also stamps the cells of each direct-indexed type that a write term names. Does nothing while `track_changes` is off. |

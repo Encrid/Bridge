@@ -27,10 +27,15 @@ bridge_world_t *test_join_drift(host_t *h, uint32_t *since, bool join)
     bridge_world_t *server = nullptr;
     int64_t len = 0;
     uint8_t *image = nullptr;
+    bool lists = h->arg && (!strncmp(h->arg, "list", 4)
+        || !strncmp(h->arg, "spot", 4));
 
     h->cfg.track_changes = BRIDGE_TRUE;
+    h->cfg.budget.heap = lists ? 65536 : h->cfg.budget.heap;
+    h->cfg.budget.direct_indexed = lists ? 1 : h->cfg.budget.direct_indexed;
     for (int i = 0; i < 2 && !host_open(h); i++) {
-        test_state_guarded(&a, "drift:drift@0.1.0", "drift");
+        test_state_guarded(&a, "drift:drift@0.1.0", lists ? "drift-lists"
+            : "drift");
         a.cfg.spawns = 1600;
         host_load(h, &a);
         if (!server) {
