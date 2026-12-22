@@ -97,6 +97,10 @@ void storage_image_cells(const storage_t *r, image_out_t *o);
 
 void storage_image_refs(const storage_t *r, image_out_t *o);
 
+void storage_image_ref(const storage_ref_t *ref, image_out_t *o);
+
+bool storage_delta_refs(const storage_t *r, image_out_t *o);
+
 void storage_image_space(const storage_t *r, image_out_t *o);
 
 void storage_image_modules(const storage_t *r, image_out_t *o);

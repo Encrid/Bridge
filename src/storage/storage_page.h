@@ -21,6 +21,15 @@ static inline void stamp_page(storage_t *r, uint32_t index)
         r->page_stamps[index / STAMP_PAGE] = r->w->ticks;
 }
 
+static inline void stamp_ref(const storage_t *r, uint32_t slot,
+    uint64_t entity)
+{
+    if (!r->ref_stamps)
+        return;
+    r->ref_stamps[slot] = r->w->ticks;
+    r->head_stamps[(uint32_t)entity / STAMP_PAGE] = r->w->ticks;
+}
+
 static inline void stamp_cells(const storage_t *r, uint32_t id,
     uint32_t kind)
 {

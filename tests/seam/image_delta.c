@@ -36,17 +36,22 @@ bridge_world_t *test_join_drift(host_t *h, uint32_t *since, bool join)
     bool bag = !strcmp(arg, "bag") || !strcmp(arg, "shake");
     bool lists = !strncmp(arg, "list", 4) || !strncmp(arg, "spot", 4)
         || !strncmp(arg, "stir", 4) || bag;
-    const char *variant = !lists ? "drift" : bag ? "drift-lists-bag"
-        : strcmp(arg, "stir-all") ? "drift-lists" : "drift-lists-all";
+    bool refs = !strncmp(arg, "ref", 3);
+    const char *variant = refs ? "drift-refs" : !lists ? "drift" : bag
+        ? "drift-lists-bag" : strcmp(arg, "stir-all") ? "drift-lists"
+        : "drift-lists-all";
 
     h->cfg.track_changes = BRIDGE_TRUE;
     h->cfg.budget.heap = lists ? 65536 : h->cfg.budget.heap;
     h->cfg.budget.direct_indexed = lists ? 1 : h->cfg.budget.direct_indexed;
+    h->cfg.budget.references = refs ? 1024 : h->cfg.budget.references;
     for (int i = 0; i < 2 && !host_open(h); i++) {
         test_state_guarded(&a, "drift:drift@0.1.0", variant);
         a.cfg.spawns = 1600;
         a.cfg.persistent = strncmp(arg, "share", 5) ? a.cfg.persistent : 64;
         host_load(h, &a);
+        if (!strncmp(arg, "spawn", 5))
+            test_load_idle(h);
         if (!server) {
             host_run_frames_unsaid(h->w, 1);
             server = h->w;

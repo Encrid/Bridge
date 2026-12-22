@@ -563,6 +563,16 @@ void test_chain_delta(host_t *h);
 void test_forge_delta(host_t *h);
 void test_row_delta(host_t *h);
 void test_cell_delta(host_t *h);
+
+void test_module_delta(host_t *h);
+
+void test_ref_delta(host_t *h);
+bool test_same_image(bridge_world_t *a, bridge_world_t *b);
+int test_move_one(host_t *h, bridge_world_t *server);
+void test_load_idle(host_t *h);
+void test_refs_rule(host_t *h);
+int64_t test_section_len(const uint8_t *at, int64_t len, uint32_t head,
+    uint32_t k);
 bridge_table_row_t test_find_table(bridge_world_t *w, uint32_t type,
     int count);
 void test_apply_own(bridge_world_t *w);

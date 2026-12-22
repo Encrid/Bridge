@@ -18,10 +18,12 @@ static bool make_marks(storage_t *r, size_t tables)
         r->page_stamps = calloc(r->w->entities / STAMP_PAGE + 1u, 4);
         r->cell_stamps = calloc(2u * (size_t)r->type_room, 4);
         r->item_stamps = calloc((size_t)r->type_room + 1u, 4);
+        r->ref_stamps = calloc((size_t)r->w->references + 1u, 4);
+        r->head_stamps = calloc(r->w->entities / STAMP_PAGE + 1u, 4);
     }
     return ((!r->w->validate || r->col_hash) && (!r->w->track_changes
-        || (r->stamps && r->row_stamps && r->page_stamps
-        && r->cell_stamps && r->item_stamps)));
+        || (r->stamps && r->row_stamps && r->page_stamps && r->cell_stamps
+        && r->item_stamps && r->ref_stamps && r->head_stamps)));
 }
 
 bool storage_make_tables(storage_t *r)

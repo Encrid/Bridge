@@ -76,6 +76,10 @@ void storage_merge_index(delta_merge_t *m);
 
 void storage_merge_rows(delta_merge_t *m);
 
+void storage_merge_modules(delta_merge_t *m);
+
+void storage_merge_refs(delta_merge_t *m);
+
 void storage_merge_column(delta_merge_t *m, image_in_t *in, image_out_t *o);
 
 void storage_merge_part(delta_merge_t *m, uint32_t t, uint32_t n);

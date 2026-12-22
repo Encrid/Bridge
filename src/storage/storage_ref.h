@@ -16,6 +16,8 @@
 constexpr uint32_t REF_CASCADE = 1;
 constexpr uint32_t REF_FREE = UINT32_MAX;
 
+bool storage_refs_same(storage_t *r, uint32_t holder);
+
 static inline uint32_t count_refs(const storage_t *r, const uint64_t *set)
 {
     uint32_t count = 0;

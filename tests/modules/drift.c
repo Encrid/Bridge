@@ -23,9 +23,23 @@ static uint32_t stirs;
 static uint32_t shakes;
 #endif
 
+#if defined(DRIFT_REFS)
+    #define LINK_FIELDS { bridge_ref_clear_t to; }
+
+    #define KEEP_FIELDS { bridge_ref_keep_t to; }
+    #define TIE_FIELDS { bridge_ref_cascade_t to; bridge_ref_clear_t also; }
+
+BRIDGE_SCHEMA_STRUCT_TYPE(link_t, LINK_FIELDS);
+BRIDGE_SCHEMA_STRUCT_DESC(link_t, LINK_FIELDS);
+BRIDGE_SCHEMA_STRUCT_TYPE(keep_t, KEEP_FIELDS);
+BRIDGE_SCHEMA_STRUCT_DESC(keep_t, KEEP_FIELDS);
+BRIDGE_SCHEMA_STRUCT_TYPE(tie_t, TIE_FIELDS);
+BRIDGE_SCHEMA_STRUCT_DESC(tie_t, TIE_FIELDS);
+#endif
+
 constexpr uint32_t ENTITIES = 1500;
 
-static uint32_t slot[7];
+static uint32_t slot[10];
 static uint32_t moving;
 static uint64_t last;
 
@@ -92,6 +106,9 @@ static void populate(void)
 {
     drift_t d = {};
     uint64_t id;
+#if defined(DRIFT_REFS)
+    uint64_t prev = 0;
+#endif
 #if defined(DRIFT_LISTS)
     load_t load = { { { bridge_put(TWO, sizeof(TWO)), 2 }, {} } };
 #endif
@@ -111,7 +128,14 @@ static void populate(void)
             BRIDGE_ATTACH(id, slot[4], load);
             BRIDGE_ATTACH(id, slot[5], d);
 #endif
+#if defined(DRIFT_REFS)
+            BRIDGE_ATTACH(id, slot[7], ((link_t){ prev }));
+            BRIDGE_ATTACH(id, slot[8], ((keep_t){ prev }));
+#endif
         }
+#if defined(DRIFT_REFS)
+        prev = id;
+#endif
         d.x++;
     }
 }
@@ -136,6 +160,14 @@ BRIDGE_EXPORT(init) int init(void)
         BRIDGE_DIRECT_INDEXED);
     stirring = BRIDGE_ADD_SYSTEM("stir", "update", (&(bridge_term_t){
         slot[4], BRIDGE_WRITE, BRIDGE_AND, 0 }), 1, nullptr, 0, nullptr, 0);
+#endif
+#if defined(DRIFT_REFS)
+    slot[7] = BRIDGE_COMPONENT("drift:Link", link_t, BRIDGE_DELETE,
+        BRIDGE_TABLE);
+    slot[8] = BRIDGE_COMPONENT("drift:Keep", keep_t, BRIDGE_DELETE,
+        BRIDGE_TABLE);
+    slot[9] = BRIDGE_COMPONENT("drift:Tie", tie_t, BRIDGE_DELETE,
+        BRIDGE_TABLE);
 #endif
 #if defined(DRIFT_BAG)
     slot[6] = BRIDGE_COMPONENT("drift:Bag", load_t, BRIDGE_DELETE,

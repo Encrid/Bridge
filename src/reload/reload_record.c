@@ -36,6 +36,7 @@ static void take_ids(module_t *n, const module_t *old)
         memcpy(n->ids, old->ids, old->id_count * sizeof(*n->ids));
     n->id_count = old->id_count;
     n->id_next = old->id_next;
+    n->ids_log = old->ids_log;
     n->config = old->config;
 }
 

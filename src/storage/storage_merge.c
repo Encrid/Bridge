@@ -13,9 +13,13 @@ static void merge_body(delta_merge_t *m, uint32_t k)
         storage_merge_rows(m);
     if (k == 5)
         storage_merge_cells(m);
+    if (k == 6)
+        storage_merge_refs(m);
     if (k == 7)
         storage_merge_space(m);
-    if (k != 2 && k != 4 && k != 5 && k != 7)
+    if (k == 8)
+        storage_merge_modules(m);
+    if (k < 2 || k == 3 || k > 8)
         delta_copy(m->d, m->o, m->d->end - m->d->pos);
 }
 

@@ -236,6 +236,7 @@ The budget sizes it when the world is made: `docs/intern/block/block_budget.c.md
 | `heap_mark`, `heap_copy`, `share_mark` | The marks of the section 8: `docs/intern/storage/storage_space_marks.h.md`. |
 | `cell_stamps` | The tick of the last write of each slot of cells: `docs/intern/storage/storage_page.h.md`. Null while `track_changes` is off. |
 | `page_stamps` | The tick of the last change of each page of the index: `docs/intern/storage/storage_page.h.md`. Null while `track_changes` is off. |
+| `ref_stamps`, `head_stamps` | The ticks of the references for a delta: `docs/intern/storage/storage_page.h.md`. Null while `track_changes` is off. |
 | `words`, `type_room` | How wide a set is, in 64-bit words and in types. |
 | `terms_room` | `[budget] systems`. |
 | `who` | Which entity is in which row: a twin of the column region, a cell for each 8 bytes of it. |
