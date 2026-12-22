@@ -132,9 +132,9 @@ variants = [{ name = "changed-poke", defines = ["BRIDGE_ROWS_CHECKED", "CHANGED_
 
 [[modules]]
 name = "marks"
-sources = ["tests/modules/marks.c", "tests/modules/marks_see.c", "tests/modules/marks_write.c", "tests/modules/marks_idle.c", "tests/modules/marks_rows.c", "tests/modules/marks_raw.c", "tests/modules/marks_kept.c", "tests/modules/marks_order.c", "tests/modules/marks_now.c", "tests/binding/offsets_*.c"]
+sources = ["tests/modules/marks.c", "tests/modules/marks_see.c", "tests/modules/marks_write.c", "tests/modules/marks_idle.c", "tests/modules/marks_rows.c", "tests/modules/marks_raw.c", "tests/modules/marks_kept.c", "tests/modules/marks_order.c", "tests/modules/marks_now.c", "tests/modules/marks_level.c", "tests/binding/offsets_*.c"]
 defines = ["BRIDGE_ROWS_CHECKED"]
-variants = [{ name = "marks-single", defines = ["BRIDGE_ROWS_CHECKED", "MARKS_SINGLE"] }, { name = "marks-direct", defines = ["BRIDGE_ROWS_CHECKED", "MARKS_DIRECT"] }, { name = "marks-band", defines = ["BRIDGE_ROWS_CHECKED", "MARKS_B_AND"] }, { name = "marks-obsread", defines = ["BRIDGE_ROWS_CHECKED", "MARKS_OBS_READ"] }, { name = "marks-straywrite", defines = ["BRIDGE_ROWS_CHECKED", "MARKS_STRAY_WRITE"] }, { name = "marks-tag", defines = ["BRIDGE_ROWS_CHECKED", "MARKS_TAG"] }, { name = "marks-xshared", defines = ["BRIDGE_ROWS_CHECKED", "MARKS_X_SHARED"] }, { name = "marks-tread", defines = ["BRIDGE_ROWS_CHECKED", "MARKS_T_READ"] }]
+variants = [{ name = "marks-single", defines = ["BRIDGE_ROWS_CHECKED", "MARKS_SINGLE"] }, { name = "marks-direct", defines = ["BRIDGE_ROWS_CHECKED", "MARKS_DIRECT"] }, { name = "marks-band", defines = ["BRIDGE_ROWS_CHECKED", "MARKS_B_AND"] }, { name = "marks-obsread", defines = ["BRIDGE_ROWS_CHECKED", "MARKS_OBS_READ"] }, { name = "marks-straywrite", defines = ["BRIDGE_ROWS_CHECKED", "MARKS_STRAY_WRITE"] }, { name = "marks-tag", defines = ["BRIDGE_ROWS_CHECKED", "MARKS_TAG"] }, { name = "marks-xshared", defines = ["BRIDGE_ROWS_CHECKED", "MARKS_X_SHARED"] }, { name = "marks-tread", defines = ["BRIDGE_ROWS_CHECKED", "MARKS_T_READ"] }, { name = "marks-level", defines = ["BRIDGE_ROWS_CHECKED", "MARKS_LEVEL"] }, { name = "marks-levelw", defines = ["BRIDGE_ROWS_CHECKED", "MARKS_LEVEL", "MARKS_LEVEL_WRITE"] }]
 
 [[modules]]
 name = "either"
