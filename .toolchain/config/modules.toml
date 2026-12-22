@@ -795,3 +795,9 @@ variants = [{ name = "stale-none", defines = ["STALE_NONE"] }]
 name = "queued"
 sources = ["tests/modules/queued.c", "tests/binding/offsets_*.c"]
 defines = ["BRIDGE_ROWS_CHECKED"]
+
+[[modules]]
+name = "sliced-where"
+sources = ["tests/modules/sliced.c", "tests/modules/sliced_reload.c", "tests/binding/offsets_*.c"]
+defines = ["BRIDGE_ROWS_CHECKED", "SLICED_WHERE"]
+variants = [{ name = "sliced-pin-shared", defines = ["BRIDGE_ROWS_CHECKED", "SLICED_PIN", "SLICED_SHARED"] }, { name = "sliced-end", defines = ["BRIDGE_ROWS_CHECKED", "SLICED_END"] }, { name = "sliced-again", defines = ["BRIDGE_ROWS_CHECKED", "SLICED_AGAIN"] }, { name = "sliced-spend", defines = ["BRIDGE_ROWS_CHECKED", "SLICED_SPEND"] }, { name = "sliced-few", defines = ["BRIDGE_ROWS_CHECKED", "SLICED_FEW"] }, { name = "sliced-none", defines = ["BRIDGE_ROWS_CHECKED", "SLICED_NONE"] }, { name = "sliced-changed", defines = ["BRIDGE_ROWS_CHECKED", "SLICED_CHANGED"] }, { name = "sliced-changed-touch", defines = ["BRIDGE_ROWS_CHECKED", "SLICED_CHANGED", "SLICED_TOUCH"] }]
