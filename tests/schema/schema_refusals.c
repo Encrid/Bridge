@@ -150,3 +150,26 @@ int schema_run_refusals(void)
     }
     return (failed);
 }
+
+int schema_run_probe(const char *probe, const char *word)
+{
+    char text[160];
+    char why[200] = "";
+    schema_source_t source = { BRIDGE_STRUCT, text, schema_find_named,
+        nullptr, why, sizeof(why) };
+    schema_t s;
+
+    if (!strcmp(probe, "type"))
+        snprintf(text, sizeof(text), "{ %s v; }", word);
+    else if (!strcmp(probe, "after"))
+        snprintf(text, sizeof(text), "{ char a[%s]; double b; }", word);
+    else
+        snprintf(text, sizeof(text), "{ float vary[%s]; }", word);
+    if (schema_parse(&source, &s)) {
+        printf("%s: its descriptor %s\n", text, why);
+        return (0);
+    }
+    printf("%s: read\n", text);
+    schema_free(&s);
+    return (0);
+}
