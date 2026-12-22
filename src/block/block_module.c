@@ -13,6 +13,7 @@ int block_refill(bridge_world_t *w, module_t *m)
     uint32_t kept = m->id_count - m->id_next;
 
     if (kept > want) {
+        m->ids_log.tick = w->ticks;
         storage_release(w->storage, m->ids + m->id_next + want, kept - want);
         kept = want;
     }
@@ -24,6 +25,7 @@ int block_refill(bridge_world_t *w, module_t *m)
         return (0);
     m->id_count += storage_reserve(w->storage, m->range,
         m->ids + kept, want - kept);
+    storage_note_ids(m, w->ticks, m->id_count - kept);
     m->ids_short = m->id_count < want;
     return (m->ids_short);
 }

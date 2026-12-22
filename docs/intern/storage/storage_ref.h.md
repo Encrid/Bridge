@@ -13,6 +13,8 @@ An item is the offset of the field in the value, shifted left by one. Its low bi
 A holder whose field of cascade names a dead entity goes into `doomed`, once: `doom_bits` keeps it out of the list a second time.
 `storage_doom` then destroys the doomed holders, after the steps of the barrier: `docs/intern/storage/storage_refs.c.md`.
 
+It declares `storage_refs_same`: `docs/intern/storage/storage_ref_same.c.md`.
+
 ## Functions
 
 | Function | Result |

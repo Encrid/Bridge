@@ -20,6 +20,16 @@ typedef struct module module_t;
 typedef struct declared_type declared_type_t;
 typedef struct system_use system_use_t;
 
+constexpr uint32_t IDS_LOG = 16;
+
+typedef struct {
+    uint32_t tick;
+    uint32_t added;
+    uint32_t count;
+    uint32_t ticks[IDS_LOG];
+    uint32_t from[IDS_LOG];
+} ids_log_t;
+
 typedef struct {
     char *name;
     char *path;
@@ -189,6 +199,7 @@ struct module {
     uint32_t id_count;
     uint32_t id_next;
     uint32_t id_room;
+    ids_log_t ids_log;
     int ids_short;
     int64_t spawns;
     int64_t persistent;

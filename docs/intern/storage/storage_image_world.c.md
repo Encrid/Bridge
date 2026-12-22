@@ -39,4 +39,4 @@ So a delta since the apply leaves out each page, and a delta since an earlier ti
 | `storage_image_world` | Puts the section 2. |
 | `storage_image_index` | Puts the section 3. |
 | `storage_sum_image` | Gives the FNV-1a hash of the sections. |
-| `storage_follow` | Notes an apply that succeeded: the checksum, and the stamps of the pages. Keeps the checksum of a delta, or hashes the world. |
+| `storage_follow` | Notes an apply that succeeded: the checksum, and the stamps of the pages and of the references. Keeps the checksum of a delta, or hashes the world. |

@@ -133,6 +133,8 @@ struct storage {
     uint32_t *stamps;
     uint32_t *row_stamps;
     uint32_t *page_stamps;
+    uint32_t *ref_stamps;
+    uint32_t *head_stamps;
     uint32_t words;
     uint32_t type_room;
     uint32_t terms_room;

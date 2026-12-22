@@ -155,6 +155,7 @@ A system and an observer are a query and a function either way, so one record se
 | `systems`, `system_count`, `observers`, `observer_count` | Its systems and its observers, by slot. |
 | `work_limit` | The work limit set before each dispatch. |
 | `ids`, `id_count`, `id_next`, `id_room` | The ids that it may hand out, taken from storage at a barrier: the block, how many, the next, and the room. |
+| `ids_log` | The log of the ids that each refill added, for the tail of a delta: `docs/intern/storage/storage_id_log.c.md`. |
 | `ids_short` | That the entity ceiling cut its last refill short. |
 | `spawns`, `persistent` | What its config states for `spawns` and `persistent`. |
 | `arena_at`, `arena_left`, `arena_share` | Its share of the persistent arena: where `alloc` takes next, what is left of the range, and the size of the share. |
