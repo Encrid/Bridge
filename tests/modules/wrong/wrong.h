@@ -89,6 +89,7 @@ void wrong_system_cut(void);
 void wrong_declare_kind_five(void);
 void wrong_declare_tag_with_desc(void);
 void wrong_declare_unload_four(void);
+void wrong_declare_storage_seven(void);
 void wrong_declare_on_destroy_unset(void);
 void wrong_declare_on_destroy_three(void);
 void wrong_declare_on_clone_unset(void);

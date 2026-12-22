@@ -46,9 +46,12 @@ static int check_policy(declaring_t *g)
     if (d->on_unload > BRIDGE_DELETE)
         return (abi_refuse(m, "type '%s': on_unload is %u, which is no value "
             "of enum bridge_on_unload", g->name, (unsigned)d->on_unload));
-    if (d->storage < BRIDGE_TABLE || d->storage > BRIDGE_MESSAGE)
+    if (d->storage < BRIDGE_TABLE)
         return (abi_refuse(m, "type '%s': its storage layout is unset",
             g->name));
+    if (d->storage > BRIDGE_MESSAGE)
+        return (abi_refuse(m, "type '%s': its storage layout is %u, which is "
+            "no value of enum bridge_storage", g->name, (unsigned)d->storage));
     return (0);
 }
 
