@@ -1510,7 +1510,7 @@ static const host_case_t TEST_CASES[] = {
         test_chain_delta, "twice", test_set_shown },
     { "bridge_apply_image-of-a-delta-on-the-world-of-its-image-applies-once",
         test_chain_delta, "once", test_set_shown },
-    { "bridge_apply_image-of-a-delta-good-after-a-forged-one",
+    { "bridge_apply_image-of-a-good-delta-applies-once",
         test_forge_delta, "good", test_set_shown },
     { "bridge_apply_image-of-a-delta-with-more-rows-than-its-index-refused",
         test_forge_delta, "part-sum", test_set_shown },
