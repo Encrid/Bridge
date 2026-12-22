@@ -24,9 +24,20 @@ static uint32_t merge_run(delta_merge_t *m, const uint8_t *base,
     return ((uint32_t)to);
 }
 
+static const uint8_t *take_same(delta_merge_t *m, uint64_t n)
+{
+    const uint8_t *at = image_take(m->d, n);
+    const uint8_t *was = image_take(m->b, n);
+
+    if (!image_check(m->d, at && was && !memcmp(at, was, n), "a share of "
+        "the delta differs from its image"))
+        return (nullptr);
+    return (at);
+}
+
 static void merge_range(delta_merge_t *m, const uint32_t *head, uint32_t i)
 {
-    const uint8_t *range = image_take(m->d, 8);
+    const uint8_t *range = take_same(m, 8);
     uint32_t v[2] = {};
     uint32_t use;
     uint32_t done = 0;
@@ -35,7 +46,6 @@ static void merge_range(delta_merge_t *m, const uint32_t *head, uint32_t i)
     memmove(v, range ? range : (const uint8_t *)v, 8);
     use = share_use(i, head, v);
     image_put(m->o, v, 8);
-    (void)image_take(m->b, 8);
     base = image_take(m->b, (use + 7ull) & ~7ull);
     v[0] = image_u32(m->d);
     if (!image_check(m->d, range && base && !image_u32(m->d), "a range of "
@@ -50,14 +60,14 @@ static void merge_range(delta_merge_t *m, const uint32_t *head, uint32_t i)
 
 static void merge_share(delta_merge_t *m)
 {
-    const uint8_t *at = image_take(m->d, 16);
+    const uint8_t *at = take_same(m, 16);
     uint32_t head[4] = {};
 
-    if (at)
-        memcpy(head, at, 16);
+    if (!at)
+        return;
+    memcpy(head, at, 16);
     image_put(m->o, head, 16);
-    (void)image_take(m->b, 16);
-    for (uint32_t i = 0; at && i < head[0] && !m->d->why; i++)
+    for (uint32_t i = 0; i < head[0] && !m->d->why; i++)
         merge_range(m, head, i);
 }
 

@@ -5,7 +5,7 @@ This file refreshes the marks of the rows, and drops them: `docs/intern/storage/
 ## The refresh
 
 `bridge_take_image` and `bridge_take_delta` refresh the marks before each take: `docs/intern/bridge/bridge_image.c.md`.
-A refresh does nothing while `track_changes` is off, or when it already ran at the tick of now, `marked`.
+A refresh does nothing while `track_changes` is off. It runs at each take, also twice in one tick, since a host can write between a size query and a take.
 At the first refresh, storage allocates `row_marks`, a pointer for each table.
 
 For each table, a refresh frees the mark of a table with no rows, or that is not live.

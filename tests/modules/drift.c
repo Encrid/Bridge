@@ -20,11 +20,12 @@ BRIDGE_SCHEMA_STRUCT_DESC(load_t, LOAD_FIELDS);
 static const int32_t TWO[2] = { 4, 5 };
 static uint32_t stirring;
 static uint32_t stirs;
+static uint32_t shakes;
 #endif
 
 constexpr uint32_t ENTITIES = 1500;
 
-static uint32_t slot[6];
+static uint32_t slot[7];
 static uint32_t moving;
 static uint64_t last;
 
@@ -75,6 +76,16 @@ BRIDGE_EXPORT(stir) int stir(void)
     }
     return (0);
 }
+
+BRIDGE_EXPORT(shake) int shake(void)
+{
+    acc_list_t l = acc_get_list(slot[6], 0, 0,
+        (uint32_t)offsetof(load_t, items));
+
+    shakes++;
+    acc_copy_to_shared(l.items, &shakes, 4);
+    return (0);
+}
 #endif
 
 static void populate(void)
@@ -87,6 +98,9 @@ static void populate(void)
 
     last = bridge_spawn();
     BRIDGE_ATTACH(last, slot[3], d);
+#if defined(DRIFT_BAG)
+    BRIDGE_ATTACH(0, slot[6], load);
+#endif
     while (d.x < (int32_t)ENTITIES) {
         id = bridge_spawn();
         BRIDGE_ATTACH(id, slot[0], d);
@@ -122,6 +136,15 @@ BRIDGE_EXPORT(init) int init(void)
         BRIDGE_DIRECT_INDEXED);
     stirring = BRIDGE_ADD_SYSTEM("stir", "update", (&(bridge_term_t){
         slot[4], BRIDGE_WRITE, BRIDGE_AND, 0 }), 1, nullptr, 0, nullptr, 0);
+#endif
+#if defined(DRIFT_BAG)
+    slot[6] = BRIDGE_COMPONENT("drift:Bag", load_t, BRIDGE_DELETE,
+        BRIDGE_SINGLETON);
+    t[0].slot = BRIDGE_COMPONENT("drift:Void", drift_t, BRIDGE_DELETE,
+        BRIDGE_TABLE);
+    (void)BRIDGE_ADD_SYSTEM("shake", "update", ((bridge_term_t[2]){{ slot[6],
+        BRIDGE_WRITE, BRIDGE_OPTIONAL, 0 }, { t[0].slot, BRIDGE_READ,
+        BRIDGE_AND, 0 }}), 2, nullptr, 0, nullptr, 0);
 #endif
     t[0].slot = slot[0];
     moving = BRIDGE_ADD_SYSTEM("drift", "update", t, 1, nullptr, 0, nullptr,

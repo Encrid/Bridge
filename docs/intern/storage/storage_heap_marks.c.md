@@ -4,7 +4,7 @@ This file refreshes the mark of the heap, and drops the marks of the section 8: 
 
 ## The refresh
 
-`storage_mark_rows` calls it once for each tick: `docs/intern/storage/storage_marks.c.md`.
+`storage_mark_rows` calls it at each take: `docs/intern/storage/storage_marks.c.md`.
 The heap counts in `edits` each take, doom and settle of its blocks, and each doom or rekey of a type.
 When the count differs from the mark, the refresh makes a new list. It walks the old list and the heap together, in the order of their places.
 

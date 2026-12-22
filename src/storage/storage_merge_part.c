@@ -30,9 +30,7 @@ static bool is_base_fit(delta_merge_t *m, uint32_t t)
     if (at)
         memcpy(&v, at, 4);
     return (image_check(m->d, at && v == t, "a part of the delta differs "
-        "from the table of its image") && image_check(m->d, m->rows
-        <= m->r->w->entities, "a part of the delta holds more rows than the "
-        "world holds entities"));
+        "from the table of its image"));
 }
 
 static uint32_t take_runs(delta_merge_t *m, uint32_t id, uint32_t *n)

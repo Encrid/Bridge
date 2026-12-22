@@ -4,7 +4,7 @@ This file refreshes and drops the mark of each slot of the section 6: `docs/inte
 
 ## The refresh
 
-`storage_mark_rows` calls it after the tables, once for each tick: `docs/intern/storage/storage_marks.c.md`.
+`storage_mark_rows` calls it after the tables, at each take: `docs/intern/storage/storage_marks.c.md`.
 A slot with no stamp since the last refresh keeps its copy and its ticks, and the refresh reads none of its cells.
 Else the refresh compares each holder of the slot with its copy.
 When the holders change and the slot has no stamp, the new block copies each old holder, and compares only the new ones.

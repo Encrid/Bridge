@@ -24,6 +24,7 @@ typedef struct {
     uint32_t rows;
     uint32_t was;
     uint32_t runs;
+    uint64_t held;
 } delta_merge_t;
 
 typedef struct {
@@ -38,18 +39,20 @@ typedef struct {
 static inline const uint8_t *delta_at(image_in_t *in, uint64_t at,
     uint64_t n)
 {
-    if (n > in->end - at) {
+    if (at > in->end || n > in->end - at) {
         (void)image_refuse(in, "it ends inside the section");
         return (nullptr);
     }
     return (in->at + at);
 }
 
-static inline uint32_t delta_peek(const image_in_t *in)
+static inline uint32_t delta_peek(image_in_t *in)
 {
-    uint32_t v;
+    const uint8_t *at = delta_at(in, in->pos, 4);
+    uint32_t v = UINT32_MAX;
 
-    memcpy(&v, in->at + in->pos, 4);
+    if (at)
+        memcpy(&v, at, 4);
     return (v);
 }
 
