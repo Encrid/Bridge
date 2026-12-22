@@ -1460,6 +1460,8 @@ static const host_case_t TEST_CASES[] = {
         test_stale_delta, "back-on", test_set_shown },
     { "bridge_apply_image-of-a-delta-of-another-world-refused",
         test_stale_delta, "other", test_set_shown },
+    { "bridge_apply_image-of-a-delta-of-a-world-with-the-same-loads-applies",
+        test_stale_delta, "same", test_set_shown },
     { "bridge_apply_image-of-a-delta-with-a-part-of-no-table-refused",
         test_forge_delta, "part-gap", test_set_shown },
     { "bridge_apply_image-of-a-delta-of-a-third-kind-refused",
