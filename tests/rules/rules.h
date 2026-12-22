@@ -47,6 +47,8 @@ typedef struct {
     uint32_t odd;
     uint32_t old_list;
     uint32_t foreign;
+    uint32_t lists;
+    uint32_t list_cut;
 } rules_world_t;
 
 typedef struct {
@@ -60,6 +62,7 @@ typedef struct {
     uint32_t sizes;
     uint64_t changes;
     uint64_t lists_refused;
+    uint64_t lists;
     uint64_t odd;
     uint64_t skipped;
     uint64_t foreign;

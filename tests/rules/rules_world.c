@@ -107,6 +107,9 @@ void rules_close(rules_world_t *s, rules_try_t *t)
     t->odd += s->odd;
     t->skipped += s->refused;
     t->foreign += s->foreign;
+    t->lists += s->lists;
     (void)bridge_destroy(s->h.w);
     s->h.w = nullptr;
+    if (holder == s)
+        holder = nullptr;
 }

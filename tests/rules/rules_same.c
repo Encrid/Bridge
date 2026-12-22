@@ -48,7 +48,7 @@ bool rules_determinism(rules_try_t *t)
     if (ok) {
         ok = rules_same(now[0], now[1], t, "2 runs of the seed");
         printf("determinism: seed %llu: hash %016llx\n",
-            (unsigned long long)t->seed,
+            (unsigned long long)(t->seed + other),
             (unsigned long long)rules_hash(now[1]));
     }
     free(now[0].at);

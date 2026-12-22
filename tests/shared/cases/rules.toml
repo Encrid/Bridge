@@ -10,7 +10,12 @@ code = ["include/**", "src/bridge/bridge_image.c", "src/bridge/bridge_apply.c", 
 # that the generator destroyed before may be refused, so a gap in the edits
 # shows. A list attach puts its items after the value, at 8, as bridge_edit_t
 # of docs/extern/bridge.h.md states; the false variant oldlist hands an
-# offset of bridge_alloc instead.
+# offset of bridge_alloc instead. Each seed prints the list attaches that
+# Bridge took, and a row claims more than 0 in all, so the list path cannot
+# go silent; the false variant nolist cuts the list op.
+#
+# An index change is a destroy, an attach of a type that the entity does not
+# hold, or a detach of a type that it holds.
 #
 # The test modules keep C statics, and one process loads a module once, so
 # each live world shares them, and the world opened last holds them. A rule
@@ -19,10 +24,10 @@ code = ["include/**", "src/bridge/bridge_image.c", "src/bridge/bridge_apply.c", 
 # not hold the statics; the false variant order opens the delta server first.
 #
 # The size rule makes the same host edits in worlds of 50, 500 and 5000
-# entities, one world after the other, with no frame, and takes a delta of each step since the take
-# before it. --large adds a world of 50000 entities; it takes about 4 s for
-# each seed, so the gate leaves it out. It parses each delta. At 5000 (and
-# 50000) entities:
+# entities, one world after the other, with no frame, and takes a delta of
+# each step since the take before it. --large adds a world of 50000
+# entities; it takes about 4 s for each seed, so the gate leaves it out. It
+# parses each delta. At 5000 (and 50000) entities:
 # - the index is in pages, never whole, with no byte past its pages, and each
 #   page holds an entry or a bit that changed since the image of since:
 #   docs/decisions/row_deltas.md, lines 160 and 161;
@@ -40,6 +45,7 @@ claims = { status = 0 }
 rows = [
     { name = "bridge_take_delta-applied-to-the-image-at-since-gives-the-image-now", in = "delta --seeds 8", claims = { line = ["delta: seeds 1 to 8: 8 passed, 0 failed"], lacks = ["FAIL"] }, false = "delta --seeds 8 skip" },
     { name = "bridge_write-each-list-attach-and-each-write-on-a-live-entity-is-taken", in = "delta --seeds 8", claims = { line = ["delta: list attaches refused 0", "delta: writes refused for a reason other than a dead entity 0"] }, false = "delta --seeds 8 oldlist" },
+    { name = "bridge_write-the-generator-gives-list-attaches-that-are-taken", in = "delta --seeds 8", claims = { matches = ["(?m)^delta: list attaches taken [1-9][0-9]*$"] }, false = "delta --seeds 8 nolist" },
     { name = "bridge_apply_image-a-full-image-makes-an-empty-world-equal", in = "delta --seeds 4", claims = { line = ["delta: seeds 1 to 4: 4 passed, 0 failed"], lacks = ["FAIL"] }, false = "delta --seeds 4 nojoin" },
     { name = "bridge_create-a-frame-runs-only-on-the-world-that-holds-the-module-statics", in = "delta --seeds 4", claims = { line = ["delta: frames on a world that does not hold the module statics 0"] }, false = "delta --seeds 4 order" },
     { name = "bridge_take_delta-the-same-edits-give-sections-that-do-not-grow-from-500-to-5000-entities", in = "size --seeds 4", claims = { line = ["size: seeds 1 to 4: 4 passed, 0 failed", "size: writes refused for a reason other than a dead entity 0", "size: frames on a world that does not hold the module statics 0"], lacks = ["FAIL"] }, false = "size --seeds 4 each" },
