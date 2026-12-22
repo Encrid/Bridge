@@ -7,7 +7,8 @@ This file states the marks of the rows: `docs/decisions/row_deltas.md`. A delta 
 `row_marks` of storage holds a `row_mark_t` for each table with rows, by table id, or null.
 Storage makes them at the first take, and only with `track_changes`: `docs/intern/storage/storage_marks.c.md`.
 A mark is one block of memory. Its fields point into the same block.
-A `mark_pass_t` holds one compare: the new mark, the old one, the new tick, and whether the column has a new stamp.
+A `mark_pass_t` holds one compare: the new mark, the old one, the new tick, whether the column has a new stamp, and its source.
+The source is a `mark_source_t`: `docs/intern/storage/storage_mark_cells.h.md`.
 
 | Field of `row_mark_t` | Content |
 | --- | --- |
@@ -39,6 +40,7 @@ A run is a sequence of rows whose tick is at or after `since`, with no other row
 | --- | --- |
 | `mark_align` | Gives `n`, up to the next multiple of 8. |
 | `mark_width` | Gives the bytes of one cell of a column of marks. |
+| `mark_is_kept` | Tells whether a type has a column of marks. |
 | `get_run` | Finds the next run from `at[0]`. False when no row is left. |
 | `count_runs` | Gives the count of the runs of a list of ticks. |
 

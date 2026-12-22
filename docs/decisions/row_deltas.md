@@ -68,7 +68,7 @@ What the references teach:
 | --- | --- | --- | --- |
 | A. The current state: each changed column whole, and each table whose rows changed whole | No new memory. | The bytes grow with the rows of a changed column. | A delta of one changed value of a large table costs the table. |
 | B. A tick for each row and column, set by each write of a system, as Bevy | Exact. | Bridge does not know the rows that a system writes. A module would mark each row, so the ABI and each module change. | A new contract for each module. |
-| C. A tick for each row and column, set by a compare of the rows with a copy of the last take | Exact at each take. No change of a module or of the ABI. The compare walks only the tables whose stamps changed. | A second copy of the tables, and a tick for each row and column. | A delta that holds the changed rows, at the cost of one copy of the tables. |
+| C. A tick for each row and column, set by a compare of the rows with a copy of the last take | Exact at each take. No change of a module or of the ABI. The compare walks only the columns whose stamps changed. | A second copy of the tables, and a tick for each row and column. | A delta that holds the changed rows, at the cost of one copy of the tables. |
 | D. A delta against an image that the host gives back | No tick in Bridge. | The host keeps an image for each base, and the call changes. The compare walks the whole world at each take. | A new call, and memory for each connection. |
 | E. C, with a tick for each group of 64 rows | Less memory for the ticks. | A change of one row sends 64 rows. | A delta that grows with the groups, not with the rows. |
 
@@ -83,7 +83,7 @@ What the references teach:
 
 | Need | A | B | C | D | E |
 | --- | --- | --- | --- | --- | --- |
-| Fast | No: each changed column whole | Partly: a store for each write | Yes: a compare of the changed tables, at a take | No: a compare of the whole world | Yes |
+| Fast | No: each changed column whole | Partly: a store for each write | Yes: a compare of the changed columns, at a take | No: a compare of the whole world | Yes |
 | Scalable | No: grows with the columns | Yes | Yes: the bytes grow with the changed rows | Partly: the bytes yes, the compare no | Partly: grows with the groups |
 | Future-proof | Yes | No: a new contract for each module | Yes | Partly | Yes |
 | Modular | Yes | No | Yes: in storage alone | No: the host keeps the bases | Yes |
@@ -108,8 +108,15 @@ Each choice below refines option C, with the need it serves.
 | A row whose bytes differ from the copy, or that is past the rows of the copy, takes the tick before the refresh. Each other row keeps its tick. | Deterministic |
 | No change can come later than the tick before the refresh. A delta since an earlier take then holds the row, and a delta since this take leaves it out. | Explicit |
 | The bit of a toggle is part of the row: a change of the bit alone marks the row of its column. | Explicit |
-| A column with no stamp since the last refresh keeps the copy and the tick of each cell whose row keeps its entity. | Explicit |
-| So a write that no term allowed never reaches a delta. The checksum of the delta refuses the apply, as before. | Explicit |
+| When a table keeps its rows and its types, the refresh changes its marks in place, and allocates nothing. | Fast |
+| The refresh reads only the columns with a stamp since the last refresh. | Scalable |
+| A column with no stamp keeps its copy and its ticks, except at a row that takes another entity. | Scalable |
+| Each write term of a system stamps its column in each table that the system matches. So each write of a system has a stamp. | Explicit |
+| Each change stamps the column that it writes: a value, a toggle, a clone, a cleared reference and a resize. | Explicit |
+| `bridge_write` of the host writes only by changes, so it stamps as a system does. The spans of a backend write only inside a system. | Explicit |
+| A resize had no stamp, and a system can resize a list with no write term. It now stamps the column of the list. | Explicit |
+| So a filter of changes and `bridge_read_changes` see a resize. A delta holds each list in its cells section, with or without the stamp. | Explicit |
+| Only a write that no term allows has no stamp. `validate` names it. Without `validate`, no delta holds it, and the checksum refuses the apply. | Explicit |
 | A destroy moves the last row with no stamp. So when a row takes another entity, the refresh compares its cell in each column. | Deterministic |
 | A new table, or a table with other types, takes the tick before the refresh as its birth. Each of its rows is marked. | Deterministic |
 | A delta holds a table whole when it was born at or after its `since`, since the image of the client may not hold it. | Explicit |
@@ -128,7 +135,16 @@ Each choice below refines option C, with the need it serves.
 
 `IMAGE_VERSION`, `BRIDGE_ABI` and `BRIDGE_HOST_ABI` stay 1, as each version before a release does. No call and no struct of the API changes.
 A take now allocates the marks, and changes them. It still changes nothing in the world: the marks are not state of the world, and no image holds them.
-In memory, the marks cost a second copy of the tables, with 4 bytes more for each row of each column and of the entities.
+
+In CPU, a refresh costs the rows of each column with a stamp since the last refresh. A table whose rows moved costs its entities too.
+A column with no stamp costs nothing. So the cost of a take grows with the written columns, not with the world.
+
+In memory, the marks hold a second copy of each column that a table keeps. Each row adds a toggle byte and a tick of 4 bytes.
+The entities of a table cost 12 bytes for each row. So N rows with a column of S bytes cost at most N * (S + 17) bytes.
+A table whose rows or types change takes a new block. During that refresh, both blocks exist.
+
+For Minimal, the marks are the least state that finds a changed row with no mark of each write, as option B needs.
+They exist only with `track_changes`, and only after the first take. Option E cuts only the ticks, not the copy.
 
 | Part | What it needs |
 | --- | --- |
