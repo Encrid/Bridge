@@ -150,3 +150,21 @@ int schema_run_refusals(void)
     }
     return (failed);
 }
+
+int schema_run_length(const char *length)
+{
+    char text[160];
+    char why[200] = "";
+    schema_source_t source = { BRIDGE_STRUCT, text, schema_find_named,
+        nullptr, why, sizeof(why) };
+    schema_t s;
+
+    snprintf(text, sizeof(text), "{ float vary[%s]; }", length);
+    if (schema_parse(&source, &s)) {
+        printf("%s: its descriptor %s\n", text, why);
+        return (0);
+    }
+    printf("%s: read\n", text);
+    schema_free(&s);
+    return (0);
+}

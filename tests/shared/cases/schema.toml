@@ -7,6 +7,8 @@ sweep = ["calloc", "malloc", "realloc"]
 claims = { status = 0 }
 rows = [
     { name = "schema", in = "all", claims = { matches = ["every descriptor read as it should, and every other refused by its word.*alive"] }, false = "all other" },
+    { name = "schema-says-what-belongs-where-a-name-gives-the-length-of-an-array", in = "length SURFACE_VARY_WORDS", claims = { matches = ["\\{ float vary\\[SURFACE_VARY_WORDS\\]; \\}: its descriptor gives 'SURFACE_VARY_WORDS' as the length of an array, where a number from 1 belongs: a constexpr name is no macro\\n.*alive"] }, false = "length 4" },
+    { name = "schema-counts-the-bytes-of-an-array-too-long-to-hold", in = "length 2000000000", claims = { matches = ["\\{ float vary\\[2000000000\\]; \\}: its descriptor is more bytes than can be counted, at '2000000000'\\n.*alive"] }, false = "length 0" },
     { name = "schema-takes-the-room-of-its-fields-and-of-its-constants-once", in = "+refuse malloc=41,calloc=3,realloc=1 room", claims = { matches = ["a struct of 20 fields and an enum of 20 constants were read.*alive"] }, false = "+refuse calloc=1 room" },
     { name = "schema-refuses-a-descriptor-whose-room-it-cannot-take", in = "+refuse calloc=1 room", claims = { matches = ["struct refused: ran out of memory at '\\{'.*alive"] }, false = "room" },
     { name = "schema-refuses-an-enum-whose-room-it-cannot-take", in = "+refuse calloc=2 room", claims = { matches = ["enum refused: ran out of memory at '\\{'.*alive"] }, false = "+refuse calloc=1 room" },
