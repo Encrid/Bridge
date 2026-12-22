@@ -32,7 +32,8 @@ bridge_world_t *test_join_drift(host_t *h, uint32_t *since, bool join,
     h->cfg.track_changes = BRIDGE_TRUE;
     for (int i = 0; i < 2 && !host_open(h); i++) {
         test_state_guarded(&a, "drift:drift@0.1.0", file);
-        a.cfg.spawns = strcmp(file, "drift") ? 32 : 1600;
+        a.cfg.spawns = !strcmp(file, "drift-edge") ? 1100
+            : strcmp(file, "drift") ? 32 : 1600;
         host_load(h, &a);
         if (!server) {
             host_run_frames_unsaid(h->w, 1);
