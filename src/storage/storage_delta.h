@@ -19,6 +19,7 @@ typedef struct {
     uint64_t base;
     uint32_t high;
     uint32_t had;
+    uint32_t top;
     uint32_t left;
     uint32_t rows;
     uint32_t was;
@@ -78,6 +79,8 @@ void storage_merge_part(delta_merge_t *m, uint32_t t, uint32_t n);
 
 void storage_merge_bytes(delta_merge_t *m, const uint8_t *base,
     uint32_t size, bool toggle);
+
+void storage_merge_cells(delta_merge_t *m);
 
 void storage_merge_bits(delta_merge_t *m, const uint8_t *base,
     uint32_t size);

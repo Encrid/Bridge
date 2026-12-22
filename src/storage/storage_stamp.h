@@ -40,6 +40,8 @@ static inline void stamp_type(storage_t *r, uint32_t t,
         t = r->set_table[type->slot];
     if (type->kept <= BRIDGE_TOGGLE)
         stamp_column(r, t, type->id, number);
+    if (type->kept == BRIDGE_DIRECT_INDEXED && r->cell_stamps)
+        r->cell_stamps[2u * type->id] = number;
 }
 
 static inline void stamp_later(storage_t *r, uint32_t to, uint32_t from,

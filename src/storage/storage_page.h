@@ -21,4 +21,11 @@ static inline void stamp_page(storage_t *r, uint32_t index)
         r->page_stamps[index / STAMP_PAGE] = r->w->ticks;
 }
 
+static inline void stamp_cells(const storage_t *r, uint32_t id,
+    uint32_t kind)
+{
+    if (r->cell_stamps)
+        r->cell_stamps[2u * id + kind] = r->w->ticks;
+}
+
 #endif

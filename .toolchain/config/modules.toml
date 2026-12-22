@@ -784,6 +784,7 @@ variants = [{ name = "join-more", defines = ["BRIDGE_ROWS_CHECKED", "JOIN_MORE"]
 [[modules]]
 name = "drift"
 sources = ["tests/modules/drift.c", "tests/binding/offsets_*.c"]
+variants = [{ name = "drift-lists", defines = ["DRIFT_LISTS"] }]
 
 [[modules]]
 name = "stale"

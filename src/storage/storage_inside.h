@@ -188,6 +188,10 @@ struct storage {
     bool delta_summed;
     struct row_mark **row_marks;
     uint32_t marked;
+    struct cell_mark **cell_marks;
+    uint32_t *cell_stamps;
+    uint64_t type_sum;
+    uint32_t typed;
 };
 
 typedef struct {

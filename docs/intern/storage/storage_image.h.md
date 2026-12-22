@@ -56,12 +56,13 @@ It holds only what is in use, so two equal states give equal bytes. Each pad byt
 A delta has the kind `IMAGE_DELTA` and a header of 56 bytes, `IMAGE_DELTA_HEAD`.
 At offset 40 it holds `since`, the tick that the delta starts from, and then 4 zero bytes.
 At offset 48 it holds the checksum of the world that took it: the hash that a full image of that state gives.
-The stream of a delta has `delta` set and holds `since`. Only two writers then put another form. `run` holds the run that a part puts now.
+The stream of a delta has `delta` set and holds `since`. Only three writers then put another form. `run` holds the run that a part puts now.
 
 | Section | Form in a delta |
 | --- | --- |
 | 3 | Only the pages of the index that changed: `docs/intern/storage/storage_image_pages.c.md`. |
 | 5 | Each table with rows, whole or only with the rows that changed: `docs/intern/storage/storage_image_rows.c.md`. |
+| 6 | Each slot of cells, whole or only with the holders that changed: `docs/intern/storage/storage_image_cell_part.c.md`. |
 
 Each other section is whole, as in a full image. `STAMP_PAGE` gives the entries of a page.
 

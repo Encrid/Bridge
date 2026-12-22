@@ -19,7 +19,7 @@ static bool has_type(const uint32_t *types, int count, uint32_t type)
     return (false);
 }
 
-static bridge_table_row_t find_table(bridge_world_t *w, uint32_t type,
+bridge_table_row_t test_find_table(bridge_world_t *w, uint32_t type,
     int count)
 {
     bridge_table_row_t rows[16];
@@ -54,7 +54,7 @@ static int edit_rows(host_t *h, bridge_world_t *server, int count)
     bool toggle = !strcmp(h->arg, "toggle");
     uint32_t lit = test_find_type(h, "drift:Lit");
     uint32_t pos = test_find_type(h, "drift:Pos");
-    bridge_table_row_t t = find_table(server, toggle ? lit : pos,
+    bridge_table_row_t t = test_find_table(server, toggle ? lit : pos,
         toggle ? 0 : 1);
     bridge_edit_t e = { BRIDGE_EDIT_ATTACH, pos, 0, &far };
     int done = 0;

@@ -85,6 +85,10 @@ void storage_image_rows(const storage_t *r, image_out_t *o);
 
 void storage_image_part(const storage_t *r, uint32_t t, image_out_t *o);
 
+bool storage_image_parted(const storage_t *r, const image_out_t *o);
+bool storage_image_cell_part(const storage_t *r, uint32_t slot,
+    uint32_t holders, image_out_t *o);
+
 void storage_image_cells(const storage_t *r, image_out_t *o);
 
 void storage_image_refs(const storage_t *r, image_out_t *o);

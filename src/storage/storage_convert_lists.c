@@ -21,6 +21,7 @@ void storage_carry_cells(storage_t *r, const storage_move_t *move,
     const storage_type_t *to = move->to;
     uint32_t j;
 
+    stamp_cells(r, to->id, 1);
     for (uint32_t k = 0; k < from->list_count; k++) {
         j = (uint32_t)(storage_find_list(to, map_offset(move,
             from->lists[k].at)) - to->lists);

@@ -18,7 +18,7 @@ The row keeps `count` only. `at` and `room` lie in the cell of the list, by the 
 | --- | --- | --- |
 | `get_list_cell` | Here | The cell of list `k` of an entity index, in the record of the lists of a type. |
 | `read_head` | Here | The head of a list of a value: its cell, and `count` of the row bounded by `room`. |
-| `write_head` | Here | Writes `at` 0 and `count` in the row, and `at` and `room` in the cell. |
+| `write_head` | Here | Writes `at` 0 and `count` in the row, and `at` and `room` in the cell. Stamps the list cells of the type. |
 | `owner_of` | Here | The owner of a block: an entity id and a type. |
 | `id_of` | Here | The id of an index, with its generation now. |
 | `storage_place_items` | `src/storage/storage_list_put.c` | Places the items of one list: `docs/intern/storage/storage_list_put.c.md`, *Functions*. |
