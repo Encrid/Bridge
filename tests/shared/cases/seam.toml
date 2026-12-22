@@ -1258,8 +1258,15 @@ claims = { matches = ["no value relays: field 'game:Crew.lead.team' of type 'gam
 false = { run = ["{out}/seam-cut{exe}", "bridge_relay-of-a-struct-in-a-struct-whose-enum-constant-changed-refused"] }
 
 [[case]]
+name = "bridge_relay-of-a-bitmask-field-with-no-old-description-refused"
+process = "command"
+run = ["{out}/seam{exe}", "bridge_relay-of-a-bitmask-field-with-no-old-description-refused"]
+claims = { matches = ["no value relays: field 'game:Body.flags' of type 'game:flags_t' has no old description here, and a relay reads no value of it without its old width and constants.*undescribed: -1, .*alive"] }
+false = { run = ["{out}/seam-cut-undescribed{exe}", "bridge_relay-of-a-bitmask-field-with-no-old-description-refused"] }
+
+[[case]]
 name = "bridge_relay-of-an-enum-field-with-no-old-description-refused"
 process = "command"
 run = ["{out}/seam{exe}", "bridge_relay-of-an-enum-field-with-no-old-description-refused"]
-claims = { matches = ["no value relays: field 'game:Body.flags' of type 'game:flags_t' has no old description here, and a relay reads no value of it without its old width and constants.*undescribed: -1, .*alive"] }
-false = { run = ["{out}/seam-cut{exe}", "bridge_relay-of-an-enum-field-with-no-old-description-refused"] }
+claims = { matches = ["no value relays: field 'game:Body.team' of type 'game:team_t' has no old description here, and a relay reads no value of it without its old width and constants.*undescribed: -1, .*alive"] }
+false = { run = ["{out}/seam-cut-undescribed{exe}", "bridge_relay-of-an-enum-field-with-no-old-description-refused"] }

@@ -12,7 +12,7 @@ A reload has no old bytes, and its own relay of the type checked it, so it refus
 
 | Constant | Value |
 | --- | --- |
-| `DESCRIBED` | True. The test build `bridge-cut` sets `BRIDGE_CUT_UNDESCRIBED`, which makes it false: a relay then carries such a field with no old description of its type. |
+| `DESCRIBED` | True. The test build `bridge-cut-undescribed` sets only `BRIDGE_CUT_UNDESCRIBED`, which makes it false: a relay then carries such a field with no old description of its type. The program `seam-cut-undescribed` links it. |
 
 ## Functions
 
