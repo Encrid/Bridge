@@ -7,7 +7,7 @@
 
 static void count_failure(bridge_world_t *w, bridge_system_t *s)
 {
-    say_held_t about = { { s->m, s, BRIDGE_ERR }, &s->gap };
+    say_held_t about = { { s->m, s, BRIDGE_ERR }, &s->gap, 0 };
     module_t *m = s->m;
 
     if (!s->one.failed && s->failures)
