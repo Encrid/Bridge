@@ -37,7 +37,7 @@ docs/extern/bridge_abi.h.md, *attach*
 
 ## 3. References
 
-The references below were read on 2026-12-10.
+The references below on the host API come from research reports read on 2026-12-10.
 
 | Reference | What the host reads and writes |
 | --- | --- |

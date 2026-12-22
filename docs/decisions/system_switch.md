@@ -40,7 +40,7 @@ docs/contributing/needs.md, *Control*
 
 ## 3. References
 
-The references below were read on 2026-12-12.
+The references below on switching a system come from research copies read on 2026-12-12.
 
 | Reference | What it does |
 | --- | --- |

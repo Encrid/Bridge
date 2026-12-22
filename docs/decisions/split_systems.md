@@ -43,7 +43,7 @@ docs/contributing/needs.md, *Deterministic*
 
 ## 3. References
 
-The sources below were read on 2026-12-13.
+The references below on split systems come from research copies read on 2026-12-13.
 
 | Reference | What it does |
 | --- | --- |
