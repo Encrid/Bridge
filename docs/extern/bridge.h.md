@@ -644,7 +644,12 @@ A system, an observer, and each kind of fault of a module at a barrier, have rec
 `failure_gap` of `bridge_config_t` is the least time between two records of one of them, in milliseconds.
 A failure inside the gap writes no record, and Bridge counts it as held back.
 The next record of that failure ends with `. Held back since the last of these lines: <count>`.
-`BRIDGE_NONE` writes a record for each failure.
+`BRIDGE_NONE` writes every record, and holds none back.
+
+A record of a barrier fault tells a number of changes. A record held back adds its number to a sum of the gap.
+The next record then tells `<number>, and <sum> more in <count> records held back`.
+Bridge tells each count that is still held when the module stops, is unloaded or is reloaded, and when the world is destroyed.
+That record ends with `. Held back since the last of these lines: <count>`, or with `: <sum> in <count> records held back since the last of these lines`.
 
 Bridge refuses 0, and each value below 0 other than `BRIDGE_NONE`.
 The gap changes only the records: each failure counts as before.

@@ -83,12 +83,15 @@ The choices below take option B as their base, and name the need of each.
 | Choice | Need |
 | --- | --- |
 | `failure_gap` of `bridge_config_t` is the gap in milliseconds. It takes the place of `pad4`, so the size of the struct does not change. | Control, Minimal |
-| 0 is unset, and refused, as each other key of the world. `BRIDGE_NONE` writes a record for each failure. | Explicit |
+| The clock is `os_get_now`, in nanoseconds, so the gap is `failure_gap` times 1000000 of its units. | Explicit |
+| 0 is unset, and refused, as each other key of the world. With `BRIDGE_NONE`, no record is held: each one goes. | Explicit |
 | A host states the default of its deployment. Bridge-Host gives 1000 ms when its deployment does not state the key. | Control |
 | A system or an observer has a gap of its own. So does each kind of barrier fault of a module. These are the five wants of `left`, the barred destroys, and the attaches to an id never handed. | Explicit |
 | The first record after a quiet gap goes at once. The record after a hold ends with the count of the held records: `docs/extern/bridge.h.md`, *Failures*. | Explicit |
 | The clock is read only when a failure happens. | Fast |
 | The counts of `max_system_failures`, and the record of the stop, see each failure, as before. | Explicit, Deterministic |
+| A held record of a barrier fault adds its number of changes to the sum of its gap. The next record tells the sum, so no number is lost. | Explicit |
+| A count still held is told when the module stops, at its discard, and so at an unload, a reload and `bridge_destroy`. | Explicit |
 
 The fields of the ABI structs keep their places, and `bridge_config_t` keeps its size. Thus `BRIDGE_HOST_ABI` stays 1.
 
@@ -99,6 +102,9 @@ The cases are in `tests/shared/cases/seam.toml`:
 | `failure_gap-holds-back-the-lines-of-one-system` | A gap of an hour writes one record of 3 failures. | `failure_gap-none-says-each-failure` |
 | `failure_gap-none-says-each-failure` | `BRIDGE_NONE` writes a record for each of 3 failures. | `failure_gap-holds-back-the-lines-of-one-system` |
 | `failure_gap-the-next-line-counts-the-lines-held-back` | With a gap of a second, the record after the gap tells the 2 records held back. | `failure_gap-none-says-each-failure` |
+| `failure_gap-a-stop-tells-the-lines-held-back` | A module that stops tells its 2 held records before the record of the stop. | `failure_gap-none-says-each-failure` |
+| `failure_gap-a-held-line-keeps-the-number-of-its-changes` | The held records of barred destroys are told at the end with the sum of their changes. | `failure_gap-none-tells-each-barred-line` |
+| `failure_gap-none-tells-each-barred-line` | `BRIDGE_NONE` tells each record of the barred destroys, and holds none back. | `failure_gap-a-held-line-keeps-the-number-of-its-changes` |
 | `config.failure_gap-unset-refused` | 0 is refused. | `config.table_keep-unset-refused` |
 | `config.failure_gap-negative-refused` | -1 is refused. | `config.failure_gap-unset-refused` |
 

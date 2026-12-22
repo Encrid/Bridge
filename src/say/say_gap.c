@@ -9,8 +9,11 @@
 
 #include "say.h"
 
-static bool gap_open(const bridge_world_t *w, say_gap_t *g)
+constexpr size_t SAY_GAP_LINE = 512;
+
+static bool gap_open(const bridge_world_t *w, const say_held_t *held)
 {
+    say_gap_t *g = held->gap;
     uint64_t now;
 
     if (w->failure_gap == BRIDGE_NONE)
@@ -18,6 +21,7 @@ static bool gap_open(const bridge_world_t *w, say_gap_t *g)
     now = os_get_now();
     if (g->said && now - g->at < (uint64_t)w->failure_gap * 1000000u) {
         g->held++;
+        g->sum += held->amount;
         return (false);
     }
     g->said = true;
@@ -25,23 +29,58 @@ static bool gap_open(const bridge_world_t *w, say_gap_t *g)
     return (true);
 }
 
+static void put_held(char *text, size_t room, const say_gap_t *g, bool last)
+{
+    size_t len = strlen(text);
+    unsigned long long sum = g->sum;
+
+    if (g->sum && last)
+        snprintf(text + len, room - len, ": %llu in %u records held back "
+            "since the last of these lines", sum, g->held);
+    else if (g->sum)
+        snprintf(text + len, room - len, ", and %llu more in %u records "
+            "held back", sum, g->held);
+    else
+        snprintf(text + len, room - len, ". Held back since the last of "
+            "these lines: %u", g->held);
+}
+
+static void say_held(bridge_world_t *w, const say_held_t *held, char *text,
+    bool last)
+{
+    say_gap_t *g = held->gap;
+
+    if (g->held)
+        put_held(text, SAY_GAP_LINE, g, last);
+    g->held = 0;
+    g->sum = 0;
+    say_about(w, &held->about, "%s", text);
+}
+
 void say_gapped(bridge_world_t *w, const say_held_t *held,
     const char *format, ...)
 {
-    say_gap_t *g = held->gap;
-    char text[512];
+    char text[SAY_GAP_LINE];
     va_list args;
-    size_t len;
 
-    if (!gap_open(w, g))
+    if (!gap_open(w, held))
         return;
     va_start(args, format);
     vsnprintf(text, sizeof(text), format, args);
     va_end(args);
-    len = strlen(text);
-    if (g->held)
-        snprintf(text + len, sizeof(text) - len, ". Held back since the last "
-            "of these lines: %u", g->held);
-    g->held = 0;
-    say_about(w, &held->about, "%s", text);
+    say_held(w, held, text, false);
+}
+
+void say_flushed(bridge_world_t *w, const say_held_t *held,
+    const char *format, ...)
+{
+    char text[SAY_GAP_LINE];
+    va_list args;
+
+    if (!held->gap->held)
+        return;
+    va_start(args, format);
+    vsnprintf(text, sizeof(text), format, args);
+    va_end(args);
+    say_held(w, held, text, true);
 }

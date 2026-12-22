@@ -11,7 +11,7 @@
 
 static inline void say_unapplied(bridge_world_t *w, module_t *m)
 {
-    say_held_t about = { { m, nullptr, BRIDGE_ERR }, nullptr };
+    say_held_t about = { { m, nullptr, BRIDGE_ERR }, nullptr, 0 };
     const char *what[5] = { "tables", "columns", "references", "heap",
         "messages" };
     const char *unit[5] = { "", " bytes", "", " bytes", " bytes" };
@@ -22,6 +22,7 @@ static inline void say_unapplied(bridge_world_t *w, module_t *m)
         if (!m->left[i])
             continue;
         about.gap = &m->gaps[i];
+        about.amount = m->left[i];
         say_gapped(w, &about, "module '%s': [budget] %s of "
             "%u%s is used up. Not applied, of the changes it asked: %u",
             m->identity, what[i], most[i], unit[i], m->left[i]);
@@ -32,7 +33,8 @@ static inline void say_unapplied(bridge_world_t *w, module_t *m)
 
 static inline void say_barred(bridge_world_t *w, module_t *m)
 {
-    say_held_t about = { { m, nullptr, BRIDGE_ERR }, &m->gaps[5] };
+    say_held_t about = { { m, nullptr, BRIDGE_ERR }, &m->gaps[5],
+        m->barred };
 
     if (!m->barred)
         return;
@@ -46,7 +48,8 @@ static inline void say_barred(bridge_world_t *w, module_t *m)
 
 static inline void say_unhanded(bridge_world_t *w, module_t *m)
 {
-    say_held_t about = { { m, nullptr, BRIDGE_ERR }, &m->gaps[6] };
+    say_held_t about = { { m, nullptr, BRIDGE_ERR }, &m->gaps[6],
+        m->unhanded };
 
     if (!m->unhanded)
         return;

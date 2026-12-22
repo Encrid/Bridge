@@ -58,6 +58,7 @@ static void settle_module(bridge_world_t *w, module_t *m)
     if (!s && m->failures < m->max_failures)
         return;
     m->stopped = 1;
+    say_flush_module(w, m);
     say_stopped(w, m, s, fault);
     if (m->on_error == BRIDGE_FAIL)
         bridge_stop(w, m->identity, "was stopped");
