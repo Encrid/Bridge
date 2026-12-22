@@ -210,6 +210,7 @@ enum storage_test_end storage_test_script(storage_test_t *t);
 void storage_test_script_trace(storage_test_t *t);
 void storage_test_script_names(storage_test_t *t);
 bool storage_test_script_kept(storage_test_t *t, const char *step);
+bool storage_test_script_switch(storage_test_t *t, const char *step);
 enum storage_test_end storage_test_keep_block(storage_test_t *t);
 enum storage_test_end storage_test_keep_reload(storage_test_t *t);
 enum storage_test_end storage_test_keep_walk(storage_test_t *t);
