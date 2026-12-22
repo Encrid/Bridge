@@ -63,21 +63,44 @@ static void say_reads(host_t *h, uint64_t id)
 
 static void say_edges(host_t *h, uint64_t id)
 {
-    int32_t v = 99;
-    uint32_t world = test_find_type(h, "shown:World");
     uint32_t pos = test_find_type(h, NAMES[0]);
 
-    printf("world %d", bridge_read_value(h->w, 0, world,
-        (bridge_buffer_t){ &v, 4 }));
-    printf(" %d, world of an id %d", v, bridge_read_value(h->w, id, world,
-        (bridge_buffer_t){}));
-    printf(", id 0 %d, old generation %d, past the list %d",
-        bridge_read_value(h->w, 0, pos, (bridge_buffer_t){}),
-        bridge_read_value(h->w, id ^ (1ull << 32), pos, (bridge_buffer_t){}),
-        bridge_read_value(h->w, id, 999, (bridge_buffer_t){}));
-    printf(", short of a dead id %d, bare %d\n", bridge_read_value(h->w,
-        id ^ (1ull << 32), pos, (bridge_buffer_t){ &v, 4 }),
+    printf("old generation %d, bare %d\n", bridge_read_value(h->w,
+        id ^ (1ull << 32), pos, (bridge_buffer_t){}),
         bridge_read_value(h->w, id, pos, (bridge_buffer_t){}));
+}
+
+static const struct {
+    const char *arg;
+    int id;
+    const char *type;
+    uint64_t len;
+} CALLS[] = {
+    { "value-id0-pos", 0, "shown:Pos", 0 },
+    { "value-id-pos", 1, "shown:Pos", 0 },
+    { "value-id0-world", 0, "shown:World", 4 },
+    { "value-id-world", 1, "shown:World", 4 },
+    { "value-past", 1, nullptr, 0 },
+    { "value-dead-short", 2, "shown:Pos", 4 },
+    { "value-dead-long", 2, "shown:Pos", 8 },
+};
+
+void test_say_value_call(host_t *h)
+{
+    uint64_t made = make(h);
+    uint64_t id[3] = { 0, made, made ^ (1ull << 32) };
+    int32_t v[2] = { 99, 99 };
+    uint32_t type;
+    int n;
+
+    for (size_t i = 0; i < sizeof(CALLS) / sizeof(*CALLS); i++) {
+        if (strcmp(h->arg, CALLS[i].arg))
+            continue;
+        type = CALLS[i].type ? test_find_type(h, CALLS[i].type) : 999;
+        n = bridge_read_value(h->w, id[CALLS[i].id], type,
+            (bridge_buffer_t){ CALLS[i].len ? v : nullptr, CALLS[i].len });
+        printf("read %d %d\n", n, v[0]);
+    }
 }
 
 void test_say_value(host_t *h)
