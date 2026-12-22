@@ -1855,6 +1855,8 @@ static const host_case_t TEST_CASES[] = {
         test_relay_held, "added-moved", test_set_noting },
     { "bridge_relay-of-an-enum-field-whose-constant-went-refused",
         test_relay_held, "dropped", test_set_noting },
+    { "bridge_relay-of-an-enum-field-with-no-old-description-refused",
+        test_relay_held, "undescribed", test_set_noting },
     { "bridge_relay-of-a-list-field-into-more-room-carries-its-items",
         test_relay_list, "grow", test_set_noting },
     { "bridge_relay-of-a-list-field-of-more-items-than-its-room-of-now-refused",

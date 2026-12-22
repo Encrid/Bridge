@@ -110,6 +110,8 @@ int abi_relay(module_t *m, declared_type_t *was, enum bridge_kind kind,
     const schema_t *is);
 int abi_check_constants(module_t *m, const char *what,
     const declared_type_t *was, const schema_t *is);
+int abi_check_held(relaying_t *l, const char *path,
+    const declared_type_t *held, const declared_type_t *holds);
 
 int abi_check_stated(declaring_t *g);
 
