@@ -103,6 +103,9 @@ static void grow(void)
     room = 1u << 20;
 #endif
     bridge_resize(BRIDGE_STATE(bridge_resize_t, slot, ids[0], field, room));
+#if defined(BAG_ALONE)
+    return;
+#endif
     if (bridge_clone(BRIDGE_STATE(bridge_clone_t, 1, from, out)) == 1)
         ids[2] = acc_get_own_64(out);
 }
@@ -112,6 +115,10 @@ BRIDGE_EXPORT(fill) int fill(void)
     bag_t b = { { { 0, 3 }, {} }, {} };
 
     frame++;
+#if defined(BAG_ALONE)
+    if (frame > 2)
+        return (0);
+#endif
     if (frame == 1)
         make();
     if (frame == 2)
@@ -121,7 +128,8 @@ BRIDGE_EXPORT(fill) int fill(void)
         BRIDGE_ATTACH(ids[1], slot, b);
     }
     if (frame == 4) {
-        bridge_detach(ids[2], slot);
+        if (ids[2])
+            bridge_detach(ids[2], slot);
         bridge_destroy(ids[0]);
     }
     if (frame == 5) {
