@@ -190,8 +190,10 @@ Slice `i` of a table of `n` rows is the rows from `n * i / slices` to `n * (i + 
 A slice writes in place only the rows of its slice. It reads other rows only of the types that the system does not write.
 
 A split system writes no singleton and no kept cell in place. It attaches, and the barrier applies the changes of the slices in slice order.
-A split system writes no global of its module, since the slices run at once, and on BB-Native they share the globals.
-An observer never splits. A worker gets the own memory of the module as it was after `init` or `reload`, and not the later writes.
+A split system writes no global of its module, since the slices run at once. An observer never splits.
+
+On a backend that copies, such as BB-Wasm, a worker gets the own memory of the module after `init` or `reload`. It does not get later writes.
+On a backend whose instances share their globals, such as BB-Native, the slices share the own memory of the module: `docs/extern/bridge_backend.h.md`, *instance_copy*.
 
 A field that `BRIDGE_ABI` 1 adds grows the header and keeps `BRIDGE_ABI` at 1, while the seam is not complete.
 The backends move in lockstep with Bridge: each release names the header size that its backends must know.
@@ -384,11 +386,11 @@ Thus a matched term has a base that is not 0, in each table of a span.
 The empty column has no value. Its bits and its count of rows that are on sit in the reserved bytes at offset 0, so its count reads 0.
 A walk that reads the count before it tests the rows thus stays in bounds, and a walk of 0 rows reads no value.
 
-| Base not used | Why |
-| --- | --- |
-| 0 | A group of `BRIDGE_OR` reads 0 as a lack of the member. |
-| `BRIDGE_CARRIED` | The base less 12 wraps, so a module that reads the count first reads out of bounds or traps. |
-| A shared column of no rows | It takes room of `[budget] columns` for what the reserved bytes give. |
+| Base not used | Why | The condition that brings it back |
+| --- | --- | --- |
+| 0 | A group of `BRIDGE_OR` reads 0 as a lack of the member. | None. |
+| `BRIDGE_CARRIED` | The base less 12 wraps, so a module that reads the count first reads out of bounds or traps. | No released SDK reads the count or the bits before it tests the rows. |
+| A shared column of no rows | It takes room of `[budget] columns` for what the reserved bytes give. | A backend must bound each base to the column space. |
 
 ## bridge_on_unload
 
@@ -818,9 +820,9 @@ So the rows take the declared types times the systems and observers, in bytes.
 Each world lays the rows, and no key of the deployment turns the check off.
 A write in place that no term states would escape the scheduler, and race with another system.
 
-| Not used | Why |
-| --- | --- |
-| A key that turns the check off | A deployment with the check off trusts each mod. The check costs about 0.5 ns for each GET and 0.9 ns for each SET in BB-Native, and nothing for a walk of a span. |
+| Not used | Why | The condition that brings it back |
+| --- | --- | --- |
+| A key that turns the check off | A deployment with the check off trusts each mod. The check costs about 0.5 ns for each GET and 0.9 ns for each SET in BB-Native, and nothing for a walk of a span. | A profile shows the rows or the check as a cost that a deployment must drop. |
 
 ## The span region
 
@@ -1107,10 +1109,10 @@ A host also sends with `bridge_write`: `BRIDGE_EDIT_SEND`.
 State that must last past that barrier is a component on an entity.
 A message has no target entity. A field that keeps an id names the entity, and the observer reads it.
 
-| Not used | Why |
-| --- | --- |
-| Readers that pull with a cursor in their own phase | The host runs the phases in any order, so a reader that does not run loses messages or holds all of them. |
-| An entity for each message | Each message costs an entity and a change of its table. An entity stays the form for a message that must last past one barrier. |
+| Not used | Why | The condition that brings it back |
+| --- | --- | --- |
+| Readers that pull with a cursor in their own phase | The host runs the phases in any order, so a reader that does not run loses messages or holds all of them. | A reader must read in its own phase, in parallel. |
+| An entity for each message | Each message costs an entity and a change of its table. An entity stays the form for a message that must last past one barrier. | No game sends more than a few messages in a frame. |
 
 ## describe
 
@@ -1361,10 +1363,10 @@ When the barrier finds no table or column for a copy, the copy stays empty, as f
 The module states each source in the list. Bridge follows no reference field to find more sources, and keeps no group on a root.
 `clone` makes new entities only. To fill an entity that exists from a template, attach each value.
 
-| Not used | Why |
-| --- | --- |
-| Inheritance, as `IsA` of flecs | A read through the template costs time at each read. It fits only when many entities share one value that changes, and the copies cost more than the reads. |
-| A copy that follows the reference fields | It would copy entities that the call does not name. *holders* lists the entities that refer to one entity. |
+| Not used | Why | The condition that brings it back |
+| --- | --- | --- |
+| Inheritance, as `IsA` of flecs | A read through the template costs time at each read. | Many entities share one value that changes, and the copies cost more than the reads. |
+| A copy that follows the reference fields | It would copy entities that the call does not name. *holders* lists the entities that refer to one entity. | *holders* cannot list a group, such as a group of many levels. |
 
 ## When a type changes
 
