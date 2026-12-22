@@ -36,15 +36,31 @@ static const struct {
     { "narrower", BODY, "game:team_t", BRIDGE_ENUM, 2,
         "uint16_t { RED, GREEN, BLUE }" },
     { "wider", BODY, "game:flags_t", BRIDGE_BITMASK, 1,
-        "uint8_t { SOLID = 1, HIDDEN = 2 }" }
+        "uint8_t { SOLID = 1, HIDDEN = 2 }" },
+    { "undescribed", BODY, "game:team_t", BRIDGE_ENUM, 1,
+        "uint8_t { RED, GREEN, BLUE }" }
 };
+
+static uint32_t make_other(old_t *o, bridge_buffer_t *was, size_t i)
+{
+    bool team = !strcmp(OLDS[i].name, "game:team_t");
+
+    if (!strcmp(OLDS[i].arg, "undescribed"))
+        return (2);
+    *was = team ? test_make_old(o, "game:flags_t", BRIDGE_BITMASK, 2,
+        "uint16_t { SOLID = 1, HIDDEN = 2 }") : test_make_old(o,
+        "game:team_t", BRIDGE_ENUM, 1, "uint8_t { RED, GREEN, BLUE }");
+    o->d.declaration.align = o->d.declaration.size;
+    return (3);
+}
 
 static void relay_body(host_t *h)
 {
     static const int32_t body[4] = { 1, 2, 3, 4 };
-    old_t o[2];
-    bridge_buffer_t was[2];
+    old_t o[3];
+    bridge_buffer_t was[3];
     char label[16];
+    uint32_t count;
 
     for (size_t i = 0; i < sizeof(OLDS) / sizeof(*OLDS); i++) {
         if (strcmp(h->arg, OLDS[i].arg))
@@ -54,9 +70,10 @@ static void relay_body(host_t *h)
         was[1] = test_make_old(&o[1], OLDS[i].name, OLDS[i].kind,
             OLDS[i].size, OLDS[i].desc);
         o[1].d.declaration.align = OLDS[i].size;
+        count = make_other(&o[2], &was[2], i);
         snprintf(label, sizeof(label), "%.*s",
             (int)strcspn(OLDS[i].arg, "-"), OLDS[i].arg);
-        test_say_one_relay(h, label, was, 2, body, 16);
+        test_say_one_relay(h, label, was, count, body, 16);
     }
 }
 

@@ -12,7 +12,7 @@ For each field of the struct as it was, in order:
 3. Refuse a list or a string that goes or changes: `docs/intern/abi/abi_relay_lists.c.md`.
 4. Else, for a field that goes, record a loss.
 5. Refuse a field of another type: `docs/extern/bridge_abi.h.md`, *At a reload*. A list of other items is of another type.
-6. Refuse an enum or a bitmask that is not the type of now, if its width or a constant changed. The same holds for the items of a list.
+6. Check an enum or a bitmask, alone or as the items of a list: `docs/intern/abi/abi_relay_held.c.md`.
 7. For a list of an old value, carry its head and its items: `docs/intern/abi/abi_relay_lists.c.md`.
 8. If the array is now shorter, record its end as a loss.
 9. If the field is a struct that this reload changed, match its fields, element by element.
@@ -34,7 +34,7 @@ That type is declared first, and its own relay refuses a field of another type i
 For an enum or a bitmask, that relay also refuses another size: `docs/intern/abi/abi_relay.c.md`.
 
 `bridge_relay` reads a value of a save, whose held types can come from another build. No relay of their own ran.
-So step 6 checks the old description of an enum or a bitmask against the type of now, with `abi_check_constants`.
+So step 6 checks the old description of an enum or a bitmask against the type of now. With no old description, it refuses the value.
 Its refusal names the field by its path, and the type.
 
 Thus a field that holds such a type has the same size, unless it is a struct or a list.
@@ -55,7 +55,7 @@ For `bridge_relay`, a struct inside can hold a list or an old description, so it
 | Function | Result |
 | --- | --- |
 | `find_field` | The field of a name in what the struct becomes, else the one that states it as an old name, or nullptr. |
-| `check_type` | Refuses a field that is not of the type that it was: another kind, other items, or a named type of another name. For an enum or a bitmask from an old description, alone or as items, it also refuses another width or a changed constant. 1 with a refusal. |
+| `check_type` | Refuses a field that is not of the type that it was: another kind, other items, or a named type of another name. For an enum or a bitmask, alone or as items, it runs `abi_check_held`. 1 with a refusal. |
 | `abi_relay_cells` | Records the elements that two fields share. A struct that this reload changed is matched element by element: the same rules, one level down. Else it is one run. 1 with a refusal. |
 | `relay_field` | Matches one field of a struct as it was. 1 with a refusal. |
 | `abi_relay_fields` | Matches the fields of a struct as it was to those of what it becomes. 1 with a refusal. |

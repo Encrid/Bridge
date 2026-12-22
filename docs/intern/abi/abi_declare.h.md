@@ -84,6 +84,7 @@ These files check the type, make it, and lay it out again at a reload.
 | `abi_find_holder` | `src/abi/abi_moved.c` | Finds a type that holds `c`: `docs/intern/abi/abi_moved.c.md`, *Functions*. |
 | `abi_check_move` | `src/abi/abi_moved.c` | Checks a move to another storage layout: `docs/intern/abi/abi_moved.c.md`, *Functions*. |
 | `abi_relay_fields` | `src/abi/abi_relay_fields.c` | Matches the fields of a struct: `docs/intern/abi/abi_relay_fields.c.md`, *Functions*. |
+| `abi_check_held` | `src/abi/abi_relay_held.c` | Refuses an enum or bitmask field whose type cannot carry: `docs/intern/abi/abi_relay_held.c.md`, *Functions*. 1 with a refusal. |
 | `abi_relay_cells` | `src/abi/abi_relay_fields.c` | Records the runs of the elements that two fields share: `docs/intern/abi/abi_relay_fields.c.md`, *Functions*. 1 with a refusal. |
 | `abi_relay` | `src/abi/abi_relay.c` | Works out how values carry over: `docs/intern/abi/abi_relay.c.md`, *Functions*. |
 | `abi_check_constants` | `src/abi/abi_relay.c` | Refuses an enum or a bitmask whose width or constants changed, with the name that the refusal gives it: `docs/intern/abi/abi_relay.c.md`, *Functions*. 1 with a refusal. |
