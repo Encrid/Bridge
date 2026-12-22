@@ -46,6 +46,7 @@ static int run_rule(const char *name, rules_rule_fn_t run,
     for (uint64_t s = p->from; s < p->from + p->seeds; s++) {
         t.seed = s;
         t.why[0] = '\0';
+        printf("%s: seed %llu\n", name, (unsigned long long)s);
         if (run(&t))
             continue;
         failed++;

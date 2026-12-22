@@ -17,9 +17,12 @@ rules_bytes_t rules_guard(const uint8_t *at, int64_t len)
         PAGE_NOACCESS);
     rules_bytes_t b = { nullptr, len };
 
-    if (!base || (room && !VirtualAlloc(base, room, MEM_COMMIT,
-        PAGE_READWRITE)))
+    if (!base)
         return (b);
+    if (room && !VirtualAlloc(base, room, MEM_COMMIT, PAGE_READWRITE)) {
+        VirtualFree(base, 0, MEM_RELEASE);
+        return (b);
+    }
     b.at = base + room - (size_t)len;
     memcpy(b.at, at, (size_t)len);
     return (b);

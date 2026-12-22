@@ -31,15 +31,20 @@ void rules_spawn(rules_world_t *s, rules_rng_t *r)
         RULES_CELL, RULES_ZONE };
     int32_t v[3] = { (int32_t)rules_below(r, 100), (int32_t)rules_below(r,
         100), (int32_t)rules_below(r, 100) };
+    bridge_edit_t e[6];
+    uint32_t n = 1;
     uint64_t id = 0;
 
     if (s->count == RULES_ROOM || bridge_spawn(s->h.w, ME, &id, 1))
         return;
     s->ids[s->count++] = id;
-    put(s, BRIDGE_EDIT_ATTACH, RULES_POS, id, v);
+    e[0] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, s->types[RULES_POS], id, v };
     for (uint32_t i = 0; i < sizeof(more) / sizeof(*more); i++)
         if (rules_below(r, 3) == 0)
-            put(s, BRIDGE_EDIT_ATTACH, more[i], id, v);
+            e[n++] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, s->types[more[i]],
+                id, v };
+    s->edits += n;
+    s->refused += bridge_write(s->h.w, ME, e, n) != 0;
 }
 
 static void give_list(rules_world_t *s, rules_rng_t *r, uint64_t id)
@@ -80,14 +85,14 @@ static void edit_one(rules_world_t *s, rules_rng_t *r, uint32_t op)
 void rules_step(rules_world_t *s, rules_rng_t *r, bool each)
 {
     int32_t v[3] = { (int32_t)rules_next(r), 7, 1 };
-    uint32_t op = rules_below(r, 9);
+    uint32_t op = rules_below(r, 11);
 
-    if (op == 0)
+    if (op < 3)
         rules_spawn(s, r);
-    else if (op == 1)
+    else if (op == 3)
         give_list(s, r, pick(s, r));
     else
-        edit_one(s, r, op - 2);
+        edit_one(s, r, op - 4);
     for (uint32_t i = 0; each && i < s->count; i++)
         put(s, BRIDGE_EDIT_ATTACH, RULES_POS, s->ids[i], v);
 }
