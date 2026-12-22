@@ -63,6 +63,14 @@ void wrong_declare_unload_four(void)
     bridge_declare(bridge_put(&d, sizeof(d)));
 }
 
+void wrong_declare_storage_seven(void)
+{
+    bridge_declaration_t d = wrong_state_type();
+
+    d.storage = (enum bridge_storage)7;
+    bridge_declare(bridge_put(&d, sizeof(d)));
+}
+
 void wrong_observe_nine_terms(void)
 {
     bridge_term_t terms[9];

@@ -1434,6 +1434,7 @@ Only a system names a phase, so a reason about a phase has no form for an observ
 - `type '<type>': on_unload is unset`
 - `type '<type>': on_unload is <value>, which is no value of enum bridge_on_unload`
 - `type '<type>': its storage layout is unset`
+- `type '<type>': its storage layout is <value>, which is no value of enum bridge_storage`
 - `type '<type>': on_destroy is unset`
 - `type '<type>': on_destroy is <value>, which is no value of enum bridge_on_destroy`
 - `type '<type>': on_clone is unset`
