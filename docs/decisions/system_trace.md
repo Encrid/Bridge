@@ -114,3 +114,10 @@ The verdicts on the other parts of the references:
 - flecs gives a file and a line with each span: Out, by Minimal and Modular. A module states no place in its source for a system, and the full name finds it. It comes back if the module ABI states a source place for each system.
 - Mass shows the queries and the chunks of a processor: Out, by Modular and Fast. Bridge sees the call into a module, not its walk. A module traces its walk with the profiler of its backend. A span for each chunk would cost each round. It comes back if a host must see each table that a system walks.
 - A span for the barrier, as Bevy shows its apply step: In, by Explicit. The barrier runs inside the call of a phase, so a host cannot time it apart from the systems. Built by `docs/decisions/barrier_trace.md`.
+- A journal of each operation, as flecs gives: Out. Such a journal writes each change in each round, a cost that each world pays. Need: Fast. It comes back if a fault cannot be found from an image of the world and the trace.
+- The stats of the world and of its memory, also by table, as flecs and Mass give: In. `bridge_profile`, `bridge_usage`, `bridge_module_usage`, and `bridge_list_tables` with `describe` give them. Need: Explicit.
+- The count of the entities: In, through `bridge_usage`. The time of a frame is a measure of the host. Need: Explicit.
+- Metrics from fields and alerts from queries, as flecs gives: Out. A module computes them, and sends a message or a log line. Need: Modular. It comes back if many modules compute the same metric.
+- A profiler of a script, as flecs gives: Out. Bridge has no script. Need: Minimal. It comes back if Bridge gets a script.
+- The place in the source of each spawn and change, as Mass gives: Out, as the place of a system above. Need: Minimal. It comes back on the same condition.
+- A stat category of the engine, as Mass gives: Out, a feature of the host. Need: Modular. It comes back never: the host names its own stats.

@@ -136,3 +136,4 @@ For each behavior of the references that the tailor answers, a line gives the ve
 - EnTT named queues and `update` on demand: Out. One message type is one queue, and the delivery is at the barrier, not on a call. Needs: Minimal, Deterministic. It comes back if a host must keep the messages of a type past a barrier.
 - Mass `DelaySignalEntity`, a signal sent after a time: Out. A delay by time is no result. A module keeps the tick when the message is due, and sends it then. Needs: Deterministic, Modular. It comes back if a delay in barriers serves a game that a module cannot serve.
 - flecs `ecs_emit` and EnTT `trigger` call the listeners at once, inside the call of the sender: Out. Bridge delivers each message at the barrier, in a stated order. Need: Deterministic. It comes back when a sender must wait for its observers.
+- A message that wakes a state machine, as Mass gives with its signals: In, an observer of `BRIDGE_ON_MESSAGE`. Need: Explicit.

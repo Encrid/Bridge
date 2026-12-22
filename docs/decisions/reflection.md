@@ -168,3 +168,11 @@ The decision is option A, in the form of *7. Tailor*: one entry `describe`, with
 | Which types a module sees. | Each module sees each type of the world. | Only the types that a grant names: a generic tool then needs a grant for each type, or for a whole namespace. |
 | When a module declares. | `declare` stays in `init` and `reload`. For a type that a module meets later, the host reloads the module. | `declare` at any time: it changes the slots of a module in a phase. |
 | Whether a description counts the declarers. | No count. A description gives what a type is, and not who declares it. | A count of the declarers in `bridge_description_t`. |
+
+The behaviors of *3. References* that the decision does not state, each with its verdict:
+
+- A field that is a fixed array, as `ReflectKind::Array` of Bevy: In. `describe` gives `count` of the field, the length of the array. Need: Explicit.
+- Text as a kind of its own: In, as `BRIDGE_FIELD_TEXT`, a list of bytes and not an opaque type. Need: Explicit.
+- An opaque kind and a map kind, as flecs gives: Out. A value is bytes that each part reads, and a module keys a list or uses entities. Need: Minimal. It comes back if a type cannot be stated with the kinds of Bridge.
+- The units and the ranges of the value of a field, as flecs gives: Out. Need: Minimal. It comes back if a tool of a host must show or check units.
+- A reflection that a language makes, such as the enums of C++: Out. An SDK may write the descriptor from its language. Need: Modular. It comes back if a language cannot state a descriptor.

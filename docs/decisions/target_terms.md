@@ -127,3 +127,4 @@ The behaviors of *3. References* beyond one hop:
 
 - flecs `up`, a walk up to a root: Out. A walk of each level for each row, at each barrier, grows with the depth, which breaks Fast. A hierarchy module can copy to a child what it needs of its parent. It comes back if a project must test a component at any depth, and those copies cost more than the walk.
 - A flecs variable that later terms test: In for one target. Each target term after one term of the walked entity tests the same target, so it can test several components. A term that follows a field of the target is a second hop: Out, with the walk up to a root.
+- Fixed sources, a match by equality or by name, scopes, and a printed plan of a query, as flecs gives: Out. A term names a type, and a target term follows one field. Need: Minimal. It comes back if many modules repeat one of these tests in their walks.
