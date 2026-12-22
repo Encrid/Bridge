@@ -4,7 +4,7 @@ This file refreshes the mark of the shares of the modules: `docs/intern/storage/
 
 ## The refresh
 
-`storage_mark_rows` calls it once for each tick: `docs/intern/storage/storage_marks.c.md`.
+`storage_mark_rows` calls it at each take: `docs/intern/storage/storage_marks.c.md`.
 A module writes its shares from any of its code, with no term, so they have no stamp.
 So each refresh compares the bytes in use of each range with the copy, in chunks of `SHARE_CHUNK` bytes. A chunk that differs takes the new tick.
 So a refresh costs each byte in use of the arena, and no block of the heap.

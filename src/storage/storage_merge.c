@@ -30,8 +30,8 @@ static void merge_counted(delta_merge_t *m, uint32_t k)
     look.b = &b;
     look.o = &count;
     merge_body(&look, k);
-    if (d.why) {
-        (void)image_refuse(m->d, d.why);
+    if (d.why || b.why) {
+        (void)image_refuse(m->d, d.why ? d.why : b.why);
         return;
     }
     image_put_u32(m->o, k + 1u);

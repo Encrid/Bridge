@@ -42,6 +42,7 @@ uint32_t storage_put_lists(const list_at_t *at, const storage_type_t *type,
         failed += storage_place_items(at, l, given.at ? queued + given.at
             : row + l->at + ITEMS, given.count);
     }
+    stamp_items(at->r, type->id, at->r->w->ticks);
     return (failed);
 }
 
@@ -77,5 +78,6 @@ uint32_t storage_copy_lists(storage_t *r, uint64_t from, uint32_t to,
         failed += storage_place_items(&at, &type->lists[k], items,
             head.count < head.room ? head.count : head.room);
     }
+    stamp_items(r, type->id, r->w->ticks);
     return (failed);
 }

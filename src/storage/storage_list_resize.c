@@ -67,5 +67,6 @@ uint32_t storage_resize(storage_t *r, const change_t *ch,
         return (0);
     if (type->kept != BRIDGE_SINGLETON)
         stamp_type(r, r->index[(uint32_t)ch->id].table, type, r->w->ticks);
+    stamp_items(r, type->id, r->w->ticks);
     return (move_items(&at, l, read_head(&at, l), pair[1]));
 }
