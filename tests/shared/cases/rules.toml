@@ -1,17 +1,32 @@
-code = ["include/**", "src/bridge/bridge_image.c", "src/bridge/bridge_apply.c", "src/bridge/bridge_write.c", "src/bridge/bridge_alloc.c", "src/storage/storage_delta*", "src/storage/storage_image*", "src/storage/storage_restore*", "src/storage/storage_merge*", "src/storage/storage_stamp*", "src/storage/storage_read*", "src/storage/storage_check_*", "tests/rules/**", "tests/support/**", "tests/modules/shown*", "tests/shared/cases/rules.toml"]
+code = ["include/**", "src/bridge/bridge_image.c", "src/bridge/bridge_apply.c", "src/bridge/bridge_write.c", "src/bridge/bridge_alloc.c", "src/storage/**", "src/region/**", "tests/rules/**", "tests/support/**", "tests/modules/shown*", "tests/modules/queued*", "tests/shared/cases/rules.toml"]
 
 # Each row tests one rule of the images over generated worlds and edits, one
 # seed after the other. A failed seed writes its line: rules <rule> --from
 # <seed> --seeds 1 runs it again. docs/extern/bridge.h.md, bridge_take_image,
 # bridge_take_delta and bridge_apply_image, give the rules; the size rule is
 # the need Scalable of docs/contributing/needs.md.
+#
+# The size rule makes the same edits in worlds of 50, 500 and 5000 entities,
+# and takes a delta of each step since the take before it. From 500 to 5000,
+# no section may grow, except 2 terms that row_deltas.md states: a page of
+# the index for each edit, and in the space section 1 entry more for each
+# entry, since the blocks next to a changed gap differ. From 50 to 500, a
+# small table may still go whole or join its runs, so that step is printed,
+# not claimed. The false variants each add a cost that grows with the world.
 [[case]]
 name = "rules"
 run = ["{out}/rules{exe}"]
 claims = { status = 0 }
 rows = [
     { name = "bridge_take_delta-applied-to-the-image-at-since-gives-the-image-now", in = "delta --seeds 8", claims = { line = ["delta: seeds 1 to 8: 8 passed, 0 failed"], lacks = ["FAIL"] }, false = "delta --seeds 8 skip" },
-    { name = "bridge_take_delta-the-same-edits-give-sections-of-bounded-bytes-at-50-and-500-entities", in = "size --seeds 8", claims = { line = ["size: seeds 1 to 8: 8 passed, 0 failed"], lacks = ["FAIL"] }, false = "size --seeds 8 each" },
+    { name = "bridge_apply_image-a-full-image-makes-an-empty-world-equal", in = "delta --seeds 4", claims = { line = ["delta: seeds 1 to 4: 4 passed, 0 failed"], lacks = ["FAIL"] }, false = "delta --seeds 4 nojoin" },
+    { name = "bridge_take_delta-the-same-edits-give-sections-that-do-not-grow-at-50-500-and-5000-entities", in = "size --seeds 4", claims = { line = ["size: seeds 1 to 4: 4 passed, 0 failed"], lacks = ["FAIL"] }, false = "size --seeds 4 each" },
+    { name = "bridge_take_delta-the-rows-section-is-never-exempt-as-whole", in = "size --seeds 4", claims = { line = ["size: seeds 1 to 4: 4 passed, 0 failed"], lacks = ["FAIL"] }, false = "size --seeds 4 whole" },
+    { name = "bridge_take_delta-a-bitmap-of-each-entity-is-growth", in = "size --seeds 4", claims = { line = ["size: seeds 1 to 4: 4 passed, 0 failed"], lacks = ["FAIL"] }, false = "size --seeds 4 bitmap" },
+    { name = "bridge_take_delta-the-space-section-holds-at-most-1-entry-more-for-each-entry", in = "size --seeds 4", claims = { line = ["size: seeds 1 to 4: 4 passed, 0 failed"], lacks = ["FAIL"] }, false = "size --seeds 4 space" },
+    { name = "bridge_take_delta-a-delta-holds-each-of-its-11-sections", in = "size --seeds 1", claims = { line = ["size: seeds 1 to 1: 1 passed, 0 failed"], lacks = ["FAIL"] }, false = "size --seeds 1 offset" },
     { name = "bridge_take_image-the-same-seed-gives-the-same-bytes", in = "determinism --seeds 8", claims = { line = ["determinism: seeds 1 to 8: 8 passed, 0 failed"], lacks = ["FAIL"] }, false = "determinism --seeds 8 other" },
+    { name = "bridge_take_image-a-seed-gives-the-same-hash-in-each-process", in = "determinism --seeds 3", claims = { line = ["determinism: seed 1: hash 1b6243f433f35247", "determinism: seed 2: hash 826919bd1c2a84ef", "determinism: seed 3: hash c992501b87efefb2"], lacks = ["FAIL"] }, false = "determinism --seeds 3 other" },
     { name = "bridge_apply_image-a-spoiled-delta-refused-or-merged-to-the-exact-image", in = "refusal --seeds 8", claims = { line = ["refusal: seeds 1 to 8: 8 passed, 0 failed"], lacks = ["FAIL"] }, false = "refusal --seeds 8 full" },
+    { name = "bridge_apply_image-a-refusal-leaves-the-world-and-its-tick-unchanged", in = "refusal --seeds 4", claims = { line = ["refusal: seeds 1 to 4: 4 passed, 0 failed"], lacks = ["FAIL"] }, false = "refusal --seeds 4 tick" },
 ]

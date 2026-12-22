@@ -55,26 +55,45 @@ static rules_bytes_t spoil(rules_bytes_t good, rules_rng_t *r, uint32_t how)
     return (g);
 }
 
-static bool judge(rules_world_t *s, rules_bytes_t bad, rules_try_t *t,
-    uint64_t sum)
+static bool judge_refused(rules_world_t *s, rules_bytes_t before,
+    rules_try_t *t)
 {
-    uint64_t after = 0;
-    int got;
-    rules_bytes_t now[2];
+    rules_bytes_t after;
     bool ok;
 
+    t->refused++;
+    if (t->flag && !strcmp(t->flag, "tick"))
+        (void)bridge_write(s[1].h.w, "shown:shown@0.1.0", nullptr, 0);
+    after = rules_take(s[1].h.w, -1);
+    ok = rules_same(before, after, t, "after a refusal");
+    free(after.at);
+    if (ok && !rules_last_say()[0]) {
+        snprintf(t->why, sizeof(t->why), "refused with no message");
+        ok = false;
+    }
+    return (ok);
+}
+
+static bool judge(rules_world_t *s, rules_bytes_t bad, rules_try_t *t)
+{
+    rules_bytes_t now[2];
+    int got;
+    bool ok;
+
+    now[1] = rules_take(s[1].h.w, -1);
     rules_forget();
     got = bridge_apply_image(s[1].h.w, bad.at, (uint64_t)bad.len);
-    (void)bridge_checksum(s[1].h.w, &after);
     if (got == 1) {
-        t->refused++;
-        snprintf(t->why, sizeof(t->why), "refused with no message, or the "
-            "world changed");
-        return (rules_last_say()[0] && after == sum);
+        ok = judge_refused(s, now[1], t);
+        free(now[1].at);
+        return (ok);
     }
+    free(now[1].at);
     now[0] = rules_take(s[0].h.w, -1);
     now[1] = rules_take(s[1].h.w, -1);
     ok = got == 0 && rules_same(now[0], now[1], t, "a merge");
+    if (got != 0 && got != 1)
+        snprintf(t->why, sizeof(t->why), "the apply gave %d", got);
     t->merged += got == 0;
     free(now[0].at);
     free(now[1].at);
@@ -85,7 +104,6 @@ static bool try_all(rules_world_t *s, rules_bytes_t base, rules_bytes_t good,
     rules_try_t *t)
 {
     rules_rng_t r = { t->seed ^ 0xc2b2ae3d27d4eb4full };
-    uint64_t sum = 0;
     uint32_t how;
     rules_bytes_t bad;
     bool ok = true;
@@ -93,9 +111,10 @@ static bool try_all(rules_world_t *s, rules_bytes_t base, rules_bytes_t good,
     for (uint32_t i = 0; ok && i < RULES_TRIALS; i++) {
         how = rules_below(&r, 4);
         ok = rules_join(&s[1], base, t);
-        (void)bridge_checksum(s[1].h.w, &sum);
         bad = spoil(good, &r, how);
-        ok = ok && bad.at && judge(s, bad, t, sum);
+        if (ok && !bad.at)
+            snprintf(t->why, sizeof(t->why), "no room for the spoiled copy");
+        ok = ok && bad.at && judge(s, bad, t);
         rules_unguard(bad);
         if (!ok)
             snprintf(t->why + strlen(t->why), sizeof(t->why)

@@ -56,12 +56,24 @@ static bool follow(rules_world_t *server, rules_world_t *client,
     return (ok);
 }
 
+static bool join_empty(rules_world_t *s, rules_bytes_t image, rules_try_t *t)
+{
+    bool none = t->flag && !strcmp(t->flag, "nojoin");
+    bool ok = (none || rules_join(&s[1], image, t))
+        && rules_join(&s[2], image, t);
+    rules_bytes_t now = rules_take(s[1].h.w, -1);
+
+    ok = ok && rules_same(image, now, t, "after the join of an empty world");
+    free(now.at);
+    return (ok);
+}
+
 static bool chain(rules_world_t *s, rules_try_t *t)
 {
     rules_bytes_t image = rules_take(s[0].h.w, -1);
     rules_bytes_t d;
     rules_bytes_t now[2];
-    bool ok = rules_join(&s[1], image, t) && rules_join(&s[2], image, t);
+    bool ok = join_empty(s, image, t);
 
     for (uint32_t i = 0; ok && i < RULES_STEPS; i++)
         if (!follow(&s[0], &s[1], t, i)) {
@@ -85,8 +97,7 @@ bool rules_delta(rules_try_t *t)
 {
     static rules_world_t s[3];
     bool ok = !rules_open(&s[0], t->seed, RULES_SMALL)
-        && !rules_open(&s[1], t->seed, RULES_SMALL)
-        && !rules_open(&s[2], t->seed, RULES_SMALL);
+        && !rules_open(&s[1], t->seed, 0) && !rules_open(&s[2], t->seed, 0);
 
     if (!ok)
         snprintf(t->why, sizeof(t->why), "no world: %s", rules_last_say());
