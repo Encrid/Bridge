@@ -11,7 +11,7 @@ run = ["{out}/rules{exe}"]
 claims = { status = 0 }
 rows = [
     { name = "bridge_take_delta-applied-to-the-image-at-since-gives-the-image-now", in = "delta --seeds 8", claims = { line = ["delta: seeds 1 to 8: 8 passed, 0 failed"], lacks = ["FAIL"] }, false = "delta --seeds 8 skip" },
-    { name = "bridge_take_delta-the-same-edits-give-the-same-sections-at-50-and-500-entities", in = "size --seeds 8", claims = { line = ["size: seeds 1 to 8: 8 passed, 0 failed"], lacks = ["FAIL"] }, false = "size --seeds 8 each" },
+    { name = "bridge_take_delta-the-same-edits-give-sections-of-bounded-bytes-at-50-and-500-entities", in = "size --seeds 8", claims = { line = ["size: seeds 1 to 8: 8 passed, 0 failed"], lacks = ["FAIL"] }, false = "size --seeds 8 each" },
     { name = "bridge_take_image-the-same-seed-gives-the-same-bytes", in = "determinism --seeds 8", claims = { line = ["determinism: seeds 1 to 8: 8 passed, 0 failed"], lacks = ["FAIL"] }, false = "determinism --seeds 8 other" },
     { name = "bridge_apply_image-a-spoiled-delta-refused-or-merged-to-the-exact-image", in = "refusal --seeds 8", claims = { line = ["refusal: seeds 1 to 8: 8 passed, 0 failed"], lacks = ["FAIL"] }, false = "refusal --seeds 8 full" },
 ]
