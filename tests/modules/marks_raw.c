@@ -18,15 +18,15 @@ static uint32_t count_of(uint32_t table)
     return (acc_get_shared_32(base - 12u));
 }
 
-BRIDGE_EXPORT(raw) int raw(void)
+void marks_flip(uint32_t q)
 {
     uint32_t span;
     uint32_t table;
     uint32_t at;
     uint64_t word;
 
-    for (uint32_t s = 0; s < bridge_get_span_count(raw_q); s++) {
-        span = bridge_get_span(raw_q, s);
+    for (uint32_t s = 0; s < bridge_get_span_count(q); s++) {
+        span = bridge_get_span(q, s);
         table = bridge_get_span_table(span);
         for (uint32_t r = 0; r < bridge_get_rows(span); r++) {
             at = acc_get_toggle_bits(marks_slot[MARKS_T], table, r);
@@ -34,6 +34,11 @@ BRIDGE_EXPORT(raw) int raw(void)
             memcpy(test_get_table()->shared_base + at, &word, sizeof(word));
         }
     }
+}
+
+BRIDGE_EXPORT(raw) int raw(void)
+{
+    marks_flip(raw_q);
     return (0);
 }
 
@@ -51,18 +56,23 @@ static uint32_t walk_table(uint32_t span)
     return (on);
 }
 
-BRIDGE_EXPORT(walk) int walk(void)
+void marks_walk(uint32_t q)
 {
     uint32_t count = 0;
     uint32_t on = 0;
     uint32_t span;
 
-    for (uint32_t s = 0; s < bridge_get_span_count(walk_q); s++) {
-        span = bridge_get_span(walk_q, s);
+    for (uint32_t s = 0; s < bridge_get_span_count(q); s++) {
+        span = bridge_get_span(q, s);
         count += count_of(bridge_get_span_table(span));
         on += walk_table(span);
     }
     BRIDGE_LOG(BRIDGE_LOG_INFO, "walk: count, on", count, on);
+}
+
+BRIDGE_EXPORT(walk) int walk(void)
+{
+    marks_walk(walk_q);
     return (0);
 }
 
