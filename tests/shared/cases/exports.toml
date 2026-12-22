@@ -1,4 +1,4 @@
-code = ["include/**", "src/**", "tests/shared/exports.py", "tests/shared/exports.toml", "tests/shared/cut_builds.py", "tests/shared/cut_builds_old.toml", ".toolchain/config/**"]
+code = ["include/**", "src/**", "tests/shared/exports.py", "tests/shared/exports.toml", "tests/shared/cut_builds.py", "tests/shared/cut_guard.py", "tests/shared/cut_builds_old.toml", ".toolchain/config/**"]
 
 [[case]]
 name = "the shared library of Bridge exports each function that its headers state, and no other"
@@ -20,3 +20,17 @@ process = "command"
 run = ["{python}", "{root}/tests/shared/cut_builds.py", "{root}/.toolchain/config/artifacts.toml"]
 claims = { status = 0, line = ["cut builds in the package: 0"] }
 false = { run = ["{python}", "{root}/tests/shared/cut_builds.py", "{root}/tests/shared/cut_builds_old.toml"] }
+
+[[case]]
+name = "a shipped program that links a cut archive is a cut build in the package"
+process = "command"
+run = ["{python}", "{root}/tests/shared/cut_builds.py", "{root}/.toolchain/config/artifacts.toml", "link"]
+claims = { status = 0, line = ["a cut build in the package: seam-shipped", "cut builds in the package: 1"] }
+false = { run = ["{python}", "{root}/tests/shared/cut_builds.py", "{root}/.toolchain/config/artifacts.toml", "unlinked"] }
+
+[[case]]
+name = "a cut of the relay with no test build stops the compile, so no package can ship a cut"
+process = "command"
+run = ["{python}", "{root}/tests/shared/cut_guard.py", "{root}", "{target}", "bare"]
+claims = { status = 0, line = ["bridge-cut: refused BRIDGE_CUT_* is for the test build of Bridge only", "bridge-cut-undescribed: refused BRIDGE_CUT_* is for the test build of Bridge only"] }
+false = { run = ["{python}", "{root}/tests/shared/cut_guard.py", "{root}", "{target}", "test"] }
