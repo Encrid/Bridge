@@ -192,3 +192,12 @@ The behaviors of *3. References* that the tailor answers:
 - Unity's default room of 128 bytes: none. `N` is stated in each field, since a default would hide the size of a row (Explicit). A default comes back if most fields of the games state the same room.
 - Unity never moves a list back into the chunk. Bridge does, but only at a `resize` to a room of `N` or less. So a short list needs no heap block and no indirection (Fast, Minimal). No list moves back by itself.
 - Bevy's `ComponentCloneBehavior`: a clone copies each list into a block of its own. A type that a clone must leave out states `BRIDGE_ON_CLONE_SKIP`: `docs/decisions/clone.md`.
+
+More behaviors of the references, each with its verdict, its reason and its need:
+
+- Unity `FixedString`: In. It is an array of `char` in the row, with a fixed room: `BRIDGE_FIELD_CHAR` with its count. The case `module_config.settings-of-every-kind` of `tests/shared/cases/config.toml` seeds and reads such a field. Need: Fast.
+- Unity native containers in a component: Out. A component holds a pointer to memory of its own, and no other part can follow it. A list field owns its bytes in the heap, and a save, a clone and a reload follow it. Need: Explicit. It comes back if a module must give a host memory that no heap can hold.
+- flecs `EcsMap`, Bevy `HashMap` and `HashSet`, and the associative containers of EnTT: Out. A list of struct elements holds the pairs, and the module searches it. Need: Minimal. It comes back if many games must search a field by a key, and a list costs too much time.
+- flecs `EcsOpaque`: Out. A type with an opaque layout gives its fields through functions of its own. Each field of Bridge has a stated kind, offset and size. Need: Explicit. It comes back if a type must hold a layout that no kind of field describes.
+- Unity `BlobAssetReference`: Out. Many rows share one block of data that does not change. No two fields of Bridge name the same bytes. A singleton or the settings hold data that each entity reads. Need: Explicit. It comes back if many entities must each name a different large block that does not change.
+- The compact encodings of Mass, for example a quantized value: Out. A field has its stated kind and size, and a module packs bits into an integer field itself. Need: Minimal. It comes back if a save or the network must pack values that a module cannot pack.
