@@ -38,7 +38,7 @@ static int check_constant(module_t *m, const declared_type_t *was,
         was->name, old->name, (long long)new->value, (long long)old->value));
 }
 
-static int check_constants(module_t *m, const declared_type_t *was,
+int abi_check_constants(module_t *m, const declared_type_t *was,
     const schema_t *is)
 {
     uint32_t i = 0;
@@ -96,6 +96,6 @@ int abi_relay(module_t *m, declared_type_t *was, enum bridge_kind kind,
             "not change what kind of type one is", was->name,
             KIND_NAMES[kind], KIND_NAMES[was->kind]));
     if (kind != BRIDGE_STRUCT)
-        return (check_constants(m, was, is));
+        return (abi_check_constants(m, was, is));
     return (relay_struct(m, was, is));
 }
