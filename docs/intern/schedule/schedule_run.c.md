@@ -11,6 +11,7 @@ This file runs a phase: a level at a time, one job for each module, and then it 
 2. `schedule_run_batch` runs the handed jobs at the same time with `pool_run`, and returns when all of them returned.
 3. Then `account_job` notes the module of each handed job on the work list. It counts each due system of the job, and notes each one that gave `BRIDGE_END` or `BRIDGE_AGAIN`.
    It counts again the toggles that each due system writes. A system of a later level then reads an exact count.
+4. Last, `bridge_say_clock` writes the record of a clock of the host that went back: `docs/intern/bridge/bridge_clock.c.md`.
 
 An exclusive system is alone in its level: `schedule_find_conflict` makes it conflict with all.
 `run_jobs` runs `block_barrier` before and after such a level. The level sees each change of the levels before it, and the later levels see its changes.

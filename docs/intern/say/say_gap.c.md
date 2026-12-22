@@ -13,7 +13,10 @@ The next record that goes ends with the count, and with the sum when it is not 0
 With `failure_gap` at `BRIDGE_NONE`, each record goes, and none is held.
 `say_flushed` tells a count that is still held, with no new record: `docs/intern/say/say_flush.c.md`.
 
-The time is `os_get_now` of the library of the platform, in nanoseconds, read only when a failure happens.
+The time is `bridge_now`, in nanoseconds, read only when a failure happens: `docs/intern/bridge/bridge_clock.c.md`.
+
+When the clock of the host goes back, its record gives the last time that the world kept in `at`. So its own gap reads no clock, and counts no read that went back.
+
 The gap is `failure_gap` times 1000000 nanoseconds.
 So a round with no failure reads no clock for it.
 The gap changes only the records. The counts of `max_system_failures` see each failure: `docs/intern/schedule/schedule_run.c.md`.

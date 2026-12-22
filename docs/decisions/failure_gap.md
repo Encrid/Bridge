@@ -38,11 +38,14 @@ docs/contributing/needs.md, *The needs*
 | --- | --- |
 | Bridge-Unreal, `FBridgeWorld::Warn`, in its file BridgeWorldRefusal.cpp | A warning of one place is written at most once a second, and the others are dropped. |
 | Linux, `printk_ratelimit` and `pr_warn_ratelimited`: https://www.kernel.org/doc/html/latest/core-api/printk-basics.html | A burst of records in an interval, then the others are dropped. A later record tells how many were suppressed. |
+| Unreal Engine, `FApp::SetCurrentTime` and `UEngineCustomTimeStep` | The engine, or a time step that the project gives, sets the time of a frame in place of the clock of the platform. |
+| Unity, `Time.captureDeltaTime` and `PlayableDirector` with `DirectorUpdateMode.Manual` | The game steps the time of a frame or of a timeline, and the clock of the platform does not. |
 
 What the references teach:
 
 - A limit by time is the common form, and the next record tells how many were held back.
 - A limit in the host, as in Bridge-Unreal, works for one host only. In the library, each host gets it with no work.
+- An engine lets the game own its time, for a replay, a capture or a test. So a library inside it reads the time of the host.
 
 ## 4. The options
 
@@ -83,7 +86,11 @@ The choices below take option B as their base, and name the need of each.
 | Choice | Need |
 | --- | --- |
 | `failure_gap` of `bridge_config_t` is the gap in milliseconds. It takes the place of `pad4`, so the size of the struct does not change. | Control, Minimal |
-| The clock is `os_get_now`, in nanoseconds, so the gap is `failure_gap` times 1000000 of its units. | Explicit |
+| The clock is `clock` of `bridge_config_t`: the host gives the time, in the nanoseconds of `os_get_now`. A null `clock` reads `os_get_now`. The gap is `failure_gap` times 1000000 of its units. | Deterministic, Control |
+| Bridge has one clock, `bridge_now`. The gap of the failures and the time of `bridge_profile` read it. No other code of Bridge reads time. | Explicit |
+| The work limits count the units of the backend, and the timeouts of a module go to the backend, which keeps its own clock. The pool waits with `OS_FOREVER`. So none of these read the clock of Bridge. | Explicit |
+| The clock of the host only rises or stays. A `clock_ud` with no `clock` is refused at `bridge_create`. | Explicit |
+| A clock that goes back while the world runs cannot be refused. Bridge keeps its last time, and writes one record of it through a gap of its own: `docs/extern/bridge.h.md`, *The clock*. | Deterministic, Explicit |
 | 0 is unset, and refused, as each other key of the world. With `BRIDGE_NONE`, no record is held: each one goes. | Explicit |
 | A host states the default of its deployment. Bridge-Host gives 1000 ms when its deployment does not state the key. | Control |
 | A system or an observer has a gap of its own. So does each kind of barrier fault of a module. These are the five wants of `left`, the barred destroys, and the attaches to an id never handed. | Explicit |
@@ -93,7 +100,8 @@ The choices below take option B as their base, and name the need of each.
 | A held record of a barrier fault adds its number of changes to the sum of its gap. The next record tells the sum, so no number is lost. | Explicit |
 | A count still held is told when the module stops, at its discard, and so at an unload, a reload and `bridge_destroy`. | Explicit |
 
-The fields of the ABI structs keep their places, and `bridge_config_t` keeps its size. Thus `BRIDGE_HOST_ABI` stays 1.
+The fields of the ABI structs keep their places. `bridge_config_t` grows by `clock` and `clock_ud` at its end, to 208 bytes.
+A host that sets neither gets the clock of the platform, as before. In the pre-release, `BRIDGE_HOST_ABI` stays 1.
 
 The cases are in `tests/shared/cases/seam.toml`:
 
@@ -101,11 +109,18 @@ The cases are in `tests/shared/cases/seam.toml`:
 | --- | --- | --- |
 | `failure_gap-holds-back-the-lines-of-one-system` | A gap of an hour writes one record of 3 failures. | `failure_gap-none-says-each-failure` |
 | `failure_gap-none-says-each-failure` | `BRIDGE_NONE` writes a record for each of 3 failures. | `failure_gap-holds-back-the-lines-of-one-system` |
-| `failure_gap-the-next-line-counts-the-lines-held-back` | With a gap of a second, the record after the gap tells the 2 records held back. | `failure_gap-none-says-each-failure` |
+| `failure_gap-the-next-line-counts-the-lines-held-back` | With a gap of a second, the host clock moves 1.2 seconds. The record after the gap tells the 2 records held back. | `failure_gap-a-line-short-of-the-gap-stays-held` |
+| `failure_gap-a-line-short-of-the-gap-stays-held` | The same frames, with a host clock that moves 0.9 seconds, hold the next record back. | `failure_gap-the-next-line-counts-the-lines-held-back` |
 | `failure_gap-a-stop-tells-the-lines-held-back` | A module that stops tells its 2 held records before the record of the stop. | `failure_gap-none-says-each-failure` |
 | `failure_gap-a-held-line-keeps-the-number-of-its-changes` | The held records of barred destroys are told at the end with the sum of their changes. | `failure_gap-none-tells-each-barred-line` |
 | `failure_gap-none-tells-each-barred-line` | `BRIDGE_NONE` tells each record of the barred destroys, and holds none back. | `failure_gap-a-held-line-keeps-the-number-of-its-changes` |
-| `failure_gap-a-line-after-the-gap-adds-the-changes-held-back` | After the gap, the next record of a barred destroy tells its changes and the sum of the changes held back. | `failure_gap-a-held-line-keeps-the-number-of-its-changes` |
+| `failure_gap-a-line-after-the-gap-adds-the-changes-held-back` | The host clock moves 1.2 seconds. The next record of a barred destroy tells its changes and the sum of the changes held back. | `failure_gap-a-barred-line-short-of-the-gap-stays-held` |
+| `failure_gap-a-barred-line-short-of-the-gap-stays-held` | The same frames, with a host clock that moves 0.9 seconds, hold the barred record back to the end. | `failure_gap-a-line-after-the-gap-adds-the-changes-held-back` |
+| `clock-null-reads-the-clock-of-the-platform` | With no clock of the host, a gap of 1 ms passes in a real wait of 50 ms. | `clock-null-with-a-long-gap-holds-the-next-line` |
+| `clock-null-with-a-long-gap-holds-the-next-line` | The same wait with a gap of an hour holds the next record back. | `clock-null-reads-the-clock-of-the-platform` |
+| `clock-a-clock-that-goes-back-keeps-the-last-time` | A host clock at 10, 5 and 4 seconds holds the failures, and tells that it went back. | `clock-a-clock-that-stays-says-nothing-of-it` |
+| `clock-a-clock-that-stays-says-nothing-of-it` | A host clock that stays at 10 seconds writes no record of the clock. | `clock-a-clock-that-goes-back-keeps-the-last-time` |
+| `config.clock_ud-with-no-clock-refused` | A `clock_ud` with no `clock` is refused. | `config.failure_gap-unset-refused` |
 | `config.failure_gap-unset-refused` | 0 is refused. | `config.table_keep-unset-refused` |
 | `config.failure_gap-negative-refused` | -1 is refused. | `config.failure_gap-unset-refused` |
 
