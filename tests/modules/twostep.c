@@ -90,10 +90,17 @@ static void register_all(void)
     position = BRIDGE_COMPONENT("game:Position", position_t, BRIDGE_DELETE,
         BRIDGE_TABLE);
     terms[0].slot = position;
+#ifdef MORE_FIRST
+    adding = BRIDGE_ADD_SYSTEM("more", "update", terms, 1, &position,
+        CHANGE_COUNT, nullptr, 0);
+    doubling = BRIDGE_ADD_SYSTEM("twice", "update", terms, 1, &position,
+        CHANGE_COUNT, &adding, MORE_BEFORE_COUNT);
+#else
     doubling = BRIDGE_ADD_SYSTEM("twice", "update", terms, 1, &position,
         CHANGE_COUNT, nullptr, 0);
     adding = BRIDGE_ADD_SYSTEM("more", "update", terms, 1, &position,
         CHANGE_COUNT, &doubling, MORE_BEFORE_COUNT);
+#endif
 #ifdef THIRD
     after_more[0] = adding;
     after_more[1] = adding;
