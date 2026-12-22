@@ -42,6 +42,10 @@ static inline void stamp_type(storage_t *r, uint32_t t,
         stamp_column(r, t, type->id, number);
     if (type->kept == BRIDGE_DIRECT_INDEXED && r->cell_stamps)
         r->cell_stamps[2u * type->id] = number;
+    if (type->list_count && r->item_stamps) {
+        r->item_stamps[type->id] = number;
+        r->item_stamps[r->type_room] = number;
+    }
 }
 
 static inline void stamp_later(storage_t *r, uint32_t to, uint32_t from,

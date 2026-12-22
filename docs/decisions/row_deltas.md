@@ -142,6 +142,17 @@ Each choice below refines option C, with the need it serves.
 | A slot goes whole when its mark is too new for `since`, or when its holders differ. An apply joins the runs with its cells. | Explicit |
 | The walk of the section 6 depends on the layout of the types. The refresh keeps a sum of that layout, and the tick of its last change. | Deterministic |
 | When it changed at or after `since`, the delta holds the section 6 whole, so the apply needs no type that its image lacks. | Explicit |
+| The section 8 holds each block of the heap, with the items of the lists, and each share of a module. It went whole in each delta. | Scalable |
+| So the heap has a mark too: a copy of its blocks, with a tick for each block and for the gap before it. | Scalable |
+| The heap counts each edit of its list. The refresh walks the list only when the count changed, as `heap_take` moves the list. | Fast |
+| A system writes the items of a list only through a write term on its type. So that term stamps the items of the type. | Explicit |
+| The refresh compares only the blocks of a type with such a stamp. A mark for each block would cost each write of an item. | Fast |
+| In a delta, the heap holds each changed block, and each block after a changed gap, with the place of the block before it. | Scalable |
+| The apply removes the blocks of its image between those 2 places, since the world holds no block there. | Explicit |
+| An entry costs 8 bytes more than a block of the whole form. When the part is not smaller, the delta holds the blocks whole. | Fast |
+| Any code of a module can write its shares, and no term names them. No stamp is possible, so each refresh compares their bytes in use. | Explicit |
+| That cost grows with the bytes in use of the arena, not with the heap or the world. A delta holds only the chunks of 64 bytes that changed. | Scalable |
+| When the layout of the shares changed at or after `since`, the delta holds them whole. | Explicit |
 | The image, the checksum and the format of each other section of a delta stay as they are. | Minimal |
 
 `IMAGE_VERSION`, `BRIDGE_ABI` and `BRIDGE_HOST_ABI` stay 1, as each version before a release does. No call and no struct of the API changes.
@@ -151,12 +162,14 @@ In CPU, a refresh costs the rows of each column with a stamp since the last refr
 A column with no stamp costs nothing. So the cost of a take grows with the written columns, not with the world.
 
 The section 6 costs the same: only the slots with a stamp since the last refresh. So CPU grows with the written columns and slots.
+The heap costs its blocks only when its list changed, and the bytes of the stamped lists. The shares cost their bytes in use.
 
 In memory, the marks hold a second copy of each column that a table keeps. Each row adds a toggle byte and a tick of 4 bytes.
 The entities of a table cost 12 bytes for each row. So N rows with a column of S bytes cost at most N * (S + 17) bytes.
 A table whose rows or types change takes a new block. During that refresh, both blocks exist.
 
 The marks of the section 6 hold a copy of each of its slots, with a tick of 4 bytes for each holder.
+The marks of the section 8 hold a copy of the heap and of the arena. They add 32 bytes for each block, and a tick for each 64 bytes of the arena.
 
 For Minimal, the marks are the least state that finds a changed row with no mark of each write, as option B needs.
 They exist only with `track_changes`, and only after the first take. Option E cuts only the ticks, not the copy.

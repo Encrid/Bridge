@@ -190,6 +190,10 @@ struct storage {
     uint32_t marked;
     struct cell_mark **cell_marks;
     uint32_t *cell_stamps;
+    uint32_t *item_stamps;
+    struct heap_mark *heap_mark;
+    uint8_t *heap_copy;
+    struct share_mark *share_mark;
     uint64_t type_sum;
     uint32_t typed;
 };

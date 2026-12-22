@@ -82,6 +82,14 @@ void storage_merge_bytes(delta_merge_t *m, const uint8_t *base,
 
 void storage_merge_cells(delta_merge_t *m);
 
+void storage_merge_space(delta_merge_t *m);
+
+uint32_t storage_pass_blocks(image_in_t *in, image_out_t *o, uint32_t n);
+
+void storage_merge_heap_part(delta_merge_t *m, uint32_t was, uint32_t count);
+
+void storage_merge_shares_part(delta_merge_t *m);
+
 void storage_merge_bits(delta_merge_t *m, const uint8_t *base,
     uint32_t size);
 

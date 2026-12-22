@@ -8,6 +8,7 @@ Both streams hold the 11 sections in one order, each with its head.
 The section 3, the index, joins by its pages: `docs/intern/storage/storage_merge_index.c.md`.
 The section 5, the rows, joins by its tables: `docs/intern/storage/storage_merge_rows.c.md`.
 The section 6, the cells, joins by its slots: `docs/intern/storage/storage_merge_cells.c.md`.
+The section 8, the space, joins by its blocks and its runs: `docs/intern/storage/storage_merge_space.c.md`.
 Each other section of the delta is whole, so the join copies it.
 
 The head of a section in the output needs the length of its body before the body.
