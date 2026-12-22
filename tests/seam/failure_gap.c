@@ -51,8 +51,9 @@ void test_gap_barred(host_t *h)
     bridge_artifact_t a;
     long long gap = 0;
     int frames = 0;
+    double wait = 0;
 
-    (void)sscanf(h->arg, "%lld %d", &gap, &frames);
+    (void)sscanf(h->arg, "%lld %d %lf", &gap, &frames, &wait);
     h->cfg.failure_gap = (int32_t)gap;
     if (host_open(h))
         return;
@@ -63,5 +64,9 @@ void test_gap_barred(host_t *h)
     a.cfg.max_system_failures = BRIDGE_NO_LIMIT;
     host_load(h, &a);
     host_run_frames(h, frames);
+    if (wait > 0) {
+        wait_past(wait);
+        host_run_frames(h, 1);
+    }
     host_close(h);
 }

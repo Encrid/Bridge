@@ -1925,6 +1925,7 @@ Each record of Bridge has the level `BRIDGE_ERR`, unless its group tells another
 - `table_growth is <number>, which is less than 100`
 - `table_hash_fill is <number>, which is not 1 to 99`
 - `table_retry is <number>, which is not 1 to 99`
+- `failure_gap is unset`
 - `failure_gap is <number>, which is neither a time nor BRIDGE_NONE`
 - `the deployment configures no backend, and a module is run by one`
 - `backend <index> has no name`
