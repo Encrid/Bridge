@@ -1479,7 +1479,7 @@ The take changes nothing in the world. Bridge allocates nothing for the image.
 With `track_changes`, a take first brings the marks of the rows up to date: *bridge_take_delta*.
 The result is -1 if the call cannot read, or after the world stopped, or if Bridge has no memory for the marks.
 
-The image starts with the magic `BRIDGIMG`, its version, its kind, the tick, the count of its sections, its length and the hash of its shape.
+The image starts with the magic `BRIDGIMG`, its version, its kind and the tick. Then come the count of its sections, its length and the hash of its shape.
 The shape is the modules in load order, the types by storage id, the systems in any order, the budget and the knobs.
 It is also the phases, and the names and the pairs of `[order]`.
 Only a world of the same version and the same shape can take the image back: *bridge_apply_image*.
