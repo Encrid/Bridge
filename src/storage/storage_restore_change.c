@@ -92,4 +92,5 @@ void storage_restore_ids(storage_t *r, image_in_t *in, module_t *m,
         return;
     m->id_count = (uint32_t)v[4];
     m->id_next = (uint32_t)v[5];
+    m->ids_log = (ids_log_t){ .tick = r->w->ticks };
 }

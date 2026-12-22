@@ -63,6 +63,10 @@ void storage_follow(storage_t *r)
     r->following = true;
     r->follows_sum = r->delta_summed ? r->delta_sum : storage_sum_image(r);
     r->delta_summed = false;
-    for (uint32_t p = 0; r->page_stamps && p < pages; p++)
+    for (uint32_t p = 0; r->page_stamps && p < pages; p++) {
         r->page_stamps[p] = r->w->ticks - 1u;
+        r->head_stamps[p] = r->w->ticks - 1u;
+    }
+    for (uint32_t e = 0; r->ref_stamps && e <= r->w->references; e++)
+        r->ref_stamps[e] = r->w->ticks - 1u;
 }

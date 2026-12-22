@@ -16,6 +16,12 @@ The head keeps the tail in its `t_prev`, so an entry joins at the end in a step.
 `by_holder` heads, for each index, a list of the entries that the entity holds. It needs no order, so it has one link.
 A freed entry goes to the head of `ref_free`, and its type becomes `REF_FREE`, so a walk of the pool skips it.
 
+## The stamps
+
+Only this file changes an entry or a head after a load. Each change stamps the entries that it writes, before the write.
+It also stamps the page of the heads of the target or of the holder whose list it changes: `docs/intern/storage/storage_page.h.md`.
+An apply writes the whole pool, and then gives each stamp the tick before the image.
+
 ## Functions
 
 | Function | Result |

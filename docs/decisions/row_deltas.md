@@ -159,6 +159,19 @@ Each choice below refines option C, with the need it serves.
 | Any code of a module can write its shares, and no term names them. No stamp is possible, so each refresh compares their bytes in use. | Explicit |
 | That cost grows with the bytes in use of the arena, not with the heap or the world. A delta holds only the chunks of 64 bytes that changed. | Scalable |
 | When the layout of the shares changed at or after `since`, the delta holds them whole. | Explicit |
+| The section 9 holds the ids that each module holds ready to spawn, 8 bytes each. It went whole in each delta. | Scalable |
+| A refill drops the used ids at the front of the block and adds new ids at the back. So the ids added since `since` are a tail of the block. | Explicit |
+| Each refill that adds ids logs its tick in a ring of 16. A delta holds only the tail, and the join takes the head from the back of its image. | Scalable |
+| A refill that gives ids back, a restore, or a ring that lost an entry of the tail sends the block whole. | Explicit |
+| The join refuses a tail longer than the block, or a head longer than the block of its image. | Explicit |
+| The section 7 holds the pool of references and the heads of each entity. It went whole in each delta. | Scalable |
+| After a load, only 2 functions write the pool or its heads. They stamp each entry that they write, and the page of its heads. | Explicit |
+| A delta holds each run of entries and each page of 64 heads with a stamp at or after `since`. | Scalable |
+| When those parts cost as much as the whole section, the delta holds it whole. | Fast |
+| The join gives 0 heads to each entity past the index of its image. Such an entity has no entry, or its page has a stamp. | Explicit |
+| A field of kind keep has no entry in the pool. Its value is a cell of its component, so a delta carries it with the rows of the section 5. | Explicit |
+| A barrier took and added again each entry of each changed holder, which stamped them. It now keeps the entries whose fields did not change. | Scalable |
+| An apply gives each stamp of the references the tick before the image, as for the pages of the index. | Deterministic |
 | The image, the checksum and the format of each other section of a delta stay as they are. | Minimal |
 
 `IMAGE_VERSION`, `BRIDGE_ABI` and `BRIDGE_HOST_ABI` stay 1, as each version before a release does. No call and no struct of the API changes.
@@ -171,12 +184,44 @@ The section 6 costs the same: only the slots with a stamp since the last refresh
 The heap costs its blocks only when its list changed, and the bytes of the stamped lists. The shares cost their bytes in use.
 The section 3 reads a tick of 4 bytes for each 64 entities. That grows with the world, but by 1 byte for each 16 entities.
 
+The section 7 reads the same for its heads, and a tick for each entry of its pool. The section 9 reads at most 16 ticks for each module.
+
 In memory, the marks hold a second copy of each column that a table keeps. Each row adds a toggle byte and a tick of 4 bytes.
 The entities of a table cost 12 bytes for each row. So N rows with a column of S bytes cost at most N * (S + 17) bytes.
 A table whose rows or types change takes a new block. During that refresh, both blocks exist.
 
 The marks of the section 6 hold a copy of each of its slots, with a tick of 4 bytes for each holder.
 The marks of the section 8 hold a copy of the heap and of the arena. They add 32 bytes for each block, and a tick for each 64 bytes of the arena.
+
+The bytes of a delta in the drift world: 1600 entities, 750 holders of each optional type, 750 references, 1600 spawn ids.
+The spawn case also loads an idle module with 256 ids. "Before" is the delta before this change.
+
+| Section | Edit | Delta after | Before |
+| --- | --- | --- | --- |
+| 3 index | no destroy (1 row toggled) | 16 | 25144 |
+| 3 index | 1 row destroyed | 1600 | 25144 |
+| 3 index | each of 750 rows destroyed (goes whole) | 19024 | 25144 |
+| 5 rows | 1 row written | 24 | 3000 (the column) |
+| 5 rows | each row written | 3016 | 3000 |
+| 5 rows | 1 row toggled / 1 row destroyed | 32 / 40 | the column |
+| 6 cells | no edit (heads only) | 72 | 37664 |
+| 6 cells | 1 list cell changed | 88 | 37664 |
+| 6 cells | each list cell changed | 12072 | 37664 |
+| 6 cells | 1 direct cell written | 96 | 37664 |
+| 6 cells | each direct cell written | 18072 | 37664 |
+| 7 references | no ref change | 24 | 48840 |
+| 7 references | 1 ref changed | 584 | 48840 |
+| 7 references | each of 750 refs changed (still in parts) | 36512 | 48840 |
+| 7 references | 1 keep ref changed (its row: 6200 bytes in section 5) | 24 | 48840 |
+| 7 references | 1 keep ref of a holder whose Tie names 1 target twice | 24 | 48872 |
+| 8 heap | no edit | 88 | 30064 |
+| 8 heap | 1 list written | 136 | 30064 |
+| 8 heap | each list written (goes whole) | 30080 | 30064 |
+| 8 heap | 1 list cell changed (the cell case) | 184 | 30104 |
+| 8 heap | each list cell changed (goes whole) | 30120 | 30104 |
+| 9 module ids | a frame with no spawn | 48 | 12840 |
+| 9 module ids | 1 spawn, next to an idle module | 112 | 14928 |
+| 9 module ids | 17 refills since `since` (the block goes whole) | 12888 | 14928 |
 
 For Minimal, the marks are the least state that finds a changed row with no mark of each write, as option B needs.
 They exist only with `track_changes`, and only after the first take. Option E cuts only the ticks, not the copy.

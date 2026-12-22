@@ -138,7 +138,7 @@ Each choice below refines option D, with the need it serves.
 | Each table keeps a tick of its rows, which each spawn, move, destroy and detach sets. The marks of the rows read it. | Explicit |
 | A delta holds each page of 64 entries of the index that changed at or after that tick. Each page keeps a tick. | Fast |
 | An apply sets the tick of each page to the tick before the image. A delta since that apply then holds no page that did not change. | Fast |
-| A delta holds each other section whole: the list of tables, free space, references, heap, arena, cells, modules, systems and messages. | Minimal |
+| A delta holds each other section whole: the list of tables, free space, systems and messages. | Minimal |
 | A tick is after another by the rule of the change ticks, so a delta works across the wrap of 32 bits. | Deterministic |
 | A delta needs `track_changes`. Without it, the take of a delta is refused with one line. | Explicit |
 | An apply checks the whole image first: its version, its length, the shape of the world and the bounds of each section. | Explicit |

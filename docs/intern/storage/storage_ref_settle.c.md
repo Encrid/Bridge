@@ -6,8 +6,9 @@ The barrier, the delete of an unload and the conversion of a reload each call it
 ## Two passes
 
 The first pass takes, for each entity that the barrier changed, each entry that it holds.
+It keeps the entries of a holder whose fields still name the same entities: `docs/intern/storage/storage_ref_same.c.md`.
 For an entity that the barrier destroyed, it also walks the entries that name it, and calls `clear_named` for each holder that lives on.
-The second pass goes over each changed entity that lives.
+The second pass goes over each changed entity that lives and holds no entry.
 Each of its fields of clear or cascade that names a live entity gets an entry.
 A dead target gets 0 in a field of clear, and dooms the holder in a field of cascade.
 

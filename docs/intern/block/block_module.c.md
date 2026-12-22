@@ -12,6 +12,8 @@ They are real entities with nothing on them, which no query matches, and they co
 `block_refill` keeps the ids that the module did not use, and moves them to the front of the block.
 Storage then gives fresh ids for the rest.
 A module that used no id since the last barrier has no id to move, so a quiet barrier costs little.
+Each refill that adds ids logs the tick and the count: `docs/intern/storage/storage_id_log.c.md`.
+A refill that gives ids back cuts the back of the window, so it sets `ids_log.tick` instead.
 
 `block_refill` keeps at most `spawns` ids, and gives the others back to storage.
 A reload that states fewer `spawns` than before leaves more ids than that: `docs/intern/reload/reload_record.c.md`, *The ids*.

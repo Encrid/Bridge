@@ -71,14 +71,14 @@ void storage_settle_refs(storage_t *r)
         index = r->changed[i];
         if (r->folded[index] & DROPPED)
             continue;
-        while (r->by_holder[index])
+        while (r->by_holder[index] && !storage_refs_same(r, index))
             storage_forget_ref(r, r->by_holder[index]);
         if (index && r->index[index].table == DEAD)
             settle_target(r, index);
     }
     for (uint32_t i = 0; r->refs && i < r->changed_count; i++) {
         index = r->changed[i];
-        if (!(r->folded[index] & DROPPED)
+        if (!(r->folded[index] & DROPPED) && !r->by_holder[index]
             && (!index || r->index[index].table != DEAD))
             settle_holder(r, index);
     }

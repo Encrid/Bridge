@@ -307,6 +307,8 @@ void storage_drop(storage_t *r, storage_type_t *type,
     enum bridge_on_unload policy);
 
 void storage_release(storage_t *r, const uint64_t *ids, uint32_t count);
+void storage_note_ids(module_t *m, uint32_t tick, uint32_t added);
+uint32_t storage_ids_tail(const module_t *m, uint32_t since);
 
 void storage_hand_out(storage_t *r, const uint64_t *ids, uint32_t count);
 
