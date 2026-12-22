@@ -1061,11 +1061,11 @@ The time and the count stay 0 while `profile` is off. A pull never resets a coun
 
 | Not used | Why | The condition that brings it back |
 | --- | --- | --- |
-| Metrics from the members of components, as `FLECS_METRICS` | A host reads a column with `bridge_read_column` and makes its own metrics: Minimal, Extensible. | A copy of the columns for metrics shows in a profile of the host. |
-| Alerts from queries, as `FLECS_ALERTS` | A host runs `bridge_match` and raises its own alerts: Minimal, Extensible. | A match for each alert at each frame shows in a profile of the host. |
+| Metrics from the members of components, as `FLECS_METRICS` | A host reads a column with `bridge_read_column` and makes its own metrics: Minimal, Extensible. | - |
+| Alerts from queries, as `FLECS_ALERTS` | A host runs `bridge_match` and raises its own alerts: Minimal, Extensible. | - |
 | The profiler of the script IR of flecs | Bridge has no script. | Bridge gets a script. |
 | The place in the source of each spawn and change, as `track_location` of Bevy | The module ABI states no place in the source: Fast, Minimal. | The module ABI states a place in the source for each call. |
-| A stat category, as Mass gives one | A category of stats is a part of the host: Modular. | A tool must read stats from Bridge with no host. |
+| A stat category, as Mass gives one | A category of stats is a part of the host: Modular. | - |
 
 ## bridge_trace_t
 

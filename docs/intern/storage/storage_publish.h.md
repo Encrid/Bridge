@@ -43,7 +43,7 @@ One module that storage writes for.
 | `access` | After `owned`, the rows of access: the systems, then the observers, each a byte per declared type. |
 | `at`, `end` | Where the next thing goes in its private memory, and where its span region ends. |
 | `all` | A declaration changed, or storage never wrote for the module: storage writes each table, and not only the touched ones. |
-| `again` | The end of the spans moved, so storage writes each list of an observer again: `docs/intern/storage/storage_spans.c.md`, *Where the spans go*. |
+| `again` | Storage writes each span of the module from the start, or the end of the spans moved. Either way it writes each list of an observer again: `docs/intern/storage/storage_spans.c.md`, *Where the spans go*. |
 | `full` | The name of the observer whose list did not fit, or null. |
 
 `lay_private` places these arrays in the private memory, one after another, and leaves `at` past them for the spans.

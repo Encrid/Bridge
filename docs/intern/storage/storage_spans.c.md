@@ -34,8 +34,8 @@ The spans begin on an 8-byte bound, and storage rounds the end of the spans up t
 | One cache that equal queries share, as Unity shares it | Each system keeps its own spans and its own mark `changed`, so a shared list still needs a copy for each system: Minimal, Fast. | A profile shows many systems with equal terms. |
 | A test of whether a table matches a query, as `EntityQueryMask` of Unity | A module matches by its terms, and the host matches by `bridge_match`: Minimal. | A module must test one table against a query of its own. |
 | `transmute` and `join` of Bevy, a query made from other queries | A module adds a system with the terms that it needs, and a host walks any terms with `bridge_match`: Minimal. | A module must make a query at run time. |
-| A group of EnTT that owns its pools, and keeps their entities in one order at the front | A table already packs each entity of one archetype in its columns, in one order: Minimal. | A system must walk the entities of several archetypes as one packed array. |
-| The groups of EnTT that do not own, and the refusal of a delete in place | Bridge has no group. The list of a system already holds each table that its terms match: Minimal. | A profile shows the match of a new table against each system as a cost that matters. |
+| A group of EnTT that owns its pools, and keeps their entities in one order at the front | A table already packs each entity of one archetype in its columns, in one order: Minimal. | - |
+| The groups of EnTT that do not own, and the refusal of a delete in place | Bridge has no group. The list of a system already holds each table that its terms match: Minimal. | - |
 
 ## The smallest set
 
