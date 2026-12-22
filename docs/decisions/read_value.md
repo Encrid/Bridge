@@ -39,7 +39,7 @@ docs/contributing/needs.md, *Explicit*
 
 ## 3. References
 
-These references come from the sources under `D:/Work/m42/research`, read on 2026-12-12.
+Read on 2026-12-12: the references below.
 
 | Reference | What it does |
 | --- | --- |

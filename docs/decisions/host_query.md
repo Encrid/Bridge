@@ -34,7 +34,7 @@ docs/extern/bridge_abi.h.md, *bridge_term_t*
 
 ## 3. References
 
-Rows Q1, Q6, Q9 and D3 of the reports in `D:/Work/m42/research` give the sources, read on 2026-12-12.
+The sources, as read on 2026-12-12.
 
 | Reference | What a tool outside the systems runs |
 | --- | --- |

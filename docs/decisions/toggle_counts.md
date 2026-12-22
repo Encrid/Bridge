@@ -34,7 +34,7 @@ docs/extern/bridge_abi.h.md, *Conflicts*
 
 ## 3. References
 
-The research reports of `D:/Work/m42/research` hold these references, read on 2026-12-10.
+On 2026-12-10, each of these references was read.
 
 | Reference | What it does |
 | --- | --- |

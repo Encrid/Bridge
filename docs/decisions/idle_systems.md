@@ -31,7 +31,7 @@ docs/contributing/needs.md, *Explicit*
 
 ## 3. References
 
-Each reference below was read on 2026-12-10 for the research reports in `D:/Work/m42/research`.
+Each reference below was read on 2026-12-10, at its address.
 
 | Reference | What it does |
 | --- | --- |

@@ -31,7 +31,7 @@ docs/contributing/needs.md, *Deterministic*
 
 ## 3. References
 
-The reports in `D:/Work/m42/research` cite these sources. Read on 2026-12-10.
+The read of these sources was on 2026-12-10.
 
 | Reference | What it gives a profiler |
 | --- | --- |

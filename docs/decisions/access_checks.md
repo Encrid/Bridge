@@ -30,7 +30,7 @@ docs/extern/bridge_abi.h.md, *bridge_header_t*
 
 ## 3. References
 
-The references below come from the research reports of `D:/Work/m42/research`, read on 2026-12-10.
+The references below were read on 2026-12-10.
 
 | Reference | What checks the access of a system |
 | --- | --- |

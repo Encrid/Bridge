@@ -37,7 +37,7 @@ docs/extern/bridge.h.md, *Observer passes*
 
 ## 3. References
 
-The reports in `D:/Work/m42/research` cite these sources. Read on 2026-12-12, in the copies of that folder.
+These sources were read on 2026-12-12.
 
 | Reference | What it does for the step that applies the queued changes |
 | --- | --- |
