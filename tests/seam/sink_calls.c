@@ -36,6 +36,8 @@ static int call_world(host_t *h, const char *name)
         return (bridge_usage(h->w, nullptr, nullptr));
     if (!strcmp(name, "bridge_module_usage"))
         return (bridge_module_usage(h->w, nullptr, 0));
+    if (!strcmp(name, "bridge_set_system"))
+        return (bridge_set_system(h->w, 0, false));
     count = bridge_list_modules(h->w, list, 4);
     if (count > 0)
         printf("listed %s\n", list[0].identity);
