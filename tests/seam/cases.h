@@ -296,6 +296,7 @@ void test_walk_optional(host_t *h);
 void test_pick_sparse(host_t *h);
 
 void test_hear_singleton_twice(host_t *h);
+void test_read_singleton(host_t *h);
 
 void test_call_with_nulls(host_t *h);
 
@@ -534,6 +535,7 @@ void test_say_found_reload(host_t *h);
 void test_say_found_pending(host_t *h);
 void test_say_toggle(host_t *h);
 void test_say_value(host_t *h);
+void test_say_value_call(host_t *h);
 void test_say_spawn_more(host_t *h);
 
 void test_ranges(host_t *h);
@@ -552,6 +554,7 @@ void test_copier(host_t *h);
 
 void test_hold_lists(host_t *h);
 void test_hold_post(host_t *h);
+void test_read_post_value(host_t *h);
 void test_hold_leave(host_t *h);
 void test_hold_template(host_t *h);
 void test_hold_place(host_t *h);
