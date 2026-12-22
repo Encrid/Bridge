@@ -90,6 +90,7 @@ static const struct {
     { "value-all", test_say_value }, { "value-bare", test_say_value },
     { "value-dead", test_say_value }, { "value-off", test_say_value },
     { "value-on", test_say_value }, { "value-short", test_say_value },
+    { "kept", test_say_kept },
 };
 
 void test_shown(host_t *h)

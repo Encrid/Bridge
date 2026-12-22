@@ -128,7 +128,7 @@ The room of the queue of the module bounds a list: `changes` of its config. A lo
 | --- | --- |
 | `bridge_describe` | C1. The description of a type by its name or its index, into a buffer of the caller, with offsets from the start of the buffer. Gives the size; 0 for no such type. |
 | `bridge_count_types` | C1. The count of types in the list of the world. |
-| `bridge_list_tables` | C2. Each table with a row, by id: its id, its rows and its entity ids. |
+| `bridge_list_tables` | C2. Each table that has rows or is kept empty, by id: its id, its rows, its entity ids and its `kept` flag. |
 | `bridge_table_types` | C2. The type indices of a table. |
 | `bridge_read_column` | C2. The base, the stride and the rows of a type in a table, and its bits for a toggle. |
 | `bridge_read_cells` | C2. The ids and the values of a type kept out of the tables, by id. |
