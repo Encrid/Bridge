@@ -105,7 +105,8 @@ The size, the alignment and each offset of `bridge_trace_t` stay. `BRIDGE_HOST_A
 | --- | --- |
 | BB-Native | Nothing. |
 | BB-Wasm | Nothing. |
-| Bridge-Host | A span of Unreal Insights named `barrier` when `barrier` is 1, on the game thread. |
+| Bridge-Host | Nothing: it calls no `bridge_set_trace`. |
+| Bridge-Unreal | Nothing: its trace opens a span of Unreal Insights for each begin, named by `name`, on the thread of the call. Thus a barrier gets a span named `barrier`. |
 
 ## 8. Conclusion
 
