@@ -24,8 +24,12 @@ constexpr uint32_t IDS_TRIALS = 12;
 
 static const char SPLIT_ID[] = "sliced:sliced@0.1.0";
 static const char OTHER_ID[] = "sliced:other@0.1.0";
-static const bridge_order_t ORDER[1] = { { "sliced:sliced:walk",
-    "sliced:other:seed" } };
+static const bridge_order_t ORDER[4] = {
+    { "sliced:sliced:seed", "sliced:other:seed" },
+    { "sliced:sliced:seed", "sliced:other:walk" },
+    { "sliced:sliced:walk", "sliced:other:seed" },
+    { "sliced:sliced:walk", "sliced:other:walk" }
+};
 static const char *const NO_LOSS[1] = { "none:Gone.x" };
 
 typedef struct {
@@ -57,7 +61,7 @@ static bool open_ids(ral_ids_t *s, uint32_t trial, uint64_t draw,
     ral_init(&s->h);
     s->h.cfg.threads = 4;
     s->h.cfg.order = ORDER;
-    s->h.cfg.order_count = 1;
+    s->h.cfg.order_count = 4;
     s->h.cfg.ranges = trial & 1 ? &s->range : nullptr;
     s->h.cfg.range_count = trial & 1;
     s->count = trial < IDS_GROUPS ? 1 : 2;
