@@ -35,14 +35,6 @@ name = "XDG_CACHE_HOME"
 why = "the cache folder of the user on Linux, where the toolchain keeps zig; the machine sets it, not a row"
 
 [[read]]
-name = "C23_PHASES_CUT"
-why = "dev still cuts a phase line by this variable; pull request 211 makes it an argument of the case, and then this entry goes"
-
-[[read]]
-name = "C23_TEST"
-why = "the toolchain marks each case that it runs, so that C23_PHASES_CUT works only inside a case; it goes with C23_PHASES_CUT"
-
-[[read]]
 name = "C23_FREE_MEMORY"
 why = "a run can state the free memory of the machine to the toolchain; no row of this project sets it"
 
