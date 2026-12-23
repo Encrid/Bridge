@@ -8,13 +8,23 @@
 
     #include "storage_inside.h"
 
+    #if defined(BRIDGE_CUT_RUN_ORDER) && !defined(BRIDGE_TEST_BUILD)
+        #error BRIDGE_CUT_* is for the test build of Bridge only
+    #endif
+
+    #ifdef BRIDGE_CUT_RUN_ORDER
+constexpr bool IN_TURN = false;
+    #else
+constexpr bool IN_TURN = true;
+    #endif
+
 static inline bool is_before(const module_t *a, const module_t *b)
 {
     uint64_t turn = a->marks[a->mark_at].turn;
     uint64_t other = b->marks[b->mark_at].turn;
 
     if (turn != other)
-        return (turn < other);
+        return ((turn < other) == IN_TURN);
     return (a->place < b->place);
 }
 

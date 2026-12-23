@@ -558,6 +558,7 @@ void test_read_post_value(host_t *h);
 void test_hold_leave(host_t *h);
 void test_hold_template(host_t *h);
 void test_hold_place(host_t *h);
+void test_place_rule(host_t *h);
 void test_hold_chat(host_t *h);
 void test_relay_frozen(host_t *h);
 void test_say_rooms(host_t *h);

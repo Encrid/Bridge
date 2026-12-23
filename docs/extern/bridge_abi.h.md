@@ -1095,6 +1095,7 @@ Each list owns its items, so no two rows share them. Bridge places, moves, copie
 
 - An `attach` hands over the items: *The hand-over*.
 - At the barrier, a list of `N` items or fewer goes in the row. A longer list takes a block of the heap with room for `count` items.
+- The clones of a barrier take their blocks first. Then the attaches and the resizes take theirs in the turns of the calls that asked them. So a list gets the same block on 1 thread or on many: Deterministic.
 - An attach over a value, a `detach` and a `destroy` free its blocks at their barrier, once its observers ran. So a reader in a phase never sees a block freed under it. An exclusive system reads its lists again after each change: *An apply*.
 - A `clone` gives the copy blocks of its own, with the same items.
 - An unload frees the blocks of the rows that go, and a row that stays keeps them.
