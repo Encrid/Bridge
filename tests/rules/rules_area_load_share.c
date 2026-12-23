@@ -101,7 +101,7 @@ static bool grow(host_t *h, const ral_plan_t *p, rules_try_t *t)
     if (p->neighbour && bridge_load(h->w, &a))
         return (ral_why(t, "the namer was refused: %s", ral_last_error()));
     state(&a, NEW, "ticker-alloc", p->next);
-    rc = bridge_reload(h->w, &a);
+    rc = bridge_reload(h->w, &a, 1);
     if (rc != (taken ? 0 : 1))
         return (ral_why(t, "the reload gave %d: %s", rc, ral_last_error()));
     if (p->kind == RAL_EXHAUSTED && !ral_count(nullptr, "alloc: its "

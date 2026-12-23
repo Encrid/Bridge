@@ -52,7 +52,7 @@ int bridge_list_modules_now(bridge_world_t *w, bridge_module_info_t *out,
     while (m) {
         if (out && count < max) {
             out[count].identity = m->identity;
-            out[count].state = (m->stopped & !stopped) | running
+            out[count].state = ((m->stopped & !stopped) | running)
                 ? BRIDGE_STOPPED : BRIDGE_RUNNING;
             out[count].split = m->split;
         }

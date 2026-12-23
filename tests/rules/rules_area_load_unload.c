@@ -117,8 +117,8 @@ static const char *const HELD_IDS[3] = { "game:typer@0.1.0",
     "game:user@0.1.0", "game:retype@0.1.0" };
 static const char *const HELD_FILES[3] = { "typer", "user", "retype-vec2" };
 static const char *const HELD_KINDS[4] = { "loads of the typer",
-    "loads of the user", "loads of another layout", "refusals of a held "
-    "type" };
+    "loads of the user", "loads of another layout",
+    "refusals of a held type" };
 
 typedef struct {
     host_t h;
