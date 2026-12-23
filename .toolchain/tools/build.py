@@ -532,9 +532,9 @@ def joined(args):
 
 
 def caches_of(config, root):
-    root, found = Path(root).resolve(), {}
+    root, found = Path(os.path.abspath(root)), {}
     for name, path in shared.caches(shared.HERE, config['build']['cache']).items():
-        path = path.resolve()
+        path = Path(os.path.abspath(path))
         found[name] = str(path.relative_to(root) if path.is_relative_to(root) else path)
     return found
 
