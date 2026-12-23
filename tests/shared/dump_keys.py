@@ -10,8 +10,8 @@ import threading
 import time
 from pathlib import Path
 
-STUB = '''import os, sys
-with open(os.environ['STUB_COUNT'], 'a', encoding='utf-8') as out:
+STUB = '''import os, sys, uuid
+with open('%s.%s' % (os.environ['STUB_COUNT'], uuid.uuid4().hex), 'w', encoding='utf-8') as out:
     out.write(sys.argv[-1] + '\\n')
 if os.environ.get('STUB_MODE') != 'empty':
     print('{"id": "0x1", "kind": "TranslationUnitDecl", "inner": []}')
@@ -42,8 +42,7 @@ def command(home, source, define):
 def made(rewrite, home, jobs):
     with contextlib.redirect_stdout(io.StringIO()):
         rewrite.dumps(home, jobs, 2, home / 'build' / 'trees', lambda root, path, tree: tree)
-    count = home / 'count.txt'
-    return len(count.read_text(encoding='utf-8').splitlines()) if count.is_file() else 0
+    return len(list(home.glob('count.txt.*')))
 
 
 def variants(rewrite, home, broken):
@@ -87,6 +86,30 @@ def unscanned(rewrite, home, broken):
     made(rewrite, home, jobs)
     return 'an include of a macro makes its tree again in each run: %s' % (
         'yes' if made(rewrite, home, jobs) == 2 else 'no')
+
+
+def ordered(rewrite, home, broken):
+    if broken:
+        first = rewrite.located_in
+        rewrite.located_in = lambda name, places, memo: first(name, places, memo)[:1]
+    (home / 'other' / 'a.h').write_text('#define A_VALUE 3\n', encoding='utf-8')
+    one = command(home, 'src/a.c', '-DONE')
+    jobs = [('src/a.c', one[:2] + ['-isystem', (home / 'other').as_posix()] + one[2:])]
+    made(rewrite, home, jobs)
+    (home / 'inc' / 'a.h').write_text('#define A_VALUE 2\n', encoding='utf-8')
+    return 'a changed header behind an -isystem header of its name first in the command makes a new tree: %s' % (
+        'yes' if made(rewrite, home, jobs) == 2 else 'no')
+
+
+def reversed_pair(rewrite, home, broken):
+    if broken:
+        rewrite.FOLDERS = ()
+    (home / 'other' / 'a.h').write_text('#define A_VALUE 3\n', encoding='utf-8')
+    one = command(home, 'src/a.c', '-DONE')
+    two = one[:2] + ['-I' + (home / 'other').as_posix()] + one[2:]
+    three = one[:3] + ['-I' + (home / 'other').as_posix()] + one[3:]
+    return 'a header of 1 name in 2 folders keeps a tree for each order of the folders: %s' % (
+        'yes' if made(rewrite, home, [('src/a.c', two), ('src/a.c', three)]) == 2 else 'no')
 
 
 def code(rewrite, home, broken):
@@ -139,7 +162,8 @@ def waits(rewrite, home, broken):
 
 
 KINDS = {'variants': variants, 'pasted': pasted, 'header': header, 'again': again, 'empty': empty, 'waits': waits,
-         'neutral': neutral, 'unscanned': unscanned, 'code': code}
+         'neutral': neutral, 'unscanned': unscanned, 'code': code,
+         'ordered': ordered, 'reversed': reversed_pair}
 
 
 def main():
