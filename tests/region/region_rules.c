@@ -34,11 +34,13 @@ typedef struct {
     unsigned char owned[LEN];
 } model_t;
 
-enum reach { JOIN_BEFORE, JOIN_AFTER, JOIN_BOTH, END, GROW_PAST, REACHES };
+enum reach {
+    JOIN_BEFORE, JOIN_AFTER, JOIN_BOTH, END, END_AFTER_GAP, GROW_PAST, REACHES
+};
 
 static const char *const REACHED[REACHES] = { "give after a gap",
     "give before a gap", "give between 2 gaps", "give at the end",
-    "grow past the gap after" };
+    "give at the end after a gap", "grow past the gap after" };
 
 static uint64_t reached[REACHES];
 
@@ -128,6 +130,7 @@ static void give(region_t *r, model_t *m, rng_t *g, bool leak)
     reached[JOIN_AFTER] += after && !before;
     reached[JOIN_BOTH] += before && after;
     reached[END] += m->at[k] + len == r->used;
+    reached[END_AFTER_GAP] += before && m->at[k] + len == r->used;
 
     region_give(r, m->at[k], len);
     mark(m, m->at[k], leak && len > 1 ? len / 2 : len, 0);
