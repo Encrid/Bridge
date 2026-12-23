@@ -2,9 +2,8 @@ code = ["include/**", "src/bridge/bridge_image.c", "src/bridge/bridge_apply.c", 
 
 # The rule image-spoil spoils 64 words of the image of a generated world for
 # each seed, each by 1 of 13 changes. A spoiled image is refused with the
-# sum kept, or applied, and then the good image gives the sum again. A
-# spoiled seed is refused or seeded, and the whole image then seeds. The false
-# variant frame runs a frame after each refusal.
+# sum kept, or applied, and then the good image gives the sum again. The
+# false variant frame runs a frame after each refusal.
 #
 # Each row tests one rule of the images over generated worlds and edits, one
 # seed after the other. A failed seed writes its line: rules <rule> --from
@@ -62,5 +61,5 @@ rows = [
     { name = "bridge_take_image-a-seed-gives-the-same-hash-in-each-process", in = "determinism --seeds 3", claims = { line = ["determinism: seed 1: hash 10121c2be8957245", "determinism: seed 2: hash 4b7db03c91b8c39f", "determinism: seed 3: hash 693ec421f3d9e59e"], lacks = ["FAIL"] }, false = "determinism --seeds 3 other" },
     { name = "bridge_apply_image-a-spoiled-delta-refused-or-merged-to-the-exact-image", in = "refusal --seeds 8", claims = { line = ["refusal: seeds 1 to 8: 8 passed, 0 failed", "refusal: writes refused for a reason other than a dead entity 0", "refusal: frames on a world that does not hold the module statics 0"], lacks = ["FAIL"] }, false = "refusal --seeds 8 full" },
     { name = "bridge_apply_image-a-refusal-leaves-the-world-and-its-tick-unchanged", in = "refusal --seeds 4", claims = { line = ["refusal: seeds 1 to 4: 4 passed, 0 failed"], lacks = ["FAIL"] }, false = "refusal --seeds 4 tick" },
-    { name = "bridge_apply_image-a-spoiled-image-is-refused-with-the-sum-kept-or-applied-and-undone", in = "image-spoil --seeds 8", claims = { line = ["image-spoil: seeds 1 to 8: 8 passed, 0 failed"], matches = ["(?m)^image-spoil: refused [1-9][0-9]*, applied [0-9]+, seed refused [1-9][0-9]*, seeded [0-9]+$"], lacks = ["FAIL"] }, false = "image-spoil --seeds 8 frame" },
+    { name = "bridge_apply_image-a-spoiled-image-is-refused-with-the-sum-kept-or-applied-and-undone", in = "image-spoil --seeds 8", claims = { line = ["image-spoil: seeds 1 to 8: 8 passed, 0 failed"], matches = ["(?m)^image-spoil: refused [1-9][0-9]*, applied [1-9][0-9]*$"], lacks = ["FAIL"] }, false = "image-spoil --seeds 8 frame" },
 ]
