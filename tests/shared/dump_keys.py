@@ -39,7 +39,8 @@ def prepared(home):
     (home / 'src' / 'u.c').write_text(UNSET, encoding='utf-8')
     (home / 'other').mkdir()
     (home / 'stub.py').write_text(STUB, encoding='utf-8')
-    os.environ.update(STUB_COUNT=str(home / 'count.txt'), MC23T_LOCKS=str(home / 'locks'))
+    os.environ.update(STUB_COUNT=str(home / 'count.txt'), MC23T_LOCKS=str(home / 'locks'),
+                      MC23T_MACHINE=str(home / 'tmp'))
     os.environ.pop('STUB_MODE', None)
     tempfile.tempdir = str(home / 'tmp')
 
@@ -310,6 +311,46 @@ def shared(rewrite, home, broken):
         'yes' if 'the trees: waits for a use dumps' in said.getvalue() else 'no')
 
 
+def slots(rewrite, home, broken):
+    locks = rewrite.locks
+    if broken:
+        locks = replaced(locks, "os.environ.get('MC23T_MACHINE') or stated_temp()", 'tempfile.gettempdir()')
+    os.environ.pop('MC23T_MACHINE')
+    kept, found = {name: os.environ.get(name) for name in ('TMP', 'TEMP', 'TMPDIR')}, set()
+    for name in ('one', 'two'):
+        (home / name).mkdir()
+        os.environ.update(dict.fromkeys(kept, str(home / name)))
+        tempfile.tempdir = None
+        found.add(locks.machine())
+    for name, value in kept.items():
+        os.environ.pop(name) if value is None else os.environ.update({name: value})
+    sys.modules['locks'] = rewrite.locks
+    good = len(found) == 1 and not found.pop().is_relative_to(home)
+    return '2 runs with 2 temporary folders share the dump slots: %s' % ('yes' if good else 'no')
+
+
+def theirs(rewrite, home, broken):
+    # A stand-in of Linux: it refuses O_CREAT for a file that is there, as for a file of a different user in /tmp.
+    locks, opened = rewrite.locks, os.open
+    if broken:
+        locks = replaced(locks, 'os.open(path, os.O_RDWR)', 'os.open(path, os.O_RDWR | os.O_CREAT, 0o666)')
+
+    def refusing(path, flags, *mode):
+        if flags & os.O_CREAT and Path(path).exists():
+            raise PermissionError(13, 'Permission denied', str(path))
+        return opened(path, flags, *mode)
+    os.open = refusing
+    try:
+        for _ in range(2):
+            os.close(locks.opened('dumps.0', locks.machine()))
+        said = 'yes'
+    except PermissionError:
+        said = 'no'
+    finally:
+        os.open, sys.modules['locks'] = opened, rewrite.locks
+    return 'a run opens the lock that a different user made: %s' % said
+
+
 # The rule of the place of a key lock: a run dumps each key that it needs, with no wait, while another run holds
 # the lock of each such key in another build folder, in the folder of the locks and in the folder of the machine.
 # Each seed draws 1 to 4 sources of their own text, so each source has a key of its own. The cut puts the lock of a
@@ -488,6 +529,27 @@ def precompiled(rewrite, home, broken):
     return 'a flag -include-pch names no forced header: %s' % ('yes' if said == 'made' else 'no')
 
 
+def forced(rewrite, home, broken):
+    if broken:
+        rewrite.scan = replaced(rewrite.scan, *{
+            'near': ('for folder in [root] + dirs)', 'for folder in [root])'),
+            'first': ('[path for path in near if path.is_file()] or', '[path for path in near if path.is_file()][:1] or'),
+        }[broken])
+    (home / 'other' / 'f.h').write_text('#define FORCED 0\n', encoding='utf-8')
+    line = command(home, 'src/a.c', '-DONE')
+    jobs = [('src/a.c', line[:2] + ['-isystem', (home / 'other').as_posix()] + line[2:3]
+             + ['-include', 'f.h'] + line[3:])]
+    said = []
+    for value in (1, 2):
+        (home / 'inc' / 'f.h').write_text('#define FORCED %d\n' % value, encoding='utf-8')
+        try:
+            said.append(made(rewrite, home, jobs))
+        except SystemExit:
+            said.append(0)
+    return 'a forced header in a folder of headers makes a new tree when it changes: %s' % (
+        'yes' if said == [1, 2] else 'no')
+
+
 def unkept(rewrite, home, broken):
     if broken:
         rewrite = replaced(rewrite, ' for key in first if not key.startswith(UNSCANNED))', ' for key in first)')
@@ -542,7 +604,8 @@ KINDS = {'variants': variants, 'pasted': pasted, 'header': header, 'again': agai
          'function': function, 'twice': twice, 'pchagain': precompiled_again, 'names': names, 'code': code,
          'ordered': ordered, 'reversed': reversed_pair, 'keyed': keyed, 'shared': shared, 'eachless': eachless,
          'apart': apart, 'removed': removed, 'touched': touched, 'ticks': ticks, 'unkept': unkept,
-         'missing': missing, 'modes': modes, 'precompiled': precompiled, 'empty': empty}
+         'missing': missing, 'modes': modes, 'precompiled': precompiled, 'empty': empty,
+         'forced': forced, 'slots': slots, 'theirs': theirs}
 SEEDED = {'apart'}
 
 
