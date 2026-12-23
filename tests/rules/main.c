@@ -10,10 +10,7 @@
 #include "rows.h"
 #include "rules.h"
 
-static const struct {
-    const char *name;
-    rules_rule_fn_t run;
-} RULES[] = {
+static const rules_entry_t RULES[] = {
     { "delta", rules_delta }, { "size", rules_size },
     { "determinism", rules_determinism }, { "refusal", rules_refusal }
 };
@@ -80,16 +77,32 @@ static int run_rule(const char *name, rules_rule_fn_t run,
     return (failed ? 1 : 0);
 }
 
+static const rules_area_fn_t AREAS[] = {
+    rules_area_image,
+    rules_area_reload,
+    rules_area_load,
+    rules_area_write,
+    rules_area_schedule,
+    rules_area_read
+};
+
 static int run(int count, char **words)
 {
+    const rules_entry_t *e;
     rules_plan_t p;
+    uint32_t n;
 
     read_words(count, words, &p);
     for (size_t i = 0; count > 1 && i < sizeof(RULES) / sizeof(*RULES); i++)
         if (!strcmp(words[1], RULES[i].name))
             return (run_rule(RULES[i].name, RULES[i].run, &p));
-    printf("no rule '%s': the rules are delta, size, determinism, "
-        "refusal\n", count > 1 ? words[1] : "");
+    for (size_t a = 0; count > 1 && a < sizeof(AREAS) / sizeof(*AREAS); a++) {
+        n = AREAS[a](&e);
+        for (uint32_t i = 0; i < n; i++)
+            if (!strcmp(words[1], e[i].name))
+                return (run_rule(e[i].name, e[i].run, &p));
+    }
+    printf("no rule '%s'\n", count > 1 ? words[1] : "");
     return (2);
 }
 
