@@ -171,6 +171,44 @@ flags = ["{quiet}", "{system_defines}", "{system_libraries}", "{aligned}"]
 link = ["{out}/bridge-cut.a", "{bridge_os}/os.a", "{host_resources}"]
 
 [[artifact]]
+name = "bridge-cut-keep"
+kind = "archive"
+test = true
+sources = ["src/**/*.c"]
+include = ["include", "{bridge_os}/include", "src", "src/abi", "src/backend", "src/block", "src/bridge", "src/config", "src/module", "src/pool", "src/region", "src/reload", "src/say", "src/schedule", "src/schema", "src/storage"]
+defines = ["BRIDGE_BUILDING", "BRIDGE_CUT_KEEP_BLOCK", "BRIDGE_TEST_BUILD"]
+flags = ["{quiet}", "{hidden}", "{system_defines}", "{aligned}"]
+
+[[artifact]]
+name = "storage-cut"
+kind = "program"
+test = true
+sources = ["tests/storage/*.c", "tests/support/host_copy*.c"]
+include = ["include", "tests/support", "{toolchain}/runtime", "{bridge_os}/include", "src", "src/abi", "src/backend", "src/block", "src/bridge", "src/config", "src/module", "src/pool", "src/region", "src/reload", "src/say", "src/schedule", "src/schema", "src/storage"]
+defines = ["BRIDGE_BUILDING", "{paths}"]
+flags = ["{quiet}", "{system_defines}", "{system_libraries}", "{aligned}"]
+link = ["{out}/bridge-cut-keep.a", "{bridge_os}/os.a"]
+
+[[artifact]]
+name = "bridge-cut-order"
+kind = "archive"
+test = true
+sources = ["src/**/*.c"]
+include = ["include", "{bridge_os}/include", "src", "src/abi", "src/backend", "src/block", "src/bridge", "src/config", "src/module", "src/pool", "src/region", "src/reload", "src/say", "src/schedule", "src/schema", "src/storage"]
+defines = ["BRIDGE_BUILDING", "BRIDGE_CUT_RUN_ORDER", "BRIDGE_TEST_BUILD"]
+flags = ["{quiet}", "{hidden}", "{system_defines}", "{aligned}"]
+
+[[artifact]]
+name = "seam-cut-order"
+kind = "program"
+test = true
+sources = ["tests/seam/*.c", "tests/support/host*.c", "tests/support/{system}/host*.c"]
+include = ["include", "tests/support", "{toolchain}/runtime"]
+defines = ["{paths}"]
+flags = ["{quiet}", "{system_defines}", "{system_libraries}", "{aligned}"]
+link = ["{out}/bridge-cut-order.a", "{bridge_os}/os.a", "{host_resources}"]
+
+[[artifact]]
 name = "bridge-cut-undescribed"
 kind = "archive"
 test = true

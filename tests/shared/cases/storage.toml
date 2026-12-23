@@ -73,7 +73,6 @@ rows = [
     { name = "table_keep-a-new-archetype-frees-the-oldest-kept-archetype-and-not-a-sparse-set", in = "keepset", claims = { line = ["the set table kept first, the oldest kept archetype found"] }, false = "keep 1" },
     { name = "table_keep-the-later-of-two-kept-tables-leaves-the-list-and-the-first-stays", in = "keeptwo", claims = { line = ["the later of two kept tables filled again: the first kept, alone yes"] }, false = "keepset" },
     { name = "table_keep-an-unload-frees-each-kept-table", in = "keepunload 1000", claims = { matches = ["before the unload kept, after it freed.*alive"] }, false = "keepunload 1" },
-    { name = "table_keep-a-kept-table-gives-back-its-block-of-columns", in = "keepblock 3", claims = { matches = ["table_keep 3: kept, block of columns given back: yes.*alive"] }, false = "keepblockfilled 3" },
     { name = "table_keep-a-toggle-of-a-kept-table-reads-a-count-of-0-before-its-rows", in = "script marks/keep,spawn,kill1,kept", claims = { matches = ["kept: kept: rows, B 0 16\n  kept: kept: T, Z 16 0\n  kept: kept: on, bits 0 0\n.*alive"] }, false = "script marks/keep,spawn,kept" },
     { name = "BRIDGE_OR-a-group-finds-its-member-in-a-kept-table", in = "script marks/keep,spawn,kill1,kept", claims = { matches = ["kept: kept: rows, B 0 16\n.*alive"] }, false = "script marks/keep,spawn,kill0,kept" },
     { name = "BRIDGE_OR-a-group-and-a-term-of-BRIDGE_CHANGED-in-one-query", in = "script marks/spawn,dropt,orsee,orsee,poke1,orsee", claims = { matches = ["orsee\n  orsee: orsee: spans, rows 1 1\norsee\n  orsee: orsee: spans, rows 0 0\npoke1: wrote 0\norsee\n  orsee: orsee: spans, rows 1 1\nalive"] }, false = "script marks/spawn,dropt,orsee,orsee,orsee" },
@@ -187,6 +186,13 @@ rows = [
     { name = "bridge_list_t-triggers-of-a-plain-observer", in = "changes", claims = { output = "tests/storage/storage_changes.txt" }, false = "shape" },
     { name = "detach-queued-and-applied-at-the-barrier", in = "changes", claims = { output = "tests/storage/storage_changes.txt" }, false = "shape" },
 ]
+
+[[case]]
+name = "table_keep-a-kept-table-gives-back-its-block-of-columns"
+process = "command"
+run = ["{out}/storage{exe}", "keepblock", "3"]
+claims = { status = 0, matches = ["table_keep 3: kept, block of columns given back: yes.*alive"] }
+false = { run = ["{out}/storage-cut{exe}", "keepblock", "3"] }
 
 [[case]]
 name = "storage-alone"
