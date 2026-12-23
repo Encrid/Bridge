@@ -6,6 +6,7 @@
 #include <stdarg.h>
 #include <stdio.h>
 
+#include "bridge_cut.h"
 #include "module.h"
 
 int module_refuse(bridge_world_t *w, const char *identity,
@@ -42,8 +43,9 @@ int module_check_bound(const module_check_t *k, const char *key,
     int64_t value, int64_t none)
 {
     const char *either = "an amount nor BRIDGE_NONE";
+    bool takes_none = !BRIDGE_CUT(bound_none);
 
-    if (value > 0 || value == none)
+    if (value > 0 || ((value == none) & takes_none))
         return (0);
     if (none == BRIDGE_NO_LIMIT)
         either = "a limit nor BRIDGE_NO_LIMIT";

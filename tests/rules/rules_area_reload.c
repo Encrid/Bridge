@@ -3,10 +3,17 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
-#include "rules.h"
+#include "rules_declare.h"
+#include "rules_reload.h"
+
+static const rules_entry_t RULES[] = {
+    { "relay", rules_relay },
+    { "reload", rules_reload },
+    { "declare", rules_declare }
+};
 
 uint32_t rules_area_reload(const rules_entry_t **rules)
 {
-    *rules = nullptr;
-    return (0);
+    *rules = RULES;
+    return (sizeof(RULES) / sizeof(*RULES));
 }

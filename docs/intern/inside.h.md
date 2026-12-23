@@ -197,7 +197,7 @@ A system and an observer are a query and a function either way, so one record se
 | `place` | Its rank among the modules: `docs/intern/block/block_sort.c.md`. |
 
 The library keeps here each offset that it acts on, and never reads the offset back from the header.
-`docs/intern/block/block_log.c.md`, *A line handed to the sink*, tells why.
+`docs/intern/block/block_log_line.c.md`, *A line handed to the sink*, tells why.
 `declared`, `policy` and `may_write` are found once, at `declare`, and each attach reads them.
 
 Only the thread of the module touches what is set aside for it alone: its ids, its share of the arena and its queue.

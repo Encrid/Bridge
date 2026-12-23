@@ -6,13 +6,15 @@
 #include <stdlib.h>
 
 #include "abi_declare.h"
+#include "bridge_cut.h"
 
 static int say_unfit(declaring_t *g)
 {
     const bridge_world_t *w = g->m->w;
     const char *also = g->lists.count ? ", and the cells of its lists" : "";
+    bool single = !BRIDGE_CUT(singleton_room);
 
-    if (g->d.storage == BRIDGE_SINGLETON)
+    if ((g->d.storage == BRIDGE_SINGLETON) & single)
         return (abi_refuse(g->m, "type '%s' is a singleton, and [budget] "
             "columns of %u bytes has no room for its %u bytes%s", g->name,
             w->columns_len, g->d.size, also));

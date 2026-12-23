@@ -6,6 +6,7 @@
 #ifndef BRIDGE_SRC_STORAGE_UNLOAD_H
     #define BRIDGE_SRC_STORAGE_UNLOAD_H
 
+    #include "bridge_cut.h"
     #include "storage_husk.h"
     #include "storage_list.h"
     #include "storage_make.h"
@@ -48,9 +49,11 @@ static inline void see_less(storage_t *r, uint32_t index,
 static inline bool is_swept(const storage_t *r, uint32_t index,
     enum bridge_on_unload policy, const uint64_t *left)
 {
+    bool sweeps = !BRIDGE_CUT(unload_sweep);
+
     if (!set_is_empty(r, left))
         return (false);
-    return (policy == BRIDGE_SWEEP || is_husk(r, index));
+    return (((policy == BRIDGE_SWEEP) & sweeps) || is_husk(r, index));
 }
 
 #endif

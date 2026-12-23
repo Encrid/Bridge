@@ -8,18 +8,20 @@
 
 #include "abi_declare.h"
 #include "abi_entry.h"
+#include "bridge_cut.h"
 
 static int read_stated(declaring_t *g, uint64_t at)
 {
     module_t *m = g->m;
     bridge_declaration_t *d = &g->d;
     const void *stated = abi_get_stated(m, at, sizeof(*d), "declare");
+    bool late = BRIDGE_CUT(abi_declare_in_init);
     const char *name;
 
     if (!stated)
         return (1);
     memcpy(d, stated, sizeof(*d));
-    if (!m->in_init)
+    if ((!m->in_init) & !late)
         return (abi_refuse(m, "declare is called outside init"));
     name = get_scratch(m, d->name, d->name_len);
     g->desc = get_scratch(m, d->desc, d->desc_len);

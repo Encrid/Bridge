@@ -5,6 +5,7 @@
 */
 #include <stdlib.h>
 
+#include "bridge_cut.h"
 #include "bridge_inside.h"
 #include "say.h"
 #include "schedule.h"
@@ -12,8 +13,9 @@
 static void end_modules(bridge_world_t *w)
 {
     module_t *m = w->modules;
+    bool ends = !BRIDGE_CUT(destroy_shutdown);
 
-    while (m) {
+    while ((m != nullptr) & ends) {
         module_shut_down(w, m);
         m = m->next;
     }

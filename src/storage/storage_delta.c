@@ -74,14 +74,12 @@ static int apply_delta(storage_t *r, const void *at, uint64_t len,
     uint8_t *full = nullptr;
     uint64_t size = 0;
     int refused = 1;
+    bool cut = BRIDGE_CUT(storage_delta_modules);
 
-    if (!storage_check_head(&d, IMAGE_DELTA)
-        && !BRIDGE_CUT(storage_delta_late))
+    if ((!storage_check_head(&d, IMAGE_DELTA)) & !cut)
         check_modules(r, &d);
     if (!d.why)
         full = take_merged(r, &d, &size);
-    if (full && BRIDGE_CUT(storage_delta_late))
-        check_modules(r, &d);
     if (full && !d.why && storage_delta_target(r, &d, full, size))
         refused = storage_apply_image(r, full, size, why);
     else

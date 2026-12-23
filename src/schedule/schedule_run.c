@@ -3,19 +3,23 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bridge_cut.h"
 #include "schedule.h"
 
 static void count_failure(bridge_world_t *w, bridge_system_t *s)
 {
     say_held_t about = { { s->m, s, BRIDGE_ERR }, &s->gap, 0, 0 };
     module_t *m = s->m;
+    bool reach = !BRIDGE_CUT(reach_failures);
+    bool own = !BRIDGE_CUT(forgive_own);
 
-    if (!s->one.failed && s->failures)
+    if ((!s->one.failed && s->failures) & own)
         s->failures--;
     if (!s->one.failed)
         return;
     s->failures++;
-    if (m->max_failures > 0 && s->failures >= m->max_failures && !m->reached)
+    if ((m->max_failures > 0 && s->failures >= m->max_failures
+        && !m->reached) & reach)
         m->reached = s;
     say_gapped(w, &about, "%s '%s' failed: %s",
         s->observer ? "observer" : "system", s->name, s->one.why);

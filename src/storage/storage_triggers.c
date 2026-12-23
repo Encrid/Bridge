@@ -5,13 +5,16 @@
 */
 #include <string.h>
 
+#include "bridge_cut.h"
 #include "storage_publish.h"
 
 static uint64_t put_trigger(publish_t *p, const bridge_system_t *sys,
     uint32_t k, uint64_t rec)
 {
     uint32_t size = sys->removed_size;
-    bridge_trigger_t t = { sys->pending[k].id, sys->pending[k].events, 0 };
+    bool other = BRIDGE_CUT(trigger_fields);
+    bridge_trigger_t t = { sys->pending[k - (other & (k != 0))].id,
+        sys->pending[k].events, 0 };
     bool kept = size && t.events & BRIDGE_ON_LEAVE;
 
     if (kept) {

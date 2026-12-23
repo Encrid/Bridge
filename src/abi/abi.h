@@ -27,6 +27,11 @@ int abi_check_name(module_t *m, const char *what, const char *name,
 
 [[nodiscard]] bool abi_marks(module_t *m, uint32_t more);
 
+void abi_take_range(module_t *from, uint64_t len);
+
+const void *abi_read_value(module_t *m, const declared_type_t *c,
+    uint64_t at);
+
 void abi_park(bridge_world_t *w, bridge_system_t *s);
 
 void abi_unpark(bridge_world_t *w, bridge_system_t *s);
@@ -79,8 +84,7 @@ int abi_resize_now(void *ud, const uint64_t *a, uint64_t *r);
 int abi_send_now(void *ud, const uint64_t *a, uint64_t *r);
 
 const void *abi_get_stated(module_t *m, uint64_t at, uint32_t len,
-    const char *entry);
-void abi_hold_asked(module_t *m);
+    const char *entry);void abi_hold_asked(module_t *m);
 
 void abi_list_types(bridge_world_t *w);
 void *abi_grow_types(bridge_world_t *w);
