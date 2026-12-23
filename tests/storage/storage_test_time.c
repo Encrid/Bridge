@@ -44,11 +44,12 @@ uint64_t storage_test_time_systems(storage_test_t *t, const char *phase)
 uint64_t storage_test_time_least(storage_test_t *t, const char *phase,
     uint32_t rounds)
 {
+    uint32_t most = storage_test_get_rounds(t, rounds);
     uint64_t least = 0;
     uint64_t now;
     uint32_t round = 0;
 
-    while (round < rounds) {
+    while (round < most) {
         now = storage_test_time_systems(t, phase);
         if (!round || now < least)
             least = now;
@@ -60,10 +61,11 @@ uint64_t storage_test_time_least(storage_test_t *t, const char *phase,
 void storage_test_time_two(storage_test_t *t, const char *const *phases,
     uint64_t *least)
 {
+    uint32_t rounds = storage_test_get_rounds(t, STORAGE_TEST_WEIGH_ROUNDS * 4);
     uint64_t now;
     uint32_t round = 0;
 
-    while (round < STORAGE_TEST_WEIGH_ROUNDS * 4) {
+    while (round < rounds) {
         now = storage_test_time_systems(t, phases[0]);
         if (!round || now < least[0])
             least[0] = now;

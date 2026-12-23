@@ -146,6 +146,8 @@ uint64_t storage_test_time_barrier(storage_test_t *t, const char *phase);
 
 uint64_t storage_test_time_systems(storage_test_t *t, const char *phase);
 
+uint32_t storage_test_get_rounds(const storage_test_t *t, uint32_t full);
+
 uint64_t storage_test_time_least(storage_test_t *t, const char *phase,
     uint32_t rounds);
 
