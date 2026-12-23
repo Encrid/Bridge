@@ -14,7 +14,7 @@ The command `check` runs it.
 | `toolchain.yml` | Only in the repository `mc23t`: on each pull request. | On each target of the toolchain, it runs `fetch --toolchain` and `test --toolchain`. On a pull request into `main`, it also runs `test --toolchain --break`. |
 
 No workflow runs on the push of a branch. A change reaches `dev` or `main` only through a pull request, and the pull request runs the workflows.
-The step `Runner` of `ci.yml` and of `release.yml` gives the runner what the cases need: `.toolchain/docs/runner.py.md`.
+The step `Runner` of `ci.yml`, `warm.yml` and `release.yml` gives the runner what the cases need: `.toolchain/docs/runner.py.md`.
 
 ## The jobs of ci.yml
 
@@ -36,8 +36,8 @@ Each such job waits for all the jobs of `gate`, and passes only if each of them 
 
 ## The cache of zig
 
-The checkout of `ci.yml` and of `warm.yml` keeps the folder `build`: it states `clean: false`, and the step `Clean` then runs `git clean -ffdx -- . ':!/build/'`.
-Thus each other file that git does not track goes. A runner that keeps its workspace keeps its caches of zig, its fetched sources and its outputs.
+The checkout of `ci.yml` and of `warm.yml` states no `clean`, so `actions/checkout` runs `git clean -ffdx`.
+Thus each file that git does not track goes, the folder `build` too. A job keeps no cache of zig, fetched source or output of an earlier job in its workspace.
 
 zig hashes the content of each input, and `fetch` checks the stamp of each source. Thus a kept cache or source gives the same result as a new one.
 A hosted runner of GitHub starts each job with an empty workspace, so it keeps nothing, and `actions/cache` gives it the global cache.
