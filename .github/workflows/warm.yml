@@ -62,6 +62,10 @@ jobs:
             build/trees
           key: zig-local-${{ matrix.target }}-${{ hashFiles('.toolchain/toolchain.toml', '.toolchain/graph.zig', '.toolchain/config/**', '.toolchain/runtime/**', '.toolchain/tools/**') }}-${{ github.sha }}
           restore-keys: zig-local-${{ matrix.target }}-${{ hashFiles('.toolchain/toolchain.toml', '.toolchain/graph.zig', '.toolchain/config/**', '.toolchain/runtime/**', '.toolchain/tools/**') }}-
+      - name: Runner
+        run: |
+          python .toolchain/tools/runner.py --target ${{ matrix.target }} > "$RUNNER_TEMP/runner.sh"
+          bash -e "$RUNNER_TEMP/runner.sh"
       - name: Fetch
         run: python project.py fetch
       - name: Build
