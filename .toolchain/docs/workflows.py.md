@@ -59,7 +59,7 @@ The code of `build.py` is not an input of the steps that zig runs, so an entry o
 
 A push to `dev` does not stop the run of `warm.yml` that runs. A newer push replaces a run that waits.
 A new run of a pull request stops the older run of that pull request.
-`release.yml` restores no entry, because no run on `main` saves one. Thus a release starts with an empty cache.
+A first run of a tag in `release.yml` restores no entry, because no run on `main` saves one. Thus a release starts with an empty cache.
 
 A run of a pull request can read the caches of its base branch: https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching.
 Thus each pull request into `dev` starts with the cache of `warm.yml`.
