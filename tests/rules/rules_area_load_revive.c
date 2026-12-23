@@ -80,7 +80,7 @@ static bool run_new(host_t *h, const ral_plan_t *p, rules_try_t *t)
     uint32_t arg[2] = {};
 
     state_ticker(&a, NEW, "ticker-ten");
-    if (bridge_reload(h->w, &a))
+    if (bridge_reload(h->w, &a, 1))
         return (ral_why(t, "the reload was refused: %s", ral_last_error()));
     if (ral_count(nullptr, "the world runs again: module 'game:ticker@0.2.0' "
         "is back") != (world ? 1u : 0u))

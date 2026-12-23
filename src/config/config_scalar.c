@@ -36,7 +36,7 @@ int config_seed_float(config_seed_t *seed, const schema_field_t *field,
 {
     uint8_t *at = seed->row + field->offset;
     bool cut_kind = BRIDGE_CUT(setting_value_kind);
-    double wide = (s->kind == BRIDGE_FLOAT) | cut_kind ? s->v.f
+    double wide = ((s->kind == BRIDGE_FLOAT) | cut_kind) ? s->v.f
         : (double)s->v.i;
     float narrow = (float)wide;
     bool cut_misfit = BRIDGE_CUT(setting_misfit_float);

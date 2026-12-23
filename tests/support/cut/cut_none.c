@@ -38,7 +38,7 @@ int cut_pick(int count, char **words, const char *cut)
     while (folder && !strchr("/\\", self[folder - 1]))
         folder--;
     at = snprintf(line, sizeof(line), "\"%.*s%s\"", (int)folder, self,
-        CUT_TEXT(TEST_CUT_PROGRAM) + 1);
+        &CUT_TEXT(TEST_CUT_PROGRAM)[1]);
 
     (void)cut;
     for (int i = 1; i < count && at < (int)sizeof(line); i++)

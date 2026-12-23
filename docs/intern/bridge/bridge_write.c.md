@@ -9,7 +9,7 @@ So each grant, type and id is checked as for a call of the module.
 An attach first stages its value and its items in the scratch arena of the module, where the entry reads them: `docs/intern/bridge/bridge_stage.c.md`.
 A toggle edit is checked, and waits for the barrier: `docs/intern/bridge/bridge_toggle.c.md`.
 
-A refusal at any edit sets the queue and its marks back to where they were, so no edit of the list stays.
+A refusal at any edit sets the queue and its marks back to where they were, so no edit of the list stays. It sets `list_from` to 0, so the next barrier counts each skip of the changes that wait.
 The list takes one mark of the queue. Since the load, the marks have room for a turn of each system and one more. A barrier empties them, so no mark needs memory here.
 Then the call writes the reason, and changes nothing.
 

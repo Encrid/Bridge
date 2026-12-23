@@ -28,8 +28,8 @@ void abi_make_phase_outside(abi_plan_t *p, rules_rng_t *r, uint32_t place,
 static void spoil_term(abi_plan_t *p, rules_rng_t *r, bool bad,
     const uint32_t edit[2])
 {
-    static const char *const says[3] = { "its access is %u, and there is "
-        "read and write", "its access is unset", "its operator is unset" };
+    static const char *const says[3] = { ("its access is %u, and there "
+        "is read and write"), "its access is unset", "its operator is unset" };
     uint32_t events;
     const char *what = abi_subscriber(r, &events);
     abi_sub_t s = abi_sub(abi_free_name(p, r, events), events, 0);
