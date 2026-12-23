@@ -1021,6 +1021,7 @@ Each id and each byte goes to one instance only.
 
 The result is 0 if every new instance runs. Else the result is 1, and nothing of the list changes. The free ids stay too.
 An id that a refused `reload` spawned names no entity, and the old instance can spawn the same id. Do not keep it.
+What a refused `reload` wrote over bytes that the old instance had allocated stays written, as the two share them.
 
 The next barrier publishes the spans of the old instances again, so `bridge_checksum` can differ until then.
 A refused rebuild records `no module of the group is reloaded: <reason>`. A list of no module is refused.
@@ -1969,7 +1970,8 @@ Each id has the generation that its index has now. A range that holds fewer free
 | `len` | How many bytes to copy. |
 
 The result is the offset of the copy in the shared memory, for the module to read.
-It is -1 when the arena of the module has no room left, or the call is refused.
+The bytes after the copy, up to a multiple of 8, are zero.
+It is -1 when the arena of the module has no room left, or the call is refused. Such a call changes nothing.
 The host never writes the shared memory itself: Bridge copies the bytes.
 A string for a component goes in its edit instead, since the field owns its bytes: *bridge_edit_t*.
 
