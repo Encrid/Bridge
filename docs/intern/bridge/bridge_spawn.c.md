@@ -17,7 +17,9 @@ A module that a host names never has a lender: a reload discards the old instanc
 A module spawns between two barriers at most its `spawns`, and a barrier refills the reserve.
 The host spawns between two phases, where no system runs. So `refill_short` refills the reserve at once when it holds too few ids.
 It does what the barrier does for those ids: storage ends the hold on the ids spawned so far, and `block_refill` tops the reserve up.
-Then `spawn_now` checks the reserve, so it takes all the ids or none, and `abi_spawn` cannot refuse one of them.
+
+`spawn_now` first asks `get_reach` how many ids a full reserve would hold, and refuses a `count` above it.
+So a refused call hands out no id and takes none from storage: the image and the checksum stay the same. `abi_spawn` cannot refuse one of the ids.
 A host thus spawns any number of ids over several calls, `spawns` at most in one call.
 
 ## Functions
@@ -25,6 +27,7 @@ A host thus spawns any number of ids over several calls, `spawns` at most in one
 | Function | Result |
 | --- | --- |
 | `bridge_find_writer` | The running module of an identity, or null with a record. |
+| `get_reach` | Gives how many ids the module could give now: what it holds if that is `count` or more, else what a refill would give. |
 | `refill_short` | Hands out the spawned ids and refills the reserve of the module, when it holds fewer than `count`. Marks the log of the ids, so a delta of this tick holds the whole block: `docs/intern/storage/storage_id_log.c.md`. |
 | `spawn_now` | Takes `count` ids, or none with a record. |
 | `bridge_spawn` | Claims the world and calls `spawn_now`. 1 when it cannot claim it. |

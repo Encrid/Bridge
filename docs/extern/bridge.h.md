@@ -1664,6 +1664,7 @@ So a peer that joins seeds the world, then loads its modules as the image lists 
 
 A type that the image does not name, or whose id is taken, gets the first free id, and the apply refuses the image.
 The result is 0 when the world holds the seed. It is 1 with an error line if a module is loaded or the image is refused.
+A refused image leaves the seed that the world holds as it was.
 The result is -1 with a null `at`, if the call cannot write, or after the world stopped.
 
 `bridge_seed_image` writes this record when it refuses the image:
@@ -1922,6 +1923,8 @@ A refusal writes a record and changes nothing: *A write refused*.
 The result is 0 with each id written, and 1 with none.
 The reserve holds `spawns` of the config of the module, and a barrier fills it again.
 When the reserve holds fewer ids than `count`, `bridge_spawn` fills it first, as a barrier would. No system runs between two phases, so none sees it.
+
+If a full reserve would still hold too few, the call is refused, and the reserve stays as it was.
 So one call takes at most `spawns` ids, and a host that needs more calls again, with no write between.
 The entity has no component until a write attaches one: `docs/extern/bridge_abi.h.md`, *spawn*.
 
