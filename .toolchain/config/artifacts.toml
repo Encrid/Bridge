@@ -117,7 +117,7 @@ kind = "program"
 test = true
 sources = ["tests/storage/*.c", "tests/support/host_copy*.c", "src/**/*.c", "tests/support/cut/cut_none.c"]
 include = ["include", "tests/support", "tests/support/cut", "{toolchain}/runtime", "{bridge_os}/include", "src", "src/abi", "src/backend", "src/block", "src/bridge", "src/config", "src/module", "src/pool", "src/region", "src/reload", "src/say", "src/schedule", "src/schema", "src/storage"]
-defines = ["BRIDGE_BUILDING", "{paths}"]
+defines = ["BRIDGE_BUILDING", "{paths}", "TEST_CUT_PROGRAM=/storage-cut{exe}"]
 flags = ["{quiet}", "{system_defines}", "{system_libraries}", "{aligned}"]
 link = ["{bridge_os}/os.a"]
 
@@ -127,7 +127,7 @@ kind = "program"
 test = true
 sources = ["tests/seam/*.c", "tests/support/host*.c", "tests/support/{system}/host*.c", "tests/support/cut/cut_none.c"]
 include = ["include", "tests/support", "tests/support/cut", "{toolchain}/runtime"]
-defines = ["{paths}"]
+defines = ["{paths}", "TEST_CUT_PROGRAM=/seam-cut{exe}"]
 flags = ["{quiet}", "{system_defines}", "{system_libraries}", "{aligned}"]
 link = ["{out}/bridge{library}", "{host_resources}"]
 
@@ -137,7 +137,7 @@ kind = "program"
 test = true
 sources = ["tests/rules/*.c", "tests/rules/{system}/*.c", "tests/support/host*.c", "tests/support/{system}/host*.c", "tests/support/cut/cut_none.c"]
 include = ["include", "tests/support", "tests/support/cut", "tests/rules", "{toolchain}/runtime"]
-defines = ["{paths}"]
+defines = ["{paths}", "TEST_CUT_PROGRAM=/rules-cut{exe}"]
 flags = ["{quiet}", "{system_defines}", "{system_libraries}", "{aligned}"]
 link = ["{out}/bridge{library}", "{host_resources}"]
 
@@ -147,7 +147,7 @@ kind = "program"
 test = true
 sources = ["tests/seam/*.c", "tests/support/host*.c", "tests/support/{system}/host*.c", "tests/support/cut/cut_none.c"]
 include = ["include", "tests/support", "tests/support/cut", "{toolchain}/runtime"]
-defines = ["{paths}"]
+defines = ["{paths}", "TEST_CUT_PROGRAM=/seam-cut{exe}"]
 flags = ["{quiet}", "{system_defines}", "{system_libraries}", "{aligned}"]
 link = ["{out}/bridge.a", "{bridge_os}/os.a", "{host_resources}"]
 

@@ -11,7 +11,7 @@ The build of Bridge that ships has no cut and no state of a cut: `docs/intern/br
 
 1. Outside `BRIDGE_TEST_BUILD`, each `BRIDGE_CUT(name)` is the constant `false`, and this file holds no function.
 2. `bridge_cut_select` refuses a name that is not a cut, and a row claims the refusal.
-3. The programs `rules`, `seam` and `storage` run the build that ships. A run with a cut runs the same words in `rules-cut`, `seam-cut` or `storage-cut`, which links the archive `bridge-cut`: `tests/support/cut`.
+3. The programs `rules`, `seam` and `storage` run the build that ships. A run with a cut runs the same words in `rules-cut`, `seam-cut` or `storage-cut`, which links the archive `bridge-cut`: `tests/support/cut`. Each artifact names its program in the define `TEST_CUT_PROGRAM`, so `test.py` builds both programs for a case of one.
 4. The program prints `cut: <name>` once it selects a cut. The case of `tests/shared/cut_names.py` claims 2 things. Each cut is selected by a false row, and each selected name is a cut.
 5. The test build with the cut `none` runs a sample of the true rows. So it acts as the build that ships.
 
