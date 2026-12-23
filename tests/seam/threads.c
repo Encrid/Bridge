@@ -22,7 +22,12 @@ static double time_update(bridge_world_t *w)
         + (double)(t1.tv_nsec - t0.tv_nsec) / 1e6);
 }
 
-static void say_naps(const test_counts_t *c, uint32_t threads)
+/*
+** 2 naps ran at once when the trace saw 2 runs inside at once: the trace of
+** a world on 2 threads holds each begin until both began. 2 naps ran one
+** after the other when each began after the other ended.
+*/
+static void say_naps(const test_counts_t *c, uint32_t threads, unsigned most)
 {
     const uint32_t *began = c->began;
     const uint32_t *ended = c->ended;
@@ -30,7 +35,7 @@ static void say_naps(const test_counts_t *c, uint32_t threads)
     bool both = c->seen == 2 && c->ended_count == 2;
     bool overlap = both && began[0] < ended[1] && began[1] < ended[0];
 
-    if (both && overlap && threads == 2)
+    if (both && most == 2 && threads == 2)
         how = "they ran at once";
     if (both && !overlap && threads == 1)
         how = "they ran one after the other";
@@ -49,10 +54,11 @@ static void nap_twice(host_t *h)
         return;
     test_load_built(h, "test:sleep1@0.1.0", SLEEP1_PATH, BRIDGE_NONE);
     test_load_built(h, "test:sleep2@0.1.0", SLEEP2_PATH, BRIDGE_NONE);
+    test_trace_meet(h);
     ms = time_update(h->w);
     printf("two naps took %.0f ms on %u thread(s)\n", ms,
         test_count_threads(c));
-    say_naps(c, test_count_threads(c));
+    say_naps(c, test_count_threads(c), test_trace_most());
     host_close(h);
 }
 
@@ -66,7 +72,7 @@ static void nap_in_one_module(host_t *h, const char *path)
     (void)time_update(h->w);
     printf("two naps of one module on %u thread(s) of 2\n",
         test_count_threads(c));
-    say_naps(c, test_count_threads(c));
+    say_naps(c, test_count_threads(c), 0);
     host_close(h);
 }
 

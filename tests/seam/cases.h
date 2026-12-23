@@ -384,6 +384,8 @@ void test_run_pair(host_t *h);
 void test_run_idler(host_t *h);
 void test_run_traced(host_t *h);
 void test_trace_at_once(host_t *h);
+void test_trace_meet(host_t *h);
+unsigned test_trace_most(void);
 void test_trace_barriers(host_t *h);
 void test_run_alone(host_t *h);
 void test_split_header(host_t *h);
