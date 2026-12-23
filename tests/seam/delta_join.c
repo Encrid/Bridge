@@ -39,21 +39,23 @@ static bool give_bag(host_t *k, bridge_world_t *server, uint32_t seed)
         && !bridge_write(server, DRIFT, &on, 1));
 }
 
-static bool spawn_short(host_t *k, bridge_world_t *server, uint32_t seed,
-    uint32_t *since)
+static const char *spawn_short(host_t *k, bridge_world_t *server,
+    uint32_t seed, uint32_t *since)
 {
     uint64_t ids[2000] = {};
     int64_t len = 0;
     uint8_t *whole;
-    bool ok;
+    const char *wrong = nullptr;
 
-    (void)bridge_spawn(server, DRIFT, ids, 1u + seed % 5u);
-    (void)bridge_spawn(server, DRIFT, ids, 2000);
+    if (bridge_spawn(server, DRIFT, ids, 1u + seed % 5u)
+        || bridge_spawn(server, DRIFT, ids, 2000) != 1)
+        return ("the spawn of 2000 ids did not refill short");
     whole = test_take_whole(server, &len);
     *since = (uint32_t)bridge_read_tick(server);
-    ok = whole && !bridge_apply_image(k->w, whole, (uint64_t)len);
+    if (!whole || bridge_apply_image(k->w, whole, (uint64_t)len))
+        wrong = "the client does not join after the short refill";
     free(whole);
-    return (ok);
+    return (wrong);
 }
 
 static const char *joined(host_t *k, bridge_world_t *server, uint32_t since,
@@ -92,12 +94,13 @@ static const char *join_kind(host_t *h, uint32_t kind, uint32_t seed,
     test_set_shown(&k);
     k.sink = hush;
     server = test_join_drift(&k, &since, kind != JOIN_SHORT);
-    if (server && kind == JOIN_BAG && !give_bag(&k, server, seed))
+    if (server && kind == JOIN_SHORT)
+        wrong = spawn_short(&k, server, seed, &since);
+    else if (server && kind == JOIN_BAG && !give_bag(&k, server, seed))
         wrong = "the bag is not given again";
-    else if (server && kind == JOIN_SHORT && !spawn_short(&k, server, seed,
-        &since))
-        wrong = "the client does not join after the short refill";
-    else if (server) {
+    else if (server)
+        wrong = nullptr;
+    if (server && !wrong) {
         host_run_frames_unsaid(server, kind == JOIN_SHAKE
             ? 1 + (int)(seed % 3u) : 1);
         wrong = joined(&k, server, since, skip);
@@ -113,8 +116,9 @@ static const char *join_kind(host_t *h, uint32_t kind, uint32_t seed,
 ** A client that applies the delta of a server since its join has the sum and
 ** the image of the server. Each seed gives a singleton list again with items
 ** of its own, stirs the lists for frames of its own, and spawns ids of its
-** own before a spawn that refills the block short. The false variant takes
-** the delta and does not apply it.
+** own before a spawn of 2000 ids, which must refill the block short: the
+** first spawn gives 0 and the second 1. A seed counts as reached only when
+** it passes. The false variant takes the delta and does not apply it.
 */
 void test_delta_join(host_t *h)
 {
