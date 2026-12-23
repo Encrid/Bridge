@@ -19,7 +19,7 @@ static inline void keep_table(storage_t *r, uint32_t t)
 {
     table_t *tab = &r->tables[t];
 
-    if (tab->block && !BRIDGE_CUT(storage_keep_block))
+    if ((tab->block != 0) & !BRIDGE_CUT(storage_keep_block))
         block_column_free(r->w, r->w->shared + tab->block, tab->block_len);
     if (tab->block) {
         memset(get_columns(r, t), 0, 4u * r->type_room);

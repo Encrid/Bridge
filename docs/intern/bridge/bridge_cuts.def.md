@@ -11,9 +11,9 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `abi_relay_items` | A list relays as one run of bytes, with no check of its items. |
 | `abi_relay_nested` | A refusal in a struct inside a struct does not stop the relay. |
 | `abi_relay_undescribed` | A relay carries a field with no old description of its type. |
-| `storage_delta_late` | `apply_delta` checks the modules after the join of the sections, and not before it. |
+| `storage_delta_modules` | `apply_delta` does not check the modules before the join of the sections. |
 | `storage_keep_block` | A table that enters the list of kept tables gives no bytes back to `[budget] columns`. |
-| `storage_resize_dropped` | `apply_resize` does not call `count_dropped`. So a resize of an entity that is not placed counts nowhere. |
+| `storage_resize_dropped` | `apply_resize` calls `count_dropped` with the id 0. So a resize of an entity that is not placed counts nowhere. |
 | `storage_resize_freed` | `storage_resize_gone` does not call `is_alive`. So it passes an id of the generation after a freed index. |
-| `storage_resize_generation` | `apply_resize` checks only the index and the generation. So it counts a resize of the next generation of a freed index as applied. `find_resized` still refuses it, so only the record changes. |
+| `storage_resize_generation` | `apply_resize` checks only that the index is in the range. So it counts a resize of a freed index as applied. `find_resized` still refuses it, so only the record changes. |
 | `storage_run_order` | The barrier takes next the module whose next run has the highest turn, and not the lowest. |

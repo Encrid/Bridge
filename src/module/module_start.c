@@ -5,6 +5,7 @@
 */
 #include <string.h>
 
+#include "bridge_cut.h"
 #include "module.h"
 #include "storage_publish.h"
 
@@ -65,8 +66,9 @@ static int check_spans(const module_t *m, backend_err_t *err)
     uint32_t slots = (uint32_t)sizeof(bridge_query_t) * m->system_count
         + (uint32_t)sizeof(bridge_list_t) * m->observer_count;
     uint64_t need = span_bytes(slots, m, tables);
+    uint32_t more = 8u * BRIDGE_CUT(spans_need);
 
-    if (need <= m->spans_len)
+    if (need + more <= m->spans_len)
         return (0);
     return (module_fail(err, "its spans of %u bytes do not hold a "
         "column_base of %u types by %u tables, which with its queries "

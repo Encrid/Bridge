@@ -7,6 +7,7 @@
 
 #include "abi_entry.h"
 #include "abi_subscribe.h"
+#include "bridge_cut.h"
 
 void abi_hear(void *ctx, uint64_t id, enum bridge_event event,
     const uint32_t *olds)
@@ -38,13 +39,15 @@ int abi_add_system(void *ud, const uint64_t *at, uint64_t *r)
     module_t *m = ud;
     bridge_system_statement_t st;
     const void *stated = abi_get_stated(m, at[0], sizeof(st), "add_system");
+    bool late = BRIDGE_CUT(abi_add_system_in_init);
+    bool unlisted = BRIDGE_CUT(abi_add_system_registered);
     uint32_t phase;
     subscribing_t g;
 
     if (!stated)
         return (1);
     memcpy(&st, stated, sizeof(st));
-    if (!m->in_init)
+    if (((!m->in_init) & !late) | unlisted)
         return (abi_refuse(m, "add_system is called outside init"));
     if (abi_read_phase(m, &st, &phase))
         return (1);
@@ -60,12 +63,13 @@ int abi_observe(void *ud, const uint64_t *at, uint64_t *r)
     module_t *m = ud;
     bridge_observer_statement_t o;
     const void *stated = abi_get_stated(m, at[0], sizeof(o), "observe");
+    bool late = BRIDGE_CUT(abi_observe_in_init);
     subscribing_t g;
 
     if (!stated)
         return (1);
     memcpy(&o, stated, sizeof(o));
-    if (!m->in_init)
+    if ((!m->in_init) & !late)
         return (abi_refuse(m, "observe is called outside init"));
     if (abi_check_events(m, &o))
         return (1);

@@ -63,6 +63,8 @@ int block_refill(bridge_world_t *w, module_t *m);
 int block_write_header(bridge_world_t *w, module_t *m);
 
 void block_drain(bridge_world_t *w, module_t *m);
+void block_send_line(bridge_world_t *w, const module_t *m, uint32_t at,
+    log_fault_t *f);
 
 void block_hand_out(bridge_world_t *w);
 

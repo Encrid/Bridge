@@ -5,6 +5,7 @@
 */
 #include <stdlib.h>
 
+#include "bridge_cut.h"
 #include "schedule.h"
 
 int schedule_room(bridge_world_t *w)
@@ -45,6 +46,8 @@ static void settle_module(bridge_world_t *w, module_t *m)
 {
     const bridge_system_t *s = m->reached;
     const char *fault = m->fault_now;
+    bool unlimited = BRIDGE_CUT(no_limit);
+    bool fail = !BRIDGE_CUT(fail_stops_world);
 
     if (fault)
         m->failures++;
@@ -53,14 +56,13 @@ static void settle_module(bridge_world_t *w, module_t *m)
     m->changed_now = 0;
     m->fault_now = nullptr;
     m->reached = nullptr;
-    if (m->stopped || m->max_failures <= 0)
+    if (m->stopped | ((m->max_failures <= 0) & !unlimited)
+        | (!s & (m->failures < m->max_failures)))
         return;
-    if (!s && m->failures < m->max_failures)
-        return;
-    m->stopped = 1;
+    m->stopped = !BRIDGE_CUT(stop_module);
     say_flush_module(w, m);
     say_stopped(w, m, s, fault);
-    if (m->on_error == BRIDGE_FAIL)
+    if ((m->on_error == BRIDGE_FAIL) & fail)
         bridge_stop(w, m->identity, "was stopped");
 }
 

@@ -9,13 +9,16 @@
     #include <string.h>
 
     #include "abi.h"
+    #include "bridge_cut.h"
 
 static inline const void *get_scratch(const module_t *m, uint64_t at,
     uint64_t len)
 {
-    if (at < m->scratch || len > m->scratch_len)
+    bool cut = BRIDGE_CUT(abi_scratch_outside);
+
+    if ((at < m->scratch || len > m->scratch_len) & !cut)
         return (nullptr);
-    if (at - m->scratch > m->scratch_len - len)
+    if ((at - m->scratch > m->scratch_len - len) & !cut)
         return (nullptr);
     return (m->priv + at);
 }

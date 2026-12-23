@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "bridge_cut.h"
 #include "reload.h"
 
 static module_t *alloc_record(reloading_t *r)
@@ -32,6 +33,9 @@ static module_t *alloc_record(reloading_t *r)
 
 static void take_ids(module_t *n, const module_t *old)
 {
+    bool stopped = BRIDGE_CUT(revive);
+
+    n->stopped = old->stopped & stopped;
     if (old->id_count)
         memcpy(n->ids, old->ids, old->id_count * sizeof(*n->ids));
     n->id_count = old->id_count;

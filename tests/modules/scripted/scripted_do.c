@@ -1,0 +1,84 @@
+/*
+** Copyright (C) 2026 Enkrid
+**
+** Under the GNU Affero General Public License, version 3 only: see license.
+*/
+#include "scripted.h"
+
+/* A word of a step: a blob put in the scratch, the last id, or as it is. */
+static uint32_t take_word(const test_api_t *api, scripted_t *p, uint32_t w)
+{
+    const scripted_blob_t *b;
+
+    if ((w & SCRIPTED_MARK) == SCRIPTED_LAST_ID)
+        return ((uint32_t)p->last_id);
+    if ((w & SCRIPTED_MARK) != SCRIPTED_BLOB || (w & 0xFFFFu) >= SCRIPTED_BLOBS)
+        return (w);
+    b = &p->blobs[w & 0xFFFFu];
+    return (test_put(api, b->bytes, b->len));
+}
+
+static uint32_t put_statement(const test_api_t *api, scripted_t *p,
+    const scripted_step_t *s)
+{
+    uint32_t words[SCRIPTED_WORDS];
+    uint32_t n = s->count - 2;
+
+    for (uint32_t i = 0; i < n; i++)
+        words[i] = take_word(api, p, s->words[i + 2]);
+    return (test_put(api, words, n * (uint32_t)sizeof(uint32_t)));
+}
+
+static void call_stated(const test_api_t *api, scripted_t *p,
+    const scripted_step_t *s)
+{
+    uint32_t entry = s->words[0];
+    uint32_t at = entry < SCRIPTED_RAW_DECLARE ? put_statement(api, p, s)
+        : s->words[2];
+
+    if (entry == SCRIPTED_DECLARE || entry == SCRIPTED_RAW_DECLARE)
+        (void)api->declare(api, at);
+    else if (entry == SCRIPTED_ADD_SYSTEM || entry == SCRIPTED_RAW_ADD_SYSTEM)
+        (void)api->add_system(api, at);
+    else
+        (void)api->observe(api, at);
+}
+
+static void call(const test_api_t *api, scripted_t *p, const scripted_step_t *s)
+{
+    uint32_t a = s->count > 2 ? take_word(api, p, s->words[2]) : 0;
+
+    switch (s->words[0]) {
+        case SCRIPTED_ALLOC:
+            scripted_alloc(api, p, a);
+            break;
+        case SCRIPTED_ATTACH:
+            api->attach(api, a, s->words[3], take_word(api, p, s->words[4]));
+            break;
+        case SCRIPTED_SPAWN:
+            for (uint32_t i = 0; i < a; i++)
+                p->last_id = api->spawn(api);
+            break;
+        case SCRIPTED_CHECK:
+            scripted_check(api, p);
+            break;
+        default:
+            call_stated(api, p, s);
+    }
+}
+
+/* Runs the steps of 1 time: 0 is init, n is the n-th run of act. */
+void scripted_do(const test_api_t *api, scripted_t *p, uint32_t when)
+{
+    const scripted_step_t *s;
+
+    for (uint32_t i = 0; i < p->step_count; i++) {
+        s = &p->steps[i];
+        if (s->count < 2 || s->words[1] != when || s->words[0]
+            >= SCRIPTED_ENTRIES)
+            continue;
+        if (s->words[0] == SCRIPTED_ATTACH && s->count < 5)
+            continue;
+        call(api, p, s);
+    }
+}

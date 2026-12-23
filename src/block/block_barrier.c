@@ -4,6 +4,7 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include "block.h"
+#include "bridge_cut.h"
 
 static void finish_barrier(bridge_world_t *w)
 {
@@ -45,7 +46,8 @@ static bool has_queued(const bridge_world_t *w)
 
 void block_barrier_passes(bridge_world_t *w)
 {
-    uint32_t passes = 1;
+    bool short_ = BRIDGE_CUT(chain_passes);
+    uint32_t passes = 1 + short_;
 
     while (passes < w->observer_passes && has_queued(w)) {
         block_barrier_once(w);

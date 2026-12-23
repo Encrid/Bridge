@@ -5,6 +5,7 @@
 */
 #include <stdlib.h>
 
+#include "bridge_cut.h"
 #include "bridge_inside.h"
 #include "say.h"
 
@@ -78,7 +79,9 @@ static int build_bridge(bridge_world_t *w, const bridge_config_t *cfg)
 bridge_world_t *bridge_create(const bridge_config_t *cfg, bridge_sink_fn_t sink,
     void *ud)
 {
-    bridge_world_t *w = sink && cfg ? make_bridge(sink, ud) : nullptr;
+    bool cut = BRIDGE_CUT(create_sink);
+    bridge_world_t *w = ((sink != nullptr) | cut) && cfg ? make_bridge(sink, ud)
+        : nullptr;
 
     if (!w)
         return (nullptr);

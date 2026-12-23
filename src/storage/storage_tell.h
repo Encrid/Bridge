@@ -6,6 +6,7 @@
 #ifndef BRIDGE_SRC_STORAGE_TELL_H
     #define BRIDGE_SRC_STORAGE_TELL_H
 
+    #include "bridge_cut.h"
     #include "storage_move.h"
     #include "storage_value.h"
 
@@ -65,12 +66,14 @@ static inline uint32_t get_owed(const storage_t *r, const storage_terms_t *o,
     const uint64_t *after = seen->after;
     bool was = !set_is_empty(r, before) && terms_match(o, before);
     bool is = after && !set_is_empty(r, after) && terms_match(o, after);
-    uint32_t owed = was ? 0 : BRIDGE_ON_ENTER;
+    bool no_enter = BRIDGE_CUT(told_enter);
+    bool no_attach = BRIDGE_CUT(told_attach);
+    uint32_t owed = was ? 0 : BRIDGE_ON_ENTER * !no_enter;
     uint32_t k = 0;
 
     if (!is)
         return (was ? BRIDGE_ON_LEAVE & o->events : 0);
-    while (seen->attached && k < o->count) {
+    while ((seen->attached && k < o->count) & !no_attach) {
         if (o->oper[k] != BRIDGE_NOT && set_has(seen->attached, o->type[k]))
             owed |= BRIDGE_ON_ATTACH;
         k++;
@@ -83,6 +86,8 @@ static inline void tell_observers(const storage_t *r, const seen_t *seen)
     const storage_terms_t *o;
     uint32_t leaves;
     uint32_t owed;
+    bool deaf = BRIDGE_CUT(observer_told);
+    bool blank = BRIDGE_CUT(leave_values);
 
     for (uint32_t i = 0; i < r->observer_count; i++) {
         o = r->observers[i];
@@ -91,9 +96,9 @@ static inline void tell_observers(const storage_t *r, const seen_t *seen)
         for (uint32_t k = 0; leaves && k < o->count; k++)
             r->olds[k] = get_value(r, (uint32_t)seen->id,
                 r->types[o->type[k]]);
-        if (owed)
+        if ((owed != 0) & !deaf)
             o->heard(o->ctx, seen->id, (enum bridge_event)owed,
-                leaves ? r->olds : nullptr);
+                (leaves != 0) & !blank ? r->olds : nullptr);
     }
 }
 

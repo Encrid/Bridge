@@ -5,6 +5,7 @@
 */
 #include <stdio.h>
 
+#include "bridge_cut.h"
 #include "schedule.h"
 
 static int check_cycle(schedule_phase_t *p)
@@ -24,13 +25,15 @@ bool schedule_is_unordered(const schedule_pairs_t *order,
 {
     bool changing;
     bool ordered;
+    bool own = BRIDGE_CUT(own_order);
+    bool cross = BRIDGE_CUT(order_cross_pairs);
 
     if (s->m == t->m)
-        ordered = schedule_is_stated_before(s, t)
-            || schedule_is_stated_before(t, s);
+        ordered = (schedule_is_stated_before(s, t)
+            || schedule_is_stated_before(t, s)) | own;
     else
-        ordered = schedule_orders(order, s, t)
-            || schedule_orders(order, t, s);
+        ordered = (schedule_orders(order, s, t)
+            || schedule_orders(order, t, s)) & !cross;
     return (!ordered && schedule_find_conflict(s, t, &changing) != nullptr);
 }
 
@@ -57,10 +60,11 @@ static void say_unordered(schedule_phase_t *p, const bridge_system_t *a,
 int schedule_check_phase(schedule_phase_t *p)
 {
     const bridge_system_t *pair[2];
+    bool cut = BRIDGE_CUT(order_unordered);
 
     if (check_cycle(p))
         return (1);
-    if (!schedule_find_unordered(p, pair))
+    if ((!schedule_find_unordered(p, pair)) | cut)
         return (0);
     say_unordered(p, pair[0], pair[1]);
     return (1);

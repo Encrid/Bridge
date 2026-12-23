@@ -14,11 +14,11 @@ bool storage_resize_gone(const storage_t *r, uint64_t id,
 {
     uint32_t index = (uint32_t)id;
     uint8_t folded = index < r->high ? r->folded[index] : 0;
+    bool cut = BRIDGE_CUT(storage_resize_freed);
 
     if (folded & (DESTROYED | DROPPED))
         return (true);
-    return (kept != BRIDGE_SINGLETON
-        && !BRIDGE_CUT(storage_resize_freed) && !is_alive(r, id));
+    return ((kept != BRIDGE_SINGLETON && !is_alive(r, id)) & !cut);
 }
 
 static uint32_t find_resized(const storage_t *r, const change_t *ch)

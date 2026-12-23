@@ -5,6 +5,7 @@
 */
 #include <stdlib.h>
 
+#include "bridge_cut.h"
 #include "module.h"
 
 static void unlist_type(bridge_world_t *w, const declared_type_t *c)
@@ -35,6 +36,7 @@ static void delete_type(bridge_world_t *w, declared_type_t *c)
 {
     declared_type_t *named;
     uint32_t k = 0;
+    bool kept = BRIDGE_CUT(delete_unused);
 
     storage_undeclare(w->storage, c->type);
     c->lists = nullptr;
@@ -42,7 +44,7 @@ static void delete_type(bridge_world_t *w, declared_type_t *c)
     while (k < c->dep_count) {
         named = c->deps[k];
         named->users--;
-        if (!named->users && !named->declarers)
+        if ((!named->users && !named->declarers) & !kept)
             delete_type(w, named);
         k++;
     }
@@ -52,6 +54,8 @@ static void delete_type(bridge_world_t *w, declared_type_t *c)
 static void release_type(bridge_world_t *w, declared_type_t *c,
     enum bridge_on_unload policy, bool found)
 {
+    bool kept = BRIDGE_CUT(delete_unused);
+
     if (found)
         c->users--;
     else
@@ -62,7 +66,7 @@ static void release_type(bridge_world_t *w, declared_type_t *c,
         storage_drop(w->storage, c->type, policy);
         storage_mend_refs(w->storage);
     }
-    if (!c->users)
+    if (!c->users & !kept)
         delete_type(w, c);
     w->layout_moved = 1;
 }

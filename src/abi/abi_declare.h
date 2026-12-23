@@ -115,6 +115,8 @@ int abi_check_held(relaying_t *l, const char *path,
 
 int abi_check_stated(declaring_t *g);
 
+int abi_check_policy(declaring_t *g);
+
 int abi_check_on_destroy(const declaring_t *g);
 
 int abi_check_same_on_destroy(const declaring_t *g);
