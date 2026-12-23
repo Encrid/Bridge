@@ -155,7 +155,6 @@ void test_set_noting(host_t *h);
 
 void test_stale_cell(host_t *h);
 
-void test_apply_split(host_t *h);
 
 void test_load_named(host_t *h);
 void test_load_short(host_t *h);
@@ -580,11 +579,13 @@ uint8_t *test_take_delta(bridge_world_t *w, uint32_t since, int64_t *len);
 bridge_world_t *test_join_drift(host_t *h, uint32_t *since, bool join);
 void test_chain_delta(host_t *h);
 void test_forge_delta(host_t *h);
+void test_forge_table(host_t *h);
+void test_delta_join(host_t *h);
+void test_split_join(host_t *h);
 void test_row_delta(host_t *h);
 void test_cell_delta(host_t *h);
 
 void test_module_delta(host_t *h);
-void test_ids_short(host_t *h);
 
 void test_ref_delta(host_t *h);
 bool test_same_image(bridge_world_t *a, bridge_world_t *b);

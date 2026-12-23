@@ -148,11 +148,12 @@ An `#include` that is not found is a header of zig or of the system. The path of
 
 A `-I` folder changes a tree only by the files that it gives, and the key holds the path and the digest of each one.
 Thus the library, the archive and a test program that compile 1 source share 1 tree.
-It takes each file of that name in each folder. Thus the key holds the file that the compile reads, also when clang searches the folders in another order.
+`located_in` takes each file of that name in each folder. Thus the key holds the file that the compile reads, also when clang searches the folders in another order.
 When 1 name finds 2 files, the order of the folders selects the file, so the key also holds the folders in their order.
 
 An `#include` of a macro gives no file name. Then the key is the whole command with no output and the SHA-256 of the source, after `UNSCANNED`.
 Such a key holds no digest of the included files, so `kept_tree` makes its tree again in each run.
+The scan follows each file of a name, also a header that another folder hides. So such a hidden header with an `#include` of a macro gives this key too.
 
 A `##` can make a name from 2 parts, so `pastes` reads each one.
 With a fixed part on its left, the made name starts with that part. With a fixed part on its right, the name ends with it.
@@ -195,7 +196,7 @@ Then it writes `the trees: <done> of <trees> made` each 30 seconds, so a long ph
 | `pastes(text)` | Gives the fixed starts and ends of the names that each `##` of a file can make, or `None` if a `##` joins 2 parameters. |
 | `facts(path, memo)` | Gives the bytes, the SHA-256, the names and the `pastes` of a file, read 1 time for each run. |
 | `reached(source, dirs, memo)` | Gives each file that a source includes, from `scanned`, 1 time for each source and folders. |
-| `scanned(source, dirs, memo)` | Gives each file that a source includes, by a scan of each `#include`, or `None` for an `#include` of a macro. |
+| `scanned(source, dirs, memo)` | Gives each file that a source includes, by a scan of each `#include`, or `None` for an `#include` of a macro. It also keeps in `memo` if 1 name found 2 files, for `key_of`. |
 | `located_in(name, places, memo)` | Gives each file `name` in the places, and keeps the answer for the run. |
 | `used(flag, files, memo)` | Gives `named_in` 1 time for each flag and files. |
 | `named_in(flag, files, memo)` | Tells if a file of the job names the macro of a `-D` or `-U`, or can make it with `##`. |
