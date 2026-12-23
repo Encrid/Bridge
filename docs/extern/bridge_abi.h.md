@@ -1072,6 +1072,8 @@ The module needs a grant to write the component, and the system that runs must s
 
 `alloc` gives `len` bytes of the persistent arena, from the share of the module: `persistent` of its config.
 It gives their offset into the shared memory. Bridge rounds `len` up to a multiple of 8.
+The bytes are zero, whoever had them before: another module, or a load that failed. So each peer starts from the same bytes.
+
 Nothing frees the bytes while the module is loaded, and an offset into the share is good only while the module is loaded.
 The arena holds what the module keeps for itself. A component keeps a list or a string in the heap instead: *Lists*.
 
