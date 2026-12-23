@@ -45,12 +45,18 @@ A hosted runner of GitHub starts each job with an empty workspace, so it keeps n
 
 The jobs of `release.yml` and `warm.yml` keep the global cache of zig with `actions/cache`, and `ci.yml` reads it.
 Its folder is `[build] cache` of `.toolchain/toolchain.toml`.
-The key is the digest of `.toolchain/toolchain.toml`, which pins the version of zig, and the target. A job that fails saves no cache.
+The key is the target, then the digest of the files of `.toolchain` that the workflow names. A job that fails saves no cache.
 
 `warm.yml` also keeps the objects of each source and `build/trees`, the syntax trees of the copy in which calls can fail.
 `ci.yml` only reads that cache. Thus a run of a pull request saves no entry, and the entries of `dev` stay under 10 GB.
 
-Their key also holds the digest of `.toolchain/tools` and the commit. A run takes the newest cache of its digests and target.
+Their key also holds the digest of `.toolchain/tools` and the commit, so each run of `warm.yml` saves an entry.
+A run takes the newest entry of its target and digests, else the newest entry of its target.
+Thus a change of `.toolchain/config` starts from the entry of `dev`, not from an empty cache.
+
+A push to `dev` does not stop a run of `warm.yml`, so each run of `dev` ends and saves its entry.
+A new run of a pull request stops the older run of that pull request.
+
 zig keys each object by the digest of its inputs. `rewrite.py` keys each tree by the digests of its inputs and of `rewrite.py`.
 Thus a kept object or tree gives the same result as a new one.
 
