@@ -19,13 +19,13 @@ WAIT = 0.2
 NAME = re.compile(r'\{([a-z_][a-z0-9_]*)(?::([^{}]*))?\}')
 KEYS = {'step': {'run', 'cwd', 'section', 'text', 'contains', 'copy', 'rename'},
         'case': {'name', 'run', 'env', 'stdin', 'script', 'helper', 'files', 'folders', 'fail', 'fail_parts', 'hold', 'claims', 'false', 'alone',
-                 'ignore', 'rows', 'sweep', 'process', 'systems'},
-        'row': {'name', 'in', 'claims', 'false'},
-        'claim of a row': {'line', 'has', 'lacks', 'matches', 'matches_not', 'order', 'output'},
-        'false': {'run', 'env', 'stdin', 'script', 'helper', 'files', 'folders', 'fail', 'fail_parts', 'hold', 'ignore'},
+                 'ignore', 'rows', 'sweep', 'process', 'systems', 'seeds'},
+        'row': {'name', 'in', 'claims', 'false', 'refused'},
+        'claim of a row': {'line', 'has', 'lacks', 'matches', 'matches_not', 'order', 'output', 'refused'},
+        'false': {'run', 'env', 'stdin', 'script', 'helper', 'files', 'folders', 'fail', 'fail_parts', 'hold', 'ignore', 'refused'},
         'helper': {'run', 'wait', 'stdin', 'claims'},
         'script': {'wait', 'put', 'remove', 'type', 'close', 'signal', 'pause'},
-        'claims': {'status', 'status_not', 'line', 'has', 'lacks', 'matches', 'matches_not', 'order', 'output', 'files'},
+        'claims': {'status', 'status_not', 'line', 'has', 'lacks', 'matches', 'matches_not', 'order', 'output', 'files', 'refused'},
         'source': {'name', 'url', 'sha256', 'into', 'top', 'patches'},
         'part': {'name', 'folder', 'uses', 'third_party', 'package'},
         'kind': {'takes', 'gives'}}
@@ -132,14 +132,11 @@ if Path(sys.argv[0]).name not in OUTSIDE:
 
 class Phases:
     def __init__(self, run):
-        self.run, self.at, self.cut = run, time.monotonic(), os.environ.get('C23_PHASES_CUT')
-        if self.cut is not None and os.environ.get('C23_TEST') != '1':
-            die('C23_PHASES_CUT is set, and only a case of test.py can set it')
+        self.run, self.at = run, time.monotonic()
 
     def done(self, name):
         now = time.monotonic()
-        if name != self.cut:
-            print('the %s pass: %s took %.1f s' % (self.run, name, now - self.at), flush=True)
+        print('the %s pass: %s took %.1f s' % (self.run, name, now - self.at), flush=True)
         self.at = now
 
 

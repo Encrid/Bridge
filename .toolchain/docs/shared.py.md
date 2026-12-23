@@ -33,7 +33,7 @@ Then each tool but `clean.py` calls `inside()`. Thus a tool that runs alone also
 | `user_caches(home)` | Gives the cache folders of the user, with the home folder `home`. They are `LOCALAPPDATA` or `AppData/Local` of `home`, `XDG_CACHE_HOME` or `.cache` of `home`, and `Library/Caches` of `home`. |
 | `caches(root, cache)` | Gives the folder of each variable of `CACHES`: `global` and `local` in `cache` of `root`. `cache` is `[build] cache` when not given. The folder of `local(root)` replaces the global folder. |
 | `inside(root)` | Sets `CACHES` and `TEMPS` of this run and of its children to the build tree of `root`: `.toolchain/docs/project.py.md`, *The environment of the tools*. It gives the temporary folder, or nothing if `root` has no `.toolchain/toolchain.toml`. |
-| `Phases(run)` | Times the phases of a pass. `done(name)` prints `the <run> pass: <name> took <seconds> s`, the time since the last phase, and starts the next one. It prints nothing for the phase that `C23_PHASES_CUT` names: `.toolchain/docs/test.py.md`, *The leaks*. |
+| `Phases(run)` | Times the phases of a pass. `done(name)` prints `the <run> pass: <name> took <seconds> s`, the time since the last phase, and starts the next one. The phases of `--leaks` are in `.toolchain/docs/test.py.md`, *The leaks*. |
 | `die(why)` | Stops the tool with the message `<tool>: <why>`, where `<tool>` is the file name of the tool. |
 | `known(table, what, where)` | Gives `table`. It stops if `table` has a key that `KEYS[what]` does not have. |
 | `merged(into, more, name, whence, above)` | Adds the keys of `more`, the file `name`, to `into`, as the section *The configuration* tells. `whence` gives the file of each key. |
