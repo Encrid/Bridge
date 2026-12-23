@@ -125,6 +125,8 @@ static const host_case_t TEST_CASES[] = {
     { "config.phases-twice-refused",
         test_edit_phases, "twice", test_set_both },
     { "config.order-mover-before-halver", test_order, "0 1", test_set_counting },
+    { "config.order-mover-to-a-copy-before-halver",
+        test_order, "0 1 mover-copy", test_set_counting },
     { "config.order-halver-before-mover",
         test_order, "1 1", test_set_counting },
     { "module_config.identity-with-no-colon-refused",

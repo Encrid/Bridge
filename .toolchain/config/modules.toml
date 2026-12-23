@@ -314,7 +314,7 @@ variants = [{ name = "stress2", defines = ["SEED=2u", "SPACE=\"s2\""] }, { name 
 name = "mover"
 sources = ["tests/modules/mover.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
 defines = ["BRIDGE_ROWS_CHECKED"]
-variants = [{ name = "mover-undefined", defines = ["BRIDGE_ROWS_CHECKED", "MARKER=test_refuse_define"] }, { name = "mover-lone", defines = ["BRIDGE_ROWS_CHECKED", "MARKER=test_import_shared_only"] }, { name = "mover-unanswered", defines = ["BRIDGE_ROWS_CHECKED", "MARKER=test_answer_nothing"] }, { name = "mover-wide", defines = ["BRIDGE_ROWS_CHECKED", "MARKER=test_expect_wide"] }, { name = "mover-narrow", defines = ["BRIDGE_ROWS_CHECKED", "MARKER=test_expect_narrow"] }, { name = "mover-no-answer", defines = ["BRIDGE_ROWS_CHECKED", "MARKER=test_expect_no_answer"] }]
+variants = [{ name = "mover-undefined", defines = ["BRIDGE_ROWS_CHECKED", "MARKER=test_refuse_define"] }, { name = "mover-lone", defines = ["BRIDGE_ROWS_CHECKED", "MARKER=test_import_shared_only"] }, { name = "mover-unanswered", defines = ["BRIDGE_ROWS_CHECKED", "MARKER=test_answer_nothing"] }, { name = "mover-wide", defines = ["BRIDGE_ROWS_CHECKED", "MARKER=test_expect_wide"] }, { name = "mover-narrow", defines = ["BRIDGE_ROWS_CHECKED", "MARKER=test_expect_narrow"] }, { name = "mover-no-answer", defines = ["BRIDGE_ROWS_CHECKED", "MARKER=test_expect_no_answer"] }, { name = "mover-copy", defines = ["BRIDGE_ROWS_CHECKED", "COPY"] }]
 
 [[modules]]
 name = "reader"
