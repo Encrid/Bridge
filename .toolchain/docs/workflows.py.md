@@ -10,10 +10,10 @@ The command `check` runs it.
 | `ci.yml` | On each pull request. | On each target, it runs the five commands and `pack`, as *The jobs of ci.yml* tells. `docs/contributing/pull_request.md`, *Before you open a pull request*, gives the five commands. |
 | `cla.yml` | On each pull request, and on each new comment of a pull request. | It runs `cla`, which asks the author to sign `cla.md`, and sets the status `cla`. |
 | `release.yml` | On each push of a tag `v*` or `*-v*`. | It makes the release of the project or of a part, as *The release* tells. |
-| `warm.yml` | On each push to `dev`. | On each target, it runs `fetch`, `build` and the group `pool`, and saves the cache of zig: *The cache of zig*. |
+| `warm.yml` | On each push to `dev` or `main`. | On each target, it runs `fetch` and `test --build`, and saves the caches: *The cache of zig* and *The cache of the archives*. |
 | `toolchain.yml` | Only in the repository `mc23t`: on each pull request. | On each target of the toolchain, it runs `fetch --toolchain` and `test --toolchain`. On a pull request into `main`, it also runs `test --toolchain --break`. |
 
-No workflow runs on the push of a branch. A change reaches `dev` or `main` only through a pull request, and the pull request runs the workflows.
+Only `warm.yml` runs on the push of a branch. A change reaches `dev` or `main` only through a pull request, and the pull request runs the workflows.
 The step `Runner` of `ci.yml`, `warm.yml` and `release.yml` gives the runner what the cases need: `.toolchain/docs/runner.py.md`.
 
 ## The jobs of ci.yml
@@ -41,7 +41,7 @@ Thus each file that git does not track goes, the folder `build` too. A job keeps
 
 zig hashes the content of each input, and `fetch` checks the stamp of each source. Thus a kept cache or source gives the same result as a new one.
 A hosted runner of GitHub starts each job with an empty workspace, so it keeps nothing, and `actions/cache` gives it the global cache.
-`release.yml` cleans its whole workspace, so that a release comes from no kept file.
+`release.yml` cleans its whole workspace. It reads the cache of the archives, whose files `fetch` checks before it uses them.
 
 `warm.yml` keeps the global cache of zig with `actions/cache`, and `ci.yml` only reads it. Thus a run of a pull request saves no entry.
 Its folder is `global` in `[build] cache` of `.toolchain/toolchain.toml`.
@@ -53,7 +53,7 @@ zig keys each object of the global cache by the digest of its inputs. Thus an ol
 A new version of zig starts a new entry, so the entries do not grow with no end.
 
 `warm.yml` also keeps the local cache of zig and `build/trees`, the syntax trees of the copy in which calls can fail, in a second entry.
-It runs the group `pool`, whose cases make calls fail, so it makes each tree of that copy.
+`test --build` builds each artifact and the copy that the cases need, so it makes each tree of that copy.
 
 Its key holds the same digest, which takes in `.toolchain/tools`, and the commit. A job takes only an entry of that digest.
 The code of `build.py` is not an input of the steps that zig runs, so an entry of other tools could give old outputs.
@@ -61,10 +61,22 @@ The code of `build.py` is not an input of the steps that zig runs, so an entry o
 
 A push to `dev` does not stop the run of `warm.yml` that runs. A newer push replaces a run that waits.
 A new run of a pull request stops the older run of that pull request.
-A first run of a tag in `release.yml` restores no entry, because no run on `main` saves one. Thus a release starts with an empty cache.
+A first run of a tag in `release.yml` restores no entry, because its key is not the start of a key of `warm.yml`. Thus a release starts with an empty cache.
 
 A run of a pull request can read the caches of its base branch: https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching.
 Thus each pull request into `dev` starts with the cache of `warm.yml`.
+
+## The cache of the archives
+
+Each job that runs `fetch` first reads `build/archives` from a cache, so it does not download zig again: `.toolchain/docs/fetch.py.md`, *The shared archives*.
+The key holds the system and the architecture of the runner, and the digest of `.toolchain/toolchain.toml`, which pins each archive of zig by its sha256.
+It also holds the digest of `.toolchain/project.toml` and `.toolchain/config`, which pin each `[[source]]`. If only a source changed, a job takes the older cache, and downloads only that source.
+`fetch` checks the sha256 of a kept archive before it uses it. Thus a changed cache gives no different zig, and `release.yml` can read it too.
+
+A job saves the cache directly after `fetch`, when no cache had its key. Thus also a job that fails later saves it, and a new run of a pull request starts warm.
+A pull request reads the caches of its own runs, of its base branch and of `main`. `warm.yml` saves one on `dev` and on `main`. A pull request that changes `toolchain.toml`, and a release before the end of `warm.yml`, find none.
+
+`release.yml` only reads it, since a cache of a tag serves only that tag.
 
 ## The release
 
