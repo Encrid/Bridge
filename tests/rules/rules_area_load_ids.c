@@ -107,17 +107,13 @@ static void state_refused(bridge_artifact_t *a, const char *id,
     a->cfg.loss_count = 1;
 }
 
-/* Runs 1 frame in both worlds, and claims that their images are the same. */
-static bool same_frame(ral_ids_t *s, ral_ids_t *twin, rules_try_t *t,
+/* Claims that the images of both worlds are the same. */
+static bool same_twin(ral_ids_t *s, ral_ids_t *twin, rules_try_t *t,
     const char *what)
 {
-    rules_bytes_t was;
-    rules_bytes_t now;
+    rules_bytes_t was = rules_take(twin->h.w, -1);
+    rules_bytes_t now = rules_take(s->h.w, -1);
 
-    if (ral_frame(s->h.w) || ral_frame(twin->h.w))
-        return (ral_why(t, "no frame %s", what));
-    was = rules_take(twin->h.w, -1);
-    now = rules_take(s->h.w, -1);
     (void)rules_same(was, now, t, what);
     free(was.at);
     free(now.at);
@@ -154,19 +150,26 @@ static bool refuse_reload(ral_ids_t *s, ral_ids_t *twin, rules_try_t *t)
     state_refused(&s->a[last], last ? OTHER_ID : SPLIT_ID, &twin->a[last]);
     if (!bridge_reload(s->h.w, s->a, s->count))
         return (ral_why(t, "a reload that states a loss of no name loaded"));
-    return (same_frame(s, twin, t, "after a refused reload and 1 frame"));
+    if (ral_frame(s->h.w) || ral_frame(twin->h.w))
+        return (ral_why(t, "no frame after a refused reload"));
+    return (same_twin(s, twin, t, "after a refused reload and 1 frame"));
 }
 
-/* The same load after a refused one, and in a twin that refused none. */
+/*
+** The same load after a refused one, and in a twin that refused none. The 2
+** worlds share the statics of the module, which init sets, so each world runs
+** its frame before the other one loads.
+*/
 static bool load_after(ral_ids_t *s, ral_ids_t *twin, rules_try_t *t)
 {
     if (!refuse_load(s, t))
         return (false);
     if (bridge_unload(twin->h.w, SPLIT_ID) || !refuse_spawn(twin, t)
-        || bridge_load(twin->h.w, twin->a) || bridge_load(s->h.w, s->a))
+        || bridge_load(twin->h.w, twin->a) || ral_frame(twin->h.w)
+        || bridge_load(s->h.w, s->a) || ral_frame(s->h.w))
         return (ral_why(t, "no load after a refused one: %s",
             ral_last_error()));
-    return (same_frame(s, twin, t, "after a refused load and a good one"));
+    return (same_twin(s, twin, t, "after a refused load and a good one"));
 }
 
 bool rules_ids(rules_try_t *t)
