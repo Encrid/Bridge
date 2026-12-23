@@ -18,6 +18,8 @@ void test_state_module(bridge_artifact_t *a, const char *identity,
     host_state_guarded(a, identity, file);
     if (!strcmp(file, "mover"))
         a->cfg.spawns = 1024;
+    if (!strcmp(file, "mover-few"))
+        a->cfg.spawns = 8;
     if (!strcmp(file, "refs"))
         a->cfg.spawns = 128;
     if (!strcmp(file, "namer"))

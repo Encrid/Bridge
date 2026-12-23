@@ -93,7 +93,7 @@ static const char *join_kind(host_t *h, uint32_t kind, uint32_t seed,
     k.arg = JOINS[kind];
     test_set_shown(&k);
     k.sink = hush;
-    server = test_join_drift(&k, &since, kind != JOIN_SHORT);
+    server = test_join_drift(&k, &since, kind != JOIN_SHORT, nullptr);
     if (server && kind == JOIN_SHORT)
         wrong = spawn_short(&k, server, seed, &since);
     else if (server && kind == JOIN_BAG && !give_bag(&k, server, seed))

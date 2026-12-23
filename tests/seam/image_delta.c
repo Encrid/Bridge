@@ -30,7 +30,8 @@ uint8_t *test_take_delta(bridge_world_t *w, uint32_t since, int64_t *len)
 ** counts it. Each seam case runs on the tests backend, so the record comes
 ** on each system, and the 3 rows of the refills of bridge_take_delta claim it.
 */
-bridge_world_t *test_join_drift(host_t *h, uint32_t *since, bool join)
+bridge_world_t *test_join_drift(host_t *h, uint32_t *since, bool join,
+    const char *file)
 {
     bridge_artifact_t a;
     bridge_world_t *server = nullptr;
@@ -41,9 +42,9 @@ bridge_world_t *test_join_drift(host_t *h, uint32_t *since, bool join)
     bool lists = !strncmp(arg, "list", 4) || !strncmp(arg, "spot", 4)
         || !strncmp(arg, "stir", 4) || bag;
     bool refs = !strncmp(arg, "ref", 3);
-    const char *variant = refs ? "drift-refs" : !lists ? "drift" : bag
-        ? "drift-lists-bag" : strcmp(arg, "stir-all") ? "drift-lists"
-        : "drift-lists-all";
+    const char *variant = file ? file : refs ? "drift-refs"
+        : !lists ? "drift" : bag ? "drift-lists-bag"
+        : strcmp(arg, "stir-all") ? "drift-lists" : "drift-lists-all";
 
     h->cfg.track_changes = BRIDGE_TRUE;
     h->cfg.budget.heap = lists ? 65536 : h->cfg.budget.heap;
@@ -51,7 +52,8 @@ bridge_world_t *test_join_drift(host_t *h, uint32_t *since, bool join)
     h->cfg.budget.references = refs ? 1024 : h->cfg.budget.references;
     for (int i = 0; i < 2 && !host_open(h); i++) {
         test_state_guarded(&a, "drift:drift@0.1.0", variant);
-        a.cfg.spawns = 1600;
+        a.cfg.spawns = !strcmp(variant, "drift-edge") ? 1100
+            : strcmp(variant, "drift-few") ? 1600 : 32;
         a.cfg.persistent = strncmp(arg, "share", 5) ? a.cfg.persistent : 64;
         host_load(h, &a);
         if (!strncmp(arg, "spawn", 5))
@@ -119,7 +121,7 @@ void test_chain_delta(host_t *h)
 {
     uint32_t since = 0;
     bridge_world_t *server = test_join_drift(h, &since,
-        strcmp(h->arg, "fresh"));
+        strcmp(h->arg, "fresh"), nullptr);
     bool chain = !strcmp(h->arg, "chain") || !strcmp(h->arg, "skip");
     int counts[4] = {};
 
