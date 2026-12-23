@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "region.h"
+#include "region_rules.h"
 #include "sweep.h"
 
 typedef struct {
@@ -104,7 +105,9 @@ int main(void)
             words[count++] = word;
             word = strtok(nullptr, " \r\n");
         }
-        if (count > 3 && !strcmp(words[0], "refuse")) {
+        if (count > 0 && !strcmp(words[0], "model"))
+            region_rules(words, count);
+        else if (count > 3 && !strcmp(words[0], "refuse")) {
             sweep_refuse(words[1], (unsigned)strtoul(words[2], nullptr, 10));
             run_row(words + 3, count - 3);
             sweep_refuse(words[1], 0);
