@@ -80,4 +80,4 @@ jobs:
           path: build/archives
           key: zig-archive-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.toolchain/toolchain.toml') }}-${{ hashFiles('.toolchain/project.toml', '.toolchain/config/**') }}
       - name: Build
-        run: python project.py test --build
+        run: python project.py test --build --target ${{ matrix.target }}
