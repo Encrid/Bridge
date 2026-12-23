@@ -20,7 +20,7 @@ void abi_make_name_outside(abi_plan_t *p, rules_rng_t *r, uint32_t place,
         abi_why(p, ABI_AT_LOAD, "declare: a name or a descriptor lies "
             "outside the scratch arena");
     }
-    (void)abi_declare(p, &d, 0);
+    (void)abi_declare_plan(p, &d, 0);
 }
 
 /* A struct whose kind is unset. */
@@ -35,7 +35,7 @@ void abi_make_kind_unset(abi_plan_t *p, rules_rng_t *r,
         d.kind = 0;
         abi_why(p, ABI_AT_LOAD, "type '%s': its kind is unset", p->name);
     }
-    (void)abi_declare(p, &d, 0);
+    (void)abi_declare_plan(p, &d, 0);
 }
 
 /* A name with a zero byte at a seeded place. */
@@ -53,7 +53,7 @@ void abi_make_name_zero(abi_plan_t *p, rules_rng_t *r,
         name[rules_below(r, d.name_len)] = '\0';
         abi_why(p, ABI_AT_LOAD, "declare: its name has a zero byte");
     }
-    (void)abi_declare(p, &d, 0);
+    (void)abi_declare_plan(p, &d, 0);
 }
 
 /* A tag whose name has no namespace. */
@@ -68,7 +68,7 @@ void abi_make_no_namespace(abi_plan_t *p, rules_rng_t *r,
         abi_why(p, ABI_AT_LOAD, "type '%s' has no namespace", p->name);
     }
     d = abi_tag(p->name);
-    (void)abi_declare(p, &d, 0);
+    (void)abi_declare_plan(p, &d, 0);
 }
 
 /* A struct or a tag whose on_destroy is unset. */
@@ -81,5 +81,5 @@ void abi_make_on_destroy_unset(abi_plan_t *p, rules_rng_t *r,
         d.on_destroy = 0;
         abi_why(p, ABI_AT_LOAD, "type '%s': on_destroy is unset", p->name);
     }
-    (void)abi_declare(p, &d, 0);
+    (void)abi_declare_plan(p, &d, 0);
 }
