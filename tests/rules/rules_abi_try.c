@@ -17,11 +17,7 @@ typedef struct {
     rules_bytes_t image;
 } abi_held_t;
 
-/*
-** What the world holds. A refused load gives the ids of its spawns back, but
-** the free ids are in the image, so a plan that spawns compares no image.
-*/
-static abi_held_t take_held(bridge_world_t *w, const abi_plan_t *p)
+static abi_held_t take_held(bridge_world_t *w)
 {
     abi_held_t held = {};
 
@@ -29,8 +25,7 @@ static abi_held_t take_held(bridge_world_t *w, const abi_plan_t *p)
     held.modules = bridge_list_modules(w, nullptr, 0);
     held.types = bridge_count_types(w);
     held.systems = bridge_list_systems(w, nullptr, 0);
-    if (p->spawns == BRIDGE_NONE)
-        held.image = rules_take(w, -1);
+    held.image = rules_take(w, -1);
     return (held);
 }
 
@@ -39,8 +34,8 @@ static bool judge_refused(abi_world_t *x, const abi_plan_t *p,
     rules_try_t *t, const abi_held_t *before)
 {
     char want[400];
-    abi_held_t now = take_held(x->h.w, p);
-    bool same = !before->image.at || rules_same(before->image, now.image, t,
+    abi_held_t now = take_held(x->h.w);
+    bool same = rules_same(before->image, now.image, t,
         "after a refused load");
 
     free(now.image.at);
@@ -73,7 +68,7 @@ static bool unload(abi_world_t *x, rules_try_t *t)
 bool abi_try(abi_world_t *x, abi_plan_t *p, rules_try_t *t)
 {
     static char identity[32];
-    abi_held_t before = take_held(x->h.w, p);
+    abi_held_t before = take_held(x->h.w);
     int got;
     bool ok;
 

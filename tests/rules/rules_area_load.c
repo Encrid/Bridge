@@ -16,6 +16,7 @@
 */
 static const rules_entry_t RULES_LOAD[] = {
     { "fail", rules_fail }, { "load", rules_load },
+    { "ids", rules_ids },
     { "revive", rules_revive }, { "share", rules_share },
     { "churn", rules_churn }, { "unload-policy", rules_unload_policy },
     { "unload-held", rules_unload_held }, { "destroy", rules_destroy }, { "budget", rules_budget },

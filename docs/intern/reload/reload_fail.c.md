@@ -13,9 +13,10 @@ Then the new instance goes back out:
 3. Mark each type that it would have replaced as not replaced. Those rows stay as they are, under the type that they have.
 4. Release what the new instance declared, with no policy.
 5. Give back what the reload added to the share of the persistent arena.
-6. Discard the new record. The ids and the entities are still those of the old record.
+6. Give the ids of its new workers back: `docs/intern/storage/storage_ids_back.c.md`.
+7. Discard the new record. The ids and the entities are still those of the old record.
 
-Step 2 runs before step 6 destroys the new instance, and before step 5, since a `shutdown` can allocate.
+Step 2 runs before step 7 destroys the new instance, and before step 5, since a `shutdown` can allocate.
 `docs/intern/module/module_shutdown.c.md`, *A new instance that fails*, gives its condition, its timeout and its error.
 The ids and the share of the new record are copies until the swap: `docs/intern/reload/reload_record.c.md`.
 So the `shutdown` takes nothing from the old record, and nothing that it queued is applied.

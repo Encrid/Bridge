@@ -26,7 +26,7 @@ A refused build, or a move of rows that failed after a build, leaves other level
 Each undo first calls the `shutdown` of a new instance whose `reload` gave 0: `docs/intern/reload/reload_fail.c.md`, *The new instance taken out*.
 
 The member whose start failed is undone at once. First, the log ring of its new instance is drained, when that instance has its private memory. Then a record says why, and the undo follows.
-A member whose `reload` failed gets no `shutdown`, so only this step gives its lines. Then `group_fail` undoes each member that started, in the order of the list.
+A member whose `reload` failed gets no `shutdown`, so only this step gives its lines. Then `group_fail` undoes each member that started, the last one first: `docs/intern/storage/storage_ids_back.c.md`, *The order*.
 `docs/extern/bridge.h.md`, *bridge_reload*, tells what a caller sees.
 
 ## Functions

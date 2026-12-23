@@ -31,6 +31,11 @@ typedef struct {
 } ids_log_t;
 
 typedef struct {
+    uint32_t high;
+    uint32_t low;
+} id_mark_t;
+
+typedef struct {
     uint64_t at;
     uint64_t sum;
     uint32_t held;
@@ -208,6 +213,7 @@ struct module {
     uint32_t id_next;
     uint32_t id_room;
     ids_log_t ids_log;
+    id_mark_t id_mark;
     int ids_short;
     int64_t spawns;
     int64_t persistent;

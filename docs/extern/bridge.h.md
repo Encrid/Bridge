@@ -957,8 +957,9 @@ The result is 0 if the module is loaded, its `init` gave 0, and the world can ru
 From the sink, the result is 1, with no record.
 A refusal of the config stops nothing. A failure after the module exists stops the world, if `on_error` is `BRIDGE_FAIL`.
 
-A load that fails leaves the storage as it was. Only the ids that Bridge set aside for `spawns` differ: they are free again, and a later spawn can give other ids.
-The image holds the free ids, so `bridge_checksum` differs then too.
+A load that fails leaves the storage as it was, with the free ids in their order and at their generations.
+So the next spawn gives the id that it would give without that load, and `bridge_checksum` is the same.
+An id that the failed `init` spawned names no entity, and a later spawn can give the same id. Do not keep it.
 
 If the load fails after `init` gave 0, Bridge calls `shutdown` under `shutdown_timeout` before it destroys the instance.
 Thus the module stops what its `init` started. A load that fails because `shutdown` is missing calls none.
@@ -1018,7 +1019,9 @@ A single module without `BACKEND_SIDE_BY_SIDE` reloads alone: Bridge shuts its o
 The old and the new instance take entity ids and bytes of the persistent arena from one supply.
 Each id and each byte goes to one instance only.
 
-The result is 0 if every new instance runs. Else the result is 1, and nothing of the list changes.
+The result is 0 if every new instance runs. Else the result is 1, and nothing of the list changes. The free ids stay too.
+An id that a refused `reload` spawned names no entity, and the old instance can spawn the same id. Do not keep it.
+
 The next barrier publishes the spans of the old instances again, so `bridge_checksum` can differ until then.
 A refused rebuild records `no module of the group is reloaded: <reason>`. A list of no module is refused.
 From the sink, the result is 1, with no record.

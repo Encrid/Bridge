@@ -13,6 +13,7 @@ An entity that they make is empty and exists at once, as one that `bridge_spawn`
 
 `place_now` claims each id of the list before it places any: `docs/intern/storage/storage_claim.c.md`.
 `take_now` takes the lowest free ids of the range, and gives them back when the range holds too few.
+Then it puts `low` of the range back too, since the image holds it: a refused call leaves the same checksum.
 `bridge_find_range` gives the range that a module fills its block from, for its record: `src/module/module_record.c`.
 
 ## Functions
