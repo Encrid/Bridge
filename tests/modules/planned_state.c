@@ -1,0 +1,80 @@
+/*
+** Copyright (C) 2026 Enkrid
+**
+** Under the GNU Affero General Public License, version 3 only: see license.
+*/
+#include "planned.h"
+
+/* Puts the terms of a list of triples: type, access, operator. */
+static uint32_t put_terms(const test_api_t *api, planned_line_t *l,
+    uint32_t *count)
+{
+    uint32_t raw[3 * 8];
+    bridge_term_t terms[8];
+    uint32_t n = planned_read_list(l, raw, 3 * 8) / 3;
+
+    for (uint32_t i = 0; i < n; i++)
+        terms[i] = (bridge_term_t){ planned.types[raw[3 * i] % PLANNED_MOST],
+            (enum bridge_access)raw[3 * i + 1],
+            (enum bridge_oper)raw[3 * i + 2], 0 };
+    *count = n;
+    return (n ? test_put(api, terms, n * (uint32_t)sizeof(*terms)) : 0);
+}
+
+/* Puts the slots that a list of places in from names. */
+static uint32_t put_slots(const test_api_t *api, planned_line_t *l,
+    const uint32_t *from, uint32_t *count)
+{
+    uint32_t raw[PLANNED_MOST];
+    uint32_t n = planned_read_list(l, raw, PLANNED_MOST);
+
+    for (uint32_t i = 0; i < n; i++)
+        raw[i] = from[raw[i] % PLANNED_MOST];
+    *count = n;
+    return (n ? test_put(api, raw, n * (uint32_t)sizeof(*raw)) : 0);
+}
+
+/* s <phase> <terms> <before> <changes>: the system sa, sb, ... in order. */
+void planned_add_system(const test_api_t *api, planned_line_t *l)
+{
+    char name[2] = { 's', (char)('a' + planned.system_count % 26) };
+    bridge_system_statement_t st = { .struct_size = sizeof(st) };
+    const char *phase;
+
+    st.phase_len = planned_read_word(l, &phase);
+    st.terms = put_terms(api, l, &st.term_count);
+    st.before = put_slots(api, l, planned.systems, &st.before_count);
+    st.changes = put_slots(api, l, planned.types, &st.change_count);
+    st.name = test_put(api, name, 2);
+    st.name_len = 2;
+    st.phase = test_put(api, phase, st.phase_len);
+    st.idle = BRIDGE_IDLE_RUN;
+    st.run = BRIDGE_RUN_SHARED;
+    planned.systems[planned.system_count % PLANNED_MOST] = api->add_system(
+        api, test_put(api, &st, sizeof(st)));
+    planned.system_count++;
+}
+
+/*
+** o <events> <terms> <before> <changes> <attach>: the observer oa, ob, ...
+** in order. It attaches the type of attach to each entity that enters it.
+*/
+void planned_observe(const test_api_t *api, planned_line_t *l)
+{
+    uint32_t k = planned.watcher_count % PLANNED_WATCHERS;
+    char name[2] = { 'o', (char)('a' + k) };
+    bridge_observer_statement_t st = { .struct_size = sizeof(st) };
+    uint32_t attach[1];
+
+    st.events = (enum bridge_event)planned_read_number(l);
+    st.terms = put_terms(api, l, &st.term_count);
+    st.before = put_slots(api, l, planned.watchers, &st.before_count);
+    st.changes = put_slots(api, l, planned.types, &st.change_count);
+    planned.attach[k] = PLANNED_NONE;
+    if (planned_read_list(l, attach, 1))
+        planned.attach[k] = attach[0] % PLANNED_MOST;
+    st.name = test_put(api, name, 2);
+    st.name_len = 2;
+    planned.watchers[k] = api->observe(api, test_put(api, &st, sizeof(st)));
+    planned.watcher_count++;
+}

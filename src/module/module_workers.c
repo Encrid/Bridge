@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#include "bridge_cut.h"
 #include "module.h"
 
 static int copy_main(module_t *k, backend_err_t *err)
@@ -13,8 +14,9 @@ static int copy_main(module_t *k, backend_err_t *err)
     const module_t *m = k->main;
     bridge_slice_t *at = (bridge_slice_t *)(k->priv + BRIDGE_SLICE_AT);
     char reason[sizeof(err->text)];
+    bool cut = BRIDGE_CUT(worker_slice);
 
-    at->slice = k->slice;
+    at->slice = (uint16_t)(k->slice * !cut);
     at->slices = m->split;
     if (!m->on->copy(k->instance, m->instance, err))
         return (0);

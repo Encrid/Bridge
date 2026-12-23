@@ -62,13 +62,12 @@
     module_t *m, const change_t *ch, const uint8_t *value)
 {
     uint32_t index = (uint32_t)ch->id;
-    bool live = BRIDGE_CUT(storage_resize_generation) ? index < r->high
-        && r->index[index].generation == (uint32_t)(ch->id >> 32)
-        : is_alive(r, ch->id);
+    bool cut = BRIDGE_CUT(storage_resize_generation);
+    bool lone = BRIDGE_CUT(storage_resize_dropped);
+    bool live = is_alive(r, ch->id) | (cut & (index < r->high));
 
     if (ch->c->type->kept != BRIDGE_SINGLETON
-        && (BRIDGE_CUT(storage_resize_dropped)
-            || !count_dropped(r, m, ch->id)))
+        && !count_dropped(r, m, ch->id * !lone))
         m->skipped += (!live || r->folded[index] & DESTROYED)
             && value >= m->queue + m->list_from + sizeof(*ch);
     m->left[3] += storage_resize(r, ch, value);

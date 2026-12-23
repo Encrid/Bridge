@@ -15,7 +15,7 @@ A second refusal in the same call changes nothing: the first is the reason.
 Each module has a share of its own, so its offsets do not depend on the order in which the threads of other modules ran.
 The share is one or more ranges, in `owned`.
 The load gives one range, and a reload can add more: `docs/intern/reload/reload_share.c.md`, *A share that a reload grows*.
-`alloc` goes to the next range when the request does not fit in what is left of the current one.
+`alloc` goes to the next range when the request does not fit in what is left of the current one: `docs/intern/abi/abi_range.c.md`.
 What is left of the range before is dead space.
 
 Nothing frees what a module allocated while the module is loaded, and no entry frees or resets the arena.

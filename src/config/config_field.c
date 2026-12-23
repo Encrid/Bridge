@@ -5,6 +5,7 @@
 */
 #include <string.h>
 
+#include "bridge_cut.h"
 #include "config.h"
 
 static const config_seeder_fn_t CONFIG_SEEDERS[SCHEMA_STRUCT + 1] = {
@@ -54,10 +55,11 @@ int config_seed_field(config_seed_t *seed, const schema_field_t *field,
 int config_seed_setting(config_seed_t *seed, const bridge_setting_t *s)
 {
     const schema_field_t *field = config_find_field(seed, s->key);
+    bool cut = BRIDGE_CUT(setting_no_field);
 
     if (!field)
         return (config_refuse(seed, "its settings have a key '%.80s', and "
-            "'%.100s' has no field of that name", s->key,
-            seed->c->name));
+            "'%.100s' has no field of that name", s->key, seed->c->name)
+            & !cut);
     return (config_seed_field(seed, field, s));
 }

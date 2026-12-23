@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "bridge_cut.h"
 #include "bridge_inside.h"
 #include "say.h"
 
@@ -58,8 +59,9 @@ void bridge_resume(bridge_world_t *w, const module_t *m)
 void bridge_give_up(bridge_world_t *w, const module_t *m)
 {
     say_t about = { m, nullptr, BRIDGE_NOTICE };
+    bool kept = BRIDGE_CUT(give_up);
 
-    if (!w->stopped_stem)
+    if (!w->stopped_stem | kept)
         return;
     w->stopped_by = nullptr;
     w->stopped_stem = nullptr;

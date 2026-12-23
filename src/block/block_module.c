@@ -6,11 +6,13 @@
 #include <string.h>
 
 #include "block.h"
+#include "bridge_cut.h"
 
 int block_refill(bridge_world_t *w, module_t *m)
 {
     uint32_t want = m->spawns > 0 ? (uint32_t)m->spawns : 0;
     uint32_t kept = m->id_count - m->id_next;
+    bool fit = !BRIDGE_CUT(spawns_fit);
 
     if (kept > want) {
         m->ids_log.tick = w->ticks;
@@ -26,7 +28,7 @@ int block_refill(bridge_world_t *w, module_t *m)
     m->id_count += storage_reserve(w->storage, m->range,
         m->ids + kept, want - kept);
     storage_note_ids(m, w->ticks, m->id_count - kept);
-    m->ids_short = m->id_count < want;
+    m->ids_short = (m->id_count < want) & fit;
     return (m->ids_short);
 }
 

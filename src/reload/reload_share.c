@@ -3,6 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bridge_cut.h"
 #include "reload.h"
 
 static void grow_in_place(reloading_t *r)
@@ -22,11 +23,12 @@ static int take_range(reloading_t *r, int64_t wants, uint64_t extra)
 {
     bridge_world_t *w = r->w;
     uint32_t left = region_get_most(&w->arena_space) + r->old->arena_share;
+    bool refuse = BRIDGE_CUT(take_range);
 
     if (!region_make_room(&w->arena_space, w->arena_ranges + 1))
         return (bridge_lacks(w, nullptr, "one more range of the persistent "
             "arena"));
-    if (extra > UINT32_MAX
+    if (((extra > UINT32_MAX) | refuse)
         || !region_take(&w->arena_space, (uint32_t)extra, &r->extra_at))
         return (reload_refuse(r, "its persistent of %lld bytes does not fit "
             "in the %u left of [budget] persistent", (long long)wants, left));
@@ -40,12 +42,13 @@ int reload_grow_share(reloading_t *r)
     int64_t had = old->persistent > 0 ? old->persistent : 0;
     int64_t wants = r->a->cfg.persistent > 0 ? r->a->cfg.persistent : 0;
     uint64_t extra = module_round_share(wants) - old->arena_share;
+    bool same = BRIDGE_CUT(grow_share);
 
     if (wants < had)
         return (reload_refuse(r, "its persistent is %lld and a reload states "
             "less, which a loaded module's share cannot become",
             (long long)had));
-    if (!extra)
+    if (!extra | same)
         return (0);
     if (extra <= UINT32_MAX) {
         r->extra = (uint32_t)extra;

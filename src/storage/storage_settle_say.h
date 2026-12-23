@@ -6,6 +6,7 @@
 #ifndef BRIDGE_SRC_STORAGE_SETTLE_SAY_H
     #define BRIDGE_SRC_STORAGE_SETTLE_SAY_H
 
+    #include "bridge_cut.h"
     #include "storage_forget.h"
     #include "storage_workers.h"
 
@@ -17,9 +18,10 @@ static inline void say_unapplied(bridge_world_t *w, module_t *m)
     const char *unit[5] = { "", " bytes", "", " bytes", " bytes" };
     uint32_t most[5] = { w->tables, w->columns_len, w->references,
         w->heap_len, w->messages_len };
+    bool tells = !BRIDGE_CUT(columns_unapplied);
 
     for (uint32_t i = 0; i < 5; i++) {
-        if (!m->left[i])
+        if (!m->left[i] | !tells)
             continue;
         about.gap = &m->gaps[i];
         about.amount = m->left[i];

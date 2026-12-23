@@ -5,6 +5,7 @@
 */
 #include <stdlib.h>
 
+#include "bridge_cut.h"
 #include "module.h"
 
 static int take_share(bridge_world_t *w, module_t *m)
@@ -34,10 +35,12 @@ static int take_share(bridge_world_t *w, module_t *m)
 static int fail_load(bridge_world_t *w, module_t *m, backend_err_t *err,
     bool config)
 {
+    bool skip = !BRIDGE_CUT(skip_init);
+
     if (m->priv)
         block_drain(w, m);
     say_error(w, "module '%s' did not load: %s", m->identity, err->text);
-    if (!config && m->on_error == BRIDGE_FAIL)
+    if (!config && ((m->on_error == BRIDGE_FAIL) | !skip))
         bridge_stop(w, m->identity, "failed");
     module_drop_systems(w, m);
     module_shut_down_new(w, m);
@@ -46,6 +49,7 @@ static int fail_load(bridge_world_t *w, module_t *m, backend_err_t *err,
     m->id_next = 0;
     module_give_share(w, m->owned, m->own_count);
     m->own_count = 0;
+    m->declared_count *= (uint32_t)!BRIDGE_CUT(fail_release);
     module_release_types(w, m, false);
     w->layout_moved = 1;
     module_discard(w, m);

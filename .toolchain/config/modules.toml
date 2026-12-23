@@ -807,3 +807,12 @@ name = "sliced-where"
 sources = ["tests/modules/sliced.c", "tests/modules/sliced_reload.c", "tests/binding/offsets_*.c"]
 defines = ["BRIDGE_ROWS_CHECKED", "SLICED_WHERE"]
 variants = [{ name = "sliced-pin-shared", defines = ["BRIDGE_ROWS_CHECKED", "SLICED_PIN", "SLICED_SHARED"] }, { name = "sliced-end", defines = ["BRIDGE_ROWS_CHECKED", "SLICED_END"] }, { name = "sliced-again", defines = ["BRIDGE_ROWS_CHECKED", "SLICED_AGAIN"] }, { name = "sliced-spend", defines = ["BRIDGE_ROWS_CHECKED", "SLICED_SPEND"] }, { name = "sliced-few", defines = ["BRIDGE_ROWS_CHECKED", "SLICED_FEW"] }, { name = "sliced-none", defines = ["BRIDGE_ROWS_CHECKED", "SLICED_NONE"] }, { name = "sliced-changed", defines = ["BRIDGE_ROWS_CHECKED", "SLICED_CHANGED"] }, { name = "sliced-changed-touch", defines = ["BRIDGE_ROWS_CHECKED", "SLICED_CHANGED", "SLICED_TOUCH"] }]
+
+[[modules]]
+name = "scripted"
+sources = ["tests/modules/scripted/*.c"]
+
+[[modules]]
+name = "planned"
+sources = ["tests/modules/planned.c", "tests/modules/planned_read.c", "tests/modules/planned_state.c", "tests/modules/planned_tell.c", "tests/modules/planned_run.c", "tests/modules/planned_watch.c"]
+variants = [{ name = "planned-two", defines = ["PLANNED_TWO"] }]
