@@ -12,6 +12,7 @@ from pathlib import Path
 
 if os.name == 'nt':
     import msvcrt
+    import winreg
 else:
     import fcntl
 
@@ -38,6 +39,14 @@ def folder():
     return (git if git else Path(tempfile.gettempdir())) / 'mc23t-locks'
 
 
+def stated_temp():
+    if os.name != 'nt':
+        return '/tmp'
+    with contextlib.suppress(OSError), winreg.OpenKey(winreg.HKEY_CURRENT_USER, 'Environment') as key:
+        return os.path.expandvars(winreg.QueryValueEx(key, 'TEMP')[0]) or tempfile.gettempdir()
+    return tempfile.gettempdir()
+
+
 def took(handle):
     try:
         if os.name == 'nt':
@@ -60,7 +69,7 @@ def gave(handle):
 
 
 def machine():
-    return Path(tempfile.gettempdir()) / 'mc23t-locks'
+    return Path(os.environ.get('MC23T_MACHINE') or stated_temp()) / 'mc23t-locks'
 
 
 def opened(name, place=None):
@@ -71,7 +80,10 @@ def opened(name, place=None):
         with contextlib.suppress(PermissionError):
             place.chmod(0o1777)
     path = place / (name + '.lock')
-    handle = os.open(path, os.O_RDWR | os.O_CREAT, 0o666)
+    try:
+        handle = os.open(path, os.O_RDWR)
+    except FileNotFoundError:
+        handle = os.open(path, os.O_RDWR | os.O_CREAT, 0o666)
     if shared_place:
         with contextlib.suppress(PermissionError):
             path.chmod(0o666)
