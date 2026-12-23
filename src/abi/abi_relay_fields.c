@@ -7,17 +7,7 @@
 #include <string.h>
 
 #include "abi_declare.h"
-
-#ifdef BRIDGE_CUT_LIST_ITEMS
-constexpr bool ITEMS = false;
-#else
-constexpr bool ITEMS = true;
-#endif
-#ifdef BRIDGE_CUT_NESTED_STOP
-constexpr bool STOPS = false;
-#else
-constexpr bool STOPS = true;
-#endif
+#include "bridge_cut.h"
 
 static const schema_field_t *find_field(const relay_at_t *at,
     const char *name)
@@ -40,11 +30,13 @@ static int check_type(relaying_t *l, const relay_at_t *at,
 {
     const declared_type_t *held = old->type;
     const declared_type_t *holds = new->type;
-    enum schema_kind kind = old->kind == SCHEMA_LIST && ITEMS ? old->item
+    enum schema_kind kind = old->kind == SCHEMA_LIST
+        && !BRIDGE_CUT(abi_relay_items) ? old->item
         : old->kind;
 
     if (old->kind != new->kind || (held && strcmp(holds->name, held->name))
-        || (ITEMS && old->kind == SCHEMA_LIST && old->item != new->item))
+        || (!BRIDGE_CUT(abi_relay_items) && old->kind == SCHEMA_LIST
+            && old->item != new->item))
         return (abi_refuse(l->m, "field '%s' is of another type than it was, "
             "and bytes of one type are not a value of another", at->path));
     if (kind != SCHEMA_ENUM && kind != SCHEMA_BITMASK)
@@ -70,7 +62,7 @@ int abi_relay_cells(relaying_t *l, const relay_at_t *at,
     while (k < count) {
         inner.from = at->from + old->offset + k * held->size;
         inner.to = at->to + new->offset + k * holds->size;
-        if (abi_relay_fields(l, &inner) && STOPS)
+        if (abi_relay_fields(l, &inner) && !BRIDGE_CUT(abi_relay_nested))
             return (1);
         k++;
     }
@@ -90,7 +82,7 @@ static int relay_field(relaying_t *l, const relay_at_t *at,
     }
     if (check_type(l, at, old, new))
         return (1);
-    if (ITEMS && old->kind == SCHEMA_LIST && l->bytes)
+    if (!BRIDGE_CUT(abi_relay_items) && old->kind == SCHEMA_LIST && l->bytes)
         return (abi_relay_list(l, at, old, new));
     if (new->count < old->count)
         abi_say_lost(l, at->path);

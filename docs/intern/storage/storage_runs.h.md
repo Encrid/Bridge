@@ -41,12 +41,6 @@ So the cost of a run grows with the base-2 logarithm of the number of modules wi
 `heap` has room for `[budget] modules` entries.
 Only loaded modules are on the work list, and no load goes past that number: `docs/intern/module/module_check.c.md`, *Room for a load*.
 
-## Constants
-
-| Constant | Value |
-| --- | --- |
-| `IN_TURN` | True. The test build `bridge-cut-order` sets only `BRIDGE_CUT_RUN_ORDER`, which makes it false: the barrier then takes next the module whose next run has the highest turn. With it, the rule of the heap in `seam-cut-order` fails, since the blocks then come in the other order. A package cannot hold it: `docs/intern/abi/abi_declare.h.md`. |
-
 ## Functions
 
 | Function | Result |

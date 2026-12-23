@@ -13,12 +13,6 @@ A table that enters the list gives back its block of columns, and makes its colu
 A table that waited `table_keep` barriers, the barrier that emptied it included, is aged.
 Since the tables enter in the order of the barriers, the aged tables are at the head of the list.
 
-## Constants
-
-| Constant | Value |
-| --- | --- |
-| `KEEP_GIVES` | True. The test build `bridge-cut-keep` sets only `BRIDGE_CUT_KEEP_BLOCK`, which makes it false: a table that enters the list then gives no bytes back to `[budget] columns`. With it, the case of the kept block in `storage-cut` fails. A package cannot hold it: `docs/intern/abi/abi_declare.h.md`. |
-
 ## Functions
 
 | Function | Result |

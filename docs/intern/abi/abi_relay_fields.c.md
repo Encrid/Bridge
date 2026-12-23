@@ -43,13 +43,6 @@ At a reload, the match of a struct inside compares the two layouts that the own 
 It still records the runs and the losses of the rows of the holder.
 For `bridge_relay`, a struct inside can hold a list or an old description, so its refusal stops the relay.
 
-## Constants
-
-| Constant | Value |
-| --- | --- |
-| `ITEMS` | True. The test build `bridge-cut` sets `BRIDGE_CUT_LIST_ITEMS`, which makes it false: a list then copies as one run, with no check of its items. The program `seam-cut` links it, so a case can show what the check of the items changes. |
-| `STOPS` | True. `BRIDGE_CUT_NESTED_STOP` of `bridge-cut` makes it false: a refusal in a struct inside then does not stop the relay. |
-
 ## Functions
 
 | Function | Result |

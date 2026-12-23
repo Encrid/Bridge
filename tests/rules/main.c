@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "rows.h"
+#include "cut.h"
 #include "rules.h"
 
 static const rules_entry_t RULES[] = {
@@ -20,16 +21,19 @@ typedef struct {
     uint64_t seeds;
     const char *flag;
     uint32_t sizes;
+    const char *cut;
 } rules_plan_t;
 
 static void read_words(int count, char **words, rules_plan_t *p)
 {
-    *p = (rules_plan_t){ 1, 8, nullptr, RULES_SIZES - 1 };
+    *p = (rules_plan_t){ 1, 8, nullptr, RULES_SIZES - 1, nullptr };
     for (int i = 2; i < count; i++) {
         if (!strcmp(words[i], "--seeds") && i + 1 < count)
             p->seeds = strtoull(words[++i], nullptr, 10);
         else if (!strcmp(words[i], "--from") && i + 1 < count)
             p->from = strtoull(words[++i], nullptr, 10);
+        else if (!strcmp(words[i], "--cut") && i + 1 < count)
+            p->cut = words[++i];
         else if (!strcmp(words[i], "--large"))
             p->sizes = RULES_SIZES;
         else
@@ -83,7 +87,9 @@ static const rules_area_fn_t AREAS[] = {
     rules_area_load,
     rules_area_write,
     rules_area_schedule,
-    rules_area_read
+    rules_area_read,
+    rules_area_abi,
+    rules_area_world
 };
 
 static int run(int count, char **words)
@@ -91,8 +97,12 @@ static int run(int count, char **words)
     const rules_entry_t *e;
     rules_plan_t p;
     uint32_t n;
+    int picked;
 
     read_words(count, words, &p);
+    picked = p.cut ? cut_pick(count, words, p.cut) : -1;
+    if (picked >= 0)
+        return (picked);
     for (size_t i = 0; count > 1 && i < sizeof(RULES) / sizeof(*RULES); i++)
         if (!strcmp(words[1], RULES[i].name))
             return (run_rule(RULES[i].name, RULES[i].run, &p));
@@ -109,5 +119,6 @@ static int run(int count, char **words)
 int main(int argc, char **argv)
 {
     setvbuf(stdout, nullptr, _IONBF, 0);
+    (void)cut_self(argv[0]);
     return (argc > 1 ? run(argc, argv) : rows_run(run));
 }

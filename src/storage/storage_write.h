@@ -6,25 +6,11 @@
 #ifndef BRIDGE_SRC_STORAGE_WRITE_H
     #define BRIDGE_SRC_STORAGE_WRITE_H
 
+    #include "bridge_cut.h"
     #include "storage_list.h"
     #include "storage_stamp.h"
     #include "storage_tell.h"
     #include "storage_value.h"
-
-    #if (defined(BRIDGE_CUT_RESIZE_GENERATION) \
-        || defined(BRIDGE_CUT_RESIZE_DROPPED)) && !defined(BRIDGE_TEST_BUILD)
-        #error BRIDGE_CUT_* is for the test build of Bridge only
-    #endif
-    #ifdef BRIDGE_CUT_RESIZE_GENERATION
-constexpr bool FREED = false;
-    #else
-constexpr bool FREED = true;
-    #endif
-    #ifdef BRIDGE_CUT_RESIZE_DROPPED
-constexpr bool DROPS = false;
-    #else
-constexpr bool DROPS = true;
-    #endif
 
 [[gnu::always_inline]] static inline bool is_written(const storage_t *r,
     const change_t *ch)
@@ -76,11 +62,13 @@ constexpr bool DROPS = true;
     module_t *m, const change_t *ch, const uint8_t *value)
 {
     uint32_t index = (uint32_t)ch->id;
-    bool live = FREED ? is_alive(r, ch->id) : index < r->high
-        && r->index[index].generation == (uint32_t)(ch->id >> 32);
+    bool live = BRIDGE_CUT(storage_resize_generation) ? index < r->high
+        && r->index[index].generation == (uint32_t)(ch->id >> 32)
+        : is_alive(r, ch->id);
 
     if (ch->c->type->kept != BRIDGE_SINGLETON
-        && !(DROPS && count_dropped(r, m, ch->id)))
+        && (BRIDGE_CUT(storage_resize_dropped)
+            || !count_dropped(r, m, ch->id)))
         m->skipped += (!live || r->folded[index] & DESTROYED)
             && value >= m->queue + m->list_from + sizeof(*ch);
     m->left[3] += storage_resize(r, ch, value);

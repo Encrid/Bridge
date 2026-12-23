@@ -115,8 +115,8 @@ flags = ["{quiet}", "{system_defines}", "{system_libraries}", "{aligned}"]
 name = "storage"
 kind = "program"
 test = true
-sources = ["tests/storage/*.c", "tests/support/host_copy*.c", "src/**/*.c"]
-include = ["include", "tests/support", "{toolchain}/runtime", "{bridge_os}/include", "src", "src/abi", "src/backend", "src/block", "src/bridge", "src/config", "src/module", "src/pool", "src/region", "src/reload", "src/say", "src/schedule", "src/schema", "src/storage"]
+sources = ["tests/storage/*.c", "tests/support/host_copy*.c", "src/**/*.c", "tests/support/cut/cut_none.c"]
+include = ["include", "tests/support", "tests/support/cut", "{toolchain}/runtime", "{bridge_os}/include", "src", "src/abi", "src/backend", "src/block", "src/bridge", "src/config", "src/module", "src/pool", "src/region", "src/reload", "src/say", "src/schedule", "src/schema", "src/storage"]
 defines = ["BRIDGE_BUILDING", "{paths}"]
 flags = ["{quiet}", "{system_defines}", "{system_libraries}", "{aligned}"]
 link = ["{bridge_os}/os.a"]
@@ -125,8 +125,8 @@ link = ["{bridge_os}/os.a"]
 name = "seam"
 kind = "program"
 test = true
-sources = ["tests/seam/*.c", "tests/support/host*.c", "tests/support/{system}/host*.c"]
-include = ["include", "tests/support", "{toolchain}/runtime"]
+sources = ["tests/seam/*.c", "tests/support/host*.c", "tests/support/{system}/host*.c", "tests/support/cut/cut_none.c"]
+include = ["include", "tests/support", "tests/support/cut", "{toolchain}/runtime"]
 defines = ["{paths}"]
 flags = ["{quiet}", "{system_defines}", "{system_libraries}", "{aligned}"]
 link = ["{out}/bridge{library}", "{host_resources}"]
@@ -135,8 +135,8 @@ link = ["{out}/bridge{library}", "{host_resources}"]
 name = "rules"
 kind = "program"
 test = true
-sources = ["tests/rules/*.c", "tests/rules/{system}/*.c", "tests/support/host*.c", "tests/support/{system}/host*.c"]
-include = ["include", "tests/support", "tests/rules", "{toolchain}/runtime"]
+sources = ["tests/rules/*.c", "tests/rules/{system}/*.c", "tests/support/host*.c", "tests/support/{system}/host*.c", "tests/support/cut/cut_none.c"]
+include = ["include", "tests/support", "tests/support/cut", "tests/rules", "{toolchain}/runtime"]
 defines = ["{paths}"]
 flags = ["{quiet}", "{system_defines}", "{system_libraries}", "{aligned}"]
 link = ["{out}/bridge{library}", "{host_resources}"]
@@ -145,8 +145,8 @@ link = ["{out}/bridge{library}", "{host_resources}"]
 name = "seam-static"
 kind = "program"
 test = true
-sources = ["tests/seam/*.c", "tests/support/host*.c", "tests/support/{system}/host*.c"]
-include = ["include", "tests/support", "{toolchain}/runtime"]
+sources = ["tests/seam/*.c", "tests/support/host*.c", "tests/support/{system}/host*.c", "tests/support/cut/cut_none.c"]
+include = ["include", "tests/support", "tests/support/cut", "{toolchain}/runtime"]
 defines = ["{paths}"]
 flags = ["{quiet}", "{system_defines}", "{system_libraries}", "{aligned}"]
 link = ["{out}/bridge.a", "{bridge_os}/os.a", "{host_resources}"]
@@ -157,148 +157,35 @@ kind = "archive"
 test = true
 sources = ["src/**/*.c"]
 include = ["include", "{bridge_os}/include", "src", "src/abi", "src/backend", "src/block", "src/bridge", "src/config", "src/module", "src/pool", "src/region", "src/reload", "src/say", "src/schedule", "src/schema", "src/storage"]
-defines = ["BRIDGE_BUILDING", "BRIDGE_CUT_LIST_ITEMS", "BRIDGE_CUT_NESTED_STOP", "BRIDGE_TEST_BUILD"]
+defines = ["BRIDGE_BUILDING", "BRIDGE_TEST_BUILD"]
 flags = ["{quiet}", "{hidden}", "{system_defines}", "{aligned}"]
 
 [[artifact]]
-name = "seam-cut"
+name = "rules-cut"
 kind = "program"
 test = true
-sources = ["tests/seam/*.c", "tests/support/host*.c", "tests/support/{system}/host*.c"]
-include = ["include", "tests/support", "{toolchain}/runtime"]
+sources = ["tests/rules/*.c", "tests/rules/{system}/*.c", "tests/support/host*.c", "tests/support/{system}/host*.c", "tests/support/cut/cut_test.c"]
+include = ["include", "tests/support", "tests/support/cut", "tests/rules", "{toolchain}/runtime"]
 defines = ["{paths}"]
 flags = ["{quiet}", "{system_defines}", "{system_libraries}", "{aligned}"]
 link = ["{out}/bridge-cut.a", "{bridge_os}/os.a", "{host_resources}"]
 
 [[artifact]]
-name = "bridge-cut-keep"
-kind = "archive"
+name = "seam-cut"
+kind = "program"
 test = true
-sources = ["src/**/*.c"]
-include = ["include", "{bridge_os}/include", "src", "src/abi", "src/backend", "src/block", "src/bridge", "src/config", "src/module", "src/pool", "src/region", "src/reload", "src/say", "src/schedule", "src/schema", "src/storage"]
-defines = ["BRIDGE_BUILDING", "BRIDGE_CUT_KEEP_BLOCK", "BRIDGE_TEST_BUILD"]
-flags = ["{quiet}", "{hidden}", "{system_defines}", "{aligned}"]
+sources = ["tests/seam/*.c", "tests/support/host*.c", "tests/support/{system}/host*.c", "tests/support/cut/cut_test.c"]
+include = ["include", "tests/support", "tests/support/cut", "{toolchain}/runtime"]
+defines = ["{paths}"]
+flags = ["{quiet}", "{system_defines}", "{system_libraries}", "{aligned}"]
+link = ["{out}/bridge-cut.a", "{bridge_os}/os.a", "{host_resources}"]
 
 [[artifact]]
 name = "storage-cut"
 kind = "program"
 test = true
-sources = ["tests/storage/*.c", "tests/support/host_copy*.c"]
-include = ["include", "tests/support", "{toolchain}/runtime", "{bridge_os}/include", "src", "src/abi", "src/backend", "src/block", "src/bridge", "src/config", "src/module", "src/pool", "src/region", "src/reload", "src/say", "src/schedule", "src/schema", "src/storage"]
-defines = ["BRIDGE_BUILDING", "{paths}"]
+sources = ["tests/storage/*.c", "tests/support/host_copy*.c", "tests/support/cut/cut_test.c"]
+include = ["include", "tests/support", "tests/support/cut", "{toolchain}/runtime", "{bridge_os}/include", "src", "src/abi", "src/backend", "src/block", "src/bridge", "src/config", "src/module", "src/pool", "src/region", "src/reload", "src/say", "src/schedule", "src/schema", "src/storage"]
+defines = ["BRIDGE_BUILDING", "BRIDGE_TEST_BUILD", "{paths}"]
 flags = ["{quiet}", "{system_defines}", "{system_libraries}", "{aligned}"]
-link = ["{out}/bridge-cut-keep.a", "{bridge_os}/os.a"]
-
-[[artifact]]
-name = "bridge-cut-order"
-kind = "archive"
-test = true
-sources = ["src/**/*.c"]
-include = ["include", "{bridge_os}/include", "src", "src/abi", "src/backend", "src/block", "src/bridge", "src/config", "src/module", "src/pool", "src/region", "src/reload", "src/say", "src/schedule", "src/schema", "src/storage"]
-defines = ["BRIDGE_BUILDING", "BRIDGE_CUT_RUN_ORDER", "BRIDGE_TEST_BUILD"]
-flags = ["{quiet}", "{hidden}", "{system_defines}", "{aligned}"]
-
-[[artifact]]
-name = "seam-cut-order"
-kind = "program"
-test = true
-sources = ["tests/seam/*.c", "tests/support/host*.c", "tests/support/{system}/host*.c"]
-include = ["include", "tests/support", "{toolchain}/runtime"]
-defines = ["{paths}"]
-flags = ["{quiet}", "{system_defines}", "{system_libraries}", "{aligned}"]
-link = ["{out}/bridge-cut-order.a", "{bridge_os}/os.a", "{host_resources}"]
-
-[[artifact]]
-name = "bridge-cut-undescribed"
-kind = "archive"
-test = true
-sources = ["src/**/*.c"]
-include = ["include", "{bridge_os}/include", "src", "src/abi", "src/backend", "src/block", "src/bridge", "src/config", "src/module", "src/pool", "src/region", "src/reload", "src/say", "src/schedule", "src/schema", "src/storage"]
-defines = ["BRIDGE_BUILDING", "BRIDGE_CUT_UNDESCRIBED", "BRIDGE_TEST_BUILD"]
-flags = ["{quiet}", "{hidden}", "{system_defines}", "{aligned}"]
-
-[[artifact]]
-name = "seam-cut-undescribed"
-kind = "program"
-test = true
-sources = ["tests/seam/*.c", "tests/support/host*.c", "tests/support/{system}/host*.c"]
-include = ["include", "tests/support", "{toolchain}/runtime"]
-defines = ["{paths}"]
-flags = ["{quiet}", "{system_defines}", "{system_libraries}", "{aligned}"]
-link = ["{out}/bridge-cut-undescribed.a", "{bridge_os}/os.a", "{host_resources}"]
-
-[[artifact]]
-name = "bridge-cut-resize-generation"
-kind = "archive"
-test = true
-sources = ["src/**/*.c"]
-include = ["include", "{bridge_os}/include", "src", "src/abi", "src/backend", "src/block", "src/bridge", "src/config", "src/module", "src/pool", "src/region", "src/reload", "src/say", "src/schedule", "src/schema", "src/storage"]
-defines = ["BRIDGE_BUILDING", "BRIDGE_CUT_RESIZE_GENERATION", "BRIDGE_TEST_BUILD"]
-flags = ["{quiet}", "{hidden}", "{system_defines}", "{aligned}"]
-
-[[artifact]]
-name = "seam-cut-resize-generation"
-kind = "program"
-test = true
-sources = ["tests/seam/*.c", "tests/support/host*.c", "tests/support/{system}/host*.c"]
-include = ["include", "tests/support", "{toolchain}/runtime"]
-defines = ["{paths}"]
-flags = ["{quiet}", "{system_defines}", "{system_libraries}", "{aligned}"]
-link = ["{out}/bridge-cut-resize-generation.a", "{bridge_os}/os.a", "{host_resources}"]
-
-[[artifact]]
-name = "bridge-cut-resize-dropped"
-kind = "archive"
-test = true
-sources = ["src/**/*.c"]
-include = ["include", "{bridge_os}/include", "src", "src/abi", "src/backend", "src/block", "src/bridge", "src/config", "src/module", "src/pool", "src/region", "src/reload", "src/say", "src/schedule", "src/schema", "src/storage"]
-defines = ["BRIDGE_BUILDING", "BRIDGE_CUT_RESIZE_DROPPED", "BRIDGE_TEST_BUILD"]
-flags = ["{quiet}", "{hidden}", "{system_defines}", "{aligned}"]
-
-[[artifact]]
-name = "seam-cut-resize-dropped"
-kind = "program"
-test = true
-sources = ["tests/seam/*.c", "tests/support/host*.c", "tests/support/{system}/host*.c"]
-include = ["include", "tests/support", "{toolchain}/runtime"]
-defines = ["{paths}"]
-flags = ["{quiet}", "{system_defines}", "{system_libraries}", "{aligned}"]
-link = ["{out}/bridge-cut-resize-dropped.a", "{bridge_os}/os.a", "{host_resources}"]
-
-[[artifact]]
-name = "bridge-cut-delta-modules-late"
-kind = "archive"
-test = true
-sources = ["src/**/*.c"]
-include = ["include", "{bridge_os}/include", "src", "src/abi", "src/backend", "src/block", "src/bridge", "src/config", "src/module", "src/pool", "src/region", "src/reload", "src/say", "src/schedule", "src/schema", "src/storage"]
-defines = ["BRIDGE_BUILDING", "BRIDGE_CUT_DELTA_MODULES_LATE", "BRIDGE_TEST_BUILD"]
-flags = ["{quiet}", "{hidden}", "{system_defines}", "{aligned}"]
-
-[[artifact]]
-name = "seam-cut-delta-modules-late"
-kind = "program"
-test = true
-sources = ["tests/seam/*.c", "tests/support/host*.c", "tests/support/{system}/host*.c"]
-include = ["include", "tests/support", "{toolchain}/runtime"]
-defines = ["{paths}"]
-flags = ["{quiet}", "{system_defines}", "{system_libraries}", "{aligned}"]
-link = ["{out}/bridge-cut-delta-modules-late.a", "{bridge_os}/os.a", "{host_resources}"]
-
-[[artifact]]
-name = "bridge-cut-resize-freed"
-kind = "archive"
-test = true
-sources = ["src/**/*.c"]
-include = ["include", "{bridge_os}/include", "src", "src/abi", "src/backend", "src/block", "src/bridge", "src/config", "src/module", "src/pool", "src/region", "src/reload", "src/say", "src/schedule", "src/schema", "src/storage"]
-defines = ["BRIDGE_BUILDING", "BRIDGE_CUT_RESIZE_FREED", "BRIDGE_TEST_BUILD"]
-flags = ["{quiet}", "{hidden}", "{system_defines}", "{aligned}"]
-
-[[artifact]]
-name = "storage-cut-resize-freed"
-kind = "program"
-test = true
-sources = ["tests/storage/*.c", "tests/support/host_copy*.c"]
-include = ["include", "tests/support", "{toolchain}/runtime", "{bridge_os}/include", "src", "src/abi", "src/backend", "src/block", "src/bridge", "src/config", "src/module", "src/pool", "src/region", "src/reload", "src/say", "src/schedule", "src/schema", "src/storage"]
-defines = ["BRIDGE_BUILDING", "{paths}"]
-flags = ["{quiet}", "{system_defines}", "{system_libraries}", "{aligned}"]
-link = ["{out}/bridge-cut-resize-freed.a", "{bridge_os}/os.a"]
+link = ["{out}/bridge-cut.a", "{bridge_os}/os.a"]

@@ -1215,56 +1215,14 @@ rows = [
     { name = "bridge_relay-of-an-enum-field-of-a-narrower-integer-refused", in = "bridge_relay-of-an-enum-field-of-a-narrower-integer-refused", claims = { matches = ["no value relays: field 'game:Body.team' of type 'game:team_t' is an integer of 1 bytes here and was one of 2: every value kept of it would be read as another.*narrower: -1, .*alive"] }, false = "bridge_relay-of-an-enum-field-of-the-same-type-carries" },
     { name = "bridge_relay-of-a-bitmask-field-of-a-wider-integer-refused", in = "bridge_relay-of-a-bitmask-field-of-a-wider-integer-refused", claims = { matches = ["no value relays: field 'game:Body.flags' of type 'game:flags_t' is an integer of 2 bytes here and was one of 1: every value kept of it would be read as another.*wider: -1, .*alive"] }, false = "bridge_relay-of-an-enum-field-of-the-same-type-carries" },
     { name = "bridge_relay-of-an-enum-field-whose-constant-went-refused", in = "bridge_relay-of-an-enum-field-whose-constant-went-refused", claims = { matches = ["no value relays: field 'game:Body.team' of type 'game:team_t' has no constant 'GOLD' here, which it had: a value kept of it would mean nothing.*dropped: -1, .*alive"] }, false = "bridge_relay-of-an-enum-field-of-the-same-type-carries" },
+    { name = "bridge_relay-of-a-list-field-into-more-room-carries-its-items", in = "bridge_relay-of-a-list-field-into-more-room-carries-its-items", claims = { matches = ["grow: 0, out 0 2 7 9 0 0 5 6\\n.*alive"] }, false = "bridge_relay-of-a-list-field-into-more-room-carries-its-items cut abi_relay_items" },
+    { name = "bridge_relay-of-a-list-field-of-more-items-than-its-room-of-now-refused", in = "bridge_relay-of-a-list-field-of-more-items-than-its-room-of-now-refused", claims = { matches = ["no value relays: field 'bag:Bag.items' holds 3 items, and its room is 2 here: a relay drops no item.*shrink: -1, out 99 99 99 99 99 99 99 99\\n.*alive"] }, false = "bridge_relay-of-a-list-field-of-more-items-than-its-room-of-now-refused cut abi_relay_items" },
+    { name = "bridge_relay-of-a-list-of-an-enum-whose-constant-changed-refused", in = "bridge_relay-of-a-list-of-an-enum-whose-constant-changed-refused", claims = { matches = ["no value relays: field 'game:Squad.teams' of type 'game:team_t': its constant 'GREEN' is 1 here and was 5, and every value kept of it would mean something else.*teams: -1, out 99 99 99 99 99 99 99 99\\n.*alive"] }, false = "bridge_relay-of-a-list-of-an-enum-whose-constant-changed-refused cut abi_relay_items" },
+    { name = "bridge_relay-of-a-list-of-an-enum-of-a-wider-integer-refused", in = "bridge_relay-of-a-list-of-an-enum-of-a-wider-integer-refused", claims = { matches = ["no value relays: field 'game:Squad.teams' of type 'game:team_t' is an integer of 1 bytes here and was one of 2: every value kept of it would be read as another.*teams: -1, out 99 99 99 99 99 99 99 99\\n.*alive"] }, false = "bridge_relay-of-a-list-of-an-enum-of-a-wider-integer-refused cut abi_relay_items" },
+    { name = "bridge_relay-of-a-struct-in-a-struct-whose-enum-constant-changed-refused", in = "bridge_relay-of-a-struct-in-a-struct-whose-enum-constant-changed-refused", claims = { matches = ["no value relays: field 'game:Crew.lead.team' of type 'game:team_t': its constant 'GREEN' is 1 here and was 5, and every value kept of it would mean something else.*crew: -1, out 99 99 99 99 99 99 99 99\\n.*alive"] }, false = "bridge_relay-of-a-struct-in-a-struct-whose-enum-constant-changed-refused cut abi_relay_nested" },
+    { name = "bridge_relay-of-a-bitmask-field-with-no-old-description-refused", in = "bridge_relay-of-a-bitmask-field-with-no-old-description-refused", claims = { matches = ["no value relays: field 'game:Body.flags' of type 'game:flags_t' has no old description here, and a relay reads no value of it without its old width and constants.*undescribed: -1, .*alive"] }, false = "bridge_relay-of-a-bitmask-field-with-no-old-description-refused cut abi_relay_undescribed" },
+    { name = "bridge_relay-of-an-enum-field-with-no-old-description-refused", in = "bridge_relay-of-an-enum-field-with-no-old-description-refused", claims = { matches = ["no value relays: field 'game:Body.team' of type 'game:team_t' has no old description here, and a relay reads no value of it without its old width and constants.*undescribed: -1, .*alive"] }, false = "bridge_relay-of-an-enum-field-with-no-old-description-refused cut abi_relay_undescribed" },
 ]
-
-[[case]]
-name = "bridge_relay-of-a-list-field-into-more-room-carries-its-items"
-process = "command"
-run = ["{out}/seam{exe}", "bridge_relay-of-a-list-field-into-more-room-carries-its-items"]
-claims = { matches = ["grow: 0, out 0 2 7 9 0 0 5 6\\n.*alive"] }
-false = { run = ["{out}/seam-cut{exe}", "bridge_relay-of-a-list-field-into-more-room-carries-its-items"] }
-
-[[case]]
-name = "bridge_relay-of-a-list-field-of-more-items-than-its-room-of-now-refused"
-process = "command"
-run = ["{out}/seam{exe}", "bridge_relay-of-a-list-field-of-more-items-than-its-room-of-now-refused"]
-claims = { matches = ["no value relays: field 'bag:Bag.items' holds 3 items, and its room is 2 here: a relay drops no item.*shrink: -1, out 99 99 99 99 99 99 99 99\\n.*alive"] }
-false = { run = ["{out}/seam-cut{exe}", "bridge_relay-of-a-list-field-of-more-items-than-its-room-of-now-refused"] }
-
-[[case]]
-name = "bridge_relay-of-a-list-of-an-enum-whose-constant-changed-refused"
-process = "command"
-run = ["{out}/seam{exe}", "bridge_relay-of-a-list-of-an-enum-whose-constant-changed-refused"]
-claims = { matches = ["no value relays: field 'game:Squad.teams' of type 'game:team_t': its constant 'GREEN' is 1 here and was 5, and every value kept of it would mean something else.*teams: -1, out 99 99 99 99 99 99 99 99\\n.*alive"] }
-false = { run = ["{out}/seam-cut{exe}", "bridge_relay-of-a-list-of-an-enum-whose-constant-changed-refused"] }
-
-[[case]]
-name = "bridge_relay-of-a-list-of-an-enum-of-a-wider-integer-refused"
-process = "command"
-run = ["{out}/seam{exe}", "bridge_relay-of-a-list-of-an-enum-of-a-wider-integer-refused"]
-claims = { matches = ["no value relays: field 'game:Squad.teams' of type 'game:team_t' is an integer of 1 bytes here and was one of 2: every value kept of it would be read as another.*teams: -1, out 99 99 99 99 99 99 99 99\\n.*alive"] }
-false = { run = ["{out}/seam-cut{exe}", "bridge_relay-of-a-list-of-an-enum-of-a-wider-integer-refused"] }
-
-[[case]]
-name = "bridge_relay-of-a-struct-in-a-struct-whose-enum-constant-changed-refused"
-process = "command"
-run = ["{out}/seam{exe}", "bridge_relay-of-a-struct-in-a-struct-whose-enum-constant-changed-refused"]
-claims = { matches = ["no value relays: field 'game:Crew.lead.team' of type 'game:team_t': its constant 'GREEN' is 1 here and was 5, and every value kept of it would mean something else.*crew: -1, out 99 99 99 99 99 99 99 99\\n.*alive"] }
-false = { run = ["{out}/seam-cut{exe}", "bridge_relay-of-a-struct-in-a-struct-whose-enum-constant-changed-refused"] }
-
-[[case]]
-name = "bridge_relay-of-a-bitmask-field-with-no-old-description-refused"
-process = "command"
-run = ["{out}/seam{exe}", "bridge_relay-of-a-bitmask-field-with-no-old-description-refused"]
-claims = { matches = ["no value relays: field 'game:Body.flags' of type 'game:flags_t' has no old description here, and a relay reads no value of it without its old width and constants.*undescribed: -1, .*alive"] }
-false = { run = ["{out}/seam-cut-undescribed{exe}", "bridge_relay-of-a-bitmask-field-with-no-old-description-refused"] }
-
-[[case]]
-name = "bridge_relay-of-an-enum-field-with-no-old-description-refused"
-process = "command"
-run = ["{out}/seam{exe}", "bridge_relay-of-an-enum-field-with-no-old-description-refused"]
-claims = { matches = ["no value relays: field 'game:Body.team' of type 'game:team_t' has no old description here, and a relay reads no value of it without its old width and constants.*undescribed: -1, .*alive"] }
-false = { run = ["{out}/seam-cut-undescribed{exe}", "bridge_relay-of-an-enum-field-with-no-old-description-refused"] }
 
 # Rule of the heap: two modules write lists in one phase, with no order
 # between them. In frame 1 one system of each module writes, both in one
@@ -1273,32 +1231,17 @@ false = { run = ["{out}/seam-cut-undescribed{exe}", "bridge_relay-of-an-enum-fie
 # block of the other, and that the offsets of each frame are those of the same
 # world on 1 thread: docs/extern/bridge_abi.h.md, Lists, and the need
 # Deterministic. Each seed writes its line, and a row claims that each kind
-# of seed came. The false variant links BRIDGE_CUT_RUN_ORDER, which takes the
+# of seed came. The false row selects the cut storage_run_order, which takes the
 # runs of a barrier from the last turn to the first.
-[[case]]
-name = "heap-places-the-blocks-of-unordered-modules-in-the-order-of-their-turns"
-process = "command"
-run = ["{out}/seam{exe}", "heap-places-the-blocks-of-unordered-modules-in-the-order-of-their-turns"]
-claims = { line = ["heap: seeds 1 to 8: 8 passed, 0 failed"], matches = ["(?m)^heap: reached threads 1 [1-9][0-9]*$", "(?m)^heap: reached threads 2 to 4 [1-9][0-9]*$", "(?m)^heap: reached box first [1-9][0-9]*$", "(?m)^heap: reached crate first [1-9][0-9]*$"], lacks = ["FAIL"] }
-false = { run = ["{out}/seam-cut-order{exe}", "heap-places-the-blocks-of-unordered-modules-in-the-order-of-their-turns"] }
 
+# Each false row runs its case in seam-cut with 1 cut of the test build.
 [[case]]
-name = "a-resize-of-the-next-generation-of-a-freed-index-changes-nothing"
-process = "command"
-run = ["{out}/seam{exe}", "attach-and-resize-of-a-dead-or-foreign-id-counted-in-a-record"]
-claims = { matches = ["changes nothing with 5 of its edits: [^\n]*\nheap in use 16 bytes, tables 1\nalive"] }
-false = { run = ["{out}/seam-cut-resize-generation{exe}", "attach-and-resize-of-a-dead-or-foreign-id-counted-in-a-record"] }
-
-[[case]]
-name = "resize-of-an-entity-left-as-it-was-for-want-of-a-table-counted-with-its-attach"
-process = "command"
-run = ["{out}/seam{exe}", "resize-of-an-entity-left-as-it-was-for-want-of-a-table-counted-with-its-attach"]
-claims = { matches = ["module .deadwrite:deadwrite@0\\.1\\.0.: .budget. tables of 1 is used up. Not applied, of the changes it asked: 2 "] }
-false = { run = ["{out}/seam-cut-resize-dropped{exe}", "resize-of-an-entity-left-as-it-was-for-want-of-a-table-counted-with-its-attach"] }
-
-[[case]]
-name = "bridge_apply_image-of-a-delta-of-another-world-refused"
-process = "command"
-run = ["{out}/seam{exe}", "bridge_apply_image-of-a-delta-of-another-world-refused"]
-claims = { matches = ["the image is refused: its modules differ from the modules of this world 0 0\napplied 1\nunchanged yes"] }
-false = { run = ["{out}/seam-cut-delta-modules-late{exe}", "bridge_apply_image-of-a-delta-of-another-world-refused"] }
+name = "seam-cuts"
+run = ["{out}/seam{exe}"]
+claims = { status = 0 }
+rows = [
+    { name = "heap-places-the-blocks-of-unordered-modules-in-the-order-of-their-turns", in = "heap-places-the-blocks-of-unordered-modules-in-the-order-of-their-turns", claims = { line = ["heap: seeds 1 to 8: 8 passed, 0 failed"], matches = ["(?m)^heap: reached threads 1 [1-9][0-9]*$", "(?m)^heap: reached threads 2 to 4 [1-9][0-9]*$", "(?m)^heap: reached box first [1-9][0-9]*$", "(?m)^heap: reached crate first [1-9][0-9]*$"], lacks = ["FAIL"] }, false = "heap-places-the-blocks-of-unordered-modules-in-the-order-of-their-turns cut storage_run_order" },
+    { name = "a-resize-of-the-next-generation-of-a-freed-index-changes-nothing", in = "attach-and-resize-of-a-dead-or-foreign-id-counted-in-a-record", claims = { matches = ["changes nothing with 5 of its edits: [^\n]*\nheap in use 16 bytes, tables 1\nalive"] }, false = "attach-and-resize-of-a-dead-or-foreign-id-counted-in-a-record cut storage_resize_generation" },
+    { name = "resize-of-an-entity-left-as-it-was-for-want-of-a-table-counted-with-its-attach", in = "resize-of-an-entity-left-as-it-was-for-want-of-a-table-counted-with-its-attach", claims = { matches = ["module .deadwrite:deadwrite@0\\.1\\.0.: .budget. tables of 1 is used up. Not applied, of the changes it asked: 2 "] }, false = "resize-of-an-entity-left-as-it-was-for-want-of-a-table-counted-with-its-attach cut storage_resize_dropped" },
+    { name = "bridge_apply_image-of-a-delta-of-another-world-refused", in = "bridge_apply_image-of-a-delta-of-another-world-refused", claims = { matches = ["the image is refused: its modules differ from the modules of this world 0 0\napplied 1\nunchanged yes"] }, false = "bridge_apply_image-of-a-delta-of-another-world-refused cut storage_delta_late" },
+]
