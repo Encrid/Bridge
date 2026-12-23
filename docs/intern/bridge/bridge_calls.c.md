@@ -3,7 +3,7 @@
 This file gives the functions of the world that a host calls, but `bridge_create` and `bridge_destroy`.
 Each one claims the world for its thread, calls the function that does the work, and gives the world back.
 `docs/intern/bridge/bridge_check.c.md`, *A call from another thread*, tells how a call claims the world.
-A load or a reload that is refused gives its turns back: `docs/intern/bridge/bridge_turns.c.md`.
+A load that is refused gives its turns back: `docs/intern/bridge/bridge_turns.c.md`.
 
 ## Functions
 

@@ -54,7 +54,6 @@ static int queue_all(module_t *m, const bridge_edit_t *edits, uint32_t count)
     m->refused = 0;
     m->skipped = 0;
     m->list_from = len;
-    block_note_work(m->w, m);
     m->turn = TURN_LIFECYCLE | m->w->turns++;
     while (i < count && !queue_edit(m, edits ? &edits[i] : nullptr))
         i++;
@@ -82,6 +81,7 @@ static int write_now(bridge_world_t *w, const char *identity,
         say_error(w, "module '%s' writes nothing: %s", identity, m->why);
         return (1);
     }
+    block_note_work(w, m);
     w->writer = m;
     block_barrier_once(w);
     of_list = m->skipped;

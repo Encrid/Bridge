@@ -4,7 +4,6 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 
 #include "rules_reload.h"
@@ -27,21 +26,13 @@ int reload_load(reload_world_t *s, const relay_types_t *t,
     return (0);
 }
 
-/* The reload is refused with the text want, and the image stays the same. */
+/* The reload is refused with the text want. */
 bool reload_refused(reload_world_t *s, const relay_types_t *t,
     const char *want, const char *when, rules_try_t *why)
 {
-    rules_bytes_t was = rules_take(s->w.h.w, -1);
-    int refused = reload_load(s, t, nullptr, 0);
-    rules_bytes_t now = rules_take(s->w.h.w, -1);
-
-    if (!refused || !plan_said(want))
+    if (!reload_load(s, t, nullptr, 0) || !plan_said(want))
         snprintf(why->why, sizeof(why->why), "%s: the reload said '%s', and "
             "the rule refuses it with '%s'", when, plan_heard.error, want);
-    else
-        (void)rules_same(was, now, why, when);
-    free(was.at);
-    free(now.at);
     return (!why->why[0]);
 }
 
