@@ -9,6 +9,10 @@
 
 #include "host.h"
 
+static const char *host_delta;
+static const char *host_sweep;
+static const char *host_unknown;
+
 static const bridge_setting_t HOST_KEEPS[4] = {
     { "capabilities", BRIDGE_INT, {}, { .i = HOST_TESTS_KEEPS } },
     { "reservation", BRIDGE_INT, {}, { .i = 0 } },
@@ -23,6 +27,32 @@ static const bridge_setting_t HOST_KEEPS_ALL[4] = {
     { "granule", BRIDGE_INT, {}, { .i = HOST_TESTS_GRANULE } }
 };
 
+/*
+** The words after the name of the case set the run of the whole process,
+** each as a pair: "delta 1" or "delta base" checks a delta at each frame,
+** and "sweep <how>" sweeps the image at each close. A host made without
+** words keeps them, so each host of the case runs the same way.
+*/
+static void take_words(int argc, char **argv)
+{
+    host_delta = nullptr;
+    host_sweep = nullptr;
+    host_unknown = argc % 2 ? argv[argc - 1] : nullptr;
+    for (int i = 2; i + 1 < argc; i += 2) {
+        if (!strcmp(argv[i], "delta"))
+            host_delta = argv[i + 1];
+        else if (!strcmp(argv[i], "sweep"))
+            host_sweep = argv[i + 1];
+        else
+            host_unknown = argv[i];
+    }
+}
+
+const char *host_get_delta(void)
+{
+    return (host_delta);
+}
+
 void host_init(host_t *h, int argc, char **argv)
 {
     bridge_budget_t budget = { .entities = 4096, .tables = 64, .types = 64,
@@ -31,6 +61,8 @@ void host_init(host_t *h, int argc, char **argv)
         .direct_indexed = BRIDGE_NONE, .references = BRIDGE_NONE,
         .heap = 4096, .messages = 4096 };
 
+    if (argc > 1)
+        take_words(argc, argv);
     *h = (host_t){ .what = argc > 1 ? argv[1] : "" };
     h->backends[0] = (bridge_backend_t){ "guarded", BRIDGE_TESTS_ALL_PATH,
         HOST_KEEPS_ALL, 4 };
@@ -59,6 +91,11 @@ int host_run(host_t *h, const host_case_t *cases, size_t count)
         printf("no case '%s'\n", h->what);
         return (2);
     }
+    if (host_unknown) {
+        printf("the word '%s' after the case is not known\n",
+            host_unknown);
+        return (2);
+    }
     h->arg = cases[i].arg;
     cases[i].set(h);
     cases[i].run(h);
@@ -67,7 +104,7 @@ int host_run(host_t *h, const host_case_t *cases, size_t count)
 
 int host_open(host_t *h)
 {
-    if (getenv("HOST_DELTA"))
+    if (host_delta)
         h->cfg.track_changes = BRIDGE_TRUE;
     h->w = bridge_create(&h->cfg, h->sink, h->ud);
     if (h->w)
@@ -78,8 +115,8 @@ int host_open(host_t *h)
 
 void host_close(host_t *h)
 {
-    if (getenv("HOST_SWEEP"))
-        host_sweep_image(h, getenv("HOST_SWEEP"));
+    if (host_sweep)
+        host_sweep_image(h, host_sweep);
     host_delta_say();
     host_check_image(h->w);
     (void)bridge_destroy(h->w);
