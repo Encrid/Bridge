@@ -1,0 +1,21 @@
+/*
+** The cuts of the rules, each as X(name), in 1 list for each area.
+** A test build selects 1 cut by its name: docs/intern/bridge/bridge_cut.c.md.
+*/
+#define BRIDGE_CUTS_ABI(X)
+#define BRIDGE_CUTS_SCHEMA(X)
+#define BRIDGE_CUTS_LOAD(X)
+#define BRIDGE_CUTS_WORLD(X)
+#define BRIDGE_CUTS_RELAY(X) X(abi_relay_items) X(abi_relay_nested) X(abi_relay_undescribed)
+#define BRIDGE_CUTS_STORAGE(X) X(storage_delta_late) X(storage_keep_block) X(storage_resize_dropped) X(storage_resize_freed) X(storage_resize_generation) X(storage_run_order)
+#define BRIDGE_CUTS(X) BRIDGE_CUTS_ABI(X) BRIDGE_CUTS_SCHEMA(X) \
+    BRIDGE_CUTS_LOAD(X) BRIDGE_CUTS_WORLD(X) \
+    BRIDGE_CUTS_RELAY(X) BRIDGE_CUTS_STORAGE(X)
+#define BRIDGE_CUT_ENUM(n) BRIDGE_CUT_ID_##n,
+#define BRIDGE_CUT_TEXT(n) #n,
+
+enum bridge_cut_id : uint32_t {
+    BRIDGE_CUT_ID_NONE,
+    BRIDGE_CUTS(BRIDGE_CUT_ENUM)
+    BRIDGE_CUT_IDS
+};

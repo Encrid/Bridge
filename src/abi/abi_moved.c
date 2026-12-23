@@ -11,7 +11,8 @@ const char *const ABI_STORAGE_NAMES[ABI_STORAGE_COUNT] = {
     "a sparse set",
     "a toggle",
     "direct-indexed",
-    "a singleton"
+    "a singleton",
+    "a message"
 };
 
 bool abi_names_superseded(const declared_type_t *c)

@@ -1,4 +1,4 @@
-code = ["include/**", "src/bridge/bridge_image.c", "src/bridge/bridge_apply.c", "src/bridge/bridge_write.c", "src/bridge/bridge_alloc.c", "src/storage/**", "src/region/**", "tests/rules/**", "tests/support/**", "tests/modules/shown*", "tests/modules/queued*", "tests/shared/cases/rules.toml"]
+code = ["include/**", "src/bridge/bridge_image.c", "src/bridge/bridge_apply.c", "src/bridge/bridge_write.c", "src/bridge/bridge_alloc.c", "src/storage/**", "src/region/**", "tests/rules/**", "tests/support/**", "tests/modules/shown*", "tests/modules/queued*", "tests/shared/cases/rules.toml", "src/bridge/bridge_cut.c", "src/bridge/bridge_cut.h", "src/bridge/bridge_cuts.def", "tests/shared/cut_names.py"]
 
 # The rule image-spoil spoils 64 words of the image of a generated world for
 # each seed, each by 1 of 13 changes. A spoiled image is refused with the
@@ -63,3 +63,22 @@ rows = [
     { name = "bridge_apply_image-a-refusal-leaves-the-world-and-its-tick-unchanged", in = "refusal --seeds 4", claims = { line = ["refusal: seeds 1 to 4: 4 passed, 0 failed"], lacks = ["FAIL"] }, false = "refusal --seeds 4 tick" },
     { name = "bridge_apply_image-a-spoiled-image-is-refused-with-the-sum-kept-or-applied-and-undone", in = "image-spoil --seeds 8", claims = { line = ["image-spoil: seeds 1 to 8: 8 passed, 0 failed"], matches = ["(?m)^image-spoil: refused [1-9][0-9]*, applied [1-9][0-9]*$"], lacks = ["FAIL"] }, false = "image-spoil --seeds 8 frame" },
 ]
+
+# The rules of the BB-Wasm rows. Each rule runs on the build that ships. A
+# false row adds --cut <name>: then rules runs its words in rules-cut, which
+# links the test build of Bridge, selects the cut and prints "cut: <name>".
+# So 1 test build holds each cut: docs/intern/bridge/bridge_cut.c.md.
+[[case]]
+name = "rules-bbw"
+run = ["{out}/rules{exe}"]
+claims = { status = 0 }
+rows = [
+    { name = "bridge_cut_select-a-name-that-is-no-cut-refused", in = "delta --seeds 1 --cut gone", claims = { line = ["no cut 'gone': the test build of Bridge has no cut of that name"] }, false = "delta --seeds 1 --cut none" },
+    { name = "bridge_cut_select-the-cut-none-acts-as-the-build-that-ships", in = "delta --seeds 2 --cut none", claims = { line = ["cut: none", "delta: seeds 1 to 2: 2 passed, 0 failed"], lacks = ["FAIL"] }, false = "delta --seeds 2 --cut none skip" },
+]
+
+[[case]]
+name = "each cut of bridge_cuts.def is selected by a false row, and each selected name is a cut"
+run = ["{python}", "{root}/tests/shared/cut_names.py", "{root}"]
+claims = { status = 0, matches = ["cut_names.py: [0-9]+ cuts, [0-9]+ false rows, 0 faults"] }
+false = { run = ["{python}", "{root}/tests/shared/cut_names.py", "{root}", "gone"] }
