@@ -70,7 +70,7 @@ int storage_test_measure_stress(storage_test_t *t, uint32_t threads)
         return (1);
     }
     began = os_get_now();
-    run_stress(t->w, STRESS_ROUNDS);
+    run_stress(t->w, storage_test_get_rounds(t, STRESS_ROUNDS));
     printf("the stress run, on %u thread%s            %7.0f ms\n", threads,
         threads > 1 ? "s" : " ", (double)(os_get_now() - began) / 1e6);
     storage_test_say_held(t->w);

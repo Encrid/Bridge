@@ -15,11 +15,12 @@ static uint64_t time_load(storage_test_t *t, bool unload)
     char identity[32];
     const char *name = storage_test_name_timed(identity, sizeof(identity),
         TIMED_MODULES + 1);
+    uint32_t rounds = storage_test_get_rounds(t, TIMED_ROUNDS);
     uint64_t least = 0;
     uint64_t began;
     uint64_t now;
 
-    for (uint32_t round = 0; round < TIMED_ROUNDS; round++) {
+    for (uint32_t round = 0; round < rounds; round++) {
         began = os_get_now();
         if (storage_test_load_timed(t->w, TIMED_MODULES + 1))
             printf("FAIL: the module of the load was not loaded\n");
@@ -34,10 +35,11 @@ static uint64_t time_load(storage_test_t *t, bool unload)
 
 static uint64_t time_barrier(storage_test_t *t, const char *phase)
 {
+    uint32_t rounds = storage_test_get_rounds(t, TIMED_ROUNDS);
     uint64_t least = 0;
     uint64_t now;
 
-    for (uint32_t round = 0; round < TIMED_ROUNDS; round++) {
+    for (uint32_t round = 0; round < rounds; round++) {
         now = storage_test_time_barrier(t, phase);
         least = !round || now < least ? now : least;
     }
