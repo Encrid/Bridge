@@ -99,6 +99,8 @@ int bridge_load_now(bridge_world_t *w, const bridge_artifact_t *a)
     module_check_t k = { w, a };
     backend_err_t err = {};
     module_t *m;
+    uint32_t turns = w->turns;
+    bool back = !BRIDGE_CUT(load_turns);
     int refused;
 
     if (bridge_check_call(w, a->cfg.identity) || module_check(&k))
@@ -107,8 +109,11 @@ int bridge_load_now(bridge_world_t *w, const bridge_artifact_t *a)
     if (!m || (m->persistent > 0 && take_share(w, m)))
         return (1);
     refused = start_loaded(&k, m, &err);
-    if (refused)
-        return (fail_load(w, m, &err, refused == 2));
+    if (refused) {
+        refused = fail_load(w, m, &err, refused == 2);
+        w->turns -= (w->turns - turns) * (uint32_t)back;
+        return (refused);
+    }
     commit_load(w, m);
     return (w->stopped_by ? 1 : 0);
 }

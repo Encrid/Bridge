@@ -4,6 +4,7 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "rules_abi.h"
@@ -13,13 +14,14 @@ typedef struct {
     int modules;
     int types;
     int systems;
+    rules_bytes_t image;
 } abi_held_t;
 
 /*
-** What the world holds. An image is no measure here: a refused init takes a
-** turn, and the next barrier starts the turns again.
+** What the world holds. A refused load gives the ids of its spawns back, but
+** the free ids are in the image, so a plan that spawns compares no image.
 */
-static abi_held_t count_held(bridge_world_t *w)
+static abi_held_t take_held(bridge_world_t *w, const abi_plan_t *p)
 {
     abi_held_t held = {};
 
@@ -27,6 +29,8 @@ static abi_held_t count_held(bridge_world_t *w)
     held.modules = bridge_list_modules(w, nullptr, 0);
     held.types = bridge_count_types(w);
     held.systems = bridge_list_systems(w, nullptr, 0);
+    if (p->spawns == BRIDGE_NONE)
+        held.image = rules_take(w, -1);
     return (held);
 }
 
@@ -35,8 +39,11 @@ static bool judge_refused(abi_world_t *x, const abi_plan_t *p,
     rules_try_t *t, const abi_held_t *before)
 {
     char want[400];
-    abi_held_t now = count_held(x->h.w);
+    abi_held_t now = take_held(x->h.w, p);
+    bool same = !now.image.at || rules_same(before->image, now.image, t,
+        "after a refused load");
 
+    free(now.image.at);
     snprintf(want, sizeof(want), "module '%s' did not load: %s", x->h.what,
         p->why);
     if (!abi_said(x, want))
@@ -46,7 +53,7 @@ static bool judge_refused(abi_world_t *x, const abi_plan_t *p,
         || now.modules != before->modules || now.types != before->types
         || now.systems != before->systems)
         return (abi_say_fault(t, x, "the refused load left something"));
-    return (true);
+    return (same);
 }
 
 /* Unloads the module of the trial, and claims that only the anchor stays. */
@@ -66,7 +73,7 @@ static bool unload(abi_world_t *x, rules_try_t *t)
 bool abi_try(abi_world_t *x, abi_plan_t *p, rules_try_t *t)
 {
     static char identity[32];
-    abi_held_t before = count_held(x->h.w);
+    abi_held_t before = take_held(x->h.w, p);
     int got;
     bool ok;
 
@@ -81,5 +88,6 @@ bool abi_try(abi_world_t *x, abi_plan_t *p, rules_try_t *t)
         ok = abi_say_fault(t, x, "the fault loaded");
     else
         ok = abi_judge_run(x, p, t, before.systems) && unload(x, t);
+    free(before.image.at);
     return (ok);
 }

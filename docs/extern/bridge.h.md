@@ -956,7 +956,8 @@ A host that ignores the result can lose a world that stays.
 The result is 0 if the module is loaded, its `init` gave 0, and the world can run it. Else the result is 1, with a record.
 From the sink, the result is 1, with no record.
 A refusal of the config stops nothing. A failure after the module exists stops the world, if `on_error` is `BRIDGE_FAIL`.
-A load that fails leaves the storage as it was.
+
+A load that fails leaves the storage as it was. Only the ids that Bridge set aside for `spawns` differ: they are free again, and a later spawn can give other ids.
 
 If the load fails after `init` gave 0, Bridge calls `shutdown` under `shutdown_timeout` before it destroys the instance.
 Thus the module stops what its `init` started. A load that fails because `shutdown` is missing calls none.

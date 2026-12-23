@@ -18,6 +18,7 @@
 
 constexpr uint32_t RAL_FIELDS = 11;
 constexpr uint32_t RAL_LIMITS = 7;
+constexpr uint32_t RAL_TEXT = 160;
 
 static const char *const NAMES[RAL_FIELDS] = { "max_system_failures",
     "work_limit", "memory_limit", "element_limit", "init_timeout",
@@ -60,11 +61,26 @@ static uint32_t pick_bad(rules_rng_t *r, uint32_t n)
     return (rules_below(r, RAL_FIELDS + 3));
 }
 
+/* Gives a field a bad value: 0, the word of the other kind, or a lower one. */
+static void spoil(rules_rng_t *r, uint32_t bad, int64_t *value, char *text)
+{
+    int64_t values[3] = { 0, own_none(bad) == BRIDGE_NONE ? BRIDGE_NO_LIMIT
+        : BRIDGE_NONE, -3 - (int64_t)rules_below(r, 7) };
+
+    *value = values[rules_below(r, 3)];
+    if (!*value)
+        snprintf(text, RAL_TEXT, "%s is unset", NAMES[bad]);
+    else
+        snprintf(text, RAL_TEXT, "%s is %lld, which is neither %s", NAMES[bad],
+            (long long)*value, bad < RAL_LIMITS ? "a limit nor "
+            "BRIDGE_NO_LIMIT" : "an amount nor BRIDGE_NONE");
+}
+
 static bool trial(rules_rng_t *r, uint32_t n, rules_try_t *t, uint32_t *seen)
 {
     uint32_t bad = pick_bad(r, n);
     bridge_artifact_t a;
-    char text[160];
+    char text[RAL_TEXT];
     host_t h;
     int rc;
 
@@ -73,12 +89,7 @@ static bool trial(rules_rng_t *r, uint32_t n, rules_try_t *t, uint32_t *seen)
         *field(&a.cfg, i) = n == 0 || rules_below(r, 2) ? own_none(i)
             : GOOD[i];
     if (bad < RAL_FIELDS)
-        *field(&a.cfg, bad) = rules_below(r, 2) ? -3 - (int64_t)rules_below(r, 7)
-            : (own_none(bad) == BRIDGE_NONE ? BRIDGE_NO_LIMIT : BRIDGE_NONE);
-    if (bad < RAL_FIELDS)
-        snprintf(text, sizeof(text), "%s is %lld, which is neither %s",
-            NAMES[bad], (long long)*field(&a.cfg, bad), bad < RAL_LIMITS
-            ? "a limit nor BRIDGE_NO_LIMIT" : "an amount nor BRIDGE_NONE");
+        spoil(r, bad, field(&a.cfg, bad), text);
     ral_init(&h);
     if (!ral_create(&h, t))
         return (false);
