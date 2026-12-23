@@ -36,7 +36,7 @@ If there is no memory to keep track of the share, a record says so, and the reco
 
 ## A load that fails
 
-A failure after the record leaves storage as it was before the load:
+A failure after the record leaves storage as it was before the load, but the order and the generations of the free ids:
 
 1. Give the lines that the module wrote to the sink of the host. Say that the module did not load. If its `on_error` is `fail`, stop the world.
 2. Take its systems and observers out first, because a query must not outlive a component that it names.
@@ -46,6 +46,8 @@ A failure after the record leaves storage as it was before the load:
 6. Release each component that no other module declares, with no policy.
 7. Discard the record, with the queue of what the module asked.
 8. Build the schedule again.
+
+Then `bridge_load` gives the turns of its calls back: `docs/intern/bridge/bridge_turns.c.md`.
 
 Step 1 gives the lines only if the module has its private memory, because its log ring is in it.
 Step 3 runs before step 7 destroys the instance, so the module can undo what its `init` did.

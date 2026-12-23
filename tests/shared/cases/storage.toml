@@ -206,4 +206,5 @@ claims = { status = 0 }
 rows = [
     { name = "a-resize-of-the-next-generation-of-a-freed-index-finds-no-slot-and-reads-no-column", in = "resizefreed", claims = { matches = ["the next generation of a freed index, whose table is DEAD: found no slot: yes\\nstorage_resize of it gives 0, and the item stamps moved: no\\n.*alive"] }, false = "resizefreed cut storage_resize_freed" },
     { name = "table_keep-a-kept-table-gives-back-its-block-of-columns", in = "keepblock 3", claims = { matches = ["table_keep 3: kept, block of columns given back: yes.*alive"] }, false = "keepblock 3 cut storage_keep_block" },
+    { name = "bridge_cut_select-the-cut-none-acts-as-the-build-that-ships-for-storage", in = "keepblock 3 cut none", claims = { line = ["cut: none"], matches = ["table_keep 3: kept, block of columns given back: yes.*alive"] }, false = "keepblock 3 cut storage_keep_block" },
 ]

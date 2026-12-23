@@ -26,6 +26,16 @@ int reload_load(reload_world_t *s, const relay_types_t *t,
     return (0);
 }
 
+/* The reload is refused with the text want. */
+bool reload_refused(reload_world_t *s, const relay_types_t *t,
+    const char *want, const char *when, rules_try_t *why)
+{
+    if (!reload_load(s, t, nullptr, 0) || !plan_said(want))
+        snprintf(why->why, sizeof(why->why), "%s: the reload said '%s', and "
+            "the rule refuses it with '%s'", when, plan_heard.error, want);
+    return (!why->why[0]);
+}
+
 /*
 ** Each field holds random bytes, but the field of pl:E its first constant. The
 ** bytes between the fields are 0: a reload may keep them or clear them.

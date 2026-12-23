@@ -32,11 +32,7 @@ bool reload_lose_nested(reload_world_t *s, rules_try_t *t, rules_rng_t *r)
         "here, and %u rows would lose 'pl:C.%s.%s'", s->count,
         next.c.f[at].name, next.n.f[k].name);
     remove_at(&next.n, k);
-    if (!reload_load(s, &next, nullptr, 0) || !plan_said(want))
-        snprintf(t->why, sizeof(t->why), "nested-field-removed: the reload "
-            "said '%s', and the rule refuses it with '%s'", plan_heard.error,
-            want);
-    s->reached[0] += !t->why[0];
+    s->reached[0] += reload_refused(s, &next, want, "nested-field-removed", t);
     return (!t->why[0] && reload_check_rows(s, t, "nested-field-removed"));
 }
 
@@ -68,12 +64,9 @@ bool reload_hold(reload_world_t *s, rules_try_t *t, rules_rng_t *r)
         return (false);
     next.n.f[next.n.n++] = (relay_field_t){ "xg",
         (uint8_t)rules_below(r, 10), 1, RELAY_PRIM };
-    if (!reload_load(s, &next, nullptr, 0) || !plan_said(want))
-        snprintf(t->why, sizeof(t->why), "held-by-another-module: the reload "
-            "said '%s', and the rule refuses it with '%s'", plan_heard.error,
-            want);
+    s->reached[1] += reload_refused(s, &next, want, "held-by-another-module",
+        t);
     (void)bridge_unload(s->w.h.w, "pl:b@0.1.0");
-    s->reached[1] += !t->why[0];
     return (!t->why[0] && reload_check_rows(s, t, "held-by-another-module"));
 }
 
