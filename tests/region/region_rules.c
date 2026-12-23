@@ -14,7 +14,8 @@
 ** Model rule: a seeded sequence of takes, gives and grows on a region with
 ** room for each gap keeps the gap list sorted, disjoint, not touching and
 ** below the used length, and its bytes are the free bytes of a byte model
-** below the used length. A take or grow never gives a taken byte. The false
+** below the used length. A take or grow never gives a taken byte. Each seed
+** grows a block past the gap after it 1 time or more. The false
 ** variant leak marks a given block free in the model only by half.
 */
 
@@ -32,6 +33,14 @@ typedef struct {
     uint32_t count;
     unsigned char owned[LEN];
 } model_t;
+
+enum reach { JOIN_BEFORE, JOIN_AFTER, JOIN_BOTH, END, GROW_PAST, REACHES };
+
+static const char *const REACHED[REACHES] = { "give after a gap",
+    "give before a gap", "give between 2 gaps", "give at the end",
+    "grow past the gap after" };
+
+static uint64_t reached[REACHES];
 
 static uint32_t below(rng_t *g, uint32_t n)
 {
@@ -97,10 +106,28 @@ static const char *check(const region_t *r, const model_t *m)
     return (nullptr);
 }
 
+static bool gap_ends_at(const region_t *r, uint32_t at)
+{
+    uint32_t i = 0;
+
+    while (i < r->count && r->gaps[i].at + r->gaps[i].len != at)
+        i++;
+    return (i < r->count);
+}
+
+static uint32_t gap_after(const region_t *r, uint32_t end);
+
 static void give(region_t *r, model_t *m, rng_t *g, bool leak)
 {
     uint32_t k = below(g, m->count);
     uint32_t len = m->len[k];
+    bool before = gap_ends_at(r, m->at[k]);
+    bool after = gap_after(r, m->at[k] + len) > 0;
+
+    reached[JOIN_BEFORE] += before && !after;
+    reached[JOIN_AFTER] += after && !before;
+    reached[JOIN_BOTH] += before && after;
+    reached[END] += m->at[k] + len == r->used;
 
     region_give(r, m->at[k], len);
     mark(m, m->at[k], leak && len > 1 ? len / 2 : len, 0);
@@ -123,11 +150,38 @@ static int take(region_t *r, model_t *m, rng_t *g)
     return (0);
 }
 
-static int grow(region_t *r, model_t *m, rng_t *g)
+static uint32_t gap_after(const region_t *r, uint32_t end)
+{
+    uint32_t i = 0;
+
+    while (i < r->count && r->gaps[i].at != end)
+        i++;
+    return (i < r->count ? r->gaps[i].len : 0);
+}
+
+static uint32_t pick_block(const region_t *r, const model_t *m, rng_t *g)
 {
     uint32_t k = below(g, m->count);
-    uint32_t more = 1 + below(g, 8);
+    uint32_t i = 0;
+    uint32_t j = k;
 
+    while (below(g, 4) && i < m->count
+        && !gap_after(r, m->at[j] + m->len[j])) {
+        i++;
+        j = (k + i) % m->count;
+    }
+    return (i < m->count ? j : k);
+}
+
+static int grow(region_t *r, model_t *m, rng_t *g, uint32_t *beyond)
+{
+    uint32_t k = pick_block(r, m, g);
+    uint32_t gap = gap_after(r, m->at[k] + m->len[k]);
+    uint32_t more = gap && below(g, 2) ? gap + 1 + below(g, 4)
+        : 1 + below(g, 8);
+
+    *beyond += gap && more > gap;
+    reached[GROW_PAST] += gap && more > gap;
     if (!region_grow(r, m->at[k], m->len[k], m->len[k] + more))
         return (0);
     if (m->at[k] + m->len[k] + more > LEN
@@ -145,6 +199,7 @@ static int run_seed(uint64_t seed, bool leak)
     const char *why = nullptr;
     int step = 0;
     uint32_t op = 0;
+    uint32_t beyond = 0;
     int bad = 0;
 
     if (!region_make_room(&r, LEN))
@@ -157,14 +212,16 @@ static int run_seed(uint64_t seed, bool leak)
         else if (op < 9)
             give(&r, &m, &g, leak);
         else
-            bad = grow(&r, &m, &g) ? fail(seed, step, "a grow over taken bytes")
-                : 0;
+            bad = grow(&r, &m, &g, &beyond) ? fail(seed, step,
+                "a grow over taken bytes") : 0;
         why = bad ? nullptr : check(&r, &m);
         if (why)
             bad = fail(seed, step, why);
         step++;
     }
     free(r.gaps);
+    if (!bad && !beyond)
+        bad = fail(seed, step, "no grow went past the gap after its block");
     return (bad);
 }
 
@@ -186,10 +243,14 @@ void region_rules(char **words, int count)
             leak = true;
         i++;
     }
+    memset(reached, 0, sizeof(reached));
     while (s < seeds) {
         failed += (unsigned)run_seed(from + s, leak);
         s++;
     }
+    for (uint32_t k = 0; k < REACHES; k++)
+        printf("model: reached %s %llu\n", REACHED[k],
+            (unsigned long long)reached[k]);
     printf("model: seeds %llu to %llu: %llu passed, %u failed\n",
         (unsigned long long)from, (unsigned long long)(from + seeds - 1),
         (unsigned long long)(seeds - failed), failed);

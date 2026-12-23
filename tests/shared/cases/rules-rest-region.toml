@@ -4,7 +4,9 @@ code = ["src/region/**", "tests/region/**", "tests/shared/cases/rules-rest-regio
 # region with room for each gap. After each step the gap list is sorted,
 # disjoint, apart, of no empty gap and below the used length, and its bytes
 # are the free bytes of a byte model below the used length. A take or a grow
-# never gives a taken byte. A failed seed writes its line: model --from
+# never gives a taken byte. Each seed grows a block past the gap after it,
+# and the run claims that it reached each edge of a give and a grow. A
+# failed seed writes its line: model --from
 # <seed> --seeds 1 runs it again. The false variant leak frees only half of a
 # given block in the model.
 [[case]]
@@ -12,5 +14,5 @@ name = "rules-rest-region"
 run = ["{out}/region{exe}"]
 claims = { status = 0 }
 rows = [
-    { name = "region_give-region_take-region_grow-keep-the-gaps-equal-to-the-free-bytes", in = "model --seeds 8", claims = { line = ["model: seeds 1 to 8: 8 passed, 0 failed"], lacks = ["FAIL"] }, false = "model --seeds 8 leak" },
+    { name = "region_give-region_take-region_grow-keep-the-gaps-equal-to-the-free-bytes", in = "model --seeds 8", claims = { line = ["model: seeds 1 to 8: 8 passed, 0 failed"], matches = ["(?m)^model: reached give after a gap [1-9][0-9]*$", "(?m)^model: reached give before a gap [1-9][0-9]*$", "(?m)^model: reached give between 2 gaps [1-9][0-9]*$", "(?m)^model: reached give at the end [1-9][0-9]*$", "(?m)^model: reached grow past the gap after [1-9][0-9]*$"], lacks = ["FAIL"] }, false = "model --seeds 8 leak" },
 ]
