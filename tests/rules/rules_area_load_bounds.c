@@ -61,7 +61,7 @@ static bool trial(rules_rng_t *r, uint32_t n, rules_try_t *t, uint32_t *seen)
         *field(&a.cfg, i) = n == 0 || rules_below(r, 2) ? own_none(i)
             : GOOD[i];
     if (bad < RAL_FIELDS)
-        *field(&a.cfg, bad) = rules_below(r, 2) ? -3 - rules_below(r, 7)
+        *field(&a.cfg, bad) = rules_below(r, 2) ? -3 - (int64_t)rules_below(r, 7)
             : (own_none(bad) == BRIDGE_NONE ? BRIDGE_NO_LIMIT : BRIDGE_NONE);
     if (bad < RAL_FIELDS)
         snprintf(text, sizeof(text), "%s is %lld, which is neither %s",

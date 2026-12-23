@@ -130,7 +130,7 @@ static bool judge_refused(ral_load_t *s, const ral_step_t *p,
     (void)expect_text(s, p, text, sizeof(text));
     if (!ral_count(nullptr, text))
         return (ral_why(t, "'%s' was refused without '%s': %s", p->identity,
-            text, ral_last_error()));
+            text, ral_find("", "did not load: ")));
     (void)bridge_usage(s->h.w, &now, nullptr);
     if (memcmp(was, &now, sizeof(now)))
         return (ral_why(t, "the refused '%s' left a usage that is not the "

@@ -43,7 +43,7 @@ uint32_t abi_declare_plan(abi_plan_t *p, const abi_decl_t *d, uint32_t when)
 }
 
 /* Adds an add_system of s, or an observe when s states events. */
-void abi_subscribe(abi_plan_t *p, const abi_sub_t *s, uint32_t when)
+void abi_subscribe_plan(abi_plan_t *p, const abi_sub_t *s, uint32_t when)
 {
     uint32_t len = (uint32_t)strlen(s->name);
     int64_t name = s->name_at >= 0 ? s->name_at : abi_blob(p, s->name, len);
@@ -83,5 +83,5 @@ void abi_base(abi_plan_t *p, rules_rng_t *r)
     act.changes[0] = 0;
     act.changes[1] = 1;
     act.change_count = 2;
-    abi_subscribe(p, &act, 0);
+    abi_subscribe_plan(p, &act, 0);
 }

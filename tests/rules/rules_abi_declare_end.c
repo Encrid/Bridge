@@ -77,7 +77,7 @@ static void make_stated(abi_plan_t *p, rules_rng_t *r, uint32_t place[2],
         (void)abi_declare_plan(p, &d, 0);
     else {
         sub = abi_sub(abi_free_name(p, r, events), events, 0);
-        abi_subscribe(p, &sub, 0);
+        abi_subscribe_plan(p, &sub, 0);
     }
 }
 

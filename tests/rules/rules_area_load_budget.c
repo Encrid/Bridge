@@ -77,9 +77,15 @@ static int try_load(const ral_plan_t *p, uint64_t value, rules_try_t *t,
     int rc = -1;
 
     ral_init(&h);
-    h.cfg.budget.types = p->kind == RAL_TYPES ? (uint32_t)value : 64;
-    h.cfg.budget.systems = p->kind == RAL_SYSTEMS ? (uint32_t)value : 128;
-    h.cfg.budget.terms = p->kind == RAL_TERMS ? (uint32_t)value : 8;
+    h.cfg.budget.types = 64;
+    h.cfg.budget.systems = 128;
+    h.cfg.budget.terms = 8;
+    if (p->kind == RAL_TYPES && value)
+        h.cfg.budget.types = (uint32_t)value;
+    if (p->kind == RAL_SYSTEMS && value)
+        h.cfg.budget.systems = (uint32_t)value;
+    if (p->kind == RAL_TERMS && value)
+        h.cfg.budget.terms = (uint32_t)value;
     if (p->kind == RAL_SINGLETON && value)
         h.cfg.budget.columns = value;
     if (ral_create(&h, t)) {

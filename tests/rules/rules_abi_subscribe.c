@@ -13,7 +13,7 @@ void abi_make_add_system_stated(abi_plan_t *p, rules_rng_t *r,
     abi_sub_t sub = abi_sub(abi_free_name(p, r, 0), 0, 0);
 
     if (!bad) {
-        abi_subscribe(p, &sub, 0);
+        abi_subscribe_plan(p, &sub, 0);
         return;
     }
     abi_step(p, &s);
@@ -29,7 +29,7 @@ void abi_make_observe_stated(abi_plan_t *p, rules_rng_t *r, uint32_t place,
     abi_sub_t sub = abi_sub("hear", BRIDGE_ON_ENTER, 0);
 
     if (!bad) {
-        abi_subscribe(p, &sub, 0);
+        abi_subscribe_plan(p, &sub, 0);
         return;
     }
     abi_step(p, &s);
@@ -51,7 +51,7 @@ void abi_make_term_write(abi_plan_t *p, rules_rng_t *r,
         abi_why(p, ABI_AT_LOAD, "%s '%s' may not write 'other:Thing': no "
             "grant says so", what, s.name);
     }
-    abi_subscribe(p, &s, 0);
+    abi_subscribe_plan(p, &s, 0);
 }
 
 /* A change of other:Thing, which the module may only read. */
@@ -68,7 +68,7 @@ void abi_make_change_ungranted(abi_plan_t *p, rules_rng_t *r,
     if (bad)
         abi_why(p, ABI_AT_LOAD, "%s '%s' may not attach or detach "
             "'other:Thing': no grant says so", what, s.name);
-    abi_subscribe(p, &s, 0);
+    abi_subscribe_plan(p, &s, 0);
 }
 
 /* More changes than the module declared types, each of a declared slot. */
@@ -88,5 +88,5 @@ void abi_make_many_changes(abi_plan_t *p, rules_rng_t *r,
         abi_why(p, ABI_AT_LOAD, "a%s %s states %u changes, and the module "
             "declared %u types", events ? "n" : "", what, s.change_count,
             types);
-    abi_subscribe(p, &s, 0);
+    abi_subscribe_plan(p, &s, 0);
 }
