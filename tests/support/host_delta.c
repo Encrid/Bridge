@@ -34,7 +34,7 @@ void host_delta_before(host_t *h)
 {
     free(base);
     base = nullptr;
-    if (!getenv("HOST_DELTA"))
+    if (!host_get_delta())
         return;
     since = (uint32_t)bridge_read_tick(h->w);
     base = take(h->w, &base_len, false);
@@ -49,7 +49,7 @@ void host_delta_after(host_t *h)
 
     if (!delta)
         return;
-    whole = strcmp(getenv("HOST_DELTA"), "base") != 0;
+    whole = strcmp(host_get_delta(), "base") != 0;
     (void)bridge_checksum(h->w, &sum[0]);
     counts[0]++;
     if (!bridge_apply_image(h->w, base, (uint64_t)base_len)
@@ -64,7 +64,7 @@ void host_delta_say(void)
 {
     free(base);
     base = nullptr;
-    if (getenv("HOST_DELTA"))
+    if (host_get_delta())
         printf("deltas %lld: applied %lld, refused %lld, the sum kept %s\n",
             (long long)counts[0], (long long)counts[1],
             (long long)(counts[0] - counts[1]), counts[2] ? "no" : "yes");
