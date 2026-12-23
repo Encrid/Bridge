@@ -8,13 +8,6 @@ claims = { status = 0, matches = ["a call of 6144 frames of 4096 bytes gave [0-9
 false = { run = ["{out}/storage{exe}", "deep", "8388608"] }
 
 [[case]]
-name = "a-resize-of-the-next-generation-of-a-freed-index-finds-no-slot-and-reads-no-column"
-process = "command"
-run = ["{out}/storage{exe}", "resizefreed"]
-claims = { status = 0, matches = ["the next generation of a freed index, whose table is DEAD: found no slot: yes\\nstorage_resize of it gives 0, and the item stamps moved: no\\n.*alive"] }
-false = { run = ["{out}/storage-cut-resize-freed{exe}", "resizefreed"] }
-
-[[case]]
 name = "storage"
 run = ["{out}/storage{exe}"]
 claims = { status = 0 }
@@ -195,13 +188,6 @@ rows = [
 ]
 
 [[case]]
-name = "table_keep-a-kept-table-gives-back-its-block-of-columns"
-process = "command"
-run = ["{out}/storage{exe}", "keepblock", "3"]
-claims = { status = 0, matches = ["table_keep 3: kept, block of columns given back: yes.*alive"] }
-false = { run = ["{out}/storage-cut{exe}", "keepblock", "3"] }
-
-[[case]]
 name = "storage-alone"
 run = ["{out}/storage{exe}"]
 alone = true
@@ -210,4 +196,14 @@ rows = [
     { name = "storage-weigh", in = "weigh", claims = { matches = ["an entity of 4096 bytes.*in    1 table.*in 4096 tables.*a sparse set.*of 4096 bytes.*a toggle, one row in 16 on.*direct-indexed.*in no order.*as tags.*a singleton read.*a toggled row switched.*alive"], lacks = ["FAIL"] }, false = "toggle" },
     { name = "storage-baseline", in = "baseline", claims = { matches = ["read in order.*in no order.*204800 of them on.*found through its query.*alive"], lacks = ["FAIL"] }, false = "measure" },
     { name = "storage-measure", in = "measure", claims = { matches = ["an id handed out +[0-9.]+ ns each.*ten thousand tables made.*the stress run, on 1 thread.*a phase of a thousand modules, on 1 thread +[0-9.]+ us.*a barrier of a thousand idle modules +[0-9.]+ us.*a barrier after a thousand queued changes +[0-9.]+ us.*a load beside a thousand modules +[0-9.]+ us.*an unload beside a thousand modules +[0-9.]+ us.*a barrier after one changed table beside a thousand modules +[0-9.]+ us.*a phase of a thousand modules, on 6 threads +[0-9.]+ us.*alive"] }, false = "stress1" },
+]
+
+# Each false row runs its case in storage-cut with 1 cut of the test build.
+[[case]]
+name = "storage-cuts"
+run = ["{out}/storage{exe}"]
+claims = { status = 0 }
+rows = [
+    { name = "a-resize-of-the-next-generation-of-a-freed-index-finds-no-slot-and-reads-no-column", in = "resizefreed", claims = { matches = ["the next generation of a freed index, whose table is DEAD: found no slot: yes\\nstorage_resize of it gives 0, and the item stamps moved: no\\n.*alive"] }, false = "resizefreed cut storage_resize_freed" },
+    { name = "table_keep-a-kept-table-gives-back-its-block-of-columns", in = "keepblock 3", claims = { matches = ["table_keep 3: kept, block of columns given back: yes.*alive"] }, false = "keepblock 3 cut storage_keep_block" },
 ]

@@ -4,16 +4,6 @@ This header writes the values that the changes carry, and applies each `resize` 
 A value with lists goes through `storage_put_value`, which places its items: `docs/intern/storage/storage_list_put.c.md`.
 The barrier writes them at its fifth step, after each changed entity moved to its table: `docs/intern/storage/storage_apply.c.md`, *The steps of a barrier*.
 
-## The cut
-
-| Constant | Value |
-| --- | --- |
-| `FREED` | True. The test build `bridge-cut-resize-generation` sets `BRIDGE_CUT_RESIZE_GENERATION`, which makes it false. Then `apply_resize` checks only the index and the generation, and counts a resize of the next generation of a freed index as applied. `find_resized` still refuses it, so the cut changes only the record. The program `seam-cut-resize-generation` links it. |
-| `DROPS` | True. The test build `bridge-cut-resize-dropped` sets `BRIDGE_CUT_RESIZE_DROPPED`, which makes it false. The program `seam-cut-resize-dropped` links it. Then `apply_resize` does not call `count_dropped`, and a resize of an entity not placed counts nowhere. |
-
-Without `BRIDGE_TEST_BUILD`, a cut of this header stops the compile, as each cut of the relay does: `docs/intern/abi/abi_declare.h.md`.
-`tests/shared/cut_guard.py` compiles each cut alone. A case of `tests/shared/cases/exports.toml` has a row for each cut.
-
 ## Functions
 
 | Function | Result |

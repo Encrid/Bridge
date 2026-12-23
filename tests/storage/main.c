@@ -5,6 +5,7 @@
 */
 #include <string.h>
 
+#include "cut.h"
 #include "storage_test.h"
 #include "rows.h"
 
@@ -334,8 +335,24 @@ static int run(int argc, char **argv)
     return (end == STORAGE_TEST_FAILED);
 }
 
+/*
+** The last 2 words "cut <name>" run the case with 1 cut of the test build of
+** Bridge: docs/intern/bridge/bridge_cut.c.md.
+*/
+static int run_cut(int argc, char **argv)
+{
+    int picked = -1;
+
+    if (argc > 3 && !strcmp(argv[argc - 2], "cut")) {
+        picked = cut_pick(argc, argv, argv[argc - 1]);
+        argc -= 2;
+    }
+    return (picked < 0 ? run(argc, argv) : picked);
+}
+
 int main(int argc, char **argv)
 {
     setvbuf(stdout, nullptr, _IONBF, 0);
-    return (argc > 1 ? run(argc, argv) : rows_run(run));
+    (void)cut_self(argv[0]);
+    return (argc > 1 ? run_cut(argc, argv) : rows_run(run_cut));
 }

@@ -27,14 +27,6 @@ The join writes only into its own memory, so a refusal before the last apply cha
 The last apply refuses as a full apply does, so the world keeps its state then too.
 Each refusal of the join gives one line in `why`, which holds 256 bytes.
 
-## The cut
-
-| Constant | Value |
-| --- | --- |
-| `FIRST` | True. The test build `bridge-cut-delta-modules-late` sets `BRIDGE_CUT_DELTA_MODULES_LATE`, which makes it false. The program `seam-cut-delta-modules-late` links it. Then `apply_delta` checks the modules after the merge of the sections, as it did before the check came first. |
-
-This file has its own guard, with the same text as the guard of `docs/intern/storage/storage_write.h.md`, *The cut*.
-
 ## Functions
 
 | Function | Result |

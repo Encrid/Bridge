@@ -99,6 +99,8 @@ uint32_t rules_area_load(const rules_entry_t **rules);
 uint32_t rules_area_write(const rules_entry_t **rules);
 uint32_t rules_area_schedule(const rules_entry_t **rules);
 uint32_t rules_area_read(const rules_entry_t **rules);
+uint32_t rules_area_abi(const rules_entry_t **rules);
+uint32_t rules_area_world(const rules_entry_t **rules);
 
 uint64_t rules_next(rules_rng_t *r);
 uint32_t rules_below(rules_rng_t *r, uint32_t n);

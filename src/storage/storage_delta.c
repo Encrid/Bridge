@@ -6,18 +6,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#include "bridge_cut.h"
 #include "storage.h"
 #include "storage_delta.h"
 #include "storage_marks.h"
-
-#if defined(BRIDGE_CUT_DELTA_MODULES_LATE) && !defined(BRIDGE_TEST_BUILD)
-    #error BRIDGE_CUT_* is for the test build of Bridge only
-#endif
-#ifdef BRIDGE_CUT_DELTA_MODULES_LATE
-constexpr bool FIRST = false;
-#else
-constexpr bool FIRST = true;
-#endif
 
 static uint64_t merge(const storage_t *r, image_in_t *d, const uint8_t *was,
     uint8_t *full)
@@ -83,11 +75,12 @@ static int apply_delta(storage_t *r, const void *at, uint64_t len,
     uint64_t size = 0;
     int refused = 1;
 
-    if (!storage_check_head(&d, IMAGE_DELTA) && FIRST)
+    if (!storage_check_head(&d, IMAGE_DELTA)
+        && !BRIDGE_CUT(storage_delta_late))
         check_modules(r, &d);
     if (!d.why)
         full = take_merged(r, &d, &size);
-    if (full && !FIRST)
+    if (full && BRIDGE_CUT(storage_delta_late))
         check_modules(r, &d);
     if (full && !d.why && storage_delta_target(r, &d, full, size))
         refused = storage_apply_image(r, full, size, why);

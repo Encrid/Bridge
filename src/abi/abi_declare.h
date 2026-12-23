@@ -8,11 +8,6 @@
 
     #include "abi.h"
 
-    #if (defined(BRIDGE_CUT_LIST_ITEMS) || defined(BRIDGE_CUT_NESTED_STOP) \
-        || defined(BRIDGE_CUT_UNDESCRIBED)) && !defined(BRIDGE_TEST_BUILD)
-        #error BRIDGE_CUT_* is for the test build of Bridge only
-    #endif
-
 typedef struct {
     char text[160];
 } abi_others_t;
@@ -64,7 +59,7 @@ typedef struct {
     const char *path;
 } relay_at_t;
 
-constexpr uint32_t ABI_STORAGE_COUNT = 6;
+constexpr uint32_t ABI_STORAGE_COUNT = BRIDGE_MESSAGE + 1;
 extern const char *const ABI_STORAGE_NAMES[ABI_STORAGE_COUNT];
 
 uint64_t abi_hash_text(const char *s, size_t n);

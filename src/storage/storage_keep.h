@@ -8,19 +8,10 @@
 
     #include <string.h>
 
+    #include "bridge_cut.h"
     #include "storage_reach.h"
     #include "storage_stamp.h"
     #include "storage_table.h"
-
-    #if defined(BRIDGE_CUT_KEEP_BLOCK) && !defined(BRIDGE_TEST_BUILD)
-        #error BRIDGE_CUT_* is for the test build of Bridge only
-    #endif
-
-    #ifdef BRIDGE_CUT_KEEP_BLOCK
-constexpr bool KEEP_GIVES = false;
-    #else
-constexpr bool KEEP_GIVES = true;
-    #endif
 
 void storage_unkeep_table(storage_t *r, uint32_t t);
 
@@ -28,7 +19,7 @@ static inline void keep_table(storage_t *r, uint32_t t)
 {
     table_t *tab = &r->tables[t];
 
-    if (tab->block && KEEP_GIVES)
+    if (tab->block && !BRIDGE_CUT(storage_keep_block))
         block_column_free(r->w, r->w->shared + tab->block, tab->block_len);
     if (tab->block) {
         memset(get_columns(r, t), 0, 4u * r->type_room);

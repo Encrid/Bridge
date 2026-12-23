@@ -14,14 +14,6 @@ A system can resize a list that it states as a change, with no write term on its
 With the stamp, a filter of changes and `bridge_read_changes` see the resize.
 A singleton has no column, and takes no stamp.
 
-## The cut
-
-| Constant | Value |
-| --- | --- |
-| `ALIVE` | True. The test build `bridge-cut-resize-freed` sets `BRIDGE_CUT_RESIZE_FREED`, which makes it false. Then `storage_resize_gone` does not call `is_alive`, and passes an id whose index was freed, of the generation after it. The unit program `storage-cut-resize-freed` links it, and calls only `storage_resize_gone`, so it reads no column of the freed index. |
-
-Its own guard stops a build of this cut outside the test build, as `docs/intern/storage/storage_write.h.md`, *The cut*, tells.
-
 ## Functions
 
 | Function | Result |

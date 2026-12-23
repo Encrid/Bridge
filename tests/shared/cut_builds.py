@@ -11,8 +11,7 @@ MODES = ('real', 'link', 'renamed', 'unlinked', 'stray', 'dist', 'outside')
 
 def is_cut(artifact):
     defines = artifact.get('defines', [])
-    return '-cut' in artifact['name'] or any(
-        d.startswith('BRIDGE_CUT_') for d in defines)
+    return '-cut' in artifact['name'] or 'BRIDGE_TEST_BUILD' in defines
 
 
 def links_test(artifact, named, values):
@@ -35,13 +34,13 @@ def links_test(artifact, named, values):
 
 def staged(config, mode):
     """Adds the artifacts of a mode: link ships a program that links bridge-cut; renamed ships one that links a test
-    archive with a cut define and no -cut in its name; stray ships one that links a file of no artifact; dist links
+    archive of the test build and no -cut in its name; stray ships one that links a file of no artifact; dist links
     bridge-cut by another spelling of the out folder, and outside links a file of that name outside it; unlinked ships
     the program with no link."""
     artifacts = config.setdefault('artifact', [])
     if mode == 'renamed':
         artifacts.append({'name': 'bridge-relay-undescribed', 'kind': 'archive', 'test': True,
-                          'defines': ['BRIDGE_BUILDING', 'BRIDGE_CUT_UNDESCRIBED', 'BRIDGE_TEST_BUILD']})
+                          'defines': ['BRIDGE_BUILDING', 'BRIDGE_TEST_BUILD']})
     if mode != 'real':
         link = {'link': ['{out}/bridge-cut{library}'], 'renamed': ['{out}/bridge-relay-undescribed.a'],
                 'stray': ['{out}/bridge-gone.a'], 'dist': ['{dist}/scratch/bridge-cut.a'],

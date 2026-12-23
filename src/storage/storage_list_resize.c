@@ -3,19 +3,11 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bridge_cut.h"
 #include "storage_list.h"
 #include "storage_stamp.h"
 #include "storage_tell.h"
 #include "storage_value.h"
-
-#if defined(BRIDGE_CUT_RESIZE_FREED) && !defined(BRIDGE_TEST_BUILD)
-    #error BRIDGE_CUT_* is for the test build of Bridge only
-#endif
-#ifdef BRIDGE_CUT_RESIZE_FREED
-constexpr bool ALIVE = false;
-#else
-constexpr bool ALIVE = true;
-#endif
 
 bool storage_resize_gone(const storage_t *r, uint64_t id,
     enum bridge_storage kept)
@@ -25,7 +17,8 @@ bool storage_resize_gone(const storage_t *r, uint64_t id,
 
     if (folded & (DESTROYED | DROPPED))
         return (true);
-    return (kept != BRIDGE_SINGLETON && ALIVE && !is_alive(r, id));
+    return (kept != BRIDGE_SINGLETON
+        && !BRIDGE_CUT(storage_resize_freed) && !is_alive(r, id));
 }
 
 static uint32_t find_resized(const storage_t *r, const change_t *ch)
