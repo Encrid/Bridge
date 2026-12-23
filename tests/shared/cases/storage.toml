@@ -2,10 +2,17 @@ code = ["include/**", "src/abi/**", "src/backend/**", "src/bits.h", "src/block/*
 
 [[case]]
 name = "stack-a-call-of-24-MiB-returns-on-a-worker-of-32-MiB"
-process = "status"
+process = "command"
 run = ["{out}/storage{exe}", "deep", "33554432"]
 claims = { status = 0, matches = ["a call of 6144 frames of 4096 bytes gave [0-9]+ on a worker.*alive"] }
 false = { run = ["{out}/storage{exe}", "deep", "8388608"] }
+
+[[case]]
+name = "a-resize-of-the-next-generation-of-a-freed-index-finds-no-slot-and-reads-no-column"
+process = "command"
+run = ["{out}/storage{exe}", "resizefreed"]
+claims = { status = 0, matches = ["the next generation of a freed index, whose table is DEAD: found no slot: yes\\nstorage_resize of it gives 0, and the item stamps moved: no\\n.*alive"] }
+false = { run = ["{out}/storage-cut-resize-freed{exe}", "resizefreed"] }
 
 [[case]]
 name = "storage"

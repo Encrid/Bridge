@@ -68,6 +68,8 @@ static const storage_test_room_t THREE_OF_EACH = { BACKENDS + 1, 1, 1,
     32'768, 64 << 20, 3, 3, false };
 static const storage_test_room_t ONE_OF_EACH = { BACKENDS + 1, 1, 1, 32'768,
     64 << 20, 1, 1, false };
+static const storage_test_room_t TRACKED = { BACKENDS + 1, 1, 1, 32'768,
+    64 << 20, BRIDGE_NONE, BRIDGE_NONE, false, .tracked = true };
 static const storage_test_room_t OWN_PLAIN = { BACKENDS + 1, 1, 1, 32'768,
     64 << 20, BRIDGE_NONE, BRIDGE_NONE, false, true };
 static const storage_test_room_t OWN_FOUR_THREADS = { BACKENDS + 1, 1, 4,
@@ -140,6 +142,7 @@ static const storage_test_case_t CASES[] = {
     { "manymove", storage_test_move_many, &PLAIN },
     { "manygrow", storage_test_grow_many, &PLAIN },
     { "generation", storage_test_wrap_generation, &PLAIN },
+    { "resizefreed", storage_test_resize_freed, &TRACKED },
     { "deep", storage_test_go_deep, &FOUR_THREADS },
     { "pool", storage_test_run_pool, &FOUR_THREADS },
     { "both", storage_test_build_both, &PLAIN },

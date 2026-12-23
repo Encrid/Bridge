@@ -83,6 +83,7 @@ look
   look: with A and maybe B: spans, rows 1 6
   look: of them with B: rows 0 0
 destroy_half
+  -: module 'st:store@0.1.0' changes nothing with 3 of its edits: their entity is dead, or a husk that they cannot change 0 0
   heard_a: A: who, events 3 4
   heard_a: A: who, events 4 4
   heard_a: A: who, events 5 4
@@ -99,6 +100,7 @@ respawn_half
   respawn_half: destroyed ids that read as dead, of 3 3
   respawn_half: ids that came back whole 0 0
 touch_dead
+  -: module 'st:store@0.1.0' changes nothing with 3 of its edits: their entity is dead, or a husk that they cannot change 0 0
 look
   look: with A: spans, rows 1 3
   look: first A 0 0
@@ -106,14 +108,17 @@ look
   look: with A and maybe B: spans, rows 1 3
   look: of them with B: rows 0 0
 destroy_half
+  -: module 'st:store@0.1.0' changes nothing with 3 of its edits: their entity is dead, or a husk that they cannot change 0 0
 respawn_half
   respawn_half: destroyed ids that read as dead, of 6 6
   respawn_half: ids that came back whole 0 0
 destroy_half
+  -: module 'st:store@0.1.0' changes nothing with 3 of its edits: their entity is dead, or a husk that they cannot change 0 0
 respawn_half
   respawn_half: destroyed ids that read as dead, of 9 9
   respawn_half: ids that came back whole 0 0
 destroy_half
+  -: module 'st:store@0.1.0' changes nothing with 3 of its edits: their entity is dead, or a husk that they cannot change 0 0
 respawn_half
   respawn_half: destroyed ids that read as dead, of 12 12
   respawn_half: ids that came back whole 0 0

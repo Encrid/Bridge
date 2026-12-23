@@ -86,6 +86,8 @@ int storage_check_head(image_in_t *in, uint32_t kind);
 
 void storage_restore_manifest(storage_t *r, image_in_t *in);
 
+void storage_read_modules(const bridge_world_t *w, image_in_t *in);
+
 void storage_restore_order(storage_t *r, image_in_t *in);
 
 void storage_restore_world(storage_t *r, image_in_t *in);
