@@ -19,7 +19,7 @@
 */
 
 constexpr uint64_t RAL_ENTITIES = 256;
-constexpr uint32_t RAL_STEPS = 7;
+constexpr uint32_t RAL_STEPS = 8;
 
 enum { RAL_GOOD, RAL_BAD_INIT, RAL_NO_BACKEND, RAL_TOO_MANY, RAL_REPAIR,
     RAL_KINDS };
@@ -58,7 +58,7 @@ static uint32_t pick_kind(const ral_load_t *s, rules_rng_t *r, uint32_t i)
         return (forced[i]);
     if (s->stem[0] && (i == 4 || rules_below(r, 2)))
         return (RAL_REPAIR);
-    return (rules_below(r, 4));
+    return (i == 5 ? RAL_TOO_MANY : rules_below(r, 4));
 }
 
 static void plan(ral_load_t *s, rules_rng_t *r, uint32_t i, ral_step_t *p)
