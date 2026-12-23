@@ -17,7 +17,8 @@ Then the call writes the reason, and changes nothing.
 
 ## The barrier
 
-`write_now` puts the module on the work list and runs one barrier once the whole list is queued, so a refused list leaves no work: `block_barrier_once`, then `block_barrier_passes`.
+`queue_all` puts the module on the work list once the whole list is queued, so a refused list leaves no work.
+Then `write_now` runs one barrier: `block_barrier_once`, then `block_barrier_passes`.
 The barrier folds the queue, runs the observers, counts the toggles and publishes the spans, as after a phase.
 After it, `bridge_apply_toggles` sets the bits of the toggle edits, and counts their columns again.
 Then `bridge_say_skipped` tells the edits that the fold skipped: `docs/intern/bridge/bridge_skipped.c.md`.

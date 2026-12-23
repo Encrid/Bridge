@@ -46,21 +46,22 @@ static int queue_edit(module_t *m, const bridge_edit_t *e)
 
 static int queue_all(module_t *m, const bridge_edit_t *edits, uint32_t count)
 {
-    uint32_t len = m->queue_len;
-    uint32_t marks = m->mark_count;
+    uint32_t was[2] = { m->queue_len, m->mark_count };
     uint64_t turn = m->turn;
     uint32_t i = 0;
 
     m->refused = 0;
     m->skipped = 0;
-    m->list_from = len;
+    m->list_from = was[0];
     m->turn = TURN_LIFECYCLE | m->w->turns++;
     while (i < count && !queue_edit(m, edits ? &edits[i] : nullptr))
         i++;
-    if (i == count)
+    if (i == count) {
+        block_note_work(m->w, m);
         return (0);
-    m->queue_len = len;
-    m->mark_count = marks;
+    }
+    m->queue_len = was[0];
+    m->mark_count = was[1];
     m->list_from = 0;
     m->turn = turn;
     block_write_room(m);
@@ -81,7 +82,6 @@ static int write_now(bridge_world_t *w, const char *identity,
         say_error(w, "module '%s' writes nothing: %s", identity, m->why);
         return (1);
     }
-    block_note_work(w, m);
     w->writer = m;
     block_barrier_once(w);
     of_list = m->skipped;
