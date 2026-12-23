@@ -103,26 +103,86 @@ static void open_kept(host_t *h, int64_t share)
         host_reload(h, &a);
 }
 
-void test_apply_split(host_t *h)
+constexpr uint32_t SPLIT_SEEDS = 8;
+
+static uint32_t split_errors;
+static uint32_t split_slices;
+
+static void hear_split(void *ud, const bridge_record_t *r)
 {
-    bridge_world_t *server;
-    bridge_module_usage_row_t row[2] = {};
+    (void)ud;
+    split_errors += r->level <= BRIDGE_ERR;
+    if (r->system && !strcmp(r->system, "walk") && r->text && r->len == 5
+        && !memcmp(r->text, "slice", 5) && r->arg[0] < 32)
+        split_slices |= 1u << r->arg[0];
+}
+
+static const char *split_once(host_t *h, uint32_t seed, bool skip)
+{
+    host_t s;
+    host_t c;
     int64_t len = 0;
     uint8_t *image;
+    bridge_module_usage_row_t row[2][2] = {};
+    uint64_t share = 128u + 64u * (seed % 8u);
+    const char *wrong = nullptr;
+    int frames = 1 + (int)(seed % 3u);
 
-    open_kept(h, strcmp(h->arg, "grown") ? 64 : 512);
-    server = h->w;
-    host_run_frames_unsaid(server, 2);
-    image = test_take_whole(server, &len);
-    open_kept(h, 0);
-    if (image)
-        printf("applied %d\n", bridge_apply_image(h->w, image,
-            (uint64_t)len));
-    host_run_frames(h, 3);
-    (void)bridge_module_usage(h->w, row, 2);
-    printf("share %lld\n", (long long)row[0].persistent);
-    host_close(h);
-    h->w = server;
+    host_init(&s, 0, nullptr);
+    s.kept = h->kept;
+    s.sink = hear_split;
+    c = s;
+    open_kept(&s, (int64_t)share);
+    host_run_frames_unsaid(s.w, 2);
+    image = s.w ? test_take_whole(s.w, &len) : nullptr;
+    open_kept(&c, 0);
+    if (!image || !c.w || (!skip && bridge_apply_image(c.w, image,
+        (uint64_t)len)))
+        wrong = "the image of the grown share is refused";
+    if (!wrong) {
+        host_run_frames_unsaid(s.w, frames);
+        split_slices = 0;
+        host_run_frames_unsaid(c.w, frames);
+        (void)bridge_module_usage(s.w, row[0], 2);
+        (void)bridge_module_usage(c.w, row[1], 2);
+        wrong = row[0][0].persistent != share ? "the server does not have "
+            "the share it asked" : row[1][0].persistent != share ? "the "
+            "client does not have the share of the server" : split_errors
+            ? "a slice or a system failed" : split_slices != 7 ? "the "
+            "client did not run each of the 3 slices" : nullptr;
+    }
     free(image);
-    host_close(h);
+    if (c.w)
+        (void)bridge_destroy(c.w);
+    if (s.w)
+        (void)bridge_destroy(s.w);
+    return (wrong);
+}
+
+/*
+** A client that applies the image of a server whose share grew past 1 slice
+** has the share of the server, and each slice runs: after the same frames
+** both have the share that the server asked, the client runs each of the 3
+** slices, and no slice fails. The sum is
+** not claimed, because the module keeps its frame count outside the image.
+** Each seed grows the share to a size of its own and runs frames of its
+** own. The false variant skips the image.
+*/
+void test_split_join(host_t *h)
+{
+    bool skip = h->arg && !strcmp(h->arg, "skip");
+    uint32_t failed = 0;
+    uint32_t reached = 0;
+    const char *wrong;
+
+    for (uint32_t seed = 1; seed <= SPLIT_SEEDS; seed++) {
+        split_errors = 0;
+        wrong = split_once(h, seed, skip);
+        reached += !wrong;
+        failed += wrong != nullptr;
+        if (wrong)
+            printf("split: seed %u: FAIL: %s\n", seed, wrong);
+    }
+    printf("split: reached grown share %u\n", reached);
+    printf("split: seeds 1 to %u: %u failed\n", SPLIT_SEEDS, failed);
 }
