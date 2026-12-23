@@ -28,7 +28,8 @@ CHUNK = 1 << 24
 WHEN = 30
 CODE_ONLY = ('-fvisibility=', '-falign-functions', '-falign-loops')
 MACROS = {'-fPIC': ('__PIC__', '__pic__'), '-fpic': ('__PIC__', '__pic__'),
-          '-fPIE': ('__PIE__', '__pie__'), '-fpie': ('__PIE__', '__pie__')}
+          '-fPIE': ('__PIE__', '__pie__', '__PIC__', '__pic__'), '-fpie': ('__PIE__', '__pie__', '__PIC__', '__pic__')}
+OWN = hashlib.sha256(Path(__file__).read_bytes()).digest()
 PROBES = ('__has_include', '__has_include_next', 'include_next')
 UNSCANNED = 'unscanned-'
 INCLUDE = re.compile(rb'^[ \t]*#[ \t]*include\b[ \t]*(?:([<"])([^>"\n]+)[>"])?', re.M)
@@ -229,6 +230,8 @@ def split(root, flags):
             one, at = one + ('' if one in ('-I', '-D', '-U') else ' ') + flags[at + 1], at + 1
         if one.startswith('-I'):
             dirs.append(full(root / one[2:]))
+        if one.startswith(('-isystem', '-iquote')):
+            dirs.append(full(root / one.removeprefix('-isystem').removeprefix('-iquote').strip()))
         if one.startswith('-include '):
             forced.append(full(root / one[len('-include '):]))
         if not one.startswith('--embed-dir='):
@@ -324,10 +327,10 @@ def key_of(root, command, memo):
     found = [reached(one, dirs, memo) for one in [full(root / command[-1])] + forced]
     if None in found:
         text = facts(full(root / command[-1]), memo)[1]
-        return UNSCANNED + hashlib.sha256('\0'.join(command[:at] + command[at + 2:]).encode() + text).hexdigest()
+        return UNSCANNED + hashlib.sha256(OWN + '\0'.join(command[:at] + command[at + 2:]).encode() + text).hexdigest()
     files = tuple(sorted({path for one in found for path in one}))
     named = [one for one in flags if counted(one, files, memo)]
-    whole = hashlib.sha256('\0'.join([command[-1]] + named).encode())
+    whole = hashlib.sha256(OWN + '\0'.join([command[-1]] + named).encode())
     for path in files:
         whole.update(b'\0' + path.as_posix().encode() + b'\0' + facts(path, memo)[1])
     return whole.hexdigest()

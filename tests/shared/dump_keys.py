@@ -89,6 +89,14 @@ def unscanned(rewrite, home, broken):
         'yes' if made(rewrite, home, jobs) == 2 else 'no')
 
 
+def code(rewrite, home, broken):
+    jobs = [('src/a.c', command(home, 'src/a.c', '-DONE'))]
+    made(rewrite, home, jobs)
+    if not broken:
+        rewrite.OWN = b'another rewrite.py'
+    return 'a change of rewrite.py makes a new tree: %s' % ('yes' if made(rewrite, home, jobs) == 2 else 'no')
+
+
 def again(rewrite, home, broken):
     if broken:
         rewrite.kept_tree = lambda root, folder, key, line: rewrite.dumped(line, root)
@@ -131,7 +139,7 @@ def waits(rewrite, home, broken):
 
 
 KINDS = {'variants': variants, 'pasted': pasted, 'header': header, 'again': again, 'empty': empty, 'waits': waits,
-         'neutral': neutral, 'unscanned': unscanned}
+         'neutral': neutral, 'unscanned': unscanned, 'code': code}
 
 
 def main():
