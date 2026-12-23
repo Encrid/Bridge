@@ -9,6 +9,9 @@
 
 #include "cut.h"
 
+#define CUT_NAME(program) #program
+#define CUT_TEXT(program) CUT_NAME(program)
+
 /* The path of this program, kept by main, as a row gives no path. */
 const char *cut_self(const char *set)
 {
@@ -19,26 +22,23 @@ const char *cut_self(const char *set)
     return (self);
 }
 
-/* The length of the path p with no .exe at its end. */
-static int cut_stem(const char *p)
-{
-    size_t len = strlen(p);
-
-    return ((int)(len > 4 && !strcmp(p + len - 4, ".exe") ? len - 4 : len));
-}
-
 /*
 ** The build that ships holds no cut. So a run with a cut runs the same words
-** in the program <this>-cut next to this one, which links the test build of
-** Bridge, and gives its status.
+** in the program TEST_CUT_PROGRAM of the folder of this one, which links the
+** test build of Bridge, and gives its status. Its artifact names the program
+** in a define, so test.py builds both programs for a case of this one.
 */
 int cut_pick(int count, char **words, const char *cut)
 {
     char line[4096];
     const char *self = cut_self(nullptr);
-    int stem = cut_stem(self);
-    int at = snprintf(line, sizeof(line), "\"%.*s-cut%s\"", stem, self,
-        self + stem);
+    size_t folder = strlen(self);
+    int at;
+
+    while (folder && !strchr("/\\", self[folder - 1]))
+        folder--;
+    at = snprintf(line, sizeof(line), "\"%.*s%s\"", (int)folder, self,
+        CUT_TEXT(TEST_CUT_PROGRAM) + 1);
 
     (void)cut;
     for (int i = 1; i < count && at < (int)sizeof(line); i++)

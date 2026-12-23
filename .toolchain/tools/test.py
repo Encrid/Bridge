@@ -688,7 +688,7 @@ def test(config, values, outputs, groups, broken, said, copies, counted=False, f
             if stop.is_set():
                 return
             try:
-                with room, locks.held(uses.get(group, []), group):
+                with room, locks.uses_locked(uses.get(group, []), group):
                     start = time.monotonic()
                     found = one(config, values, outputs, group, index, case, broken, copies, counted, failing)
                     future.set_result((found, time.monotonic() - start))
@@ -869,16 +869,19 @@ def groups_of(config, values, folder):
     return [(group, cases) for group, cases in found if cases]
 
 
-def narrowed(case, text):
-    if 'rows' not in case or text in case['name']:
-        return case if text in case['name'] else None
-    rows = [row for row in case['rows'] if text in row['name']]
+def narrowed(case, texts):
+    if any(text in case['name'] for text in texts):
+        return case
+    rows = [row for row in case.get('rows', []) if any(text in row['name'] for text in texts)]
     return dict(case, rows=rows) if rows else None
 
 
-def chosen(groups, text):
-    found = [(group, [one for one in (narrowed(case, text) for case in cases) if one]) for group, cases in groups]
-    return [(group, cases) for group, cases in found if cases] or die('no case has %s in its name' % text)
+def chosen(groups, texts):
+    for text in texts:
+        if not any(narrowed(case, [text]) for _, cases in groups for case in cases):
+            die('no case has %s in its name' % text)
+    found = [(group, [one for one in (narrowed(case, texts) for case in cases) if one]) for group, cases in groups]
+    return [(group, cases) for group, cases in found if cases]
 
 
 def owner(config, group):
@@ -886,7 +889,7 @@ def owner(config, group):
     return ' %s ' % found if found else False
 
 
-def picked(config, groups, args):
+def chosen_groups(config, groups, args):
     if args.part:
         folders = [config['parts'][part]['folder'] for part in args.part]
         groups = [(group, cases) for group, cases in groups if any(shared.held(group, folder) for folder in folders)] \
@@ -899,21 +902,65 @@ def picked(config, groups, args):
     return chosen(groups, args.k) if args.k else groups
 
 
-def changed(args, run, write, prepared=None, phases=None):
+def strings(item):
+    if isinstance(item, str):
+        return [item]
+    if isinstance(item, dict):
+        return [text for value in item.values() for text in strings(value)]
+    return [text for value in item for text in strings(value)] if isinstance(item, list) else []
+
+
+def stem(text):
+    name = text.replace('\\', '/').rsplit('/', 1)[-1].replace('{exe}', '')
+    return name[:-4] if name.endswith('.exe') else name
+
+
+def needed_only(config, values, uses, shipped=False):
+    named, order = {}, []
+    for artifact in build.artifacts(config):
+        mine, output = build.output_of(config, values, artifact)
+        for name in dict.fromkeys([stem(output.name), mine['name']]):
+            named.setdefault(name, []).append(artifact)
+        program = config['kinds'][artifact['kind']].get('output', '').endswith('{exe}')
+        order.append((artifact, program and (artifact.get('test') or not shipped)))
+    kept, seen, waiting = set(), set(), [stem(text) for text in strings(uses)]
+    todo = [artifact for artifact, droppable in order if not droppable]
+    while todo or waiting:
+        if waiting:
+            name = waiting.pop()
+            todo += [] if name in seen else named.get(name, [])
+            seen.add(name)
+            continue
+        artifact = todo.pop()
+        if id(artifact) not in kept:
+            kept.add(id(artifact))
+            waiting += [stem(text) for text in strings({key: value for key, value in artifact.items()
+                                                        if key != 'name'})]
+    return dict(config, module={}, modules=[],
+                artifact=[dict(artifact, variants=[]) for artifact, _ in order if id(artifact) in kept])
+
+
+def cases_of(config, values, args):
+    groups = groups_of(config, values, config.get('test', {}).get('cases', 'tests/cases'))
+    return [case for _, cases in (chosen_groups(config, groups, args) if groups else []) for case in cases]
+
+
+def changed(args, run, write, prepared=None, uses=None, phases=None):
     config, values = prepared or build.ready(args, True)
     if phases:
         phases.done('the preparation')
     values = dict(values, out=(Path(values['build']) / run / values['target']).as_posix())
-    written = write(build.kept(config, set(args.part)) if args.part else config, values)
+    scope = build.kept(config, set(args.part)) if args.part else config
+    written = write(dict(scope, dumped=needed_only(scope, values, uses)) if uses else scope, values)
     rewrite.settled(values, run)
-    made = build.made(config, values, rewrite.tree(values, run))
+    made = build.made(needed_only(config, values, uses) if uses else config, values, rewrite.tree(values, run))
     if phases:
         phases.done('the build of the counted tree')
     unlinked = [name for name, paths in made if not paths]
     if unlinked:
         die('the cases need what is linked: ' + ' '.join(unlinked))
     groups = groups_of(config, values, config.get('test', {}).get('cases', 'tests/cases'))
-    groups = picked(config, groups, args) if groups else groups
+    groups = chosen_groups(config, groups, args) if groups else groups
     return config, values, written, {name: paths[0] for name, paths in made}, groups
 
 
@@ -949,21 +996,22 @@ def counted_tree(args, phases=None):
 
 def failing_of(args, config, values, groups, both=False):
     uses = [use for _, cases in groups for case in cases
-            for use in ((case, made_false(case)) if both else (made_false(case) if args.broken else case,))]
-    if not any(use.get('fail') or use.get('sweep') or use.get('hold') for use in uses):
+            for use in ((case, made_false(case)) if both else (made_false(case) if args.broken else case,))
+            if use.get('fail') or use.get('sweep') or use.get('hold')]
+    if not uses:
         return None
     wider = copy.copy(args)
     if args.part:
         wider.part = sorted(set(args.part) | {name for _, cases in groups for case in cases
                                               for use in (case, made_false(case)) for name in use.get('fail_parts', [])})
-    _, mine, _, outputs, _ = changed(wider, 'fail', fail.failed, (config, values))
+    _, mine, _, outputs, _ = changed(wider, 'fail', fail.failed, (config, values), uses)
     return mine, outputs
 
 
 def trees_built(args, config, values):
     made = []
     groups = groups_of(config, values, config.get('test', {}).get('cases', 'tests/cases'))
-    if failing_of(args, config, values, picked(config, groups, args) if groups else groups, True):
+    if failing_of(args, config, values, chosen_groups(config, groups, args) if groups else groups, True):
         made.append('fail')
     for flag, name, tree in ((args.branches, 'branches', probed_tree), (args.leaks, 'leaks', counted_tree)):
         if flag:
@@ -987,10 +1035,10 @@ def tallied(args):
     folder = Path(values['out']) / 'cases'
     cleared(folder)
     swept(values, test(config, values, outputs, groups, False, False, 1, True, workers=workers_of(args, config)))
-    phases.done('the cases')
     cases = [(case['name'], folder / group / ('%d.leaks' % index)) for group, listed in groups
              for index, case in enumerate(listed)]
     excepted = scoped(args, config.get('leaks', {}).get('exception', []), 'case', [name for name, _ in cases])
+    phases.done('the cases')
     try:
         leaks.reported(files, kinds, cases, excepted, values['system'])
     finally:
@@ -1007,9 +1055,29 @@ def given(args):
     GIVEN.update(masks=args.masks, seeds=args.seeds)
 
 
-def main():
-    args = shared.arguments('-k', ('--copies', int), ('--rounds', int), ('--workers', int), ('--masks', str), ('--seeds', int), broken='--break', toolchain='--toolchain',
+def options():
+    return shared.arguments(('-k', str, 'append'), ('--copies', int), ('--rounds', int), ('--workers', int),
+                            ('--masks', str), ('--seeds', int), broken='--break', toolchain='--toolchain',
                             branches='--branches', leaks='--leaks', built='--build')
+
+
+def built_of(args):
+    if args.toolchain:
+        config, values = build.prepared(args, True)
+        return config, values, []
+    start = time.monotonic()
+    config, values = build.ready(args, True)
+    needed = config if args.built else needed_only(config, values, cases_of(config, values, args), True)
+    made = build.made(needed, values)
+    print('the build took %.1f s' % (time.monotonic() - start))
+    unlinked = [name for name, paths in made if not paths]
+    if unlinked:
+        die('the cases need what is linked: ' + ' '.join(unlinked))
+    return config, values, made
+
+
+def main():
+    args = options()
     given(args)
     if args.built and (args.toolchain or args.broken):
         die('--build builds each artifact and runs no case: it takes no --toolchain or --break')
@@ -1017,16 +1085,7 @@ def main():
         return tallied(args)
     if args.branches and not args.built:
         return measured(args)
-    if args.toolchain:
-        config, values = build.prepared(args, True)
-        made = []
-    else:
-        start = time.monotonic()
-        config, values, made = build.build(args, True)
-        print('the build took %.1f s' % (time.monotonic() - start))
-    unlinked = [name for name, paths in made if not paths]
-    if unlinked:
-        die('the cases need what is linked: ' + ' '.join(unlinked))
+    config, values, made = built_of(args)
     masks_of(config)
     refusal_of(config)
     if args.built:
@@ -1035,7 +1094,7 @@ def main():
     groups = groups_of(config, values, folder)
     if not groups:
         return print('no case: %s holds no case' % folder)
-    groups = seeds_added(picked(config, groups, args), args.seeds)
+    groups = seeds_added(chosen_groups(config, groups, args), args.seeds)
     copies = args.copies or config['test'].get('copies') or die('.toolchain/project.toml: write [test] copies')
     own = not (args.broken or args.toolchain or args.k or args.part or args.group)
     rounds = args.rounds or 1
