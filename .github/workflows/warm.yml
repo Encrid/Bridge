@@ -66,3 +66,5 @@ jobs:
         run: python project.py fetch
       - name: Build
         run: python project.py build --target ${{ matrix.target }}
+      - name: Trees
+        run: python project.py test --group pool
