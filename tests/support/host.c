@@ -12,6 +12,7 @@
 static const char *host_delta;
 static const char *host_sweep;
 static const char *host_unknown;
+static const char *host_lone;
 
 static const bridge_setting_t HOST_KEEPS[4] = {
     { "capabilities", BRIDGE_INT, {}, { .i = HOST_TESTS_KEEPS } },
@@ -30,14 +31,16 @@ static const bridge_setting_t HOST_KEEPS_ALL[4] = {
 /*
 ** The words after the name of the case set the run of the whole process,
 ** each as a pair: "delta 1" or "delta base" checks a delta at each frame,
-** and "sweep <how>" sweeps the image at each close. A host made without
-** words keeps them, so each host of the case runs the same way.
+** and "sweep <how>" sweeps the image at each close. A host made with no
+** argv keeps them, so each host of the case runs the same way. Each row
+** of the program gives an argv, so a row never keeps the words of another.
 */
 static void take_words(int argc, char **argv)
 {
     host_delta = nullptr;
     host_sweep = nullptr;
-    host_unknown = argc % 2 ? argv[argc - 1] : nullptr;
+    host_unknown = nullptr;
+    host_lone = argc > 2 && argc % 2 ? argv[argc - 1] : nullptr;
     for (int i = 2; i + 1 < argc; i += 2) {
         if (!strcmp(argv[i], "delta"))
             host_delta = argv[i + 1];
@@ -61,7 +64,7 @@ void host_init(host_t *h, int argc, char **argv)
         .direct_indexed = BRIDGE_NONE, .references = BRIDGE_NONE,
         .heap = 4096, .messages = 4096 };
 
-    if (argc > 1)
+    if (argv)
         take_words(argc, argv);
     *h = (host_t){ .what = argc > 1 ? argv[1] : "" };
     h->backends[0] = (bridge_backend_t){ "guarded", BRIDGE_TESTS_ALL_PATH,
@@ -91,9 +94,10 @@ int host_run(host_t *h, const host_case_t *cases, size_t count)
         printf("no case '%s'\n", h->what);
         return (2);
     }
-    if (host_unknown) {
-        printf("the word '%s' after the case is not known\n",
-            host_unknown);
+    if (host_unknown || host_lone) {
+        printf(host_unknown ? "the word '%s' after the case is not known\n"
+            : "the word '%s' after the case has no value\n", host_unknown
+            ? host_unknown : host_lone);
         return (2);
     }
     h->arg = cases[i].arg;
