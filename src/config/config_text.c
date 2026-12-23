@@ -58,6 +58,6 @@ int config_seed_array(config_seed_t *seed, const schema_field_t *field,
         return (config_refuse(seed, "its setting '%.80s' is %u bytes of "
             "text, and the field it names holds %d with the zero that ends "
             "it", s->key, len, (int)field->count));
-    memcpy(seed->row + field->offset, s->v.s, len);
+    memcpy(seed->row + field->offset, s->v.s, (size_t)len * !cut);
     return (0);
 }

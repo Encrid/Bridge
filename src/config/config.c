@@ -36,12 +36,12 @@ static int find_config(config_seed_t *seed)
             c = m->declared[i];
         i++;
     }
-    if ((!c || c->kind != BRIDGE_STRUCT) & !cut_declared)
+    if (!c || ((c->kind != BRIDGE_STRUCT) & !cut_declared))
         return (config_refuse(seed, "its config is '%.100s', which is not a "
             "struct its init declared", name));
-    if (c->storage != BRIDGE_SINGLETON)
+    if ((c->storage != BRIDGE_SINGLETON) & !cut_single)
         return (config_refuse(seed, "its config is '%.100s', which is not "
-            "declared a singleton", c->name) & !cut_single);
+            "declared a singleton", c->name));
     seed->c = c;
     return (check_taken(seed));
 }

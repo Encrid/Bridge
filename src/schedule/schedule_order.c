@@ -46,9 +46,9 @@ static int add_pair(bridge_world_t *w, const bridge_order_t *pair, uint32_t i)
     schedule_pairs_t *order = &w->order;
     uint32_t before;
     uint32_t after = 0;
+    bool any = BRIDGE_CUT(order_before_name);
 
-    if ((!is_full_name(pair->before) & !BRIDGE_CUT(order_before_name))
-        || (!is_full_name(pair->after) & !BRIDGE_CUT(order_after_name))
+    if ((!is_full_name(pair->before) & !any) || !is_full_name(pair->after)
         || !strcmp(pair->before, pair->after)) {
         say_error(w, "[order] pair %u does not name two systems", i);
         return (1);

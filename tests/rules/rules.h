@@ -58,6 +58,7 @@ typedef struct {
 
 typedef struct {
     uint64_t seed;
+    uint64_t first;
     const char *flag;
     uint32_t sizes;
     uint64_t changes;

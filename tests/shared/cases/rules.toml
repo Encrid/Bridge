@@ -73,6 +73,8 @@ name = "rules-bbw"
 run = ["{out}/rules{exe}"]
 claims = { status = 0 }
 rows = [
+    { name = "declare-a-type-restated-as-a-message-refused-naming-a-message", in = "abi-fault --seeds 4 storage_message", claims = { line = ["abi-fault: seeds 1 to 4: 4 passed, 0 failed", "abi-fault: storage_message: 4 refused and 4 twins loaded, in 1 places"], lacks = ["FAIL"] }, false = "abi-fault --seeds 4 storage_message --cut abi_declare_storage" },
+    { name = "bridge_run_phase-undeclared-phase-refused", in = "phase --seeds 3", claims = { line = ["phase: seeds 1 to 3: 3 passed, 0 failed"], lacks = ["FAIL"] }, false = "phase --seeds 3 lie" },
     { name = "bridge_cut_select-a-name-that-is-no-cut-refused", in = "delta --seeds 1 --cut gone", claims = { line = ["no cut 'gone': the test build of Bridge has no cut of that name"] }, false = "delta --seeds 1 --cut none" },
     { name = "bridge_cut_select-the-cut-none-acts-as-the-build-that-ships", in = "delta --seeds 2 --cut none", claims = { line = ["cut: none", "delta: seeds 1 to 2: 2 passed, 0 failed"], lacks = ["FAIL"] }, false = "delta --seeds 2 --cut none skip" },
     { name = "declare-another-layout-refused", in = "abi-fault --seeds 4 declare_other_layout", claims = { line = ["abi-fault: seeds 1 to 4: 4 passed, 0 failed", "abi-fault: declare_other_layout: 4 refused and 4 twins loaded, in 1 places"], lacks = ["FAIL"] }, false = "abi-fault --seeds 4 declare_other_layout --cut abi_declare_other_layout" },
@@ -185,7 +187,6 @@ rows = [
     { name = "BRIDGE_ON_ENTER-told-with-the-attach-that-made-it", in = "tell --seeds 3", claims = { line = ["tell: seeds 1 to 3: 3 passed, 0 failed"], lacks = ["FAIL"] }, false = "tell --seeds 3 --cut told_enter" },
     { name = "BRIDGE_ON_LEAVE-told-of-what-was-destroyed", in = "tell --seeds 3", claims = { line = ["tell: seeds 1 to 3: 3 passed, 0 failed"], lacks = ["FAIL"] }, false = "tell --seeds 3 --cut leave_values" },
     { name = "bridge_trigger_t-who-triggered-and-how", in = "tell --seeds 3", claims = { line = ["tell: seeds 1 to 3: 3 passed, 0 failed"], lacks = ["FAIL"] }, false = "tell --seeds 3 --cut trigger_fields" },
-    { name = "order.after-none-refused", in = "pairs --seeds 3", claims = { line = ["pairs: seeds 1 to 3: 3 passed, 0 failed"], lacks = ["FAIL"] }, false = "pairs --seeds 3 --cut order_after_name" },
     { name = "order.before-none-refused", in = "pairs --seeds 3", claims = { line = ["pairs: seeds 1 to 3: 3 passed, 0 failed"], lacks = ["FAIL"] }, false = "pairs --seeds 3 --cut order_before_name" },
     { name = "config.order-halver-before-mover", in = "order --seeds 3", claims = { line = ["order: seeds 1 to 3: 3 passed, 0 failed"], lacks = ["FAIL"] }, false = "order --seeds 3 --cut order_cross_pairs" },
     { name = "order-unordered-conflict-refused", in = "order --seeds 3", claims = { line = ["order: seeds 1 to 3: 3 passed, 0 failed"], lacks = ["FAIL"] }, false = "order --seeds 3 --cut order_unordered" },

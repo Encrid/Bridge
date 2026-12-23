@@ -98,7 +98,7 @@ static inline void tell_observers(const storage_t *r, const seen_t *seen)
                 r->types[o->type[k]]);
         if ((owed != 0) & !deaf)
             o->heard(o->ctx, seen->id, (enum bridge_event)owed,
-                (leaves != 0) & !blank ? r->olds : nullptr);
+                ((leaves != 0) & !blank) ? r->olds : nullptr);
     }
 }
 

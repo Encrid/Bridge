@@ -44,7 +44,8 @@ static void read_words(int count, char **words, rules_plan_t *p)
 static int run_rule(const char *name, rules_rule_fn_t run,
     const rules_plan_t *p)
 {
-    rules_try_t t = { .flag = p->flag, .sizes = p->sizes };
+    rules_try_t t = { .first = p->from, .flag = p->flag,
+        .sizes = p->sizes };
     uint64_t failed = 0;
     uint64_t lists;
 

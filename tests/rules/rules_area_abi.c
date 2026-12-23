@@ -72,6 +72,8 @@ bool rules_abi_fault(rules_try_t *t)
     uint32_t picked = 0;
     bool ok = !abi_open(&x);
 
+    if (t->seed == t->first)
+        memset(abi_counts, 0, sizeof(abi_counts));
     if (!ok)
         snprintf(t->why, sizeof(t->why), "no world: %.400s", x.heard);
     for (uint32_t k = 0; ok && k < n; k++)

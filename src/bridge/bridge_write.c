@@ -62,6 +62,7 @@ static int queue_all(module_t *m, const bridge_edit_t *edits, uint32_t count)
         return (0);
     m->queue_len = len;
     m->mark_count = marks;
+    m->list_from = 0;
     block_write_room(m);
     return (1);
 }
