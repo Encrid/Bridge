@@ -958,6 +958,7 @@ From the sink, the result is 1, with no record.
 A refusal of the config stops nothing. A failure after the module exists stops the world, if `on_error` is `BRIDGE_FAIL`.
 
 A load that fails leaves the storage as it was. Only the ids that Bridge set aside for `spawns` differ: they are free again, and a later spawn can give other ids.
+The image holds the free ids, so `bridge_checksum` differs then too.
 
 If the load fails after `init` gave 0, Bridge calls `shutdown` under `shutdown_timeout` before it destroys the instance.
 Thus the module stops what its `init` started. A load that fails because `shutdown` is missing calls none.
