@@ -76,6 +76,7 @@ The caches of zig are the variables `ZIG_GLOBAL_CACHE_DIR` and `ZIG_LOCAL_CACHE_
 The commands of the steps and of the cases get them too.
 When the cache is in the folder of the project, each variable is a path from that folder, since each step runs there.
 Thus an archive that zig makes names its members with no folder of the machine. Else each variable is a whole path.
+
 `caches_of` makes both from the text of the path with `os.path.abspath`, and does not read the disk.
 On Windows, `Path.resolve` can give a different text while another process makes or removes the folder: `\\?\<path>`, or a path in `$Extend`.
 A step with `cwd` gets whole paths: *Steps*.
