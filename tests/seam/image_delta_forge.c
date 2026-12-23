@@ -151,6 +151,9 @@ void test_forge_delta(host_t *h)
     int64_t len = 0;
     uint8_t *delta = nullptr;
 
+    pad_value = 1;
+    forge_seed = 1;
+    forge_since = since;
     if (server) {
         if (strncmp(h->arg, "ids-", 4))
             host_run_frames_unsaid(server, 1);
@@ -312,6 +315,7 @@ void test_forge_table(host_t *h)
     uint32_t order[FORGE_KINDS];
     const char *wrong;
 
+    at_since = 0;
     for (uint32_t seed = 1; seed <= FORGE_SEEDS; seed++) {
         for (uint32_t i = 0; i < FORGE_KINDS; i++)
             order[i] = (i * (2u * seed + 1u) + seed) % FORGE_KINDS;
