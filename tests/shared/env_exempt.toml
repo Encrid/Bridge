@@ -1,0 +1,18 @@
+# The variables of the environment that a test may meet, each with its reason.
+# tests/shared/env_reads.py reads this file: each other read or set fails.
+
+[[read]]
+name = "C23_FAIL"
+why = "the toolchain tells a fail copy which calls fail; no row sets it"
+
+[[read]]
+name = "C23_FAIL_PART"
+why = "the toolchain tells a fail copy which parts of its code take part in the sweep; no row sets it"
+
+[[read]]
+name = "C23_LEAKS"
+why = "the toolchain tells a leaks copy the file for its counts; no row sets it"
+
+[[read]]
+name = "C23_BRANCHES"
+why = "the toolchain tells a branches copy the file for its outcomes; no row sets it"
