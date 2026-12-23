@@ -86,6 +86,20 @@ typedef struct {
 
 typedef bool (*rules_rule_fn_t)(rules_try_t *t);
 
+typedef struct {
+    const char *name;
+    rules_rule_fn_t run;
+} rules_entry_t;
+
+typedef uint32_t (*rules_area_fn_t)(const rules_entry_t **rules);
+
+uint32_t rules_area_image(const rules_entry_t **rules);
+uint32_t rules_area_reload(const rules_entry_t **rules);
+uint32_t rules_area_load(const rules_entry_t **rules);
+uint32_t rules_area_write(const rules_entry_t **rules);
+uint32_t rules_area_schedule(const rules_entry_t **rules);
+uint32_t rules_area_read(const rules_entry_t **rules);
+
 uint64_t rules_next(rules_rng_t *r);
 uint32_t rules_below(rules_rng_t *r, uint32_t n);
 
