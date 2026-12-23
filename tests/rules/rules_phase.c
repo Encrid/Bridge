@@ -22,7 +22,7 @@ static const char *pick_phase(rules_rng_t *r, uint32_t kind)
     return (OTHER[rules_below(r, 6)]);
 }
 
-/* How many systems of the phase ran: sa to sc of update, sd to sf else. */
+/* How many systems of the phase ran: sa and sb of update, sc and sd else. */
 static uint32_t count_ran(bool update, uint32_t *others)
 {
     const plan_record_t *k;
@@ -35,7 +35,7 @@ static uint32_t count_ran(bool update, uint32_t *others)
         if (strcmp(k->text, "ran"))
             continue;
         last = k->system[0] ? k->system[strlen(k->system) - 1] : 0;
-        if ((last < 'd') == update)
+        if ((last < 'c') == update)
             ran++;
         else
             (*others)++;
@@ -63,8 +63,8 @@ static bool run_trial(plan_world_t *w, uint32_t kind, rules_try_t *t,
         snprintf(t->why, sizeof(t->why), "'%s': gave %d, ran %u systems and "
             "said '%s', and the rule refuses it and runs none", name,
             refused, ran + others, plan_heard.error);
-    else if (!kind && (refused || ran != 3 || others))
-        snprintf(t->why, sizeof(t->why), "'%s': gave %d and ran %u of its 3 "
+    else if (!kind && (refused || ran != 2 || others))
+        snprintf(t->why, sizeof(t->why), "'%s': gave %d and ran %u of its 2 "
             "systems and %u others", name, refused, ran, others);
     return (!t->why[0]);
 }
@@ -84,8 +84,8 @@ bool rules_phase(rules_try_t *t)
 
     w = (plan_world_t){};
     schedule_add_types(&p, "pa", 1);
-    for (uint32_t i = 0; i < 6; i++)
-        plan_add(&p, "s %s 0.1.1 - -", i < 3 ? "update" : "present");
+    for (uint32_t i = 0; i < 4; i++)
+        plan_add(&p, "s %s 0.1.1 - -", i < 2 ? "update" : "present");
     ok = schedule_open(&w, &p, t);
     for (uint32_t i = 0; ok && i < 8; i++) {
         ok = run_trial(&w, i % 2, t, &r);

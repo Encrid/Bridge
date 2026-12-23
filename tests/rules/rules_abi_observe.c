@@ -16,7 +16,7 @@ void abi_make_no_term(abi_plan_t *p, [[maybe_unused]] rules_rng_t *r,
         abi_why(p, ABI_AT_LOAD, "observer 'hear' has no term, and so "
             "nothing to observe");
     }
-    abi_subscribe(p, &s, 0);
+    abi_subscribe_plan(p, &s, 0);
 }
 
 /* An observer of a reserved name: init, shutdown or reload. */
@@ -30,7 +30,7 @@ void abi_make_reserved_name(abi_plan_t *p, rules_rng_t *r,
     if (bad)
         abi_why(p, ABI_AT_LOAD, "'%s' is a reserved name, and no observer "
             "may take it", s.name);
-    abi_subscribe(p, &s, 0);
+    abi_subscribe_plan(p, &s, 0);
 }
 
 /* An alloc of a module that stated that it keeps nothing. */

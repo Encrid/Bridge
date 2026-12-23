@@ -24,5 +24,5 @@ void abi_make_storage_message(abi_plan_t *p, rules_rng_t *r,
             "it was declared as a table. It is also declared by "
             "'plan:anchor@0.1.0'", p->name);
     }
-    (void)abi_declare(p, &d, 0);
+    (void)abi_declare_plan(p, &d, 0);
 }

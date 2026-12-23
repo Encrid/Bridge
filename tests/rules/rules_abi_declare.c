@@ -25,7 +25,7 @@ void abi_make_other_layout(abi_plan_t *p, rules_rng_t *r,
             "here: fingerprint *, and it was declared with *%s", p->name,
             ABI_ALSO);
     }
-    (void)abi_declare(p, &d, 0);
+    (void)abi_declare_plan(p, &d, 0);
 }
 
 /*
@@ -54,7 +54,7 @@ void abi_make_storage(abi_plan_t *p, rules_rng_t *r, uint32_t place,
     else if (bad)
         abi_why(p, ABI_AT_LOAD, "type '%s': its storage layout is unset",
             p->name);
-    (void)abi_declare(p, &d, 0);
+    (void)abi_declare_plan(p, &d, 0);
 }
 
 /* A type of another namespace, which no grant names. */
@@ -68,7 +68,7 @@ void abi_make_ungranted(abi_plan_t *p, rules_rng_t *r,
     if (bad)
         abi_why(p, ABI_AT_LOAD, "it may not declare '%s': that is another "
             "namespace's, and no grant names it", p->name);
-    (void)abi_declare(p, &d, 0);
+    (void)abi_declare_plan(p, &d, 0);
 }
 
 /* A singleton that states BRIDGE_ON_DESTROY_KEEP. */
@@ -83,7 +83,7 @@ void abi_make_singleton_keep(abi_plan_t *p, rules_rng_t *r,
         abi_why(p, ABI_AT_LOAD, "type '%s' is a singleton, and a singleton "
             "states BRIDGE_ON_DESTROY_REMOVE", p->name);
     }
-    (void)abi_declare(p, &d, 0);
+    (void)abi_declare_plan(p, &d, 0);
 }
 
 /* A tag with bytes or with a descriptor. */
@@ -101,5 +101,5 @@ void abi_make_tag_bytes(abi_plan_t *p, rules_rng_t *r,
         abi_why(p, ABI_AT_LOAD, "type '%s' is a tag, and a tag has no bytes "
             "and no descriptor", p->name);
     }
-    (void)abi_declare(p, &d, 0);
+    (void)abi_declare_plan(p, &d, 0);
 }

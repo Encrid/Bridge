@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "rules_area_world.h"
+#include "rules_plan.h"
 
 static bool check_path(world_run_t *a, const world_table_t *t, uint32_t type)
 {
@@ -69,7 +70,7 @@ static bool judge_refused(world_run_t *a, const world_table_t *t, int got,
 
 static bool judge_loaded(world_run_t *a, const world_table_t *t)
 {
-    uint32_t type = world_find_type(a->h.w, "game:Settings");
+    uint32_t type = plan_find_type(a->h.w, "game:Settings");
     bool none = t->config && !strcmp(t->config, BRIDGE_NO_CONFIG);
     bool ok = true;
 

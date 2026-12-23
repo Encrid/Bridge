@@ -21,7 +21,7 @@ static bool open_chain(plan_world_t *w, uint32_t hops, rules_try_t *t)
     schedule_add_types(&p, "pa", hops + 1);
     for (uint32_t k = 0; k < hops; k++)
         plan_add(&p, "o 1 %u.1.1 - %u %u", k, k + 1, k + 1);
-    w->passes = hops + 1;
+    w->passes = hops;
     return (schedule_open(w, &p, t));
 }
 

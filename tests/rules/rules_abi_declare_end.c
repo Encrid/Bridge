@@ -15,7 +15,7 @@ void abi_make_on_unload_unset(abi_plan_t *p, rules_rng_t *r,
         d.on_unload = 0;
         abi_why(p, ABI_AT_LOAD, "type '%s': on_unload is unset", p->name);
     }
-    (void)abi_declare(p, &d, 0);
+    (void)abi_declare_plan(p, &d, 0);
 }
 
 /* A declare in a run of act, after init. */
@@ -28,7 +28,7 @@ void abi_make_declare_late(abi_plan_t *p, rules_rng_t *r,
     d = abi_pos(p->name);
     if (bad)
         abi_why(p, ABI_IN_ACT, "declare is called outside init");
-    (void)abi_declare(p, &d, bad ? 1 : 0);
+    (void)abi_declare_plan(p, &d, bad ? 1 : 0);
 }
 
 /* A struct of other bytes or of another alignment than its descriptor. */
@@ -47,7 +47,7 @@ void abi_make_size_other(abi_plan_t *p, rules_rng_t *r,
             "module and 8 aligned to 4 by its descriptor", p->name, d.size,
             d.align);
     }
-    (void)abi_declare(p, &d, 0);
+    (void)abi_declare_plan(p, &d, 0);
 }
 
 /*
@@ -64,7 +64,7 @@ static void make_stated(abi_plan_t *p, rules_rng_t *r, uint32_t place[2],
     };
     uint32_t entry = place[1];
     abi_step_t s = { { ABI_RAW_DECLARE + entry, 0, abi_outside(r, place[0],
-        sizes[entry]) }, 3 };
+        sizes[entry]), sizes[entry] }, 4 };
     abi_decl_t d = abi_pos("plan:V0");
     uint32_t events = entry == 2 ? BRIDGE_ON_ENTER : 0;
     abi_sub_t sub;
@@ -74,10 +74,10 @@ static void make_stated(abi_plan_t *p, rules_rng_t *r, uint32_t place[2],
         abi_why(p, ABI_AT_LOAD, "%s: what it states lies outside the "
             "scratch arena", names[entry]);
     } else if (entry == 0)
-        (void)abi_declare(p, &d, 0);
+        (void)abi_declare_plan(p, &d, 0);
     else {
         sub = abi_sub(abi_free_name(p, r, events), events, 0);
-        abi_subscribe(p, &sub, 0);
+        abi_subscribe_plan(p, &sub, 0);
     }
 }
 

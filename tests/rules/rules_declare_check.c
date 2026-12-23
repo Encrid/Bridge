@@ -18,6 +18,12 @@ static uint32_t get_kind(const declare_field_t *f)
     return (KINDS[f->what]);
 }
 
+/* A description gives a count of 0 to a field that is no array. */
+static uint32_t get_count(const declare_field_t *f)
+{
+    return (f->count > 1 ? f->count : 0);
+}
+
 /* Each field of pl:C is described of its kind, at its offset, of its count. */
 static bool check_fields(plan_world_t *w, const declare_trial_t *x,
     rules_try_t *t)
@@ -37,7 +43,7 @@ static bool check_fields(plan_world_t *w, const declare_trial_t *x,
     }
     f = (const bridge_field_t *)(room + d->fields);
     for (uint32_t i = 0; i < x->c.n && !t->why[0]; i++)
-        if (f[i].offset != l.at[i] || f[i].count != x->c.f[i].count
+        if (f[i].offset != l.at[i] || f[i].count != get_count(&x->c.f[i])
             || f[i].kind != get_kind(&x->c.f[i]))
             snprintf(t->why, sizeof(t->why), "field %s of %s is of kind %u "
                 "at %u, and the rule lays it out of kind %u at %u",

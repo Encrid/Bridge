@@ -33,7 +33,7 @@ uint32_t abi_thing(abi_plan_t *p)
     abi_decl_t d = { "other:Thing", 0, ABI_RAW, BRIDGE_STRUCT, 4, 4,
         ABI_MARK_DESC, BRIDGE_STRIP, BRIDGE_TABLE, BRIDGE_ON_DESTROY_REMOVE };
 
-    return (abi_declare(p, &d, 0));
+    return (abi_declare_plan(p, &d, 0));
 }
 
 /* A system or an observer, by the seed: its word and its events. */

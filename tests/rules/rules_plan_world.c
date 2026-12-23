@@ -40,7 +40,7 @@ static void state_module(bridge_artifact_t *a, const plan_module_t *m,
     a->cfg.write = m->grants;
     a->cfg.write_count = m->grant_count;
     a->cfg.losses = m->losses;
-    a->cfg.loss_count = m->loss_count;
+    a->cfg.loss_count = m->loss_count ? m->loss_count : BRIDGE_NONE;
 }
 
 /* Loads, or reloads, module m with the statements of plan. Gives 0 if so. */
@@ -62,7 +62,7 @@ int plan_load(plan_world_t *p, const plan_t *plan, const plan_module_t *m)
 /* Gives the index of the type of a name in the list, or UINT32_MAX. */
 uint32_t plan_find_type(bridge_world_t *w, const char *name)
 {
-    alignas(8) uint8_t room[1024];
+    alignas(8) uint8_t room[4096];
     const bridge_description_t *d = (const void *)room;
     int count = bridge_count_types(w);
 

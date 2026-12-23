@@ -59,6 +59,8 @@ static bool load_log(world_run_t *a, const world_table_t *tab)
     if (!a->h.w)
         return (world_fail(a->t, "no world: %s", world_heard()));
     host_state_guarded(&art, tab->identity, "settings");
+    art.cfg.spawns = 32;
+    art.cfg.persistent = 64;
     art.cfg.config = "game:Settings";
     art.cfg.settings = tab->s;
     art.cfg.setting_count = tab->count;
@@ -77,7 +79,7 @@ bool rules_log(rules_try_t *t)
 
     a.swap = t->flag && !strcmp(t->flag, "swap");
     world_start(&tab, tab.text[2]);
-    snprintf(tab.text[2], WORLD_TEXT, "log%u:m%u@0.%u.0", rules_below(&a.r,
+    snprintf(tab.text[2], WORLD_TEXT, "game:log%u-%u@0.%u.0", rules_below(&a.r,
         100), rules_below(&a.r, 100), rules_below(&a.r, 10));
     world_make_log(&tab, &a.r);
     world_want_log(&tab, &w);

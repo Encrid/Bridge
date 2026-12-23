@@ -18,7 +18,7 @@ void abi_make_phase_outside(abi_plan_t *p, rules_rng_t *r, uint32_t place,
         abi_why(p, ABI_AT_LOAD, "add_system: a phase lies outside the "
             "scratch arena");
     }
-    abi_subscribe(p, &s, 0);
+    abi_subscribe_plan(p, &s, 0);
 }
 
 /*
@@ -47,7 +47,7 @@ static void spoil_term(abi_plan_t *p, rules_rng_t *r, bool bad,
     if (bad)
         abi_why(p, ABI_AT_LOAD, "term %u of %s '%s': %s", i, what, s.name,
             text);
-    abi_subscribe(p, &s, 0);
+    abi_subscribe_plan(p, &s, 0);
 }
 
 void abi_make_access_neither(abi_plan_t *p, rules_rng_t *r,

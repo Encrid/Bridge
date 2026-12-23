@@ -5,7 +5,6 @@
 */
 #include <stdarg.h>
 #include <stdio.h>
-#include <string.h>
 
 #include "rules_area_world.h"
 
@@ -40,21 +39,6 @@ void world_set_host(host_t *h)
     h->cfg.backend_count = 1;
     h->sink = world_hear;
     world_forget();
-}
-
-uint32_t world_find_type(bridge_world_t *w, const char *name)
-{
-    alignas(8) uint8_t room[512];
-    const bridge_description_t *d = (const void *)room;
-    int count = bridge_count_types(w);
-
-    for (int i = 0; i < count; i++)
-        if (bridge_describe(w, nullptr, (uint32_t)i, (bridge_buffer_t){
-            room, sizeof(room) }) > 0 && strlen(name)
-            == d->declaration.name_len && !memcmp(name, room
-                + d->declaration.name, d->declaration.name_len))
-            return ((uint32_t)i);
-    return (UINT32_MAX);
 }
 
 bool world_alone(world_run_t *a, world_table_t *t, uint32_t kind,

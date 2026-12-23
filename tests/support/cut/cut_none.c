@@ -23,6 +23,26 @@ const char *cut_self(const char *set)
 }
 
 /*
+** Runs the line, and gives 1 if the program found a fault. system gives the
+** exit code itself on Windows, and 256 times it on POSIX. Each other status
+** is a crash. It says a line that [test] refusal of project.toml names, so
+** that no false row can fail by a crash.
+*/
+static int run_line(const char *line)
+{
+    int status;
+
+    fflush(stdout);
+    status = system(line);
+    if (!status)
+        return (0);
+    if (status != 1 && status != 2 && status != 256 && status != 512)
+        printf("Assertion failed: the program of the cut ended with %d\n",
+            status);
+    return (1);
+}
+
+/*
 ** The build that ships holds no cut. So a run with a cut runs the same words
 ** in the program TEST_CUT_PROGRAM of the folder of this one, which links the
 ** test build of Bridge, and gives its status. Its artifact names the program
@@ -47,6 +67,5 @@ int cut_pick(int count, char **words, const char *cut)
         printf("cut: the words of the run are too long\n");
         return (1);
     }
-    fflush(stdout);
-    return (system(line) ? 1 : 0);
+    return (run_line(line));
 }

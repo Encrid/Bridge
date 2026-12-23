@@ -48,9 +48,21 @@ static int64_t own_none(uint32_t i)
     return (i < RAL_LIMITS ? BRIDGE_NO_LIMIT : BRIDGE_NONE);
 }
 
+/* The field that is bad, or RAL_FIELDS. The first 4 trials reach each kind. */
+static uint32_t pick_bad(rules_rng_t *r, uint32_t n)
+{
+    if (n < 2)
+        return (RAL_FIELDS);
+    if (n == 2)
+        return (rules_below(r, RAL_LIMITS));
+    if (n == 3)
+        return (RAL_LIMITS + rules_below(r, RAL_FIELDS - RAL_LIMITS));
+    return (rules_below(r, RAL_FIELDS + 3));
+}
+
 static bool trial(rules_rng_t *r, uint32_t n, rules_try_t *t, uint32_t *seen)
 {
-    uint32_t bad = n == 0 ? RAL_FIELDS : rules_below(r, RAL_FIELDS + 3);
+    uint32_t bad = pick_bad(r, n);
     bridge_artifact_t a;
     char text[160];
     host_t h;
@@ -61,7 +73,7 @@ static bool trial(rules_rng_t *r, uint32_t n, rules_try_t *t, uint32_t *seen)
         *field(&a.cfg, i) = n == 0 || rules_below(r, 2) ? own_none(i)
             : GOOD[i];
     if (bad < RAL_FIELDS)
-        *field(&a.cfg, bad) = rules_below(r, 2) ? -3 - rules_below(r, 7)
+        *field(&a.cfg, bad) = rules_below(r, 2) ? -3 - (int64_t)rules_below(r, 7)
             : (own_none(bad) == BRIDGE_NONE ? BRIDGE_NO_LIMIT : BRIDGE_NONE);
     if (bad < RAL_FIELDS)
         snprintf(text, sizeof(text), "%s is %lld, which is neither %s",
