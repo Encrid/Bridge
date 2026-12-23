@@ -228,6 +228,8 @@ How `storage_convert` ended.
 | `storage_convert` | Moves components to their new types: `docs/intern/storage/storage_convert.c.md`, *Functions*. |
 | `storage_drop` | Drops a component that nobody declares any more: `docs/intern/storage/storage_drop.c.md`, *Functions*. |
 | `storage_release` | Destroys the ids not handed out: `docs/intern/storage/storage_ids.c.md`, *Functions*. |
+| `storage_mark_ids` | Notes where storage takes the next ids from: `docs/intern/storage/storage_ids_back.c.md`, *Functions*. |
+| `storage_give_ids` | Undoes what `storage_reserve` took since the mark: `docs/intern/storage/storage_ids_back.c.md`, *Functions*. |
 | `storage_note_ids` | Logs the ids that a refill added: `docs/intern/storage/storage_id_log.c.md`, *Functions*. |
 | `storage_ids_tail` | Gives the tail of a spawn block that a delta holds: `docs/intern/storage/storage_id_log.c.md`, *Functions*. |
 | `storage_make_refs` | Makes the index of references: `docs/intern/storage/storage_refs.c.md`, *Functions*. |

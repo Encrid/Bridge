@@ -52,6 +52,7 @@ static inline void leave_apart(storage_t *r, uint32_t index)
     set_take(r->husks, index);
     stamp_page(r, index);
     if (r->ranged && bits_has(r->ranged, index)) {
+        p->row = 0;
         storage_free_ranged(r, index);
         return;
     }

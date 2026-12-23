@@ -75,16 +75,15 @@ static int group_fail(bridge_world_t *w, reloading_t *reloads, uint32_t done,
     uint32_t count)
 {
     char why[256] = "";
-    uint32_t i = 0;
 
     if (!count)
         say_error(w, "no module of the group is reloaded: %s",
             "the group is empty");
-    while (i < done) {
-        undo_member(w, &reloads[i]);
-        i++;
+    while (done) {
+        done--;
+        undo_member(w, &reloads[done]);
     }
-    for (i = 0; i < count; i++)
+    for (uint32_t i = 0; i < count; i++)
         if (reloads[i].old)
             reloads[i].old->regrouping = false;
     (void)schedule_build(w, why, sizeof(why));
