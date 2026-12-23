@@ -13,7 +13,7 @@ A peer that loads its modules in another order gets other ids, and this reason t
 
 | Function | Result |
 | --- | --- |
-| `read_modules` | Checks the identity and the split of each module. |
+| `storage_read_modules` | Checks the identity and the split of each module. An apply of a delta calls it first too: `docs/intern/storage/storage_delta.c.md`. |
 | `say_moved` | Puts into `line` the reason that names a type of the image. |
 | `read_type` | Checks one type of the image against the type of the world. |
 | `read_id` | Checks the type of the world at one storage id. |

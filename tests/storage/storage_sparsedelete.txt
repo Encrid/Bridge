@@ -31,6 +31,7 @@ look_b
   look_b: the table walked: rows, and of them in the set 3 0
   look_b: the table walked: the sum of A and S where both 0 0
 attach_b
+  -: module 'st:store@0.1.0' changes nothing with 3 of its edits: their entity is dead, or a husk that they cannot change 0 0
 look
   look: the set walked: spans, rows 0 0
   look: the set walked: the sum of its values 0 0

@@ -44,6 +44,7 @@ static void other(host_t *h, uint32_t since)
     int64_t len = 0;
     uint8_t *delta = nullptr;
 
+    h->cfg.backend_count = 2;
     if (!host_open(h)) {
         test_state_guarded(&a, "drift:drift@0.1.0", "drift");
         a.cfg.spawns = 1600;

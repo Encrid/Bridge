@@ -10,6 +10,15 @@
 #include "storage_delta.h"
 #include "storage_marks.h"
 
+#if defined(BRIDGE_CUT_DELTA_MODULES_LATE) && !defined(BRIDGE_TEST_BUILD)
+    #error BRIDGE_CUT_* is for the test build of Bridge only
+#endif
+#ifdef BRIDGE_CUT_DELTA_MODULES_LATE
+constexpr bool FIRST = false;
+#else
+constexpr bool FIRST = true;
+#endif
+
 static uint64_t merge(const storage_t *r, image_in_t *d, const uint8_t *was,
     uint8_t *full)
 {
@@ -52,6 +61,20 @@ static uint8_t *take_merged(storage_t *r, image_in_t *d, uint64_t *len)
     return (full);
 }
 
+static void check_modules(const storage_t *r, image_in_t *d)
+{
+    image_in_t in = *d;
+    uint64_t body = 0;
+
+    in.section = 1;
+    if (image_head(&in, &body)) {
+        in.end = in.pos + body;
+        storage_read_modules(r->w, &in);
+    }
+    if (in.why)
+        (void)image_refuse(d, in.why);
+}
+
 static int apply_delta(storage_t *r, const void *at, uint64_t len,
     char *why)
 {
@@ -60,9 +83,13 @@ static int apply_delta(storage_t *r, const void *at, uint64_t len,
     uint64_t size = 0;
     int refused = 1;
 
-    if (!storage_check_head(&d, IMAGE_DELTA))
+    if (!storage_check_head(&d, IMAGE_DELTA) && FIRST)
+        check_modules(r, &d);
+    if (!d.why)
         full = take_merged(r, &d, &size);
-    if (full && storage_delta_target(r, &d, full, size))
+    if (full && !FIRST)
+        check_modules(r, &d);
+    if (full && !d.why && storage_delta_target(r, &d, full, size))
         refused = storage_apply_image(r, full, size, why);
     else
         (void)snprintf(why, 256, "%s", d.why);
