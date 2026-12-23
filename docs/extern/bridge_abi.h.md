@@ -1526,6 +1526,7 @@ Bridge matches the fields by their names, and by the old names that the descript
 | A type that a component of another module has a field of | The reload fails. |
 
 Bridge also lays out again a component with a field of a type that changed.
+The bytes that the compiler leaves between two fields are no value. A move to a new layout keeps them or clears them.
 A loss needs its name in `losses` of the config: `docs/extern/bridge.h.md`, *The losses*.
 Else the reload fails, and the record names each loss and how many rows hold it.
 
