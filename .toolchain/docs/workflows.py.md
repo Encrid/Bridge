@@ -53,6 +53,8 @@ zig keys each object of the global cache by the digest of its inputs. Thus an ol
 A new version of zig starts a new entry, so the entries do not grow with no end.
 
 `warm.yml` also keeps the local cache of zig and `build/trees`, the syntax trees of the copy in which calls can fail, in a second entry.
+It runs the group `pool`, whose cases make calls fail, so it makes each tree of that copy.
+
 Its key holds the same digest, which takes in `.toolchain/tools`, and the commit. A job takes only an entry of that digest.
 The code of `build.py` is not an input of the steps that zig runs, so an entry of other tools could give old outputs.
 `rewrite.py` keys each tree by the digests of its inputs and of `rewrite.py`. The entries of `dev` stay under 10 GB.
