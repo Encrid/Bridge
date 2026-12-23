@@ -81,7 +81,8 @@ constexpr bool DROPS = true;
 
     if (ch->c->type->kept != BRIDGE_SINGLETON
         && !(DROPS && count_dropped(r, m, ch->id)))
-        m->skipped += !live || r->folded[index] & DESTROYED;
+        m->skipped += (!live || r->folded[index] & DESTROYED)
+            && value >= m->queue + m->list_from + sizeof(*ch);
     m->left[3] += storage_resize(r, ch, value);
 }
 
