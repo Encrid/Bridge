@@ -331,6 +331,7 @@ defines = ["BRIDGE_ROWS_CHECKED"]
 name = "fp"
 sources = ["tests/modules/fp.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
 defines = ["BRIDGE_ROWS_CHECKED"]
+variants = [{ name = "fp-game", defines = ["BRIDGE_ROWS_CHECKED", "FP_GAME"] }]
 
 [[modules]]
 name = "share1"

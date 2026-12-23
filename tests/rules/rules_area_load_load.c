@@ -85,7 +85,7 @@ static void plan(ral_load_t *s, rules_rng_t *r, uint32_t i, ral_step_t *p)
 static bool attempt(ral_load_t *s, const ral_step_t *p, bridge_budget_t *b)
 {
     bridge_artifact_t a;
-    const char *file = p->kind == RAL_BAD_INIT ? "badterm" : "fp";
+    const char *file = p->kind == RAL_BAD_INIT ? "badterm" : "fp-game";
 
     ral_state(&a, p->identity, file);
     a.cfg.on_error = p->on_error;

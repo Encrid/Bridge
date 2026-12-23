@@ -26,18 +26,25 @@ int reload_load(reload_world_t *s, const relay_types_t *t,
     return (0);
 }
 
-/* The field of pl:E holds its first constant: the other bytes are random. */
-static void fill_row(const relay_types_t *t, uint8_t *row, rules_rng_t *r)
+/*
+** Each field holds random bytes, but the field of pl:E its first constant. The
+** bytes between the fields are 0: a reload may keep them or clear them.
+*/
+static void fill_row(relay_trial_t *x, uint8_t *row, rules_rng_t *r)
 {
+    const relay_types_t *t = &x->now;
     relay_laid_t l;
     int64_t v = t->e.values[0];
 
     for (uint32_t k = 0; k < RELAY_ROOM; k++)
-        row[k] = (uint8_t)rules_below(r, 256);
+        x->in[k] = (uint8_t)rules_below(r, 256);
     relay_lay(t, &t->c, &l);
     for (uint32_t i = 0; i < t->c.n; i++)
         if (t->c.f[i].what == RELAY_ENUM)
-            memcpy(row + l.at[i], &v, RELAY_PRIMS[t->e.base].size);
+            memcpy(x->in + l.at[i], &v, RELAY_PRIMS[t->e.base].size);
+    x->old = x->now;
+    relay_expect(x);
+    memcpy(row, x->want, RELAY_ROOM);
 }
 
 /* Spawns 3 to 6 entities, and attaches a value of pl:C to each. */
@@ -50,7 +57,7 @@ bool reload_write_rows(reload_world_t *s, rules_rng_t *r)
     if (bridge_spawn(s->w.h.w, A, s->ids, s->count))
         return (false);
     for (uint32_t i = 0; i < s->count; i++) {
-        fill_row(&s->x.now, s->rows[i], r);
+        fill_row(&s->x, s->rows[i], r);
         edits[i] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, s->type, s->ids[i],
             s->rows[i] };
     }

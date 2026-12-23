@@ -8,7 +8,7 @@
 
 #include "rules_schedule.h"
 
-static const char *const GRANT[1] = { "pa" };
+static const char *const GRANT[1] = { "pa:T0" };
 static const char *const KINDS[3] = { "refused", "one-first", "two-first" };
 static const char WANT[] = "'pa:one:sa' and 'pb:two:sa' both touch 'pa:T0' "
     "in phase 'update', one of them writing it, and no pair orders them";

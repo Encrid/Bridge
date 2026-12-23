@@ -118,11 +118,13 @@ def scan(root, planted):
 
 def main():
     root = Path(sys.argv[1])
-    for line in sys.stdin:
+    for number, line in enumerate(sys.stdin):
         kind, *rest = line.split()
         if kind != 'sources':
             sys.exit('no kind %s' % kind)
+        print('row %d:' % (number + 1), flush=True)
         scan(root, bool(rest))
+        print('row %d done' % (number + 1))
         print('', flush=True)
 
 

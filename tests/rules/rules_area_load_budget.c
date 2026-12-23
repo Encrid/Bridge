@@ -89,7 +89,7 @@ static int try_load(const ral_plan_t *p, uint64_t value, rules_try_t *t,
     if (p->kind == RAL_SINGLETON && value)
         h.cfg.budget.columns = value;
     if (ral_create(&h, t)) {
-        ral_state(&a, "game:fp@0.1.0", "fp");
+        ral_state(&a, "game:fp@0.1.0", "fp-game");
         rc = p->before ? bridge_load(h.w, &a) : 0;
         state(&a, p);
         rc = rc ? -1 : bridge_load(h.w, &a);

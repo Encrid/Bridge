@@ -64,7 +64,7 @@ static void make_stated(abi_plan_t *p, rules_rng_t *r, uint32_t place[2],
     };
     uint32_t entry = place[1];
     abi_step_t s = { { ABI_RAW_DECLARE + entry, 0, abi_outside(r, place[0],
-        sizes[entry]) }, 3 };
+        sizes[entry]), sizes[entry] }, 4 };
     abi_decl_t d = abi_pos("plan:V0");
     uint32_t events = entry == 2 ? BRIDGE_ON_ENTER : 0;
     abi_sub_t sub;
