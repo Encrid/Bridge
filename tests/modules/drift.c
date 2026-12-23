@@ -37,7 +37,16 @@ BRIDGE_SCHEMA_STRUCT_TYPE(tie_t, TIE_FIELDS);
 BRIDGE_SCHEMA_STRUCT_DESC(tie_t, TIE_FIELDS);
 #endif
 
+#if defined(FEW) || defined(EDGE)
+constexpr uint32_t ENTITIES = 15;
+#else
 constexpr uint32_t ENTITIES = 1500;
+#endif
+
+#ifdef EDGE
+constexpr uint32_t BARE = 1024;
+static uint64_t edge;
+#endif
 
 static uint32_t slot[10];
 static uint32_t moving;
@@ -67,6 +76,10 @@ BRIDGE_EXPORT(churn) int churn(void)
     last = bridge_spawn();
     BRIDGE_ATTACH(last, slot[0], d);
     BRIDGE_ATTACH(last, slot[3], d);
+#ifdef EDGE
+    bridge_destroy(edge);
+    edge = bridge_spawn();
+#endif
     return (0);
 }
 
@@ -138,6 +151,10 @@ static void populate(void)
 #endif
         d.x++;
     }
+#ifdef EDGE
+    for (uint32_t i = 0; i < BARE; i++)
+        edge = bridge_spawn();
+#endif
 }
 
 BRIDGE_EXPORT(init) int init(void)

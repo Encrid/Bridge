@@ -315,7 +315,7 @@ variants = [{ name = "stress2", defines = ["SEED=2u", "SPACE=\"s2\""] }, { name 
 name = "mover"
 sources = ["tests/modules/mover.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
 defines = ["BRIDGE_ROWS_CHECKED"]
-variants = [{ name = "mover-undefined", defines = ["BRIDGE_ROWS_CHECKED", "MARKER=test_refuse_define"] }, { name = "mover-lone", defines = ["BRIDGE_ROWS_CHECKED", "MARKER=test_import_shared_only"] }, { name = "mover-unanswered", defines = ["BRIDGE_ROWS_CHECKED", "MARKER=test_answer_nothing"] }, { name = "mover-wide", defines = ["BRIDGE_ROWS_CHECKED", "MARKER=test_expect_wide"] }, { name = "mover-narrow", defines = ["BRIDGE_ROWS_CHECKED", "MARKER=test_expect_narrow"] }, { name = "mover-no-answer", defines = ["BRIDGE_ROWS_CHECKED", "MARKER=test_expect_no_answer"] }, { name = "mover-copy", defines = ["BRIDGE_ROWS_CHECKED", "COPY"] }]
+variants = [{ name = "mover-undefined", defines = ["BRIDGE_ROWS_CHECKED", "MARKER=test_refuse_define"] }, { name = "mover-lone", defines = ["BRIDGE_ROWS_CHECKED", "MARKER=test_import_shared_only"] }, { name = "mover-unanswered", defines = ["BRIDGE_ROWS_CHECKED", "MARKER=test_answer_nothing"] }, { name = "mover-wide", defines = ["BRIDGE_ROWS_CHECKED", "MARKER=test_expect_wide"] }, { name = "mover-narrow", defines = ["BRIDGE_ROWS_CHECKED", "MARKER=test_expect_narrow"] }, { name = "mover-no-answer", defines = ["BRIDGE_ROWS_CHECKED", "MARKER=test_expect_no_answer"] }, { name = "mover-copy", defines = ["BRIDGE_ROWS_CHECKED", "COPY"] }, { name = "mover-few", defines = ["BRIDGE_ROWS_CHECKED", "FEW"] }]
 
 [[modules]]
 name = "reader"
@@ -785,7 +785,7 @@ variants = [{ name = "join-more", defines = ["BRIDGE_ROWS_CHECKED", "JOIN_MORE"]
 [[modules]]
 name = "drift"
 sources = ["tests/modules/drift.c", "tests/binding/offsets_*.c"]
-variants = [{ name = "drift-lists", defines = ["DRIFT_LISTS"] }, { name = "drift-lists-all", defines = ["DRIFT_LISTS", "DRIFT_ALL"] }, { name = "drift-lists-bag", defines = ["DRIFT_LISTS", "DRIFT_BAG"] }, { name = "drift-refs", defines = ["DRIFT_REFS"] }]
+variants = [{ name = "drift-lists", defines = ["DRIFT_LISTS"] }, { name = "drift-lists-all", defines = ["DRIFT_LISTS", "DRIFT_ALL"] }, { name = "drift-lists-bag", defines = ["DRIFT_LISTS", "DRIFT_BAG"] }, { name = "drift-refs", defines = ["DRIFT_REFS"] }, { name = "drift-few", defines = ["FEW"] }, { name = "drift-edge", defines = ["EDGE"] }]
 
 [[modules]]
 name = "stale"

@@ -147,7 +147,7 @@ static void try_forged(host_t *h, bridge_world_t *server, uint8_t *delta,
 void test_forge_delta(host_t *h)
 {
     uint32_t since = 0;
-    bridge_world_t *server = test_join_drift(h, &since, true);
+    bridge_world_t *server = test_join_drift(h, &since, true, nullptr);
     int64_t len = 0;
     uint8_t *delta = nullptr;
 
@@ -274,7 +274,7 @@ static const char *forged_kind(host_t *h, uint32_t kind, bool plain)
     k.arg = FORGES[kind].arg;
     test_set_shown(&k);
     k.sink = hear;
-    server = test_join_drift(&k, &since, true);
+    server = test_join_drift(&k, &since, true, nullptr);
     if (server) {
         if (strncmp(k.arg, "ids-", 4))
             host_run_frames_unsaid(server, 1);
