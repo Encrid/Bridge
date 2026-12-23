@@ -44,9 +44,7 @@ static int fail_load(bridge_world_t *w, module_t *m, backend_err_t *err,
         bridge_stop(w, m->identity, "failed");
     module_drop_systems(w, m);
     module_shut_down_new(w, m);
-    storage_release(w->storage, m->ids, m->id_count);
-    m->id_count = 0;
-    m->id_next = 0;
+    storage_give_ids(w->storage, m);
     module_give_share(w, m->owned, m->own_count);
     m->own_count = 0;
     m->declared_count *= (uint32_t)!BRIDGE_CUT(fail_release);
@@ -62,8 +60,10 @@ static int start_loaded(const module_check_t *k, module_t *m,
 {
     bridge_world_t *w = k->w;
     module_start_t st = { k->a, k->demands, "init" };
-    int short_ids = block_refill(w, m);
+    int short_ids;
 
+    storage_mark_ids(w->storage, m);
+    short_ids = block_refill(w, m);
     m->ids_log.tick = w->ticks;
     if (short_ids && m->range)
         return (module_fail(err, "its spawns of %lld do not fit in the free "

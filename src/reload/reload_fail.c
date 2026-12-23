@@ -22,7 +22,7 @@ void reload_undo(reloading_t *r)
     }
     module_release_types(w, n, false);
     n->id_count = 0;
-    n->id_next = 0;
+    storage_give_ids(w->storage, n);
     reload_give_back(r);
     module_discard(w, n);
 }

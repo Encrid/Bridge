@@ -36,6 +36,7 @@ static int make_worker(module_t *m, const bridge_module_config_t *cfg,
             "worker %u", slice));
     if (module_make_own(k, cfg, err) || copy_main(k, err))
         return (1);
+    storage_mark_ids(m->w->storage, k);
     (void)block_refill(m->w, k);
     for (uint32_t i = 0; i < m->system_count; i++) {
         if (!m->systems[i]->slices)
