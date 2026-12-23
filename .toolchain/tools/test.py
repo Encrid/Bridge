@@ -36,7 +36,7 @@ RUN = time.strftime('%Y%m%d-%H%M%S') + '-%d-%s' % (os.getpid(), os.urandom(4).he
 
 
 def environment(changes, values):
-    env = dict(os.environ, C23_TEST='1', PYTHONUNBUFFERED='1')
+    env = dict(os.environ, PYTHONUNBUFFERED='1')
     for name, value in changes.items():
         env.pop(name, None)
         if value is not False:
