@@ -24,7 +24,7 @@ void test_load_idle(host_t *h)
 void test_module_delta(host_t *h)
 {
     uint32_t since = 0;
-    bridge_world_t *server = test_join_drift(h, &since, true);
+    bridge_world_t *server = test_join_drift(h, &since, true, nullptr);
     uint64_t sum[2] = { 0, 1 };
     uint64_t id = 0;
     int64_t len[3] = {};

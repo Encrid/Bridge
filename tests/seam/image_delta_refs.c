@@ -98,7 +98,7 @@ static int tie_then_keep(host_t *h, bridge_world_t *server, uint32_t *since)
 void test_ref_delta(host_t *h)
 {
     uint32_t since = 0;
-    bridge_world_t *server = test_join_drift(h, &since, true);
+    bridge_world_t *server = test_join_drift(h, &since, true, nullptr);
     uint64_t sum[2] = { 0, 1 };
     int64_t len[2] = {};
     uint8_t *at[2] = {};

@@ -76,7 +76,7 @@ static void say_cells(host_t *h, bridge_world_t *server, uint32_t since,
 void test_cell_delta(host_t *h)
 {
     uint32_t since = 0;
-    bridge_world_t *server = test_join_drift(h, &since, true);
+    bridge_world_t *server = test_join_drift(h, &since, true, nullptr);
     int64_t v[2] = {};
     uint8_t *empty;
 

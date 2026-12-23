@@ -63,7 +63,7 @@ static void other(host_t *h, uint32_t since)
 void test_stale_delta(host_t *h)
 {
     uint32_t since = 0;
-    bridge_world_t *server = test_join_drift(h, &since, true);
+    bridge_world_t *server = test_join_drift(h, &since, true, nullptr);
 
     if (server && (!strcmp(h->arg, "stale") || !strcmp(h->arg, "older")))
         stale(h, server, since);
