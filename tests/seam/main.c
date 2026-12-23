@@ -1192,6 +1192,8 @@ static const host_case_t TEST_CASES[] = {
         test_hold_place, "place-four", test_set_noting },
     { "heap-places-other-blocks-on-four-threads-for-other-changes",
         test_hold_place, "place-four-turned", test_set_noting },
+    { "heap-places-the-blocks-of-unordered-modules-in-the-order-of-their-turns",
+        test_place_rule, "", test_set_noting },
     { "BRIDGE_ON_CLONE_SKIP-a-template-keeps-its-tag-and-no-copy-gets-it",
         test_hold_template, "template", test_set_noting },
     { "BRIDGE_ON_CLONE_COPY-each-copy-gets-the-tag",

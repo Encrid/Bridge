@@ -3,10 +3,10 @@
 This header gives what the files that declare a type share.
 These files check the type, make it, and lay it out again at a reload.
 
-A cut of the relay, `BRIDGE_CUT_LIST_ITEMS`, `BRIDGE_CUT_NESTED_STOP` or `BRIDGE_CUT_UNDESCRIBED`, stops the compile when `BRIDGE_TEST_BUILD` is not defined. The error is `#error BRIDGE_CUT_* is for the test build of Bridge only`.
-The test archives `bridge-cut` and `bridge-cut-undescribed` define their cut and `BRIDGE_TEST_BUILD`. Thus a build for a package cannot hold a cut.
+A cut of the relay, `BRIDGE_CUT_LIST_ITEMS`, `BRIDGE_CUT_NESTED_STOP` or `BRIDGE_CUT_UNDESCRIBED`, stops the compile when `BRIDGE_TEST_BUILD` is not defined. So do `BRIDGE_CUT_KEEP_BLOCK` of `src/storage/storage_keep.h` and `BRIDGE_CUT_RUN_ORDER` of `src/storage/storage_runs.h`. The error is `#error BRIDGE_CUT_* is for the test build of Bridge only`.
+The test archives `bridge-cut`, `bridge-cut-undescribed`, `bridge-cut-keep` and `bridge-cut-order` define their cut and `BRIDGE_TEST_BUILD`. Thus a build for a package cannot hold a cut.
 
-`tests/shared/cut_guard.py` compiles each cut alone, with no `BRIDGE_TEST_BUILD`. The case of `tests/shared/cases/exports.toml` that tests it has a row for each cut. Its name is "each cut of the relay alone, with no test build, stops the compile, so no package can ship a cut". Each row claims the error, and its false variant compiles the cut with `BRIDGE_TEST_BUILD`.
+`tests/shared/cut_guard.py` compiles each cut alone, with no `BRIDGE_TEST_BUILD`. The case of `tests/shared/cases/exports.toml` that tests it has a row for each cut. Its name is "each cut of Bridge alone, with no test build, stops the compile, so no package can ship a cut". Each row claims the error, and its false variant compiles the cut with `BRIDGE_TEST_BUILD`.
 
 ## Types
 
