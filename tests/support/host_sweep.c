@@ -41,11 +41,12 @@ static void try_word(bridge_world_t *w, const uint8_t *image, uint8_t *copy,
         applied = bridge_apply_image(w, copy, (uint64_t)f[0]);
         f[2] += applied == 1;
         f[3] += applied == 0;
-        if (!applied)
+        if (!applied && !f[11])
             applied = bridge_apply_image(w, image, (uint64_t)f[0]);
         f[4] += applied < 0 || bridge_checksum(w, &now)
             || now != (uint64_t)f[5];
     }
+    f[10]++;
     memcpy(copy + f[1], &x, 4);
 }
 
@@ -75,7 +76,7 @@ static void sweep_seeds(host_t *h, uint8_t *image, int64_t *f)
         try_seed(w, image, image + f[0], f);
     host_hush(false);
     printf("swept %lld words: refused %lld, applied %lld, the sum kept %s\n",
-        (long long)f[0] / 4, (long long)f[2], (long long)f[3],
+        (long long)f[10], (long long)f[2], (long long)f[3],
         f[4] ? "no" : "yes");
     printf("swept the seed: refused %lld, seeded %lld, the whole seeded %s\n",
         (long long)f[6], (long long)f[7], w && !bridge_seed_image(w, image,
@@ -83,6 +84,11 @@ static void sweep_seeds(host_t *h, uint8_t *image, int64_t *f)
     (void)bridge_destroy(w);
 }
 
+/*
+** how is "from/step": each word from the word from, step words apart. With
+** "from/step/left", the sweep leaves each spoiled image that applied in the
+** world, so the sum of the world is not kept.
+*/
 void host_sweep_image(host_t *h, const char *how)
 {
     bridge_world_t *w = h->w;
@@ -90,8 +96,9 @@ void host_sweep_image(host_t *h, const char *how)
     uint8_t *image = len > 0 ? malloc(2 * (size_t)len) : nullptr;
     uint64_t sum = 0;
     const char *slash = strchr(how, '/');
-    int64_t f[10] = { len, [8] = slash ? 4 * strtoll(how, nullptr, 10) : 0,
-        [9] = slash ? 4 * strtoll(slash + 1, nullptr, 10) : 4 };
+    int64_t f[12] = { len, [8] = slash ? 4 * strtoll(how, nullptr, 10) : 0,
+        [9] = slash ? 4 * strtoll(slash + 1, nullptr, 10) : 4,
+        [11] = slash && strchr(slash + 1, '/') };
 
     if (!image || bridge_take_image(w, (bridge_buffer_t){ image,
         (uint64_t)len }) != len || bridge_checksum(w, &sum)) {
