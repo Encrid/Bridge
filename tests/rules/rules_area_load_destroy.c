@@ -15,6 +15,16 @@
 
 constexpr uint32_t RAL_TICKERS = 4;
 
+/* The tickers all write game:Tick, so each 2 of them have an order. */
+static const bridge_order_t ORDER[6] = {
+    { "game:t0:advance", "game:t1:advance" },
+    { "game:t0:advance", "game:t2:advance" },
+    { "game:t0:advance", "game:t3:advance" },
+    { "game:t1:advance", "game:t2:advance" },
+    { "game:t1:advance", "game:t3:advance" },
+    { "game:t2:advance", "game:t3:advance" }
+};
+
 enum { RAL_GONE, RAL_ENDED, RAL_KINDS };
 
 static const char *const KINDS[RAL_KINDS] = { "shutdowns by an unload",
@@ -30,6 +40,8 @@ static bool end_all(rules_rng_t *r, rules_try_t *t, uint32_t *seen)
     host_t h;
 
     ral_init(&h);
+    h.cfg.order = ORDER;
+    h.cfg.order_count = 6;
     if (!ral_create(&h, t))
         return (false);
     for (uint32_t i = 0; i < n; i++) {

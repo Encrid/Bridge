@@ -3,15 +3,17 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include <string.h>
+
 #include "scripted.h"
 
 /* A word of a step: a blob put in the scratch, the last id, or as it is. */
-static uint32_t take_word(const test_api_t *api, scripted_t *p, uint32_t w)
+static uint64_t take_word(const test_api_t *api, scripted_t *p, uint32_t w)
 {
     const scripted_blob_t *b;
 
     if ((w & SCRIPTED_MARK) == SCRIPTED_LAST_ID)
-        return ((uint32_t)p->last_id);
+        return (p->last_id);
     if ((w & SCRIPTED_MARK) != SCRIPTED_BLOB || (w & 0xFFFFu) >= SCRIPTED_BLOBS)
         return (w);
     b = &p->blobs[w & 0xFFFFu];
@@ -25,8 +27,20 @@ static uint32_t put_statement(const test_api_t *api, scripted_t *p,
     uint32_t n = s->count - 2;
 
     for (uint32_t i = 0; i < n; i++)
-        words[i] = take_word(api, p, s->words[i + 2]);
+        words[i] = (uint32_t)take_word(api, p, s->words[i + 2]);
     return (test_put(api, words, n * (uint32_t)sizeof(uint32_t)));
+}
+
+/* Writes the size of a raw statement at its place, if the scratch holds it. */
+static uint32_t put_size(const test_api_t *api, const scripted_step_t *s)
+{
+    const bridge_header_t *h = test_get_header(api);
+    uint32_t at = s->words[2];
+
+    if (s->count > 3 && at >= h->scratch
+        && at + sizeof(uint32_t) <= h->scratch + h->scratch_len)
+        memcpy(api->private_base + at, &s->words[3], sizeof(uint32_t));
+    return (at);
 }
 
 static void call_stated(const test_api_t *api, scripted_t *p,
@@ -34,7 +48,7 @@ static void call_stated(const test_api_t *api, scripted_t *p,
 {
     uint32_t entry = s->words[0];
     uint32_t at = entry < SCRIPTED_RAW_DECLARE ? put_statement(api, p, s)
-        : s->words[2];
+        : put_size(api, s);
 
     if (entry == SCRIPTED_DECLARE || entry == SCRIPTED_RAW_DECLARE)
         (void)api->declare(api, at);
@@ -46,17 +60,18 @@ static void call_stated(const test_api_t *api, scripted_t *p,
 
 static void call(const test_api_t *api, scripted_t *p, const scripted_step_t *s)
 {
-    uint32_t a = s->count > 2 ? take_word(api, p, s->words[2]) : 0;
+    uint64_t a = s->count > 2 ? take_word(api, p, s->words[2]) : 0;
 
     switch (s->words[0]) {
         case SCRIPTED_ALLOC:
-            scripted_alloc(api, p, a);
+            scripted_alloc(api, p, (uint32_t)a);
             break;
         case SCRIPTED_ATTACH:
-            api->attach(api, a, s->words[3], take_word(api, p, s->words[4]));
+            api->attach(api, a, s->words[3], (uint32_t)take_word(api, p,
+                s->words[4]));
             break;
         case SCRIPTED_SPAWN:
-            for (uint32_t i = 0; i < a; i++)
+            for (uint64_t i = 0; i < a; i++)
                 p->last_id = api->spawn(api);
             break;
         case SCRIPTED_CHECK:

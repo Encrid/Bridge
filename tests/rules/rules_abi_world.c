@@ -38,7 +38,7 @@ static int load_anchor(abi_world_t *x)
     for (uint32_t i = 0; i < 3; i++) {
         snprintf(name[i], sizeof(name[i]), "plan:Shared%u", i);
         d = abi_pos(name[i]);
-        (void)abi_declare(&p, &d, 0);
+        (void)abi_declare_plan(&p, &d, 0);
     }
     (void)abi_thing(&p);
     return (abi_load(x, &p, "plan:anchor@0.1.0"));

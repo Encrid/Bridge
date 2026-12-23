@@ -4,9 +4,8 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include <stdlib.h>
-#include <string.h>
 
-#include "rules.h"
+#include "rules_plan.h"
 
 static const char ME[] = "shown:shown@0.1.0";
 static const char QUEUED[] = "queued:queued@0.1.0";
@@ -15,21 +14,6 @@ static const char *const SEEN[1] = { "seen:Seen" };
 static const char *const NAMES[RULES_TYPES] = { "shown:Pos", "shown:Mark",
     "shown:Lit", "shown:Near", "shown:Cell", "shown:World", "shown:Label",
     "shown:Zone" };
-
-static uint32_t find_type(bridge_world_t *w, const char *name)
-{
-    alignas(8) uint8_t room[512];
-    const bridge_description_t *d = (const void *)room;
-    int count = bridge_count_types(w);
-
-    for (int i = 0; i < count; i++)
-        if (bridge_describe(w, nullptr, (uint32_t)i, (bridge_buffer_t){
-            room, sizeof(room) }) > 0 && strlen(name)
-            == d->declaration.name_len && !memcmp(name, room
-                + d->declaration.name, d->declaration.name_len))
-            return ((uint32_t)i);
-    return (UINT32_MAX);
-}
 
 static void set_host(host_t *h)
 {
@@ -62,7 +46,7 @@ static int load(rules_world_t *s)
     if (bridge_load(s->h.w, &a))
         return (1);
     for (uint32_t i = 0; i < RULES_TYPES; i++)
-        s->types[i] = find_type(s->h.w, NAMES[i]);
+        s->types[i] = plan_find_type(s->h.w, NAMES[i]);
     return (0);
 }
 

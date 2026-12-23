@@ -115,8 +115,8 @@ uint32_t abi_faults(const abi_fault_t **faults);
 
 uint32_t abi_blob(abi_plan_t *p, const void *bytes, uint32_t len);
 void abi_step(abi_plan_t *p, const abi_step_t *s);
-uint32_t abi_declare(abi_plan_t *p, const abi_decl_t *d, uint32_t when);
-void abi_subscribe(abi_plan_t *p, const abi_sub_t *s, uint32_t when);
+uint32_t abi_declare_plan(abi_plan_t *p, const abi_decl_t *d, uint32_t when);
+void abi_subscribe_plan(abi_plan_t *p, const abi_sub_t *s, uint32_t when);
 void abi_base(abi_plan_t *p, rules_rng_t *r);
 
 abi_decl_t abi_pos(const char *name);

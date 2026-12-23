@@ -118,7 +118,6 @@ const world_line_t *world_get_line(uint32_t i);
 
 bool world_fail(rules_try_t *t, const char *format, ...);
 void world_set_host(host_t *h);
-uint32_t world_find_type(bridge_world_t *w, const char *name);
 
 void world_start(world_table_t *t, const char *identity);
 void world_make(world_run_t *a, world_table_t *t, uint32_t skip);
