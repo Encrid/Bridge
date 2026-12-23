@@ -26,6 +26,11 @@ DECLARED = ('FunctionDecl', 'VarDecl', 'TypedefDecl')
 SLIM = ('id', 'kind', 'name', 'type', 'isImplicit', 'loc', 'range')
 CHUNK = 1 << 24
 WHEN = 30
+CODE_ONLY = ('-fvisibility=', '-falign-functions', '-falign-loops')
+MACROS = {'-fPIC': ('__PIC__', '__pic__'), '-fpic': ('__PIC__', '__pic__'),
+          '-fPIE': ('__PIE__', '__pie__'), '-fpie': ('__PIE__', '__pie__')}
+PROBES = ('__has_include', '__has_include_next', 'include_next')
+UNSCANNED = 'unscanned-'
 INCLUDE = re.compile(rb'^[ \t]*#[ \t]*include\b[ \t]*(?:([<"])([^>"\n]+)[>"])?', re.M)
 WORD = re.compile(rb'[A-Za-z_][A-Za-z0-9_]*')
 PASTE = re.compile(rb'([A-Za-z0-9_]*)[ \t]*##[ \t]*([A-Za-z0-9_]*)')
@@ -303,14 +308,25 @@ def named_in(flag, files, memo):
     return False
 
 
+def counted(flag, files, memo):
+    if flag.startswith(CODE_ONLY):
+        return False
+    if flag.startswith('-I'):
+        return any(used('-D' + name, files, memo) for name in PROBES)
+    if flag in MACROS:
+        return any(used('-D' + name, files, memo) for name in MACROS[flag])
+    return not flag.startswith(('-D', '-U')) or used(flag, files, memo)
+
+
 def key_of(root, command, memo):
     at = command.index('-o')
     dirs, flags, forced = split(root, command[:at])
     found = [reached(one, dirs, memo) for one in [full(root / command[-1])] + forced]
     if None in found:
-        return hashlib.sha256('\0'.join(command[:at] + command[at + 2:]).encode()).hexdigest()
+        text = facts(full(root / command[-1]), memo)[1]
+        return UNSCANNED + hashlib.sha256('\0'.join(command[:at] + command[at + 2:]).encode() + text).hexdigest()
     files = tuple(sorted({path for one in found for path in one}))
-    named = [one for one in flags if not one.startswith(('-D', '-U')) or used(one, files, memo)]
+    named = [one for one in flags if counted(one, files, memo)]
     whole = hashlib.sha256('\0'.join([command[-1]] + named).encode())
     for path in files:
         whole.update(b'\0' + path.as_posix().encode() + b'\0' + facts(path, memo)[1])
@@ -331,7 +347,7 @@ class Told:
 
 def kept_tree(root, folder, key, command):
     path = folder / (key + '.json')
-    if path.is_file():
+    if path.is_file() and not key.startswith(UNSCANNED):
         return json.loads(path.read_text(encoding='utf-8'))
     found = dumped(command, root)
     folder.mkdir(parents=True, exist_ok=True)
