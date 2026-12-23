@@ -18,6 +18,7 @@ if os.environ.get('STUB_MODE') != 'empty':
 '''
 SOURCE = '#include "a.h"\nint one(void) { return A_VALUE; }\n'
 PASTED = '#define MADE(x) x##_SUFFIX\nint made(void) { return MADE(X); }\n'
+MACRO = '#define NAME "a.h"\n#include NAME\nint one(void) { return A_VALUE; }\n'
 
 
 def prepared(home):
@@ -26,6 +27,8 @@ def prepared(home):
     (home / 'inc' / 'a.h').write_text('#define A_VALUE 1\n', encoding='utf-8')
     (home / 'src' / 'a.c').write_text(SOURCE, encoding='utf-8')
     (home / 'src' / 'p.c').write_text(PASTED, encoding='utf-8')
+    (home / 'src' / 'm.c').write_text(MACRO, encoding='utf-8')
+    (home / 'other').mkdir()
     (home / 'stub.py').write_text(STUB, encoding='utf-8')
     os.environ.update(STUB_COUNT=str(home / 'count.txt'), MC23T_LOCKS=str(home / 'locks'))
     os.environ.pop('STUB_MODE', None)
@@ -64,6 +67,26 @@ def header(rewrite, home, broken):
     made(rewrite, home, jobs)
     (home / 'inc' / 'a.h').write_text('#define A_VALUE 2\n', encoding='utf-8')
     return 'a changed header makes a new tree: %s' % ('yes' if made(rewrite, home, jobs) == 2 else 'no')
+
+
+def neutral(rewrite, home, broken):
+    if broken:
+        rewrite.counted = lambda flag, files, memo: True
+    one = command(home, 'src/a.c', '-DONE')
+    two = one[:2] + ['-I' + (home / 'other').as_posix(), '-fvisibility=hidden', '-falign-functions=64'] + one[2:]
+    jobs = [('src/a.c', one), ('src/a.c', two)]
+    return '2 artifacts that differ by a folder and by flags of the code make 1 tree: %s' % (
+        'yes' if made(rewrite, home, jobs) == 1 else 'no')
+
+
+def unscanned(rewrite, home, broken):
+    if broken:
+        kept = rewrite.kept_tree
+        rewrite.kept_tree = lambda root, folder, key, line: kept(root, folder, key.removeprefix(rewrite.UNSCANNED), line)
+    jobs = [('src/m.c', command(home, 'src/m.c', '-DONE'))]
+    made(rewrite, home, jobs)
+    return 'an include of a macro makes its tree again in each run: %s' % (
+        'yes' if made(rewrite, home, jobs) == 2 else 'no')
 
 
 def again(rewrite, home, broken):
@@ -107,7 +130,8 @@ def waits(rewrite, home, broken):
     return 'a second run waits with a line: %s' % ('yes' if 'the trees: waits for the use dumps' in said.getvalue() else 'no')
 
 
-KINDS = {'variants': variants, 'pasted': pasted, 'header': header, 'again': again, 'empty': empty, 'waits': waits}
+KINDS = {'variants': variants, 'pasted': pasted, 'header': header, 'again': again, 'empty': empty, 'waits': waits,
+         'neutral': neutral, 'unscanned': unscanned}
 
 
 def main():
