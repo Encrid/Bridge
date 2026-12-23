@@ -145,6 +145,16 @@ Each case starts in an empty folder, `{case}`. The command runs in the folder of
 `test` replaces the variables in all the texts of a case, also in the texts of `files`.
 `test` copies the files of `folders` without a change, and keeps their permissions. Thus a copy of a program can run.
 
+## The environment
+
+A test takes no input from a variable of the environment: a row states each input in its own text.
+The group `env` refuses a test source that reads a variable, and a read of the toolchain that the exempt list does not name.
+It also refuses a case that sets one: with `env`, the `env` of `false`, `[test] env` or a row word `+env`.
+`tests/shared/env_exempt.toml` names each variable that the toolchain or a case may still read or set, with its reason. An entry that nothing uses fails.
+
+The program `seam` takes the mode of a row as word pairs after the name of the case.
+`<case> delta 1` and `<case> delta base` check a delta at each frame. `<case> sweep <how>` sweeps the image at each close.
+
 ## Claims
 
 | Key | The claim is true if: |
