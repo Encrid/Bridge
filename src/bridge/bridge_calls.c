@@ -9,10 +9,15 @@ int bridge_load(bridge_world_t *w, const bridge_artifact_t *a)
 {
     bool owner;
     int result;
+    uint32_t was[2];
 
     if (!bridge_enter(w, &owner) || !owner)
         return (1);
+    was[0] = w->turns;
+    was[1] = w->barriers;
     result = bridge_load_now(w, a);
+    if (result)
+        bridge_give_turns(w, was[0], was[1]);
     bridge_leave(w, owner);
     return (result);
 }
@@ -34,11 +39,16 @@ int bridge_reload(bridge_world_t *w, const bridge_artifact_t *artifacts,
 {
     bool owner;
     int result;
+    uint32_t was[2];
 
     if (!bridge_enter(w, &owner) || !owner)
         return (1);
+    was[0] = w->turns;
+    was[1] = w->barriers;
     result = count == 1 ? bridge_reload_now(w, &artifacts[0])
         : bridge_reload_group_now(w, artifacts, count);
+    if (result)
+        bridge_give_turns(w, was[0], was[1]);
     bridge_leave(w, owner);
     return (result);
 }

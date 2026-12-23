@@ -46,7 +46,8 @@ A failure after the record leaves storage as it was before the load, but the ord
 6. Release each component that no other module declares, with no policy.
 7. Discard the record, with the queue of what the module asked.
 8. Build the schedule again.
-9. Give the turns of its calls back: `turns` is in the image, so a refused load does not change `bridge_checksum`.
+
+Then `bridge_load` gives the turns of its calls back: `docs/intern/bridge/bridge_turns.c.md`.
 
 Step 1 gives the lines only if the module has its private memory, because its log ring is in it.
 Step 3 runs before step 7 destroys the instance, so the module can undo what its `init` did.

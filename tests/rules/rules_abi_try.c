@@ -40,7 +40,7 @@ static bool judge_refused(abi_world_t *x, const abi_plan_t *p,
 {
     char want[400];
     abi_held_t now = take_held(x->h.w, p);
-    bool same = !now.image.at || rules_same(before->image, now.image, t,
+    bool same = !before->image.at || rules_same(before->image, now.image, t,
         "after a refused load");
 
     free(now.image.at);

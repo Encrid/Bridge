@@ -11,6 +11,8 @@ A toggle edit is checked, and waits for the barrier: `docs/intern/bridge/bridge_
 
 A refusal at any edit sets the queue and its marks back to where they were, so no edit of the list stays. It sets `list_from` to 0, so the next barrier counts each skip of the changes that wait.
 The list takes one mark of the queue. Since the load, the marks have room for a turn of each system and one more. A barrier empties them, so no mark needs memory here.
+
+The refusal also sets the turn of the module back, and `bridge_write` gives the turn of the list back: `docs/intern/bridge/bridge_turns.c.md`.
 Then the call writes the reason, and changes nothing.
 
 ## The barrier
@@ -33,7 +35,7 @@ A list of 0 edits queues nothing, and still runs the barrier, as a phase with no
 | Function | Result |
 | --- | --- |
 | `find_slot` | The slot of the module for a type index, or `UINT64_MAX` when the module did not declare it. |
-| `queue_edit` | Queues one edit through the entry of its kind, and a send through `bridge_send_edit`. 1 with the reason when refused. |
+| `queue_edit` | Queues one edit through the entry of its kind, and a send through `bridge_send_edit`. 1 with the reason when refused, also when the call gave no list. |
 | `queue_all` | Queues the whole list, or none of it. |
 | `write_now` | Queues the list, runs the barrier and sets the toggle bits. 1 with a record when refused, or when a toggle finds no row. Else the result of `bridge_say_skipped`. |
 | `bridge_write` | Claims the world and calls `write_now`. 1 when it cannot claim it. |

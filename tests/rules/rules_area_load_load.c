@@ -61,6 +61,16 @@ static uint32_t pick_kind(const ral_load_t *s, rules_rng_t *r, uint32_t i)
     return (i == 5 ? RAL_TOO_MANY : rules_below(r, 4));
 }
 
+/* More than the free ids, and no more than [budget] entities. */
+static int64_t pick_too_many(const ral_load_t *s, rules_rng_t *r)
+{
+    uint32_t taken = (uint32_t)s->reserved;
+    uint32_t most = taken > 61 ? 60 : taken - 1;
+
+    return ((int64_t)(RAL_ENTITIES - 1 - s->reserved) + 3
+        + rules_below(r, most));
+}
+
 static void plan(ral_load_t *s, rules_rng_t *r, uint32_t i, ral_step_t *p)
 {
     uint64_t free = RAL_ENTITIES - 1 - s->reserved;
@@ -75,7 +85,7 @@ static void plan(ral_load_t *s, rules_rng_t *r, uint32_t i, ral_step_t *p)
     if (p->kind == RAL_REPAIR && (uint64_t)p->spawns + 2 >= free)
         p->spawns = BRIDGE_NONE;
     if (p->kind == RAL_TOO_MANY)
-        p->spawns = (int64_t)free + 3 + rules_below(r, 60);
+        p->spawns = pick_too_many(s, r);
     snprintf(p->identity, sizeof(p->identity), "game:m%u@0.1.0", i);
     if (p->kind == RAL_REPAIR)
         snprintf(p->identity, sizeof(p->identity), "%s@0.%u.0", s->stem,
