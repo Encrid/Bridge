@@ -1393,6 +1393,8 @@ Each is a `uint64_t`. A type holds references when one of its fields clears or c
 Bridge keeps an index of those fields, sized by `[budget] references`: `docs/extern/bridge.h.md`, *References*.
 A singleton may clear, and may not cascade: no destroy reaches it.
 
+A field that names its own entity goes with that entity. That reference clears no field and destroys no other entity, as the holder is already gone. Holders that name the entity still go or clear by their own references: Explicit.
+
 Bridge sees a new id only through an attach. So `add_system` and `observe` refuse a term that writes a type that holds references.
 The `write` cell of such a type is 0.
 
