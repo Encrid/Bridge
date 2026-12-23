@@ -8,8 +8,9 @@
 #include "rules_area_load.h"
 
 /*
-** The rule of the ids of a refused call: a refused load leaves the image of
-** the world as it was, with its free ids. After a refused reload and 1 frame,
+** The rule of the ids and of the arena of a refused call: a refused load
+** leaves the image of the world as it was, with its free ids. The bytes that
+** it wrote in the arena show in no later load. After a refused reload and 1 frame,
 ** the image is that of a twin that ran the frame alone. It holds with and
 ** without a range, and with and without workers that hold ids of their own.
 ** A refused bridge_spawn_in leaves the image as it was too.
@@ -35,9 +36,10 @@ typedef struct {
 static void state_ids(bridge_artifact_t *a, const char *id, uint32_t trial,
     rules_rng_t *r)
 {
-    ral_state(a, id, "sliced-get");
+    ral_state(a, id, "sliced-keep");
     a->cfg.split = trial & 2 ? 3 : 1;
     a->cfg.spawns = 16 + rules_below(r, 20);
+    a->cfg.persistent = 256;
     a->cfg.reloadable = BRIDGE_TRUE;
     a->cfg.hot_reload = BRIDGE_TRUE;
 }
@@ -87,8 +89,40 @@ static bool refuse_spawn(ral_ids_t *s, rules_try_t *t)
     return (!t->why[0]);
 }
 
+/* The module fills bytes of its arena, and then states a loss of no name. */
+static void state_refused(bridge_artifact_t *a, const char *id,
+    const bridge_artifact_t *from)
+{
+    ral_state(a, id, "sliced-fill");
+    a->cfg.split = from->cfg.split;
+    a->cfg.spawns = from->cfg.spawns;
+    a->cfg.persistent = from->cfg.persistent;
+    a->cfg.reloadable = BRIDGE_TRUE;
+    a->cfg.hot_reload = BRIDGE_TRUE;
+    a->cfg.losses = NO_LOSS;
+    a->cfg.loss_count = 1;
+}
+
+/* Runs 1 frame in both worlds, and claims that their images are the same. */
+static bool same_frame(ral_ids_t *s, ral_ids_t *twin, rules_try_t *t,
+    const char *what)
+{
+    rules_bytes_t was;
+    rules_bytes_t now;
+
+    if (ral_frame(s->h.w) || ral_frame(twin->h.w))
+        return (ral_why(t, "no frame %s", what));
+    was = rules_take(twin->h.w, -1);
+    now = rules_take(s->h.w, -1);
+    (void)rules_same(was, now, t, what);
+    free(was.at);
+    free(now.at);
+    return (!t->why[0]);
+}
+
 static bool refuse_load(ral_ids_t *s, rules_try_t *t)
 {
+    bridge_artifact_t bad;
     rules_bytes_t was;
     rules_bytes_t now = {};
 
@@ -97,9 +131,8 @@ static bool refuse_load(ral_ids_t *s, rules_try_t *t)
     if (!refuse_spawn(s, t))
         return (false);
     was = rules_take(s->h.w, -1);
-    s->a[0].cfg.losses = NO_LOSS;
-    s->a[0].cfg.loss_count = 1;
-    if (!bridge_load(s->h.w, s->a))
+    state_refused(&bad, SPLIT_ID, &s->a[0]);
+    if (!bridge_load(s->h.w, &bad))
         (void)ral_why(t, "a load that states a loss of no name loaded");
     else {
         now = rules_take(s->h.w, -1);
@@ -112,21 +145,24 @@ static bool refuse_load(ral_ids_t *s, rules_try_t *t)
 
 static bool refuse_reload(ral_ids_t *s, ral_ids_t *twin, rules_try_t *t)
 {
-    rules_bytes_t was;
-    rules_bytes_t now;
+    uint32_t last = s->count - 1;
 
-    s->a[s->count - 1].cfg.losses = NO_LOSS;
-    s->a[s->count - 1].cfg.loss_count = 1;
+    state_refused(&s->a[last], last ? OTHER_ID : SPLIT_ID, &twin->a[last]);
     if (!bridge_reload(s->h.w, s->a, s->count))
         return (ral_why(t, "a reload that states a loss of no name loaded"));
-    if (ral_frame(s->h.w) || ral_frame(twin->h.w))
-        return (ral_why(t, "no frame after a refused reload"));
-    was = rules_take(twin->h.w, -1);
-    now = rules_take(s->h.w, -1);
-    (void)rules_same(was, now, t, "after a refused reload and 1 frame");
-    free(was.at);
-    free(now.at);
-    return (!t->why[0]);
+    return (same_frame(s, twin, t, "after a refused reload and 1 frame"));
+}
+
+/* The same load after a refused one, and in a twin that refused none. */
+static bool load_after(ral_ids_t *s, ral_ids_t *twin, rules_try_t *t)
+{
+    if (!refuse_load(s, t))
+        return (false);
+    if (bridge_unload(twin->h.w, SPLIT_ID) || !refuse_spawn(twin, t)
+        || bridge_load(twin->h.w, twin->a) || bridge_load(s->h.w, s->a))
+        return (ral_why(t, "no load after a refused one: %s",
+            ral_last_error()));
+    return (same_frame(s, twin, t, "after a refused load and a good one"));
 }
 
 bool rules_ids(rules_try_t *t)
@@ -140,7 +176,7 @@ bool rules_ids(rules_try_t *t)
     for (uint32_t trial = 0; ok && trial < IDS_TRIALS; trial++) {
         ok = open_ids(&s[0], trial, draw + trial, t)
             && open_ids(&s[1], trial, draw + trial, t)
-            && (trial < IDS_LOADS ? refuse_load(&s[0], t)
+            && (trial < IDS_LOADS ? load_after(&s[0], &s[1], t)
             : refuse_reload(&s[0], &s[1], t));
         seen[trial / IDS_LOADS] += ok;
         ral_close(&s[0].h);

@@ -6,6 +6,7 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "abi.h"
 #include "bridge_cut.h"
@@ -31,6 +32,7 @@ int abi_alloc(void *ud, const uint64_t *a, uint64_t *r)
     bool none = BRIDGE_CUT(abi_alloc_none);
     bool over = BRIDGE_CUT(abi_alloc_exhausted);
     bool still = BRIDGE_CUT(abi_alloc_advance);
+    bool dirty = BRIDGE_CUT(alloc_zero);
 
     if ((from->persistent <= 0) & !none)
         return (abi_refuse(m, "alloc: it stated that it keeps nothing in "
@@ -40,6 +42,7 @@ int abi_alloc(void *ud, const uint64_t *a, uint64_t *r)
         return (abi_refuse(m, "alloc: its persistent of %lld bytes is "
             "exhausted", (long long)from->persistent));
     r[0] = from->arena_at;
+    memset(m->w->shared + r[0], 0, len * !dirty);
     from->arena_at += (uint32_t)len * !still;
     from->arena_left -= (uint32_t)len;
     return (0);
