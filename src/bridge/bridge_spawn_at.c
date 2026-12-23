@@ -5,6 +5,7 @@
 */
 #include <string.h>
 
+#include "bridge_cut.h"
 #include "bridge_inside.h"
 #include "say.h"
 
@@ -32,10 +33,10 @@ static int place_now(bridge_world_t *w, const uint64_t *ids, uint32_t count)
     return (1);
 }
 
-static int take_now(bridge_world_t *w, uint32_t range, uint64_t *ids,
+static int take_now(bridge_world_t *w, uint32_t g, uint64_t *ids,
     uint32_t count)
 {
-    uint32_t g = w->range_place[range];
+    uint32_t low = w->ranges[g].low + BRIDGE_CUT(range_low);
     uint32_t got = 0;
     uint32_t index = count ? storage_take_ranged(w->storage, g) : 0;
 
@@ -50,9 +51,10 @@ static int take_now(bridge_world_t *w, uint32_t range, uint64_t *ids,
         return (0);
     }
     say_error(w, "the host spawns nothing: range %u has %u free ids, and %u "
-        "are asked", range, got, count);
+        "are asked", w->ranges[g].slot, got, count);
     while (got--)
         storage_free_ranged(w->storage, (uint32_t)ids[got]);
+    w->ranges[g].low = low;
     return (1);
 }
 
@@ -88,7 +90,7 @@ int bridge_spawn_in(bridge_world_t *w, uint32_t range, uint64_t *ids,
             say_error(w, "the host spawns nothing: there is no range %u",
                 range);
         else
-            result = take_now(w, range, ids, count);
+            result = take_now(w, w->range_place[range], ids, count);
     }
     bridge_leave(w, owner);
     return (result);

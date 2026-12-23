@@ -1020,6 +1020,7 @@ The old and the new instance take entity ids and bytes of the persistent arena f
 Each id and each byte goes to one instance only.
 
 The result is 0 if every new instance runs. Else the result is 1, and nothing of the list changes. The free ids stay too.
+An id that a refused `reload` spawned names no entity, and the old instance can spawn the same id. Do not keep it.
 
 The next barrier publishes the spans of the old instances again, so `bridge_checksum` can differ until then.
 A refused rebuild records `no module of the group is reloaded: <reason>`. A list of no module is refused.
