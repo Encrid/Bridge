@@ -27,6 +27,10 @@ name = "MC23T_LOCKS"
 why = "a run of the toolchain tells the tools that it starts where the locks of the machine are; no row sets it"
 
 [[read]]
+name = "MC23T_MACHINE"
+why = "a case names the folder of the dump slots, so that it keeps out of the slots of the machine"
+
+[[read]]
 name = "LOCALAPPDATA"
 why = "the cache folder of the user on Windows, where the toolchain keeps zig; the machine sets it, not a row"
 
