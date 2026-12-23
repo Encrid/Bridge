@@ -14,6 +14,7 @@ attach_a
   heard_alone: A and not B: who, events 5 3
 scribble
 destroy_half
+  -: module 'st:store@0.1.0' changes nothing with 3 of its edits: their entity is dead, or a husk that they cannot change 0 0
   heard_a: A: who, events 3 4
   heard_a: A: who, events 4 4
   heard_a: A: who, events 5 4

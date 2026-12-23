@@ -7,6 +7,8 @@ This file writes the section 3 of a delta: the pages of the entity index that ch
 A page holds 64 entries of the index, so its spare bits and husk bits are one word each. `page_stamps` holds the tick of its last change: `docs/intern/storage/storage_page.h.md`.
 The section holds `high`, `free_head`, the count of the pages that it holds, and `whole`.
 Then each page with a stamp at or after `since` comes in page order.
+A write of an entry gives its page the tick of the world, so only the pages written since `since` come.
+After the 16 bytes of its head, the section has nothing of the index outside those pages.
 
 A page costs 8 bytes more than its entries in the whole form. When the pages are not smaller than the whole index, `whole` is 1 and the count 0.
 The index then follows as in a full image.

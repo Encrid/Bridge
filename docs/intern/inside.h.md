@@ -173,12 +173,12 @@ A system and an observer are a query and a function either way, so one record se
 | `changed_now`, `fault_now` | At this barrier, or at an apply since the last one: it changed an entity, and the words of its fault, or null. |
 | `reached` | The system whose count reached the number, if one did. |
 | `left` | How many of its changes this barrier did not apply, by cause: no table, no columns, no references, no heap, or no batch room. |
-| `gaps` | One gap for each kind of barrier fault of the module. Items 0 to 4 are for the causes of `left`, 5 for the barred destroys, and 6 for the attaches to ids never handed. |
+| `gaps` | One gap for each kind of barrier fault of the module. Items 0 to 4 are for the causes of `left`, and 5 for the barred destroys. Item 6 is for the attaches to ids never handed, and 7 for the edits that changed nothing. |
 | `writable` | 2 sets of types, as storage numbers them: the types that it may write, then the types that it declares. |
 | `barred` | How many entities it asked to destroy at this barrier that carry none of those types. |
 | `unhanded` | The count of the held-id attaches and detaches it asked this barrier. |
-| `skipped` | How many of its attaches, detaches and destroys changed nothing, since `bridge_write` last set it to 0: their entity was dead, or a husk. |
-| `list_from` | Where the list of the last `bridge_write` begins in its queue. A change before it does not count in `skipped`. |
+| `skipped` | How many of its attaches, detaches, resizes and destroys changed nothing: their entity was dead, or a husk. Each barrier says the count and sets it to 0, but not for the module that `bridge_write` writes as. |
+| `list_from` | Where the list of the last `bridge_write` begins in its queue. A change before it does not count in `skipped`. Each barrier sets it to 0 when it empties the queue. |
 | `config` | The component that its settings seeded. |
 | `in_init`, `stopped` | It is in its first call, and it is stopped. |
 | `running`, `turn` | What runs in it now, or null for a lifecycle call, and the turn of that call. |
@@ -287,6 +287,7 @@ A `schedule_pairs_t` holds the pairs of `[order]`: `docs/intern/schedule/schedul
 | `systems`, `system_count` | The systems of every module, in the order of registration: `docs/intern/abi/abi_subscribe.c.md`, *The slot*. |
 | `modules`, `module_count`, `max_modules` | The loaded modules, how many, and `[budget] modules`. |
 | `work`, `work_mixed` | The head of the work list, and whether the list needs a sort: `docs/intern/block/block_work.c.md`. |
+| `writer` | The module of the `bridge_write` that runs its barrier now, else null. The barrier does not tell its skipped edits: `docs/intern/storage/storage_settle_say.h.md`. |
 | `places` | The place that the next loaded module gets. |
 | `profile` | Whether a phase times each system and observer: true when `profile` of the config is `BRIDGE_TRUE`. `docs/intern/schedule/schedule_dispatch.c.md`, *The time*. |
 | `validate` | Whether a phase checks each column for a write no system declared: true when `validate` of the config is `BRIDGE_TRUE`. `docs/intern/schedule/schedule_dispatch.c.md`, *The check*. |

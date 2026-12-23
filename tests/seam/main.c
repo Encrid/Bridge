@@ -1118,6 +1118,12 @@ static const host_case_t TEST_CASES[] = {
         test_stale_cell, "stale", test_set_noting },
     { "detach-then-attach-again-with-no-third-list",
         test_stale_cell, "stale-none", test_set_noting },
+    { "attach-and-resize-of-a-dead-or-foreign-id-counted-in-a-record",
+        test_dead_writes, "deadwrite", test_set_noting },
+    { "attach-and-resize-of-live-ids-only-give-no-record",
+        test_dead_writes, "deadwrite-none", test_set_noting },
+    { "resize-of-an-entity-left-as-it-was-for-want-of-a-table-counted-with-"
+        "its-attach", test_dead_writes, "deadwrite-drop", test_set_noting },
     { "bridge_text_t-the-bytes-of-a-string-in-the-heap",
         test_hold_lists, "", test_set_noting },
     { "resize-moves-a-list-into-a-larger-room",

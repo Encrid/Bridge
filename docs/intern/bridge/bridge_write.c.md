@@ -25,6 +25,7 @@ The last pass of an earlier call can leave changes of the observers before the l
 `write_now` keeps the count after the first pass. A later pass folds what the observers of the module queued, and its skips do not count.
 So the count is of this list alone.
 
+During the barrier, `writer` of the world names the module, so the barrier does not say that count a second time.
 A list of 0 edits queues nothing, and still runs the barrier, as a phase with no system would.
 
 ## Functions
