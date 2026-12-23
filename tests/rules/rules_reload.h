@@ -25,6 +25,8 @@ typedef struct {
     bool loaded;
 } reload_world_t;
 
+bool reload_refused(reload_world_t *s, const relay_types_t *t,
+    const char *want, const char *when, rules_try_t *why);
 int reload_load(reload_world_t *s, const relay_types_t *t,
     const char *const *losses, uint32_t loss_count);
 bool reload_write_rows(reload_world_t *s, rules_rng_t *r);

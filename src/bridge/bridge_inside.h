@@ -66,6 +66,8 @@ int bridge_send_edit(module_t *m, const bridge_edit_t *e, uint64_t slot);
 
 [[nodiscard]] int bridge_say_skipped(bridge_world_t *w, module_t *m);
 
+void bridge_give_turns(bridge_world_t *w, uint32_t turns, uint32_t barriers);
+
 [[nodiscard]] int bridge_load_now(bridge_world_t *w,
     const bridge_artifact_t *a);
 

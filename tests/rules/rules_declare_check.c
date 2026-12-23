@@ -46,9 +46,10 @@ static bool check_fields(plan_world_t *w, const declare_trial_t *x,
         if (f[i].offset != l.at[i] || f[i].count != get_count(&x->c.f[i])
             || f[i].kind != get_kind(&x->c.f[i]))
             snprintf(t->why, sizeof(t->why), "field %s of %s is of kind %u "
-                "at %u, and the rule lays it out of kind %u at %u",
-                x->c.f[i].name, name, f[i].kind, f[i].offset,
-                get_kind(&x->c.f[i]), l.at[i]);
+                "at %u, count %u, and the rule lays it out of kind %u at %u, "
+                "count %u", x->c.f[i].name, name, f[i].kind, f[i].offset,
+                f[i].count, get_kind(&x->c.f[i]), l.at[i],
+                get_count(&x->c.f[i]));
     return (!t->why[0]);
 }
 
