@@ -22,6 +22,19 @@ static uint8_t *find_section(uint8_t *at, uint32_t k)
 }
 
 static uint32_t pad_value = 1;
+static uint32_t forge_seed = 1;
+static uint32_t forge_since;
+
+/*
+** The forged tick goes back from the since of the delta by 0, 1 or 2
+** ticks, by the seed. Back by 0 is the edge: a delta taken at its since.
+*/
+static uint32_t forged_tick(void)
+{
+    uint32_t back = forge_seed % 3u;
+
+    return (forge_since - (back < forge_since ? back : forge_since));
+}
 
 static void put(uint8_t *at, const char *arg, const char *want, uint32_t v)
 {
@@ -77,16 +90,16 @@ static int64_t forge(const char *arg, uint8_t *at, int64_t len)
     memcpy(&v[3], pages + 8, 4);
     put(pages, arg, "high", 4096);
     put(pages + 8, arg, "high", 0);
-    put(pages + 8, arg, "pages", 1000);
+    put(pages + 8, arg, "pages", 1000u + forge_seed);
     put(pages, arg, "page-past", v[2] / 64u * 64u);
     put(pages, arg, "page-extra", v[2] / 64u * 64u);
     put(pages + 8, arg, "page-extra", v[3] - 1u);
     put(pages + 20, arg, "page-pad", pad_value);
     put(find_share(find_section(at, 8)) + 12, arg, "share-head", 1);
     put(find_share(find_section(at, 8)) + 20, arg, "share-range", 1);
-    put(find_section(at, 9) + 24, arg, "ids-kept", 100000);
+    put(find_section(at, 9) + 24, arg, "ids-kept", 100000u + 7919u * forge_seed);
     put(find_section(at, 9) + 36, arg, "ids-pad", pad_value);
-    put(find_section(at, 7), arg, "ref-gap", 1000);
+    put(find_section(at, 7), arg, "ref-gap", 1000u + forge_seed);
     put(find_section(at, 7) + 12, arg, "ref-form", 2);
     put(rows + 8, arg, "row-order", 0);
     put(rows + 20, arg, "row-kind", 2);
@@ -96,10 +109,10 @@ static int64_t forge(const char *arg, uint8_t *at, int64_t len)
     put(rows + 12, arg, "part-sum", v[2] + 1u);
     put(find_column(rows, arg), arg, "part-column", v[5] + 1u);
     put(find_column(rows, arg) + 8, arg, "run-past", v[0]);
-    put(rows + 12, arg, "part-many", 0x7fff'ffffu);
-    put(find_column(rows, arg), arg, "whole-column", 0xffff);
+    put(rows + 12, arg, "part-many", 0x7fff'ffffu - forge_seed);
+    put(find_column(rows, arg), arg, "whole-column", 0xffffu - forge_seed);
     put(find_column(rows, arg), arg, "whole-other", v[5] + 1u);
-    put(at + 16, arg, "ticks", 0);
+    put(at + 16, arg, "ticks", forged_tick());
     put(at + 12, arg, "kind", 3);
     put(at + 44, arg, "pad", pad_value);
     put(at + 56, arg, "section-order", 3);
@@ -138,6 +151,9 @@ void test_forge_delta(host_t *h)
     int64_t len = 0;
     uint8_t *delta = nullptr;
 
+    pad_value = 1;
+    forge_seed = 1;
+    forge_since = since;
     if (server) {
         if (strncmp(h->arg, "ids-", 4))
             host_run_frames_unsaid(server, 1);
@@ -242,6 +258,8 @@ static const char *judged(host_t *k, bridge_world_t *server, uint8_t *delta,
     return (wrong);
 }
 
+static uint32_t at_since;
+
 static const char *forged_kind(host_t *h, uint32_t kind, bool plain)
 {
     host_t k;
@@ -265,11 +283,14 @@ static const char *forged_kind(host_t *h, uint32_t kind, bool plain)
         if (!strncmp(k.arg, "whole", 5))
             test_apply_own(server);
         delta = test_take_delta(server, since, &len);
+        forge_since = since;
         wrong = delta ? judged(&k, server, delta, len, plain)
             : "no delta";
     }
     if (!wrong && !strstr(heard, FORGES[kind].text))
         wrong = "the refusal does not say the text of its forge";
+    at_since += !wrong && !strcmp(k.arg, "ticks")
+        && forged_tick() == forge_since;
     free(delta);
     if (k.w)
         (void)bridge_destroy(k.w);
@@ -281,8 +302,10 @@ static const char *forged_kind(host_t *h, uint32_t kind, bool plain)
 /*
 ** Each forge of a delta is refused with the text of its check, the client
 ** keeps its sum, and the good delta then gives the sum of the server. Each
-** seed runs each forge in an order of its own, with a pad value of its own.
-** The false variant applies the good delta in place of the forged one.
+** seed runs each forge with values of its own: a pad, a count of ids,
+** pages, rows and a type, and a tick from the since of the delta back by
+** 0 to 2. The run counts the ticks forge at the since itself. The false
+** variant applies the good delta in place of the forged one.
 */
 void test_forge_table(host_t *h)
 {
@@ -292,10 +315,12 @@ void test_forge_table(host_t *h)
     uint32_t order[FORGE_KINDS];
     const char *wrong;
 
+    at_since = 0;
     for (uint32_t seed = 1; seed <= FORGE_SEEDS; seed++) {
         for (uint32_t i = 0; i < FORGE_KINDS; i++)
             order[i] = (i * (2u * seed + 1u) + seed) % FORGE_KINDS;
         pad_value = 1u + (seed * 37u) % 255u;
+        forge_seed = seed;
         for (uint32_t i = 0; i < FORGE_KINDS; i++) {
             wrong = forged_kind(h, order[i], plain);
             reached[order[i]] += !wrong;
@@ -307,6 +332,7 @@ void test_forge_table(host_t *h)
     }
     for (uint32_t i = 0; i < FORGE_KINDS; i++)
         printf("forge: reached %s %u\n", FORGES[i].arg, reached[i]);
+    printf("forge: reached ticks at its since %u\n", at_since);
     printf("forge: seeds 1 to %u: %u kinds, %u failed\n", FORGE_SEEDS,
         FORGE_KINDS, failed);
 }

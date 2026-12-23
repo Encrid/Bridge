@@ -131,7 +131,9 @@ static const char *split_once(host_t *h, uint32_t seed, bool skip)
     host_init(&s, 0, nullptr);
     s.kept = h->kept;
     s.sink = hear_split;
-    c = s;
+    host_init(&c, 0, nullptr);
+    c.kept = h->kept;
+    c.sink = hear_split;
     open_kept(&s, (int64_t)share);
     host_run_frames_unsaid(s.w, 2);
     image = s.w ? test_take_whole(s.w, &len) : nullptr;
@@ -163,10 +165,10 @@ static const char *split_once(host_t *h, uint32_t seed, bool skip)
 ** A client that applies the image of a server whose share grew past 1 slice
 ** has the share of the server, and each slice runs: after the same frames
 ** both have the share that the server asked, the client runs each of the 3
-** slices, and no slice fails. The sum is
-** not claimed, because the module keeps its frame count outside the image.
-** Each seed grows the share to a size of its own and runs frames of its
-** own. The false variant skips the image.
+** slices, and no slice fails. The sum is not claimed, because the module
+** keeps its frame count outside the image. Each seed grows the share to a
+** size of its own and runs frames of its own. The false variant skips the
+** image.
 */
 void test_split_join(host_t *h)
 {
