@@ -14,5 +14,5 @@ name = "rules-rest-region"
 run = ["{out}/region{exe}"]
 claims = { status = 0 }
 rows = [
-    { name = "region_give-region_take-region_grow-keep-the-gaps-equal-to-the-free-bytes", in = "model --seeds 8", claims = { line = ["model: seeds 1 to 8: 8 passed, 0 failed"], matches = ["(?m)^model: reached give after a gap [1-9][0-9]*$", "(?m)^model: reached give before a gap [1-9][0-9]*$", "(?m)^model: reached give between 2 gaps [1-9][0-9]*$", "(?m)^model: reached give at the end [1-9][0-9]*$", "(?m)^model: reached grow past the gap after [1-9][0-9]*$"], lacks = ["FAIL"] }, false = "model --seeds 8 leak" },
+    { name = "region_give-region_take-region_grow-keep-the-gaps-equal-to-the-free-bytes", in = "model --seeds 8", claims = { line = ["model: seeds 1 to 8: 8 passed, 0 failed"], matches = ["(?m)^model: reached give after a gap [1-9][0-9]*$", "(?m)^model: reached give before a gap [1-9][0-9]*$", "(?m)^model: reached give between 2 gaps [1-9][0-9]*$", "(?m)^model: reached give at the end [1-9][0-9]*$", "(?m)^model: reached give at the end after a gap [1-9][0-9]*$", "(?m)^model: reached grow past the gap after [1-9][0-9]*$"], lacks = ["FAIL"] }, false = "model --seeds 8 leak" },
 ]
