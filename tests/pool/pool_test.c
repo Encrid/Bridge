@@ -3,12 +3,13 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "pool_test.h"
+#include "rows.h"
 #include "sweep.h"
-
-constexpr int MOST_WORDS = 8;
 
 static uint32_t read_number(const char *word)
 {
@@ -50,23 +51,15 @@ static void run_row(char **words, int count)
         printf("no mode '%s'\n", mode);
 }
 
+static int run(int count, char **words)
+{
+    assert(words != nullptr);
+    run_row(words + 1, count - 1);
+    return (0);
+}
+
 int main(void)
 {
-    char line[256];
-    char *words[MOST_WORDS];
-    char *word;
-    int count;
-
     pool_test_start();
-    while (fgets(line, sizeof(line), stdin)) {
-        count = 0;
-        word = strtok(line, " \r\n");
-        while (word && count < MOST_WORDS) {
-            words[count++] = word;
-            word = strtok(nullptr, " \r\n");
-        }
-        run_row(words, count);
-        printf("\n");
-    }
-    return (0);
+    return (rows_run(run));
 }

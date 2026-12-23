@@ -137,7 +137,7 @@ def counted(config, values, phases=None):
     callbacks = {name for name, effects in names.items()
                  if any((act, place) == ('give', 'result') or (act == 'take' and place[0].isdigit())
                         for act, _, place, _ in effects)}
-    root, where = Path(values['root']), rewrite.tree(values, 'leaks')
+    root, where = Path(values['root']), rewrite.new_tree(values, 'leaks')
     files = rewrite.united(rewrite.each(config, values, lambda top, path, tree: rewrite.found(
         top, path, tree, {**calls, **names}, callbacks), True))
     if phases:
