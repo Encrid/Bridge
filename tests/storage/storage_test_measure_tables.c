@@ -11,9 +11,10 @@ static uint64_t time_idle(storage_test_t *t)
 {
     uint64_t least = storage_test_time_barrier(t, "never");
     uint64_t now;
+    uint32_t rounds = storage_test_get_rounds(t, STORAGE_TEST_MEASURE_ROUNDS);
     uint32_t round = 0;
 
-    while (round < STORAGE_TEST_MEASURE_ROUNDS) {
+    while (round < rounds) {
         now = storage_test_time_barrier(t, "never");
         if (now < least)
             least = now;
@@ -27,9 +28,10 @@ static void measure_sets(storage_test_t *t)
     uint64_t filled = 0;
     uint64_t emptied = 0;
     uint64_t now;
+    uint32_t rounds = storage_test_get_rounds(t, STORAGE_TEST_MEASURE_ROUNDS);
     uint32_t round = 0;
 
-    while (round < STORAGE_TEST_MEASURE_ROUNDS) {
+    while (round < rounds) {
         now = storage_test_time_barrier(t, "attach_b");
         if (!round || now < filled)
             filled = now;
