@@ -279,6 +279,13 @@ claims = { status = 0, line = ["stray: seeds 1 to 8: 8 passed, 0 failed"], lacks
 false = { run = ["{out}/rules-cut{exe}", "stray", "--seeds", "1", "--cut", "storage_clone_stray"], crash = true }
 
 [[case]]
+name = "no-reference-has-a-dead-holder-when-a-barrier-follows-it"
+process = "signal"
+run = ["{out}/rules-cut{exe}", "doom", "--seeds", "8", "--cut", "none"]
+claims = { status = 0, line = ["cut: none", "doom: seeds 1 to 8: 8 passed, 0 failed"], lacks = ["FAIL"] }
+false = { run = ["{out}/rules-cut{exe}", "doom", "--seeds", "8", "--cut", "forget_held"], crash = true }
+
+[[case]]
 name = "bridge_relay-a-list-of-numbers-that-now-holds-a-declared-type-is-refused"
 process = "signal"
 run = ["{out}/rules{exe}", "relay", "--seeds", "8"]

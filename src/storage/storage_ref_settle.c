@@ -3,6 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bridge_claim.h"
 #include "bridge_cut.h"
 #include "storage_ref_close.h"
 
@@ -15,6 +16,7 @@ static void settle_target(storage_t *r, uint32_t index)
 
     while (e) {
         ref = r->refs[e];
+        BRIDGE_CLAIM(is_living(r, ref.holder));
         storage_forget_ref(r, e);
         late = bits_has(r->doom_bits, ref.holder);
         if (!(late & !cut))
