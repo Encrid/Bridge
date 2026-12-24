@@ -5,14 +5,24 @@
 */
 #include "test_module.h"
 
-/* Holds a type of the module t by find. A host writes the type in its name. */
+/*
+** Holds types of 2 other modules by find. A host writes them in its name.
+** A field of the second type names the third one, so the third one leaves
+** the module first, while the second one still names it.
+*/
 TEST(init)
 {
-    static const char NAME[] = "t:Row";
-    uint32_t len = (uint32_t)strlen(NAME);
+    static const char *const NAMES[] = { "t:Row", "kind:body_t",
+        "kind:vec2_t" };
+    uint32_t lost = 0;
+    uint32_t len;
 
-    return (api->find(api, TEST_STATE(api, bridge_lookup_t,
-        test_put(api, NAME, len), len, 0, 0, 0)) == BRIDGE_NO_SLOT);
+    for (uint32_t i = 0; i < 3; i++) {
+        len = (uint32_t)strlen(NAMES[i]);
+        lost += api->find(api, TEST_STATE(api, bridge_lookup_t,
+            test_put(api, NAMES[i], len), len, 0, 0, 0)) == BRIDGE_NO_SLOT;
+    }
+    return ((int)lost);
 }
 
 TEST(shutdown)

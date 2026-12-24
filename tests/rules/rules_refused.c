@@ -96,15 +96,18 @@ static bool refuse(refused_t *x, rules_try_t *t)
 
 /*
 ** Claims that the holder wrote its rows in each pass, and that the world
-** takes its own image, as no table holds a type that is gone.
+** takes its own image right after the holder went, as no table holds a type that is gone.
 */
-static bool takes_own(const refused_t *x, uint32_t steps, rules_try_t *t)
+static bool takes_own(refused_t *x, uint32_t steps, rules_try_t *t)
 {
-    rules_bytes_t b = rules_take(x->s.h.w, -1);
-    int got = bridge_apply_image(x->s.h.w, b.at, (uint64_t)b.len);
+    rules_bytes_t b;
+    int got;
 
+    refused_pass(x);
+    b = rules_take(x->s.h.w, -1);
+    got = bridge_apply_image(x->s.h.w, b.at, (uint64_t)b.len);
     free(b.at);
-    if (x->held != 2 * ((steps + 5) / 6))
+    if (x->held != 2 * ((steps + 5) / 6 + 1))
         snprintf(t->why, sizeof(t->why), "the holder did %u of its steps: "
             "%s", x->held, x->unheld);
     else if (got)
@@ -126,10 +129,12 @@ static bool run_world(refused_plan_t *p, bool refuses, rules_try_t *t)
     for (uint32_t i = 0; ok && i < p->count + REFUSED_LAST; i++) {
         refused_step(&x, i);
         x.k = i < p->count ? p->k[i] : nullptr;
+        refused_before(&x);
         if (x.k && refuses)
             ok = refuse(&x, t);
         else if (x.k && x.k->kind == REFUSED_BOTH)
             (void)x.k->run(&x);
+        refused_after(&x);
         rules_frame(&x.s);
         p->image[i] = rules_take(x.s.h.w, -1);
         p->side[i] = x.side;

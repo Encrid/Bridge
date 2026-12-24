@@ -24,6 +24,8 @@ enum refused_kind : uint32_t {
 
 constexpr uint32_t REFUSED_HEARD = 4096;
 constexpr uint32_t REFUSED_LAST = 8;
+constexpr uint32_t REFUSED_TABLES = 256;
+constexpr uint32_t REFUSED_FULL = 512;
 
 typedef struct refused refused_t;
 
@@ -44,6 +46,9 @@ struct refused {
     bool refuse;
     bool in_sink;
     uint32_t sink_refused;
+    uint64_t own[4];
+    uint64_t full[REFUSED_FULL];
+    uint32_t full_count;
     uint32_t held;
     char unheld[240];
     char heard[REFUSED_HEARD];
@@ -69,6 +74,11 @@ void refused_state(bridge_artifact_t *a, const char *identity,
     const char *file, const refused_given_t *g);
 bool refused_open(refused_t *x, uint64_t seed);
 void refused_close(refused_t *x);
+bool refused_is_full(refused_t *x);
+bool refused_fill(refused_t *x);
+void refused_before(refused_t *x);
+void refused_after(refused_t *x);
+void refused_pass(refused_t *x);
 void refused_step(refused_t *x, uint32_t step);
 uint32_t refused_from_sink(refused_t *x);
 void refused_forget(refused_t *x);
