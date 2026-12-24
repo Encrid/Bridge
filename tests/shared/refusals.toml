@@ -30,7 +30,7 @@ trial = "match-terms"
 [[group]]
 doc = "docs/extern/bridge.h.md"
 heading = "A module refused"
-count = 34
+count = 35
 trial = "load-share"
 
 [[group]]
@@ -115,7 +115,7 @@ why = "the toggle of a type that the entity lacks lets the other edits apply, an
 [[group]]
 doc = "docs/extern/bridge.h.md"
 heading = "A load that failed"
-rest = 17
+rest = 19
 trial = "init-conflict"
 why = "each goes the way back of a load; the group storage-fail refuses the memory"
 
