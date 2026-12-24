@@ -881,7 +881,7 @@ The counts are the sum since the module loaded. A host reads them twice and subt
 
 `bridge_module_usage_row_t` is what one module uses of the budget and of its span region, as `bridge_module_usage` tells it.
 Each number of the budget is the module's own. `persistent` of the rows sums to `persistent` of `bridge_usage`, and `systems` with `observers` sums to its `systems`.
-`entities` of `bridge_usage` is the sum of `entities` of the rows, and the entities that are alive.
+`entities` of `bridge_usage` is the sum of `entities` of the rows, and the other entities of the world, with each husk.
 
 | Field | Content |
 | --- | --- |
@@ -957,7 +957,7 @@ A host that ignores the result can lose a world that stays.
 
 The result is 0 if the module is loaded, its `init` gave 0, and the world can run it. Else the result is 1, with a record.
 From the sink, the result is 1, with no record.
-A refusal of the config stops nothing. A failure after the module exists stops the world, if `on_error` is `BRIDGE_FAIL`.
+A config that is refused before the module exists stops nothing. A failure after that, also of its settings, stops the world if `on_error` is `BRIDGE_FAIL`.
 
 A load that fails leaves the storage as it was, with the free ids in their order and at their generations.
 So the next spawn gives the id that it would give without that load, and `bridge_checksum` is the same.
@@ -1882,13 +1882,13 @@ A save keeps the description of each type it wrote, as `bridge_describe` gave it
 
 `was[0]` describes the type of the value. Each other item describes a type that a field holds, in any order: a struct, an enum or a bitmask.
 A type with no old description here is read in its layout of now. So a save passes each such type whose layout it cannot vouch for.
-A field of an enum or a bitmask with no old description is refused: the width or the constants of its type could have changed.
+A field of an enum or a bitmask with no old description is refused: the integer or the constants of its type could have changed.
 
 ## bridge_relay
 
 `bridge_relay` writes the value of `bytes` into `out`, in the layout that the type has now, with `w` the world and `r` what it reads.
-The type is the one of the world with the name of `was[0]`. An enum or a bitmask keeps its bytes when each of its constants kept its value.
-The same rule holds for each enum or bitmask field with an old description, and for the items of each such list. Another width, or a constant gone or with another value, refuses the relay.
+The type is the one of the world with the name of `was[0]`. An enum or a bitmask keeps its bytes when its integer is the same and each of its constants kept its value.
+The same rule holds for each enum or bitmask field with an old description, and for the items of each such list. Another integer, or a constant gone or with another value, refuses the relay.
 A constant added refuses nothing, since each old value keeps its meaning.
 
 A list field keeps the items that its head counts, in a room that can be larger or smaller now. More items than the room of now refuses the relay.
