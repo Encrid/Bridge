@@ -8,13 +8,8 @@
 static void put_base(delta_merge_t *m, uint64_t from, uint64_t have,
     uint64_t want)
 {
-    const uint8_t *at = have && !m->d->why ? delta_at(m->b, from, have)
-        : nullptr;
-
-    if (at)
-        image_put(m->o, at, have);
-    if (!m->d->why && (at || !have))
-        image_put_zero(m->o, want - have);
+    image_put(m->o, m->b->at + from, have);
+    image_put_zero(m->o, want - have);
 }
 
 static void put_slots(delta_merge_t *m, uint32_t high, uint32_t runs)
@@ -81,23 +76,22 @@ static void put_heads(delta_merge_t *m, uint32_t pages, uint64_t heads)
 void storage_merge_refs(delta_merge_t *m)
 {
     const uint8_t *h = delta_at(m->d, m->d->pos, 16);
-    const uint8_t *b = delta_at(m->b, m->b->pos, 4);
     uint32_t v[6] = {};
 
     if (h)
         memcpy(v, h, 16);
-    if (h && b && !v[3])
+    if (h && !v[3])
         delta_copy(m->d, m->o, m->d->end - m->d->pos);
-    if (!h || !b || !v[3] || !image_check(m->d, v[3] == 1u, "the "
-        "references of the delta are neither whole nor in parts"))
+    if (!h || !v[3] || !image_check(m->d, m->r->refs && v[3]
+        == 1u, "the references of the delta are neither whole nor in parts"))
         return;
     h = image_take(m->d, 24);
     if (h)
         memcpy(v, h, 24);
-    memcpy(&m->was, b, 4);
+    memcpy(&m->was, m->b->at + m->b->pos, 4);
     m->base = m->b->pos;
     image_put(m->o, v, 12);
     image_put_u32(m->o, 0);
     put_slots(m, v[0], v[4]);
-    put_heads(m, v[5], m->base + 16u + 32ull * (m->was ? m->was - 1u : 0u));
+    put_heads(m, v[5], m->base + 16u + 32ull * (m->was - 1u));
 }

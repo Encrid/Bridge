@@ -39,20 +39,18 @@ typedef struct {
 static inline const uint8_t *delta_at(image_in_t *in, uint64_t at,
     uint64_t n)
 {
-    if (at > in->end || n > in->end - at) {
+    if (n > in->end - at) {
         (void)image_refuse(in, "it ends inside the section");
         return (nullptr);
     }
     return (in->at + at);
 }
 
-static inline uint32_t delta_peek(image_in_t *in)
+static inline uint32_t delta_peek(const image_in_t *in)
 {
-    const uint8_t *at = delta_at(in, in->pos, 4);
-    uint32_t v = UINT32_MAX;
+    uint32_t v;
 
-    if (at)
-        memcpy(&v, at, 4);
+    memcpy(&v, in->at + in->pos, 4);
     return (v);
 }
 

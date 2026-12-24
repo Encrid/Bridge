@@ -16,7 +16,7 @@ Each other section of the delta is whole, so the join copies it.
 
 The head of a section in the output needs the length of its body before the body.
 So the join runs each section twice: once on copies of the streams to count, then once to write.
-A refusal in the count goes to the stream of the delta, and stops the join. A refusal of a read of the base goes there too.
+A refusal in the count goes to the stream of the delta, and stops the join. A read of the base never fails: `docs/intern/storage/storage_delta.h.md`, *The join*.
 
 After a section, the delta must hold no byte past what the join read. After the last section, it must end.
 

@@ -18,7 +18,9 @@ The entries match when each entry is the only one with its type and target.
 The holder must also have a field of that type that names that target.
 Count the targets that the fields of each type name, without the fields that are 0.
 That count must equal the count of the entries.
-A destroyed holder, or a holder with no entry, never matches.
+
+A destroyed holder never matches. `storage_settle_refs` asks only for a holder that has an entry.
+An image can hold 2 entries with one type and one target. Such a holder does not match either, so the next barrier that settles it mends them.
 
 ## No check of life
 

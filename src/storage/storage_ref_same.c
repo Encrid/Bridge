@@ -37,7 +37,7 @@ static uint32_t count_type(const storage_t *r, uint32_t holder,
     uint32_t first;
     uint64_t v;
 
-    for (uint32_t k = 0; to && k < type->ref_count; k++) {
+    for (uint32_t k = 0; k < type->ref_count; k++) {
         v = *ref_field(r, to, type->ref_at[k]);
         first = 0;
         while (first < k && *ref_field(r, to, type->ref_at[first]) != v)
@@ -74,7 +74,7 @@ bool storage_refs_same(storage_t *r, uint32_t holder)
     uint32_t e = r->by_holder[holder];
     uint32_t n;
 
-    if (!e || (holder && r->index[holder].table == DEAD))
+    if (holder && r->index[holder].table == DEAD)
         return (false);
     n = count_wanted(r, holder);
     while (e) {

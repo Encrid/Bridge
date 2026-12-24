@@ -48,7 +48,7 @@ static void merge_range(delta_merge_t *m, const uint32_t *head, uint32_t i)
     image_put(m->o, v, 8);
     base = image_take(m->b, (use + 7ull) & ~7ull);
     v[0] = image_u32(m->d);
-    if (!image_check(m->d, range && base && !image_u32(m->d), "a range of "
+    if (!image_check(m->d, range && !image_u32(m->d), "a range of "
         "a share of the delta is not in its image, or its runs are not "
         "followed by 0"))
         return;
@@ -73,6 +73,6 @@ static void merge_share(delta_merge_t *m)
 
 void storage_merge_shares_part(delta_merge_t *m)
 {
-    while (m->d->pos < m->d->end && !m->d->why)
+    while (m->d->pos < m->d->end)
         merge_share(m);
 }
