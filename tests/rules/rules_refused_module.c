@@ -34,6 +34,18 @@ static bool try_reload(refused_t *x)
     return (bridge_reload(x->s.h.w, &a, 1));
 }
 
+/* A live entity that carries nothing of the module of the trial. */
+static uint64_t find_live(const refused_t *x)
+{
+    int32_t at[3];
+    uint32_t i = 0;
+
+    while (i < x->s.count && bridge_read_value(x->s.h.w, x->s.ids[i],
+        x->s.types[RULES_POS], (bridge_buffer_t){ at, sizeof(at) }) != 1)
+        i++;
+    return (i < x->s.count ? x->s.ids[i] : 0);
+}
+
 /*
 ** The call in a system, and in the twin the same act with a failure. The
 ** good barrier of a second frame takes the failure from the count again.
@@ -43,7 +55,7 @@ static bool try_act(refused_t *x)
     const bool held = x->k->arg == REFUSER_LATER_ATTACH;
     const char *identity = held ? FEW_ID : T_ID;
     const refused_given_t given = { x->k->arg, REFUSER_ACT, 7, x->refuse,
-        held ? HELD : x->s.ids[2] };
+        held ? HELD : find_live(x) };
     bridge_artifact_t a;
     bool ran;
 
