@@ -35,7 +35,7 @@ uint32_t storage_ids_tail(const module_t *m, uint32_t since)
         from = l->from[at];
         k++;
     }
-    if (k == IDS_LOG && l->count > IDS_LOG)
+    if (k == IDS_LOG)
         return (m->id_count);
     return (l->added - from < m->id_count ? l->added - from : m->id_count);
 }

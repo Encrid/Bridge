@@ -27,7 +27,8 @@ So such a refill sets `tick`, and each delta of a `since` at or before it holds 
 
 `storage_ids_tail` walks the ring from the newest entry while its tick is at or after `since`.
 The tail is the count now less the count before the oldest such entry, at most `id_count`.
-The whole block goes when `tick` is at or after `since`, or when the ring lost an entry that may be in the tail.
+The whole block goes when `tick` is at or after `since`.
+It also goes whole when each of the 16 entries of the ring is, as the ring can then lack an older one.
 A worker starts with an empty log: `reset_runs` clears the log that `module_clone_worker` copies from the main.
 
 ## Functions
