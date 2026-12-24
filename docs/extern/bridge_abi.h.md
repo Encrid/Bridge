@@ -1419,6 +1419,8 @@ An attach whose id is already dead clears its field at the barrier, or destroys 
 A cascade asks no grant, as its declarer chose it. A component of `BRIDGE_ON_DESTROY_KEEP` turns the holder into a husk: *A husk*.
 No observer hears a clear. With `track_changes`, the column counts as changed.
 
+A husk stays when what it names goes. Its field of `bridge_ref_cascade_t` then keeps the id, which names nothing.
+
 The policy is stated for each field, as Bevy and flecs state it for each relation. So one component can hold two references of two policies.
 
 | Not used | Why | The condition that brings it back |
