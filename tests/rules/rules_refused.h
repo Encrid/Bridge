@@ -11,7 +11,8 @@
 /*
 ** The rule of the refused calls. Each trial is 1 refusal of 1 call:
 ** - NOW: the image and the checksum are equal right after the refusal.
-** - FRAME: as a refused reload, the image is equal after 1 frame.
+** - FRAME: as a refused reload, the tables and their rows are equal right
+**   after the refusal, and the image is equal after 1 frame.
 ** - BOTH: the twin does all but the refused call too, as a module whose act
 **   fails: it answers a failure in place of the call.
 ** Each trial gives true when the call was refused.

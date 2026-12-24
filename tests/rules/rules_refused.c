@@ -69,6 +69,28 @@ static void say_trial(const refused_t *x, rules_try_t *t)
             (int)(end - at), at);
 }
 
+/*
+** A reload that is refused can take ids and bytes of an arena until the next
+** frame. Its tables and their rows are the same at once.
+*/
+static bool same_tables(rules_bytes_t was, rules_bytes_t now, rules_try_t *t)
+{
+    uint64_t at[2];
+    uint64_t len[2];
+
+    for (uint32_t id = 3; id < 5; id++) {
+        len[0] = rules_section(was, id, &at[0]);
+        len[1] = rules_section(now, id, &at[1]);
+        if (at[0] && at[1] && len[0] == len[1]
+            && !memcmp(was.at + at[0], now.at + at[1], (size_t)len[0]))
+            continue;
+        snprintf(t->why, sizeof(t->why), "right after: section %u of the "
+            "images differs", id + 1);
+        return (false);
+    }
+    return (true);
+}
+
 /* Makes the refused call, and claims its text and that nothing changed. */
 static bool refuse(refused_t *x, rules_try_t *t)
 {
@@ -87,6 +109,8 @@ static bool refuse(refused_t *x, rules_try_t *t)
     else if (x->k->kind == REFUSED_NOW && (!rules_same(was, now, t,
         "right after") || sum[0] != sum[1]))
         fail(t, x->k, "the refused call changed the world, ", x->heard);
+    else if (x->k->kind == REFUSED_FRAME && !same_tables(was, now, t))
+        fail(t, x->k, "the refused call changed the tables, ", x->heard);
     else
         say_trial(x, t);
     free(was.at);
