@@ -5,6 +5,7 @@
 */
 #include <stdlib.h>
 
+#include "bridge_cut.h"
 #include "bridge_inside.h"
 #include "say.h"
 
@@ -40,7 +41,8 @@ static int check_config(bridge_world_t *w, const bridge_config_t *cfg)
             (unsigned)BRIDGE_HOST_ABI);
         return (1);
     }
-    if (bridge_take_keys(w, cfg))
+    if (bridge_take_keys(w, cfg) || bridge_take_gap(w, cfg)
+        || bridge_take_clock(w, cfg))
         return (1);
     w->backends = calloc(backends, sizeof(*w->backends));
     w->phases = calloc(phases, sizeof(*w->phases));
@@ -67,6 +69,8 @@ static int build_bridge(bridge_world_t *w, const bridge_config_t *cfg)
         return (1);
     if (schedule_order(w, cfg->order, cfg->order_count))
         return (1);
+    if (block_check_budget(w, &cfg->budget) & !BRIDGE_CUT(range_budget_late))
+        return (1);
     if (bridge_take_ranges(w, cfg))
         return (1);
     if (start_pool(w, cfg) || block_create(w, &cfg->budget))
@@ -77,7 +81,9 @@ static int build_bridge(bridge_world_t *w, const bridge_config_t *cfg)
 bridge_world_t *bridge_create(const bridge_config_t *cfg, bridge_sink_fn_t sink,
     void *ud)
 {
-    bridge_world_t *w = sink && cfg ? make_bridge(sink, ud) : nullptr;
+    bool cut = BRIDGE_CUT(create_sink);
+    bridge_world_t *w = ((sink != nullptr) | cut) && cfg ? make_bridge(sink, ud)
+        : nullptr;
 
     if (!w)
         return (nullptr);

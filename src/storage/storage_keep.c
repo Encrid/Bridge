@@ -3,7 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
-#include "storage_keep.h"
+#include "storage_forget.h"
 
 void storage_unkeep_table(storage_t *r, uint32_t t)
 {
@@ -22,4 +22,9 @@ void storage_unkeep_table(storage_t *r, uint32_t t)
     tab->kept = false;
     tab->keep_prev = 0;
     tab->keep_next = 0;
+}
+
+void storage_free_empty(storage_t *r)
+{
+    free_kept(r, true);
 }

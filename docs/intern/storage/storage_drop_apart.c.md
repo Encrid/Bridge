@@ -14,7 +14,7 @@ At the end, storage gives back the table of each sparse set that nothing is left
 
 A sparse set loses its entities from its last row, until it has no table or no row.
 A singleton is on no entity, so the three policies say one thing: it has no value.
-Its observers hear that index 0 loses it.
+Its observers hear that index 0 loses it. The blocks of its lists are marked before its bytes become 0.
 
 ## Functions
 

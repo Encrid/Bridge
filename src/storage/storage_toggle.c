@@ -12,6 +12,7 @@
 #include "storage_stamp.h"
 #include "storage_tell.h"
 #include "storage_walk.h"
+#include "storage_written.h"
 
 constexpr uint32_t COUNT_AT = 12;
 
@@ -58,6 +59,7 @@ void storage_count_written(storage_t *r, const bridge_system_t *s)
 {
     const storage_terms_t *m = s->matched;
     const storage_type_t *type;
+    written_t walk;
 
     for (uint32_t k = 0; m && k < s->terms; k++) {
         if (!s->term[k].writes)
@@ -65,8 +67,10 @@ void storage_count_written(storage_t *r, const bridge_system_t *s)
         type = s->term[k].touches->type;
         if (type->kept != BRIDGE_TOGGLE)
             continue;
-        for (uint32_t i = 0; i < m->matched; i++)
-            count_on(r, m->list[i], type->id);
+        walk = walk_written(r, s, k);
+        for (uint32_t t = next_written(r, &walk); t;
+            t = next_written(r, &walk))
+            count_on(r, t, type->id);
     }
 }
 

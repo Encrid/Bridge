@@ -9,7 +9,7 @@
 #include "storage_image.h"
 #include "storage_read.h"
 
-static void read_modules(const bridge_world_t *w, image_in_t *in)
+void storage_read_modules(const bridge_world_t *w, image_in_t *in)
 {
     bool same = image_u32(in) == w->module_count;
 
@@ -68,7 +68,7 @@ static void read_id(const bridge_world_t *w, image_in_t *in, uint32_t id)
 
 void storage_restore_manifest(storage_t *r, image_in_t *in)
 {
-    read_modules(r->w, in);
+    storage_read_modules(r->w, in);
     (void)image_check(in, image_u32(in) == r->w->listed_count, "it holds "
         "another count of types");
     for (uint32_t id = 0; id < r->type_room && !in->why; id++)

@@ -8,6 +8,7 @@
 
     #include <string.h>
 
+    #include "bridge_cut.h"
     #include "storage_inside.h"
 
 static_assert(__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__);
@@ -27,6 +28,7 @@ typedef struct {
     uint64_t len;
     uint64_t hash;
     uint32_t since;
+    uint32_t run[2];
     bool hashing;
     bool delta;
 } image_out_t;
@@ -56,8 +58,10 @@ static inline void image_put_u64(image_out_t *o, uint64_t v)
 
 static inline void image_put_zero(image_out_t *o, uint64_t n)
 {
-    static const uint8_t zero[8];
+    static const uint8_t zero[9] = { [8] = 1 };
 
+    for (; n > 8; n -= 8)
+        image_put(o, zero + BRIDGE_CUT(storage_image_zero), 8);
     image_put(o, zero, n);
 }
 
@@ -82,9 +86,23 @@ void storage_image_tables(const storage_t *r, image_out_t *o);
 
 void storage_image_rows(const storage_t *r, image_out_t *o);
 
+void storage_image_part(const storage_t *r, uint32_t t, image_out_t *o);
+
+bool storage_image_heap_part(const storage_t *r, image_out_t *o);
+bool storage_image_shares_parted(const storage_t *r, const image_out_t *o);
+bool storage_image_share_part(const storage_t *r, const range_t *range,
+    uint32_t use, image_out_t *o);
+bool storage_image_parted(const storage_t *r, const image_out_t *o);
+bool storage_image_cell_part(const storage_t *r, uint32_t slot,
+    image_out_t *o);
+
 void storage_image_cells(const storage_t *r, image_out_t *o);
 
 void storage_image_refs(const storage_t *r, image_out_t *o);
+
+void storage_image_ref(const storage_ref_t *ref, image_out_t *o);
+
+bool storage_delta_refs(const storage_t *r, image_out_t *o);
 
 void storage_image_space(const storage_t *r, image_out_t *o);
 
@@ -97,7 +115,7 @@ void storage_image_messages(const storage_t *r, image_out_t *o);
 void storage_image_bits(image_out_t *o, const uint64_t *bits, uint32_t first,
     uint32_t n);
 
-void storage_delta_index(const storage_t *r, image_out_t *o);
+bool storage_delta_index(const storage_t *r, image_out_t *o);
 
 uint64_t storage_column_len(const storage_t *r, uint32_t id, uint32_t rows);
 

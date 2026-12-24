@@ -1,0 +1,73 @@
+/*
+** Copyright (C) 2026 Enkrid
+**
+** Under the GNU Affero General Public License, version 3 only: see license.
+*/
+#ifndef TEST_RULES_KEPT_H
+    #define TEST_RULES_KEPT_H
+
+    #include "rules_plan.h"
+
+/* The index of the first generation of an id. */
+constexpr uint64_t KEPT_FIRST = 1ull << 32;
+
+/*
+** A world of the rule changes: 8 entities, the types T0 and T1 in tables,
+** and the sparse sets T2 and T3.
+*/
+constexpr uint32_t CHANGES_ENTITIES = 8;
+constexpr uint32_t CHANGES_TYPES = 4;
+constexpr uint32_t CHANGES_SEEN = 64;
+
+typedef struct {
+    bridge_table_row_t rows[CHANGES_SEEN];
+    uint64_t ids[CHANGES_SEEN][CHANGES_ENTITIES];
+    int count;
+} changes_shown_t;
+
+typedef struct {
+    plan_world_t w;
+    uint64_t ids[CHANGES_ENTITIES];
+    bool has[CHANGES_ENTITIES][CHANGES_TYPES];
+    uint32_t types[CHANGES_TYPES];
+    bool changed[CHANGES_TYPES];
+    uint32_t emptied;
+    uint32_t edits;
+} changes_t;
+
+void changes_show(const changes_t *s, changes_shown_t *n);
+bool changes_judge(const changes_t *s, uint32_t since,
+    const changes_shown_t *was, rules_try_t *t);
+
+constexpr uint32_t LINKED = 8;
+
+/* A world of the module aimer, and its peer. */
+typedef struct {
+    plan_world_t w;
+    plan_world_t peer;
+    uint64_t ids[LINKED];
+    uint32_t types[4];
+    uint32_t flips[3];
+} written_t;
+
+bool written_open(written_t *s, rules_try_t *t);
+bool written_judge(written_t *s, uint32_t since, rules_try_t *t);
+bool written_end(written_t *s, rules_rng_t *r, rules_try_t *t);
+
+bool kept_carry(plan_world_t *w, plan_world_t *peer, int64_t since,
+    rules_try_t *t);
+bool kept_fail(rules_try_t *t, const char *format, ...);
+
+bool rules_clone(rules_try_t *t);
+bool rules_memory(rules_try_t *t);
+bool rules_systems(rules_try_t *t);
+bool rules_ranges(rules_try_t *t);
+bool rules_losses(rules_try_t *t);
+bool rules_workers(rules_try_t *t);
+bool rules_usage(rules_try_t *t);
+bool rules_changes(rules_try_t *t);
+bool rules_written(rules_try_t *t);
+bool rules_older(rules_try_t *t);
+bool rules_doom(rules_try_t *t);
+
+#endif

@@ -34,6 +34,8 @@ It moves the values of a toggled column first, and then its bits, since both mov
 If the block moved, it copies the ids of the rows to the twin of the new block in `who`.
 If the table keeps a sparse set, it writes the index of the set again.
 
+A table that waits empty leaves its list only after its block is found. So a table that gets no block stays in the list: `docs/intern/storage/storage_keep.h.md`.
+
 The first block of a table has nothing in it, so nothing moves: `place_columns` only writes where each column is.
 
 ## Functions
@@ -44,4 +46,4 @@ The first block of a table has nothing in it, so nothing moves: `place_columns` 
 | `move_column` | Moves one column out to its place in the new room, with its bits if it is toggled. Writes the new place of the column. |
 | `move_columns` | Moves `who` to the new block, and each column out to where the new room puts it, the last first. |
 | `place_columns` | Writes where each column of the first block of a table is, and where the bits of a toggled column are. |
-| `grow_table` | Ends the wait of table `t` if it waits empty. Makes room for `room` rows in it, or for the room that `table_growth` gives it. Gives true if the table has the room, and false with nothing changed if it cannot have it. |
+| `grow_table` | Makes room for `room` rows in table `t`, or for the room that `table_growth` gives it, and then ends its wait if it waits empty. Gives true if the table has the room, and false with nothing changed if it cannot have it. |

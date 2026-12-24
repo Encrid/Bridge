@@ -3,8 +3,8 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
-#ifndef TEST_SHARE_H
-    #define TEST_SHARE_H
+#ifndef TEST_SHARE_TYPES_H
+    #define TEST_SHARE_TYPES_H
 
     #include "bridge_schema.h"
 

@@ -1,0 +1,61 @@
+# src/bridge/bridge_cuts.def
+
+This file names each cut of the rules, as `X(name)` in the list of its area, and gives the id `BRIDGE_CUT_ID_<name>` of each one.
+Each area has its own list, so the rules of 2 areas add their cuts in 2 places. The id 0 is `none`, and `BRIDGE_CUT_IDS` counts the ids.
+`docs/intern/bridge/bridge_cut.c.md` tells how a test build selects a cut.
+
+## The cuts of the relay and of the storage
+
+| Cut | What the test build does with it |
+| --- | --- |
+| `abi_relay_items` | A list relays as one run of bytes, with no check of its items. |
+| `abi_relay_nested` | A refusal in a struct inside a struct does not stop the relay. |
+| `abi_relay_undescribed` | A relay carries a field with no old description of its type. |
+| `clock_flush` | `bridge_flush_clock` takes no count of `clock_back`, so the end of a world does not tell it. |
+| `storage_clone_stray` | The barrier reads the state of the source of a clone, also when its index is past the entity index. |
+| `storage_delete_lists` | A delete at an unload does not free the lists of the other types of each carrier. |
+| `storage_delta_modules` | `apply_delta` does not check the modules before the join of the sections. |
+| `storage_delta_target` | A join that differs from the state that its delta states is taken. |
+| `storage_drop_lists` | An unload that takes a type from its carriers does not free the lists of that type. |
+| `storage_image_zero` | A place of an image that takes more than 8 zero bytes gets a byte of 1 in each 8 of them but the last. |
+| `storage_keep_block` | A table that enters the list of kept tables gives no bytes back to `[budget] columns`. |
+| `storage_marks_rows` | The refresh of the marks keeps the mark of a table with another count of rows, when no stamp is new. |
+| `storage_marks_shape` | The refresh of the marks keeps the mark of a table whose types took another size or another storage. |
+| `storage_resize_dropped` | `apply_resize` calls `count_dropped` with the id 0. So a resize of an entity that is not placed counts nowhere. |
+| `storage_resize_freed` | `storage_resize_gone` does not call `is_alive`. So it passes an id of the generation after a freed index. |
+| `storage_ref_counts` | The check of an image compares no count of references with the fields of the entities. |
+| `storage_resize_generation` | `apply_resize` checks only that the index is in the range. So it counts a resize of a freed index as applied. `find_resized` still refuses it, so only the record changes. |
+| `storage_room_row` | An entity that finds no room in a sparse set keeps the row of its table that it took first. |
+| `storage_room_sets` | An entity that finds no room in a sparse set keeps the rows of the sets before it. |
+| `storage_run_order` | The barrier takes next the module whose next run has the highest turn, and not the lowest. |
+| `storage_seed_back` | Settings that find no room in the heap leave a singleton that was set as not set. |
+| `storage_seed_ends` | New settings leave the heap blocks of the kept value in the heap. |
+| `storage_seed_refs` | Settings leave the index of references as it was, and count no reference of the singleton. |
+| `storage_seed_room` | Settings give a singleton its value with no room in `[budget] references`. |
+| `storage_touch_kept` | The barrier does not mark an empty table that it takes back from the kept tables. |
+| `storage_unkeep_early` | An empty table that gets no block for a row does not go back to the kept tables. |
+| `abi_clone_in_turn` | `clone` reads each source after it wrote the new id of the source before it. So a source that shares its bytes with `out` can be a new id. |
+| `storage_memory_told` | An image that gets no memory for its room is refused with the text `a queue is longer than its room`. |
+| `storage_match_told` | An image with a wrong flag of the matches of a system is refused with the text about `[budget] tables`. |
+| `range_ties` | The sort of the ranges puts 2 ranges with 1 first index in the order against their places in the list. |
+| `range_budget_late` | `bridge_create` holds the ranges against a `[budget]` that its check refused. |
+| `losses_fit` | A load takes a `loss_count` above `UINT32_MAX`, and keeps only its 32 low bits. |
+| `worker_ids` | A load takes a module whose worker gets fewer ids than its `spawns`. |
+| `usage_gaps` | `bridge_usage` counts the gaps that unloaded modules left in the persistent arena. |
+| `usage_ids` | `bridge_module_usage` counts the ids that a spawn took, and not the ids of the workers. |
+| `changes_apart` | The rows of a sparse set stamp its table, and not its type. |
+| `written_apart` | A write term marks and counts only the tables of the spans, also when it writes another table. |
+| `image_sets_mark` | An apply reads the stamps of the sparse sets with no check of their mark. |
+| `image_shape` | An apply takes an image whose shape is not the one of the world. |
+| `doom_husk` | A cascade dooms a husk too, and destroys it. |
+| `clear_early` | A field of clear of a holder that a cascade dooms becomes 0 before the observers get its value. |
+| `clear_unmarked` | Marks no column when an attach gives a reference that a barrier clears. |
+| `changes_taken` | Lists no rows of a table whose id a sparse set took. |
+| `put_rows` | Keeps the stamps of the rows that a refused move wrote. |
+| `written_gone` | Marks no table when a system leaves its walk empty by its own changes, after a write through a target term. |
+| `forget_held` | A barrier keeps the entries of each entity that it changed, also of one that it destroyed. |
+| `refail_unpublished` | A reload that fails after the `shutdown` of the old instance leaves the blocks of ids and the spans as they were. |
+| `lent_early` | The `shutdown` of an old instance hands out the ids that the new one took too. |
+| `clone_refilled` | An image is refused when a clone waits with a new id that left the block of its module. |
+| `clone_forged` | An apply takes each id for the new id of a clone that waits. |
+| `cells_message` | `bridge_read_cells` reads the cells of a message. |

@@ -13,9 +13,10 @@ Then the new instance goes back out:
 3. Mark each type that it would have replaced as not replaced. Those rows stay as they are, under the type that they have.
 4. Release what the new instance declared, with no policy.
 5. Give back what the reload added to the share of the persistent arena.
-6. Discard the new record. The ids and the entities are still those of the old record.
+6. Give the ids of its new workers back: `docs/intern/storage/storage_ids_back.c.md`.
+7. Discard the new record. The ids and the entities are still those of the old record.
 
-Step 2 runs before step 6 destroys the new instance, and before step 5, since a `shutdown` can allocate.
+Step 2 runs before step 7 destroys the new instance, and before step 5, since a `shutdown` can allocate.
 `docs/intern/module/module_shutdown.c.md`, *A new instance that fails*, gives its condition, its timeout and its error.
 The ids and the share of the new record are copies until the swap: `docs/intern/reload/reload_record.c.md`.
 So the `shutdown` takes nothing from the old record, and nothing that it queued is applied.
@@ -36,6 +37,16 @@ The module has no code, so it runs nothing, and `bridge_list_modules` shows it s
 If it states `fail` in `on_error`, the world stops too: `docs/intern/bridge/bridge_stop.c.md`, *A stopped world*.
 A reload with an artifact that works brings the module back over the same rows, and an unload is what ends it.
 
+The `shutdown` of the old instance already applied its changes, with no barrier after it: `docs/intern/module/module_shutdown.c.md`.
+So a block of ids can name an id that was handed out, or that died.
+The spans of the other modules can name rows that moved.
+`reload_fail` then runs the barrier that a reload that works ends with: `docs/intern/bridge/bridge_reload.c.md`.
+The barrier refills each block, publishes the spans again, and advances the tick, so a delta since the failed reload is whole.
+
+The observers of the other modules hear there each change and each message of that `shutdown`, once, as they do in a reload that works.
+They can fail, so this barrier can stop a module, or the world.
+It runs also when the lost module just stopped the world, as the barrier of a phase does.
+
 ## Functions
 
 | Function | Result |
@@ -43,4 +54,4 @@ A reload with an artifact that works brings the module back over the same rows, 
 | `reload_undo` | Takes the new instance back out: its systems, its types, and what the reload added to the share. Runs its `shutdown` first, if its `reload` gave 0 and it has one. |
 | `keep_old` | Puts the systems of the old instance back in storage, as they were. |
 | `stop_old` | Drops the systems of the module and marks it stopped, with what it declared kept. Says so, and calls `bridge_stop` if its `on_error` is `fail`. |
-| `reload_fail` | Gives the lines that the new instance wrote, and says that the reload failed. Takes the new instance out, then keeps the old instance or stops the module. Gives 1. |
+| `reload_fail` | Gives the lines that the new instance wrote, and says that the reload failed. Takes the new instance out, then keeps the old instance, or stops the module and runs a barrier. Gives 1. |

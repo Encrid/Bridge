@@ -1,0 +1,104 @@
+/*
+** Copyright (C) 2026 Enkrid
+**
+** Under the GNU Affero General Public License, version 3 only: see license.
+*/
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "rules.h"
+
+rules_bytes_t rules_take(bridge_world_t *w, int64_t since)
+{
+    rules_bytes_t b = {};
+    bridge_buffer_t out = {};
+
+    b.len = since < 0 ? bridge_take_image(w, out) : bridge_take_delta(w,
+        (uint32_t)since, out);
+    b.at = b.len > 0 ? malloc((size_t)b.len) : nullptr;
+    out = (bridge_buffer_t){ b.at, (uint64_t)b.len };
+    if (b.at && (since < 0 ? bridge_take_image(w, out) : bridge_take_delta(w,
+        (uint32_t)since, out)) != b.len)
+        b.len = -1;
+    return (b);
+}
+
+uint64_t rules_section(rules_bytes_t b, uint32_t id, uint64_t *at)
+{
+    uint64_t pos = b.len >= 16 && b.at && b.at[12] == 2 ? 56 : 40;
+    uint32_t got;
+    uint64_t len;
+
+    *at = 0;
+    while (b.at && b.len > 0 && pos + 16 <= (uint64_t)b.len) {
+        memcpy(&got, b.at + pos, 4);
+        memcpy(&len, b.at + pos + 8, 8);
+        if (len > (uint64_t)b.len - pos - 16)
+            return (0);
+        if (got == id + 1u) {
+            *at = pos;
+            return (len);
+        }
+        pos += 16 + len + (8u - len % 8u) % 8u;
+    }
+    return (0);
+}
+
+/* Gives the section of the byte at, and its place in the section. */
+static uint32_t find_section(rules_bytes_t b, uint64_t *at)
+{
+    uint64_t pos;
+    uint64_t len;
+    uint32_t id = 0;
+
+    while (id < 11) {
+        len = rules_section(b, id, &pos);
+        if (*at >= pos && *at < pos + 16 + len + 8) {
+            *at -= pos;
+            return (id + 1);
+        }
+        id++;
+    }
+    return (0);
+}
+
+bool rules_same(rules_bytes_t a, rules_bytes_t b, rules_try_t *t,
+    const char *what)
+{
+    int64_t i = 0;
+    uint64_t in;
+    uint32_t id;
+
+    if (a.len > 0 && a.len == b.len && !memcmp(a.at, b.at, (size_t)a.len))
+        return (true);
+    while (i < a.len && i < b.len && a.at[i] == b.at[i])
+        i++;
+    in = (uint64_t)i;
+    id = find_section(a, &in);
+    snprintf(t->why, sizeof(t->why), "%s: the images differ at byte %lld, "
+        "of %lld and %lld bytes, in section %u at %llu", what, (long long)i,
+        (long long)a.len, (long long)b.len, id, (unsigned long long)in);
+    return (false);
+}
+
+uint32_t rules_count_sections(rules_bytes_t b)
+{
+    uint32_t found = 0;
+    uint64_t at;
+
+    for (uint32_t id = 0; id < RULES_SECTIONS; id++) {
+        (void)rules_section(b, id, &at);
+        found += at != 0;
+    }
+    return (found);
+}
+
+uint64_t rules_hash(rules_bytes_t b)
+{
+    uint64_t hash = 1'469'598'103'934'665'603ull;
+
+    for (int64_t i = 0; b.at && i < b.len; i++)
+        hash = (hash ^ b.at[i]) * 1'099'511'628'211ull;
+    return (hash);
+}

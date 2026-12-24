@@ -133,6 +133,8 @@ struct storage {
     uint32_t *stamps;
     uint32_t *row_stamps;
     uint32_t *page_stamps;
+    uint32_t *ref_stamps;
+    uint32_t *head_stamps;
     uint32_t words;
     uint32_t type_room;
     uint32_t terms_room;
@@ -186,6 +188,16 @@ struct storage {
     bool following;
     uint64_t delta_sum;
     bool delta_summed;
+    struct row_mark **row_marks;
+    uint32_t marked;
+    struct cell_mark **cell_marks;
+    uint32_t *cell_stamps;
+    uint32_t *item_stamps;
+    struct heap_mark *heap_mark;
+    uint8_t *heap_copy;
+    struct share_mark *share_mark;
+    uint64_t type_sum;
+    uint32_t typed;
 };
 
 typedef struct {

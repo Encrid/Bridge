@@ -33,7 +33,14 @@ static void say_delta(bridge_world_t *server, bridge_world_t *client,
     int done[2] = { -1, -1 };
 
     (void)bridge_run_phase(server, "update");
+    (void)bridge_checksum(server, &sum[2]);
     delta = take_delta(server, since, &len);
+    (void)bridge_checksum(server, &sum[3]);
+    if (!delta) {
+        printf("delta taken no, the server sums the same %s\n",
+            sum[2] == sum[3] ? "yes" : "no");
+        return;
+    }
     (void)bridge_checksum(client, &sum[0]);
     if (delta)
         done[0] = bridge_apply_image(client, delta, (uint64_t)len);

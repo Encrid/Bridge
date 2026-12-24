@@ -8,6 +8,7 @@
 #include "storage.h"
 #include "storage_stamp.h"
 #include "storage_reach.h"
+#include "storage_written.h"
 
 static bool has_changed(uint32_t number, const bridge_system_t *s,
     uint32_t now)
@@ -55,10 +56,19 @@ void storage_mark_written(storage_t *r, const bridge_system_t *s)
     const storage_terms_t *q = s->matched;
     uint32_t number = r->w->ticks;
     const storage_type_t *type;
+    written_t walk;
 
     for (uint32_t k = 0; r->stamps && q && k < s->terms; k++) {
-        type = s->term[k].writes ? s->term[k].touches->type : nullptr;
-        for (uint32_t i = 0; type && i < q->matched; i++)
-            stamp_type(r, q->list[i], type, number);
+        if (!s->term[k].writes)
+            continue;
+        type = s->term[k].touches->type;
+        if (type->kept == BRIDGE_DIRECT_INDEXED)
+            stamp_cells(r, type->id, 0);
+        if (type->list_count)
+            stamp_items(r, type->id, number);
+        walk = walk_written(r, s, k);
+        for (uint32_t t = next_written(r, &walk); t;
+            t = next_written(r, &walk))
+            stamp_type(r, t, type, number);
     }
 }

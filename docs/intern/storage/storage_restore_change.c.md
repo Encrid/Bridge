@@ -22,4 +22,4 @@ The value must then keep its own rules: `docs/intern/storage/storage_restore_pay
 | `is_change_fit` | Tells if the size of a change fits its op and its type. |
 | `put_change` | Writes a change and its value into the queue. |
 | `storage_restore_change` | Reads one change. Gives its length in the queue, or 0 after a refusal. |
-| `storage_restore_ids` | Reads the ids of a spawn block. |
+| `storage_restore_ids` | Reads the ids of a spawn block. Clears `ids_log` and sets its tick, so the next delta holds the whole block. |

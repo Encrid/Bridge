@@ -38,6 +38,8 @@ typedef struct {
 int config_say_misfit(config_seed_t *seed, const bridge_setting_t *s,
     const char *field);
 
+int config_say_short(config_seed_t *seed, enum storage_given given);
+
 void config_place_text(config_seed_t *seed);
 
 int config_seed_setting(config_seed_t *seed, const bridge_setting_t *s);

@@ -3,6 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include <stdio.h>
 #include <string.h>
 
 #include "cases.h"
@@ -105,6 +106,8 @@ void test_state_wide(host_t *h)
     bridge_artifact_t a;
     bridge_setting_t wide[6];
     uint32_t count = 0;
+    bridge_budget_t used = {};
+    bridge_budget_t most = {};
 
     memcpy(wide, TEST_WIDE, sizeof(wide));
     count = pick_settings(h, wide);
@@ -118,6 +121,8 @@ void test_state_wide(host_t *h)
     a.cfg.setting_count = count;
     a.cfg.persistent = 64;
     host_load(h, &a);
+    (void)bridge_usage(h->w, &used, &most);
+    printf("heap used %lld\n", (long long)used.heap);
     host_run_frames(h, 1);
     host_close(h);
 }

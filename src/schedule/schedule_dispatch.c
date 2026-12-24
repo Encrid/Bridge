@@ -37,7 +37,7 @@ static void after_call(module_t *m, bridge_system_t *s, slice_t *out,
     bridge_header_t *h = (bridge_header_t *)m->priv;
 
     if (m->w->profile) {
-        out->nanos += os_get_now() - start;
+        out->nanos += bridge_now(m->w) - start;
         out->calls++;
     }
     if (m->w->validate)
@@ -72,7 +72,7 @@ static void run_system(module_t *m, bridge_system_t *s)
     m->running = s;
     m->turn = s->turn;
     if (m->w->profile)
-        start = os_get_now();
+        start = bridge_now(m->w);
     if (m->w->trace)
         schedule_trace(s, BRIDGE_TRACE_BEGIN);
     call_system(m, s, out);
@@ -86,10 +86,14 @@ void schedule_run_job(void *arg)
     const schedule_job_t *job = arg;
     bridge_system_t *s;
     uint32_t i = 0;
+    bool due;
 
     while (i < job->count) {
         s = job->list[i];
-        if (schedule_is_due(s) && (!job->m->main || s->slices))
+        due = schedule_is_due(s);
+        if (!job->m->main)
+            s->called = due;
+        if (due && (!job->m->main || s->slices))
             run_system(job->m, s);
         i++;
     }

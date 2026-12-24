@@ -1,0 +1,81 @@
+/*
+** Copyright (C) 2026 Enkrid
+**
+** Under the GNU Affero General Public License, version 3 only: see license.
+*/
+#include "planned.h"
+
+planned_t planned;
+
+typedef struct {
+    char letter;
+    void (*follow)(const test_api_t *api, planned_line_t *l);
+} planned_letter_t;
+
+/* p <policy>: the on_unload of each type after it. */
+static void set_policy([[maybe_unused]] const test_api_t *api,
+    planned_line_t *l)
+{
+    planned.policy = planned_read_number(l);
+}
+
+/* tests/rules/rules_plan.h tells each line. */
+static const planned_letter_t LETTERS[] = { { 't', planned_declare },
+    { 'f', planned_find }, { 'p', set_policy }, { 's', planned_add_system },
+    { 'x', planned_add_alone }, { 'o', planned_observe },
+    { 'a', planned_add_actor }, { 'c', planned_add_calls },
+    { 'r', planned_add_answers }, { 'i', planned_add_ids } };
+
+static void follow_line(const test_api_t *api, const char *at, uint32_t len)
+{
+    planned_line_t l = { at + 2, at + len };
+
+    if (len < 2 || at[1] != ' ')
+        return;
+    for (size_t i = 0; i < sizeof(LETTERS) / sizeof(*LETTERS); i++)
+        if (LETTERS[i].letter == at[0])
+            LETTERS[i].follow(api, &l);
+}
+
+/*
+** Follows each text of each list of the settings, in order. A text that has
+** no space after its first letter is no line of a plan.
+*/
+static void follow_plan(const test_api_t *api)
+{
+    const bridge_header_t *h = test_get_header(api);
+    const bridge_given_t *g = (const bridge_given_t *)(api->private_base
+        + h->settings);
+    const bridge_given_value_t *items;
+    uint32_t count = h->setting_count;
+
+    memset(&planned, 0, sizeof(planned));
+    planned.policy = BRIDGE_STRIP;
+    planned.made_count = 1;
+    for (uint32_t i = 0; i < count; i++) {
+        if (g[i].kind != BRIDGE_GIVEN_LIST || g[i].item != BRIDGE_GIVEN_TEXT)
+            continue;
+        items = (const bridge_given_value_t *)(api->private_base
+            + g[i].v.list.at);
+        for (uint32_t k = 0; k < g[i].v.list.count; k++)
+            follow_line(api, (const char *)api->private_base
+                + items[k].text.at, items[k].text.len);
+    }
+}
+
+TEST(init)
+{
+    follow_plan(api);
+    return (planned_act(api, PLANNED_STARTS));
+}
+
+TEST(reload)
+{
+    follow_plan(api);
+    return (planned_act(api, PLANNED_STARTS));
+}
+
+TEST(shutdown)
+{
+    return (planned_act(api, PLANNED_ENDS));
+}

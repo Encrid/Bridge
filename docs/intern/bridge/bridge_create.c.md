@@ -10,10 +10,11 @@ A world loads no module: the host loads each module after `bridge_create`.
 3. Open and start the backends: `src/bridge/bridge_backends.c`.
 4. Take the phases: `src/bridge/bridge_phases.c`.
 5. Take the pairs of `[order]`: `src/schedule/schedule_order.c`.
-6. Take the ranges of ids: `src/bridge/bridge_ranges.c`.
-7. Start the threads that run a phase.
-8. Make the shared block and the storage in it: `src/block/block_create.c`.
-9. Make what a dispatch and a schedule are worked out in: `src/schedule/schedule_account.c`.
+6. Check the budget: `src/block/block_budget.c`. The ranges of ids are held against `[budget] entities`, so it must be good before them.
+7. Take the ranges of ids: `src/bridge/bridge_ranges.c`.
+8. Start the threads that run a phase.
+9. Make the shared block and the storage in it: `src/block/block_create.c`.
+10. Make what a dispatch and a schedule are worked out in: `src/schedule/schedule_account.c`.
 
 ## When create fails
 
@@ -59,7 +60,7 @@ After the first release, a change to what a seam lays out or means increments th
 | Function | Result |
 | --- | --- |
 | `make_bridge` | Gives an empty world that knows its sink. If there is not the memory, it hands the sink a record of its own and gives null. |
-| `check_config` | Refuses a number of the host seam that is unset or another, and the keys that `bridge_take_keys` refuses. Then makes room for the backends and the phases. 1, with a record, if refused. |
+| `check_config` | Refuses a number of the host seam that is unset or another. It also refuses what `bridge_take_keys`, `bridge_take_gap` and `bridge_take_clock` refuse. Then makes room for the backends and the phases. 1, with a record, if refused. |
 | `start_pool` | Refuses an unset `threads` or `stack`, and starts the threads that run a phase. 1, with a record, if refused. |
 | `build_bridge` | Makes each part of the world that the deployment states. 1, with a record, at the first part that is refused. |
 | `bridge_create` | Makes a world of a deployment. Gives the world, or null if the deployment cannot start. |

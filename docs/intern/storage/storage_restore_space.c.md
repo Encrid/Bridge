@@ -5,7 +5,7 @@ This file reads the free space, the section 8 of an image: `docs/intern/storage/
 ## The checks
 
 The gaps of a region must be in order, apart, and below its `used`, which must be inside the region.
-The pass that checks grows the room of the gaps when the image holds more.
+The pass that checks grows the room of the gaps when the image holds more. When there is no memory for it, the text says so: `docs/intern/storage/storage_read_room.c.md`.
 So the pass that writes always finds the room.
 
 The blocks of the heap must be in order, apart, and a whole count of `HEAP_STEP`. They must end below the `used` of the image.

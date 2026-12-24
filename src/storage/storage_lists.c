@@ -79,6 +79,7 @@ void storage_doom_lists(storage_t *r, uint64_t id,
 {
     bridge_list_cell_t *cell;
 
+    stamp_cells(r, type->id, 1);
     for (uint32_t k = 0; k < type->list_count; k++) {
         cell = get_list_cell(r, type, id, k);
         if (cell->at)

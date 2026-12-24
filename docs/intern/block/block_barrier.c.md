@@ -18,7 +18,7 @@ An exclusive system runs steps 1 to 5 alone at each change: `docs/intern/abi/abi
 
 ## The trace
 
-While a host listens, `run_barrier` tells it the begin of the barrier before step 1, and the end after step 11.
+While a host listens, `block_barrier_once` tells it the begin of the barrier before step 1, and the end after step 11.
 The spans of the observers of step 6 thus nest inside the span of their barrier.
 Each pass is one span, so the count of spans matches the count of step 11: `docs/intern/schedule/schedule_trace.c.md`.
 The apply at a change of an exclusive system tells the host nothing, since the span of that system covers it.
@@ -32,6 +32,7 @@ The apply at a change of an exclusive system tells the host nothing, since the s
 
 Each pass is a whole barrier with the eleven steps, so each rule of a barrier holds for it: `docs/extern/bridge.h.md`, *Observer passes*.
 A barrier whose observers queued nothing ends the passes, since the next barrier would apply nothing.
+`block_barrier_once` and `block_barrier_passes` run the first pass and the others apart, so a caller can read a count between them.
 
 ## The modules with work
 
@@ -66,6 +67,7 @@ A destroy that the module may not do counts the same way: `src/storage/storage_s
 | Function | Result |
 | --- | --- |
 | `finish_barrier` | Ends a barrier once its observers ran: no observer pending, the failure budgets settled, each log drained, the work list kept, and the barrier counted. |
-| `run_barrier` | Runs one barrier, with the steps of *The steps of a barrier*. While a host listens, a trace begin comes before them and a trace end after. |
 | `has_queued` | Gives whether a module on the work list has a change in its queue. |
+| `block_barrier_once` | Runs one pass of a barrier, with the steps of *The steps of a barrier*. While a host listens, a trace begin comes before them and a trace end after. |
+| `block_barrier_passes` | Runs the passes after the first one, by the rules of *Passes*. |
 | `block_barrier` | Runs a barrier, and runs it again by the rules of *Passes*. |

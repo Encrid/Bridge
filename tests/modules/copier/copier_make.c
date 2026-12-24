@@ -5,6 +5,7 @@
 */
 #include "copier.h"
 
+static const uint64_t FAR = UINT64_MAX;
 uint64_t copier_ids[NAMES];
 uint32_t copier_frame;
 
@@ -93,6 +94,7 @@ static void clone_all(void)
     (void)copier_clone(&copier_ids[C], 1, &copier_ids[CC]);
     (void)copier_clone(&copier_ids[X], 1, &copier_ids[CX]);
     bridge_destroy(copier_ids[CX]);
+    (void)copier_clone(&FAR, 1, &copier_ids[CF]);
     attach(C1, BODY, 7);
     for (uint32_t i = C; i <= C2; i++)
         bridge_detach(copier_ids[i], copier_slot[PREFAB]);

@@ -6,6 +6,7 @@
 #ifndef BRIDGE_SRC_STORAGE_RUNS_H
     #define BRIDGE_SRC_STORAGE_RUNS_H
 
+    #include "bridge_cut.h"
     #include "storage_inside.h"
 
 static inline bool is_before(const module_t *a, const module_t *b)
@@ -14,7 +15,7 @@ static inline bool is_before(const module_t *a, const module_t *b)
     uint64_t other = b->marks[b->mark_at].turn;
 
     if (turn != other)
-        return (turn < other);
+        return ((turn < other) != BRIDGE_CUT(storage_run_order));
     return (a->place < b->place);
 }
 

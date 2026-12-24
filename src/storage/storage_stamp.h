@@ -20,10 +20,8 @@ static inline void forget_marks(storage_t *r, uint32_t t)
 {
     if (r->col_hash)
         memset(r->col_hash + (size_t)t * r->type_room, 0, 8u * r->type_room);
-    if (r->stamps) {
+    if (r->stamps)
         memset(r->stamps + (size_t)t * r->type_room, 0, 4u * r->type_room);
-        r->row_stamps[t] = 0;
-    }
 }
 
 static inline void stamp_column(storage_t *r, uint32_t t, uint32_t id,
@@ -38,8 +36,12 @@ static inline void stamp_type(storage_t *r, uint32_t t,
 {
     if (type->kept == BRIDGE_SPARSE_SET)
         t = r->set_table[type->slot];
-    if (type->kept <= BRIDGE_TOGGLE)
+    if (type->kept <= BRIDGE_TOGGLE && t)
         stamp_column(r, t, type->id, number);
+    if (type->kept == BRIDGE_DIRECT_INDEXED && r->cell_stamps)
+        r->cell_stamps[2u * type->id] = number;
+    if (type->list_count)
+        stamp_items(r, type->id, number);
 }
 
 static inline void stamp_later(storage_t *r, uint32_t to, uint32_t from,

@@ -24,7 +24,7 @@ It makes the cell of the entity zero either way.
 | Function | Result |
 | --- | --- |
 | `set_single` | Makes a singleton have a value, zero until one is written, or have none. |
-| `give_cell` | Gives the entity at `index` the direct-indexed component of `slot`, or takes it. |
+| `give_cell` | Gives the entity at `index` the direct-indexed component of `slot`, or takes it. Stamps the slot of its cells. |
 | `carry_value` | Writes one column of the row that an entity moves into, with the bit of a toggled column. |
 | `carry_row` | Writes each column of the row that an entity moves into. |
 | `move_row` | Moves the entity at `index` to table `to`. Does nothing if the entity is in `to` already. |

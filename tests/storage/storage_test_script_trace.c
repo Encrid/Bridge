@@ -15,8 +15,8 @@ static void hear_trace([[maybe_unused]] void *ud, const bridge_trace_t *t)
 {
     if (t->step != BRIDGE_TRACE_BEGIN)
         return;
-    if (t->observer)
-        printf("trace: observer %.*s\n", (int)t->name_len, t->name);
+    printf("trace: %s %.*s\n", t->observer ? "observer" : "system",
+        (int)t->name_len, t->name);
     if (script_name || !strstr(t->name, ":see")
         || t->name_len >= sizeof(script_copy))
         return;

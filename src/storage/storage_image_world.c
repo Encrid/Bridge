@@ -36,12 +36,12 @@ void storage_image_world(const storage_t *r, image_out_t *o)
 
 void storage_image_index(const storage_t *r, image_out_t *o)
 {
-    if (o->delta) {
-        storage_delta_index(r, o);
+    if (o->delta && storage_delta_index(r, o))
         return;
+    if (!o->delta) {
+        image_put_u32(o, r->high);
+        image_put_u32(o, r->free_head);
     }
-    image_put_u32(o, r->high);
-    image_put_u32(o, r->free_head);
     image_put(o, r->index, 12ull * r->high);
     image_put_zero(o, (8u - 12ull * r->high % 8u) % 8u);
     storage_image_bits(o, r->spare, 0, r->high);
@@ -63,6 +63,10 @@ void storage_follow(storage_t *r)
     r->following = true;
     r->follows_sum = r->delta_summed ? r->delta_sum : storage_sum_image(r);
     r->delta_summed = false;
-    for (uint32_t p = 0; r->page_stamps && p < pages; p++)
+    for (uint32_t p = 0; r->page_stamps && p < pages; p++) {
         r->page_stamps[p] = r->w->ticks - 1u;
+        r->head_stamps[p] = r->w->ticks - 1u;
+    }
+    for (uint32_t e = 0; r->ref_stamps && e <= r->w->references; e++)
+        r->ref_stamps[e] = r->w->ticks - 1u;
 }

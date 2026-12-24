@@ -55,6 +55,7 @@ static void place_pair(storage_t *r, clone_group_t *g, uint32_t i)
     uint64_t pair[2];
     uint32_t to;
     uint8_t folded;
+    bool cut = BRIDGE_CUT(storage_clone_stray);
 
     memcpy(pair, g->pairs + 16u * i, 16);
     to = (uint32_t)pair[1];
@@ -64,7 +65,8 @@ static void place_pair(storage_t *r, clone_group_t *g, uint32_t i)
         return;
     }
     place_one(r, to);
-    if (folded & DESTROYED || r->folded[(uint32_t)pair[0]] & CLONED)
+    if (folded & DESTROYED || ((!is_alive(r, pair[0])) & !cut)
+        || r->folded[(uint32_t)pair[0]] & CLONED)
         return;
     for (g->word = 0; g->word < r->words; g->word++)
         copy_word(r, pair[0], to, g);

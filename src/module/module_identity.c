@@ -5,6 +5,7 @@
 */
 #include <string.h>
 
+#include "bridge_cut.h"
 #include "module.h"
 
 static bool has_form(const char *id)
@@ -19,7 +20,9 @@ static bool has_form(const char *id)
 
 int module_check_identity(bridge_world_t *w, const char *id)
 {
-    if (!id || !*id) {
+    bool cut = BRIDGE_CUT(identity_none);
+
+    if ((!id || !*id) & !cut) {
         say_error(w, "a module with no identity is refused");
         return (1);
     }

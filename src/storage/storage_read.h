@@ -74,6 +74,8 @@ static inline void image_get(image_in_t *in, void *to, uint64_t n)
 
 bool image_check(image_in_t *in, bool ok, const char *why);
 
+bool image_check_room(image_in_t *in, bool ok, const char *why);
+
 void image_pad(image_in_t *in, uint64_t n);
 
 void image_bits(image_in_t *in, uint64_t *to, uint32_t n);
@@ -85,6 +87,8 @@ bool image_head(image_in_t *in, uint64_t *body);
 int storage_check_head(image_in_t *in, uint32_t kind);
 
 void storage_restore_manifest(storage_t *r, image_in_t *in);
+
+void storage_read_modules(const bridge_world_t *w, image_in_t *in);
 
 void storage_restore_order(storage_t *r, image_in_t *in);
 

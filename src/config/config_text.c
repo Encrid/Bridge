@@ -5,6 +5,7 @@
 */
 #include <string.h>
 
+#include "bridge_cut.h"
 #include "config.h"
 
 static uint32_t get_text_len(const bridge_setting_t *s)
@@ -48,14 +49,15 @@ int config_seed_array(config_seed_t *seed, const schema_field_t *field,
     const bridge_setting_t *s)
 {
     uint32_t len = get_text_len(s);
+    bool cut = BRIDGE_CUT(setting_text_room);
 
     if (field->kind != SCHEMA_CHAR || s->kind != BRIDGE_STRING)
         return (config_say_misfit(seed, s, "an array, which only a list, or "
             "text into a char array, fills"));
-    if (len + 1 > field->count)
+    if ((len + 1 > field->count) & !cut)
         return (config_refuse(seed, "its setting '%.80s' is %u bytes of "
             "text, and the field it names holds %d with the zero that ends "
             "it", s->key, len, (int)field->count));
-    memcpy(seed->row + field->offset, s->v.s, len);
+    memcpy(seed->row + field->offset, s->v.s, (size_t)len * !cut);
     return (0);
 }

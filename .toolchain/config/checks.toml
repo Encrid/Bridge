@@ -14,7 +14,7 @@ plugins = "modules"
 
 [[branches.exception]]
 path = "src/bridge/bridge_destroy.c"
-line = 61
+line = 63
 col = 16
 side = "false"
 why = "If the pin fails, Bridge keeps the handle of the library open, so that the library stays: docs/intern/bridge/bridge_destroy.c.md, The libraries of the backends. A case that makes the pin fail keeps that handle, and test --leaks counts it as a leak."
@@ -22,3 +22,8 @@ why = "If the pin fails, Bridge keeps the handle of the library open, so that th
 [[dup.exception]]
 paths = ["docs/contributing/coding_style.md", "docs/contributing/coding_style_cxx.md"]
 why = "Each coding guide states each of its rules in full, for a reader of one language."
+
+[[paths.exception]]
+paths = ["tests/shared/cases/seam.toml"]
+texts = ["C\u003A/a{200}"]
+why = "The cases of a long library path claim the path that the record tells: a made-up path on a drive C, which no machine of the project holds."

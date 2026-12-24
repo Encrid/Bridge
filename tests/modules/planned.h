@@ -1,0 +1,98 @@
+/*
+** Copyright (C) 2026 Enkrid
+**
+** Under the GNU Affero General Public License, version 3 only: see license.
+*/
+#ifndef TEST_PLANNED_H
+    #define TEST_PLANNED_H
+
+    #include "played.h"
+    #include "test_module.h"
+
+constexpr uint32_t PLANNED_MOST = 16;
+constexpr uint32_t PLANNED_WATCHERS = 4;
+constexpr uint32_t PLANNED_NONE = UINT32_MAX;
+constexpr uint32_t PLANNED_CALLS = 400;
+constexpr uint32_t PLANNED_ACTORS = 8;
+constexpr uint32_t PLANNED_TURNS = 12;
+
+/*
+** Who makes the calls of a plan: the actors ca and cb, then the observers oa
+** to od, then init or reload, and shutdown.
+*/
+enum planned_actor : uint32_t {
+    PLANNED_WATCHES = 2,
+    PLANNED_STARTS = 6,
+    PLANNED_ENDS = 7
+};
+
+typedef struct {
+    const char *at;
+    const char *end;
+} planned_line_t;
+
+/* A call that the system of an actor makes at a run of it, from 1. */
+typedef struct {
+    uint32_t actor;
+    uint32_t run;
+    uint32_t w[PLAYED_WORDS];
+} planned_call_t;
+
+/* What the runs of a system or an observer answer, in turn. */
+typedef struct {
+    uint32_t answers[PLANNED_TURNS];
+    uint32_t count;
+    uint32_t run;
+} planned_turns_t;
+
+typedef struct {
+    uint32_t types[PLANNED_MOST];
+    uint32_t sizes[PLANNED_MOST];
+    uint32_t layouts[PLANNED_MOST];
+    uint32_t type_count;
+    uint32_t systems[PLANNED_MOST];
+    uint32_t drops[PLANNED_MOST];
+    uint32_t answers[PLANNED_MOST];
+    uint32_t system_count;
+    uint32_t policy;
+    uint32_t watchers[PLANNED_WATCHERS];
+    uint32_t attach[PLANNED_WATCHERS];
+    uint32_t hears[PLANNED_WATCHERS];
+    bool valued[PLANNED_WATCHERS];
+    uint32_t watcher_count;
+    uint32_t term_size;
+    planned_call_t calls[PLANNED_CALLS];
+    uint32_t call_count;
+    uint32_t actor_count;
+    uint32_t runs[PLANNED_ACTORS];
+    uint64_t made[PLAYED_MADE];
+    uint32_t made_count;
+    planned_turns_t turns[2][PLANNED_ACTORS];
+} planned_t;
+
+extern planned_t planned;
+
+uint32_t planned_read_number(planned_line_t *l);
+uint32_t planned_read_list(planned_line_t *l, uint32_t *out, uint32_t most);
+uint32_t planned_read_word(planned_line_t *l, const char **word);
+void planned_declare(const test_api_t *api, planned_line_t *l);
+void planned_find(const test_api_t *api, planned_line_t *l);
+void planned_add_alone(const test_api_t *api, planned_line_t *l);
+void planned_add_system(const test_api_t *api, planned_line_t *l);
+void planned_observe(const test_api_t *api, planned_line_t *l);
+void planned_add_actor(const test_api_t *api, planned_line_t *l);
+void planned_add_calls(const test_api_t *api, planned_line_t *l);
+void planned_add_answers(const test_api_t *api, planned_line_t *l);
+int planned_answer(const test_api_t *api, uint32_t kind, uint32_t k);
+void planned_add_ids(const test_api_t *api, planned_line_t *l);
+int planned_act(const test_api_t *api, uint32_t actor);
+void planned_play(const test_api_t *api, const uint32_t *w);
+void planned_hear(const test_api_t *api, uint32_t watcher);
+uint32_t planned_put_value(const test_api_t *api, uint32_t type,
+    uint32_t seed);
+
+void planned_tell(const test_api_t *api, uint32_t watcher);
+void planned_say(const test_api_t *api, const char *text, uint32_t a0,
+    uint32_t a1);
+
+#endif

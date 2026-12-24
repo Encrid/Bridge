@@ -74,12 +74,17 @@ static void convert_all(const convert_t *c)
     }
     for (uint32_t k = 0; k < c->count; k++)
         heap_rekey(&r->w->heap, c->moves[k].from->id, c->moves[k].to->id);
+    storage_settle_refs(r);
+    forget_all(r);
+    storage_doom(r);
+    free_kept(r, true);
 }
 
 enum storage_moved storage_convert(storage_t *r, const storage_move_t *moves,
     uint32_t count)
 {
     convert_t c = { r, moves, count, nullptr, nullptr };
+    enum storage_moved moved;
     size_t total = 0;
 
     for (uint32_t k = 0; k < count; k++)
@@ -88,15 +93,9 @@ enum storage_moved storage_convert(storage_t *r, const storage_move_t *moves,
     if (!c.had)
         return (STORAGE_NO_MEMORY);
     c.was = (uint8_t *)(c.had + count);
-    if (!storage_fold_moves(&c)) {
-        free(c.had);
-        return (STORAGE_NO_ROOM);
-    }
-    convert_all(&c);
-    storage_settle_refs(r);
-    forget_all(r);
-    storage_doom(r);
-    free_kept(r, true);
+    moved = storage_fold_moves(&c);
+    if (moved == STORAGE_MOVED)
+        convert_all(&c);
     free(c.had);
-    return (STORAGE_MOVED);
+    return (moved);
 }

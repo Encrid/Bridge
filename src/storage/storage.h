@@ -203,6 +203,8 @@ typedef struct {
 
 void storage_mend_refs(storage_t *r);
 
+void storage_free_empty(storage_t *r);
+
 uint32_t storage_take_ranged(storage_t *r, uint32_t place);
 
 [[nodiscard]] int storage_claim(storage_t *r, uint64_t id);
@@ -254,6 +256,10 @@ uint64_t storage_take_delta(const storage_t *r, uint32_t since, uint8_t *at,
 int storage_apply_any(storage_t *r, const void *at, uint64_t len,
     char *why);
 
+bool storage_mark_rows(storage_t *r);
+
+void storage_drop_row_marks(storage_t *r);
+
 void storage_follow(storage_t *r);
 
 int storage_table_types(const storage_t *r, uint32_t t, uint32_t *out,
@@ -303,11 +309,29 @@ void storage_drop(storage_t *r, storage_type_t *type,
     enum bridge_on_unload policy);
 
 void storage_release(storage_t *r, const uint64_t *ids, uint32_t count);
+uint32_t storage_count_free(const storage_t *r, uint32_t range,
+    uint32_t most);
+void storage_mark_ids(const storage_t *r, module_t *m);
+void storage_give_ids(storage_t *r, module_t *m);
+void storage_note_ids(module_t *m, uint32_t tick, uint32_t added);
+uint32_t storage_ids_tail(const module_t *m, uint32_t since);
 
 void storage_hand_out(storage_t *r, const uint64_t *ids, uint32_t count);
 
-[[nodiscard]] uint32_t storage_give_single(storage_t *r,
-    storage_type_t *type, const void *bytes, uint32_t size);
+typedef struct {
+    uint8_t *row;
+    bridge_list_cell_t *cells;
+    bool set;
+} single_kept_t;
+
+enum storage_given : uint32_t {
+    STORAGE_GIVEN = 0,
+    STORAGE_NO_HEAP = 1,
+    STORAGE_NO_REFS = 2
+};
+
+[[nodiscard]] enum storage_given storage_give_single(storage_t *r,
+    storage_type_t *type, const void *bytes, single_kept_t *kept);
 
 bool storage_is_alive(storage_t *r, uint64_t id);
 

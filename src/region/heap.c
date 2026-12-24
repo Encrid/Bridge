@@ -62,5 +62,17 @@ uint32_t heap_take(heap_t *h, uint32_t len, heap_owner_t who)
         (h->count - i) * sizeof(*h->blocks));
     h->blocks[i] = (heap_block_t){ at, want, who.owner, who.type, 0 };
     h->count++;
+    h->edits++;
     return (at);
+}
+
+void heap_give_back(heap_t *h, uint32_t at)
+{
+    uint32_t i = heap_find(h, at);
+
+    region_give(&h->space, at - h->base, h->blocks[i].len);
+    h->count--;
+    memmove(&h->blocks[i], &h->blocks[i + 1],
+        (h->count - i) * sizeof(*h->blocks));
+    h->edits++;
 }

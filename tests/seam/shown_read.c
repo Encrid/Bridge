@@ -35,8 +35,9 @@ static void say_table(host_t *h, const bridge_table_row_t *t)
     int n = bridge_table_types(h->w, t->table, types, 8);
 
     bridge_read_column(h->w, t->table, test_find_type(h, "shown:Pos"), &pos);
-    printf("table rows %u ids %s types %d x %d", t->rows,
-        t->ids[0] ? "set" : "zero", n, ((const int32_t *)pos.base)[0]);
+    printf("table rows %u ids %s types %d x %d", t->rows, !t->rows ? "none"
+        : t->ids[0] ? "set" : "zero", n,
+        t->rows ? ((const int32_t *)pos.base)[0] : 0);
     if (bridge_read_column(h->w, t->table, test_find_type(h, "shown:Mark"),
         &mark) == 1)
         printf(" mark base %s stride %u", mark.base ? "set" : "null",

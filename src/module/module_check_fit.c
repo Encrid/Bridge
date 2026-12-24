@@ -5,6 +5,7 @@
 */
 #include <stdckdint.h>
 
+#include "bridge_cut.h"
 #include "module.h"
 
 int module_lay_private(const bridge_module_config_t *cfg, uint64_t granule,
@@ -41,10 +42,11 @@ int module_check_fit(const module_check_t *k)
     const bridge_module_config_t *cfg = k->cfg;
     constexpr uint32_t record = sizeof(bridge_log_record_t);
     module_private_t at;
+    bool cut = BRIDGE_CUT(config_unset);
 
     if (check_log_level(k))
         return (1);
-    if (!cfg->config || !*cfg->config)
+    if ((!cfg->config || !*cfg->config) & !cut)
         return (module_refuse(k->w, k->id, "config is unset"));
     if (cfg->spawns > (int64_t)k->w->entities)
         return (module_refuse(k->w, k->id, "its spawns of %lld is more than "

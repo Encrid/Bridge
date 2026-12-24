@@ -4,8 +4,8 @@ This file checks the entity index, for `docs/intern/storage/storage_check_world.
 
 ## The checks
 
-The entry 0 is zero. A dead entry is not a husk, and is spare only when it is in a range.
-A live entry has a generation, and is held, empty, or at a row of a live table whose id points back to it.
+The entry 0 is zero and no husk: no entity has it, and the singletons are on it. A dead entry is not a husk, and is spare only when it is in a range.
+A held entry is not a husk. A live entry has a generation, and is held, empty, or at a row of a live table whose id points back to it.
 That table must not be a sparse set, because the index never points into one.
 So each entry in a table names a row of a table that the count of the rows holds.
 

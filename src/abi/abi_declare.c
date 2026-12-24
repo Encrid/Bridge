@@ -8,18 +8,20 @@
 
 #include "abi_declare.h"
 #include "abi_entry.h"
+#include "bridge_cut.h"
 
 static int read_stated(declaring_t *g, uint64_t at)
 {
     module_t *m = g->m;
     bridge_declaration_t *d = &g->d;
     const void *stated = abi_get_stated(m, at, sizeof(*d), "declare");
+    bool late = BRIDGE_CUT(abi_declare_in_init);
     const char *name;
 
     if (!stated)
         return (1);
     memcpy(d, stated, sizeof(*d));
-    if (!m->in_init)
+    if ((!m->in_init) & !late)
         return (abi_refuse(m, "declare is called outside init"));
     name = get_scratch(m, d->name, d->name_len);
     g->desc = get_scratch(m, d->desc, d->desc_len);
@@ -57,26 +59,25 @@ bool abi_is_writable(const module_t *m, const declared_type_t *c)
         || abi_is_listed(m->write, m->write_count, c->name));
 }
 
-static uint32_t take_slot(declaring_t *g)
+static uint32_t take_slot(const declaring_t *g)
 {
     module_t *m = g->m;
     declared_type_t *c = g->c;
     uint32_t i = 0;
+    bool cut = BRIDGE_CUT(declare_found);
 
     while (i < m->declared_count && m->declared[i] != c)
         i++;
-    if (i < m->declared_count)
-        return (i);
-    m->policy[i] = g->d.on_unload;
-    m->declared[i] = c;
-    m->may_write[i] = abi_is_writable(m, c);
-    storage_let_use(m->w->storage, m, c->type, m->may_write[i]);
-    storage_let_keep(m->w->storage, c->type,
-        c->on_destroy == BRIDGE_ON_DESTROY_KEEP,
-        c->on_clone == BRIDGE_ON_CLONE_COPY);
-    c->declarers++;
-    m->w->layout_moved = 1;
-    m->declared_count++;
+    if (i == m->declared_count) {
+        m->declared[i] = c;
+        m->may_write[i] = abi_is_writable(m, c);
+        storage_let_use(m->w->storage, m, c->type, m->may_write[i]);
+        m->declared_count++;
+        abi_hold_declared(g, i);
+    } else if (!m->policy[i] & !cut) {
+        c->users--;
+        abi_hold_declared(g, i);
+    }
     return (i);
 }
 

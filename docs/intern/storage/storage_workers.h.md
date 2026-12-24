@@ -14,5 +14,5 @@ So one record tells the module of each fault, as at a `split` of 1, and the fail
 
 | Function | Result |
 | --- | --- |
-| `fold_worker` | Adds the counts and `changed_now` of one worker to the module, and sets those of the worker to 0. |
+| `fold_worker` | Adds the counts, `skipped` too, and `changed_now` of one worker to the module, and sets those of the worker to 0. |
 | `storage_fold_workers` | Folds each worker of each module of the work list. A module with no workers is left as it is. |

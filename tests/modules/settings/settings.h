@@ -36,6 +36,8 @@
         flags_t flags; \
         double ratio; \
         int64_t big; \
+        char letter[1]; \
+        int32_t lone[1]; \
         SETTINGS_WIDE \
     }
 

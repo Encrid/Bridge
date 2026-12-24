@@ -3,29 +3,37 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bridge_cut.h"
 #include "schedule.h"
 
 static void count_failure(bridge_world_t *w, bridge_system_t *s)
 {
-    say_t about = { s->m, s, BRIDGE_ERR };
+    say_held_t about = { { s->m, s, BRIDGE_ERR }, &s->gap, 0, 0 };
     module_t *m = s->m;
+    bool reach = !BRIDGE_CUT(reach_failures);
+    bool own = !BRIDGE_CUT(forgive_own);
 
-    if (!s->one.failed && s->failures)
+    if ((!s->one.failed && s->failures) & own)
         s->failures--;
     if (!s->one.failed)
         return;
     s->failures++;
-    if (m->max_failures > 0 && s->failures >= m->max_failures && !m->reached)
+    if ((m->max_failures > 0 && s->failures >= m->max_failures
+        && !m->reached) & reach)
         m->reached = s;
-    say_about(w, &about, "%s '%s' failed: %s",
+    say_gapped(w, &about, "%s '%s' failed: %s",
         s->observer ? "observer" : "system", s->name, s->one.why);
 }
 
 static void account_job(bridge_world_t *w, const schedule_job_t *job)
 {
+    bool now = BRIDGE_CUT(account_called);
+    bool due;
+
     block_note_work(w, job->m);
     for (uint32_t i = 0; !job->m->main && i < job->count; i++) {
-        if (!schedule_is_due(job->list[i]))
+        due = schedule_is_due(job->list[i]);
+        if (!job->list[i]->called | (now & !due))
             continue;
         if (job->list[i]->slices)
             schedule_fold_slices(job->list[i]);
@@ -50,6 +58,7 @@ void schedule_run_batch(schedule_pass_t *pass)
         pool_run(w->pool, &batch);
     for (uint32_t k = 0; k < pass->count; k++)
         account_job(w, w->run_handed[k]);
+    bridge_say_clock(w);
     pass->count = 0;
     pass->slices = 0;
     w->ticks++;

@@ -31,3 +31,4 @@ Everything past `used` was never handed out. `peak` is the highest that `used` e
 | `region_take` | `src/region/region_take.c` | Takes a piece: `docs/intern/region/region_take.c.md`, *Functions*. |
 | `region_grow` | `src/region/region_take.c` | Makes a piece longer where it is: `docs/intern/region/region_take.c.md`, *Functions*. |
 | `region_get_most` | `src/region/region_take.c` | Tells how long the longest piece is: `docs/intern/region/region_take.c.md`, *Functions*. |
+| `region_get_held` | `src/region/region_held.c` | Tells how many bytes are in use: `docs/intern/region/region_held.c.md`, *Functions*. |

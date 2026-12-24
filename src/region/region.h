@@ -37,4 +37,6 @@ void region_bump(region_t *r, uint32_t by);
 
 uint32_t region_get_most(const region_t *r);
 
+uint32_t region_get_held(const region_t *r);
+
 #endif
