@@ -45,8 +45,8 @@ bool rules_written(rules_try_t *t)
         since = (uint32_t)bridge_read_tick(s.w.h.w);
         plan_forget();
         ok = ok && (!bridge_run_phase(s.w.h.w, "update") || kept_fail(t,
-            "the phase failed: %s", plan_heard.error)) && written_judge(&s, since, t)
-            && written_end(&s, &r, t);
+            "the phase failed: %s", plan_heard.error))
+            && written_judge(&s, since, t) && written_end(&s, &r, t);
     }
     if (ok && (!s.flips[0] || !s.flips[1]))
         ok = kept_fail(t, "no write through a target, or in a sparse walk");

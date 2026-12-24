@@ -90,9 +90,9 @@ void planned_declare(const test_api_t *api, planned_line_t *l)
     planned.sizes[k] = v[2];
     planned.types[k] = api->declare(api, TEST_STATE(api,
         bridge_declaration_t, test_put(api, name, name_len), name_len,
-        (enum bridge_kind)(v[0] % 8), v[2], v[3], desc_len ? test_put(api, l->at,
-            desc_len) : 0, desc_len, (enum bridge_on_unload)planned.policy,
-        (enum bridge_storage)v[1],
+        (enum bridge_kind)(v[0] % 8), v[2], v[3], desc_len ? test_put(api,
+            l->at, desc_len) : 0, desc_len,
+        (enum bridge_on_unload)planned.policy, (enum bridge_storage)v[1],
         v[0] / 8 ? BRIDGE_ON_DESTROY_KEEP : BRIDGE_ON_DESTROY_REMOVE,
         BRIDGE_ON_CLONE_COPY));
     planned.type_count++;
