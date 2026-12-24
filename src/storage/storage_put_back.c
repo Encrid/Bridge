@@ -44,15 +44,15 @@ static void put_tables(storage_t *r, const storage_saved_t *s)
 
 void storage_put_back(storage_t *r, const storage_saved_t *s)
 {
-    uint32_t dirty;
+    uint32_t more;
 
     free_made(r, s);
-    dirty = r->dirty_count - s->was.dirty_count;
+    more = r->table_high - s->was.table_high;
     put_tables(r, s);
     memcpy(s->space.gaps, s->gaps, s->space.count * sizeof(*s->gaps));
     r->w->column_space = s->space;
     *r = s->was;
-    r->dirty_count += dirty * (uint32_t)BRIDGE_CUT(new_tables);
+    r->table_high += more * (uint32_t)BRIDGE_CUT(new_tables);
     storage_put_blocks(r, s);
     storage_put_marks(r, s);
 }
