@@ -25,17 +25,26 @@ void storage_doom_gone(storage_t *r, uint32_t index, const uint64_t *before,
     }
 }
 
+void storage_doom_seated(storage_t *r, uint32_t index)
+{
+    bool cut = (r->folded[index] & CLONED) != 0;
+
+    cut &= BRIDGE_CUT(clone_seated);
+    if ((!r->list_types) | cut)
+        return;
+    get_carried(r, index, r->before);
+    storage_doom_gone(r, index, r->before, r->folded[index] & DESTROYED
+        ? nullptr : get_work(r, index));
+}
+
 void storage_doom_changed(storage_t *r)
 {
     uint32_t index;
 
     for (uint32_t i = 0; r->list_types && i < r->changed_count; i++) {
         index = r->changed[i];
-        if (r->folded[index] & (DROPPED | CLONED))
-            continue;
-        get_carried(r, index, r->before);
-        storage_doom_gone(r, index, r->before, r->folded[index] & DESTROYED
-            ? nullptr : get_work(r, index));
+        if (!(r->folded[index] & (DROPPED | CLONED)))
+            storage_doom_seated(r, index);
     }
 }
 
