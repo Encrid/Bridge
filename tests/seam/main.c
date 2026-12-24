@@ -1862,6 +1862,8 @@ static const host_case_t TEST_CASES[] = {
         test_relay_list, "grow", test_set_noting },
     { "bridge_relay-of-a-list-field-of-more-items-than-its-room-of-now-refused",
         test_relay_list, "shrink", test_set_noting },
+    { "bridge_relay-of-a-list-field-of-more-items-than-its-room-of-then-refused",
+        test_relay_list, "past", test_set_noting },
     { "bridge_relay-of-a-list-of-an-enum-whose-constant-changed-refused",
         test_relay_list, "teams", test_set_noting },
     { "bridge_relay-of-a-list-of-an-enum-of-a-wider-integer-refused",
