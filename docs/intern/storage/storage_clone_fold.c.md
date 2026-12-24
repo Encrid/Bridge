@@ -10,8 +10,8 @@ Its work set gets each type that its source carries, but those of `get_uncopied`
 A dead source gives nothing, so the copy stays empty.
 
 A new id can be dead, and then its pair gives nothing.
-In a reload, the queue of the new instance waits while the barrier of the `shutdown` of the old one applies.
-That barrier also makes the new ids live, so a `destroy` of such an id in the `shutdown` kills it before its copy exists.
+In a reload, the queue of the new instance waits while the changes of the `shutdown` of the old one apply.
+That apply also makes the new ids live, so a `destroy` of such an id in the `shutdown` kills it before its copy exists.
 In a group, a change of another new instance can do the same, when its queue applies first.
 The entry of a dead entity names no table, so a read of its set would be outside the array of the sets.
 

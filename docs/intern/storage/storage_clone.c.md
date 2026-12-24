@@ -10,6 +10,9 @@ The new id is placed in its table. Then, for each type of its work set that the 
 A toggle copies its bit, and the column is stamped for `track_changes`.
 Each reference field of the value, of clear, cascade or keep, is remapped by `map_id`. `ref_at` lists the fields that keep after the others.
 
+A new id can have components before its copy comes: in a reload, the `shutdown` of the old instance can attach to it.
+So `storage_doom_seated` first marks the block of each list that the new id loses. `copy_word` marks the block of each list that the copy replaces.
+
 Each list of the copy takes a new block and copies the items: `docs/intern/storage/storage_list_put.c.md`. Each that finds no block is counted for the module.
 No copy is made when the new id was destroyed in the phase, or when its source is a copy of the same barrier.
 A dropped copy is not placed, and each module that asked it counts it in `left`, as `write_value` does.

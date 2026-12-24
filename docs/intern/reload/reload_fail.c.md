@@ -37,6 +37,11 @@ The module has no code, so it runs nothing, and `bridge_list_modules` shows it s
 If it states `fail` in `on_error`, the world stops too: `docs/intern/bridge/bridge_stop.c.md`, *A stopped world*.
 A reload with an artifact that works brings the module back over the same rows, and an unload is what ends it.
 
+The `shutdown` of the old instance already applied its changes, with no barrier after it: `docs/intern/module/module_shutdown.c.md`.
+So the blocks of ids can name ids that were handed out or that died, and the spans of the other modules can name rows that moved.
+`reload_fail` then runs `block_apply`, which refills each block and publishes the spans again.
+It is no barrier: no observer runs, since the world can be stopped.
+
 ## Functions
 
 | Function | Result |
@@ -44,4 +49,4 @@ A reload with an artifact that works brings the module back over the same rows, 
 | `reload_undo` | Takes the new instance back out: its systems, its types, and what the reload added to the share. Runs its `shutdown` first, if its `reload` gave 0 and it has one. |
 | `keep_old` | Puts the systems of the old instance back in storage, as they were. |
 | `stop_old` | Drops the systems of the module and marks it stopped, with what it declared kept. Says so, and calls `bridge_stop` if its `on_error` is `fail`. |
-| `reload_fail` | Gives the lines that the new instance wrote, and says that the reload failed. Takes the new instance out, then keeps the old instance or stops the module. Gives 1. |
+| `reload_fail` | Gives the lines that the new instance wrote, and says that the reload failed. Takes the new instance out, then keeps the old instance, or stops the module and publishes what its `shutdown` changed. Gives 1. |

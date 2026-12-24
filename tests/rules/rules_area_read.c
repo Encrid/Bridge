@@ -6,7 +6,7 @@
 #include <stdarg.h>
 #include <stdio.h>
 
-#include "rules_kept.h"
+#include "rules_kept_handover.h"
 
 static const rules_entry_t KEPT[] = {
     { "clone", rules_clone },
@@ -20,7 +20,10 @@ static const rules_entry_t KEPT[] = {
     { "written", rules_written },
     { "older", rules_older },
     { "doom", rules_doom },
-    { "reclone", rules_reclone }
+    { "cells", rules_cells },
+    { "heard", rules_heard },
+    { "reclone", rules_reclone },
+    { "refail", rules_refail }
 };
 
 /* Keeps the first fault of a seed. Gives false, as a rule that fails does. */
