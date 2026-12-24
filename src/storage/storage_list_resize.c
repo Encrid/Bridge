@@ -55,6 +55,8 @@ static uint32_t move_items(const list_at_t *at, const storage_list_t *l,
         return (1);
     memmove(shared + (block ? block : at->value + l->at + ITEMS), from,
         (size_t)keep * l->item);
+    if (block && !BRIDGE_CUT(resize_gaps))
+        storage_clear_rest(at, block, keep * l->item, room * l->item);
     if (head.at)
         heap_doom(&r->w->heap, head.at);
     write_head(at, l, (list_head_t){ block, keep, block ? room : l->room });

@@ -60,3 +60,5 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `clone_forged` | An apply takes each id for the new id of a clone that waits. |
 | `cells_message` | `bridge_read_cells` reads the cells of a message. |
 | `queue_gaps` | An attach with lists leaves the bytes between its value and its items as the queue had them. |
+| `list_gaps` | A list that takes a block leaves the bytes after its last item as the heap had them. |
+| `resize_gaps` | A resize leaves the room after the items that it keeps as the heap had it. |
