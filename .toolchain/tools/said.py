@@ -7,7 +7,9 @@ from pathlib import Path
 from shared import arguments, config, die, ours, report, this_target, variables
 
 SPEC = r'%[-+ #0]*(?:\*|\d+)?(?:\.(?:\*|\d+))?(?:hh|h|ll|l|z|j|t)?[diouxXcsfgeEp]'
+TOKEN = re.compile(r'%%(?:hh|h|ll|l|z|j|t)?[diouxXcsfgeEp]|%%|' + SPEC)
 LITERAL = r'"((?:[^"\\\n]|\\.)*)"'
+MACRO = r'PRI([diouxX])\w+'
 
 
 def called(text, at):
@@ -30,15 +32,16 @@ def called(text, at):
 
 def messages(text, writers):
     for m in re.finditer(r'\b(?:%s)\s*\(' % '|'.join(map(re.escape, writers)), text):
-        run = re.search(r'%s(?:\s*%s)*' % (LITERAL, LITERAL), called(text, m.end() - 1))
+        run = re.search(r'%s(?:\s*(?:%s|%s))*' % (LITERAL, LITERAL, MACRO), called(text, m.end() - 1))
         if run:
-            said = ''.join(re.findall(LITERAL, run.group(0)))
+            said = ''.join(one.group(1) or one.group(2) or ''
+                           for one in re.finditer(LITERAL + '|' + MACRO, run.group(0)))
             said = said.replace('\\"', '"').replace('\\n', '\n').replace('\\\\', '\\')
             yield text.count('\n', 0, m.start()) + 1, said.strip()
 
 
 def pattern(message):
-    parts = re.split(SPEC, message)
+    parts = TOKEN.sub(lambda m: m.group(0) if m.group(0) == '%%' else '\0', message).split('\0')
     return '[^\n]*?'.join(re.escape(part.replace('%%', '%')) for part in parts), sum(len(part) for part in parts)
 
 
