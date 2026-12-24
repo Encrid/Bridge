@@ -50,6 +50,8 @@ void heap_doom(heap_t *h, uint32_t at);
 
 void heap_settle(heap_t *h);
 
+void heap_give_back(heap_t *h, uint32_t type);
+
 void heap_doom_type(heap_t *h, uint32_t type);
 
 void heap_rekey(heap_t *h, uint32_t from, uint32_t to);

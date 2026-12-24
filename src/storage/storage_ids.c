@@ -73,8 +73,9 @@ uint32_t storage_give_single(storage_t *r, storage_type_t *type,
     set_single(r, type, true);
     memcpy(r->w->shared + type->cells, bytes, size);
     if (storage_put_lists(&at, type, bytes)) {
-        storage_doom_lists(r, 0, type);
-        heap_settle(&r->w->heap);
+        heap_give_back(&r->w->heap, type->id);
+        for (uint32_t k = 0; k < type->list_count; k++)
+            *get_list_cell(r, type, 0, k) = (bridge_list_cell_t){};
         set_single(r, type, false);
         return (1);
     }
