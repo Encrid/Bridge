@@ -162,9 +162,23 @@ These keys are the tags and the limits of the documents. The check of the docume
 | --- | --- |
 | `own` | The minimum number of own characters of a format that `.toolchain/tools/said.py` checks. |
 
+## [branches]
+
+| Key | Value |
+| --- | --- |
+| `work` | The branch that each pull request goes into: `dev`. `commits.py` compares a change with it. |
+| `release` | The branch of the releases: `main`. `commits.py` compares a change with it too. |
+
+`docs/contributing/pull_request.md`, *The branches* tells the flow. A project that names its branches in a different way changes these values in its copy.
+
 ## [commits]
 
 | Key | Value |
 | --- | --- |
 | `types` | The types that the line of a commit can have, for `.toolchain/tools/commits.py`. |
 | `words` | The maximum number of words in the description of a commit. |
+| `verbs` | The verbs that can start the description of a commit, in their base form. |
+| `headings` | The headings that the description of a pull request has, in this order. |
+| `attribution` | The texts that no line of the description of a pull request starts with, for example `Co-Authored-By`: `.toolchain/docs/commits.py.md`, *Lines of attribution*. |
+| `attribution_anywhere` | The texts that no line of the description of a pull request holds, for example `noreply@anthropic.com`. |
+

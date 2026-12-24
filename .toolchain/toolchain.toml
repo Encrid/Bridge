@@ -163,7 +163,27 @@ words = 8
 [said]
 own = 6
 
+[branches]
+work = "dev"
+release = "main"
+
 [commits]
 types = ["feat", "fix", "refactor", "chore", "docs", "test", "build", "perf", "style", "ci", "revert"]
 words = 20
+verbs = ["accept", "add", "adjust", "allow", "apply", "avoid", "build", "bump", "cache", "call", "cast", "catch",
+    "change", "check", "claim", "clean", "close", "compare", "compile", "copy", "correct", "count", "cover",
+    "create", "declare", "define", "delete", "deprecate", "describe", "detect", "disable", "divide", "document",
+    "drop", "enable", "ensure", "extract", "fetch", "find", "fix", "format", "free", "generate", "give", "guard",
+    "handle", "harden", "hide", "ignore", "implement", "improve", "include", "initialize", "inline", "introduce",
+    "isolate", "join", "keep", "know", "limit", "link", "list", "load", "lower", "make", "map", "mark", "measure",
+    "merge", "migrate", "move", "name", "open", "optimize", "pack", "parse", "pass", "pin", "prepare", "print",
+    "probe", "promote", "protect", "prove", "publish", "raise", "read", "record", "reduce", "refactor", "refuse",
+    "register", "reject", "release", "remove", "rename", "reorder", "replace", "report", "require", "restore",
+    "revert", "rework", "rewrite", "run", "say", "scope", "separate", "set", "show", "sign", "simplify", "skip",
+    "sort", "split", "start", "state", "stop", "store", "strip", "support", "swap", "sync", "take", "tell", "test",
+    "trace", "track", "translate", "turn", "unify", "unpack", "update", "upgrade", "use", "validate", "verify",
+    "warn", "wrap", "write"]
+headings = ["Change", "Reason", "Cases"]
+attribution = ["Generated with [", "Generated with Claude", "Co-Authored-By", "Claude-Session"]
+attribution_anywhere = ["claude.ai/code/", "claude.com/claude-code", "noreply@anthropic.com"]
 
