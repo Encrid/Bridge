@@ -16,6 +16,7 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `storage_delete_lists` | A delete at an unload does not free the lists of the other types of each carrier. |
 | `storage_delta_modules` | `apply_delta` does not check the modules before the join of the sections. |
 | `storage_delta_target` | A join that differs from the state that its delta states is taken. |
+| `storage_drop_lists` | An unload that takes a type from its carriers does not free the lists of that type. |
 | `storage_image_zero` | A place of an image that takes more than 8 zero bytes gets a byte of 1 in each 8 of them but the last. |
 | `storage_keep_block` | A table that enters the list of kept tables gives no bytes back to `[budget] columns`. |
 | `storage_marks_rows` | The refresh of the marks keeps the mark of a table with another count of rows, when no stamp is new. |
@@ -24,5 +25,9 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `storage_resize_freed` | `storage_resize_gone` does not call `is_alive`. So it passes an id of the generation after a freed index. |
 | `storage_resize_generation` | `apply_resize` checks only that the index is in the range. So it counts a resize of a freed index as applied. `find_resized` still refuses it, so only the record changes. |
 | `storage_run_order` | The barrier takes next the module whose next run has the highest turn, and not the lowest. |
+| `storage_seed_back` | Settings that find no room in the heap leave a singleton that was set as not set. |
+| `storage_seed_ends` | New settings leave the heap blocks of the kept value in the heap. |
+| `storage_seed_refs` | Settings leave the index of references as it was, and count no reference of the singleton. |
+| `storage_seed_room` | Settings give a singleton its value with no room in `[budget] references`. |
 | `storage_touch_kept` | The barrier does not mark an empty table that it takes back from the kept tables. |
 | `storage_unkeep_early` | An empty table that gets no block for a row does not go back to the kept tables. |

@@ -23,6 +23,7 @@ Thus the functions of the layouts get `BRIDGE_STRIP` or `BRIDGE_SWEEP`, and neve
 `drop_tables` passes over a table with no row: a delete empties tables, and they wait until `storage_free_empty` frees them.
 `drop_tables` adds up the rows that `storage_drop_table` leaves in a second table of their set.
 If the sum is not 0, `say_apart` writes one warning: `docs/extern/bridge.h.md`, *An unload*.
+At the end, `storage_doom_type` marks each block that the component owns: `docs/intern/storage/storage_list_gone.c.md`.
 The two warnings find the name of the component with `get_name`.
 
 ## Functions

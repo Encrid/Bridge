@@ -832,6 +832,11 @@ sources = ["tests/modules/shapes.c"]
 variants = [{ name = "shapes-1", defines = ["TURN=1"] }, { name = "shapes-2", defines = ["TURN=2"] }, { name = "shapes-3", defines = ["TURN=3"] }, { name = "shapes-4", defines = ["TURN=4"] }, { name = "shapes-5", defines = ["TURN=5"] }, { name = "shapes-6", defines = ["TURN=6"] }]
 
 [[modules]]
+name = "heir"
+sources = ["tests/modules/heir.c"]
+variants = [{ name = "heir-owner", defines = ["OWNER"] }]
+
+[[modules]]
 name = "finds_row"
 sources = ["tests/modules/finds_row.c"]
 

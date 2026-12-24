@@ -49,24 +49,28 @@ static int find_config(config_seed_t *seed)
 static int give_row(config_seed_t *seed)
 {
     declared_type_t *c = seed->c;
+    uint32_t row = (c->size + 7u) & ~7u;
+    single_kept_t kept = { .row = seed->row + row + seed->text_room };
     bool cut = BRIDGE_CUT(config_heap);
+    enum storage_given given;
 
-    if (!storage_give_single(seed->w->storage, c->type, seed->row, c->size)
-        | cut)
+    kept.cells = (bridge_list_cell_t *)(void *)(kept.row + row);
+    given = storage_give_single(seed->w->storage, c->type, seed->row, &kept);
+    if ((given == STORAGE_GIVEN) | cut)
         return (0);
-    return (config_refuse(seed, "its settings hold %u bytes of text, and "
-        "[budget] heap of %u bytes has no room for them", seed->text_used,
-        seed->w->heap_len));
+    return (config_say_short(seed, given));
 }
 
 static int seed_all(config_seed_t *seed)
 {
     const bridge_module_config_t *cfg = seed->cfg;
     declared_type_t *c = seed->c;
+    size_t row = ((size_t)c->size + 7u) / 8 * 8;
     int refused = 0;
     bool cut = BRIDGE_CUT(setting_each);
 
-    seed->row = calloc(1, ((size_t)c->size + 7u) / 8 * 8 + seed->text_room);
+    seed->row = calloc(1, 2 * row + seed->text_room
+        + c->list_count * sizeof(bridge_list_cell_t));
     if (!seed->row)
         return (config_refuse(seed, "out of memory: there was none for "
             "the row of its settings"));

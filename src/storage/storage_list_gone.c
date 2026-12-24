@@ -3,6 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bridge_cut.h"
 #include "storage_carried.h"
 #include "storage_fold.h"
 #include "storage_list.h"
@@ -36,4 +37,18 @@ void storage_doom_changed(storage_t *r)
         storage_doom_gone(r, index, r->before, r->folded[index] & DESTROYED
             ? nullptr : get_work(r, index));
     }
+}
+
+void storage_doom_type(storage_t *r, const storage_type_t *type)
+{
+    uint32_t cells = type->list_count * !BRIDGE_CUT(storage_drop_lists);
+
+    if (!cells)
+        return;
+    if (type->kept != BRIDGE_SINGLETON)
+        cells *= r->w->entities;
+    stamp_cells(r, type->id, 1);
+    heap_doom_type(&r->w->heap, type->id);
+    memset(get_list_cell(r, type, 0, 0), 0, (size_t)cells
+        * sizeof(bridge_list_cell_t));
 }

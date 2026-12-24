@@ -30,11 +30,13 @@ enum storage_test_end storage_test_give_two_singles(storage_test_t *t)
     storage_listener_t hear = { BRIDGE_ON_ENTER | BRIDGE_ON_ATTACH
         | BRIDGE_ON_LEAVE, hear_attach, nullptr };
     uint32_t value = 7;
+    uint32_t row;
+    single_kept_t kept = { .row = (uint8_t *)&row };
 
     (void)storage_add_observer(r, &term, 1, &hear);
-    (void)storage_give_single(r, a, &value, 4);
+    (void)storage_give_single(r, a, &value, &kept);
     heard_attaches = 0;
-    (void)storage_give_single(r, b, &value, 4);
+    (void)storage_give_single(r, b, &value, &kept);
     printf("A observer heard ON_ATTACH when B got its value: %u\n",
         heard_attaches);
     return (STORAGE_TEST_DONE);
