@@ -36,8 +36,7 @@ static void doom_holders(storage_t *r, uint32_t target)
 
     for (uint32_t e = r->by_target[target]; e; e = ref->t_next) {
         ref = &r->refs[e];
-        if (ref->holder && r->index[ref->holder].table != DEAD
-            && is_cascade(r, ref))
+        if (ref->holder && is_cascade(r, ref))
             doom_holder(r, ref->holder);
     }
 }

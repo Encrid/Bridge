@@ -21,26 +21,31 @@ static void declare_all(void)
 }
 
 /*
-** aim writes the toggle of the target of each link, and near the toggle of
-** each entity of the sparse set. look reads each toggle after them.
+** aim writes the toggle of the target of each link, and a term of it may write
+** the sparse set. near writes the toggle and the pad of each entity of the
+** sparse set. look reads each toggle after them.
 */
 BRIDGE_EXPORT(init) int init(void)
 {
-    bridge_term_t aim[2];
-    bridge_term_t near[2];
+    bridge_term_t aim[3];
+    bridge_term_t near[3];
     bridge_term_t look;
 
     declare_all();
     aim[0] = (bridge_term_t){ aimer_slot[LINK], BRIDGE_READ, BRIDGE_AND, 0 };
     aim[1] = (bridge_term_t){ aimer_slot[LIT], BRIDGE_WRITE,
         BRIDGE_TARGET_AND, 0 };
+    aim[2] = (bridge_term_t){ aimer_slot[NEAR], BRIDGE_WRITE,
+        BRIDGE_OPTIONAL, 0 };
     near[0] = (bridge_term_t){ aimer_slot[NEAR], BRIDGE_READ, BRIDGE_AND, 0 };
     near[1] = (bridge_term_t){ aimer_slot[LIT], BRIDGE_WRITE,
         BRIDGE_OPTIONAL, 0 };
+    near[2] = (bridge_term_t){ aimer_slot[PAD], BRIDGE_WRITE,
+        BRIDGE_OPTIONAL, 0 };
     look = (bridge_term_t){ aimer_slot[LIT], BRIDGE_READ, BRIDGE_AND, 0 };
-    aimer_queries[0] = BRIDGE_ADD_SYSTEM("aim", "update", aim, 2, nullptr, 0,
+    aimer_queries[0] = BRIDGE_ADD_SYSTEM("aim", "update", aim, 3, nullptr, 0,
         nullptr, 0);
-    aimer_queries[1] = BRIDGE_ADD_SYSTEM("near", "update", near, 2, nullptr, 0,
+    aimer_queries[1] = BRIDGE_ADD_SYSTEM("near", "update", near, 3, nullptr, 0,
         aimer_queries, 1);
     aimer_queries[2] = BRIDGE_ADD_SYSTEM("look", "update", &look, 1, nullptr, 0,
         aimer_queries, 2);
@@ -65,6 +70,20 @@ void aimer_flip(uint64_t id)
     BRIDGE_LOG(BRIDGE_LOG_INFO, "flip", (uint32_t)id, table);
 }
 
+/* Adds 1 to the pad of an entity, if it has one, and names it. */
+static void press(uint64_t id)
+{
+    const uint64_t at = bridge_get_location(id);
+    const uint32_t table = bridge_get_entity_table(at);
+    const uint32_t row = bridge_get_entity_row(at);
+
+    if (!table || !bridge_has_column(aimer_slot[PAD], table))
+        return;
+    BRIDGE_SET(lit_t, n, aimer_slot[PAD], table, row, 1 + BRIDGE_GET(lit_t,
+        n, aimer_slot[PAD], table, row));
+    BRIDGE_LOG(BRIDGE_LOG_INFO, "press", (uint32_t)id, table);
+}
+
 BRIDGE_EXPORT(aim) int aim(void)
 {
     uint64_t at;
@@ -81,11 +100,15 @@ BRIDGE_EXPORT(aim) int aim(void)
 BRIDGE_EXPORT(near) int near(void)
 {
     uint32_t span;
+    uint64_t id;
 
     for (uint32_t s = 0; s < bridge_get_span_count(aimer_queries[1]); s++) {
         span = bridge_get_span(aimer_queries[1], s);
-        for (uint32_t r = 0; r < bridge_get_rows(span); r++)
-            aimer_flip(bridge_get_entity(bridge_get_span_table(span), r));
+        for (uint32_t r = 0; r < bridge_get_rows(span); r++) {
+            id = bridge_get_entity(bridge_get_span_table(span), r);
+            aimer_flip(id);
+            press(id);
+        }
     }
     return (0);
 }

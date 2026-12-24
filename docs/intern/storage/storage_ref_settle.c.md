@@ -10,6 +10,7 @@ The barrier, the delete of an unload and the conversion of a reload each call it
 3. `storage_close_doom` dooms each holder that the cascades reach.
 4. Each entry that names a destroyed entity goes. `clear_named` clears the fields of its holder, unless the holder is doomed.
 
+Each holder that `settle_target` finds lives, as this file proves: `docs/intern/storage/storage_ref_close.c.md`, *A dead holder*.
 An entity that the barrier dropped keeps its entries: its set did not change.
 The passes start with `ref_used`, from the room that `storage_room_refs` left: `docs/intern/storage/storage_refs.c.md`.
 So a fold that is given up, as a reload that falls short, changes no count.

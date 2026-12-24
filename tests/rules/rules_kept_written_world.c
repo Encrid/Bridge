@@ -33,31 +33,58 @@ bool written_open(written_t *s, rules_try_t *t)
 }
 
 /*
-** The list names the column of each table where a system flipped a toggle,
-** and the reader after them finds in each count the bits that are on.
+** The list names the column of each table where a system flipped a toggle or
+** pressed a pad, and the reader after them finds in each count the bits that are on.
 */
 bool written_judge(written_t *s, uint32_t since, rules_try_t *t)
 {
     const plan_record_t *k = plan_heard.r;
     bridge_changed_t list[64];
     const int n = bridge_read_changes(s->w.h.w, since, list, 64);
+    uint32_t type;
     int at;
 
     for (uint32_t i = 0; i < plan_heard.count && i < PLAN_HEARD; i++) {
         if (!strcmp(k[i].text, "look") && k[i].arg[0] != k[i].arg[1])
             return (kept_fail(t, "the tables count %u toggles on, and %u "
                 "are", k[i].arg[0], k[i].arg[1]));
+        if (strcmp(k[i].text, "flip") && strcmp(k[i].text, "press"))
+            continue;
+        type = s->types[k[i].text[0] == 'f' ? 1 : 3];
         at = 0;
         while (at < n && (list[at].table != k[i].arg[1]
-            || list[at].type != s->types[1]))
+            || list[at].type != type))
             at++;
-        if (strcmp(k[i].text, "flip"))
-            continue;
-        s->flips[strstr(k[i].system, "near") != nullptr]++;
+        s->flips[k[i].text[0] == 'p' ? 2 : strstr(k[i].system, "near")
+            != nullptr]++;
         if (at >= n)
-            return (kept_fail(t, "'%s' wrote the toggle of table %u, and the "
-                "changes do not list it", k[i].system, k[i].arg[1]));
+            return (kept_fail(t, "'%s' says %s for table %u, and the changes "
+                "do not list it", k[i].system, k[i].text, k[i].arg[1]));
     }
+    return (true);
+}
+
+/* A write term marks no column of a sparse set with no row. */
+static bool judge_near(written_t *s, rules_try_t *t)
+{
+    bridge_edit_t e[LINKED];
+    bridge_changed_t list[64];
+    uint32_t since;
+    int n;
+
+    for (uint32_t i = 0; i < LINKED; i++)
+        e[i] = (bridge_edit_t){ BRIDGE_EDIT_DETACH, s->types[2], s->ids[i],
+            nullptr };
+    if (bridge_write(s->w.h.w, ME, e, LINKED))
+        return (kept_fail(t, "no detach: %s", plan_heard.error));
+    since = (uint32_t)bridge_read_tick(s->w.h.w);
+    if (bridge_run_phase(s->w.h.w, "update"))
+        return (kept_fail(t, "no phase: %s", plan_heard.error));
+    n = bridge_read_changes(s->w.h.w, since, list, 64);
+    for (int i = 0; i < n; i++)
+        if (!list[i].table && list[i].type == s->types[2])
+            return (kept_fail(t, "the changes list a sparse set with no "
+                "row"));
     return (true);
 }
 
@@ -73,6 +100,8 @@ bool written_end(written_t *s, rules_rng_t *r, rules_try_t *t)
     uint32_t since;
     int64_t base;
 
+    if (!judge_near(s, t))
+        return (false);
     for (uint32_t i = 0; i < LINKED; i++) {
         e[i] = (bridge_edit_t){ i < count ? BRIDGE_EDIT_ATTACH
             : BRIDGE_EDIT_DETACH, s->types[0], s->ids[i],

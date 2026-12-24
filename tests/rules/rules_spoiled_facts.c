@@ -276,6 +276,47 @@ static bool spoil_entry(rules_bytes_t *b, const spoil_marks_t *m)
     return (true);
 }
 
+/* An entry that is not the first of its target names itself as the last. */
+static bool spoil_prev(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    uint32_t *refs = body(*b, SPOIL_REFS, &len);
+    uint32_t *entry = refs + 4 - 8;
+    const uint32_t *heads = entry + 8ull * refs[0];
+
+    (void)m;
+    for (uint32_t e = 1; e < refs[0]; e++)
+        if (entry[8ull * e + 3] != NONE && heads[entry[8ull * e]] != e) {
+            entry[8ull * e + 5] = e;
+            return (true);
+        }
+    return (false);
+}
+
+/* The entries of a holder go to an entity that is dead. */
+static bool spoil_holder(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    uint32_t *index = body(*b, 2, &len);
+    uint32_t *refs = body(*b, SPOIL_REFS, &len);
+    uint32_t *entry = refs + 4 - 8;
+    const uint32_t dead = find_entity(index, false);
+    const uint32_t *heads = entry + 8ull * refs[0];
+    uint32_t e = 1;
+
+    (void)m;
+    while (e < refs[0] && (entry[8ull * e + 3] == NONE
+        || heads[index[0] + entry[8ull * e + 2]] != e))
+        e++;
+    if (!dead || e >= refs[0])
+        return (false);
+    refs = (uint32_t *)(uintptr_t)heads + index[0];
+    refs[dead] = e;
+    refs[entry[8ull * e + 2]] = 0;
+    entry[8ull * e + 2] = dead;
+    return (true);
+}
+
 /* Ends a section at a word of its body, and states the new lengths. */
 static void end_section(rules_bytes_t *b, uint32_t *at, uint64_t len,
     uint64_t words)
@@ -366,6 +407,8 @@ static const struct {
     { spoil_block, "a block of the heap belongs to no list" },
     { spoil_used, "its count of references differs from the fields" },
     { spoil_entry, "the references do not form their lists" },
+    { spoil_prev, "the references do not form their lists" },
+    { spoil_holder, "the references do not form their lists" },
     { spoil_rows, "the rows leave out a table with rows" },
     { spoil_change_type, "a queued change breaks a rule of its op" },
     { spoil_items_none, "a queued change holds a value outside its" },

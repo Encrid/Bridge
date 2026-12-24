@@ -25,4 +25,3 @@ No package can hold a cut: `BRIDGE_CUT(name)` is `false` in it, and the cases of
 | `bridge_cut_now` | Gives the id of the cut that runs, 0 for `none`. |
 | `bridge_cut_select` | Selects the cut of a name, and gives 0. Gives -1 for a name that is not a cut, and keeps the cut that runs. |
 | `bridge_cut_name` | Gives the name of the cut that runs. |
-| `bridge_cut_count` | Ends the program with a text if `rounds` is more than `most`. `what` names the loop. |

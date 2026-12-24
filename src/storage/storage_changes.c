@@ -35,8 +35,9 @@ static void list_table(const storage_t *r, uint32_t t, uint32_t since,
 {
     const bridge_world_t *w = r->w;
     const storage_type_t *type;
+    bool taken = r->tables[t].set * BRIDGE_CUT(changes_taken);
 
-    if (is_since(r->row_stamps[t], since))
+    if (is_since(r->row_stamps[t], since) & !taken)
         put(at, t, BRIDGE_CHANGED_ROWS);
     if (r->tables[t].set || !r->tables[t].live)
         return;
@@ -58,7 +59,6 @@ int storage_list_changes(const storage_t *r, uint32_t since,
         if (is_apart_changed(r, w->listed[i]->type, since))
             put(&at, 0, i);
     for (uint32_t t = 1; t < r->table_high; t++)
-        if (!(r->tables[t].set * BRIDGE_CUT(changes_taken)))
-            list_table(r, t, since, &at);
+        list_table(r, t, since, &at);
     return (at.count);
 }
