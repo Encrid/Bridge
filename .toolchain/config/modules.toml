@@ -850,5 +850,13 @@ name = "cloner"
 sources = ["tests/modules/cloner.c"]
 
 [[modules]]
+name = "handover"
+sources = ["tests/modules/handover.c", "tests/modules/handover_clone.c", "tests/binding/offsets_*.c"]
+
+[[modules]]
+name = "handover-adder"
+sources = ["tests/modules/handover_adder.c", "tests/binding/offsets_*.c"]
+
+[[modules]]
 name = "aimer"
 sources = ["tests/modules/aimer.c", "tests/modules/aimer_end.c", "tests/modules/aimer_look.c", "tests/binding/offsets_*.c"]

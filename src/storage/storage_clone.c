@@ -45,8 +45,10 @@ static void copy_word(storage_t *r, uint64_t from, uint32_t to,
             continue;
         copy_value(r, (uint32_t)from, to, type);
         remap_value(r, to, type, g);
-        if (type->list_count)
-            g->m->left[3] += storage_copy_lists(r, from, to, type);
+        if (!type->list_count)
+            continue;
+        storage_doom_lists(r, id_of(r, to) * !BRIDGE_CUT(clone_over), type);
+        g->m->left[3] += storage_copy_lists(r, from, to, type);
     }
 }
 
@@ -64,6 +66,7 @@ static void place_pair(storage_t *r, clone_group_t *g, uint32_t i)
         g->m->left[folded & SHORT ? 1 : 2 * ((folded & SHORT_REFS) != 0)]++;
         return;
     }
+    storage_doom_seated(r, to);
     place_one(r, to);
     if (folded & DESTROYED || ((!is_alive(r, pair[0])) & !cut)
         || r->folded[(uint32_t)pair[0]] & CLONED)

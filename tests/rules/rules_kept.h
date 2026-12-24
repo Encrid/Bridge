@@ -69,6 +69,5 @@ bool rules_changes(rules_try_t *t);
 bool rules_written(rules_try_t *t);
 bool rules_older(rules_try_t *t);
 bool rules_doom(rules_try_t *t);
-bool rules_reclone(rules_try_t *t);
 
 #endif

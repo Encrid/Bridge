@@ -1402,7 +1402,7 @@ It is -1 for an index past the list, a null `out`, or a call that cannot read.
 The result is the number of entities that hold the type. Bridge fills at most `max` items, by entity index.
 A singleton gives 1 once a module set it, and 0 before.
 The result is -1 for an index past the list, or for a call that cannot read.
-It is -1 too for a type of the tables, which `bridge_read_column` reads.
+It is -1 too for a type of the tables, which `bridge_read_column` reads, and for a message.
 
 ## BRIDGE_READ_OFF
 
