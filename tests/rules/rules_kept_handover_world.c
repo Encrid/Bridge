@@ -8,8 +8,8 @@
 
 #include "rules_kept_handover.h"
 
-static const char *const KEYS[HANDOVER_SETTINGS] = { "count", "doomed",
-    "fails", "first", "given", "grown", "heard", "undone" };
+static const char *const KEYS[HANDOVER_SETTINGS] = { "again", "count",
+    "doomed", "fails", "first", "given", "grown", "heard", "sent", "undone" };
 
 int handover_load(handover_t *s, bool reload)
 {
@@ -23,8 +23,11 @@ int handover_load(handover_t *s, bool reload)
         host_state_plain(&a, "handover:handover@0.1.0", nullptr);
         host_name_module(&a, s->missing ? "missing" : "handover");
     } else {
-        host_state_guarded(&a, "handover:handover@0.1.0", "handover");
+        host_state_guarded(&a, s->second ? "handover:second@0.1.0"
+            : "handover:handover@0.1.0", s->second ? "handover-second"
+            : "handover");
     }
+    a.cfg.on_error = s->fatal ? BRIDGE_FAIL : BRIDGE_SKIP;
     a.cfg.reloadable = BRIDGE_TRUE;
     a.cfg.hot_reload = BRIDGE_TRUE;
     a.cfg.spawns = HANDOVER_SPAWNS;
@@ -34,7 +37,11 @@ int handover_load(handover_t *s, bool reload)
         : bridge_load(s->w.h.w, &a));
 }
 
-/* Takes the lines of a word: an entity that is made, a copy, or one gone. */
+/*
+** Takes the lines of a word: an entity that is made, a copy, a copy of a copy
+** that is void, a copy with less, or one that is gone. The `shutdown` of the
+** old instance can kill each entity, but not a copy of the new one.
+*/
 static void learn_word(handover_t *s, const char *word)
 {
     const plan_record_t *k;
@@ -45,11 +52,18 @@ static void learn_word(handover_t *s, const char *word)
         k = &plan_heard.r[i];
         index = (k->arg[0] & 0xffff) % HANDOVER_IDS;
         id = (uint64_t)(k->arg[0] >> 16) << 32 | index;
-        if (strcmp(k->text, word) || (*word == 'g' && s->ids[index] != id))
+        if (strcmp(k->text, word) || (strchr("glk", *word)
+            && s->ids[index] != id) || (*word == 'k' && (s->twin[index]
+            || s->value[index] == HANDOVER_EMPTY)))
+            continue;
+        s->less[index] = *word == 'l';
+        if (*word == 'l')
             continue;
         s->ids[index] = id;
-        s->value[index] = *word == 'm' ? k->arg[1] : 0;
+        s->value[index] = *word == 'm' ? k->arg[1] : *word == 'v'
+            ? HANDOVER_EMPTY : 0;
         s->source[index] = *word == 'c' ? k->arg[1] % HANDOVER_IDS : 0;
+        s->twin[index] = s->source[index];
     }
 }
 
@@ -59,11 +73,12 @@ static void learn_word(handover_t *s, const char *word)
 */
 void handover_learn(handover_t *s, bool copies)
 {
+    static const char *const WORDS[6] = { "made", "kill", "copy", "void",
+        "less", "gone" };
     const uint32_t *value;
 
-    learn_word(s, "made");
-    learn_word(s, copies ? "copy" : "made");
-    learn_word(s, "gone");
+    for (uint32_t i = 0; i < (copies ? 6u : 2u); i++)
+        learn_word(s, WORDS[i]);
     for (uint32_t i = 1; i < HANDOVER_IDS; i++) {
         value = &s->value[s->source[i]];
         if (s->source[i])
@@ -97,18 +112,58 @@ bool handover_judge(const handover_t *s, uint32_t more, const char *when,
     return (true);
 }
 
+static int64_t count_items(const handover_t *s, uint32_t index)
+{
+    const uint32_t type = plan_find_type(s->w.h.w, "handover:Pack");
+    const void *items;
+
+    return (bridge_read_list(s->w.h.w, (bridge_list_ref_t){ s->ids[index],
+        type, 0 }, &items, nullptr));
+}
+
+/* A copy has as many items as its source, or no list if it lost it. */
+bool handover_judge_items(const handover_t *s, const char *when,
+    rules_try_t *t)
+{
+    int64_t want;
+
+    for (uint32_t i = 1; i < HANDOVER_IDS; i++) {
+        if (!s->twin[i] || !s->value[i] || s->value[i] == HANDOVER_EMPTY)
+            continue;
+        want = s->less[i] ? -1 : count_items(s, s->twin[i]);
+        if (count_items(s, i) != want)
+            return (kept_fail(t, "%s: copy %u of %u has %d items, not %d",
+                when, i, s->twin[i], (int)count_items(s, i), (int)want));
+    }
+    return (true);
+}
+
+void handover_note(handover_t *s)
+{
+    s->last = rules_take(s->w.h.w, -1);
+    s->since = bridge_read_tick(s->w.h.w);
+}
+
 bool handover_retake(handover_t *s, const char *when, rules_try_t *t)
 {
     rules_bytes_t was = rules_take(s->w.h.w, -1);
+    const bool noted = s->last.len > 0;
+    rules_bytes_t more = noted ? rules_take(s->w.h.w, s->since)
+        : (rules_bytes_t){};
+    const rules_bytes_t *from = noted ? &s->last : &was;
     rules_bytes_t now = {};
-    bool ok = was.len > 0 && !bridge_apply_image(s->w.h.w, was.at,
-        (uint64_t)was.len);
+    bool ok = was.len > 0 && !bridge_apply_image(s->w.h.w, from->at,
+        (uint64_t)from->len) && (!noted || (more.len > 0
+        && !bridge_apply_image(s->w.h.w, more.at, (uint64_t)more.len)));
 
     if (ok)
         now = rules_take(s->w.h.w, -1);
-    ok = ok ? rules_same(was, now, t, when) : kept_fail(t, "%s: the image "
-        "is refused: %s", when, plan_heard.error);
+    ok = ok ? rules_same(was, now, t, when) : kept_fail(t, "%s: an image or "
+        "a delta is refused: %s", when, plan_heard.error);
     free(was.at);
+    free(more.at);
+    free(s->last.at);
+    s->last = (rules_bytes_t){};
     free(now.at);
     return (ok);
 }

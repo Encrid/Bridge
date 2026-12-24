@@ -9,6 +9,7 @@ static bool begin(handover_t *s, rules_rng_t *r, rules_try_t *t)
 {
     s->given[HANDOVER_COUNT] = 2 + rules_below(r, 11);
     s->given[HANDOVER_FIRST] = 1;
+    s->w.wide = true;
     return (!plan_open(&s->w) || kept_fail(t, "no world: %s",
         plan_heard.error));
 }
@@ -22,16 +23,18 @@ static bool load(handover_t *s, bool reload, rules_try_t *t)
 static bool check(handover_t *s, const char *when, rules_try_t *t)
 {
     handover_learn(s, true);
-    return (handover_judge(s, 0, when, t) && handover_retake(s, when, t)
+    return (handover_judge(s, 0, when, t)
+        && handover_judge_items(s, when, t) && handover_retake(s, when, t)
         && (!bridge_run_phase(s->w.h.w, "update") || kept_fail(t,
         "the next phase failed: %s", plan_heard.error)));
 }
 
 /*
 ** The new instance clones in `reload`, on a backend that keeps the old one
-** beside it. Then the `shutdown` of the old one destroys a part of the new
-** ids, and gives a part of them a list, before the barrier that makes the
-** copies: *bridge_reload* in docs/extern/bridge.h.md.
+** beside it. Then the `shutdown` of the old one destroys a part of the ids
+** before its own, and gives a part of them a list. That changes no id of the
+** new instance, which makes its copies at the barrier: *bridge_reload* in
+** docs/extern/bridge.h.md.
 */
 bool rules_reclone(rules_try_t *t)
 {
@@ -42,8 +45,10 @@ bool rules_reclone(rules_try_t *t)
     s = (handover_t){};
     ok = begin(&s, &r, t);
     s.given[HANDOVER_GROWN] = 1 + rules_below(&r, 4);
-    s.given[HANDOVER_DOOMED] = rules_next(&r) & rules_next(&r) & 0xffff;
-    s.given[HANDOVER_GIVEN] = rules_next(&r) & 0xffff;
+    s.given[HANDOVER_DOOMED] = rules_next(&r) & rules_next(&r) & 0xffffffff;
+    s.given[HANDOVER_GIVEN] = rules_next(&r) & 0xffffffff;
+    s.given[HANDOVER_AGAIN] = rules_below(&r,
+        (uint32_t)s.given[HANDOVER_COUNT] + 1);
     s.given[HANDOVER_UNDONE] = rules_next(&r) & rules_next(&r) & 0xffffff;
     ok = ok && load(&s, false, t) && load(&s, true, t)
         && check(&s, "the reload", t) && check(&s, "the next phase", t);

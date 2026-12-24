@@ -53,11 +53,9 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `changes_taken` | Lists no rows of a table whose id a sparse set took. |
 | `put_rows` | Keeps the stamps of the rows that a refused move wrote. |
 | `written_gone` | Marks no table when a system leaves its walk empty by its own changes, after a write through a target term. |
-| `clone_gone` | The fold of a clone takes a new id that is dead. |
-| `clone_gone_place` | The place of a clone takes a new id that is dead. |
 | `forget_held` | A barrier keeps the entries of each entity that it changed, also of one that it destroyed. |
 | `refail_unpublished` | A reload that fails after the `shutdown` of the old instance leaves the blocks of ids and the spans as they were. |
+| `lent_early` | The `shutdown` of an old instance hands out the ids that the new one took too. |
 | `clone_refilled` | An image is refused when a clone waits with a new id that left the block of its module. |
-| `clone_over` | A copy writes its lists over those that the new id has. |
-| `clone_seated` | The barrier frees no block of a new id that loses a list. |
+| `clone_forged` | An apply takes each id for the new id of a clone that waits. |
 | `cells_message` | `bridge_read_cells` reads the cells of a message. |
