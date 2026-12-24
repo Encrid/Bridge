@@ -136,7 +136,7 @@ name = "rules"
 kind = "program"
 test = true
 sources = ["tests/rules/*.c", "tests/rules/{system}/*.c", "tests/support/host*.c", "tests/support/{system}/host*.c", "tests/support/cut/cut_none.c"]
-include = ["include", "tests/support", "tests/support/cut", "tests/rules", "{toolchain}/runtime"]
+include = ["include", "tests/support", "tests/support/cut", "tests/rules", "tests/modules", "{toolchain}/runtime"]
 defines = ["{paths}", "TEST_CUT_PROGRAM=/rules-cut{exe}"]
 flags = ["{quiet}", "{system_defines}", "{system_libraries}", "{aligned}"]
 link = ["{out}/bridge{library}", "{host_resources}"]
@@ -165,7 +165,7 @@ name = "rules-cut"
 kind = "program"
 test = true
 sources = ["tests/rules/*.c", "tests/rules/{system}/*.c", "tests/support/host*.c", "tests/support/{system}/host*.c", "tests/support/cut/cut_test.c"]
-include = ["include", "tests/support", "tests/support/cut", "tests/rules", "{toolchain}/runtime"]
+include = ["include", "tests/support", "tests/support/cut", "tests/rules", "tests/modules", "{toolchain}/runtime"]
 defines = ["{paths}"]
 flags = ["{quiet}", "{system_defines}", "{system_libraries}", "{aligned}"]
 link = ["{out}/bridge-cut.a", "{bridge_os}/os.a", "{host_resources}"]

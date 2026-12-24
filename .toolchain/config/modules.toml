@@ -814,6 +814,11 @@ name = "scripted"
 sources = ["tests/modules/scripted/*.c"]
 
 [[modules]]
+name = "refuser"
+sources = ["tests/modules/refuser/*.c"]
+variants = [{ name = "refuser-a", defines = ["REFUSER_NS=a"] }, { name = "refuser-lean", defines = ["REFUSER_NS=a", "REFUSER_LEAN"] }, { name = "refuser-b", defines = ["REFUSER_NS=b"] }, { name = "refuser-few", defines = ["REFUSER_NS=few"] }]
+
+[[modules]]
 name = "planned"
 sources = ["tests/modules/planned.c", "tests/modules/planned_read.c", "tests/modules/planned_state.c", "tests/modules/planned_tell.c", "tests/modules/planned_run.c", "tests/modules/planned_watch.c"]
 variants = [{ name = "planned-two", defines = ["PLANNED_TWO"] }]
