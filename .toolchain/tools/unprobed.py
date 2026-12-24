@@ -2,11 +2,13 @@
 #
 # Under the GNU Affero General Public License, version 3 only: see license.
 import re
+import shutil
+import subprocess
 from pathlib import Path
 
 import build
 import scan
-from shared import expanded, files
+from shared import die, expanded, files
 
 KEPT = ('src', 'include')
 C = ('.c', '.h')
@@ -26,8 +28,20 @@ def has_condition(text):
     return bool(CONDITION.search(STATIC.sub(b' ', LINES.sub(b'', bare))))
 
 
+def kept_files(root):
+    found = files(root, [top + '/**/*' for top in KEPT])
+    if not found or not (root / '.git').exists() or not shutil.which('git'):
+        return found
+    asked = ['git', '-C', str(root), 'ls-files', '-z', '-o', '-i', '--exclude-standard', '--', *KEPT]
+    done = subprocess.run(asked, capture_output=True)
+    if done.returncode:
+        die('git did not tell the files that it ignores: %s' % done.stderr.decode('utf-8', 'replace').strip())
+    left_out = set(done.stdout.decode().split('\0'))
+    return [path for path in found if path not in left_out and '.git' not in path.split('/')]
+
+
 def conditioned(root):
-    return {path for path in files(root, [top + '/**/*' for top in KEPT]) if has_condition((root / path).read_bytes())}
+    return {path for path in kept_files(root) if has_condition((root / path).read_bytes())}
 
 
 def read_by(root, start, folders, memo):
@@ -68,7 +82,7 @@ def tests_reading(root, headers):
 
 
 def foreign(root, missing):
-    every = files(root, [top + '/**/*' for top in KEPT])
+    every = kept_files(root)
     todo, left = [path for path in every if not path.endswith(C)], {path for path in every if path.endswith('.h')}
     found = set(todo)
     while todo:
