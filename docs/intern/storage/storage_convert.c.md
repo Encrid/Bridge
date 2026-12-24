@@ -27,6 +27,7 @@ Then it frees each empty table, since the old types of a move leave with the rel
 ## The room of a conversion
 
 `storage_convert` takes one block before it folds anything: a place for each move in `had`, and then the bytes of each old value in `was`.
+`storage_fold_moves` takes the other memory, for the copy of the tables: `docs/intern/storage/storage_saved.h.md`.
 So a conversion that has no memory changes nothing, and any number of moves fits.
 
 ## Functions
@@ -36,5 +37,5 @@ So a conversion that has no memory changes nothing, and any number of moves fits
 | `take_values` | Copies the value of each moved type that the entity at `index` has, one after the other. Writes into `had` where each was, or 0 for a type it does not have. |
 | `write_runs` | Writes the value of one moved type as its new type. It copies the runs of bytes of the old value `was` into the new value at `to`. |
 | `write_values` | Writes each value that the placed entity had of a moved type, as the type it became. |
-| `convert_all` | Places each changed entity once, with its values carried across. Then gives the blocks of each old type to its new type. |
+| `convert_all` | Places each changed entity once, with its values carried across. Then gives the blocks of each old type to its new type, settles the references, forgets the fold and frees the empty tables. |
 | `storage_convert` | Writes the rows of components again as other types, all of them or none. Gives an `enum storage_moved`. |

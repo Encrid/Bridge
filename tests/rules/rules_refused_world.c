@@ -17,8 +17,10 @@ static const char A_ID[] = "a:a@0.1.0";
 static const char B_ID[] = "b:b@0.1.0";
 static const char T_ID[] = "t:t@0.1.0";
 static const char SPLIT_ID[] = "sliced:sliced@0.1.0";
+static const char KIND_ID[] = "kind:kind@0.1.0";
 static const char HOLDER_ID[] = "holder:holder@0.1.0";
-static const char *const GRANT[1] = { "t:Row" };
+static const char *const GRANT[3] = { "t:Row", "kind:body_t",
+    "kind:vec2_t" };
 static const bridge_range_t RANGES[4] = { { "few:few", 3000, 6 },
     { nullptr, 3100, 200 }, { "sliced:sliced", 1500, 900 },
     { "sliced:other", 2500, 300 } };
@@ -57,8 +59,8 @@ static void set(host_t *h)
     h->cfg.threads = 4;
     h->cfg.ranges = RANGES;
     h->cfg.range_count = 4;
-    h->cfg.budget.entities = 4096;
-    h->cfg.budget.tables = 256;
+    h->cfg.budget.entities = 8192;
+    h->cfg.budget.tables = REFUSED_TABLES;
     h->cfg.budget.modules = 16;
     h->cfg.budget.persistent = 1 << 16;
     h->cfg.budget.columns = 1 << 22;
@@ -125,6 +127,7 @@ bool refused_open(refused_t *x, uint64_t seed)
     a.cfg.persistent = 8192;
     ok = ok && !bridge_reload(x->s.h.w, &a, 1);
     rules_find_types(&x->s);
+    ok = ok && refused_fill(x);
     rules_frame(&x->s);
     refused_forget(x);
     return (ok);
@@ -148,19 +151,24 @@ static void note_unheld(refused_t *x)
 }
 
 /*
-** The holder still holds the type of a module that went. It writes 2 rows of
-** it, and takes 1 of them back, so a table with rows and an empty one have
-** the type when the holder goes.
+** The holder still holds the types of 2 modules that went. It writes rows of
+** them, and takes some back, so tables with rows and empty ones have the
+** types when the holder goes.
 */
 static void write_held(refused_t *x)
 {
-    const uint32_t type = plan_find_type(x->s.h.w, "t:Row");
-    const bridge_edit_t e[3] = { { BRIDGE_EDIT_ATTACH, type, x->s.ids[0],
-        nullptr }, { BRIDGE_EDIT_ATTACH, type, x->s.ids[1], nullptr },
-        { BRIDGE_EDIT_DETACH, type, x->s.ids[1], nullptr } };
+    const uint32_t row = plan_find_type(x->s.h.w, "t:Row");
+    const uint32_t vec = plan_find_type(x->s.h.w, "kind:vec2_t");
+    const uint64_t *ids = x->own;
+    const bridge_edit_t e[6] = { { BRIDGE_EDIT_ATTACH, row, ids[0], nullptr },
+        { BRIDGE_EDIT_ATTACH, row, ids[1], nullptr },
+        { BRIDGE_EDIT_ATTACH, vec, ids[2], nullptr },
+        { BRIDGE_EDIT_ATTACH, vec, ids[3], nullptr },
+        { BRIDGE_EDIT_DETACH, row, ids[1], nullptr },
+        { BRIDGE_EDIT_DETACH, vec, ids[3], nullptr } };
 
-    x->held += !bridge_write(x->s.h.w, HOLDER_ID, e, 2)
-        && !bridge_write(x->s.h.w, HOLDER_ID, &e[2], 1);
+    x->held += !bridge_write(x->s.h.w, HOLDER_ID, e, 4)
+        && !bridge_write(x->s.h.w, HOLDER_ID, &e[4], 2);
     note_unheld(x);
 }
 
@@ -177,25 +185,29 @@ static void write_text(refused_t *x)
 
 /*
 ** A module comes, runs and goes, so tables, ids and shares go free. A second
-** one holds its type for longer.
+** one holds its types for longer. When it goes too, no row is left of them.
 */
-static void pass(refused_t *x)
+void refused_pass(refused_t *x)
 {
     const refused_given_t none = {};
     bridge_artifact_t a;
     bridge_artifact_t b;
 
     refused_state(&a, T_ID, "refuser", &none);
-    if (!bridge_load(x->s.h.w, &a)) {
+    host_state_guarded(&b, KIND_ID, "kinds");
+    if (!bridge_load(x->s.h.w, &a) && !bridge_load(x->s.h.w, &b)) {
         host_state_guarded(&b, HOLDER_ID, "finds_row");
         b.cfg.write = GRANT;
-        b.cfg.write_count = 1;
+        b.cfg.write_count = 3;
         x->held += !bridge_load(x->s.h.w, &b);
         note_unheld(x);
         rules_frame(&x->s);
         (void)bridge_unload(x->s.h.w, T_ID);
+        (void)bridge_unload(x->s.h.w, KIND_ID);
+        x->left -= refused_count_rows(x);
         write_held(x);
         (void)bridge_unload(x->s.h.w, HOLDER_ID);
+        x->left += refused_count_rows(x);
     }
     rules_find_types(&x->s);
 }
@@ -208,7 +220,9 @@ void refused_step(refused_t *x, uint32_t step)
     uint64_t ids[2];
 
     if (step % 6 == 0)
-        pass(x);
+        refused_pass(x);
+    if (x->left)
+        return;
     for (uint32_t i = 0; i < 3; i++)
         rules_step(&x->s, &x->r, false);
     (void)bridge_alloc(w, A_ID, &word, 1 + step % 8);

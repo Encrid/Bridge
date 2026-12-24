@@ -69,6 +69,29 @@ static void say_trial(const refused_t *x, rules_try_t *t)
             (int)(end - at), at);
 }
 
+/*
+** A reload that is refused can take ids and bytes of an arena until the next
+** frame. Its tables and their rows are the same at once.
+*/
+static bool same_tables(rules_bytes_t was, rules_bytes_t now, rules_try_t *t)
+{
+    uint64_t at[2];
+    uint64_t len[2];
+
+    for (uint32_t id = 3; id < 5; id++) {
+        len[0] = rules_section(was, id, &at[0]);
+        len[1] = rules_section(now, id, &at[1]);
+        if (at[0] && at[1] && len[0] == len[1]
+            && !memcmp(was.at + at[0], now.at + at[1],
+            (size_t)len[0] + 16))
+            continue;
+        snprintf(t->why, sizeof(t->why), "right after: section %u of the "
+            "images differs", id + 1);
+        return (false);
+    }
+    return (true);
+}
+
 /* Makes the refused call, and claims its text and that nothing changed. */
 static bool refuse(refused_t *x, rules_try_t *t)
 {
@@ -87,6 +110,8 @@ static bool refuse(refused_t *x, rules_try_t *t)
     else if (x->k->kind == REFUSED_NOW && (!rules_same(was, now, t,
         "right after") || sum[0] != sum[1]))
         fail(t, x->k, "the refused call changed the world, ", x->heard);
+    else if (x->k->kind == REFUSED_FRAME && !same_tables(was, now, t))
+        fail(t, x->k, "the refused call changed the tables, ", x->heard);
     else
         say_trial(x, t);
     free(was.at);
@@ -96,15 +121,18 @@ static bool refuse(refused_t *x, rules_try_t *t)
 
 /*
 ** Claims that the holder wrote its rows in each pass, and that the world
-** takes its own image, as no table holds a type that is gone.
+** takes its own image right after the holder went, as no table holds a type that is gone.
 */
-static bool takes_own(const refused_t *x, uint32_t steps, rules_try_t *t)
+static bool takes_own(refused_t *x, uint32_t steps, rules_try_t *t)
 {
-    rules_bytes_t b = rules_take(x->s.h.w, -1);
-    int got = bridge_apply_image(x->s.h.w, b.at, (uint64_t)b.len);
+    rules_bytes_t b;
+    int got;
 
+    refused_pass(x);
+    b = rules_take(x->s.h.w, -1);
+    got = bridge_apply_image(x->s.h.w, b.at, (uint64_t)b.len);
     free(b.at);
-    if (x->held != 2 * ((steps + 5) / 6))
+    if (x->held != 2 * ((steps + 5) / 6 + 1))
         snprintf(t->why, sizeof(t->why), "the holder did %u of its steps: "
             "%s", x->held, x->unheld);
     else if (got)
@@ -125,11 +153,19 @@ static bool run_world(refused_plan_t *p, bool refuses, rules_try_t *t)
     x.refuse = refuses;
     for (uint32_t i = 0; ok && i < p->count + REFUSED_LAST; i++) {
         refused_step(&x, i);
+        if (x.left) {
+            snprintf(t->why, sizeof(t->why), "%u rows are left of the types "
+                "that the holder let go", x.left);
+            ok = false;
+            break;
+        }
         x.k = i < p->count ? p->k[i] : nullptr;
+        refused_before(&x);
         if (x.k && refuses)
             ok = refuse(&x, t);
         else if (x.k && x.k->kind == REFUSED_BOTH)
             (void)x.k->run(&x);
+        refused_after(&x);
         rules_frame(&x.s);
         p->image[i] = rules_take(x.s.h.w, -1);
         p->side[i] = x.side;

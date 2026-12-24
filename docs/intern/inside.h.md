@@ -331,4 +331,4 @@ The low 32 bits of a turn give that order.
 | --- | --- | --- |
 | `module_discard` | `src/module/module_discard.c` | Frees a module: `docs/intern/module/module_discard.c.md`, *Functions*. |
 | `module_shut_down` | `src/module/module_shutdown.c` | Runs the `shutdown` of a module: `docs/intern/module/module_shutdown.c.md`, *Functions*. |
-| `module_free_type` | `src/module/module_types.c` | Frees a declared type: `docs/intern/module/module_types.c.md`, *Functions*. |
+| `module_free_type` | `src/module/module_free_type.c` | Frees a declared type: `docs/intern/module/module_free_type.c.md`, *Functions*. |

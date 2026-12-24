@@ -3,8 +3,6 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
-#include <stdlib.h>
-
 #include "bridge_cut.h"
 #include "module.h"
 
@@ -19,25 +17,24 @@ static void unlist_type(bridge_world_t *w, const declared_type_t *c)
     abi_list_types(w);
 }
 
-void module_free_type(declared_type_t *c)
+static void drop_rows(bridge_world_t *w, const declared_type_t *c,
+    enum bridge_on_unload policy)
 {
-    if (!c)
+    if (!policy)
         return;
-    schema_free(&c->s);
-    free(c->runs);
-    free(c->deps);
-    free(c->name);
-    free(c->zero);
-    free(c->desc);
-    free(c);
+    storage_drop(w->storage, c->type, policy);
+    storage_mend_refs(w->storage);
+    storage_free_empty(w->storage);
 }
 
-static void delete_type(bridge_world_t *w, declared_type_t *c)
+static void delete_type(bridge_world_t *w, declared_type_t *c, bool drops)
 {
     declared_type_t *named;
     uint32_t k = 0;
     bool kept = BRIDGE_CUT(delete_unused);
 
+    drops &= !BRIDGE_CUT(strip_deleted);
+    drop_rows(w, c, drops ? BRIDGE_STRIP : 0);
     storage_undeclare(w->storage, c->type);
     c->lists = nullptr;
     unlist_type(w, c);
@@ -45,7 +42,7 @@ static void delete_type(bridge_world_t *w, declared_type_t *c)
         named = c->deps[k];
         named->users--;
         if ((!named->users && !named->declarers) & !kept)
-            delete_type(w, named);
+            delete_type(w, named, drops);
         k++;
     }
     module_free_type(c);
@@ -62,13 +59,9 @@ static void release_type(bridge_world_t *w, declared_type_t *c,
         c->declarers--;
     if (c->declarers)
         return;
-    if (policy && !(found && c->users)) {
-        storage_drop(w->storage, c->type, policy);
-        storage_mend_refs(w->storage);
-        storage_free_empty(w->storage);
-    }
+    drop_rows(w, c, found ? 0 : policy);
     if (!c->users & !kept)
-        delete_type(w, c);
+        delete_type(w, c, policy != 0);
     w->layout_moved = 1;
 }
 

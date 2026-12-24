@@ -6,7 +6,6 @@
 #include <string.h>
 
 #include "bridge_cut.h"
-#include "storage_layout.h"
 #include "storage_make.h"
 #include "storage_saved.h"
 
@@ -37,26 +36,10 @@ static void put_tables(storage_t *r, const storage_saved_t *s)
         r->tables[t] = s->tables[t];
         if (!gone)
             continue;
-        name_table(r, t);
+        r->tables[t].named &= !BRIDGE_CUT(put_name);
+        if (r->tables[t].named)
+            name_table(r, t);
         list_table(r, t);
-    }
-}
-
-static void put_blocks(storage_t *r, const storage_saved_t *s)
-{
-    size_t columns = 4u * (size_t)r->type_room;
-    const uint8_t *at = s->blocks;
-    saved_block_t block;
-
-    while (at && at < s->blocks + s->blocks_len) {
-        memcpy(&block, at, sizeof(block));
-        at += sizeof(block);
-        memcpy(get_columns(r, block.t), at, columns);
-        at += columns;
-        memcpy(r->w->shared + r->tables[block.t].block, at, block.len);
-        at += block.len;
-        if (r->tables[block.t].set)
-            reseat_set(r, block.t);
     }
 }
 
@@ -71,5 +54,6 @@ void storage_put_back(storage_t *r, const storage_saved_t *s)
     r->w->column_space = s->space;
     *r = s->was;
     r->dirty_count += dirty * (uint32_t)BRIDGE_CUT(new_tables);
-    put_blocks(r, s);
+    storage_put_blocks(r, s);
+    storage_put_marks(r, s);
 }

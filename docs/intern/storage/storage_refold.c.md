@@ -16,7 +16,7 @@ Then the singleton has its place before its value comes.
 
 After the fold, `find_room` finds a table and room for each changed entity, with the steps of a barrier.
 A refused move changes nothing, but these steps make tables, free empty ones, and grow tables that have rows.
-So `find_room` first saves the state of the tables, and then the block of each table that can grow: `docs/intern/storage/storage_saved.h.md`.
+So `find_room` first saves the state of the tables, with the marks of the empty ones. It then saves the block of each table that can grow: `docs/intern/storage/storage_saved.h.md`.
 
 If an entity gets the flag `DROPPED`, or if the copy finds no memory, `storage_put_back` puts the saved state back.
 Then storage forgets the fold alone, with `forget_changed` and `forget_sets`: `forget_all` would give each empty table a new age.

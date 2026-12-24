@@ -60,9 +60,12 @@ For each type:
 No policy applies after a load that failed: nothing can carry a component that was never applied.
 So the empty tables stay too, as a refused load changes nothing.
 
-A slot of `find` has no policy, but its module can attach the type after the last declarer went. So the last holder drops its rows as `strip` does.
+A slot of `find` has no policy, but its module can attach the type after the last declarer went.
+So `delete_type` drops the rows as `strip` does, before the type leaves storage.
+The last one that lets the type go can be a declarer, a finder or a field of another type.
+Then no table holds a type that is gone.
 
-A type that a field of another component still names stays as a type, with no rows. So does a type that a module found.
+A type that a field of another component still names stays as a type. So does a type that a module found.
 Deleting a record takes the type out of storage and out of the list of the world.
 It also lets go of the types that its fields name, and each of those goes too when nothing else declares or names it.
 
@@ -70,8 +73,8 @@ It also lets go of the types that its fields name, and each of those goes too wh
 
 | Function | Result |
 | --- | --- |
-| `module_free_type` | Frees a declared type with what it holds: its layout, runs, types, name, zero value and descriptor. Null is nothing. |
 | `unlist_type` | Takes a type out of the list of the world: the last type takes its place. Then it makes the list of `describe` again. |
-| `delete_type` | Deletes the record of a component, with what storage knows of it and its hold on the types that its fields name. |
-| `release_type` | Stops one declaration of a type, or one slot of `find`. The last declarer applies its policy, and so does the last holder after it. A policy of zero is a load that failed. |
+| `drop_rows` | Drops the rows of a type by a policy, mends the references and frees the empty tables. A policy of 0 does nothing. |
+| `delete_type` | Drops the rows that a type still has, if `drops` is true. Then deletes its record, with what storage knows of it and its hold on the types that its fields name. |
+| `release_type` | Stops one declaration of a type, or one slot of `find`. The last declarer applies its policy. A policy of zero is a load that failed. |
 | `module_release_types` | Takes each type that only the module declares out of `husk_types`. Then stops the declarations of the module, last declared first. With `by_policy` false, no policy applies. |

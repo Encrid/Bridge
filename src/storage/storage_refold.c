@@ -47,7 +47,7 @@ static enum storage_moved find_room(storage_t *r, storage_saved_t *s)
 {
     uint32_t i = 0;
 
-    if (!storage_save_tables(r, s))
+    if (!storage_save_tables(r, s) || !storage_save_marks(r, s))
         return (STORAGE_NO_MEMORY);
     while (i < r->changed_count) {
         reserve_one(r, r->changed[i]);
