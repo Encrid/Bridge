@@ -156,6 +156,7 @@ rows = [
     { name = "module_config.max_system_failures-reached-stops-the-module", in = "fail --seeds 2", claims = { line = ["fail: seeds 1 to 2: 2 passed, 0 failed"], lacks = ["FAIL"] }, false = "fail --seeds 2 --cut reach_failures" },
     { name = "module_info.state-running-and-stopped", in = "fail --seeds 2", claims = { line = ["fail: seeds 1 to 2: 2 passed, 0 failed"], lacks = ["FAIL"] }, false = "fail --seeds 2 --cut stop_module" },
     { name = "BRIDGE_SKIP-failed-init-skipped", in = "load --seeds 2", claims = { line = ["load: seeds 1 to 2: 2 passed, 0 failed"], lacks = ["FAIL"] }, false = "load --seeds 2 --cut skip_init" },
+    { name = "BRIDGE_FAIL-a-refused-setting-stops-the-world", in = "load --seeds 2", claims = { line = ["load: seeds 1 to 2: 2 passed, 0 failed"], lacks = ["FAIL"] }, false = "load --seeds 2 --cut settings_stop" },
     { name = "BRIDGE_FAIL-stopped-module-stops-the-world", in = "fail --seeds 2", claims = { line = ["fail: seeds 1 to 2: 2 passed, 0 failed"], lacks = ["FAIL"] }, false = "fail --seeds 2 --cut fail_stops_world" },
     { name = "module_config.max_system_failures-one-in-three-forgiven", in = "fail --seeds 2", claims = { line = ["fail: seeds 1 to 2: 2 passed, 0 failed"], lacks = ["FAIL"] }, false = "fail --seeds 2 --cut forgive_own" },
     { name = "bridge_unload-of-what-stopped-the-world", in = "fail --seeds 2", claims = { line = ["fail: seeds 1 to 2: 2 passed, 0 failed"], lacks = ["FAIL"] }, false = "fail --seeds 2 --cut give_up" },

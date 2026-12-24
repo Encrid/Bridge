@@ -13,7 +13,7 @@ This file loads a module.
 6. Set aside the ids of the module before `init` runs, because `init` can spawn.
 7. Start the module, with `init` as its first call: `src/module/module_start.c`.
 8. Build the schedule again. It refuses a cycle, and a new system or observer that conflicts with another and that nothing orders.
-9. Write the settings into the config component. A refusal here is a refusal of the config, and stops nothing.
+9. Write the settings into the config component. The module exists, so a refusal here is a failure of the module.
 10. Put the module at the end of the list of modules.
 11. Let the world run again, if the world waits for this module.
 12. Run a barrier. It applies what `init` queued, and publishes the spans.
@@ -64,7 +64,7 @@ So the rebuild cannot be refused, and it asks for no memory.
 | Function | Result |
 | --- | --- |
 | `take_share` | Takes the share of the module of the persistent arena, and records it as the one range of the module, with all of it left. 1, with a record, and the module discarded, if there is no memory to keep track of it. |
-| `fail_load` | Gives the lines that the module wrote, and says that the load failed. Stops the world if the module states `fail` and the failure is not a refusal of the config. Runs the `shutdown` if `init` gave 0 and the module has one, and leaves storage as it was. Gives 1. |
-| `start_loaded` | Sets the ids aside, from the range of the module if one names it. Marks the log of the ids: `docs/intern/storage/storage_id_log.c.md`. Then runs `init`, builds the schedule again, and writes the settings. 1 if a step fails, 2 if the config is refused, with why in `err`. |
+| `fail_load` | Gives the lines that the module wrote, and says that the load failed. Stops the world if the module states `fail`. Runs the `shutdown` if `init` gave 0 and the module has one, and leaves storage as it was. Gives 1. |
+| `start_loaded` | Sets the ids aside, from the range of the module if one names it. Marks the log of the ids: `docs/intern/storage/storage_id_log.c.md`. Then runs `init`, builds the schedule again, and writes the settings. 1 if a step fails, 2 if a setting is refused, with why in `err`. |
 | `commit_load` | Puts the module at the end of the list, notes it on the work list, lets the world run it, and runs a barrier. |
 | `bridge_load_now` | Loads a module. 0 if it loaded and the world runs, and 1 if not. |
