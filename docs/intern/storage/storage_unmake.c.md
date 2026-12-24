@@ -18,7 +18,8 @@ Storage gives the ids back as they were. So the next table gets the same id as w
 2. The ids that came from the list of the free ids go back in their old order. `table_next` still holds that order.
 3. A new table can have the id of an empty table that `make_table` freed at `[budget] tables`. Storage frees that table last.
 
-In the third case, the empty table does not come back: `docs/extern/bridge.h.md`, *The empty tables*.
+Then no table is dirty that was not dirty before the move, so the publish gives no new stamp to a table that went.
+In the third case, each table stays dirty, and the empty table does not come back: `docs/extern/bridge.h.md`, *The empty tables*.
 
 ## Functions
 
@@ -26,4 +27,5 @@ In the third case, the empty table does not come back: `docs/extern/bridge.h.md`
 | --- | --- |
 | `is_new` | Gives whether a table is live with no row, and does not wait in the list of the empty tables. |
 | `free_first` | Frees the new tables whose ids came from the list of the free ids, from `t` on, and keeps the order of the list. |
-| `storage_unmake_tables` | Frees each new table. `high` and `first` are `table_high` and `table_free` from before the move. |
+| `clean_tables` | Takes each table that the move made dirty off the list `dirty`, down to its count from before the move. |
+| `storage_unmake_tables` | Frees each new table. `high`, `first` and `dirty` are `table_high`, `table_free` and `dirty_count` from before the move. |

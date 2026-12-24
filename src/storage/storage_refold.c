@@ -56,6 +56,7 @@ bool storage_fold_moves(const convert_t *c)
     storage_t *r = c->r;
     uint32_t high = r->table_high;
     uint32_t first = r->table_free;
+    uint32_t dirty = r->dirty_count;
     uint32_t k = 0;
 
     fold_singles(c);
@@ -67,7 +68,8 @@ bool storage_fold_moves(const convert_t *c)
     reserve_all(r);
     if (!is_short(r))
         return (true);
-    storage_unmake_tables(r, high, first);
-    forget_all(r);
+    storage_unmake_tables(r, high, first, dirty);
+    forget_changed(r);
+    forget_sets(r);
     return (false);
 }
