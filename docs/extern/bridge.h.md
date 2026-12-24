@@ -880,7 +880,8 @@ The counts are the sum since the module loaded. A host reads them twice and subt
 ## bridge_module_usage_row_t
 
 `bridge_module_usage_row_t` is what one module uses of the budget and of its span region, as `bridge_module_usage` tells it.
-Each number of the budget is the module's own, so the rows sum to the world total of the same key.
+Each number of the budget is the module's own. `persistent` of the rows sums to `persistent` of `bridge_usage`, and `systems` with `observers` sums to its `systems`.
+`entities` of `bridge_usage` is the sum of `entities` of the rows, and the entities that are alive.
 
 | Field | Content |
 | --- | --- |
@@ -888,7 +889,7 @@ Each number of the budget is the module's own, so the rows sum to the world tota
 | `persistent` | The bytes of the persistent arena that the module reserved at its load. |
 | `systems` | The systems that the module registered. |
 | `observers` | The observers that the module registered. |
-| `entities` | The entity ids that the module holds. |
+| `entities` | The entity ids that the module holds for its next spawns, in each of its slices. |
 | `spans` | The size of the span region of the module, in bytes: *The private memory*. |
 | `spans_peak` | The most bytes of the span region that one barrier wrote for the module, since its load or its reload. 0 before its first barrier. |
 | `pad` | 4 bytes of padding. |
@@ -1172,6 +1173,8 @@ A tier that is off reads 0. `terms` is the most terms that one system has, since
 
 The high-water holds for the entities, tables, arena bytes, column bytes, heap and messages, which rise and fall while a world runs.
 With ranges, the high-water of the entities starts at the end of the last range, less 1.
+The high-water of the arena bytes is the end of the highest share, with the gaps before it: `[budget] persistent` must be at least that.
+`columns` and `heap` are ends too, in both structs: the end of the last block, with the free ranges before it. So neither is the sum of the blocks, and a host cannot take the free bytes from it.
 For the other keys `most` equals `used`: a host adds and drops them itself, and Bridge keeps no mark of its own.
 If another thread runs a call of the world, this one changes nothing and gives -1: *The library*.
 
