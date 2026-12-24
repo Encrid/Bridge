@@ -18,7 +18,7 @@ Each module with a change of it then fails at that barrier, as for `columns`: `d
 
 `storage_doom` runs after the barrier, while some holder is doomed.
 Each round folds the doomed as destroys, then reserves, tells the observers, marks the blocks of what goes, places, and settles the index.
-A holder that a round destroys can doom its own holders, so the next round takes them.
+A round takes each holder that the cascades reach: `docs/intern/storage/storage_ref_close.c.md`.
 
 The chain ends: a holder of a round goes, becomes a husk, which nothing dooms, or stays for want of room for its husk. That last one is doomed again only when another entity of the round went.
 So the rounds are at most as many as the entities, and `BRIDGE_ROUNDS` holds them to it: `docs/intern/bridge/bridge_cut.h.md`.

@@ -100,8 +100,9 @@ static bool try_world(doom_t *s, rules_rng_t *r, rules_try_t *t)
 /*
 ** A barrier ends, whatever the entities name: a cascade goes on until no
 ** living entity names a dead one in a field of cascade, and a husk stays.
-** A field of clear that names a dead entity becomes 0:
-** docs/extern/bridge_abi.h.md, *References*.
+** A field of clear that names a dead entity becomes 0, but the removed value
+** of an observer has the name: docs/extern/bridge_abi.h.md, *References* and
+** *Removed values*.
 */
 bool rules_doom(rules_try_t *t)
 {

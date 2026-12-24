@@ -7,18 +7,31 @@
 
 #include "rules_kept_doom.h"
 
-/* Each entity that lost T0 is told once. */
+static uint32_t get_index(const doom_t *s, uint32_t name)
+{
+    return (name ? (uint32_t)s->ids[name - 1] : 0);
+}
+
+/* Each entity that lost T0 is told once, with the value of before. */
 static bool judge_told(const doom_t *s, uint32_t e, rules_try_t *t)
 {
     const plan_record_t *k = plan_heard.r;
     const uint32_t want = s->has[e][0] && s->state[e] != DOOM_ALIVE;
+    const uint32_t name = get_index(s, s->names[e][0][0]);
     uint32_t times = 0;
+    uint32_t was = 0;
 
-    for (uint32_t i = 0; i < plan_heard.count && i < PLAN_HEARD; i++)
-        times += !strcmp(k[i].text, "told a")
-            && k[i].arg[1] == (uint32_t)s->ids[e];
-    return (times == want || kept_fail(t, "entity %u is told %u times, and "
-        "the rule tells it %u times", e, times, want));
+    for (uint32_t i = 0; i + 1 < plan_heard.count && i + 1 < PLAN_HEARD; i++) {
+        if (strcmp(k[i].text, "told a")
+            || k[i].arg[1] != (uint32_t)s->ids[e])
+            continue;
+        times++;
+        was = k[i + 1].arg[1];
+    }
+    if (times == want && (!want || was == name))
+        return (true);
+    return (kept_fail(t, "entity %u is told %u times with the name %u, and "
+        "the rule tells it %u times with %u", e, times, was, want, name));
 }
 
 /* A field of clear that names a dead entity is 0, and each other stays. */
