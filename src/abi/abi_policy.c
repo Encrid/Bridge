@@ -42,3 +42,16 @@ int abi_check_policy(declaring_t *g)
             "no value of enum bridge_storage", g->name, (unsigned)d->storage));
     return (0);
 }
+
+void abi_hold_declared(const declaring_t *g, uint32_t i)
+{
+    module_t *m = g->m;
+    declared_type_t *c = g->c;
+
+    m->policy[i] = g->d.on_unload;
+    storage_let_keep(m->w->storage, c->type,
+        c->on_destroy == BRIDGE_ON_DESTROY_KEEP,
+        c->on_clone == BRIDGE_ON_CLONE_COPY);
+    c->declarers++;
+    m->w->layout_moved = 1;
+}

@@ -25,6 +25,7 @@ typedef struct {
     uint32_t drops[PLANNED_MOST];
     uint32_t answers[PLANNED_MOST];
     uint32_t system_count;
+    uint32_t policy;
     uint32_t watchers[PLANNED_WATCHERS];
     uint32_t attach[PLANNED_WATCHERS];
     uint32_t watcher_count;
@@ -36,6 +37,7 @@ uint32_t planned_read_number(planned_line_t *l);
 uint32_t planned_read_list(planned_line_t *l, uint32_t *out, uint32_t most);
 uint32_t planned_read_word(planned_line_t *l, const char **word);
 void planned_declare(const test_api_t *api, planned_line_t *l);
+void planned_find(const test_api_t *api, planned_line_t *l);
 void planned_add_alone(const test_api_t *api, planned_line_t *l);
 void planned_add_system(const test_api_t *api, planned_line_t *l);
 void planned_observe(const test_api_t *api, planned_line_t *l);

@@ -117,6 +117,8 @@ int abi_check_stated(declaring_t *g);
 
 int abi_check_policy(declaring_t *g);
 
+void abi_hold_declared(const declaring_t *g, uint32_t i);
+
 int abi_check_on_destroy(const declaring_t *g);
 
 int abi_check_same_on_destroy(const declaring_t *g);

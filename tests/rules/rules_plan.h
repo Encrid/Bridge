@@ -22,6 +22,8 @@
 **   skipped with no row of its type. It says "ran" with its rows, destroys
 **   them if drops is 1, and answers 0, a failure of 3 (1), BRIDGE_END (2) or
 **   BRIDGE_AGAIN (3).
+** - p <on_unload>: the policy of the types that the next lines declare.
+** - f <name>: finds a type, as api->find does.
 ** A list is "-", or numbers that a comma parts. A term is
 ** <type>.<access>.<operator>. A type, a system and an observer are each
 ** named by their place in the plan.
