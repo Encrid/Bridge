@@ -23,6 +23,7 @@ enum doom_state {
 */
 typedef struct {
     plan_world_t w;
+    plan_world_t peer;
     uint64_t ids[DOOM_ENTITIES];
     uint32_t types[2];
     bool has[DOOM_ENTITIES][2];
@@ -31,6 +32,10 @@ typedef struct {
     uint32_t husks;
 } doom_t;
 
+extern const char doom_module[];
+
+bool doom_open(doom_t *s, rules_rng_t *r, rules_try_t *t);
+bool doom_carry(doom_t *s, int64_t since, rules_try_t *t);
 bool doom_judge(const doom_t *s, rules_try_t *t);
 
 #endif

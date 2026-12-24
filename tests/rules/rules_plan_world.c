@@ -17,6 +17,7 @@ int plan_open(plan_world_t *p)
         p->h.cfg.track_changes = p->untracked ? BRIDGE_FALSE
             : BRIDGE_TRUE;
         p->h.cfg.budget.sparse_sets = 4;
+        p->h.cfg.budget.direct_indexed = 4;
         p->h.cfg.budget.references = 64;
     }
     p->h.cfg.budget.heap = 1 << 16;

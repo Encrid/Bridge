@@ -65,7 +65,10 @@ typedef struct {
     bool reload;
 } plan_module_t;
 
-/* A wide world has sparse sets, references and, if not untracked, stamps. */
+/*
+** A wide world has sparse sets, direct-indexed types, references and, if not
+** untracked, stamps.
+*/
 typedef struct {
     host_t h;
     const bridge_order_t *order;

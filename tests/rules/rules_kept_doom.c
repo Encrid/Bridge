@@ -5,26 +5,7 @@
 */
 #include "rules_kept_doom.h"
 
-static const char ME[] = "pa:one@0.1.0";
-
-static bool open_world(doom_t *s, rules_try_t *t)
-{
-    const plan_module_t m = { .identity = ME, .file = "planned" };
-    plan_t p = {};
-
-    plan_add(&p, "t 1 1 16 8 pa:T0 { bridge_ref_clear_t a; "
-        "bridge_ref_cascade_t b; }");
-    plan_add(&p, "t 9 1 16 8 pa:T1 { bridge_ref_clear_t a; "
-        "bridge_ref_cascade_t b; }");
-    plan_add(&p, "o %u 0.1.1 - - -", (uint32_t)BRIDGE_ON_LEAVE);
-    s->w.wide = true;
-    if (plan_open(&s->w) || plan_load(&s->w, &p, &m)
-        || bridge_spawn(s->w.h.w, ME, s->ids, DOOM_ENTITIES))
-        return (kept_fail(t, "no world: %s", plan_heard.error));
-    s->types[0] = plan_find_type(s->w.h.w, "pa:T0");
-    s->types[1] = plan_find_type(s->w.h.w, "pa:T1");
-    return (true);
-}
+const char doom_module[] = "pa:one@0.1.0";
 
 /* Attaches values that name random entities, and some that name none. */
 static bool fill(doom_t *s, rules_rng_t *r)
@@ -46,7 +27,7 @@ static bool fill(doom_t *s, rules_rng_t *r)
         edits[n++] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, s->types[i % 2],
             s->ids[i / 2], values[i / 2][i % 2] };
     }
-    return (!bridge_write(s->w.h.w, ME, edits, n));
+    return (!bridge_write(s->w.h.w, doom_module, edits, n));
 }
 
 /* An entity goes. It stays as a husk if it has the type that stays. */
@@ -79,10 +60,14 @@ static bool try_world(doom_t *s, rules_rng_t *r, rules_try_t *t)
 {
     bridge_edit_t edits[3];
     const uint32_t count = 1 + rules_below(r, 3);
+    int64_t since;
     uint32_t e;
 
-    if (!open_world(s, t) || !fill(s, r))
+    if (!doom_open(s, r, t) || !fill(s, r))
         return (kept_fail(t, "no values: %s", plan_heard.error));
+    since = bridge_read_tick(s->w.h.w);
+    if (!doom_carry(s, -1, t))
+        return (false);
     for (uint32_t i = 0; i < count; i++) {
         e = rules_below(r, DOOM_ENTITIES);
         edits[i] = (bridge_edit_t){ BRIDGE_EDIT_DESTROY, 0, s->ids[e],
@@ -92,9 +77,9 @@ static bool try_world(doom_t *s, rules_rng_t *r, rules_try_t *t)
     while (follow(s))
         continue;
     plan_forget();
-    if (bridge_write(s->w.h.w, ME, edits, count) == 1)
+    if (bridge_write(s->w.h.w, doom_module, edits, count) == 1)
         return (kept_fail(t, "no destroy: %s", plan_heard.error));
-    return (doom_judge(s, t));
+    return (doom_judge(s, t) && doom_carry(s, since, t));
 }
 
 /*
@@ -102,7 +87,7 @@ static bool try_world(doom_t *s, rules_rng_t *r, rules_try_t *t)
 ** living entity names a dead one in a field of cascade, and a husk stays.
 ** A field of clear that names a dead entity becomes 0, but the removed value
 ** of an observer has the name: docs/extern/bridge_abi.h.md, *References* and
-** *Removed values*.
+** *Removed values*. A peer that takes the delta of the barrier is the same.
 */
 bool rules_doom(rules_try_t *t)
 {
@@ -116,6 +101,7 @@ bool rules_doom(rules_try_t *t)
         ok = try_world(&s, &r, t);
         husks += s.husks;
         plan_close(&s.w);
+        plan_close(&s.peer);
     }
     return (ok && (husks || kept_fail(t, "no entity became a husk")));
 }
