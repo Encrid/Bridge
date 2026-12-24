@@ -15,7 +15,7 @@ static const char *const LOST[1] = { "a:Row.n" };
 
 enum { LOAD_TWICE, LOAD_NAME, LOAD_SHARE, LOAD_LOSS, LOAD_CONFIG,
     LOAD_SPANS, LOAD_RANGE, LOAD_ENTITIES, LOAD_SPLIT, LOAD_COPY,
-    LOAD_SHUTDOWN };
+    LOAD_SHUTDOWN, LOAD_SETTINGS };
 
 static void lose(bridge_artifact_t *a, const char *const *names)
 {
@@ -51,6 +51,8 @@ static bool try_load(refused_t *x)
         lose(&a, GONE);
     if (kind == LOAD_CONFIG)
         a.cfg.config = "t:Gone";
+    if (kind == LOAD_SETTINGS)
+        a.cfg.config = "t:One";
     if (kind == LOAD_SPANS)
         a.cfg.spans = 64;
     if (kind == LOAD_ENTITIES)
@@ -123,6 +125,7 @@ static const refused_trial_t LOADS[] = {
     LOAD("split", "it accepts the loss of", LOAD_SPLIT),
     LOAD("copy", "its copy into worker", LOAD_COPY),
     LOAD("shutdown", "did not load", LOAD_SHUTDOWN),
+    LOAD("settings", "has no field of that name", LOAD_SETTINGS),
     RELOAD("name", "nothing of that name", try_reload, AGAIN_NAME),
     RELOAD("off", "its hot_reload is false", try_reload, AGAIN_OFF),
     RELOAD("less", "a reload states less", try_reload, AGAIN_LESS),
