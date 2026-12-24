@@ -23,7 +23,7 @@ static bool is_table_fit(const table_t *tab, uint32_t flags, uint32_t next,
 {
     if (flags > 7u || tab->keep_prev >= high || tab->keep_next >= high)
         return (false);
-    if (tab->kept && (!tab->live || tab->room))
+    if (tab->kept && (!tab->live || !tab->named || tab->room))
         return (false);
     if (tab->live)
         return (tab->rows <= tab->room && !next);
