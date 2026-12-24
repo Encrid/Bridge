@@ -3,8 +3,6 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
-#include <stdlib.h>
-
 #include "rules_kept_doom.h"
 
 static const enum bridge_storage KEPTS[3] = { BRIDGE_TABLE,
@@ -38,25 +36,4 @@ bool doom_open(doom_t *s, rules_rng_t *r, rules_try_t *t)
     s->types[0] = plan_find_type(s->w.h.w, "pa:T0");
     s->types[1] = plan_find_type(s->w.h.w, "pa:T1");
     return (true);
-}
-
-/* The peer takes an image, or what changed since a tick, and is the same. */
-bool doom_carry(doom_t *s, int64_t since, rules_try_t *t)
-{
-    rules_bytes_t b = rules_take(s->w.h.w, since);
-    rules_bytes_t own;
-    rules_bytes_t other;
-    bool ok = b.len > 0 && !bridge_apply_image(s->peer.h.w, b.at,
-        (uint64_t)b.len);
-
-    if (!ok)
-        ok = kept_fail(t, "the peer took no %s: %s", since < 0 ? "image"
-            : "delta", plan_heard.error);
-    own = rules_take(s->w.h.w, -1);
-    other = rules_take(s->peer.h.w, -1);
-    ok = ok && rules_same(own, other, t, "the peer after a delta");
-    free(b.at);
-    free(own.at);
-    free(other.at);
-    return (ok);
 }

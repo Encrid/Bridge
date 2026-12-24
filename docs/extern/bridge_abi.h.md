@@ -682,6 +682,9 @@ An entity that a phase made and destroyed raises nothing, unless it stays as a h
 An entity that loses a component and gets it again in one phase raises `BRIDGE_ON_ATTACH`, since it carries a new value.
 A detach of what is not there, and a change of a dead id, raise nothing.
 
+A cascade takes its entities after the barrier applied the changes: *References*. So an entity that the barrier changes and a cascade then destroys can come two times in the list.
+The first trigger has the events of the change. The second has `BRIDGE_ON_LEAVE`, if the entity matched the terms after the change. This holds too for an entity that the same phase made.
+
 `observers` of the header is where the observer slots begin: a `bridge_list_t` for each slot.
 
 | Field | Content |
@@ -716,6 +719,8 @@ The record of each trigger comes after all the triggers of the list, and the spa
 A list with its records that outgrows them stops the module, as a list alone does.
 A list or a string in a value keeps its count, with `at` 0. The cells of the entity are gone, so the copy has no items.
 The values are a copy. A write to them changes nothing in the world.
+
+If a cascade destroys an entity that the same barrier changed, the record holds the values that the change left.
 
 ## bridge_term_t
 
@@ -789,6 +794,7 @@ A tick counts the levels of systems, the barriers and the toggles that the host 
 
 - A system that ran gives the number to each column that a term of `BRIDGE_WRITE` names, in each table of its spans. It does so also when it wrote no value.
 - A write term of `BRIDGE_TARGET_AND`, or of a table in a walk of a sparse set, writes tables that are in no span. The system gives the number to its column in each table.
+- The own changes of an exclusive system can leave its terms no table. Each write term then gives the number to its column in each table.
 - An attach marks the column that receives its value. A detach and a destroy give no number.
 - A row that moves gives the column where it arrives the larger of the two numbers.
 - A table of a sparse set has the column of its component, which an attach and a write term mark too.

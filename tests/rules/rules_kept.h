@@ -39,6 +39,23 @@ void changes_show(const changes_t *s, changes_shown_t *n);
 bool changes_judge(const changes_t *s, uint32_t since,
     const changes_shown_t *was, rules_try_t *t);
 
+constexpr uint32_t LINKED = 8;
+
+/* A world of the module aimer, and its peer. */
+typedef struct {
+    plan_world_t w;
+    plan_world_t peer;
+    uint64_t ids[LINKED];
+    uint32_t types[4];
+    uint32_t flips[2];
+} written_t;
+
+bool written_open(written_t *s, rules_try_t *t);
+bool written_judge(written_t *s, uint32_t since, rules_try_t *t);
+bool written_end(written_t *s, rules_rng_t *r, rules_try_t *t);
+
+bool kept_carry(plan_world_t *w, plan_world_t *peer, int64_t since,
+    rules_try_t *t);
 bool kept_fail(rules_try_t *t, const char *format, ...);
 
 bool rules_clone(rules_try_t *t);
