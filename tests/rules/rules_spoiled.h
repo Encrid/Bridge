@@ -52,4 +52,6 @@ bool rules_retyped(rules_try_t *t);
 
 bool rules_stray(rules_try_t *t);
 
+bool rules_full(rules_try_t *t);
+
 #endif
