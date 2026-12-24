@@ -49,3 +49,4 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `image_shape` | An apply takes an image whose shape is not the one of the world. |
 | `doom_husk` | A cascade dooms a husk too, so a barrier can go on without end. |
 | `clear_early` | A field of clear of a holder that a cascade dooms becomes 0 before the observers get its value. |
+| `changes_taken` | Lists no rows of a table whose id a sparse set took. |
