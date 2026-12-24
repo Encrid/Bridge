@@ -47,7 +47,8 @@ void refuser_add_system(const test_api_t *api, const refuser_t *p,
     uint32_t len = (uint32_t)strlen(name);
 
     (void)api->add_system(api, TEST_STATE(api, bridge_system_statement_t,
-        test_put(api, name, len), len, test_put(api, "update", 6), 6, 0, 0,
+        test_put(api, name, len), len, test_put(api, "update", 6), 6,
+        test_put(api, "", 0), 0,
         TEST_PUT_SLOTS(api, p->slot, REFUSER_SLOTS), REFUSER_SLOTS, 0, 0,
         BRIDGE_IDLE_RUN, BRIDGE_RUN_SHARED));
 }
