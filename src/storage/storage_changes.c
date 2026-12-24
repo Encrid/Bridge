@@ -3,6 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bridge_cut.h"
 #include "storage.h"
 #include "storage_set.h"
 #include "storage_sets.h"
@@ -37,7 +38,9 @@ static void list_table(const storage_t *r, uint32_t t, uint32_t since,
 
     if (is_since(r->row_stamps[t], since))
         put(at, t, BRIDGE_CHANGED_ROWS);
-    for (uint32_t i = 0; r->tables[t].live && i < w->listed_count; i++) {
+    if (r->tables[t].set || !r->tables[t].live)
+        return;
+    for (uint32_t i = 0; i < w->listed_count; i++) {
         type = w->listed[i]->type;
         if (set_has(get_set(r, t), type->id)
             && is_since(*get_stamp(r, t, type->id), since))
@@ -55,7 +58,7 @@ int storage_list_changes(const storage_t *r, uint32_t since,
         if (is_apart_changed(r, w->listed[i]->type, since))
             put(&at, 0, i);
     for (uint32_t t = 1; t < r->table_high; t++)
-        if (!r->tables[t].set)
+        if (!(r->tables[t].set * BRIDGE_CUT(changes_taken)))
             list_table(r, t, since, &at);
     return (at.count);
 }

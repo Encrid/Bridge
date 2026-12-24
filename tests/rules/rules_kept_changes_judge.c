@@ -43,13 +43,16 @@ static bool has_item(const bridge_changed_t *list, int count, uint32_t table,
 
 /*
 ** The list since the tick names each sparse set that changed, and the rows
-** of each table that changed, and no other.
+** of each table that changed, and no other. After more than 1 write, a table
+** that is as it was can have changed between them.
 */
 bool changes_judge(const changes_t *s, uint32_t since,
     const changes_shown_t *was, rules_try_t *t)
 {
     bridge_changed_t list[CHANGES_SEEN];
     changes_shown_t now;
+    bool listed;
+    bool same;
     const int n = bridge_read_changes(s->w.h.w, since, list, CHANGES_SEEN);
 
     changes_show(s, &now);
@@ -57,11 +60,12 @@ bool changes_judge(const changes_t *s, uint32_t since,
         if (has_item(list, n, 0, s->types[k]) != s->changed[k])
             return (kept_fail(t, "the sparse set T%u %s, and the list says "
                 "the other", k, s->changed[k] ? "changed" : "is the same"));
-    for (uint32_t id = 1; id < CHANGES_SEEN; id++)
-        if (has_item(list, n, id, BRIDGE_CHANGED_ROWS) == is_same(was, &now,
-            id))
+    for (uint32_t id = 1; id < CHANGES_SEEN; id++) {
+        listed = has_item(list, n, id, BRIDGE_CHANGED_ROWS);
+        same = is_same(was, &now, id);
+        if (listed == same && (!same || s->edits == 1))
             return (kept_fail(t, "the rows of table %u %s, and the list says "
-                "the other", id, is_same(was, &now, id) ? "are the same"
-                : "changed"));
+                "the other", id, same ? "are the same" : "changed"));
+    }
     return (true);
 }
