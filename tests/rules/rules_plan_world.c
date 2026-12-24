@@ -14,7 +14,8 @@ int plan_open(plan_world_t *p)
     p->h.cfg.order_count = p->order_count;
     p->h.cfg.observer_passes = p->passes ? p->passes : 1;
     if (p->wide) {
-        p->h.cfg.track_changes = BRIDGE_TRUE;
+        p->h.cfg.track_changes = p->untracked ? BRIDGE_FALSE
+            : BRIDGE_TRUE;
         p->h.cfg.budget.sparse_sets = 4;
         p->h.cfg.budget.references = 64;
     }
