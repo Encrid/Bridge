@@ -11,8 +11,9 @@
 /*
 ** The rule of a load: a refused load leaves the world as it was, the same
 ** usage, types and modules. A load refused at its check stops nothing, as no
-** module exists yet. A load that fails later stops the world when its
-** on_error is fail, and is skipped when it is skip. A load whose spawns do
+** module exists yet. A load that fails later, also by a setting that no field
+** takes, stops the world when its on_error is fail, and is skipped when it is
+** skip. A load whose spawns do
 ** not fit in the free ids is refused. A stopped world refuses each load but
 ** one of the stem that stopped it, and that load, once it loads, lets the
 ** world run again.
@@ -22,10 +23,11 @@ constexpr uint64_t RAL_ENTITIES = 256;
 constexpr uint32_t RAL_STEPS = 8;
 
 enum { RAL_GOOD, RAL_BAD_INIT, RAL_NO_BACKEND, RAL_TOO_MANY, RAL_REPAIR,
-    RAL_KINDS };
+    RAL_BAD_KEY, RAL_KINDS };
 
 static const char *const KINDS[RAL_KINDS] = { "good loads", "failed inits",
-    "refused checks", "spawns that do not fit", "repairs" };
+    "refused checks", "spawns that do not fit", "repairs",
+    "refused settings" };
 
 static const char BAD_TERM[] = "term 0 of system 'any': its operator is 8, "
     "and there are seven";
@@ -47,6 +49,7 @@ typedef struct {
     enum bridge_on_error on_error;
     int64_t spawns;
     char identity[48];
+    char key;
 } ral_step_t;
 
 static uint32_t pick_kind(const ral_load_t *s, rules_rng_t *r, uint32_t i)
@@ -58,6 +61,8 @@ static uint32_t pick_kind(const ral_load_t *s, rules_rng_t *r, uint32_t i)
         return (forced[i]);
     if (s->stem[0] && (i == 4 || rules_below(r, 2)))
         return (RAL_REPAIR);
+    if (i == 6)
+        return (RAL_BAD_KEY);
     return (i == 5 ? RAL_TOO_MANY : rules_below(r, 4));
 }
 
@@ -79,6 +84,7 @@ static void plan(ral_load_t *s, rules_rng_t *r, uint32_t i, ral_step_t *p)
     p->on_error = rules_below(r, 2) ? BRIDGE_FAIL : BRIDGE_SKIP;
     p->on_error = i == 0 ? BRIDGE_SKIP : p->on_error;
     p->on_error = i == 1 || i == 3 ? BRIDGE_FAIL : p->on_error;
+    p->key = 'a' + (char)rules_below(r, 26);
     p->spawns = 4 + rules_below(r, 40);
     if (p->kind == RAL_GOOD && (uint64_t)p->spawns + 2 >= free)
         p->kind = RAL_TOO_MANY;
@@ -95,13 +101,22 @@ static void plan(ral_load_t *s, rules_rng_t *r, uint32_t i, ral_step_t *p)
 static bool attempt(ral_load_t *s, const ral_step_t *p, bridge_budget_t *b)
 {
     bridge_artifact_t a;
-    const char *file = p->kind == RAL_BAD_INIT ? "badterm" : "fp-game";
+    const char key[4] = { 'q', '_', p->key, '\0' };
+    const bridge_setting_t given = { .key = key, .kind = BRIDGE_INT,
+        .v = { .i = 1 } };
+    const char *file = p->kind == RAL_BAD_INIT ? "badterm"
+        : p->kind == RAL_BAD_KEY ? "settings" : "fp-game";
 
     ral_state(&a, p->identity, file);
     a.cfg.on_error = p->on_error;
     a.cfg.spawns = p->spawns;
     if (p->kind == RAL_NO_BACKEND)
         a.backend = "native";
+    if (p->kind == RAL_BAD_KEY) {
+        a.cfg.config = "game:Settings";
+        a.cfg.settings = &given;
+        a.cfg.setting_count = 1;
+    }
     (void)bridge_usage(s->h.w, b, nullptr);
     ral_forget();
     return (bridge_load(s->h.w, &a) == 0);
@@ -119,6 +134,10 @@ static bool expect_text(const ral_load_t *s, const ral_step_t *p,
             "'native'", id);
     else if (p->kind == RAL_BAD_INIT)
         snprintf(text, room, "module '%s' did not load: %s", id, BAD_TERM);
+    else if (p->kind == RAL_BAD_KEY)
+        snprintf(text, room, "module '%s' did not load: its settings have a "
+            "key 'q_%c', and 'game:Settings' has no field of that name", id,
+            p->key);
     else if (p->kind == RAL_TOO_MANY)
         snprintf(text, room, "module '%s' did not load: its spawns of %lld "
             "do not fit under [budget] entities of %llu", id,
@@ -135,7 +154,7 @@ static bool judge_refused(ral_load_t *s, const ral_step_t *p,
     char text[256];
     bool running = !s->stem[0];
     bool stops = running && p->on_error == BRIDGE_FAIL
-        && (p->kind == RAL_BAD_INIT || p->kind == RAL_TOO_MANY);
+        && p->kind != RAL_NO_BACKEND;
 
     (void)expect_text(s, p, text, sizeof(text));
     if (!ral_count(nullptr, text))
