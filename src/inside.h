@@ -266,6 +266,7 @@ struct module {
     module_t *reloads;
     bool regrouping;
     module_t *lender;
+    uint32_t lent;
     uint32_t range;
     const char *const *losses;
     uint32_t loss_count;

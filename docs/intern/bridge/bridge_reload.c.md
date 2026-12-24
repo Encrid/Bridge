@@ -59,6 +59,12 @@ Step 6 comes after the shutdown of step 5, so the new record takes the ids and t
 In the shutdown of step 10, `lender` of the old record is the new record, and `spawn` and `alloc` take from it.
 So the two instances never get the same id or the same bytes.
 
+The changes that the `shutdown` queues apply at once, but the queue of the new instance waits for the barrier of step 11.
+So the apply of the `shutdown` ends the hold only on the ids that the old instance took, which follow `lent` in the block.
+An id that the `reload` of the new instance took stays held.
+The old instance can guess it, but a `destroy` of a held id is barred, and an `attach` is not applied.
+Else an entity that a waiting `clone` makes could die, or get a component, before its copy comes.
+
 ## Functions
 
 | Function | Result |

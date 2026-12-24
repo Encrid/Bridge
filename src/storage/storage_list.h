@@ -87,8 +87,6 @@ void storage_carry_cells(storage_t *r, const storage_move_t *move,
 void storage_doom_gone(storage_t *r, uint32_t index, const uint64_t *before,
     const uint64_t *after);
 
-void storage_doom_seated(storage_t *r, uint32_t index);
-
 void storage_doom_changed(storage_t *r);
 
 void storage_doom_type(storage_t *r, const storage_type_t *type);

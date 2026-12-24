@@ -188,6 +188,7 @@ A system and an observer are a query and a function either way, so one record se
 | `reloads` | The instance that this one is to take the place of. |
 | `regrouping` | That a group reload is replacing this old instance, so the declare of another member of the group passes over it. |
 | `lender` | The new record, during the `shutdown` of this old instance in a reload: `spawn` and `alloc` take from it. Else null. |
+| `lent` | How many ids the new record had taken when that `shutdown` began. |
 | `range` | The sorted place of the range that its block fills from, plus 1. 0 is the common space. |
 | `losses`, `loss_count` | What a reload accepts to lose. |
 | `loss_rows` | By loss: how many rows lost something under that name, plus one. Zero if none did. |

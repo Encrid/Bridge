@@ -337,26 +337,18 @@ rows = [
     { name = "bridge_read_image-a-delta-has-the-field-that-a-barrier-cleared", in = "doom --seeds 8", claims = { line = ["doom: seeds 1 to 8: 8 passed, 0 failed"], lacks = ["FAIL"] }, false = "doom --seeds 8 --cut clear_unmarked" },
     { name = "bridge_read_changes-lists-a-table-whose-id-a-set-took", in = "changes --seeds 4", claims = { line = ["changes: seeds 1 to 4: 4 passed, 0 failed"], lacks = ["FAIL"] }, false = "changes --seeds 4 --cut changes_taken" },
     { name = "an-exclusive-system-that-empties-its-walk-marks-the-targets-that-it-wrote", in = "written --seeds 4", claims = { line = ["written: seeds 1 to 4: 4 passed, 0 failed"], lacks = ["FAIL"] }, false = "written --seeds 4 --cut written_gone" },
-    { name = "bridge_reload-a-copy-replaces-the-lists-that-a-shutdown-gave-to-its-id", in = "reclone --seeds 8", claims = { line = ["reclone: seeds 1 to 8: 8 passed, 0 failed"], lacks = ["FAIL"] }, false = "reclone --seeds 8 --cut clone_over" },
-    { name = "bridge_reload-a-new-id-that-loses-a-list-before-its-copy-comes-frees-the-block", in = "reclone --seeds 8", claims = { line = ["reclone: seeds 1 to 8: 8 passed, 0 failed"], lacks = ["FAIL"] }, false = "reclone --seeds 8 --cut clone_seated" },
     { name = "bridge_take_image-a-clone-that-waits-over-a-bridge_spawn-is-taken", in = "heard --seeds 8", claims = { line = ["heard: seeds 1 to 8: 8 passed, 0 failed"], lacks = ["FAIL"] }, false = "heard --seeds 8 --cut clone_refilled" },
+    { name = "bridge_apply_image-a-clone-that-makes-an-id-that-is-not-free-is-refused", in = "forged --seeds 8", claims = { line = ["forged: seeds 1 to 8: 8 passed, 0 failed"], lacks = ["FAIL"] }, false = "forged --seeds 8 --cut clone_forged" },
     { name = "bridge_reload-a-failed-reload-of-1-instance-stops-the-module-and-no-more", in = "refail --seeds 16", claims = { line = ["refail: seeds 1 to 16: 16 passed, 0 failed"], lacks = ["FAIL"] }, false = "refail --seeds 16 --cut refail_unpublished" },
     { name = "bridge_read_cells-gives-a-cell-for-each-value-out-of-the-tables", in = "cells --seeds 12", claims = { line = ["cells: seeds 1 to 12: 12 passed, 0 failed"], lacks = ["FAIL"] }, false = "cells --seeds 12 --cut cells_message" },
 ]
 
 [[case]]
-name = "bridge_reload-a-shutdown-that-destroys-the-new-ids-of-a-clone-leaves-no-copy"
+name = "bridge_reload-a-shutdown-changes-no-id-that-the-new-instance-took"
 process = "signal"
 run = ["{out}/rules{exe}", "reclone", "--seeds", "8"]
 claims = { status = 0, line = ["reclone: seeds 1 to 8: 8 passed, 0 failed"], lacks = ["FAIL"] }
-false = { run = ["{out}/rules-cut{exe}", "reclone", "--seeds", "1", "--cut", "clone_gone"], crash = true }
-
-[[case]]
-name = "clone-places-no-copy-whose-new-id-is-dead"
-process = "signal"
-run = ["{out}/rules{exe}", "reclone", "--seeds", "8"]
-claims = { status = 0, line = ["reclone: seeds 1 to 8: 8 passed, 0 failed"], lacks = ["FAIL"] }
-false = { run = ["{out}/rules-cut{exe}", "reclone", "--seeds", "1", "--cut", "clone_gone_place"], crash = true }
+false = { run = ["{out}/rules-cut{exe}", "reclone", "--seeds", "8", "--cut", "lent_early"], crash = true }
 
 # The rule makes the calls that ask for memory fail, one after the other.
 [[case]]
