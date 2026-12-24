@@ -7,31 +7,40 @@
 
 planned_t planned;
 
-/*
-** Follows one line of the plan: t declares a type, f finds one, p states the
-** policy of an unload, s and x register a system, and o an observer. tests/rules/rules_plan.h tells each line.
-*/
+typedef struct {
+    char letter;
+    void (*follow)(const test_api_t *api, planned_line_t *l);
+} planned_letter_t;
+
+/* p <policy>: the on_unload of each type after it. */
+static void set_policy([[maybe_unused]] const test_api_t *api,
+    planned_line_t *l)
+{
+    planned.policy = planned_read_number(l);
+}
+
+/* tests/rules/rules_plan.h tells each line. */
+static const planned_letter_t LETTERS[] = { { 't', planned_declare },
+    { 'f', planned_find }, { 'p', set_policy }, { 's', planned_add_system },
+    { 'x', planned_add_alone }, { 'o', planned_observe },
+    { 'a', planned_add_actor }, { 'c', planned_add_calls },
+    { 'r', planned_add_answers }, { 'i', planned_add_ids } };
+
 static void follow_line(const test_api_t *api, const char *at, uint32_t len)
 {
     planned_line_t l = { at + 2, at + len };
 
-    if (len < 2)
+    if (len < 2 || at[1] != ' ')
         return;
-    if (at[0] == 't')
-        planned_declare(api, &l);
-    else if (at[0] == 's')
-        planned_add_system(api, &l);
-    else if (at[0] == 'x')
-        planned_add_alone(api, &l);
-    else if (at[0] == 'f')
-        planned_find(api, &l);
-    else if (at[0] == 'p')
-        planned.policy = planned_read_number(&l);
-    else if (at[0] == 'o')
-        planned_observe(api, &l);
+    for (size_t i = 0; i < sizeof(LETTERS) / sizeof(*LETTERS); i++)
+        if (LETTERS[i].letter == at[0])
+            LETTERS[i].follow(api, &l);
 }
 
-/* Follows each text of each list of the settings, in order. */
+/*
+** Follows each text of each list of the settings, in order. A text that has
+** no space after its first letter is no line of a plan.
+*/
 static void follow_plan(const test_api_t *api)
 {
     const bridge_header_t *h = test_get_header(api);
@@ -40,7 +49,9 @@ static void follow_plan(const test_api_t *api)
     const bridge_given_value_t *items;
     uint32_t count = h->setting_count;
 
-    planned = (planned_t){ .policy = BRIDGE_STRIP };
+    memset(&planned, 0, sizeof(planned));
+    planned.policy = BRIDGE_STRIP;
+    planned.made_count = 1;
     for (uint32_t i = 0; i < count; i++) {
         if (g[i].kind != BRIDGE_GIVEN_LIST || g[i].item != BRIDGE_GIVEN_TEXT)
             continue;
@@ -55,16 +66,16 @@ static void follow_plan(const test_api_t *api)
 TEST(init)
 {
     follow_plan(api);
-    return (0);
+    return (planned_act(api, PLANNED_STARTS));
 }
 
 TEST(reload)
 {
     follow_plan(api);
-    return (0);
+    return (planned_act(api, PLANNED_STARTS));
 }
 
 TEST(shutdown)
 {
-    return (0);
+    return (planned_act(api, PLANNED_ENDS));
 }

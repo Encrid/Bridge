@@ -1,0 +1,208 @@
+/*
+** Copyright (C) 2026 Enkrid
+**
+** Under the GNU Affero General Public License, version 3 only: see license.
+*/
+#include <stdio.h>
+#include <string.h>
+
+#include "rules_model.h"
+
+static const char ME[] = "pa:one@0.1.0";
+
+static bool open_one(model_t *m, plan_world_t *w)
+{
+    const plan_module_t me = { .identity = ME, .file = "planned",
+        .failures = BRIDGE_NO_LIMIT };
+
+    w->wide = true;
+    w->roomy = true;
+    return (!plan_open(w) && !plan_load(w, &m->plan, &me));
+}
+
+/* Opens a world with a random plan, and a peer of it. */
+bool model_open(model_t *m, rules_rng_t *r, rules_try_t *t)
+{
+    char name[8] = "pa:T0";
+
+    *m = (model_t){ .count = 1, .named = 1 };
+    m->now[0].state = MODEL_ALIVE;
+    model_draw_types(m, r);
+    model_draw_watchers(m, r);
+    model_draw_calls(m, r);
+    model_draw_systems(m, r);
+    if (!open_one(m, &m->peer) || !open_one(m, &m->w))
+        return (kept_fail(t, "no world: %s", plan_heard.error));
+    for (uint32_t k = 0; k < m->type_count; k++) {
+        name[4] = (char)('0' + k);
+        m->types[k].type = plan_find_type(m->w.h.w, name);
+    }
+    return (true);
+}
+
+/* Takes the ids that the module says it made in the frame. */
+static void take_ids(model_t *m)
+{
+    const plan_record_t *k = plan_heard.r;
+
+    for (uint32_t i = 0; i < plan_heard.count && i < PLAN_HEARD; i++)
+        if (!strcmp(k[i].text, "made") && m->named < PLAYED_MADE)
+            m->made[m->named++] = (uint64_t)k[i].arg[0] << 32 | k[i].arg[1];
+}
+
+static void next_barrier(model_t *m, bool observed)
+{
+    model_end(m);
+    for (uint32_t i = 0; observed && i < m->watcher_count; i++)
+        m->watchers[i].told_from = m->watchers[i].told_count;
+    model_begin(m);
+}
+
+/* Counts the entities that there are when the barrier of actor a comes. */
+static void foresee(model_t *m, uint32_t f, uint32_t a)
+{
+    const uint32_t *w;
+
+    if (a && !m->alone[a - 1])
+        return;
+    m->soon = m->count;
+    for (uint32_t i = 0; i < (MODEL_ACTORS - a) * MODEL_CALLS; i++) {
+        w = m->calls[f][a + i / MODEL_CALLS][i % MODEL_CALLS].w;
+        if (m->alone[a + i / MODEL_CALLS])
+            return;
+        m->soon += w[0] == PLAYED_SPAWN ? 1 : 0;
+        m->soon += w[0] == PLAYED_CLONE ? w[2] : 0;
+    }
+}
+
+/*
+** Follows the calls of a frame. An exclusive actor applies each call at
+** once, between 2 barriers. The last barrier applies the others together.
+** An observer runs at a barrier, and not at an apply.
+*/
+static void follow_frame(model_t *m, uint32_t f)
+{
+    model_begin(m);
+    for (uint32_t a = 0; a < MODEL_ACTORS; a++) {
+        foresee(m, f, a);
+        for (uint32_t c = 0; c < MODEL_CALLS; c++) {
+            if (m->alone[a])
+                next_barrier(m, !c);
+            model_call(m, m->calls[f][a][c].w);
+            if (m->alone[a] && c + 1 == MODEL_CALLS)
+                next_barrier(m, true);
+        }
+    }
+    next_barrier(m, true);
+}
+
+/* Holds each read of the host against the model. */
+static bool judge_host(model_t *m, rules_rng_t *r, rules_try_t *t)
+{
+    bool ok = model_judge(m, t) && model_judge_sent(m, true, t)
+        && model_judge_tables(m, t);
+
+    for (uint32_t k = 0; ok && k < m->type_count; k++)
+        if (m->types[k].storage != BRIDGE_TABLE
+            && m->types[k].storage != BRIDGE_TOGGLE
+            && m->types[k].storage != BRIDGE_MESSAGE)
+            ok = model_judge_cells(m, k, t);
+    for (uint32_t i = 0; ok && i < 4; i++)
+        ok = model_judge_match(m, r, t);
+    return (ok);
+}
+
+/* Forgets what the world said, and what the model says, before a step. */
+static void forget(model_t *m)
+{
+    plan_forget();
+    m->held_count = 0;
+    m->sent_count = 0;
+    m->strays = 0;
+    m->strays_most = 0;
+    m->barred = 0;
+    for (uint32_t i = 0; i < m->watcher_count; i++) {
+        m->watchers[i].told_count = 0;
+        m->watchers[i].told_from = 0;
+    }
+}
+
+/* Runs the actors, or writes edits of the host, and judges the world. */
+static bool try_step(model_t *m, bool writes, rules_rng_t *r, rules_try_t *t)
+{
+    const int64_t since = bridge_read_tick(m->w.h.w);
+
+    if (!kept_carry(&m->w, &m->peer, -1, t))
+        return (false);
+    forget(m);
+    if (writes && !model_write(m, ME, r, t))
+        return (false);
+    if (!writes) {
+        if (bridge_run_phase(m->w.h.w, "update"))
+            return (kept_fail(t, "the phase failed: %s", plan_heard.error));
+        take_ids(m);
+        follow_frame(m, m->frame);
+        if (!model_judge_sent(m, false, t))
+            return (false);
+        if (bridge_run_phase(m->w.h.w, "present"))
+            return (kept_fail(t, "no present: %s", plan_heard.error));
+    }
+    return (model_judge_said(m, t) && (writes || model_judge_systems(m, t))
+        && judge_host(m, r, t)
+        && kept_carry(&m->w, &m->peer, since, t));
+}
+
+/* Prints the plan of a world that fails, for the reader. */
+static void show(const model_t *m, uint32_t world, const rules_try_t *t)
+{
+    const model_watcher_t *k;
+
+    printf("world: seed %llu, world %u, frame %u:\n",
+        (unsigned long long)t->seed, world, m->frame);
+    for (uint32_t i = 0; i < m->plan.count; i++)
+        printf("world: %s\n", m->plan.lines[i]);
+    for (uint32_t i = 0; i < plan_heard.count && i < PLAN_HEARD; i++)
+        printf("world: is '%s' %u %u of '%s'\n", plan_heard.r[i].text,
+            plan_heard.r[i].arg[0], plan_heard.r[i].arg[1],
+            plan_heard.r[i].system);
+    for (uint32_t i = 0; i < MODEL_WATCHERS * MODEL_TOLD; i++) {
+        k = &m->watchers[i / MODEL_TOLD];
+        if (i % MODEL_TOLD < k->told_count)
+            printf("world: must %u: %u %u, held %u %u%s\n", i / MODEL_TOLD,
+                k->told[i % MODEL_TOLD].events,
+                (uint32_t)m->made[k->told[i % MODEL_TOLD].e],
+                k->told[i % MODEL_TOLD].held, k->told[i % MODEL_TOLD].value,
+                k->told[i % MODEL_TOLD].loose ? " loose" : "");
+    }
+}
+
+/*
+** A world holds what the calls of its modules make of it, and tells its
+** observers so: docs/extern/bridge_abi.h.md, from *spawn* to *clone*. A
+** model follows the same calls, over random types, storage layouts, policies
+** and values, and the 2 are the same after each frame. A peer that takes the
+** delta of the frame is the same too.
+*/
+bool rules_model(rules_try_t *t)
+{
+    static model_t m;
+    rules_rng_t r = { t->seed ^ 0xd6e8feb86659fd93ull };
+    uint32_t known = 0;
+    uint32_t early = 0;
+    bool ok = true;
+
+    for (uint32_t i = 0; ok && i < 8; i++) {
+        ok = model_open(&m, &r, t);
+        for (m.frame = 0; ok && m.frame < MODEL_FRAMES; m.frame++)
+            ok = try_step(&m, false, &r, t) && try_step(&m, true, &r, t);
+        if (!ok)
+            show(&m, i, t);
+        known += m.known;
+        early += m.reached[PLAYED_CALLS];
+        plan_close(&m.w);
+        plan_close(&m.peer);
+    }
+    printf("world: seed %llu: %u early destroys, %u known faults\n",
+        (unsigned long long)t->seed, early, known);
+    return (ok);
+}

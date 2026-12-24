@@ -1,0 +1,86 @@
+/*
+** Copyright (C) 2026 Enkrid
+**
+** Under the GNU Affero General Public License, version 3 only: see license.
+*/
+#include "planned.h"
+
+/* Keeps a new id, and says it: "made" with the generation and the index. */
+static void keep_id(const test_api_t *api, uint64_t id)
+{
+    if (planned.made_count < PLAYED_MADE)
+        planned.made[planned.made_count++] = id;
+    planned_say(api, "made", (uint32_t)(id >> 32), (uint32_t)id);
+}
+
+/*
+** Clones the w[2] entities from the turn w[1], in 1 call, or the last ones
+** if there are fewer from there on.
+*/
+static void clone(const test_api_t *api, const uint32_t *w)
+{
+    const uint32_t count = w[2] % 8;
+    const uint32_t last = planned.made_count - count;
+    const uint32_t from = test_put(api, &planned.made[w[1] < last ? w[1]
+        : last], 8 * count);
+    const uint32_t out = test_put(api, &planned.made[0], 8 * count);
+    uint64_t id;
+
+    if (planned.made_count <= count)
+        return;
+    (void)api->clone(api, TEST_STATE(api, bridge_clone_t, count, from, out));
+    for (uint32_t i = 0; i < count; i++) {
+        memcpy(&id, api->private_base + out + 8 * i, sizeof(id));
+        keep_id(api, id);
+    }
+}
+
+/* Says "holders" with how many there are and a sum of their ids. */
+static void tell_holders(const test_api_t *api, uint32_t slot, uint64_t id)
+{
+    const uint64_t room[2 * PLAYED_MADE] = {};
+    const uint32_t out = test_put(api, room, sizeof(room));
+    const uint32_t n = api->holders(api, TEST_STATE(api, bridge_holders_t,
+        slot, id, out, sizeof(room)));
+    uint32_t sum = 0;
+    uint32_t low;
+
+    for (uint32_t i = 0; i < n && i < 2 * PLAYED_MADE; i++) {
+        memcpy(&low, api->private_base + out + 8 * i, sizeof(low));
+        sum += low * 0x9e3779b1u;
+    }
+    planned_say(api, "holders", n, sum);
+}
+
+static void change(const test_api_t *api, const uint32_t *w, uint64_t id)
+{
+    const uint32_t slot = planned.types[w[2] % PLANNED_MOST];
+    const played_layout_t *l = &PLAYED[planned.layouts[w[2] % PLANNED_MOST]];
+
+    if (w[0] == PLAYED_ATTACH)
+        api->attach(api, id, slot, planned_put_value(api, w[2], w[3]));
+    else if (w[0] == PLAYED_DETACH)
+        api->detach(api, id, slot);
+    else if (w[0] == PLAYED_RESIZE)
+        api->resize(api, TEST_STATE(api, bridge_resize_t, slot, id,
+            l->list - 1u, w[3]));
+    else if (w[0] == PLAYED_SEND)
+        api->send(api, slot, planned_put_value(api, w[2], w[3]));
+    else if (w[0] == PLAYED_HOLDERS)
+        tell_holders(api, slot, id);
+}
+
+/* Makes 1 call: a number of enum played_call, an entity, a type, a seed. */
+void planned_play(const test_api_t *api, const uint32_t *w)
+{
+    const uint64_t id = played_id(planned.made, planned.made_count, w[1]);
+
+    if (w[0] == PLAYED_SPAWN)
+        keep_id(api, api->spawn(api));
+    else if (w[0] == PLAYED_CLONE)
+        clone(api, w);
+    else if (w[0] == PLAYED_DESTROY)
+        api->destroy(api, id);
+    else
+        change(api, w, id);
+}

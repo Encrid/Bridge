@@ -43,7 +43,8 @@ static void tell_one(const test_api_t *api, uint32_t k,
     planned_say(api, told, t->events, (uint32_t)t->id);
     if (t->removed) {
         memcpy(&value[0], api->private_base + t->removed, 4);
-        memcpy(&value[1], api->private_base + t->removed + 8, 4);
+        if (planned.valued[k])
+            memcpy(&value[1], api->private_base + t->removed + 8, 4);
         planned_say(api, gone, value[0], value[1]);
     }
     attach_next(api, k, t);
@@ -57,6 +58,8 @@ void planned_tell(const test_api_t *api, uint32_t k)
     const bridge_trigger_t *t = (const bridge_trigger_t *)(api->private_base
         + list->at);
 
-    for (uint32_t i = 0; i < list->count; i++)
+    if (planned.hears[k])
+        planned_hear(api, k);
+    for (uint32_t i = 0; !planned.hears[k] && i < list->count; i++)
         tell_one(api, k, &t[i]);
 }
