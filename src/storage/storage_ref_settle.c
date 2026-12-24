@@ -10,13 +10,15 @@ static void settle_target(storage_t *r, uint32_t index)
 {
     uint32_t e = r->by_target[index];
     storage_ref_t ref;
+    bool cut = BRIDGE_CUT(clear_early);
     bool late;
 
     while (e) {
         ref = r->refs[e];
         storage_forget_ref(r, e);
-        late = bits_has(r->doom_bits, ref.holder) & !BRIDGE_CUT(clear_early);
-        if (!ref.holder || (r->index[ref.holder].table != DEAD && !late))
+        late = bits_has(r->doom_bits, ref.holder);
+        if (!ref.holder || (r->index[ref.holder].table != DEAD
+            && !(late & !cut)))
             clear_named(r, ref.holder, r->types[ref.type], ref.target);
         e = ref.t_next;
     }
@@ -27,6 +29,7 @@ static void add_type(storage_t *r, uint32_t holder,
 {
     uint32_t to = get_value(r, holder, type);
     uint64_t *field;
+    bool cleared = false;
 
     for (uint32_t k = 0; k < type->ref_count; k++) {
         field = ref_field(r, to, type->ref_at[k]);
@@ -38,7 +41,10 @@ static void add_type(storage_t *r, uint32_t holder,
             doom_holder(r, holder);
         else
             *field = 0;
+        cleared |= !*field;
     }
+    if (cleared & !BRIDGE_CUT(clear_unmarked))
+        stamp_type(r, r->index[holder].table, type, r->w->ticks);
 }
 
 static void settle_holder(storage_t *r, uint32_t holder)
