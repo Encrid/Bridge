@@ -304,3 +304,13 @@ process = "signal"
 run = ["{out}/rules{exe}", "refused", "--seeds", "1", "load-name"]
 claims = { status = 0, line = ["refused: seeds 1 to 1: 1 passed, 0 failed"], lacks = ["FAIL"] }
 false = { run = ["{out}/rules-cut{exe}", "refused", "--seeds", "1", "load-name", "--cut", "strip_deleted"], crash = true }
+
+# Each rule holds a promise of docs/extern over generated inputs. The cut of
+# its false row takes 1 check of the source out: tests/rules/rules_kept.h.
+[[case]]
+name = "rules-kept"
+run = ["{out}/rules{exe}"]
+claims = { status = 0 }
+rows = [
+    { name = "clone-each-copy-is-of-the-source-at-its-place", in = "clone --seeds 6", claims = { line = ["clone: seeds 1 to 6: 6 passed, 0 failed"], lacks = ["FAIL"] }, false = "clone --seeds 6 --cut abi_clone_in_turn" },
+]

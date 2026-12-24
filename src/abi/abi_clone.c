@@ -5,17 +5,25 @@
 */
 #include "abi_entry.h"
 
+static void put_sources(const uint8_t *ids, uint32_t count, uint8_t *pairs)
+{
+    for (uint32_t i = 0; i < count; i++)
+        memcpy(pairs + 16u * i, ids + 8u * i, 8);
+}
+
 static void hand_out(module_t *m, const bridge_clone_t *c, uint8_t *pairs)
 {
     module_t *from = m->lender ? m->lender : m;
     const uint8_t *ids = get_scratch(m, c->from, 8ull * c->count);
     uint8_t *out = m->priv + c->out;
+    bool cut = BRIDGE_CUT(abi_clone_in_turn);
     uint64_t made;
 
+    put_sources(ids, c->count, pairs);
     for (uint32_t i = 0; i < c->count; i++) {
         made = from->ids[from->id_next];
         from->id_next++;
-        memcpy(pairs + 16u * i, ids + 8u * i, 8);
+        memcpy(pairs + 16u * i, ids + 8u * i, 8u * cut);
         memcpy(pairs + 16u * i + 8u, &made, 8);
         memcpy(out + 8u * i, &made, 8);
     }

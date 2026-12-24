@@ -1464,7 +1464,7 @@ Its `at` is the place of a `bridge_clone_t` in the scratch arena, and its result
 | `struct_size` | `sizeof(bridge_clone_t)`: *The size of a struct*. |
 | `count` | How many sources the list has: 1 at least. |
 | `from` | Where the source ids are: inside the scratch arena, at an offset that is a multiple of 8. |
-| `out` | Where to write the new ids, `count` of them, with the same bounds. |
+| `out` | Where to write the new ids, `count` of them, with the same bounds. The 2 lists can share bytes: Bridge reads each source before it writes the first new id. |
 
 The new ids come at once, from the block of `spawn`, in the order of the list.
 The barrier gives each copy the components that its source carried before that barrier, with the values of the end of the phase.

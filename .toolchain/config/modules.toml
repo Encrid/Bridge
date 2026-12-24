@@ -844,3 +844,7 @@ sources = ["tests/modules/finds_row.c"]
 name = "planned"
 sources = ["tests/modules/planned.c", "tests/modules/planned_read.c", "tests/modules/planned_state.c", "tests/modules/planned_tell.c", "tests/modules/planned_run.c", "tests/modules/planned_watch.c"]
 variants = [{ name = "planned-two", defines = ["PLANNED_TWO"] }]
+
+[[modules]]
+name = "cloner"
+sources = ["tests/modules/cloner.c"]
