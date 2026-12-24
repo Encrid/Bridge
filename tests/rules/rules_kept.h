@@ -48,5 +48,6 @@ bool rules_losses(rules_try_t *t);
 bool rules_workers(rules_try_t *t);
 bool rules_usage(rules_try_t *t);
 bool rules_changes(rules_try_t *t);
+bool rules_written(rules_try_t *t);
 
 #endif
