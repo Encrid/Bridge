@@ -25,6 +25,25 @@ static int copy_main(module_t *k, backend_err_t *err)
         k->slice, reason));
 }
 
+static int fill_ids(const module_t *m, module_t *k, backend_err_t *err)
+{
+    long long spawns = k->spawns;
+    bool cut = BRIDGE_CUT(worker_ids);
+    bool lacks;
+
+    storage_mark_ids(m->w->storage, k);
+    lacks = block_refill(m->w, k) && !m->reloads;
+    if (!(lacks & !cut))
+        return (0);
+    if (k->range)
+        return (module_fail(err, "its spawns of %lld for each of its %u "
+            "slices do not fit in the free ids of [ranges] range %u", spawns,
+            k->split, k->w->ranges[k->range - 1].slot));
+    return (module_fail(err, "its spawns of %lld for each of its %u slices "
+        "do not fit under [budget] entities of %u", spawns, k->split,
+        k->w->entities));
+}
+
 static int make_worker(module_t *m, const bridge_module_config_t *cfg,
     uint8_t slice, backend_err_t *err)
 {
@@ -34,10 +53,9 @@ static int make_worker(module_t *m, const bridge_module_config_t *cfg,
     if (!k)
         return (module_fail(err, "out of memory: there was none for its "
             "worker %u", slice));
-    if (module_make_own(k, cfg, err) || copy_main(k, err))
+    if (module_make_own(k, cfg, err) || copy_main(k, err)
+        || fill_ids(m, k, err))
         return (1);
-    storage_mark_ids(m->w->storage, k);
-    (void)block_refill(m->w, k);
     for (uint32_t i = 0; i < m->system_count; i++) {
         if (!m->systems[i]->slices)
             continue;
