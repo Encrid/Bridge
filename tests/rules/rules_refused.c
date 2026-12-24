@@ -105,8 +105,8 @@ static bool takes_own(const refused_t *x, uint32_t steps, rules_try_t *t)
 
     free(b.at);
     if (x->held != 2 * ((steps + 5) / 6))
-        snprintf(t->why, sizeof(t->why), "the holder did %u of its steps",
-            x->held);
+        snprintf(t->why, sizeof(t->why), "the holder did %u of its steps: "
+            "%s", x->held, x->unheld);
     else if (got)
         snprintf(t->why, sizeof(t->why), "the world refuses its own image: "
             "%.300s", rules_last_say());
