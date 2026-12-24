@@ -11,14 +11,17 @@ const char *const RELAY_KIND_NAMES[RELAY_KINDS] = { "enum-gains",
     "enum-value", "enum-removes", "enum-widens", "field-added",
     "nested-gains", "array-grows", "order", "field-type", "struct-to-tag",
     "field-removed", "renamed-no-old-name", "array-shortens",
-    "renamed-with-old-name", "enum-signs", "list-items" };
+    "renamed-with-old-name", "enum-signs", "list-items",
+    "undescribed", "enum-field", "nested-type", "list-room" };
 
 static const relay_spoil_fn_t SPOILS[RELAY_KINDS] = { relay_spoil_gain,
     relay_spoil_value, relay_spoil_remove, relay_spoil_widen,
     relay_spoil_add, relay_spoil_nested, relay_spoil_grow, relay_spoil_order,
     relay_spoil_type, relay_spoil_tag, relay_spoil_drop, relay_spoil_rename,
     relay_spoil_shorten, relay_spoil_was,
-    relay_spoil_sign, relay_spoil_list };
+    relay_spoil_sign, relay_spoil_list, relay_spoil_undescribed,
+    relay_spoil_enum_field, relay_spoil_nested_type,
+    relay_spoil_list_room };
 
 /* The place of the field of a name in s, or -1. */
 int relay_find(const relay_struct_t *s, const char *name)
@@ -61,5 +64,7 @@ void relay_spoil(relay_trial_t *x, rules_rng_t *r)
     x->tag = false;
     x->on_enum = x->kind < 4;
     x->on_list = false;
+    x->undescribed = false;
+    x->head = (bridge_items_t){};
     SPOILS[x->kind](x, r);
 }

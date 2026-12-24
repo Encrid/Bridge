@@ -60,6 +60,8 @@ int abi_load(abi_world_t *x, const abi_plan_t *p, const char *identity)
     a.cfg.scratch = ABI_SCRATCH;
     a.cfg.persistent = p->persistent;
     a.cfg.spawns = p->spawns;
+    if (p->changes)
+        a.cfg.changes = p->changes;
     a.cfg.read = p->writes ? nullptr : ABI_THING;
     a.cfg.read_count = p->writes ? 0 : 1;
     a.cfg.write = p->writes ? ABI_THING : nullptr;

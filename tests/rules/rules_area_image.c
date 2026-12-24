@@ -3,12 +3,16 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "rules_kept.h"
 #include "rules_spoiled.h"
 
 static const rules_entry_t RULES[] = {
     { "retyped", rules_retyped },
     { "spoiled", rules_spoiled },
     { "stray", rules_stray },
+    { "shape", rules_shape },
+    { "swept", rules_swept },
+    { "joined", rules_joined },
     { "full", rules_full },
     { "heir", rules_heir },
     { "room", rules_room }

@@ -27,6 +27,14 @@ void counted_set_levels(schedule_phase_t *p);
 #undef schedule_set_levels
 #undef schedule_reaches
 
+/* Sets the levels of a group, and gives how many pairs that tested. */
+uint64_t storage_test_level(schedule_phase_t *p)
+{
+    reach_tests = 0;
+    counted_set_levels(p);
+    return (reach_tests);
+}
+
 static bool fill_world(bridge_world_t *w, bridge_system_t **list, module_t *m,
     declared_type_t *c)
 {

@@ -81,8 +81,14 @@ static uint32_t below(rng_t *g, uint32_t n)
     x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9ull;
     x = (x ^ (x >> 27)) * 0x94d049bb133111ebull;
     x = (x ^ (x >> 31)) % n;
-    g->inputs = (g->inputs ^ x) * 0x100000001b3ull;
     return ((uint32_t)x);
+}
+
+/* The digest holds what the region takes, and not what the generator drew. */
+static void note(model_t *m, uint32_t a, uint32_t b)
+{
+    m->g.inputs = (m->g.inputs ^ a) * 0x100000001b3ull;
+    m->g.inputs = (m->g.inputs ^ b) * 0x100000001b3ull;
 }
 
 static void put(model_t *m, uint32_t at, uint32_t len, enum mark mark)
@@ -160,6 +166,7 @@ static bool take(model_t *m)
     uint32_t at = LEN;
     const int got = region_take(&m->r, len, &at);
 
+    note(m, len, 0);
     snprintf(m->what, sizeof(m->what), "a take of %u gives %u, and the model "
         "%u", len, at, want);
     if (got != (want < LEN) || at != want)
@@ -190,6 +197,7 @@ static bool give(model_t *m)
     piece_t gaps[LEN];
     const bool full = !before && list(m, gaps) == m->room;
 
+    note(m, at, len);
     snprintf(m->what, sizeof(m->what), "a give of %u at %u", len, at);
     region_give(&m->r, at, len);
     reached[before && after ? JOIN_BOTH : before ? JOIN_BEFORE : JOIN_AFTER]
@@ -239,6 +247,7 @@ static bool grow(model_t *m)
     more = below(&m->g, 2) ? room + below(&m->g, 2) : 1 + below(&m->g, 9);
     more += !more;
     want = more <= room;
+    note(m, m->at[k], more);
     got = region_grow(&m->r, m->at[k], m->len[k], m->len[k] + more);
     snprintf(m->what, sizeof(m->what), "a grow of %u+%u by %u is %u, and the "
         "model has %u bytes", m->at[k], m->len[k], more, got, room);
@@ -269,6 +278,7 @@ static bool make_room(model_t *m)
     const bool want = n < m->room || (!most && !refused);
     bool got;
 
+    note(m, n, refused);
     sweep_refuse("realloc", refused ? 1 : 0);
     got = region_make_room(&m->r, n);
     sweep_refuse("realloc", 0);
@@ -309,7 +319,7 @@ static bool step(model_t *m)
 
 static bool run_seed(uint64_t seed, enum wrong wrong, uint64_t *drawn)
 {
-    model_t m = { .g = { .state = seed * 0x2545f4914f6cdd1dull },
+    model_t m = { .g = { seed * 0x2545f4914f6cdd1dull, 0xcbf29ce484222325ull },
         .wrong = wrong, .r = { .len = LEN } };
     bool ok = true;
 

@@ -24,17 +24,6 @@ bridge_world_t *inputs_create(const bridge_config_t *cfg,
     return (bridge_create(cfg, sink, ud));
 }
 
-int inputs_order(bridge_world_t *w, const bridge_order_t *pairs,
-    uint32_t count)
-{
-    inputs_note(&count, sizeof(count));
-    for (uint32_t i = 0; pairs && i < count && i < 64; i++) {
-        inputs_note_text(pairs[i].before);
-        inputs_note_text(pairs[i].after);
-    }
-    return (bridge_set_order(w, pairs, count));
-}
-
 int inputs_apply(bridge_world_t *w, const void *at, uint64_t len)
 {
     inputs_note(at, len);

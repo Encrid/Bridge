@@ -20,10 +20,11 @@ static const char DRIFT[] = "drift:drift@0.1.0";
 */
 static bool load_drift(rules_world_t *s, uint64_t seed)
 {
+    rules_rng_t r = { seed ^ 0xbf58476d1ce4e5b9ull };
     bridge_artifact_t a;
     bridge_artifact_t b;
 
-    host_state_guarded(&a, DRIFT, seed % 2 ? "drift-refs"
+    host_state_guarded(&a, DRIFT, rules_below(&r, 2) ? "drift-refs"
         : "drift-lists-bag");
     a.cfg.spawns = 1600;
     a.cfg.changes = 1 << 18;
@@ -337,6 +338,7 @@ static bool try_each(refused_t *x, const rules_bytes_t *b, rules_try_t *t)
 {
     spoil_marks_t m;
     rules_rng_t r = { t->seed ^ 0xc2b2ae3d27d4eb4full };
+    const uint32_t first = rules_below(&r, 1 << 20);
     rules_bytes_t bad;
     rules_bytes_t guarded;
     spoil_t p;
@@ -350,7 +352,7 @@ static bool try_each(refused_t *x, const rules_bytes_t *b, rules_try_t *t)
     ok = ok && try_facts(x, b, t, &m)
         && (t->seed != t->first || try_types(x, b, t));
     for (uint32_t i = 0; ok && i < SPOIL_TRIALS; i++) {
-        p = spoil_pick(&r, t->seed * SPOIL_TRIALS + i);
+        p = spoil_pick(&r, first + i);
         bad = spoil_make(b[p.image ? 2 : 1], &r, &p);
         guarded = rules_guard(bad.at, bad.len);
         free(bad.at);
@@ -369,7 +371,8 @@ static bool try_each(refused_t *x, const rules_bytes_t *b, rules_try_t *t)
 bool rules_spoiled(rules_try_t *t)
 {
     static refused_t x;
-    bool quiet = t->seed % 4 != 2;
+    rules_rng_t r = { t->seed * 0x9e3779b97f4a7c15ull };
+    bool quiet = rules_below(&r, 4) != 2;
     rules_bytes_t b[4] = {};
     bool ok = refused_open(&x, t->seed, REFUSED_WIDE) && load_drift(&x.s, t->seed);
 

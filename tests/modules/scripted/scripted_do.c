@@ -7,27 +7,34 @@
 
 #include "scripted.h"
 
-/* A word of a step: a blob put in the scratch, the last id, or as it is. */
-static uint64_t take_word(const test_api_t *api, scripted_t *p, uint32_t w)
+/*
+** A word of a step: a blob put in the scratch, the last id, its high half,
+** where a copy of it is in the scratch, or the word as it is.
+*/
+uint64_t scripted_take(const test_api_t *api, scripted_t *p, uint32_t w)
 {
     const scripted_blob_t *b;
 
     if ((w & SCRIPTED_MARK) == SCRIPTED_LAST_ID)
         return (p->last_id);
+    if ((w & SCRIPTED_MARK) == SCRIPTED_LAST_HIGH)
+        return (p->last_id >> 32);
+    if ((w & SCRIPTED_MARK) == SCRIPTED_LAST_AT)
+        return (test_put(api, &p->last_id, sizeof(p->last_id)));
     if ((w & SCRIPTED_MARK) != SCRIPTED_BLOB || (w & 0xFFFFu) >= SCRIPTED_BLOBS)
         return (w);
     b = &p->blobs[w & 0xFFFFu];
     return (test_put(api, b->bytes, b->len));
 }
 
-static uint32_t put_statement(const test_api_t *api, scripted_t *p,
+uint32_t scripted_state(const test_api_t *api, scripted_t *p,
     const scripted_step_t *s)
 {
     uint32_t words[SCRIPTED_WORDS];
     uint32_t n = s->count - 2;
 
     for (uint32_t i = 0; i < n; i++)
-        words[i] = (uint32_t)take_word(api, p, s->words[i + 2]);
+        words[i] = (uint32_t)scripted_take(api, p, s->words[i + 2]);
     return (test_put(api, words, n * (uint32_t)sizeof(uint32_t)));
 }
 
@@ -47,7 +54,7 @@ static void call_stated(const test_api_t *api, scripted_t *p,
     const scripted_step_t *s)
 {
     uint32_t entry = s->words[0];
-    uint32_t at = entry < SCRIPTED_RAW_DECLARE ? put_statement(api, p, s)
+    uint32_t at = entry < SCRIPTED_RAW_DECLARE ? scripted_state(api, p, s)
         : put_size(api, s);
 
     if (entry == SCRIPTED_DECLARE || entry == SCRIPTED_RAW_DECLARE)
@@ -60,25 +67,30 @@ static void call_stated(const test_api_t *api, scripted_t *p,
 
 static void call(const test_api_t *api, scripted_t *p, const scripted_step_t *s)
 {
-    uint64_t a = s->count > 2 ? take_word(api, p, s->words[2]) : 0;
+    uint64_t a = s->count > 2 ? scripted_take(api, p, s->words[2]) : 0;
 
     switch (s->words[0]) {
         case SCRIPTED_ALLOC:
             scripted_alloc(api, p, (uint32_t)a);
             break;
         case SCRIPTED_ATTACH:
-            api->attach(api, a, s->words[3], (uint32_t)take_word(api, p,
+            api->attach(api, a, s->words[3], (uint32_t)scripted_take(api, p,
                 s->words[4]));
             break;
         case SCRIPTED_SPAWN:
             for (uint64_t i = 0; i < a; i++)
                 p->last_id = api->spawn(api);
+            if (s->words[3] && p->last_id)
+                say(api, "went on", 0, 0);
             break;
         case SCRIPTED_CHECK:
             scripted_check(api, p);
             break;
         default:
-            call_stated(api, p, s);
+            if (s->words[0] > SCRIPTED_RAW_OBSERVE)
+                scripted_ask(api, p, s);
+            else
+                call_stated(api, p, s);
     }
 }
 

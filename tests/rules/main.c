@@ -22,11 +22,13 @@ typedef struct {
     const char *flag;
     uint32_t sizes;
     const char *cut;
+    bool first;
 } rules_plan_t;
 
 static void read_words(int count, char **words, rules_plan_t *p)
 {
-    *p = (rules_plan_t){ 1, 8, nullptr, RULES_SIZES - 1, nullptr };
+    *p = (rules_plan_t){ 1, 8, nullptr, RULES_SIZES - 1, nullptr,
+        false };
     for (int i = 2; i < count; i++) {
         if (!strcmp(words[i], "--seeds") && i + 1 < count)
             p->seeds = strtoull(words[++i], nullptr, 10);
@@ -36,6 +38,8 @@ static void read_words(int count, char **words, rules_plan_t *p)
             p->cut = words[++i];
         else if (!strcmp(words[i], "--large"))
             p->sizes = RULES_SIZES;
+        else if (!strcmp(words[i], "--first"))
+            p->first = true;
         else
             p->flag = words[i];
     }
@@ -50,7 +54,8 @@ static int run_rule(const char *name, rules_rule_fn_t run,
     uint64_t lists;
     bool good;
 
-    for (uint64_t s = p->from; s < p->from + p->seeds; s++) {
+    for (uint64_t s = p->from; s < p->from + p->seeds && !(p->first
+        && failed); s++) {
         t.seed = s;
         t.why[0] = '\0';
         lists = t.lists;

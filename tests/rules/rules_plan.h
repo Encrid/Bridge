@@ -36,6 +36,23 @@
 **   planned_answer of tests/modules/planned_answer.c.
 ** - i <ids>: the generation and the index of each entity of before, which
 **   the calls of the plan name by their turns, before those that they make.
+** - q <events> <idle> <run> <count> <terms>: a system, or an observer, with
+**   terms of 4 numbers that go over as they are:
+**   tests/modules/planned_state_raw.c.
+** - b <events> <name> <phase> <terms> <changes> <count> <before> <count>: a
+**   system, or an observer, with lists of slots that go over as they are:
+**   tests/modules/planned_state_raw.c.
+** - k <phase> <run> <type> <before>: a system in order that reads its type,
+**   of a kind of enum bridge_run. It says "ran" as the system of the letter s.
+** - d <kind> <on_unload> <storage> <on_destroy> <on_clone> <size> <align>
+**   <zero> <name> <descriptor>: a type whose numbers go over as they are.
+**   The byte of the name before the place zero is 0, if that is not 0. The
+**   name "-" is an empty one.
+** - e <entry> <delta> <stated> <slot> <id> <at> <len> <at 2> <len 2>
+**   <extra> <name>: 1 call of an entry, with places that can be wrong:
+**   tests/modules/planned_call_raw.c.
+** - z <token> <first> <last> <index> <generation>: how init or reload, and
+**   shutdown end: tests/modules/planned_end.c.
 ** A list is "-", or numbers that a comma parts. A term is
 ** <type>.<access>.<operator>. A type, a system and an observer are each
 ** named by their place in the plan.
@@ -66,16 +83,32 @@ typedef struct {
     uint32_t count;
 } plan_t;
 
+/*
+** A module with settings of its own has the setting "plan" among them. One
+** that fails stops the world as it stops. The function state changes its
+** config as the last step.
+*/
 typedef struct {
     const char *identity;
     const char *file;
     const char *const *grants;
     uint32_t grant_count;
+    const char *const *reads;
+    uint32_t read_count;
     const char *const *losses;
     uint32_t loss_count;
     int64_t failures;
+    uint8_t split;
+    bool pinned;
+    int64_t spawns;
+    const char *config;
+    const bridge_setting_t *settings;
+    uint32_t setting_count;
+    bool fails;
     bool reload;
     bool guarded;
+    void (*state)(bridge_module_config_t *cfg, void *ud);
+    void *ud;
 } plan_module_t;
 
 /*
@@ -92,6 +125,9 @@ typedef struct {
     uint32_t passes;
     uint64_t columns;
     int64_t sets;
+    bridge_clock_fn_t clock;
+    int64_t gap;
+    bool profile;
     bool wide;
     bool roomy;
     bool untracked;
@@ -99,8 +135,18 @@ typedef struct {
 
 extern plan_heard_t plan_heard;
 
+/* An artifact with the plan in its settings, which name each other. */
+typedef struct {
+    bridge_value_t items[PLAN_LINES];
+    bridge_setting_list_t list;
+    bridge_setting_t s;
+    bridge_artifact_t a;
+} plan_stated_t;
+
 int plan_open(plan_world_t *p);
 void plan_close(plan_world_t *p);
+void plan_state(plan_stated_t *s, const plan_world_t *p, const plan_t *plan,
+    const plan_module_t *m);
 int plan_load(plan_world_t *p, const plan_t *plan, const plan_module_t *m);
 uint32_t plan_find_type(bridge_world_t *w, const char *name);
 

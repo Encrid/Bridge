@@ -81,7 +81,7 @@ bool rules_declare(rules_try_t *t)
     uint32_t reached[DECLARE_FAULTS] = {};
     bool ok;
 
-    w = (plan_world_t){};
+    w = (plan_world_t){ .wide = true };
     ok = !plan_open(&w);
     for (uint32_t i = 0; ok && i < 2 * DECLARE_FAULTS; i++) {
         x.id = i;

@@ -91,9 +91,10 @@ static void set(host_t *h)
 
 static bool load(rules_world_t *s, uint64_t seed, int64_t twin)
 {
+    rules_rng_t r = { seed * 0x9e3779b97f4a7c15ull };
     bridge_setting_t given[2] = { { .key = "twin", .kind = BRIDGE_INT,
         .v = { .i = twin } }, { .key = "seed", .kind = BRIDGE_INT,
-        .v = { .i = (int64_t)(seed % 1000) } } };
+        .v = { .i = rules_below(&r, 1000) } } };
     bridge_artifact_t a;
 
     host_state_guarded(&a, STRAY_ID, "strays");

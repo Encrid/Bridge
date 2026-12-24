@@ -125,7 +125,9 @@ static const refused_trial_t MODULE[] = {
     ACT("destroy-foreign", "destroy", "that carry nothing it may write",
         REFUSER_LATER_DESTROY),
     ACT("attach-foreign", "attach", "that spawn never handed it",
-        REFUSER_LATER_ATTACH)
+        REFUSER_LATER_ATTACH),
+    ACT("clone-foreign", "clone", "which it may not write",
+        REFUSER_LATER_CLONE)
 };
 
 uint32_t refused_module_trials(const refused_trial_t **trials)

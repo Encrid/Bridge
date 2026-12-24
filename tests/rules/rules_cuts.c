@@ -1,0 +1,61 @@
+/*
+** Copyright (C) 2026 Enkrid
+**
+** Under the GNU Affero General Public License, version 3 only: see license.
+*/
+#include <stdio.h>
+#include <string.h>
+
+#include "cut.h"
+#include "rules_cuts.h"
+#include "rules_inputs.h"
+
+constexpr int CUTS_WORDS = 12;
+
+/* Runs the words with the cut in the test build of Bridge: 1 is a fault. */
+static int run_cut(const char *words, const char *cut)
+{
+    char text[128];
+    char first[] = "--first";
+    char option[] = "--cut";
+    char name[64];
+    char *list[CUTS_WORDS] = { nullptr };
+    int count = 1;
+
+    snprintf(text, sizeof(text), "%s", words);
+    snprintf(name, sizeof(name), "%s", cut);
+    for (char *w = strtok(text, " "); w && count < CUTS_WORDS - 3;
+        w = strtok(nullptr, " "))
+        list[count++] = w;
+    list[count++] = first;
+    list[count++] = option;
+    list[count++] = name;
+    return (cut_pick(count, list, cut));
+}
+
+/*
+** Seed n is cut n of the table. The rule of the run finds a fault with the
+** cut, and none in the same build with no cut. With the flag none, no run
+** has a cut.
+*/
+bool rules_cuts(rules_try_t *t)
+{
+    static const char *good;
+    const cuts_entry_t *cuts;
+    const uint32_t count = cuts_list(&cuts);
+    const cuts_entry_t *c = &cuts[t->seed ? (t->seed - 1) % count : 0];
+    const bool none = t->flag && !strcmp(t->flag, "none");
+
+    inputs_note_text(c->cut);
+    if ((!good || strcmp(good, c->words)) && run_cut(c->words, "none")) {
+        snprintf(t->why, sizeof(t->why), "%s finds a fault with no cut",
+            c->words);
+        return (false);
+    }
+    good = c->words;
+    if (t->seed <= count && run_cut(c->words, none ? "none" : c->cut))
+        return (true);
+    snprintf(t->why, sizeof(t->why), "%s does not notice the cut %s",
+        c->words, t->seed > count ? "past the last one" : c->cut);
+    return (false);
+}

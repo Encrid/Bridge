@@ -7,14 +7,14 @@
 
 /*
 ** Puts the terms of a list of triples: type, access, operator. Keeps how
-** many bytes a removed value of them has.
+** many bytes a removed value of them has. A list with no term has a place.
 */
 static uint32_t put_terms(const test_api_t *api, planned_line_t *l,
     uint32_t *count)
 {
     uint32_t raw[3 * 8];
-    bridge_term_t terms[8];
-    uint32_t n = planned_read_list(l, raw, 3 * 8) / 3;
+    bridge_term_t terms[8] = {};
+    const uint32_t n = planned_read_list(l, raw, 3 * 8) / 3;
 
     planned.term_size = 0;
     for (uint32_t i = 0; i < n; i++) {
@@ -25,7 +25,7 @@ static uint32_t put_terms(const test_api_t *api, planned_line_t *l,
             planned.term_size += planned.sizes[raw[3 * i] % PLANNED_MOST];
     }
     *count = n;
-    return (n ? test_put(api, terms, n * (uint32_t)sizeof(*terms)) : 0);
+    return (test_put(api, terms, (n ? n : 1) * (uint32_t)sizeof(*terms)));
 }
 
 /* Puts the slots that a list of places in from names. */
@@ -60,6 +60,29 @@ void planned_add_system(const test_api_t *api, planned_line_t *l)
     planned.systems[planned.system_count % PLANNED_MOST] = api->add_system(
         api, test_put(api, &st, sizeof(st)));
     planned.system_count++;
+}
+
+/*
+** k <phase> <run> <type> <before>: the next system, with a kind of enum
+** bridge_run.
+*/
+void planned_add_kind(const test_api_t *api, planned_line_t *l)
+{
+    const uint32_t k = planned.system_count++ % PLANNED_MOST;
+    char name[2] = { 's', (char)('a' + k) };
+    bridge_term_t term = { 0, BRIDGE_READ, BRIDGE_AND, 0 };
+    bridge_system_statement_t st = { .struct_size = sizeof(st),
+        .name_len = 2, .term_count = 1, .idle = BRIDGE_IDLE_RUN };
+    const char *phase;
+
+    st.phase_len = planned_read_word(l, &phase);
+    st.run = (enum bridge_run)planned_read_number(l);
+    term.slot = planned.types[planned_read_number(l) % PLANNED_MOST];
+    st.before = put_slots(api, l, planned.systems, &st.before_count);
+    st.terms = test_put(api, &term, sizeof(term));
+    st.name = test_put(api, name, 2);
+    st.phase = test_put(api, phase, st.phase_len);
+    planned.systems[k] = api->add_system(api, test_put(api, &st, sizeof(st)));
 }
 
 /* x <phase> <type> <drops> <answer>: the next system, which runs alone. */

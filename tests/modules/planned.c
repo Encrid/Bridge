@@ -24,7 +24,11 @@ static const planned_letter_t LETTERS[] = { { 't', planned_declare },
     { 'f', planned_find }, { 'p', set_policy }, { 's', planned_add_system },
     { 'x', planned_add_alone }, { 'o', planned_observe },
     { 'a', planned_add_actor }, { 'c', planned_add_calls },
-    { 'r', planned_add_answers }, { 'i', planned_add_ids } };
+    { 'r', planned_add_answers }, { 'i', planned_add_ids },
+    { 'q', planned_state_raw }, { 'k', planned_add_kind },
+    { 'd', planned_declare_raw },
+    { 'b', planned_state_lists }, { 'e', planned_call_raw },
+    { 'z', planned_set_ends } };
 
 static void follow_line(const test_api_t *api, const char *at, uint32_t len)
 {
@@ -63,19 +67,30 @@ static void follow_plan(const test_api_t *api)
     }
 }
 
+static int start(const test_api_t *api)
+{
+    int answer;
+
+    follow_plan(api);
+    answer = planned_act(api, PLANNED_STARTS);
+    return (planned_end(api, planned.first) | answer);
+}
+
 TEST(init)
 {
-    follow_plan(api);
-    return (planned_act(api, PLANNED_STARTS));
+    return (start(api));
 }
 
 TEST(reload)
 {
-    follow_plan(api);
-    return (planned_act(api, PLANNED_STARTS));
+    return (start(api));
 }
 
 TEST(shutdown)
 {
-    return (planned_act(api, PLANNED_ENDS));
+    int answer;
+
+    planned_tell_end(api);
+    answer = planned_act(api, PLANNED_ENDS);
+    return (planned_end(api, planned.last) | answer);
 }

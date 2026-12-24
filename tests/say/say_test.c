@@ -9,6 +9,7 @@
 
 #include "rows.h"
 #include "say.h"
+#include "say_rules.h"
 
 static void write_record(void *ud, const bridge_record_t *r)
 {
@@ -52,6 +53,9 @@ static int run(int argc, char **argv)
         say_error(&w, "a %s of %d", "text", 7);
     if (!strcmp(mode, "about"))
         say_about(&w, &about, "a %s of %d", "text", 7);
+    if (!strcmp(mode, "told"))
+        say_rules(argc > 2 ? (uint32_t)strtoul(argv[2], nullptr, 10) : 8,
+            argc > 3 && !strcmp(argv[3], "lie"));
     if (!strcmp(mode, "copy"))
         run_copy();
     if (!strcmp(mode, "lacks"))

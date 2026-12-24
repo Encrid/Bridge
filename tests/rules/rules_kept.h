@@ -71,5 +71,21 @@ bool rules_changes(rules_try_t *t);
 bool rules_written(rules_try_t *t);
 bool rules_older(rules_try_t *t);
 bool rules_doom(rules_try_t *t);
+bool rules_shape(rules_try_t *t);
+bool rules_deployed(rules_try_t *t);
+bool rules_turns(rules_try_t *t);
+bool rules_joined(rules_try_t *t);
+bool rules_named(rules_try_t *t);
+bool rules_entered(rules_try_t *t);
+bool rules_called(rules_try_t *t);
+bool rules_lives(rules_try_t *t);
+bool rules_swept(rules_try_t *t);
+bool rules_backed(rules_try_t *t);
+bool rules_mapped(rules_try_t *t);
+bool rules_listed(rules_try_t *t);
+bool rules_stated(rules_try_t *t);
+
+void kept_refuse(const char *call, unsigned at);
+bool kept_is_refused(void);
 
 #endif
