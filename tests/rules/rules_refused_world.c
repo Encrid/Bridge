@@ -103,7 +103,7 @@ void refused_state(bridge_artifact_t *a, const char *identity,
     a->cfg.setting_count = 5;
 }
 
-static bool load_split(refused_t *x)
+bool refused_load_split(refused_t *x)
 {
     bridge_artifact_t a;
 
@@ -133,7 +133,7 @@ bool refused_open(refused_t *x, uint64_t seed, enum refused_world kind)
     refused_state(&b, B_ID, "refuser-b", &none);
     ok = !rules_open_with(&x->s, seed, RULES_SMALL, set)
         && !bridge_load(x->s.h.w, &a) && !bridge_load(x->s.h.w, &b)
-        && load_split(x);
+        && refused_load_split(x);
     a.cfg.persistent = 8192;
     ok = ok && !bridge_reload(x->s.h.w, &a, 1);
     rules_find_types(&x->s);

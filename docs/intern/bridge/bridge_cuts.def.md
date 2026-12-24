@@ -23,6 +23,7 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `storage_marks_shape` | The refresh of the marks keeps the mark of a table whose types took another size or another storage. |
 | `storage_resize_dropped` | `apply_resize` calls `count_dropped` with the id 0. So a resize of an entity that is not placed counts nowhere. |
 | `storage_resize_freed` | `storage_resize_gone` does not call `is_alive`. So it passes an id of the generation after a freed index. |
+| `storage_ref_counts` | The check of an image compares no count of references with the fields of the entities. |
 | `storage_resize_generation` | `apply_resize` checks only that the index is in the range. So it counts a resize of a freed index as applied. `find_resized` still refuses it, so only the record changes. |
 | `storage_run_order` | The barrier takes next the module whose next run has the highest turn, and not the lowest. |
 | `storage_seed_back` | Settings that find no room in the heap leave a singleton that was set as not set. |
