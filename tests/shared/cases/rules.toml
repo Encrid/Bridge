@@ -1,9 +1,9 @@
-code = ["include/**", "docs/extern/**", "tests/shared/refusals.*", "src/bridge/bridge_image.c", "src/bridge/bridge_apply.c", "src/bridge/bridge_write.c", "src/bridge/bridge_alloc.c", "src/storage/**", "src/region/**", "tests/rules/**", "tests/support/**", "tests/modules/shown*", "tests/modules/queued*", "tests/shared/cases/rules.toml", "src/bridge/bridge_cut.c", "src/bridge/bridge_cut.h", "src/bridge/bridge_cuts.def", "tests/shared/cut_names.py", "src/**", "tests/modules/**", "tests/binding/**", "src/abi/**", "src/schema/**", "src/schedule/**", "src/block/**", "src/bridge/bridge_relay.c", "src/bridge/bridge_run.c", "tests/modules/planned*"]
+code = ["include/**", "docs/extern/**", "tests/shared/refusals.*", "tests/shared/stray_calls.py", "src/bridge/bridge_image.c", "src/bridge/bridge_apply.c", "src/bridge/bridge_write.c", "src/bridge/bridge_alloc.c", "src/storage/**", "src/region/**", "tests/rules/**", "tests/support/**", "tests/modules/shown*", "tests/modules/queued*", "tests/shared/cases/rules.toml", "src/bridge/bridge_cut.c", "src/bridge/bridge_cut.h", "src/bridge/bridge_cuts.def", "tests/shared/cut_names.py", "src/**", "tests/modules/**", "tests/binding/**", "src/abi/**", "src/schema/**", "src/schedule/**", "src/block/**", "src/bridge/bridge_relay.c", "src/bridge/bridge_run.c", "tests/modules/planned*"]
 
-# The rule image-spoil spoils 64 words of the image of a generated world for
-# each seed, each by 1 of 13 changes. A spoiled image is refused with the
-# sum kept, or applied, and then the good image gives the sum again. The
-# false variant frame runs a frame after each refusal.
+# The rule spoiled makes 600 faults for each seed, in a delta or in an image:
+# tests/rules/rules_spoiled.h. A spoiled one is refused with the world kept,
+# or applied, and then the good one applies again. The false variant tick
+# runs a frame after each refusal.
 #
 # Each row tests one rule of the images over generated worlds and edits, one
 # seed after the other. A failed seed writes its line: rules <rule> --from
@@ -60,9 +60,7 @@ rows = [
     { name = "bridge_take_delta-a-delta-holds-each-of-its-11-sections", in = "size --seeds 1", claims = { line = ["size: seeds 1 to 1: 1 passed, 0 failed"], lacks = ["FAIL"] }, false = "size --seeds 1 offset" },
     { name = "bridge_take_image-the-same-seed-gives-the-same-bytes", in = "determinism --seeds 8", claims = { line = ["determinism: seeds 1 to 8: 8 passed, 0 failed", "determinism: writes refused for a reason other than a dead entity 0", "determinism: frames on a world that does not hold the module statics 0"], lacks = ["FAIL"] }, false = "determinism --seeds 8 other" },
     { name = "bridge_take_image-a-seed-gives-the-same-hash-in-each-process", in = "determinism --seeds 3", claims = { line = ["determinism: seed 1: hash 9fe1e1ff26c3a555", "determinism: seed 2: hash 49b18900b9619ebf", "determinism: seed 3: hash 0b3784dddd50fc1e"], lacks = ["FAIL"] }, false = "determinism --seeds 3 other" },
-    { name = "bridge_apply_image-a-spoiled-delta-refused-or-merged-to-the-exact-image", in = "refusal --seeds 8", claims = { line = ["refusal: seeds 1 to 8: 8 passed, 0 failed", "refusal: writes refused for a reason other than a dead entity 0", "refusal: frames on a world that does not hold the module statics 0"], lacks = ["FAIL"] }, false = "refusal --seeds 8 full" },
-    { name = "bridge_apply_image-a-refusal-leaves-the-world-and-its-tick-unchanged", in = "refusal --seeds 4", claims = { line = ["refusal: seeds 1 to 4: 4 passed, 0 failed"], lacks = ["FAIL"] }, false = "refusal --seeds 4 tick" },
-    { name = "bridge_apply_image-a-spoiled-image-is-refused-with-the-sum-kept-or-applied-and-undone", in = "image-spoil --seeds 8", claims = { line = ["image-spoil: seeds 1 to 8: 8 passed, 0 failed"], matches = ["(?m)^image-spoil: refused [1-9][0-9]*, applied [1-9][0-9]*$"], lacks = ["FAIL"] }, false = "image-spoil --seeds 8 frame" },
+    { name = "destroy-attach-detach-resize-clone-holders-of-a-dead-id-and-of-a-live-one-differ", in = "stray --seeds 2", claims = { line = ["stray: seeds 1 to 2: 2 passed, 0 failed"], lacks = ["FAIL"] }, false = "stray --seeds 2 live" },
 ]
 
 # The rules of the BB-Wasm rows. Each rule runs on the build that ships. A
@@ -90,6 +88,10 @@ rows = [
     { name = "bridge_declaration_t-name-outside-scratch-refused", in = "abi-fault --seeds 4 declare_name_outside", claims = { line = ["abi-fault: seeds 1 to 4: 4 passed, 0 failed", "abi-fault: declare_name_outside: 8 refused and 8 twins loaded, in 2 places"], lacks = ["FAIL"] }, false = "abi-fault --seeds 4 declare_name_outside --cut abi_scratch_outside" },
     { name = "declare-kind-unset-refused", in = "abi-fault --seeds 4 kind_unset", claims = { line = ["abi-fault: seeds 1 to 4: 4 passed, 0 failed", "abi-fault: kind_unset: 4 refused and 4 twins loaded, in 1 places"], lacks = ["FAIL"] }, false = "abi-fault --seeds 4 kind_unset --cut abi_kind_unset" },
     { name = "bridge_load-refused-gives-the-same-image", in = "abi-fault --seeds 4 kind_unset", claims = { line = ["abi-fault: seeds 1 to 4: 4 passed, 0 failed", "abi-fault: kind_unset: 4 refused and 4 twins loaded, in 1 places"], lacks = ["FAIL"] }, false = "abi-fault --seeds 4 kind_unset --cut refused_turns" },
+    { name = "bridge_take_delta-after-another-module-took-the-ids-of-the-types", in = "retyped --seeds 4", claims = { line = ["retyped: seeds 1 to 4: 4 passed, 0 failed"], lacks = ["FAIL"] }, false = "retyped --seeds 4 --cut storage_marks_shape" },
+    { name = "bridge_apply_image-spoiled-bytes-are-refused-or-give-a-valid-world", in = "spoiled --seeds 4", claims = { line = ["spoiled: seeds 1 to 4: 4 passed, 0 failed"], matches = ["applies refused [1-9][0-9]*, merged [1-9]"], lacks = ["FAIL"] }, false = "spoiled --seeds 4 --cut storage_delta_target" },
+    { name = "bridge_apply_image-a-refusal-keeps-the-tick-of-the-world", in = "spoiled --seeds 1", claims = { line = ["spoiled: seeds 1 to 1: 1 passed, 0 failed"], lacks = ["FAIL"] }, false = "spoiled --seeds 1 tick" },
+    { name = "bridge_unload-that-deletes-an-entity-frees-its-lists-of-other-modules", in = "retyped --seeds 4", claims = { line = ["retyped: seeds 1 to 4: 4 passed, 0 failed"], lacks = ["FAIL"] }, false = "retyped --seeds 4 --cut storage_delete_lists" },
     { name = "a-refused-call-changes-nothing", in = "refused --seeds 4", claims = { line = ["refused: seeds 1 to 4: 4 passed, 0 failed"], lacks = ["FAIL"] }, false = "refused --seeds 4 --cut alloc_zero" },
     { name = "bridge_write-refused-gives-the-same-image", in = "refused --seeds 1 write-type", claims = { line = ["refused: seeds 1 to 1: 1 passed, 0 failed"], lacks = ["FAIL"] }, false = "refused --seeds 1 write-type --cut refused_turns" },
     { name = "bridge_load-refused-gives-its-free-ids-back", in = "refused --seeds 1 load-loss", claims = { line = ["refused: seeds 1 to 1: 1 passed, 0 failed"], lacks = ["FAIL"] }, false = "refused --seeds 1 load-loss --cut failed_ids" },
@@ -244,6 +246,20 @@ rows = [
     { name = "bridge_cut_select-the-cut-none-acts-as-the-build-that-ships-for-the-create-rule", in = "create --seeds 2 --cut none", claims = { line = ["cut: none", "create: seeds 1 to 2: 2 passed, 0 failed"], lacks = ["FAIL"] }, false = "create --seeds 2 --cut none swap" },
     { name = "bridge_cut_select-the-cut-none-acts-as-the-build-that-ships-for-the-slices-rule", in = "slices --seeds 2 --cut none", claims = { line = ["cut: none", "slices: seeds 1 to 2: 2 passed, 0 failed"], lacks = ["FAIL"] }, false = "slices --seeds 2 --cut none swap" },
 ]
+
+[[case]]
+name = "each call of the headers that takes an id has a trial of the rule stray"
+process = "command"
+run = ["{python}", "{root}/tests/shared/stray_calls.py", "{root}", "{out}/rules{exe}"]
+claims = { status = 0, line = ["stray_calls.py: 10 calls take an id"] }
+false = { run = ["{python}", "{root}/tests/shared/stray_calls.py", "{root}", "{out}/rules{exe}", "send"] }
+
+[[case]]
+name = "a-call-with-the-id-of-no-live-entity-acts-as-the-contract-of-a-dead-id"
+process = "signal"
+run = ["{out}/rules{exe}", "stray", "--seeds", "8"]
+claims = { status = 0, line = ["stray: seeds 1 to 8: 8 passed, 0 failed"], lacks = ["FAIL"] }
+false = { run = ["{out}/rules-cut{exe}", "stray", "--seeds", "1", "--cut", "storage_clone_stray"], crash = true }
 
 [[case]]
 name = "each call and each refusal of the docs has a trial of the rule refused"

@@ -21,6 +21,32 @@ void test_load_idle(host_t *h)
     host_load(h, &a);
 }
 
+void test_set_idle(host_t *h)
+{
+    h->cfg.budget.entities = 400;
+    h->sink = test_print;
+}
+
+/* Takes 200 ids of a budget of 400 entities, and then asks 257. */
+void test_spawn_last(host_t *h)
+{
+    static uint64_t ids[257];
+    bridge_artifact_t a;
+    int got[2];
+
+    if (host_open(h))
+        return;
+    test_state_guarded(&a, IDLE, "ok");
+    a.cfg.spawns = *h->arg ? BRIDGE_NONE : 256;
+    host_load(h, &a);
+    host_run_frames(h, 1);
+    got[0] = bridge_spawn(h->w, IDLE, ids, *h->arg ? 0 : 200);
+    host_run_frames(h, 1);
+    got[1] = bridge_spawn(h->w, IDLE, ids, *h->arg ? 1 : 257);
+    printf("spawned %d, then %d\n", got[0], got[1]);
+    host_close(h);
+}
+
 void test_module_delta(host_t *h)
 {
     uint32_t since = 0;

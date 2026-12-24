@@ -15,7 +15,8 @@ BRIDGE_SCHEMA_STRUCT_DESC(dead_t, DEAD_FIELDS);
 BRIDGE_SCHEMA_STRUCT_TYPE(mark_t, MARK_FIELDS);
 BRIDGE_SCHEMA_STRUCT_DESC(mark_t, MARK_FIELDS);
 
-#if defined(DEADWRITE_NONE) || defined(DEADWRITE_DROP)
+#if defined(DEADWRITE_NONE) || defined(DEADWRITE_DROP) \
+    || defined(DEADWRITE_LATE)
 static const bool STRAY = false;
 #else
 static const bool STRAY = true;
@@ -24,6 +25,12 @@ static const bool STRAY = true;
 static const bool DROP = true;
 #else
 static const bool DROP = false;
+#endif
+
+#if defined(DEADWRITE_LATE)
+static const bool LATE = true;
+#else
+static const bool LATE = false;
 #endif
 
 static const uint32_t FOUR[4] = { 1, 2, 3, 4 };
@@ -62,6 +69,24 @@ static int drop(void)
     return (0);
 }
 
+/* The barrier destroys the entity before it applies the resize. */
+static int late(void)
+{
+    if (frame == 3) {
+        bridge_destroy(ids[0]);
+        resize(ids[0], 6);
+    }
+    return (0);
+}
+
+/* Resizes a list of an entity that is dead already. */
+BRIDGE_EXPORT(heard) int heard(void)
+{
+    if (LATE)
+        resize(ids[1], 6);
+    return (0);
+}
+
 BRIDGE_EXPORT(fill) int fill(void)
 {
     frame++;
@@ -78,6 +103,8 @@ BRIDGE_EXPORT(fill) int fill(void)
     }
     if (DROP)
         return (drop());
+    if (LATE)
+        return (late());
     resize(ids[0], 2u + frame % 3u);
     if (!STRAY)
         return (0);
@@ -91,6 +118,8 @@ BRIDGE_EXPORT(fill) int fill(void)
 
 BRIDGE_EXPORT(init) int init(void)
 {
+    bridge_term_t term = { 0, BRIDGE_READ, BRIDGE_AND, 0 };
+
     frame = 0;
     slot = BRIDGE_COMPONENT("deadwrite:Dead", dead_t, BRIDGE_DELETE,
         BRIDGE_TABLE);
@@ -99,6 +128,9 @@ BRIDGE_EXPORT(init) int init(void)
         BRIDGE_TABLE);
     (void)BRIDGE_ADD_SYSTEM("fill", "update", nullptr, 0, slots, 2, nullptr,
         0);
+    term.slot = slots[1];
+    (void)BRIDGE_OBSERVER("heard", BRIDGE_ON_ENTER, &term, 1, slots, 1,
+        nullptr, 0);
     return (0);
 }
 

@@ -12,6 +12,8 @@ static const char BAG2[] = "{ struct { bridge_items_t head; uint32_t "
     "items[2]; } items; bridge_text_t name; }";
 static const char BAG4[] = "{ struct { bridge_items_t head; uint32_t "
     "items[4]; } items; bridge_text_t name; }";
+static const char FLOATS[] = "{ struct { bridge_items_t head; float "
+    "items[2]; } items; bridge_text_t name; }";
 static const char SQUAD[] = "{ struct { bridge_items_t head; team_t "
     "items[2]; } teams; }";
 static const char BODY[] = "{ vec2_t at; team_t team; flags_t flags; "
@@ -32,6 +34,8 @@ static const struct {
         nullptr },
     { "past", "bag", "bag:Bag", BAG4, { 0, 5, 7, 9, 11, 0, 5, 6 }, 32,
         nullptr },
+    { "placed", "bag", "bag:Bag", BAG2, { 16, 2, 7, 9, 5, 6 }, 24, nullptr },
+    { "kind", "bag", "bag:Bag", FLOATS, { 0, 2, 7, 9, 5, 6 }, 24, nullptr },
     { "teams", "nested-squad", "game:Squad", SQUAD, { 0, 2, 0x0201 }, 12,
         RENUMBERED },
     { "teams-wide", "nested-squad", "game:Squad", SQUAD,

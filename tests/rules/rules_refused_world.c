@@ -66,6 +66,16 @@ static void set(host_t *h)
     h->cfg.budget.columns = 1 << 22;
     h->cfg.budget.sparse_sets = 16;
     h->cfg.budget.direct_indexed = 16;
+    if (hears->kind == REFUSED_BARE) {
+        h->cfg.track_changes = BRIDGE_FALSE;
+        h->cfg.validate = BRIDGE_TRUE;
+    }
+    if (hears->kind == REFUSED_WIDE) {
+        h->cfg.budget.references = 4096;
+        h->cfg.budget.heap = 1 << 18;
+        h->cfg.budget.persistent = 1 << 17;
+        h->cfg.observer_passes = 1;
+    }
 }
 
 /* States a module that can reload, with the call that it makes. */
@@ -110,14 +120,14 @@ static bool load_split(refused_t *x)
 ** Opens a world of 5 modules: 2 of the rule of the images, 2 that reload as
 ** 1 group, the first one with a share of 2 ranges, and 1 with 3 slices.
 */
-bool refused_open(refused_t *x, uint64_t seed)
+bool refused_open(refused_t *x, uint64_t seed, enum refused_world kind)
 {
     const refused_given_t none = {};
     bridge_artifact_t a;
     bridge_artifact_t b;
     bool ok;
 
-    *x = (refused_t){ .r = { seed ^ 0x5bd1e995ull } };
+    *x = (refused_t){ .r = { seed ^ 0x5bd1e995ull }, .kind = kind };
     hears = x;
     refused_state(&a, A_ID, "refuser-a", &none);
     refused_state(&b, B_ID, "refuser-b", &none);

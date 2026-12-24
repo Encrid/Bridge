@@ -145,7 +145,8 @@ static bool takes_own(refused_t *x, uint32_t steps, rules_try_t *t)
 static bool run_world(refused_plan_t *p, bool refuses, rules_try_t *t)
 {
     static refused_t x;
-    bool ok = refused_open(&x, t->seed);
+    bool ok = refused_open(&x, t->seed, t->seed % 4 == 2
+        ? REFUSED_BARE : REFUSED_PLAIN);
 
     if (!ok)
         snprintf(t->why, sizeof(t->why), "no world: %.300s",

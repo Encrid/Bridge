@@ -68,9 +68,11 @@ enum { IMAGE_CUT, IMAGE_DELTA, IMAGE_NONE };
 static bool try_image(refused_t *x)
 {
     uint32_t tick = (uint32_t)bridge_read_tick(x->s.h.w);
-    rules_bytes_t b = rules_take(x->s.h.w, x->k->arg == IMAGE_DELTA
-        ? tick - 1 : -1);
-    uint64_t cut = x->k->arg == IMAGE_CUT ? 8 : 0;
+    bool delta = x->k->arg == IMAGE_DELTA
+        && x->kind != REFUSED_BARE;
+    rules_bytes_t b = rules_take(x->s.h.w, delta ? (int64_t)tick - 1 : -1);
+    uint64_t cut = x->k->arg == IMAGE_CUT || (!delta
+        && x->k->arg == IMAGE_DELTA) ? 8 : 0;
     int got = bridge_apply_image(x->s.h.w, b.at, (uint64_t)b.len - cut);
 
     free(b.at);

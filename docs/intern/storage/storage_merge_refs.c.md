@@ -5,6 +5,7 @@ This file joins the section 7, the references: `docs/intern/storage/storage_imag
 ## The entries
 
 A whole section, with 0 as its fourth number, is copied. Else the fourth number must be 1. Else the join refuses.
+Parts are also refused in a world with no pool of references. A pool has its entry 0 always, so the base then holds a `ref_high` of 1 or more.
 The output takes the counts of the delta, with 0 as the fourth number.
 
 The entries from 1 to the `ref_high` of the delta come in order. An entry in a run comes from the delta.
