@@ -64,7 +64,7 @@ typedef struct {
     bool reload;
 } plan_module_t;
 
-/* A wide world tracks changes, and has sparse sets and references. */
+/* A wide world tracks changes, if not untracked, and has sparse sets and references. */
 typedef struct {
     host_t h;
     const bridge_order_t *order;
@@ -73,6 +73,7 @@ typedef struct {
     uint64_t columns;
     int64_t sets;
     bool wide;
+    bool untracked;
 } plan_world_t;
 
 extern plan_heard_t plan_heard;

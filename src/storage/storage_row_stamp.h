@@ -9,6 +9,8 @@
     #include "bridge_cut.h"
     #include "storage_stamp.h"
 
+constexpr uint32_t IMAGE_SETS = UINT32_MAX;
+
 static inline uint32_t *get_row_stamp(const storage_t *r, uint32_t t)
 {
     uint32_t slot = r->tables[t].set;

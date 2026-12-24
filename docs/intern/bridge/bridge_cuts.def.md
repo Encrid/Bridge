@@ -45,3 +45,5 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `usage_ids` | `bridge_module_usage` counts the ids that a spawn took, and not the ids of the workers. |
 | `changes_apart` | The rows of a sparse set stamp its table, and not its type. |
 | `written_apart` | A write term marks and counts only the tables of the spans, also when it writes another table. |
+| `image_sets_mark` | An apply reads the stamps of the sparse sets with no check of their mark. |
+| `image_shape` | An apply takes an image whose shape is not the one of the world. |

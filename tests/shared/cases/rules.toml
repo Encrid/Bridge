@@ -322,6 +322,8 @@ rows = [
     { name = "bridge_module_usage-entities-are-the-ids-of-each-slice", in = "usage --seeds 4", claims = { line = ["usage: seeds 1 to 4: 4 passed, 0 failed"], lacks = ["FAIL"] }, false = "usage --seeds 4 --cut usage_ids" },
     { name = "bridge_read_changes-lists-each-set-and-table-that-changed", in = "changes --seeds 4", claims = { line = ["changes: seeds 1 to 4: 4 passed, 0 failed"], lacks = ["FAIL"] }, false = "changes --seeds 4 --cut changes_apart" },
     { name = "a-write-through-a-target-or-a-sparse-walk-marks-its-table", in = "written --seeds 4", claims = { line = ["written: seeds 1 to 4: 4 passed, 0 failed"], lacks = ["FAIL"] }, false = "written --seeds 4 --cut written_apart" },
+    { name = "bridge_apply_image-of-an-older-build-refused", in = "older --seeds 4", claims = { line = ["older: seeds 1 to 4: 4 passed, 0 failed"], lacks = ["FAIL"] }, false = "older --seeds 4 --cut image_sets_mark" },
+    { name = "bridge_apply_image-of-another-shape-refused-first", in = "older --seeds 4", claims = { line = ["older: seeds 1 to 4: 4 passed, 0 failed"], lacks = ["FAIL"] }, false = "older --seeds 4 --cut image_shape" },
 ]
 
 # The rule makes the calls that ask for memory fail, one after the other.

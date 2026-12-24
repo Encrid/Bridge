@@ -1646,6 +1646,10 @@ The reason tells the first check that failed. When a type of the world differs f
 - `type '<type>' is at id <id> in the image and at id <id> in this world`
 - `type '<type>' of the image is not in this world`
 
+With `track_changes` and a sparse set, an image of a build before v0.19.0 has this reason:
+
+- `an older build made it, which kept no stamp of the sparse sets`
+
 For a delta, the reason can also be one of these:
 
 - `the delta was not taken after the tick that it starts from`

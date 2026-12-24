@@ -5,7 +5,7 @@
 */
 #include "storage.h"
 #include "storage_read.h"
-#include "storage_stamp.h"
+#include "storage_row_stamp.h"
 
 static void clear_table(storage_t *r, uint32_t t)
 {
@@ -58,9 +58,17 @@ static void read_table(storage_t *r, image_in_t *in, uint32_t t,
 
 static void read_sets(storage_t *r, image_in_t *in)
 {
+    uint32_t sets = r->set_room - storage_count_free_sets(r);
     uint32_t stamp;
+    bool marked;
 
-    for (uint32_t id = 0; r->stamps && id < r->type_room; id++) {
+    if (!r->stamps || !sets)
+        return;
+    marked = image_u32(in) == IMAGE_SETS - sets;
+    if (!image_check(in, marked | BRIDGE_CUT(image_sets_mark), "an older "
+        "build made it, which kept no stamp of the sparse sets"))
+        return;
+    for (uint32_t id = 0; id < r->type_room; id++) {
         if (!r->types[id] || r->types[id]->kept != BRIDGE_SPARSE_SET)
             continue;
         stamp = image_u32(in);
@@ -71,24 +79,23 @@ static void read_sets(storage_t *r, image_in_t *in)
 
 void storage_restore_tables(storage_t *r, image_in_t *in)
 {
-    uint32_t high = image_u32(in);
-    uint32_t head = image_u32(in);
-    uint32_t keep_head = image_u32(in);
-    uint32_t keep_tail = image_u32(in);
+    uint32_t v[4];
 
-    if (!image_check(in, high >= 1u && high <= r->table_room + 1u
-        && head < high && keep_head < high && keep_tail < high,
+    read_sets(r, in);
+    for (uint32_t i = 0; i < 4; i++)
+        v[i] = image_u32(in);
+    if (!image_check(in, v[0] >= 1u && v[0] <= r->table_room + 1u
+        && v[1] < v[0] && v[2] < v[0] && v[3] < v[0],
         "its tables are more than [budget] tables"))
         return;
-    read_sets(r, in);
-    for (uint32_t t = 1; t < high && !in->why; t++)
-        read_table(r, in, t, high);
+    for (uint32_t t = 1; t < v[0] && !in->why; t++)
+        read_table(r, in, t, v[0]);
     if (!in->write)
         return;
-    for (uint32_t t = high; t <= r->table_room; t++)
+    for (uint32_t t = v[0]; t <= r->table_room; t++)
         clear_table(r, t);
-    r->table_high = high;
-    r->table_free = head;
-    r->keep_head = keep_head;
-    r->keep_tail = keep_tail;
+    r->table_high = v[0];
+    r->table_free = v[1];
+    r->keep_head = v[2];
+    r->keep_tail = v[3];
 }
