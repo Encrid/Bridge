@@ -142,7 +142,7 @@ def counted(config, values, phases=None):
         top, path, tree, {**calls, **names}, callbacks), True))
     if phases:
         phases.done('the trees')
-    rewrite.copied(root, where, [path for (path, _, _, _), _ in files])
+    rewrite.copy_area(root, where, [path for (path, _, _, _), _ in files])
     counting = []
     for (path, used, declared, ends), parts in files:
         if not used:

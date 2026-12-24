@@ -62,10 +62,10 @@ def placed(loc, end, root):
     if rewrite.is_macro(loc):
         loc = loc['expansionLoc']
         if loc.get('isMacroArgExpansion') or 'offset' not in loc:
-            return 'macro', rewrite.owned(loc, root)
+            return 'macro', rewrite.project_path(loc, root)
     if 'offset' not in loc:
         return None, None
-    return loc['offset'] + (loc.get('tokLen', 0) if end else 0), rewrite.owned(loc, root)
+    return loc['offset'] + (loc.get('tokLen', 0) if end else 0), rewrite.project_path(loc, root)
 
 
 def stripped(node):
@@ -315,7 +315,7 @@ def probed(config, values, named=(), claimed=None):
 
 
 def written(root, where, edits, skips, outers, decided):
-    rewrite.copied(root, where)
+    rewrite.copy_area(root, where)
     headers = sorted(path for path in edits if path.endswith('.h'))
     probes, (found, _) = {}, parts(edits)
     for path in sorted(edits):

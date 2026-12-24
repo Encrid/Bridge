@@ -22,7 +22,7 @@ build.made = lambda config, values, tree: []
 leaks.listed = lambda config, values: ({}, {})
 fail.listed = lambda config, values: {}
 rewrite.each = lambda config, values, use, tests=False: []
-rewrite.copied = lambda root, where, more=(): None
+rewrite.copy_area = lambda root, where, more=(): None
 rewrite.settled = lambda values, run: None
 test.groups_of = lambda config, values, folder: []
 test.test = lambda *given, **named: None
