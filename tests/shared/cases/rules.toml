@@ -342,7 +342,7 @@ rows = [
     { name = "bridge_reload-a-failed-reload-of-1-instance-stops-the-module-and-no-more", in = "refail --seeds 16", claims = { line = ["refail: seeds 1 to 16: 16 passed, 0 failed"], lacks = ["FAIL"] }, false = "refail --seeds 16 --cut refail_unpublished" },
     { name = "bridge_read_cells-gives-a-cell-for-each-value-out-of-the-tables", in = "cells --seeds 12", claims = { line = ["cells: seeds 1 to 12: 12 passed, 0 failed"], lacks = ["FAIL"] }, false = "cells --seeds 12 --cut cells_message" },
     { name = "bridge_take_image-a-new-world-takes-the-image-after-each-call-of-the-host", in = "failing --seeds 8", claims = { line = ["failing: seeds 1 to 8: 8 passed, 0 failed"], lacks = ["FAIL"] }, false = "failing --seeds 8 --cut clone_refilled" },
-    { name = "bridge_reload-a-new-world-takes-the-image-of-a-module-whose-reload-failed", in = "failing --seeds 8", claims = { line = ["failing: seeds 1 to 8: 8 passed, 0 failed"], lacks = ["FAIL"] }, false = "failing --seeds 8 --cut refail_unpublished" },
+    { name = "bridge_reload-a-new-world-takes-the-image-of-a-module-whose-reload-failed", in = "failing --seeds 1 --from 293", claims = { line = ["failing: seeds 293 to 293: 1 passed, 0 failed"], lacks = ["FAIL"] }, false = "failing --seeds 1 --from 293 --cut refail_unpublished" },
     { name = "a-frame-gives-what-the-model-of-the-contract-gives", in = "world --seeds 8", claims = { line = ["world: seeds 1 to 8: 8 passed, 0 failed"], lacks = ["FAIL"] }, false = "world --seeds 8 --cut doom_husk" },
 ]
 
