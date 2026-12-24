@@ -14,7 +14,7 @@ Each other id is refused: one with a component, one that another block holds, on
 ## The marks
 
 The row of each id that a clone makes gets the mark `MADE`. So a second clone with the same id finds another row, and is refused.
-The undo gives the row 0 to each id that still has the mark. It runs after the undo of the blocks, which gives `HELD` to the ids of a block.
+The undo sets each row that still has the mark to 0. It runs after the undo of the blocks, which gives `HELD` to the ids of a block.
 
 ## Functions
 

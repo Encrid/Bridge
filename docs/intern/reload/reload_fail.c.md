@@ -38,7 +38,8 @@ If it states `fail` in `on_error`, the world stops too: `docs/intern/bridge/brid
 A reload with an artifact that works brings the module back over the same rows, and an unload is what ends it.
 
 The `shutdown` of the old instance already applied its changes, with no barrier after it: `docs/intern/module/module_shutdown.c.md`.
-So the blocks of ids can name ids that were handed out or that died, and the spans of the other modules can name rows that moved.
+So a block of ids can name an id that was handed out, or that died.
+The spans of the other modules can name rows that moved.
 `reload_fail` then runs `block_apply`, which refills each block and publishes the spans again.
 It is no barrier: no observer runs, since the world can be stopped.
 

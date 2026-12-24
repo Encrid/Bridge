@@ -7,6 +7,7 @@ This file finds the blocks that the next barrier frees: those of each value that
 It runs after the clones are placed and before the rows move, so each old value still lies where it was.
 For each changed entity, the types it carried before and does not carry after lose their values.
 A destroy loses each type. A dropped entry keeps its old values, so the pass skips it.
+
 A copy is already in its new row at that time, so the pass skips it too.
 `place_pair` calls `storage_doom_seated` for it before it gets its row: `docs/intern/storage/storage_clone.c.md`.
 The cascade of a destroy runs the pass again for the entities that it adds.
