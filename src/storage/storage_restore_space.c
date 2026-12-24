@@ -31,8 +31,9 @@ static uint32_t read_region(image_in_t *in, region_t *space)
     uint32_t used = image_u32(in);
 
     if (!image_check(in, used <= space->len && 8ull * count <= in->end
-        - in->pos && region_make_room(space, count), "its free space has "
-        "more gaps than the region holds"))
+        - in->pos, "its free space has more gaps than the region holds")
+        || !image_check_room(in, region_make_room(space, count), "there is "
+            "no memory for the gaps of its free space"))
         return (0);
     read_gaps(in, space, count, used);
     if (in->write) {

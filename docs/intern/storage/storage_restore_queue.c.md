@@ -9,7 +9,7 @@ Each change must end inside the queue: `docs/intern/storage/storage_restore_chan
 
 Each mark must be at the start of a change. The walk of the changes counts the marks that it meets, and the count must equal the marks.
 A mark inside a value lets the barrier read a change from bytes of a value, with a pointer and a size from the image.
-The pass that checks grows the marks when the image holds more.
+The pass that checks grows the marks when the image holds more. `docs/intern/storage/storage_read_room.c.md` tells what a refused room gives.
 
 ## Functions
 
