@@ -76,5 +76,6 @@ bool declare_check(plan_world_t *w, const declare_trial_t *x,
     rules_try_t *t);
 
 bool rules_declare(rules_try_t *t);
+bool rules_found(rules_try_t *t);
 
 #endif

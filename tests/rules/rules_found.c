@@ -1,0 +1,149 @@
+/*
+** Copyright (C) 2026 Enkrid
+**
+** Under the GNU Affero General Public License, version 3 only: see license.
+*/
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "rules_declare.h"
+#include "rules_plan.h"
+
+constexpr uint32_t FOUND_TYPES = 4;
+constexpr uint32_t FOUND_IDS = 6;
+constexpr uint32_t FOUND_IMAGES = 4;
+
+static const char FIRST[] = "pa:one@0.1.0";
+static const char SECOND[] = "pb:two@0.1.0";
+static const char *const GRANTS[FOUND_TYPES] = { "pa:T0", "pa:T1", "pa:T2",
+    "pa:T3" };
+
+/*
+** What a seed draws: the policy of each type in each module, the types that
+** the second module finds first, the types of each entity, and the module
+** that goes first.
+*/
+typedef struct {
+    uint32_t policy[2][FOUND_TYPES];
+    uint32_t found;
+    uint32_t carried[FOUND_IDS];
+    bool second_goes;
+} found_trial_t;
+
+static void draw(found_trial_t *x, rules_rng_t *r)
+{
+    for (uint32_t m = 0; m < 2; m++)
+        for (uint32_t k = 0; k < FOUND_TYPES; k++)
+            x->policy[m][k] = 1 + rules_below(r, 3);
+    x->found = 1 + rules_below(r, (1u << FOUND_TYPES) - 1u);
+    for (uint32_t i = 0; i < FOUND_IDS; i++)
+        x->carried[i] = 1 + rules_below(r, (1u << FOUND_TYPES) - 1u);
+    x->second_goes = rules_below(r, 2);
+}
+
+/*
+** Loads module m, which declares each type, those of the mask first. So the
+** order of its slots is the same if it finds the types of the mask before.
+*/
+static bool load(plan_world_t *w, const found_trial_t *x, uint32_t m,
+    bool finds)
+{
+    plan_t p = {};
+    plan_module_t s = { .identity = m ? SECOND : FIRST, .file = m
+        ? "planned-two" : "planned", .grants = GRANTS,
+        .grant_count = m ? FOUND_TYPES : 0 };
+    uint32_t k;
+
+    for (k = 0; k < FOUND_TYPES; k++)
+        if (finds && x->found >> k & 1)
+            plan_add(&p, "f pa:T%u", k);
+    for (uint32_t i = 0; i < 2 * FOUND_TYPES; i++) {
+        k = i % FOUND_TYPES;
+        if ((x->found >> k & 1) == i / FOUND_TYPES)
+            continue;
+        plan_add(&p, "p %u", x->policy[m][k]);
+        plan_add(&p, "t 1 1 4 4 pa:T%u { uint32_t v; }", k);
+    }
+    return (!plan_load(w, &p, &s));
+}
+
+static bool carry(plan_world_t *w, const found_trial_t *x)
+{
+    static const uint32_t zero;
+    uint64_t ids[FOUND_IDS];
+    bridge_edit_t e[FOUND_IDS * FOUND_TYPES];
+    uint32_t n = 0;
+
+    if (bridge_spawn(w->h.w, FIRST, ids, FOUND_IDS))
+        return (false);
+    for (uint32_t i = 0; i < FOUND_IDS; i++)
+        for (uint32_t k = 0; k < FOUND_TYPES; k++)
+            if (x->carried[i] >> k & 1)
+                e[n++] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH,
+                    plan_find_type(w->h.w, GRANTS[k]), ids[i], &zero };
+    return (!bridge_write(w->h.w, FIRST, e, n));
+}
+
+/* Runs the trial, and keeps the image after each step. */
+static bool run_world(const found_trial_t *x, bool finds,
+    rules_bytes_t *image)
+{
+    static plan_world_t w;
+    bool ok;
+
+    w = (plan_world_t){};
+    ok = !plan_open(&w) && load(&w, x, 0, false)
+        && load(&w, x, 1, finds);
+    if (ok)
+        image[0] = rules_take(w.h.w, -1);
+    ok = ok && carry(&w, x);
+    if (ok)
+        image[1] = rules_take(w.h.w, -1);
+    ok = ok && !bridge_unload(w.h.w, x->second_goes ? SECOND : FIRST);
+    if (ok)
+        image[2] = rules_take(w.h.w, -1);
+    ok = ok && !bridge_unload(w.h.w, x->second_goes ? FIRST : SECOND);
+    if (ok)
+        image[3] = rules_take(w.h.w, -1);
+    plan_close(&w);
+    return (ok);
+}
+
+static bool run_trial(const found_trial_t *x, rules_try_t *t)
+{
+    static const char *const WHEN[FOUND_IMAGES] = { "after the loads",
+        "after the write", "after the first unload", "after both unloads" };
+    rules_bytes_t image[2][FOUND_IMAGES] = {};
+    bool ok = run_world(x, false, image[0]) && run_world(x, true, image[1]);
+
+    if (!ok)
+        snprintf(t->why, sizeof(t->why), "a step was refused: %s",
+            plan_heard.error);
+    for (uint32_t i = 0; ok && i < FOUND_IMAGES; i++)
+        ok = rules_same(image[0][i], image[1][i], t, WHEN[i]);
+    for (uint32_t i = 0; i < FOUND_IMAGES; i++) {
+        free(image[0][i].at);
+        free(image[1][i].at);
+    }
+    return (ok);
+}
+
+/*
+** A type that a module found and then declares is a type that it declares:
+** docs/extern/bridge_abi.h.md, find. So a world whose module finds its types
+** first is equal to its twin, whose module only declares them, after each
+** load, write and unload.
+*/
+bool rules_found(rules_try_t *t)
+{
+    rules_rng_t r = { t->seed ^ 0x1f83d9abfb41bd6bull };
+    found_trial_t x;
+    bool ok = true;
+
+    for (uint32_t i = 0; ok && i < 6; i++) {
+        draw(&x, &r);
+        ok = run_trial(&x, t);
+    }
+    return (ok);
+}

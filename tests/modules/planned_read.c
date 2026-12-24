@@ -64,6 +64,16 @@ uint32_t planned_read_word(planned_line_t *l, const char **word)
     return (len);
 }
 
+/* f <name> */
+void planned_find(const test_api_t *api, planned_line_t *l)
+{
+    const char *name;
+    uint32_t len = planned_read_word(l, &name);
+
+    (void)api->find(api, TEST_STATE(api, bridge_lookup_t,
+        test_put(api, name, len), len, UINT32_MAX, 0, 0));
+}
+
 /* t <kind> <storage> <size> <align> <name> <descriptor> */
 void planned_declare(const test_api_t *api, planned_line_t *l)
 {
@@ -81,7 +91,8 @@ void planned_declare(const test_api_t *api, planned_line_t *l)
     planned.types[k] = api->declare(api, TEST_STATE(api,
         bridge_declaration_t, test_put(api, name, name_len), name_len,
         (enum bridge_kind)v[0], v[2], v[3], desc_len ? test_put(api, l->at,
-            desc_len) : 0, desc_len, BRIDGE_STRIP, (enum bridge_storage)v[1],
+            desc_len) : 0, desc_len, (enum bridge_on_unload)planned.policy,
+        (enum bridge_storage)v[1],
         BRIDGE_ON_DESTROY_REMOVE, BRIDGE_ON_CLONE_COPY));
     planned.type_count++;
 }

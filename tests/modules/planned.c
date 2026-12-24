@@ -8,8 +8,8 @@
 planned_t planned;
 
 /*
-** Follows one line of the plan: t declares a type, s and x register a
-** system, and o an observer. tests/rules/rules_plan.h tells each line.
+** Follows one line of the plan: t declares a type, f finds one, p states the
+** policy of an unload, s and x register a system, and o an observer. tests/rules/rules_plan.h tells each line.
 */
 static void follow_line(const test_api_t *api, const char *at, uint32_t len)
 {
@@ -23,6 +23,10 @@ static void follow_line(const test_api_t *api, const char *at, uint32_t len)
         planned_add_system(api, &l);
     else if (at[0] == 'x')
         planned_add_alone(api, &l);
+    else if (at[0] == 'f')
+        planned_find(api, &l);
+    else if (at[0] == 'p')
+        planned.policy = planned_read_number(&l);
     else if (at[0] == 'o')
         planned_observe(api, &l);
 }
@@ -36,7 +40,7 @@ static void follow_plan(const test_api_t *api)
     const bridge_given_value_t *items;
     uint32_t count = h->setting_count;
 
-    planned = (planned_t){};
+    planned = (planned_t){ .policy = BRIDGE_STRIP };
     for (uint32_t i = 0; i < count; i++) {
         if (g[i].kind != BRIDGE_GIVEN_LIST || g[i].item != BRIDGE_GIVEN_TEXT)
             continue;
