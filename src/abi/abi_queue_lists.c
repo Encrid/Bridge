@@ -77,8 +77,8 @@ int abi_queue_lists(module_t *m, change_t *ch, const uint8_t *value)
         ch->size = m->queue_room + 8;
     if (queue_change(m, ch, nullptr))
         return (1);
-    if (!BRIDGE_CUT(queue_gaps))
-        memset(m->queue + at + sizeof(*ch), 0, ch->size);
+    memset(m->queue + at + sizeof(*ch), 0,
+        (size_t)ch->size * !BRIDGE_CUT(queue_gaps));
     put_items(m, c, value, m->queue + at + sizeof(*ch));
     return (0);
 }

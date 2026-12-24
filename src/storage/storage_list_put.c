@@ -33,7 +33,7 @@ uint32_t storage_place_items(const list_at_t *at, const storage_list_t *l,
         memmove(shared + head.at, from, bytes);
     else if (head.count)
         memmove(shared + at->value + l->at + ITEMS, from, bytes);
-    if (head.at && !BRIDGE_CUT(list_gaps))
+    if ((head.at != 0) & !BRIDGE_CUT(list_gaps))
         storage_clear_rest(at, head.at, bytes, bytes);
     write_head(at, l, head);
     return (count && !head.count);
