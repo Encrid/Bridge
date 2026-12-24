@@ -41,9 +41,8 @@ static void clean_tables(storage_t *r, uint32_t dirty)
 void storage_unmake_tables(storage_t *r, uint32_t high, uint32_t first,
     uint32_t dirty)
 {
-    bool again = false;
+    bool again = BRIDGE_CUT(new_tables);
 
-    high += (r->table_high - high) * (uint32_t)BRIDGE_CUT(new_tables);
     while (r->table_high > high) {
         r->table_high--;
         if (is_new(r, r->table_high))
