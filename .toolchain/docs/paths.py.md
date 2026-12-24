@@ -12,17 +12,18 @@ python .toolchain/tools/paths.py [--root <folder>]
 | Function | What it does |
 | --- | --- |
 | `listed_texts(value)` | Tells if a value is a list of 1 text or more. |
-| `whole(text)` | Tells if a text is a whole path of a machine: a match of `MACHINE` at its start, and then a name. |
-| `exceptions(root)` | Gives `[[paths.exception]]`, and stops for each fault of *Exceptions*. |
+| `whole(text)` | Tells if a text is a whole path of a machine: a match of `MACHINE` at its start, and then a name. After `wsl$`, backslashes can come before the name. |
+| `exceptions_of(root, paths)` | Gives `[[paths.exception]]`, and stops for each fault of *Exceptions*. An exception of the toolchain counts only when 1 of the paths fits it. |
 | `key_lines(text, key)` | Gives the numbers of the lines of a key of a TOML text, such as `engine.path`. They are the line of the key and each line of its value. A bracket in a quoted text or a comment does not count. |
-| `matched(path, pattern)` | Tells if a path matches a pattern of an exception, 1 folder at a time, so that `*` does not cross a `/`. |
+| `fits(path, pattern)` | Tells if a path matches a pattern of an exception, 1 folder at a time, so that `*` does not cross a `/`. |
 | `excused(path, text, at, listed)` | Tells if an exception excuses the match at `at` of the text of a file, and marks the pattern and the text as used. |
-| `machine(path, data, listed)` | Gives each fault of a file. |
+| `path_faults(path, data, listed)` | Gives each fault of a file. |
 | `main()` | Runs the check. |
 
 ## The check
 
-`paths.py` reads each file that `ours` gives with the cases, and leaves out a file with the byte 0.
+`paths.py` reads each file that `ours` gives, with the files of `tests`, and leaves out a file with the byte 0.
+It also leaves out `.toolchain/tests`, whose inputs are made-up paths.
 A name is a letter, a digit, `.`, `_`, `~` or `-`. A fault is one of these:
 
 - a drive letter and a colon, then a slash and a name;
@@ -34,7 +35,7 @@ A name is a letter, a digit, `.`, `_`, `~` or `-`. A fault is one of these:
 
 A letter, a digit or an underscore before the drive letter makes no fault, so a web address is not a path.
 A percent sign before it makes no fault either, so a format such as `%d` before a colon is not a path.
-`-I` and `-L` before it make a fault, as the flags of a compiler name a folder.
+`-I`, `-L`, `-isystem`, `-iquote` and `-idirafter` before it make a fault, as the flags of a compiler name a folder.
 A backslash escape after a colon, such as `A:\n` or `(?i:\w+)`, is no path, as 2 names do not follow it.
 `#`, `]` or `:` before a root makes no fault, so a part of a web address such as `#/home/` is not a path.
 A path in the project, such as `docs/extern`, is not a fault.

@@ -20,7 +20,7 @@ def children(root):
     temp.mkdir(parents=True, exist_ok=True)
     sys.path.insert(0, str(root / '.toolchain' / 'tools'))
     import shared
-    found = {name: str(path) for name, path in shared.caches(root).items()}
+    found = {name: str(path) for name, path in shared.caches(root, build['cache'], shared.local(root)).items()}
     return dict(os.environ, **found, **{name: str(temp) for name in TEMPS})
 
 

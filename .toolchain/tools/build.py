@@ -531,9 +531,9 @@ def joined(args):
         print(archive.as_posix())
 
 
-def caches_of(config, root):
+def caches_of(config, root, given=None):
     root, found = Path(os.path.abspath(root)), {}
-    for name, path in shared.caches(shared.HERE, config['build']['cache']).items():
+    for name, path in shared.caches(shared.HERE, config['build']['cache'], given).items():
         path = Path(os.path.abspath(path))
         found[name] = str(path.relative_to(root) if path.is_relative_to(root) else path)
     return found
@@ -547,8 +547,8 @@ def prepared(args, here=False):
         die('no target %s; the targets: %s' % (target, ' '.join(config['targets'])))
     if here and target != home:
         die('%s does not run here: build it, and test it where it runs' % target)
-    os.environ.update(caches_of(config, args.root))
     given = shared.local(shared.HERE)
+    os.environ.update(caches_of(config, args.root, given))
     if given:
         shared.cache_made(given)
     zig = fetch.zig_found(config['zig']) or die('zig %s is not fetched: run fetch' % config['zig']['version'])
