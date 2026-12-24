@@ -47,14 +47,6 @@ static inline bool cell_source(const storage_t *r, uint32_t slot,
     return (true);
 }
 
-static inline const cell_mark_t *get_cell_mark(const storage_t *r,
-    uint32_t slot)
-{
-    if (!r->cell_marks || slot >= 2u * r->type_room)
-        return (nullptr);
-    return (r->cell_marks[slot]);
-}
-
 static inline uint64_t get_type_sum(const storage_t *r)
 {
     uint64_t sum = 1469598103934665603ull;

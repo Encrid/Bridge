@@ -80,7 +80,7 @@ bool storage_delta_refs(const storage_t *r, image_out_t *o)
     uint64_t whole = 16u + 32ull * (r->ref_high - 1u) + 8ull * r->high;
     uint64_t part;
 
-    if (!r->refs || !r->ref_stamps)
+    if (!r->refs)
         return (false);
     part = 24u + count_runs(r, o->since, &n[0])
         + count_pages(r, o->since, &n[1]);

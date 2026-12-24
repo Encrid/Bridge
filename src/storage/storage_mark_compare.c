@@ -70,7 +70,7 @@ static void mark_column(const mark_pass_t *p, row_mark_column_t *now,
         now->ticks[i] = same ? old->ticks[i] : p->tick;
         marked |= !same;
     }
-    now->last = marked || !old ? p->tick : old->last;
+    now->last = marked ? p->tick : old->last;
 }
 
 void storage_compare_marks(const storage_t *r, row_mark_t *now,
@@ -84,7 +84,7 @@ void storage_compare_marks(const storage_t *r, row_mark_t *now,
     now->born = p.old ? p.old->born : p.tick;
     if (p.old != now || is_since(r->row_stamps[t], r->marked))
         moved = mark_who(&p, get_who(r, &r->tables[t]));
-    now->last = moved || !p.old ? p.tick : p.old->last;
+    now->last = moved ? p.tick : p.old->last;
     for (uint32_t i = 0; i < now->count; i++) {
         c = &now->columns[i];
         p.stamped = is_since(*get_stamp(r, t, c->id), r->marked);

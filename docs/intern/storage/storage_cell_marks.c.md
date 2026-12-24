@@ -10,7 +10,8 @@ Else the refresh compares each holder of the slot with its copy.
 When the holders change and the slot has no stamp, the new block copies each old holder, and compares only the new ones.
 
 A holder takes the new tick when its bytes differ, or when the old copy has no such holder. Each other holder keeps its tick.
-When the size or the kind of the cells change, the new mark takes no old tick, and `born` takes the new tick.
+When the size of the cells changes, the new mark takes no old tick, and `born` takes the new tick.
+The kind of the cells never changes: an even slot is for cells with bits, and an odd one for lists.
 When an allocation fails, the refresh gives false, and the caller drops each mark.
 
 The refresh also sums the layout of the types. When the sum differs, or the marks are new, `typed` takes the new tick.

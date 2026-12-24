@@ -49,9 +49,9 @@ static bool refresh_cells(storage_t *r, uint32_t slot, uint32_t tick)
     cell_mark_t *now;
     mark_source_t s;
     uint32_t v[2] = { tick, 0 };
-    bool has = cell_source(r, slot, &s, &v[1]) && v[1];
+    bool has = cell_source(r, slot, &s, &v[1]);
 
-    if (!has || (old && (old->size != s.size || old->toggle != s.toggle)))
+    if (!has || (old && old->size != s.size))
         old = nullptr;
     now = old && old->holders == v[1] ? old : nullptr;
     now = now || !has ? now : make_mark(v[1], &s);

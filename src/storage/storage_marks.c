@@ -5,6 +5,7 @@
 */
 #include <stdlib.h>
 
+#include "bridge_cut.h"
 #include "storage.h"
 #include "storage_cell_marks.h"
 #include "storage_marks.h"
@@ -43,8 +44,9 @@ static bool is_alike(const storage_t *r, uint32_t t, const row_mark_t *old)
         if (!mark_is_kept(type))
             continue;
         if (c == old->columns + old->count || c->id != id
-            || c->size != type->size
-            || c->toggle != (type->kept == BRIDGE_TOGGLE))
+            || ((c->size != type->size) & !BRIDGE_CUT(storage_marks_shape))
+            || ((c->toggle != (type->kept == BRIDGE_TOGGLE))
+            & !BRIDGE_CUT(storage_marks_shape)))
             return (false);
         c++;
     }

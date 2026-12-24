@@ -25,7 +25,6 @@ A direct-indexed cell takes its value, then its given bit as one byte. A list ce
 | --- | --- |
 | `cell_width` | Gives the bytes of the copy of one holder. |
 | `cell_source` | Gives the source and the holders of a mark. False when the type has no such cells. |
-| `get_cell_mark` | Gives the mark of a slot, or null. |
 | `get_type_sum` | Gives a sum of the kind, the size, the lists and the list record of each type. |
 
 It also declares `storage_mark_cells` and `storage_drop_cell_marks`: `docs/intern/storage/storage_cell_marks.c.md`.

@@ -13,8 +13,8 @@ Each run states its first holder and its count. Then come the given bits, a byte
 Each of the two is padded to 8, as in a run of a toggle in the section 5.
 A list cell has no bits.
 
-The slot goes whole, with `part` and `runs` at 0, when it has no mark, or when its holders differ.
-It also goes whole when its mark was born at or after `since`. A full image holds no `parted`, no `part` and no `runs`.
+`part` is always 1 when `parted` is 1. The take refreshes each mark first, so a slot has its mark, with the holders of now.
+A mark that was born at or after `since` comes with a change of the layout, so `parted` is then 0. A full image holds no `parted`, no `part` and no `runs`.
 
 ## Functions
 

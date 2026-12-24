@@ -26,23 +26,23 @@ static void put_run(const cell_mark_t *c, const uint32_t *at, image_out_t *o)
 
 bool storage_image_parted(const storage_t *r, const image_out_t *o)
 {
-    return (o->delta && r->cell_marks && !is_since(r->typed, o->since));
+    return (o->delta && !is_since(r->typed, o->since));
 }
 
 bool storage_image_cell_part(const storage_t *r, uint32_t slot,
-    uint32_t holders, image_out_t *o)
+    image_out_t *o)
 {
-    const cell_mark_t *c = get_cell_mark(r, slot);
-    bool part = c && c->holders == holders && !is_since(c->born, o->since);
+    const cell_mark_t *c;
     uint32_t at[2] = {};
 
     if (!storage_image_parted(r, o))
         return (false);
-    image_put_u32(o, part);
-    image_put_u32(o, part ? count_runs(c->ticks, c->holders, o->since) : 0);
-    while (part && get_run(c->ticks, c->holders, o->since, at)) {
+    c = r->cell_marks[slot];
+    image_put_u32(o, 1);
+    image_put_u32(o, count_runs(c->ticks, c->holders, o->since));
+    while (get_run(c->ticks, c->holders, o->since, at)) {
         put_run(c, at, o);
         at[0] = at[1];
     }
-    return (part);
+    return (true);
 }
