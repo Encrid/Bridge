@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "refuser/refuser_calls.h"
+#include "rules_plan.h"
 #include "rules_refused.h"
 
 const char REFUSED_ME[] = "shown:shown@0.1.0";
@@ -16,8 +17,11 @@ static const char A_ID[] = "a:a@0.1.0";
 static const char B_ID[] = "b:b@0.1.0";
 static const char T_ID[] = "t:t@0.1.0";
 static const char SPLIT_ID[] = "sliced:sliced@0.1.0";
-static const bridge_range_t RANGES[3] = { { "few:few", 3000, 6 },
-    { nullptr, 3100, 200 }, { "sliced:sliced", 1500, 900 } };
+static const char HOLDER_ID[] = "holder:holder@0.1.0";
+static const char *const GRANT[1] = { "t:Row" };
+static const bridge_range_t RANGES[4] = { { "few:few", 3000, 6 },
+    { nullptr, 3100, 200 }, { "sliced:sliced", 1500, 900 },
+    { "sliced:other", 2500, 300 } };
 
 static refused_t *hears;
 
@@ -52,7 +56,7 @@ static void set(host_t *h)
     h->cfg.backend_count = 2;
     h->cfg.threads = 4;
     h->cfg.ranges = RANGES;
-    h->cfg.range_count = 3;
+    h->cfg.range_count = 4;
     h->cfg.budget.entities = 4096;
     h->cfg.budget.tables = 256;
     h->cfg.budget.modules = 16;
@@ -136,16 +140,53 @@ void refused_close(refused_t *x)
         rules_close(&x->s, &t);
 }
 
-/* A module comes, runs and goes, so tables, ids and shares go free. */
+/*
+** The holder still holds the type of a module that went. It writes 2 rows of
+** it, and takes 1 of them back, so a table with rows and an empty one have
+** the type when the holder goes.
+*/
+static void write_held(refused_t *x)
+{
+    const uint32_t type = plan_find_type(x->s.h.w, "t:Row");
+    const bridge_edit_t e[3] = { { BRIDGE_EDIT_ATTACH, type, x->s.ids[0],
+        nullptr }, { BRIDGE_EDIT_ATTACH, type, x->s.ids[1], nullptr },
+        { BRIDGE_EDIT_DETACH, type, x->s.ids[1], nullptr } };
+
+    x->held += !bridge_write(x->s.h.w, HOLDER_ID, e, 2)
+        && !bridge_write(x->s.h.w, HOLDER_ID, &e[2], 1);
+}
+
+/* Replaces a text, so the heap has a block that the next barrier frees. */
+static void write_text(refused_t *x)
+{
+    alignas(8) uint8_t value[40] = { 8, 0, 0, 0, 32 };
+    const bridge_edit_t e = { BRIDGE_EDIT_ATTACH, x->s.types[RULES_LABEL],
+        x->s.ids[2], value };
+
+    (void)bridge_write(x->s.h.w, REFUSED_ME, &e, 1);
+    (void)bridge_write(x->s.h.w, REFUSED_ME, &e, 1);
+}
+
+/*
+** A module comes, runs and goes, so tables, ids and shares go free. A second
+** one holds its type for longer.
+*/
 static void pass(refused_t *x)
 {
     const refused_given_t none = {};
     bridge_artifact_t a;
+    bridge_artifact_t b;
 
     refused_state(&a, T_ID, "refuser", &none);
     if (!bridge_load(x->s.h.w, &a)) {
+        host_state_guarded(&b, HOLDER_ID, "finds_row");
+        b.cfg.write = GRANT;
+        b.cfg.write_count = 1;
+        x->held += !bridge_load(x->s.h.w, &b);
         rules_frame(&x->s);
         (void)bridge_unload(x->s.h.w, T_ID);
+        write_held(x);
+        (void)bridge_unload(x->s.h.w, HOLDER_ID);
     }
     rules_find_types(&x->s);
 }
@@ -167,5 +208,6 @@ void refused_step(refused_t *x, uint32_t step)
         (void)bridge_spawn_in(w, 1, ids, 1);
     if (step % 4 == 0)
         (void)bridge_set_system(w, 0, step % 8 != 0);
+    write_text(x);
     refused_forget(x);
 }

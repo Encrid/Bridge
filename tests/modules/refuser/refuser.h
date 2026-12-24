@@ -27,6 +27,12 @@
         #define WIDE_FIELDS ROW_FIELDS
     #endif
     #define ONLY_FIELDS { uint32_t n; }
+    #define ONE_FIELDS { uint32_t n; bridge_text_t name; }
+    #ifdef REFUSER_APART
+        #define ROW_KEPT BRIDGE_SPARSE_SET
+    #else
+        #define ROW_KEPT BRIDGE_TABLE
+    #endif
     #define BAG_FIELDS { BRIDGE_LIST(uint32_t, 2) items; bridge_text_t name; }
 
 BRIDGE_SCHEMA_STRUCT_TYPE(row_t, ROW_FIELDS);
@@ -35,6 +41,8 @@ BRIDGE_SCHEMA_STRUCT_TYPE(wide_t, WIDE_FIELDS);
 BRIDGE_SCHEMA_STRUCT_DESC(wide_t, WIDE_FIELDS);
 BRIDGE_SCHEMA_STRUCT_TYPE(only_t, ONLY_FIELDS);
 BRIDGE_SCHEMA_STRUCT_DESC(only_t, ONLY_FIELDS);
+BRIDGE_SCHEMA_STRUCT_TYPE(one_t, ONE_FIELDS);
+BRIDGE_SCHEMA_STRUCT_DESC(one_t, ONE_FIELDS);
 BRIDGE_SCHEMA_STRUCT_TYPE(bag_t, BAG_FIELDS);
 BRIDGE_SCHEMA_STRUCT_DESC(bag_t, BAG_FIELDS);
 
@@ -47,6 +55,7 @@ enum refuser_slot : uint32_t {
     REFUSER_ONE,
     REFUSER_BAG,
     REFUSER_HIT,
+    REFUSER_LIT,
     REFUSER_SLOTS
 };
 

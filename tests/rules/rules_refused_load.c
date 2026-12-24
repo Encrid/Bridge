@@ -3,6 +3,8 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include <string.h>
+
 #include "refuser/refuser_calls.h"
 #include "rules_refused.h"
 
@@ -15,7 +17,7 @@ static const char *const LOST[1] = { "a:Row.n" };
 
 enum { LOAD_TWICE, LOAD_NAME, LOAD_SHARE, LOAD_LOSS, LOAD_CONFIG,
     LOAD_SPANS, LOAD_RANGE, LOAD_ENTITIES, LOAD_SPLIT, LOAD_COPY,
-    LOAD_SHUTDOWN, LOAD_SETTINGS };
+    LOAD_SHUTDOWN, LOAD_SETTINGS, LOAD_HEAP };
 
 static void lose(bridge_artifact_t *a, const char *const *names)
 {
@@ -36,6 +38,19 @@ static void state_split(bridge_artifact_t *a, const char *identity,
     lose(a, GONE);
 }
 
+/* Gives a text that is longer than the heap to the singleton of t. */
+static void state_text(bridge_artifact_t *a)
+{
+    static char text[70'000];
+    static const bridge_setting_t name = { .key = "name",
+        .kind = BRIDGE_STRING, .v = { .s = text } };
+
+    memset(text, 'x', sizeof(text) - 1);
+    a->cfg.config = "t:One";
+    a->cfg.settings = &name;
+    a->cfg.setting_count = 1;
+}
+
 /* A module that starts and works well, with 1 fault in its config. */
 static bool try_load(refused_t *x)
 {
@@ -53,6 +68,8 @@ static bool try_load(refused_t *x)
         a.cfg.config = "t:Gone";
     if (kind == LOAD_SETTINGS)
         a.cfg.config = "t:One";
+    if (kind == LOAD_HEAP)
+        state_text(&a);
     if (kind == LOAD_SPANS)
         a.cfg.spans = 64;
     if (kind == LOAD_ENTITIES)
@@ -60,7 +77,8 @@ static bool try_load(refused_t *x)
     if (kind == LOAD_RANGE)
         refused_state(&a, "few:few@0.1.0", "refuser-few", &bad);
     if (kind == LOAD_SPLIT || kind == LOAD_COPY)
-        state_split(&a, "sliced:other@0.1.0", kind == LOAD_COPY
+        state_split(&a, kind == LOAD_COPY ? "sliced:third@0.1.0"
+            : "sliced:other@0.1.0", kind == LOAD_COPY
             ? "sliced-copy-fails" : "sliced-fill");
     if (kind == LOAD_SHUTDOWN)
         host_state_guarded(&a, T_ID, "noshutdown");
@@ -68,7 +86,7 @@ static bool try_load(refused_t *x)
 }
 
 enum { AGAIN_NAME, AGAIN_OFF, AGAIN_LESS, AGAIN_SHARE, AGAIN_LOSS,
-    AGAIN_ROWS, AGAIN_SPLIT, AGAIN_ROOM };
+    AGAIN_ROWS, AGAIN_SPLIT, AGAIN_ROOM, AGAIN_APART };
 
 static bool try_reload(refused_t *x)
 {
@@ -77,7 +95,8 @@ static bool try_reload(refused_t *x)
     bridge_artifact_t a;
 
     refused_state(&a, kind == AGAIN_NAME ? T_ID : A_ID, kind == AGAIN_ROWS
-        ? "refuser-lean" : kind == AGAIN_ROOM ? "refuser-wide" : "refuser-a",
+        ? "refuser-lean" : kind == AGAIN_ROOM ? "refuser-wide" : kind == AGAIN_APART
+        ? "refuser-apart" : "refuser-a",
         &bad);
     a.cfg.persistent = kind == AGAIN_LESS ? 4096 : kind == AGAIN_SHARE
         ? 1 << 16 : 12288;
@@ -131,6 +150,7 @@ static const refused_trial_t LOADS[] = {
     LOAD("split", "it accepts the loss of", LOAD_SPLIT),
     LOAD("copy", "its copy into worker", LOAD_COPY),
     LOAD("shutdown", "did not load", LOAD_SHUTDOWN),
+    LOAD("heap", "has no room for them", LOAD_HEAP),
     LOAD("settings", "has no field of that name", LOAD_SETTINGS),
     RELOAD("name", "nothing of that name", try_reload, AGAIN_NAME),
     RELOAD("off", "its hot_reload is false", try_reload, AGAIN_OFF),
@@ -140,6 +160,9 @@ static const refused_trial_t LOADS[] = {
     RELOAD("rows", "rows would lose", try_reload, AGAIN_ROWS),
     RELOAD("split", "it accepts the loss of", try_reload, AGAIN_SPLIT),
     RELOAD("room", "has no room for the rows", try_reload, AGAIN_ROOM),
+    RELOAD("apart", "has no room for the rows", try_reload, AGAIN_APART),
+    RELOAD("apart-next", "has no room for the rows", try_reload,
+        AGAIN_APART),
     RELOAD("group-none", "the group is empty", try_group, GROUP_NONE),
     RELOAD("group-twice", "the group names it twice", try_group,
         GROUP_TWICE),
