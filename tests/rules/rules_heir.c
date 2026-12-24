@@ -198,6 +198,8 @@ static bool comes_back(rules_world_t *s, rules_rng_t *r, rules_try_t *t)
     told = strstr(rules_last_say(), "[budget] references of 10 has no room");
     taken += fits;
     short_of += !fits;
+    if (got && told)
+        printf("heir: %s\n", rules_last_say());
     now = rules_take(s->h.w, -1);
     same = !got || rules_same(was, now, t, "after a refused load");
     free(was.at);

@@ -3,6 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include <stdio.h>
 #include <string.h>
 
 #include "rules_kept.h"
@@ -68,8 +69,11 @@ static bool judge(plan_world_t *w, const workers_t *k, rules_try_t *t)
     got = bridge_load(w->h.w, &a);
     (void)bridge_usage(w->h.w, &used, nullptr);
     if (want <= k->room ? !got && used.entities == want : got == 1
-        && !used.entities && strstr(plan_heard.error, where))
+        && !used.entities && strstr(plan_heard.error, where)) {
+        if (got)
+            printf("workers: %s\n", plan_heard.error);
         return (got || judge_reload(w, &a, want, t));
+    }
     return (kept_fail(t, "%u slices of %u spawns in %u ids%s: the load gave "
         "%d with %llu ids: %s", k->split, k->spawns, k->room, k->ranged
         ? " of a range" : "", got, (unsigned long long)used.entities,

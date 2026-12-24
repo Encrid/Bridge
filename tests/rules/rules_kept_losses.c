@@ -25,8 +25,10 @@ static bool try_count(plan_world_t *w, int64_t losses, rules_try_t *t)
     plan_forget();
     got = bridge_load(w->h.w, &a);
     if (got == 1 && strstr(plan_heard.error, want)
-        && !bridge_list_modules(w->h.w, nullptr, 0))
+        && !bridge_list_modules(w->h.w, nullptr, 0)) {
+        printf("losses: %s\n", plan_heard.error);
         return (true);
+    }
     return (kept_fail(t, "the load gave %d for %lld losses: %s", got,
         (long long)losses, plan_heard.error));
 }
