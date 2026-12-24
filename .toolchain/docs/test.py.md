@@ -48,6 +48,8 @@
 | `meant_of(use, broken, order, values)` | Gives the texts of `refused` of the false variant of a case, or of each row with its false input, with the variables replaced: *Refusals*. |
 | `tried(config, values, outputs, where, case, broken, counted, failing, part, order)` | Runs one case. With `order`, the case is a table, and the command gets the inputs of its rows in that order. With `counted`, it sets the variable `C23_LEAKS` of the case. `failing` gives the variables and the artifacts of the run `fail`, or `None`. `part` is the part of the case, or `False`. |
 | `graded(held, broken)` | Gives the verdict of claims that hold or not. With `broken`, the claims must fail. |
+| `digests_differ(said)` | Tells if the output has a line `inputs: `, and each such line holds 2 digests that differ. |
+| `varied(held, broken, claims, said)` | Gives the verdict of `graded`. If a claim states `inputs`, claims that hold also need `digests_differ`, but not in a run that must fail. |
 | `judged(config, group, broken, run)` | Gives the verdict of one run of a case. A run that `stopped` names fails. If a kill ended the command, not its helper, and the case does not claim that end, the verdict is `has no result: the command ended with <status>`, also with `--break`. A crash that the case does not state gives the verdict of `crash_of`. A refusal that no claim names fails it: *Refusals*. |
 | `stopped(config, run)` | Gives why a run of a table fails as a whole: it wrote into the build output, or it did not end in time. Else it gives nothing. |
 | `answered(config, group, broken, run, rows, order)` | Gives the verdict of each row of a table from one run, as *A table* tells, and the refusals outside each answer. |

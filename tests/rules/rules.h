@@ -7,6 +7,7 @@
     #define TEST_RULES_H
 
     #include "host.h"
+    #include "rules_inputs.h"
 
 constexpr uint32_t RULES_SMALL = 50;
 constexpr uint32_t RULES_LARGE = 50000;

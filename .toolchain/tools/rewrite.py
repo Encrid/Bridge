@@ -23,6 +23,7 @@ from shared import HERE, die, expanded, status
 TOPS = ('src/', 'include/')
 RUNTIME = (HERE / '.toolchain' / 'runtime').as_posix()
 TESTED = ('program', 'library', 'archive')
+EVERY = 'every kind'
 KEPT = TOPS + ('tests/',)
 DECLARED = ('FunctionDecl', 'VarDecl', 'TypedefDecl')
 SLIM = ('id', 'kind', 'name', 'type', 'isImplicit', 'loc', 'range')
@@ -235,7 +236,8 @@ def dump_jobs(config, values, tests=False):
             continue
         Path(mine['work']).parent.mkdir(parents=True, exist_ok=True)
         mine['inputs'] = stood_in(artifact, mine)
-        tops = ('src/', 'tests/') if tests and artifact['kind'] in TESTED else ('src/',)
+        tops = ('src/', 'tests/') if tests and (tests == EVERY or artifact['kind'] in TESTED) \
+            else ('src/',)
         for source in mine['sources']:
             if source.startswith(tops) and source.endswith('.c'):
                 command = expanded(kind.get('dump', config['rewrite']['dump']), dict(mine, source=source))
@@ -377,9 +379,10 @@ def dumps(root, jobs, width, folder, use):
     return keys, results
 
 
-def each(config, values, use, tests=False):
+def each(config, values, use, tests=False, picked=None):
     root = Path(values['root'])
-    jobs = list(dump_jobs(config, values, tests).items())
+    jobs = [job for job in dump_jobs(config, values, tests).items()
+            if picked is None or picked(job[0][0], job[1][0])]
     keys, found = dumps(root, [(source, command) for (source, _), (command, _) in jobs], values['jobs'],
                         Path(values['build']) / 'trees', use)
     return [(found[key], sorted(parts)) for key, (_, (_, parts)) in zip(keys, jobs)]
