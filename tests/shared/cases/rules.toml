@@ -2,7 +2,8 @@ code = ["include/**", "docs/extern/**", "tests/shared/refusals.*", "tests/shared
 
 # The rule spoiled makes 600 faults for each seed, in a delta or in an image:
 # tests/rules/rules_spoiled.h. A spoiled one is refused with the world kept,
-# or applied, and then the good one applies again. The false variant tick
+# or applied, and then the good one applies again. Before them it makes the 16
+# wrong facts of tests/rules/rules_spoiled_facts.c. The false variant tick
 # runs a frame after each refusal.
 #
 # Each row tests one rule of the images over generated worlds and edits, one
@@ -90,7 +91,8 @@ rows = [
     { name = "declare-kind-unset-refused", in = "abi-fault --seeds 4 kind_unset", claims = { line = ["abi-fault: seeds 1 to 4: 4 passed, 0 failed", "abi-fault: kind_unset: 4 refused and 4 twins loaded, in 1 places"], lacks = ["FAIL"] }, false = "abi-fault --seeds 4 kind_unset --cut abi_kind_unset" },
     { name = "bridge_load-refused-gives-the-same-image", in = "abi-fault --seeds 4 kind_unset", claims = { line = ["abi-fault: seeds 1 to 4: 4 passed, 0 failed", "abi-fault: kind_unset: 4 refused and 4 twins loaded, in 1 places"], lacks = ["FAIL"] }, false = "abi-fault --seeds 4 kind_unset --cut refused_turns" },
     { name = "bridge_take_delta-after-another-module-took-the-ids-of-the-types", in = "retyped --seeds 4", claims = { line = ["retyped: seeds 1 to 4: 4 passed, 0 failed"], lacks = ["FAIL"] }, false = "retyped --seeds 4 --cut storage_marks_shape" },
-    { name = "bridge_apply_image-spoiled-bytes-are-refused-or-give-a-valid-world", in = "spoiled --seeds 4", claims = { line = ["spoiled: seeds 1 to 4: 4 passed, 0 failed"], matches = ["applies refused [1-9][0-9]*, merged [1-9]"], lacks = ["FAIL"] }, false = "spoiled --seeds 4 --cut storage_delta_target" },
+    { name = "bridge_apply_image-spoiled-bytes-are-refused-or-give-a-valid-world", in = "spoiled --seeds 4", claims = { line = ["spoiled: seeds 1 to 4: 4 passed, 0 failed"], matches = ["images refused [1-9][0-9]* and taken [1-9][0-9]*, deltas refused [1-9][0-9]* and taken [1-9][0-9]*, worlds used [1-9]", "facts 16 of 16"], lacks = ["FAIL"] }, false = "spoiled --seeds 4 --cut storage_delta_target" },
+    { name = "bridge_apply_image-each-fact-of-an-image-is-held-against-its-count", in = "spoiled --seeds 4", claims = { line = ["spoiled: seeds 1 to 4: 4 passed, 0 failed"], matches = ["facts 16 of 16"], lacks = ["FAIL"] }, false = "spoiled --seeds 4 --cut storage_ref_counts" },
     { name = "bridge_apply_image-a-row-that-a-base-does-not-hold-joins-as-zero", in = "spoiled --seeds 4", claims = { line = ["spoiled: seeds 1 to 4: 4 passed, 0 failed"], lacks = ["FAIL"] }, false = "spoiled --seeds 4 --cut storage_image_zero" },
     { name = "budget.columns-a-write-with-no-room-loses-no-empty-table", in = "full --seeds 4", claims = { line = ["full: seeds 1 to 4: 4 passed, 0 failed"], matches = ["full: [1-9][0-9]* writes found no room"], lacks = ["FAIL"] }, false = "full --seeds 4 --cut storage_touch_kept" },
     { name = "bridge_unload-that-strips-a-type-frees-its-lists", in = "heir --seeds 4", claims = { line = ["heir: seeds 1 to 4: 4 passed, 0 failed"], matches = ["heir: settings taken [1-9][0-9]*, and refused for references [1-9]"], lacks = ["FAIL"] }, false = "heir --seeds 4 --cut storage_drop_lists" },

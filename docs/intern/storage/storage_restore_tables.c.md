@@ -6,6 +6,8 @@ This file reads section 4 of an image, which holds the tables: `docs/intern/stor
 
 `table_high` must not pass `table_room`, and each head of a list must be below it.
 A live table must hold at most its room in rows. A table that is not live holds no row, room, block or name.
+
+A live table with no row is a kept one. Else no list holds it, and it never goes free.
 A kept table is live, has a name and has no room. Each link must be below `table_high`.
 The pass that writes clears each table past `table_high`.
 

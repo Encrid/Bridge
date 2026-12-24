@@ -15,13 +15,16 @@ static bool is_entry_fit(const storage_t *r, uint32_t e)
     bool spare = r->spare && bits_has(r->spare, e);
     const table_t *tab;
 
+    if (!e)
+        return (!p->table && !p->row && !p->generation
+            && !set_has(r->husks, 0));
     if (p->table == DEAD)
         return (!set_has(r->husks, e) && spare == (r->ranged
             && bits_has(r->ranged, e)));
     if (spare || !p->generation || p->generation >= DEAD)
         return (false);
     if (!p->table)
-        return (p->row == 0 || p->row == HELD);
+        return (p->row == 0 || (p->row == HELD && !set_has(r->husks, e)));
     if (p->table >= r->table_high || !r->tables[p->table].live
         || r->tables[p->table].set)
         return (false);
@@ -71,14 +74,12 @@ static uint64_t count_rows(const storage_t *r)
 bool storage_check_index(const storage_t *r, image_in_t *in)
 {
     uint64_t seated = 0;
-    const bridge_entity_t *zero = &r->index[0];
-    uint32_t e = 1;
+    uint32_t e = 0;
 
     while (e < r->high && is_entry_fit(r, e))
         e++;
-    if (!image_check(in, e >= r->high && !zero->table && !zero->row
-        && !zero->generation, "an entity of the index is not where its "
-        "table holds it"))
+    if (!image_check(in, e >= r->high, "an entity of the index is not where "
+        "its table holds it"))
         return (false);
     return (image_check(in, is_free_fit(r, count_free(r, &seated))
         && seated == count_rows(r), "the free entities do not form one "
