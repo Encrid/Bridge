@@ -16,7 +16,8 @@ static const rules_entry_t KEPT[] = {
     { "losses", rules_losses },
     { "workers", rules_workers },
     { "usage", rules_usage },
-    { "changes", rules_changes }
+    { "changes", rules_changes },
+    { "written", rules_written }
 };
 
 /* Keeps the first fault of a seed. Gives false, as a rule that fails does. */

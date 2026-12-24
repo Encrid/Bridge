@@ -44,3 +44,4 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `usage_gaps` | `bridge_usage` counts the gaps that unloaded modules left in the persistent arena. |
 | `usage_ids` | `bridge_module_usage` counts the ids that a spawn took, and not the ids of the workers. |
 | `changes_apart` | The rows of a sparse set stamp its table, and not its type. |
+| `written_apart` | A write term marks and counts only the tables of the spans, also when it writes another table. |
