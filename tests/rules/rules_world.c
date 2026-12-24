@@ -43,6 +43,7 @@ static int load(rules_world_t *s)
     host_state_guarded(&a, ME, "shown");
     a.cfg.spawns = (s->base < RULES_SMALL ? RULES_SMALL : s->base) + 512;
     a.cfg.persistent = 256;
+    a.cfg.spans = 1 << 16;
     a.cfg.changes = 4096;
     if (bridge_load(s->h.w, &a))
         return (1);

@@ -74,7 +74,7 @@ static bool try_load(refused_t *x)
     if (kind == LOAD_SPANS)
         a.cfg.spans = 64;
     if (kind == LOAD_ENTITIES)
-        a.cfg.spawns = 4096;
+        a.cfg.spawns = 8192;
     if (kind == LOAD_RANGE)
         refused_state(&a, "few:few@0.1.0", "refuser-few", &bad);
     if (kind == LOAD_SPLIT || kind == LOAD_COPY)
@@ -87,7 +87,7 @@ static bool try_load(refused_t *x)
 }
 
 enum { AGAIN_NAME, AGAIN_OFF, AGAIN_LESS, AGAIN_SHARE, AGAIN_LOSS,
-    AGAIN_ROWS, AGAIN_SPLIT, AGAIN_ROOM, AGAIN_APART };
+    AGAIN_ROWS, AGAIN_SPLIT, AGAIN_ROOM, AGAIN_APART, AGAIN_TABLES };
 
 static bool try_reload(refused_t *x)
 {
@@ -96,11 +96,13 @@ static bool try_reload(refused_t *x)
     bridge_artifact_t a;
 
     refused_state(&a, kind == AGAIN_NAME ? T_ID : A_ID, kind == AGAIN_ROWS
-        ? "refuser-lean" : kind == AGAIN_ROOM ? "refuser-wide" : kind == AGAIN_APART
+        ? "refuser-lean" : kind == AGAIN_ROOM ? "refuser-wide" : kind >= AGAIN_APART
         ? "refuser-apart" : "refuser-a",
         &bad);
     a.cfg.persistent = kind == AGAIN_LESS ? 4096 : kind == AGAIN_SHARE
         ? 1 << 16 : 12288;
+    if (kind == AGAIN_TABLES && !refused_is_full(x))
+        return (false);
     if (kind == AGAIN_OFF)
         a.cfg.identity = REFUSED_ME;
     if (kind == AGAIN_LOSS)
@@ -164,6 +166,7 @@ static const refused_trial_t LOADS[] = {
     RELOAD("apart", "has no room for the rows", try_reload, AGAIN_APART),
     RELOAD("apart-next", "has no room for the rows", try_reload,
         AGAIN_APART),
+    RELOAD("tables", "has no room for the rows", try_reload, AGAIN_TABLES),
     RELOAD("group-none", "the group is empty", try_group, GROUP_NONE),
     RELOAD("group-twice", "the group names it twice", try_group,
         GROUP_TWICE),
