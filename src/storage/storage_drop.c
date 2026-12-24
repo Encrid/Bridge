@@ -49,7 +49,7 @@ static void drop_tables(storage_t *r, const storage_type_t *type,
     uint32_t t = 1;
 
     while (t < r->table_high) {
-        if (r->tables[t].live && set_has(get_set(r, t), type->id))
+        if (r->tables[t].rows && set_has(get_set(r, t), type->id))
             apart += storage_drop_table(r, t, type, policy);
         t++;
     }
