@@ -551,7 +551,7 @@ def prepared(args, here=False):
     given = shared.local(shared.HERE)
     if given:
         shared.cache_made(given)
-    zig = fetch.zig_found(config['zig']) or die('zig %s is neither fetched nor on the path' % config['zig']['version'])
+    zig = fetch.zig_found(config['zig']) or die('zig %s is not fetched: run fetch' % config['zig']['version'])
     values = shared.variables(config, args, target, zig)
     owned(config)
     values['paths'] = path_defines(config)
