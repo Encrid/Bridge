@@ -3,6 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bridge_claim.h"
 #include "storage_clone.h"
 #include "storage_list.h"
 #include "storage_place.h"
@@ -65,8 +66,10 @@ static void place_pair(storage_t *r, clone_group_t *g, uint32_t i)
         return;
     }
     place_one(r, to);
-    if (folded & DESTROYED || ((!is_alive(r, pair[0])) & !cut)
-        || r->folded[(uint32_t)pair[0]] & CLONED)
+    if (folded & DESTROYED || ((!is_alive(r, pair[0])) & !cut))
+        return;
+    BRIDGE_CLAIM((uint32_t)pair[0] < r->high);
+    if (r->folded[(uint32_t)pair[0]] & CLONED)
         return;
     for (g->word = 0; g->word < r->words; g->word++)
         copy_word(r, pair[0], to, g);

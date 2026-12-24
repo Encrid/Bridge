@@ -9,6 +9,9 @@ Each new id begins as a changed entity, with the bit `CLONED`. A block holds onl
 Its work set gets each type that its source carries, but those of `get_uncopied`: `docs/intern/storage/storage_husk.h.md`. With observers, its attached set gets them too.
 A dead source gives nothing, so the copy stays empty.
 
+A new id is in no table when its clone folds, and the test build claims it.
+An attach to a held id is not applied. An id that is no longer held gets its first change in the barrier of the clone, and the fold places nothing.
+
 ## The pass
 
 `storage_place_clones` walks the runs of the queues again, in the order of the fold, and places each group: `docs/intern/storage/storage_clone.c.md`.

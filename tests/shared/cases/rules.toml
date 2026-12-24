@@ -274,8 +274,8 @@ false = { run = ["{python}", "{root}/tests/shared/stray_calls.py", "{root}", "{o
 [[case]]
 name = "a-call-with-the-id-of-no-live-entity-acts-as-the-contract-of-a-dead-id"
 process = "signal"
-run = ["{out}/rules{exe}", "stray", "--seeds", "8"]
-claims = { status = 0, line = ["stray: seeds 1 to 8: 8 passed, 0 failed"], lacks = ["FAIL"] }
+run = ["{out}/rules-cut{exe}", "stray", "--seeds", "8", "--cut", "none"]
+claims = { status = 0, line = ["cut: none", "stray: seeds 1 to 8: 8 passed, 0 failed"], lacks = ["FAIL"] }
 false = { run = ["{out}/rules-cut{exe}", "stray", "--seeds", "1", "--cut", "storage_clone_stray"], crash = true }
 
 [[case]]
@@ -349,8 +349,8 @@ rows = [
 [[case]]
 name = "bridge_reload-a-shutdown-changes-no-id-that-the-new-instance-took"
 process = "signal"
-run = ["{out}/rules{exe}", "reclone", "--seeds", "8"]
-claims = { status = 0, line = ["reclone: seeds 1 to 8: 8 passed, 0 failed"], lacks = ["FAIL"] }
+run = ["{out}/rules-cut{exe}", "reclone", "--seeds", "8", "--cut", "none"]
+claims = { status = 0, line = ["cut: none", "reclone: seeds 1 to 8: 8 passed, 0 failed"], lacks = ["FAIL"] }
 false = { run = ["{out}/rules-cut{exe}", "reclone", "--seeds", "8", "--cut", "lent_early"], crash = true }
 
 # The rule makes the calls that ask for memory fail, one after the other.
