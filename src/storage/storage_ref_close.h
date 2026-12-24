@@ -14,6 +14,11 @@ static inline bool is_gone(const storage_t *r, uint32_t index)
         && r->index[index].table == DEAD);
 }
 
+static inline bool is_living(const storage_t *r, uint32_t holder)
+{
+    return ((!holder) | (r->index[holder].table != DEAD));
+}
+
 void storage_forget_held(storage_t *r);
 
 void storage_close_doom(storage_t *r);
