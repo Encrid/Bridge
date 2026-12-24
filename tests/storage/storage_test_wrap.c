@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "storage_marks.h"
 #include "storage_test.h"
 
 static const char *const UPDATE[1] = { "update" };
@@ -94,5 +95,57 @@ enum storage_test_end storage_test_wrap(storage_test_t *t)
         run_past_wrap(t, server, since);
     (void)bridge_destroy(server);
     free(image);
+    return (STORAGE_TEST_DONE);
+}
+
+/* Gives 3 more entities the type of the ticker. */
+static bool add_rows(bridge_world_t *w)
+{
+    static const char ME[] = "game:ticker@0.1.0";
+    static const uint64_t VALUE[8] = {};
+    uint64_t ids[3];
+    bridge_edit_t e[3];
+    uint32_t type = 0;
+
+    while (type < w->listed_count && strcmp(w->listed[type]->name,
+        "game:Tick"))
+        type++;
+    if (bridge_spawn(w, ME, ids, 3))
+        return (false);
+    for (uint32_t i = 0; i < 3; i++)
+        e[i] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, type, ids[i], VALUE };
+    return (!bridge_write(w, ME, e, 3));
+}
+
+/*
+** The tick goes on by half of its range after the marks, and then a table gets
+** rows. So its stamps look older than its mark, which still takes its rows.
+*/
+enum storage_test_end storage_test_wrap_rows(storage_test_t *t)
+{
+    const row_mark_t *mark;
+    const storage_t *r;
+    bool same = true;
+
+    t->cfg.phases = UPDATE;
+    t->cfg.phase_count = 1;
+    t->cfg.track_changes = BRIDGE_TRUE;
+    t->w = open_ticker(t, 1000);
+    if (!t->w || !storage_mark_rows(t->w->storage))
+        return (STORAGE_TEST_FAILED);
+    t->w->ticks += (1u << 31) + 16u;
+    if (!add_rows(t->w))
+        return (STORAGE_TEST_FAILED);
+    (void)bridge_run_phase(t->w, "update");
+    same = storage_mark_rows(t->w->storage);
+    r = t->w->storage;
+    for (uint32_t k = 1; k < r->table_high; k++) {
+        mark = r->row_marks[k];
+        same &= (mark ? mark->rows : 0) == r->tables[k].rows;
+        printf("wrap: table %u has %u rows, marked %u\n", k,
+            r->tables[k].rows, mark ? mark->rows : 0);
+    }
+    printf("wrap: each mark has the rows of its table: %s\n", same ? "yes"
+        : "no");
     return (STORAGE_TEST_DONE);
 }
