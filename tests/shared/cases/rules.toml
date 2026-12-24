@@ -316,6 +316,8 @@ rows = [
     { name = "bridge_apply_image-a-fault-of-a-system-is-told-as-its-own-rule", in = "systems --seeds 4", claims = { line = ["systems: seeds 1 to 4: 4 passed, 0 failed"], lacks = ["FAIL"] }, false = "systems --seeds 4 --cut storage_match_told" },
     { name = "config.ranges-the-first-pair-that-shares-an-id-is-named", in = "ranges --seeds 4", claims = { line = ["ranges: seeds 1 to 4: 4 passed, 0 failed"], lacks = ["FAIL"] }, false = "ranges --seeds 4 --cut range_ties" },
     { name = "config.ranges-an-unset-entities-is-told-by-its-key", in = "ranges --seeds 4", claims = { line = ["ranges: seeds 1 to 4: 4 passed, 0 failed"], lacks = ["FAIL"] }, false = "ranges --seeds 4 --cut range_budget_late" },
+    { name = "module_config.loss_count-more-than-32-bits-refused", in = "losses --seeds 2", claims = { line = ["losses: seeds 1 to 2: 2 passed, 0 failed"], lacks = ["FAIL"] }, false = "losses --seeds 2 --cut losses_fit" },
+    { name = "module_config.spawns-each-slice-gets-them-or-the-load-fails", in = "workers --seeds 4", claims = { line = ["workers: seeds 1 to 4: 4 passed, 0 failed"], lacks = ["FAIL"] }, false = "workers --seeds 4 --cut worker_ids" },
 ]
 
 # The rule makes the calls that ask for memory fail, one after the other.

@@ -720,7 +720,7 @@ The author of a module states a value for `spans`, and the deployment can correc
 `spawns`, `persistent` and `changes` reserve room for the module alone.
 Thus what a module gets does not depend on the modules that ran beside it.
 
-- `spawns`: Bridge sets these ids aside at each barrier. They are entities with no component, and they count against `entities`.
+- `spawns`: Bridge sets these ids aside at each barrier. They are entities with no component, and they count against `entities`. Each slice of a module with a split system gets `spawns` ids of its own, and a load that does not find them all fails.
 - `persistent`: the share must fit in one piece of what is left of the arena. A reload can state more, but not less.
 - `changes`: each `attach`, `detach` and `destroy` takes 24 bytes, and an attach also takes its value, rounded up to 8 bytes. `BRIDGE_CHANGE_BYTES` gives these bytes, and `changes_left` of the header tells how many bytes are left: `docs/extern/bridge_abi.h.md`, *bridge_header_t*.
 
@@ -2219,6 +2219,7 @@ The reason is one of these:
 - `on_error is unset`
 - `config is unset`
 - `it states <count> losses, and losses is unset`
+- `it states <count> losses, which is more than a count of 32 bits holds`
 - `phase name <index> of its config is unset`
 - `its config maps phase '<name>' twice`
 - `its config maps phase '<name>' to '<phase>', which the deployment did not declare`
@@ -2264,6 +2265,8 @@ The reason is a text of the backend, a refusal of an entry of the module, or one
 - `its <export> <reason>`
 - `its spawns of <count> do not fit under [budget] entities of <count>`
 - `its spawns of <count> do not fit in the free ids of [ranges] range <index>`
+- `its spawns of <count> for each of its <count> slices do not fit under [budget] entities of <count>`
+- `its spawns of <count> for each of its <count> slices do not fit in the free ids of [ranges] range <index>`
 - `the entity index is outside the block`
 - `it accepts the loss of '<name>', and loses nothing of that name`
 - `its spans of <bytes> bytes do not hold a column_base of <count> types by <count> tables, which with its queries is <bytes> bytes`

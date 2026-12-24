@@ -1,0 +1,78 @@
+/*
+** Copyright (C) 2026 Enkrid
+**
+** Under the GNU Affero General Public License, version 3 only: see license.
+*/
+#include <string.h>
+
+#include "rules_kept.h"
+
+typedef struct {
+    uint32_t split;
+    uint32_t spawns;
+    uint32_t room;
+    bool ranged;
+} workers_t;
+
+static bool open_world(plan_world_t *w, const workers_t *k)
+{
+    static bridge_range_t range;
+
+    plan_forget();
+    host_init(&w->h, 0, nullptr);
+    w->h.cfg.backend_count = 1;
+    range = (bridge_range_t){ "sliced:sliced", 8, k->room };
+    w->h.cfg.ranges = k->ranged ? &range : nullptr;
+    w->h.cfg.range_count = k->ranged;
+    if (!k->ranged)
+        w->h.cfg.budget.entities = k->room + 1;
+    w->h.w = bridge_create(&w->h.cfg, plan_hear, nullptr);
+    return (w->h.w != nullptr);
+}
+
+/* Each slice holds its spawns after the load, or the load is refused. */
+static bool judge(plan_world_t *w, const workers_t *k, rules_try_t *t)
+{
+    const uint32_t want = k->split * k->spawns;
+    const char *where = k->ranged ? "do not fit in the free ids of [ranges]"
+        : "do not fit under [budget] entities";
+    bridge_budget_t used = {};
+    bridge_artifact_t a;
+    int got;
+
+    host_state_guarded(&a, "sliced:sliced@0.1.0", "sliced-none");
+    a.cfg.split = (uint8_t)k->split;
+    a.cfg.spawns = k->spawns;
+    got = bridge_load(w->h.w, &a);
+    (void)bridge_usage(w->h.w, &used, nullptr);
+    if (want <= k->room ? !got && used.entities == want : got == 1
+        && !used.entities && strstr(plan_heard.error, where))
+        return (true);
+    return (kept_fail(t, "%u slices of %u spawns in %u ids%s: the load gave "
+        "%d with %llu ids: %s", k->split, k->spawns, k->room, k->ranged
+        ? " of a range" : "", got, (unsigned long long)used.entities,
+        plan_heard.error));
+}
+
+/*
+** Each slice of a module gets the spawns that it states, or the load fails
+** and tells why. So what a module gets does not depend on the room that
+** other modules left: docs/extern/bridge.h.md, *The reservations*.
+*/
+bool rules_workers(rules_try_t *t)
+{
+    rules_rng_t r = { t->seed ^ 0x1d8e4e27c47d124full };
+    plan_world_t w;
+    workers_t k;
+
+    for (uint32_t i = 0; i < 12 && !t->why[0]; i++) {
+        w = (plan_world_t){};
+        k = (workers_t){ .split = 2 + rules_below(&r, 3), .spawns = 1
+            + rules_below(&r, 40), .ranged = i % 2 };
+        k.room = k.spawns + rules_below(&r, k.split * k.spawns);
+        (void)((open_world(&w, &k) || kept_fail(t, "no world: %s",
+            plan_heard.error)) && judge(&w, &k, t));
+        plan_close(&w);
+    }
+    return (!t->why[0]);
+}
