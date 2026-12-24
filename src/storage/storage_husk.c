@@ -3,6 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bridge_cut.h"
 #include "storage_apply.h"
 #include "storage_change.h"
 #include "storage_drop.h"
@@ -33,5 +34,6 @@ uint32_t storage_delete_carriers(storage_t *r, storage_type_t *type)
     storage_settle_refs(r);
     forget_all(r);
     storage_doom(r);
+    free_kept(r, !BRIDGE_CUT(kept_table));
     return (storage_count_carriers(r, type));
 }
