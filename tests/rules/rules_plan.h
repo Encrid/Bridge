@@ -11,8 +11,9 @@
 /*
 ** A world of the module planned, which declares what its settings plan: a
 ** list "plan" of texts, one statement each.
-** - t <kind> <storage> <size> <align> <name> <descriptor>: a kind plus 8
-**   states BRIDGE_ON_DESTROY_KEEP.
+** - t <sum> <storage> <size> <align> <name> <descriptor>: a kind, plus 8 to
+**   keep at a destroy, 16 to skip a clone, 32 times the place of on_unload,
+**   and 128 times a layout of tests/modules/played.h.
 ** - s <phase> <terms> <before> <changes>: the system sa, sb, ... in order,
 **   which says "ran" with the rows that its query walks, at its place.
 ** - o <events> <terms> <before> <changes> <attach>: the observer oa, ob,
@@ -25,12 +26,23 @@
 **   BRIDGE_AGAIN (3).
 ** - p <on_unload>: the policy of the types that the next lines declare.
 ** - f <name>: finds a type, as api->find does.
+** - a <run> <changes>: the actor ca or cb, a system of the phase update of a
+**   kind of enum bridge_run. It runs after the actor before it.
+** - c <actor> <run> <calls>: what an actor calls at a run of it, from 1, 4
+**   numbers for each call: planned_play of tests/modules/planned_play.c. An
+**   actor says "made" with each new id, and "holders" with a count and a sum.
+** - r <kind> <place> <answers>: what each run of a system, kind 0, of an
+**   observer, kind 1, or of one of enum planned_actor, kind 2, does:
+**   planned_answer of tests/modules/planned_answer.c.
+** - i <ids>: the generation and the index of each entity of before, which
+**   the calls of the plan name by their turns, before those that they make.
 ** A list is "-", or numbers that a comma parts. A term is
 ** <type>.<access>.<operator>. A type, a system and an observer are each
 ** named by their place in the plan.
 */
-constexpr uint32_t PLAN_LINES = 24;
+constexpr uint32_t PLAN_LINES = 32;
 constexpr uint32_t PLAN_LINE = 320;
+constexpr uint32_t PLAN_SPAWNS = 128;
 constexpr uint32_t PLAN_HEARD = 512;
 
 typedef struct {
@@ -63,11 +75,13 @@ typedef struct {
     uint32_t loss_count;
     int64_t failures;
     bool reload;
+    bool guarded;
 } plan_module_t;
 
 /*
 ** A wide world has sparse sets, direct-indexed types, references and, if not
-** untracked, stamps.
+** untracked, stamps. A roomy one is wide, with room for 8 types of each
+** storage layout. The function set changes the config as the last step.
 */
 typedef struct {
     host_t h;
@@ -79,6 +93,7 @@ typedef struct {
     uint64_t columns;
     int64_t sets;
     bool wide;
+    bool roomy;
     bool untracked;
 } plan_world_t;
 

@@ -8,23 +8,23 @@
 TEST(oa)
 {
     planned_tell(api, 0);
-    return (0);
+    return (planned_act(api, PLANNED_WATCHES + 0));
 }
 
 TEST(ob)
 {
     planned_tell(api, 1);
-    return (0);
+    return (planned_act(api, PLANNED_WATCHES + 1));
 }
 
 TEST(oc)
 {
     planned_tell(api, 2);
-    return (0);
+    return (planned_act(api, PLANNED_WATCHES + 2));
 }
 
 TEST(od)
 {
     planned_tell(api, 3);
-    return (0);
+    return (planned_act(api, PLANNED_WATCHES + 3));
 }

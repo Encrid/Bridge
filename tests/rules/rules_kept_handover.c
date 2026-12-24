@@ -56,10 +56,26 @@ bool rules_reclone(rules_try_t *t)
     return (ok);
 }
 
+/* The host destroys a copy that waits: it is dead after that barrier. */
+static bool end_copy(handover_t *s, rules_rng_t *r, rules_try_t *t)
+{
+    uint32_t i = rules_below(r, HANDOVER_IDS);
+    bridge_edit_t e = { BRIDGE_EDIT_DESTROY, 0, 0, nullptr };
+
+    handover_learn(s, true);
+    for (uint32_t n = 0; n < HANDOVER_IDS && !s->twin[i]; n++)
+        i = (i + 1) % HANDOVER_IDS;
+    e.id = s->ids[i];
+    s->value[i] = 0;
+    return (!bridge_write(s->w.h.w, "handover:handover@0.1.0", &e, 1)
+        || kept_fail(t, "no destroy: %s", plan_heard.error));
+}
+
 /*
 ** The observer of a module clones, so its change waits for the next barrier.
 ** Then the host spawns as the module, also more ids than it has left. The
 ** image between the 2 is good, and the copies come: *bridge_spawn* there.
+** Before that, the host can destroy one of them.
 */
 bool rules_heard(rules_try_t *t)
 {
@@ -79,6 +95,7 @@ bool rules_heard(rules_try_t *t)
             "no spawn: %s", plan_heard.error);
         ok = ok && handover_retake(&s, "the spawn", t);
     }
+    ok = ok && (rules_below(&r, 2) || end_copy(&s, &r, t));
     ok = ok && (!bridge_run_phase(s.w.h.w, "update") || kept_fail(t,
         "no phase: %s", plan_heard.error)) && check(&s, "the phase", t);
     plan_close(&s.w);

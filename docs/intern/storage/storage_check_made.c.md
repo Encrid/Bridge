@@ -9,7 +9,7 @@ A clone waits in the queue when an observer made it in the last pass of a barrie
 - The id is still in the spawn block of its module, among the ids that the module took. Its row has the mark `BLOCKED`.
 - The id left the block. `bridge_spawn` refilled the block between 2 phases, and gave the row 0 to each id that the module took: `docs/intern/bridge/bridge_spawn.c.md`. The entity is alive, and it has no component.
 
-Each other id is refused: a dead one, one of another generation, one that another block holds, and one with a component, in a table or out of it.
+Each other id is refused: a dead one, one of another generation, and one that another block holds. So is one with a component, in a table or out of it.
 
 `is_free` reads the index at an id of the image before it knows who holds that id.
 `is_clone_fit` already refused each index that is 0, or not below the highest index in use.
