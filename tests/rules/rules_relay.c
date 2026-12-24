@@ -8,7 +8,7 @@
 
 #include "rules_relay.h"
 
-/* The types of t as statements of the plan: pl:E, pl:N, pl:C, then pl:T. */
+/* The types of t as statements of the plan: pl:E, pl:N, pl:C, pl:T, pl:L. */
 void relay_plan(const relay_types_t *t, plan_t *p)
 {
     char text[PLAN_LINE];
@@ -25,6 +25,9 @@ void relay_plan(const relay_types_t *t, plan_t *p)
     relay_write_struct(&t->c, text, sizeof(text));
     plan_add(p, "t 1 1 %u %u pl:C %s", c.size, c.align, text);
     plan_add(p, "t 4 1 0 1 pl:T ");
+    relay_lay_list(t, &c);
+    relay_write_list(&t->l, text, sizeof(text));
+    plan_add(p, "t 1 1 %u %u pl:L %s", c.size, c.align, text);
 }
 
 static bool open_world(plan_world_t *w, relay_trial_t *x, rules_try_t *t,

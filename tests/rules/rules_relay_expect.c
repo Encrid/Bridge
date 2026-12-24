@@ -62,8 +62,11 @@ void relay_expect(relay_trial_t *x)
     if (x->tag)
         snprintf(x->refusal, RELAY_TEXT, "type 'pl:T' is a tag here and "
             "was a struct");
-    if (x->tag || x->on_enum) {
-        if (!x->tag)
+    if (x->on_list)
+        snprintf(x->refusal, RELAY_TEXT, "field 'pl:L.items' is of another "
+            "type than it was");
+    if (x->tag || x->on_list || x->on_enum) {
+        if (x->on_enum)
             expect_enum(x, &x->old.e, &x->now.e);
         return;
     }

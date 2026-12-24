@@ -277,6 +277,13 @@ claims = { status = 0, line = ["stray: seeds 1 to 8: 8 passed, 0 failed"], lacks
 false = { run = ["{out}/rules-cut{exe}", "stray", "--seeds", "1", "--cut", "storage_clone_stray"], crash = true }
 
 [[case]]
+name = "bridge_relay-a-list-of-numbers-that-now-holds-a-declared-type-is-refused"
+process = "signal"
+run = ["{out}/rules{exe}", "relay", "--seeds", "8"]
+claims = { status = 0, line = ["relay: seeds 1 to 8: 8 passed, 0 failed"], lacks = ["FAIL"] }
+false = { run = ["{out}/rules-cut{exe}", "relay", "--seeds", "8", "--cut", "relay_items_gone"], crash = true }
+
+[[case]]
 name = "each call and each refusal of the docs has a trial of the rule refused"
 process = "command"
 run = ["{python}", "{root}/tests/shared/refusals.py", "{root}", "{out}/rules{exe}"]

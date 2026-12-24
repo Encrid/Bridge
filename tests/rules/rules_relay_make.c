@@ -67,9 +67,18 @@ static void make_component(relay_struct_t *c, rules_rng_t *r)
         set_field(&c->f[i], roles[i].count, i, r);
 }
 
+/* The items of the list of pl:L: a number, pl:N or pl:E, 1 to 4 of them. */
+void relay_make_list(relay_field_t *f, rules_rng_t *r)
+{
+    *f = (relay_field_t){ "items", (uint8_t)rules_below(r, 10),
+        (uint8_t)(1 + rules_below(r, 4)),
+        (enum relay_what)rules_below(r, 3) };
+}
+
 void relay_make(relay_types_t *t, rules_rng_t *r)
 {
     make_enum(&t->e, r);
     make_nested(&t->n, r);
     make_component(&t->c, r);
+    relay_make_list(&t->l, r);
 }
