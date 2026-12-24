@@ -156,6 +156,7 @@ The reason gives the word at which the reading stopped, or `the end of it` where
 - `says '<word>' where a field ends`
 - `is more bytes than can be counted, at field '<field>' of '<word>' items: a struct holds at most 4294967287 bytes`
 - `is more bytes than can be counted, at field '<field>': a struct holds at most 4294967287 bytes`
+- `is more bytes than can be counted, with the padding at its end: a struct holds at most 4294967287 bytes`
 - `is more bytes than can be counted, at field '<field>': a list holds at most 2147483647 bytes`
 - `has no field`
 - `renames '<word>', which is no field`

@@ -30,6 +30,8 @@ static const struct {
     { "grow", "bag-room", "bag:Bag", BAG2, { 0, 2, 7, 9, 5, 6 }, 24, nullptr },
     { "shrink", "bag", "bag:Bag", BAG4, { 0, 3, 7, 9, 11, 0, 5, 6 }, 32,
         nullptr },
+    { "past", "bag", "bag:Bag", BAG4, { 0, 5, 7, 9, 11, 0, 5, 6 }, 32,
+        nullptr },
     { "teams", "nested-squad", "game:Squad", SQUAD, { 0, 2, 0x0201 }, 12,
         RENUMBERED },
     { "teams-wide", "nested-squad", "game:Squad", SQUAD,
