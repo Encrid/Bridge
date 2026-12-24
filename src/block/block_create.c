@@ -93,9 +93,7 @@ int block_create(bridge_world_t *w, const bridge_budget_t *budget)
 {
     block_layout_t layout = {};
 
-    if (block_check_budget(w, budget) || block_lay_out(w, budget, &layout))
-        return (1);
-    if (map_block(w, &layout))
+    if (block_lay_out(w, budget, &layout) || map_block(w, &layout))
         return (1);
     set_limits(w, budget);
     if (make_storage(w))
