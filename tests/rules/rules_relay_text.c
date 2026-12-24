@@ -57,6 +57,27 @@ static size_t write_field(const relay_field_t *f, char *out, size_t room)
     return (said > 0 && (size_t)said < room ? (size_t)said : 0);
 }
 
+/* Lays pl:L out as C does: the head of the list, then its items. */
+void relay_lay_list(const relay_types_t *t, relay_laid_t *l)
+{
+    uint32_t size;
+    uint32_t align;
+
+    relay_get_laid(t, &t->l, &size, &align);
+    l->align = align > 4 ? align : 4;
+    l->size = (8 + size * t->l.count + l->align - 1) / l->align * l->align;
+}
+
+/* The descriptor of pl:L, a list that its value keeps. */
+void relay_write_list(const relay_field_t *f, char *out, size_t room)
+{
+    const char *type = f->what == RELAY_NESTED ? "N" : f->what == RELAY_ENUM
+        ? "E" : RELAY_PRIMS[f->prim].name;
+
+    snprintf(out, room, "{ struct { bridge_items_t head; %s items[%u]; } "
+        "items; }", type, f->count);
+}
+
 /* The descriptor of s, as BRIDGE_SCHEMA_STRUCT_DESC_WAS writes it. */
 void relay_write_struct(const relay_struct_t *s, char *out, size_t room)
 {

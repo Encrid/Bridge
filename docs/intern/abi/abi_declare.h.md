@@ -87,7 +87,8 @@ These files check the type, make it, and lay it out again at a reload.
 | `abi_check_held` | `src/abi/abi_relay_held.c` | Refuses an enum or bitmask field whose type cannot carry: `docs/intern/abi/abi_relay_held.c.md`, *Functions*. 1 with a refusal. |
 | `abi_relay_cells` | `src/abi/abi_relay_fields.c` | Records the runs of the elements that two fields share: `docs/intern/abi/abi_relay_fields.c.md`, *Functions*. 1 with a refusal. |
 | `abi_relay` | `src/abi/abi_relay.c` | Works out how values carry over: `docs/intern/abi/abi_relay.c.md`, *Functions*. |
-| `abi_check_constants` | `src/abi/abi_relay.c` | Refuses an enum or a bitmask whose width or constants changed, with the name that the refusal gives it: `docs/intern/abi/abi_relay.c.md`, *Functions*. 1 with a refusal. |
+| `abi_check_integer` | `src/abi/abi_relay_held.c` | Compares the integers of 2 descriptions of an enum or a bitmask: `docs/intern/abi/abi_relay_held.c.md`, *Functions*. 1 with a refusal. |
+| `abi_check_constants` | `src/abi/abi_relay.c` | Refuses an enum or a bitmask that kept values cannot read, with the name that the refusal gives it: `docs/intern/abi/abi_relay.c.md`, *Functions*. 1 with a refusal. |
 | `abi_check_stated` | `src/abi/abi_stated.c` | Checks what a declaration states: `docs/intern/abi/abi_stated.c.md`, *Functions*. |
 | `abi_check_policy` | `src/abi/abi_policy.c` | Checks the grant, the policy and the storage layout of a declaration: `docs/intern/abi/abi_policy.c.md`, *Functions*. 1 with a refusal. |
 | `abi_hold_declared` | `src/abi/abi_policy.c` | Makes the module a declarer of a type that it has a slot of: `docs/intern/abi/abi_policy.c.md`, *Functions*. |

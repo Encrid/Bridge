@@ -8,6 +8,25 @@
 #include "abi_declare.h"
 #include "bridge_cut.h"
 
+int abi_check_integer(module_t *m, const char *what, const schema_t *was,
+    const schema_t *is)
+{
+    bool wide = BRIDGE_CUT(relay_enum_widen);
+    bool same = BRIDGE_CUT(relay_enum_sign);
+    bool fixed = BRIDGE_CUT(relay_enum_gain);
+
+    if (((was->size != is->size) & !wide)
+        | ((was->constant_count != is->constant_count) & fixed))
+        return (abi_refuse(m, "%s is an integer of %u bytes here and was one "
+            "of %u: every value kept of it would be read as another", what,
+            is->size, was->size));
+    if ((was->size != is->size) | (was->base == is->base) | same)
+        return (0);
+    return (abi_refuse(m, "%s is of the integer %s here and was of %s: every "
+        "value kept of it would be read as another", what,
+        schema_given_name(is->base), schema_given_name(was->base)));
+}
+
 int abi_check_held(relaying_t *l, const char *path,
     const declared_type_t *held, const declared_type_t *holds)
 {
