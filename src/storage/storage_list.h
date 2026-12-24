@@ -72,6 +72,9 @@ static inline uint64_t id_of(const storage_t *r, uint32_t index)
     return ((uint64_t)r->index[index].generation << 32 | index);
 }
 
+void storage_clear_rest(const list_at_t *at, uint32_t block, uint32_t used,
+    uint32_t len);
+
 uint32_t storage_place_items(const list_at_t *at, const storage_list_t *l,
     const uint8_t *from, uint32_t count);
 

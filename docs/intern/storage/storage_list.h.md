@@ -21,6 +21,7 @@ The row keeps `count` only. `at` and `room` lie in the cell of the list, by the 
 | `write_head` | Here | Writes `at` 0 and `count` in the row, and `at` and `room` in the cell. Stamps the list cells of the type. |
 | `owner_of` | Here | The owner of a block: an entity id and a type. |
 | `id_of` | Here | The id of an index, with its generation now. |
+| `storage_clear_rest` | `src/storage/storage_list_put.c` | Writes 0 in the end of a block that no item fills: `docs/intern/storage/storage_list_put.c.md`, *Functions*. |
 | `storage_place_items` | `src/storage/storage_list_put.c` | Places the items of one list: `docs/intern/storage/storage_list_put.c.md`, *Functions*. |
 | `storage_put_lists` | `src/storage/storage_list_put.c` | Places the lists of a queued value. |
 | `storage_doom_lists` | `src/storage/storage_lists.c` | Marks the blocks of a value: `docs/intern/storage/storage_lists.c.md`, *Functions*. |

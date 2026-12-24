@@ -3,9 +3,18 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bridge_cut.h"
 #include "storage_bytes.h"
 #include "storage_list.h"
 #include "storage_value.h"
+
+void storage_clear_rest(const list_at_t *at, uint32_t block, uint32_t used,
+    uint32_t len)
+{
+    uint32_t end = (len + HEAP_STEP - 1) & ~(HEAP_STEP - 1);
+
+    memset(at->r->w->shared + block + used, 0, end - used);
+}
 
 uint32_t storage_place_items(const list_at_t *at, const storage_list_t *l,
     const uint8_t *from, uint32_t count)
@@ -24,6 +33,8 @@ uint32_t storage_place_items(const list_at_t *at, const storage_list_t *l,
         memmove(shared + head.at, from, bytes);
     else if (head.count)
         memmove(shared + at->value + l->at + ITEMS, from, bytes);
+    if (head.at && !BRIDGE_CUT(list_gaps))
+        storage_clear_rest(at, head.at, bytes, bytes);
     write_head(at, l, head);
     return (count && !head.count);
 }
