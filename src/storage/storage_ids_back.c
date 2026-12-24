@@ -14,7 +14,7 @@ static void give_index(storage_t *r, const module_t *m, uint64_t id)
     bridge_entity_t *p = &r->index[index];
 
     stamp_page(r, index);
-    if (index >= m->id_mark.high && index + 1u == r->high) {
+    if (index >= m->id_mark.high) {
         r->high = index;
         *p = (bridge_entity_t){};
         return;
