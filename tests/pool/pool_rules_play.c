@@ -11,7 +11,7 @@
 static bool meet(pool_step_t *j)
 {
     pool_play_t *y = j->play;
-    const uint64_t most = y->wrong == WRONG_SHORT ? OS_SECOND / 4
+    const uint64_t most = y->wrong == WRONG_SHORT ? OS_SECOND / 64
         : 60 * OS_SECOND;
 
     if (atomic_fetch_add(&y->arrived, 1) + 1 < y->meeting)
@@ -40,9 +40,10 @@ static void run_step(void *arg)
 
 static bool fail(const pool_play_t *y, uint32_t job, const char *why)
 {
-    printf("model: seed %llu: FAIL: %u workers, job %u of %u, %u meet: %s\n",
-        (unsigned long long)y->seed, y->workers, job, y->count, y->meeting,
-        why);
+    if (!y->quiet)
+        printf("model: seed %llu: FAIL: %u workers, job %u of %u, %u meet: "
+            "%s\n", (unsigned long long)y->seed, y->workers, job, y->count,
+            y->meeting, why);
     return (false);
 }
 

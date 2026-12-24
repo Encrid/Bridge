@@ -36,6 +36,7 @@ typedef struct {
 typedef struct pool_play {
     uint64_t seed;
     pool_wrong_t wrong;
+    bool quiet;
     uint32_t workers;
     uint32_t count;
     uint32_t meeting;
