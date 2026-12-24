@@ -1041,7 +1041,9 @@ If a new config states fewer `spawns`, the module keeps that many ready ids. Bri
 When a reload fails, Bridge calls `shutdown` of each new instance whose `reload` gave 0, before it destroys that instance.
 With `BACKEND_SIDE_BY_SIDE`, a reload that fails keeps the old instance running, as it was.
 Without it, a single reload that fails stops the module, and keeps what it declared. A later reload brings it back.
+
 What the `shutdown` of its old instance changed stays. A barrier follows, so the observers of the other modules hear those changes.
+They run also if this failure just stopped the world. One that fails can stop its module, or the world.
 
 ## bridge_list_modules
 

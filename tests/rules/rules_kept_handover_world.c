@@ -112,28 +112,33 @@ bool handover_judge(const handover_t *s, uint32_t more, const char *when,
     return (true);
 }
 
-static int64_t count_items(const handover_t *s, uint32_t index)
+static int64_t read_items(const handover_t *s, uint32_t index,
+    const void **items)
 {
     const uint32_t type = plan_find_type(s->w.h.w, "handover:Pack");
-    const void *items;
 
     return (bridge_read_list(s->w.h.w, (bridge_list_ref_t){ s->ids[index],
-        type, 0 }, &items, nullptr));
+        type, 0 }, items, nullptr));
 }
 
-/* A copy has as many items as its source, or no list if it lost it. */
+/* A copy has the items of its source, or no list if it lost it. */
 bool handover_judge_items(const handover_t *s, const char *when,
     rules_try_t *t)
 {
+    const void *was = nullptr;
+    const void *items = nullptr;
     int64_t want;
+    int64_t got;
 
     for (uint32_t i = 1; i < HANDOVER_IDS; i++) {
         if (!s->twin[i] || !s->value[i] || s->value[i] == HANDOVER_EMPTY)
             continue;
-        want = s->less[i] ? -1 : count_items(s, s->twin[i]);
-        if (count_items(s, i) != want)
-            return (kept_fail(t, "%s: copy %u of %u has %d items, not %d",
-                when, i, s->twin[i], (int)count_items(s, i), (int)want));
+        want = s->less[i] ? -1 : read_items(s, s->twin[i], &was);
+        got = read_items(s, i, &items);
+        if (got != want || (got > 0 && memcmp(items, was,
+            (size_t)got * sizeof(uint32_t))))
+            return (kept_fail(t, "%s: copy %u of %u has %d items, not the %d "
+                "of its source", when, i, s->twin[i], (int)got, (int)want));
     }
     return (true);
 }
