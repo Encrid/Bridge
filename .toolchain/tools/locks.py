@@ -5,7 +5,6 @@ import contextlib
 import errno
 import os
 import sys
-import tempfile
 import threading
 import time
 from pathlib import Path
@@ -16,27 +15,12 @@ if os.name == 'nt':
 else:
     import fcntl
 
-HERE = Path(__file__).resolve().parents[2]
 WAIT, SYSTEM = 0.2, r'SYSTEM\CurrentControlSet\Control\Session Manager\Environment'
 BUSY = (errno.EACCES, errno.EDEADLOCK) if os.name == 'nt' else (errno.EACCES, errno.EAGAIN, errno.EWOULDBLOCK)
 
 
-def common(root):
-    dot = root / '.git'
-    if dot.is_dir():
-        return dot
-    if not dot.is_file() or not dot.read_text(encoding='utf-8').startswith('gitdir:'):
-        return None
-    own = (root / dot.read_text(encoding='utf-8')[len('gitdir:'):].strip()).resolve()
-    link = own / 'commondir'
-    return (own / link.read_text(encoding='utf-8').strip()).resolve() if link.is_file() else own
-
-
 def folder():
-    if os.environ.get('MC23T_LOCKS'):
-        return Path(os.environ['MC23T_LOCKS'])
-    git = common(HERE)
-    return (git if git else Path(tempfile.gettempdir())) / 'mc23t-locks'
+    return Path(os.environ.get('MC23T_LOCKS') or machine())
 
 
 def stated_temp():
@@ -48,6 +32,10 @@ def stated_temp():
             return stated
     with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, SYSTEM) as key:
         return os.path.expandvars(winreg.QueryValueEx(key, 'TEMP')[0])
+
+
+def machine():
+    return Path(os.environ.get('MC23T_MACHINE') or stated_temp()) / 'mc23t-locks'
 
 
 def took(handle):
@@ -69,10 +57,6 @@ def gave(handle):
         os.lseek(handle, 0, os.SEEK_SET)
         msvcrt.locking(handle, msvcrt.LK_UNLCK, 1)
     os.close(handle)
-
-
-def machine():
-    return Path(os.environ.get('MC23T_MACHINE') or stated_temp()) / 'mc23t-locks'
 
 
 def opened(name, place=None):

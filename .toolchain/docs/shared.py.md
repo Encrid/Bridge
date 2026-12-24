@@ -14,7 +14,8 @@ Then each tool but `clean.py` calls `keep_inside()`. Thus a tool that runs alone
 | --- | --- |
 | `CACHES` | The variable of each cache of zig, with its folder in `[build] cache`: `global` and `local`. |
 | `TEMPS` | The variables of the temporary folder: `TMP`, `TEMP` and `TMPDIR`. |
-| `OUTSIDE` | The scripts that do not call `keep_inside()` when they import `shared.py`: `clean.py`, as it removes `build`, and `project.py`, which only reads `local`. |
+| `OUTSIDE` | The scripts that do not call `keep_inside()` when they import `shared.py`: `clean.py`, as it removes `build`. |
+| `INSIDE` | False for a tool of `OUTSIDE`. For each other tool, its value comes from the call of `keep_inside()`, and nothing reads it. |
 | `LOCAL` | The name of the file of the settings of one machine in `.toolchain/config`: `toolchain.local.toml`. |
 | `IGNORED` | The folders of `[check] ignore` of each root, after `ignored` reads them one time. |
 | `ORIGIN` | The place of each exception of the configuration: its file and its line, for example `.toolchain/config/checks.toml:6`. |
