@@ -37,3 +37,5 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `abi_clone_in_turn` | `clone` reads each source after it wrote the new id of the source before it. So a source that shares its bytes with `out` can be a new id. |
 | `storage_memory_told` | An image that gets no memory for its room is refused with the text `a queue is longer than its room`. |
 | `storage_match_told` | An image with a wrong flag of the matches of a system is refused with the text about `[budget] tables`. |
+| `range_ties` | The sort of the ranges puts 2 ranges with 1 first index in the order against their places in the list. |
+| `range_budget_late` | `bridge_create` holds the ranges against a `[budget]` that its check refused. |
