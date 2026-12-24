@@ -26,8 +26,23 @@ static void free_first(storage_t *r, uint32_t t)
     }
 }
 
-void storage_unmake_tables(storage_t *r, uint32_t high, uint32_t first)
+static void clean_tables(storage_t *r, uint32_t dirty)
 {
+    table_t *tab;
+
+    while (r->dirty_count > dirty) {
+        r->dirty_count--;
+        tab = &r->tables[r->dirty[r->dirty_count]];
+        tab->touched = false;
+        tab->reshaped = false;
+    }
+}
+
+void storage_unmake_tables(storage_t *r, uint32_t high, uint32_t first,
+    uint32_t dirty)
+{
+    bool again = false;
+
     high += (r->table_high - high) * (uint32_t)BRIDGE_CUT(new_tables);
     while (r->table_high > high) {
         r->table_high--;
@@ -36,7 +51,12 @@ void storage_unmake_tables(storage_t *r, uint32_t high, uint32_t first)
     }
     free_first(r, first);
     r->table_free = first;
-    for (uint32_t t = 1; t < r->table_high; t++)
-        if (is_new(r, t))
-            free_table(r, t);
+    for (uint32_t t = 1; t < r->table_high; t++) {
+        if (!is_new(r, t))
+            continue;
+        free_table(r, t);
+        again = true;
+    }
+    if (!again)
+        clean_tables(r, dirty);
 }
