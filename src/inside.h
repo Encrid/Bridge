@@ -143,6 +143,7 @@ typedef struct bridge_system {
     bool pinned;
     bool filters;
     bool ran;
+    bool called;
     uint32_t seen;
     pending_t *pending;
     uint32_t pending_count;

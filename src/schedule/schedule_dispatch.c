@@ -86,10 +86,14 @@ void schedule_run_job(void *arg)
     const schedule_job_t *job = arg;
     bridge_system_t *s;
     uint32_t i = 0;
+    bool due;
 
     while (i < job->count) {
         s = job->list[i];
-        if (schedule_is_due(s) && (!job->m->main || s->slices))
+        due = schedule_is_due(s);
+        if (!job->m->main)
+            s->called = due;
+        if (due && (!job->m->main || s->slices))
             run_system(job->m, s);
         i++;
     }
