@@ -6,6 +6,7 @@
 #ifndef BRIDGE_SRC_STORAGE_ROOM_H
     #define BRIDGE_SRC_STORAGE_ROOM_H
 
+    #include "bridge_cut.h"
     #include "storage_grow.h"
     #include "storage_reserve.h"
 
@@ -48,27 +49,36 @@ static inline bool room_joins(storage_t *r, uint32_t index)
 {
     uint32_t slot = 0;
 
-    while (slot < r->set_room) {
-        if (is_joining(r, slot, index) && !make_room(r, r->set_table[slot]))
-            return (false);
+    while (slot < r->set_room && (!is_joining(r, slot, index)
+        || make_room(r, r->set_table[slot])))
         slot++;
+    if (slot == r->set_room)
+        return (true);
+    while (slot) {
+        slot--;
+        if (is_joining(r, slot, index))
+            r->tables[r->set_table[slot]].incoming +=
+                !BRIDGE_CUT(storage_room_sets);
     }
-    return (true);
+    return (false);
 }
 
 [[gnu::always_inline]] static inline void room_one(storage_t *r,
     uint32_t index)
 {
     uint32_t t = r->dest[index];
+    bool grows = t && t != r->index[index].table;
 
     if ((r->folded[index] & (DESTROYED | DROPPED | MOVES)) != MOVES)
         return;
-    if (t && t != r->index[index].table && !make_room(r, t)) {
+    if (grows && !make_room(r, t)) {
         drop_change(r, index, true);
         return;
     }
-    if (r->apart && !room_joins(r, index))
-        drop_change(r, index, true);
+    if (!r->apart || room_joins(r, index))
+        return;
+    r->tables[t].incoming += (uint32_t)(grows & !BRIDGE_CUT(storage_room_row));
+    drop_change(r, index, true);
 }
 
 #endif
