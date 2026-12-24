@@ -8,9 +8,6 @@
 
     #include "storage_inside.h"
 
-[[nodiscard]] bool storage_fold_moves(const convert_t *c);
-
-void storage_unmake_tables(storage_t *r, uint32_t high, uint32_t first,
-    uint32_t dirty);
+[[nodiscard]] enum storage_moved storage_fold_moves(const convert_t *c);
 
 #endif

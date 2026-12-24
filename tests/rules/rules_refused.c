@@ -94,6 +94,25 @@ static bool refuse(refused_t *x, rules_try_t *t)
     return (!t->why[0]);
 }
 
+/*
+** Claims that the holder wrote its rows in each pass, and that the world
+** takes its own image, as no table holds a type that is gone.
+*/
+static bool takes_own(const refused_t *x, uint32_t steps, rules_try_t *t)
+{
+    rules_bytes_t b = rules_take(x->s.h.w, -1);
+    int got = bridge_apply_image(x->s.h.w, b.at, (uint64_t)b.len);
+
+    free(b.at);
+    if (x->held != 2 * ((steps + 5) / 6))
+        snprintf(t->why, sizeof(t->why), "the holder did %u of its steps",
+            x->held);
+    else if (got)
+        snprintf(t->why, sizeof(t->why), "the world refuses its own image: "
+            "%.300s", rules_last_say());
+    return (!t->why[0]);
+}
+
 /* Runs each step and each trial, and keeps the image after each of them. */
 static bool run_world(refused_plan_t *p, bool refuses, rules_try_t *t)
 {
@@ -116,6 +135,7 @@ static bool run_world(refused_plan_t *p, bool refuses, rules_try_t *t)
         p->side[i] = x.side;
         x.side = (rules_bytes_t){};
     }
+    ok = ok && takes_own(&x, p->count + REFUSED_LAST, t);
     refused_close(&x);
     return (ok);
 }
