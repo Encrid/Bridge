@@ -9,6 +9,7 @@
 #include "rules_refused.h"
 
 static const char A_ID[] = "a:a@0.1.0";
+static const char A_NEXT[] = "a:a@0.2.0";
 static const char B_ID[] = "b:b@0.1.0";
 static const char T_ID[] = "t:t@0.1.0";
 static const char SPLIT_ID[] = "sliced:sliced@0.1.0";
@@ -112,7 +113,7 @@ static bool try_reload(refused_t *x)
     return (bridge_reload(x->s.h.w, &a, 1));
 }
 
-enum { GROUP_NONE, GROUP_TWICE, GROUP_LAST, GROUP_BUILT, GROUP_SPLIT };
+enum { GROUP_NONE, GROUP_TWICE, GROUP_VERSION, GROUP_LAST, GROUP_BUILT, GROUP_SPLIT };
 
 /* The first module of the group starts, and the last one fails. */
 static bool try_group(refused_t *x)
@@ -124,8 +125,8 @@ static bool try_group(refused_t *x)
     bridge_artifact_t a[2];
 
     refused_state(&a[0], A_ID, "refuser-lean", &good);
-    refused_state(&a[1], kind == GROUP_TWICE ? A_ID : B_ID, "refuser-b",
-        &bad);
+    refused_state(&a[1], kind == GROUP_TWICE ? A_ID : kind == GROUP_VERSION
+        ? A_NEXT : B_ID, "refuser-b", &bad);
     a[0].cfg.persistent = 12288;
     a[1].cfg.persistent = 12288;
     lose(&a[0], LOST);
@@ -170,6 +171,8 @@ static const refused_trial_t LOADS[] = {
     RELOAD("group-none", "the group is empty", try_group, GROUP_NONE),
     RELOAD("group-twice", "the group names it twice", try_group,
         GROUP_TWICE),
+    RELOAD("group-version", "the group names it twice", try_group,
+        GROUP_VERSION),
     RELOAD("group-last", "answered 3", try_group, GROUP_LAST),
     RELOAD("group-split", "answered 3", try_group, GROUP_SPLIT),
     RELOAD("group-built", "no module of the group", try_group, GROUP_BUILT)
