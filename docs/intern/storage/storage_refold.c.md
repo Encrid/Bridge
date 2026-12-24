@@ -14,6 +14,7 @@ Then the singleton has its place before its value comes.
 
 After the fold, storage finds a table and room for each changed entity with `reserve_all`, as at a barrier.
 If an entity gets the flag `DROPPED`, `storage_unmake_tables` takes back the new tables, and storage forgets the fold: `docs/intern/storage/storage_unmake.c.md`.
+It forgets the fold alone, with `forget_changed` and `forget_sets`: `forget_all` would give each empty table a new age.
 The move then changes nothing.
 `docs/intern/storage/storage_inside.h.md`, *enum folded*, tells what `DROPPED` is.
 
