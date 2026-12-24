@@ -5,6 +5,7 @@
 */
 #include <stdatomic.h>
 
+#include "bridge_cut.h"
 #include "bridge_inside.h"
 #include "say.h"
 
@@ -53,6 +54,10 @@ void bridge_flush_clock(bridge_world_t *w)
 {
     say_held_t about = { { nullptr, nullptr, BRIDGE_WARN }, &w->clock_gap,
         0, 0 };
+    const uint64_t back = atomic_exchange_explicit(&w->clock_back, 0,
+        memory_order_relaxed) * !BRIDGE_CUT(clock_flush);
 
+    w->clock_gap.held += back > 0;
+    w->clock_gap.sum += back;
     say_flushed(w, &about, "the clock of the host went back");
 }
