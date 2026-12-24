@@ -53,6 +53,10 @@ static const want_refusal_t SCHEMA_REFUSALS[] = {
     { BRIDGE_STRUCT, "{ uint64_t a[400000000]; uint64_t b[400000000]; }",
         "more bytes" },
     { BRIDGE_STRUCT, "{ char a[4294967287]; double b; }", "more bytes" },
+    { BRIDGE_STRUCT, "{ char a[4294967287]; double b[2]; }", "at field 'b' "
+        "of '2' items" },
+    { BRIDGE_STRUCT, "{ Crooked c; }", "'Crooked', a type whose alignment 0 "
+        "is no power of 2" },
     { BRIDGE_ENUM, "uint8_t { A = 0x"
         "0000000000000000000000000000000000000000"
         "00000000000000000000000" "1 }", "'0x000" },

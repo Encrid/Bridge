@@ -23,6 +23,16 @@ enum refused_kind : uint32_t {
     REFUSED_BOTH
 };
 
+/*
+** A bare world stamps no change, and validates its writes with hashes. A wide
+** one has room for one more module with references and lists.
+*/
+enum refused_world : uint32_t {
+    REFUSED_PLAIN,
+    REFUSED_BARE,
+    REFUSED_WIDE
+};
+
 constexpr uint32_t REFUSED_HEARD = 4096;
 constexpr uint32_t REFUSED_LAST = 8;
 constexpr uint32_t REFUSED_TABLES = 256;
@@ -45,6 +55,7 @@ struct refused {
     const refused_trial_t *k;
     rules_bytes_t side;
     bool refuse;
+    enum refused_world kind;
     bool in_sink;
     uint32_t sink_refused;
     uint64_t own[4];
@@ -74,7 +85,7 @@ typedef struct {
 
 void refused_state(bridge_artifact_t *a, const char *identity,
     const char *file, const refused_given_t *g);
-bool refused_open(refused_t *x, uint64_t seed);
+bool refused_open(refused_t *x, uint64_t seed, enum refused_world kind);
 void refused_close(refused_t *x);
 bool refused_is_full(refused_t *x);
 uint32_t refused_count_rows(refused_t *x);

@@ -796,7 +796,7 @@ variants = [{ name = "stale-none", defines = ["STALE_NONE"] }]
 [[modules]]
 name = "deadwrite"
 sources = ["tests/modules/deadwrite.c", "tests/binding/offsets_*.c"]
-variants = [{ name = "deadwrite-none", defines = ["DEADWRITE_NONE"] }, { name = "deadwrite-drop", defines = ["DEADWRITE_DROP"] }]
+variants = [{ name = "deadwrite-none", defines = ["DEADWRITE_NONE"] }, { name = "deadwrite-drop", defines = ["DEADWRITE_DROP"] }, { name = "deadwrite-late", defines = ["DEADWRITE_LATE"] }]
 
 [[modules]]
 name = "queued"
@@ -817,6 +817,19 @@ sources = ["tests/modules/scripted/*.c"]
 name = "refuser"
 sources = ["tests/modules/refuser/*.c"]
 variants = [{ name = "refuser-a", defines = ["REFUSER_NS=a"] }, { name = "refuser-lean", defines = ["REFUSER_NS=a", "REFUSER_LEAN"] }, { name = "refuser-b", defines = ["REFUSER_NS=b"] }, { name = "refuser-few", defines = ["REFUSER_NS=few"] }, { name = "refuser-wide", defines = ["REFUSER_NS=a", "REFUSER_WIDE"] }, { name = "refuser-apart", defines = ["REFUSER_NS=a", "REFUSER_WIDE", "REFUSER_APART"] }]
+
+[[modules]]
+name = "strays"
+sources = ["tests/modules/strays.c"]
+
+[[modules]]
+name = "beats"
+sources = ["tests/modules/beats.c"]
+
+[[modules]]
+name = "shapes"
+sources = ["tests/modules/shapes.c"]
+variants = [{ name = "shapes-1", defines = ["TURN=1"] }, { name = "shapes-2", defines = ["TURN=2"] }, { name = "shapes-3", defines = ["TURN=3"] }, { name = "shapes-4", defines = ["TURN=4"] }, { name = "shapes-5", defines = ["TURN=5"] }, { name = "shapes-6", defines = ["TURN=6"] }]
 
 [[modules]]
 name = "finds_row"
