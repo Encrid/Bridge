@@ -23,6 +23,8 @@ static int finish(const test_api_t *api, uint32_t k)
     }
     for (uint32_t i = 0; i < n; i++)
         api->destroy(api, ids[i]);
+    if (planned.turns[0][k].count)
+        return (planned_answer(api, 0, k));
     return (ANSWERS[planned.answers[k] % 4]);
 }
 

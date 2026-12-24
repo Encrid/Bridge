@@ -7,19 +7,28 @@
 
 #include "rules_plan.h"
 
+static void set_room(plan_world_t *p)
+{
+    bridge_budget_t *b = &p->h.cfg.budget;
+
+    p->h.cfg.track_changes = p->untracked ? BRIDGE_FALSE : BRIDGE_TRUE;
+    b->sparse_sets = p->roomy ? 8 : 4;
+    b->direct_indexed = p->roomy ? 8 : 4;
+    b->references = p->roomy ? 1024 : 64;
+    if (!p->roomy)
+        return;
+    b->entities = 512;
+    b->tables = 512;
+}
+
 int plan_open(plan_world_t *p)
 {
     host_init(&p->h, 0, nullptr);
     p->h.cfg.order = p->order;
     p->h.cfg.order_count = p->order_count;
     p->h.cfg.observer_passes = p->passes ? p->passes : 1;
-    if (p->wide) {
-        p->h.cfg.track_changes = p->untracked ? BRIDGE_FALSE
-            : BRIDGE_TRUE;
-        p->h.cfg.budget.sparse_sets = 4;
-        p->h.cfg.budget.direct_indexed = 4;
-        p->h.cfg.budget.references = 64;
-    }
+    if (p->wide)
+        set_room(p);
     p->h.cfg.budget.heap = 1 << 16;
     p->h.cfg.budget.types = 256;
     if (p->columns)
@@ -43,7 +52,10 @@ void plan_close(plan_world_t *p)
 static void state_module(bridge_artifact_t *a, const plan_module_t *m,
     const bridge_setting_t *s)
 {
-    host_state_plain(a, m->identity, nullptr);
+    if (m->guarded)
+        host_state_guarded(a, m->identity, m->file);
+    else
+        host_state_plain(a, m->identity, nullptr);
     host_name_module(a, m->file);
     a->cfg.reloadable = BRIDGE_TRUE;
     a->cfg.hot_reload = BRIDGE_TRUE;
@@ -69,6 +81,10 @@ int plan_load(plan_world_t *p, const plan_t *plan, const plan_module_t *m)
     for (uint32_t i = 0; i < plan->count; i++)
         items[i].s = plan->lines[i];
     state_module(&a, m, &s);
+    if (p->roomy) {
+        a.cfg.spawns = PLAN_SPAWNS;
+        a.cfg.spans = 1 << 17;
+    }
     if (m->reload)
         return (bridge_reload(p->h.w, &a, 1));
     return (bridge_load(p->h.w, &a));
