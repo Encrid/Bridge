@@ -7,7 +7,10 @@
 
 const char doom_module[] = "pa:one@0.1.0";
 
-/* Attaches values that name random entities, and some that name none. */
+/*
+** Attaches values that name random entities, and some that name none. In a
+** world that lacks room, an entity has both types or none.
+*/
 static bool fill(doom_t *s, rules_rng_t *r)
 {
     uint64_t values[DOOM_ENTITIES][2][2];
@@ -17,6 +20,8 @@ static bool fill(doom_t *s, rules_rng_t *r)
 
     for (uint32_t i = 0; i < 2 * DOOM_ENTITIES; i++) {
         s->has[i / 2][i % 2] = rules_below(r, 3) >= i % 2 + 1;
+        if (s->lacks && i % 2)
+            s->has[i / 2][1] = s->has[i / 2][0];
         if (!s->has[i / 2][i % 2])
             continue;
         for (uint32_t f = 0; f < 2; f++) {
@@ -33,7 +38,7 @@ static bool fill(doom_t *s, rules_rng_t *r)
 /* An entity goes. It stays as a husk if it has the type that stays. */
 static void end(doom_t *s, uint32_t e)
 {
-    if (s->state[e] != DOOM_ALIVE)
+    if (s->state[e] != DOOM_ALIVE || (s->lacks && s->has[e][1]))
         return;
     s->state[e] = s->has[e][1] ? DOOM_HUSK : DOOM_DEAD;
     s->husks += s->has[e][1];
@@ -47,7 +52,7 @@ static bool follow(doom_t *s)
 
     for (uint32_t i = 0; i < 2 * DOOM_ENTITIES; i++) {
         name = s->has[i / 2][i % 2] ? s->names[i / 2][i % 2][1] : 0;
-        if (s->state[i / 2] != DOOM_ALIVE || !name
+        if (s->lacks || s->state[i / 2] != DOOM_ALIVE || !name
             || s->state[name - 1] != DOOM_DEAD)
             continue;
         end(s, i / 2);
@@ -76,6 +81,8 @@ static bool try_world(doom_t *s, rules_rng_t *r, rules_try_t *t)
     }
     while (follow(s))
         continue;
+    if (!doom_spoil(s, edits, count, t))
+        return (false);
     plan_forget();
     if (bridge_write(s->w.h.w, doom_module, edits, count) == 1)
         return (kept_fail(t, "no destroy: %s", plan_heard.error));
@@ -88,20 +95,25 @@ static bool try_world(doom_t *s, rules_rng_t *r, rules_try_t *t)
 ** A field of clear that names a dead entity becomes 0, but the removed value
 ** of an observer has the name: docs/extern/bridge_abi.h.md, *References* and
 ** *Removed values*. A peer that takes the delta of the barrier is the same.
+** An entity whose husk finds no table stays, with its fields of clear at 0.
 */
 bool rules_doom(rules_try_t *t)
 {
     static doom_t s;
     rules_rng_t r = { t->seed ^ 0xe7037ed1a0b428dbull };
     uint32_t husks = 0;
+    uint32_t spoilt = 0;
     bool ok = true;
 
     for (uint32_t i = 0; ok && i < 32; i++) {
-        s = (doom_t){};
+        s = (doom_t){ .lacks = i % 4 == 1 };
         ok = try_world(&s, &r, t);
         husks += s.husks;
+        spoilt += s.spoilt;
         plan_close(&s.w);
         plan_close(&s.peer);
     }
+    if (ok && !spoilt)
+        return (kept_fail(t, "no peer took a spoiled image"));
     return (ok && (husks || kept_fail(t, "no entity became a husk")));
 }

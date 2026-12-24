@@ -10,7 +10,7 @@
 
 constexpr uint32_t SPOIL_TRIALS = 600;
 constexpr uint32_t SPOIL_SPOTS = 1024;
-constexpr uint32_t SPOIL_FACTS = 16;
+constexpr uint32_t SPOIL_FACTS = 18;
 
 enum spoil_how : uint32_t {
     SPOIL_WORD,

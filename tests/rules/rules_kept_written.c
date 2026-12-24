@@ -48,7 +48,7 @@ bool rules_written(rules_try_t *t)
             "the phase failed: %s", plan_heard.error))
             && written_judge(&s, since, t) && written_end(&s, &r, t);
     }
-    if (ok && (!s.flips[0] || !s.flips[1]))
+    if (ok && (!s.flips[0] || !s.flips[1] || !s.flips[2]))
         ok = kept_fail(t, "no write through a target, or in a sparse walk");
     plan_close(&s.w);
     plan_close(&s.peer);

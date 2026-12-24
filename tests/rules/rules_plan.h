@@ -71,6 +71,8 @@ typedef struct {
 */
 typedef struct {
     host_t h;
+    void (*set)(host_t *h, void *ud);
+    void *ud;
     const bridge_order_t *order;
     uint32_t order_count;
     uint32_t passes;
