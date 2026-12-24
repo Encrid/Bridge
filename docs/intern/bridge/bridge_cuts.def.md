@@ -35,3 +35,5 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `storage_touch_kept` | The barrier does not mark an empty table that it takes back from the kept tables. |
 | `storage_unkeep_early` | An empty table that gets no block for a row does not go back to the kept tables. |
 | `abi_clone_in_turn` | `clone` reads each source after it wrote the new id of the source before it. So a source that shares its bytes with `out` can be a new id. |
+| `storage_memory_told` | An image that gets no memory for its room is refused with the text `a queue is longer than its room`. |
+| `storage_match_told` | An image with a wrong flag of the matches of a system is refused with the text about `[budget] tables`. |

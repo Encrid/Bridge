@@ -69,8 +69,9 @@ void storage_restore_queue(const storage_t *r, module_t *m, image_in_t *in)
     const uint8_t *marks = in->at + in->pos;
 
     if (!image_check(in, len <= m->queue_room && !len == !count && 16ull
-        * count <= in->end - in->pos && take_marks(m, count), "a queue is "
-        "longer than its room"))
+        * count <= in->end - in->pos, "a queue is longer than its room")
+        || !image_check_room(in, take_marks(m, count), "there is no memory "
+            "for the marks of a queue"))
         return;
     read_marks(m, in, count, len);
     in->last = len;

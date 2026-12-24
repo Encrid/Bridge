@@ -10,6 +10,8 @@ The matched tables of a system are below `table_room`, and their count is at mos
 A system without terms has no list of matches, so its count must be 0.
 Only the pass that writes can check this: the systems take the order of the image only in that pass.
 
+Only a count above that room gives the text about `[budget] tables`. Each other fault of a system breaks a rule of the systems, and the text says so.
+
 The tables are checked against their terms after the write: `docs/intern/storage/storage_check_tables.c.md`.
 Each message must end inside `message_used`. It must name a message type and hold its size.
 An unload marks the messages of its types as gone, with the id `UINT32_MAX`, until the next phase. A gone message can hold any size.

@@ -313,4 +313,15 @@ run = ["{out}/rules{exe}"]
 claims = { status = 0 }
 rows = [
     { name = "clone-each-copy-is-of-the-source-at-its-place", in = "clone --seeds 6", claims = { line = ["clone: seeds 1 to 6: 6 passed, 0 failed"], lacks = ["FAIL"] }, false = "clone --seeds 6 --cut abi_clone_in_turn" },
+    { name = "bridge_apply_image-a-fault-of-a-system-is-told-as-its-own-rule", in = "systems --seeds 4", claims = { line = ["systems: seeds 1 to 4: 4 passed, 0 failed"], lacks = ["FAIL"] }, false = "systems --seeds 4 --cut storage_match_told" },
+]
+
+# The rule makes the calls that ask for memory fail, one after the other.
+[[case]]
+name = "rules-kept-memory"
+run = ["{out}/rules{exe}"]
+sweep = ["calloc", "malloc", "realloc"]
+claims = { status = 0 }
+rows = [
+    { name = "bridge_apply_image-no-memory-is-told-as-no-memory", in = "memory --seeds 2", claims = { line = ["memory: seeds 1 to 2: 2 passed, 0 failed"], lacks = ["FAIL"] }, false = "memory --seeds 2 --cut storage_memory_told" },
 ]
