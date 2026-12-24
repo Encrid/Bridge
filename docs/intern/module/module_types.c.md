@@ -53,11 +53,12 @@ The second pass releases the types from the last declared to the first, because 
 For each type:
 
 1. Lower the count of its declarers by one, or of its users for a slot of `find`. If others still declare it, stop.
-2. Drop its rows by the policy of the module, if a policy applies.
+2. Drop its rows by the policy of the module, if a policy applies. Then free each empty table: `docs/extern/bridge.h.md`, *The empty tables*.
 3. If no field of another type names it, delete its record.
 4. Mark that the layout of the world moved.
 
 No policy applies after a load that failed: nothing can carry a component that was never applied.
+So the empty tables stay too, as a refused load changes nothing.
 A type that a field of another component still names stays as a type, with no rows. So does a type that a module found.
 Deleting a record takes the type out of storage and out of the list of the world.
 It also lets go of the types that its fields name, and each of those goes too when nothing else declares or names it.

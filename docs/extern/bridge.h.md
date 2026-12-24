@@ -524,6 +524,8 @@ Storage frees an empty table before its time in these cases:
 - A new archetype finds no table id under `[budget] tables`. Storage then frees the oldest empty table, and makes the new one.
 - An unload or a reload removes a type. Storage then frees each empty table.
 
+A load or a reload that Bridge refuses frees none, since a refused call changes nothing.
+
 Thus a kept table never makes a change fail that would fit at 1. A higher value saves the work of a table that empties and fills again.
 
 | Not used | Why | The condition that brings it back |

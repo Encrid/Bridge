@@ -65,6 +65,7 @@ static void release_type(bridge_world_t *w, declared_type_t *c,
     if (policy) {
         storage_drop(w->storage, c->type, policy);
         storage_mend_refs(w->storage);
+        storage_free_empty(w->storage);
     }
     if (!c->users & !kept)
         delete_type(w, c);

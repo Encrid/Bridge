@@ -14,8 +14,8 @@
 ** game:Position, and its shutdown destroys 1 of the 10. The counter reads
 ** game:Position and checks the 5 others. BRIDGE_DELETE deletes each carrier,
 ** BRIDGE_STRIP takes the type and keeps each entity, and BRIDGE_SWEEP takes
-** the type and deletes each entity that it leaves with nothing. The
-** world keeps an empty table for 1 to 4 frames.
+** the type and deletes each entity that it leaves with nothing. The unload
+** frees each empty table, for each table_keep.
 **
 ** The rule of a held type: a type stays while a module declares it or a
 ** module's type holds it in a field. While it stays, a declaration of
@@ -55,6 +55,17 @@ static bool load_pair(host_t *h, const ral_policy_t *p, bool counter_first,
     return (true);
 }
 
+static bool keeps_empty(bridge_world_t *w)
+{
+    bridge_table_row_t tables[64] = {};
+    int count = bridge_list_tables(w, tables, 64);
+    bool kept = false;
+
+    for (int i = 0; i < count && i < 64; i++)
+        kept = kept || tables[i].kept;
+    return (kept);
+}
+
 static bool drop_keeper(host_t *h, const ral_policy_t *p, rules_rng_t *r,
     rules_try_t *t)
 {
@@ -71,6 +82,8 @@ static bool drop_keeper(host_t *h, const ral_policy_t *p, rules_rng_t *r,
             arg[0], arg[1]));
     if (bridge_unload(h->w, KEEPER))
         return (ral_why(t, "the unload was refused: %s", ral_last_error()));
+    if (keeps_empty(h->w))
+        return (ral_why(t, "%s left an empty table", p->file));
     for (uint32_t k = 0; k < frames; k++)
         if (ral_frame(h->w))
             return (ral_why(t, "a frame after the unload was refused"));
