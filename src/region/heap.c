@@ -65,3 +65,19 @@ uint32_t heap_take(heap_t *h, uint32_t len, heap_owner_t who)
     h->edits++;
     return (at);
 }
+
+void heap_give_back(heap_t *h, uint32_t type)
+{
+    const heap_block_t *b;
+    uint32_t kept = 0;
+
+    for (uint32_t i = 0; i < h->count; i++) {
+        b = &h->blocks[i];
+        if (b->type == type)
+            region_give(&h->space, b->at - h->base, b->len);
+        else
+            h->blocks[kept++] = *b;
+    }
+    h->edits += h->count != kept;
+    h->count = kept;
+}
