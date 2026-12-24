@@ -2219,6 +2219,7 @@ The reason is one of these:
 - `on_error is unset`
 - `config is unset`
 - `it states <count> losses, and losses is unset`
+- `it states <count> losses, which is more than a count of 32 bits holds`
 - `phase name <index> of its config is unset`
 - `its config maps phase '<name>' twice`
 - `its config maps phase '<name>' to '<phase>', which the deployment did not declare`

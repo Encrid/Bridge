@@ -36,7 +36,8 @@ The flags are `reloadable`, `hot_reload` and `pinned`.
 3. An amount that is zero: `scratch`, `log_ring`, `spans`, `spawns`, `persistent`, `changes` or `loss_count`.
 4. A `loss_count` above zero with `losses` unset.
 5. A negative number that is not the "none" of its key.
-6. A `changes` above `UINT32_MAX`.
+6. A `loss_count` above `UINT32_MAX`.
+7. A `changes` above `UINT32_MAX`.
 
 The messages of the refusals are in `docs/intern/module/module_say.c.md`, *The keys checked one by one*.
 

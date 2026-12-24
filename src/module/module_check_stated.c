@@ -3,6 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bridge_cut.h"
 #include "module.h"
 
 int module_check_flags(const module_check_t *k)
@@ -75,6 +76,10 @@ int module_check_stated(const module_check_t *k)
             "losses is unset", (long long)cfg->loss_count));
     if (check_bounds(k))
         return (1);
+    if ((cfg->loss_count > (int64_t)UINT32_MAX) & !BRIDGE_CUT(losses_fit))
+        return (module_refuse(k->w, k->id, "it states %lld losses, which is "
+            "more than a count of 32 bits holds",
+            (long long)cfg->loss_count));
     if (cfg->changes > (int64_t)UINT32_MAX)
         return (module_refuse(k->w, k->id, "its changes of %lld bytes is "
             "more than an offset of 32 bits can reach",

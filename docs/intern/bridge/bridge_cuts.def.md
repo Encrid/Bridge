@@ -39,3 +39,4 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `storage_match_told` | An image with a wrong flag of the matches of a system is refused with the text about `[budget] tables`. |
 | `range_ties` | The sort of the ranges puts 2 ranges with 1 first index in the order against their places in the list. |
 | `range_budget_late` | `bridge_create` holds the ranges against a `[budget]` that its check refused. |
+| `losses_fit` | A load takes a `loss_count` above `UINT32_MAX`, and keeps only its 32 low bits. |

@@ -30,7 +30,7 @@ trial = "match-terms"
 [[group]]
 doc = "docs/extern/bridge.h.md"
 heading = "A module refused"
-count = 34
+count = 35
 trial = "load-share"
 
 [[group]]
