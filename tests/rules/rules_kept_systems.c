@@ -93,7 +93,8 @@ bool rules_systems(rules_try_t *t)
     for (uint32_t i = 0; ok && i < 8 * WRONG_KINDS; i++) {
         bad.len = good.len;
         memcpy(bad.at, good.at, (size_t)good.len);
-        want = break_one(&bad, &r, i % WRONG_KINDS, s.h.cfg.budget.tables);
+        want = break_one(&bad, &r, i % WRONG_KINDS, s.h.cfg.budget.tables
+            + s.h.cfg.budget.sparse_sets);
         rules_forget();
         if (!want || bridge_apply_image(s.h.w, bad.at, (uint64_t)bad.len)
             != 1 || !strstr(rules_last_say(), want))

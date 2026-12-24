@@ -851,4 +851,4 @@ sources = ["tests/modules/cloner.c"]
 
 [[modules]]
 name = "aimer"
-sources = ["tests/modules/aimer.c", "tests/modules/aimer_look.c", "tests/binding/offsets_*.c"]
+sources = ["tests/modules/aimer.c", "tests/modules/aimer_end.c", "tests/modules/aimer_look.c", "tests/binding/offsets_*.c"]

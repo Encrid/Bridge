@@ -21,5 +21,9 @@ enum aimer_type : uint32_t { LINK, LIT, NEAR, PAD, TYPES };
 
 extern uint32_t aimer_slot[TYPES];
 extern uint32_t aimer_queries[3];
+extern uint32_t aimer_ended;
+
+void aimer_flip(uint64_t id);
+void aimer_add_end(void);
 
 #endif

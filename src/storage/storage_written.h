@@ -18,18 +18,26 @@ typedef struct {
     bool apart;
 } written_t;
 
+static inline bool is_apart(const storage_t *r, const bridge_system_t *s,
+    const system_term_t *term)
+{
+    const storage_terms_t *q = s->matched;
+    const enum bridge_storage kept = term->touches->type->kept;
+    bool gone = s->exclusive;
+
+    if (!q->matched)
+        return (gone & !BRIDGE_CUT(written_gone));
+    return ((term->stated == BRIDGE_TARGET_AND || r->tables[q->list[0]].set)
+        && (kept == BRIDGE_TABLE || kept == BRIDGE_TOGGLE));
+}
+
 static inline written_t walk_written(const storage_t *r,
     const bridge_system_t *s, uint32_t k)
 {
-    const storage_terms_t *q = s->matched;
     const system_term_t *term = &s->term[k];
-    const storage_type_t *type = term->touches->type;
-    bool apart = q->matched && (term->stated == BRIDGE_TARGET_AND
-        || r->tables[q->list[0]].set);
+    bool apart = is_apart(r, s, term);
 
-    apart = apart && (type->kept == BRIDGE_TABLE
-        || type->kept == BRIDGE_TOGGLE);
-    return ((written_t){ .q = q, .type = type->id,
+    return ((written_t){ .q = s->matched, .type = term->touches->type->id,
         .apart = apart & !BRIDGE_CUT(written_apart) });
 }
 
