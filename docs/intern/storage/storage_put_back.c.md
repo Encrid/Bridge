@@ -11,7 +11,7 @@ This file puts the copy of the tables back after a move that is refused: `docs/i
 5. `storage_put_marks` puts back the stamps and the hashes of the empty tables: `docs/intern/storage/storage_save_marks.c.md`.
 
 In the blocks, the move wrote in gaps and in those that it grew, and nowhere else. So the block of each other table is as it was.
-The dirty tables are those from before the move, so the next publish gives no stamp to a table that did not change.
+The dirty tables are those from before the move, as the marks of `touched` in the tables are.
 
 ## Functions
 

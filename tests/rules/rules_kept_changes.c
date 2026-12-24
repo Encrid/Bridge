@@ -38,7 +38,8 @@ static void apply(changes_t *s, uint32_t e, uint32_t k,
     uint32_t left = 0;
 
     s->changed[k] |= own;
-    for (uint32_t i = 0; kind == BRIDGE_EDIT_DESTROY && i < CHANGES_TYPES; i++) {
+    for (uint32_t i = 0; kind == BRIDGE_EDIT_DESTROY && i < CHANGES_TYPES;
+        i++) {
         s->changed[i] |= s->has[e][i];
         s->has[e][i] = false;
     }
