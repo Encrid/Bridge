@@ -4,7 +4,7 @@ This file puts back the blocks that a refused move changed: `docs/intern/storage
 
 The ids of the rows are not in the block. They are in `who`, at a place that follows the place of the block.
 A table that grew into a gap wrote its ids over those of the table that left the gap. So the ids come back too.
-For a sparse set, `reseat_set` reads the ids and writes the cells, so it runs after them.
+No saved table is a sparse set. In a move, only the new types gain rows, and their sets have no block before it.
 
 An empty table has no block and no columns. A move can give it both, so each table with no block gets a row of zeros in `columns`.
 

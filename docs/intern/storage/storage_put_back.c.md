@@ -5,7 +5,7 @@ This file puts the copy of the tables back after a move that is refused: `docs/i
 ## The order
 
 1. `free_made` frees each table that the move made. The hash, the lists of the systems and the slots of the sparse sets then lose it.
-2. `put_tables` puts back each table with its set. An empty table that the move freed comes back to the lists. It gets its name again if it had one.
+2. `put_tables` puts back each table with its set. An empty table that the move freed comes back to the lists, and gets its name again. Each empty table that storage keeps has a name: `docs/intern/storage/storage_forget.h.md`.
 3. The gaps and the fields of storage come back. With them come the lists of the free ids, the empty tables and the dirty tables.
 4. `storage_put_blocks` puts back each table that could grow: `docs/intern/storage/storage_put_blocks.c.md`.
 5. `storage_put_marks` puts back the stamps and the hashes of the empty tables: `docs/intern/storage/storage_save_marks.c.md`.
