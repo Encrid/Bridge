@@ -47,7 +47,7 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `written_apart` | A write term marks and counts only the tables of the spans, also when it writes another table. |
 | `image_sets_mark` | An apply reads the stamps of the sparse sets with no check of their mark. |
 | `image_shape` | An apply takes an image whose shape is not the one of the world. |
-| `doom_husk` | A cascade dooms a husk too, so a barrier can go on without end. |
+| `doom_husk` | A cascade dooms a husk too, and destroys it. |
 | `clear_early` | A field of clear of a holder that a cascade dooms becomes 0 before the observers get its value. |
 | `clear_unmarked` | Marks no column when an attach gives a reference that a barrier clears. |
 | `changes_taken` | Lists no rows of a table whose id a sparse set took. |

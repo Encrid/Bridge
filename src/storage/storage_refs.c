@@ -71,23 +71,23 @@ void storage_room_refs(storage_t *r)
 static void fold_doomed(storage_t *r)
 {
     uint32_t index;
+    bool cut = BRIDGE_CUT(doom_husk);
+    bool husk;
 
     for (uint32_t i = 0; i < r->doomed_count; i++) {
         index = r->doomed[i];
+        husk = is_husk(r, index);
         bits_clear(r->doom_bits, index);
         begin_entity(r, index);
         fold_husk(r, index);
+        r->folded[index] |= (uint8_t)((cut & husk) * DESTROYED);
     }
     r->doomed_count = 0;
 }
 
 void storage_doom(storage_t *r)
 {
-    uint32_t rounds = 0;
-
     while (r->doomed_count) {
-        BRIDGE_ROUNDS(rounds, r->w->entities, "a cascade");
-        rounds++;
         fold_doomed(r);
         reserve_all(r);
         tell_all(r);

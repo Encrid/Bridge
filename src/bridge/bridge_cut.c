@@ -3,8 +3,6 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
-#include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 
 #include "bridge_cut.h"
@@ -43,16 +41,6 @@ int bridge_cut_select(const char *name)
 const char *bridge_cut_name(void)
 {
     return (CUT_NAMES[*cut_state()]);
-}
-
-void bridge_cut_count(uint32_t rounds, uint32_t most, const char *what)
-{
-    if (rounds <= most)
-        return;
-    printf("FAIL: %s took more than %u rounds, so it has no end\n", what,
-        most);
-    (void)fflush(stdout);
-    _Exit(1);
 }
 
 #else
