@@ -86,7 +86,6 @@ static const rules_area_fn_t AREAS[] = {
     rules_area_image,
     rules_area_reload,
     rules_area_load,
-    rules_area_write,
     rules_area_schedule,
     rules_area_read,
     rules_area_abi,

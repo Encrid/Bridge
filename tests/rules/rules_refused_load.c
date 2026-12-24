@@ -68,7 +68,7 @@ static bool try_load(refused_t *x)
 }
 
 enum { AGAIN_NAME, AGAIN_OFF, AGAIN_LESS, AGAIN_SHARE, AGAIN_LOSS,
-    AGAIN_ROWS, AGAIN_SPLIT };
+    AGAIN_ROWS, AGAIN_SPLIT, AGAIN_ROOM };
 
 static bool try_reload(refused_t *x)
 {
@@ -77,7 +77,8 @@ static bool try_reload(refused_t *x)
     bridge_artifact_t a;
 
     refused_state(&a, kind == AGAIN_NAME ? T_ID : A_ID, kind == AGAIN_ROWS
-        ? "refuser-lean" : "refuser-a", &bad);
+        ? "refuser-lean" : kind == AGAIN_ROOM ? "refuser-wide" : "refuser-a",
+        &bad);
     a.cfg.persistent = kind == AGAIN_LESS ? 4096 : kind == AGAIN_SHARE
         ? 1 << 16 : 12288;
     if (kind == AGAIN_OFF)
@@ -89,15 +90,15 @@ static bool try_reload(refused_t *x)
     return (bridge_reload(x->s.h.w, &a, 1));
 }
 
-enum { GROUP_NONE, GROUP_TWICE, GROUP_LAST, GROUP_BUILT };
+enum { GROUP_NONE, GROUP_TWICE, GROUP_LAST, GROUP_BUILT, GROUP_SPLIT };
 
-/* The first module of the group moves its rows, and the last one fails. */
+/* The first module of the group starts, and the last one fails. */
 static bool try_group(refused_t *x)
 {
     const uint32_t kind = x->k->arg;
     const refused_given_t good = {};
     const refused_given_t bad = { .refuse = true, .call = kind == GROUP_LAST
-        ? REFUSER_STATUS : REFUSER_CONFLICT };
+        || kind == GROUP_SPLIT ? REFUSER_STATUS : REFUSER_CONFLICT };
     bridge_artifact_t a[2];
 
     refused_state(&a[0], A_ID, "refuser-lean", &good);
@@ -106,6 +107,10 @@ static bool try_group(refused_t *x)
     a[0].cfg.persistent = 12288;
     a[1].cfg.persistent = 12288;
     lose(&a[0], LOST);
+    if (kind == GROUP_SPLIT) {
+        state_split(&a[0], SPLIT_ID, "sliced-fill");
+        a[0].cfg.loss_count = BRIDGE_NONE;
+    }
     return (bridge_reload(x->s.h.w, a, kind == GROUP_NONE ? 0 : 2));
 }
 
@@ -134,10 +139,12 @@ static const refused_trial_t LOADS[] = {
     RELOAD("loss", "it accepts the loss of", try_reload, AGAIN_LOSS),
     RELOAD("rows", "rows would lose", try_reload, AGAIN_ROWS),
     RELOAD("split", "it accepts the loss of", try_reload, AGAIN_SPLIT),
+    RELOAD("room", "has no room for the rows", try_reload, AGAIN_ROOM),
     RELOAD("group-none", "the group is empty", try_group, GROUP_NONE),
     RELOAD("group-twice", "the group names it twice", try_group,
         GROUP_TWICE),
     RELOAD("group-last", "answered 3", try_group, GROUP_LAST),
+    RELOAD("group-split", "answered 3", try_group, GROUP_SPLIT),
     RELOAD("group-built", "no module of the group", try_group, GROUP_BUILT)
 };
 

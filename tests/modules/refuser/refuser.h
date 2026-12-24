@@ -21,11 +21,18 @@
     #else
         #define ROW_FIELDS { int32_t x; uint32_t n; }
     #endif
+    #ifdef REFUSER_WIDE
+        #define WIDE_FIELDS { int32_t x; uint32_t n[1048576]; }
+    #else
+        #define WIDE_FIELDS ROW_FIELDS
+    #endif
     #define ONLY_FIELDS { uint32_t n; }
     #define BAG_FIELDS { BRIDGE_LIST(uint32_t, 2) items; bridge_text_t name; }
 
 BRIDGE_SCHEMA_STRUCT_TYPE(row_t, ROW_FIELDS);
 BRIDGE_SCHEMA_STRUCT_DESC(row_t, ROW_FIELDS);
+BRIDGE_SCHEMA_STRUCT_TYPE(wide_t, WIDE_FIELDS);
+BRIDGE_SCHEMA_STRUCT_DESC(wide_t, WIDE_FIELDS);
 BRIDGE_SCHEMA_STRUCT_TYPE(only_t, ONLY_FIELDS);
 BRIDGE_SCHEMA_STRUCT_DESC(only_t, ONLY_FIELDS);
 BRIDGE_SCHEMA_STRUCT_TYPE(bag_t, BAG_FIELDS);

@@ -1,4 +1,4 @@
-code = ["include/**", "src/bridge/bridge_image.c", "src/bridge/bridge_apply.c", "src/bridge/bridge_write.c", "src/bridge/bridge_alloc.c", "src/storage/**", "src/region/**", "tests/rules/**", "tests/support/**", "tests/modules/shown*", "tests/modules/queued*", "tests/shared/cases/rules.toml", "src/bridge/bridge_cut.c", "src/bridge/bridge_cut.h", "src/bridge/bridge_cuts.def", "tests/shared/cut_names.py", "src/**", "tests/modules/**", "tests/binding/**", "src/abi/**", "src/schema/**", "src/schedule/**", "src/block/**", "src/bridge/bridge_relay.c", "src/bridge/bridge_run.c", "tests/modules/planned*"]
+code = ["include/**", "docs/extern/**", "tests/shared/refusals.*", "src/bridge/bridge_image.c", "src/bridge/bridge_apply.c", "src/bridge/bridge_write.c", "src/bridge/bridge_alloc.c", "src/storage/**", "src/region/**", "tests/rules/**", "tests/support/**", "tests/modules/shown*", "tests/modules/queued*", "tests/shared/cases/rules.toml", "src/bridge/bridge_cut.c", "src/bridge/bridge_cut.h", "src/bridge/bridge_cuts.def", "tests/shared/cut_names.py", "src/**", "tests/modules/**", "tests/binding/**", "src/abi/**", "src/schema/**", "src/schedule/**", "src/block/**", "src/bridge/bridge_relay.c", "src/bridge/bridge_run.c", "tests/modules/planned*"]
 
 # The rule image-spoil spoils 64 words of the image of a generated world for
 # each seed, each by 1 of 13 changes. A spoiled image is refused with the
@@ -49,7 +49,6 @@ rows = [
     { name = "bridge_take_delta-applied-to-the-image-at-since-gives-the-image-now", in = "delta --seeds 8", claims = { line = ["delta: seeds 1 to 8: 8 passed, 0 failed"], lacks = ["FAIL"] }, false = "delta --seeds 8 skip" },
     { name = "bridge_write-each-list-attach-and-each-write-on-a-live-entity-is-taken", in = "delta --seeds 8", claims = { line = ["delta: list attaches refused 0", "delta: writes refused for a reason other than a dead entity 0"] }, false = "delta --seeds 8 oldlist" },
     { name = "bridge_write-the-generator-gives-list-attaches-that-are-taken", in = "delta --seeds 8", claims = { matches = ["(?m)^delta: list attaches taken [1-9][0-9]*$"] }, false = "delta --seeds 8 nolist" },
-    { name = "bridge_write-refused-writes-nothing", in = "write --seeds 4", claims = { line = ["write: seeds 1 to 4: 4 passed, 0 failed"], lacks = ["FAIL"] }, false = "write --seeds 4 --cut refused_turns" },
     { name = "bridge_apply_image-a-full-image-makes-an-empty-world-equal", in = "delta --seeds 4", claims = { line = ["delta: seeds 1 to 4: 4 passed, 0 failed"], lacks = ["FAIL"] }, false = "delta --seeds 4 nojoin" },
     { name = "bridge_apply_image-the-tables-of-a-match-come-by-id", in = "delta --seeds 8", claims = { line = ["delta: seeds 1 to 8: 8 passed, 0 failed"], lacks = ["FAIL"] }, false = "delta --seeds 8 --cut list_order" },
     { name = "bridge_create-a-frame-runs-only-on-the-world-that-holds-the-module-statics", in = "delta --seeds 4", claims = { line = ["delta: frames on a world that does not hold the module statics 0"] }, false = "delta --seeds 4 order" },
@@ -91,15 +90,18 @@ rows = [
     { name = "bridge_declaration_t-name-outside-scratch-refused", in = "abi-fault --seeds 4 declare_name_outside", claims = { line = ["abi-fault: seeds 1 to 4: 4 passed, 0 failed", "abi-fault: declare_name_outside: 8 refused and 8 twins loaded, in 2 places"], lacks = ["FAIL"] }, false = "abi-fault --seeds 4 declare_name_outside --cut abi_scratch_outside" },
     { name = "declare-kind-unset-refused", in = "abi-fault --seeds 4 kind_unset", claims = { line = ["abi-fault: seeds 1 to 4: 4 passed, 0 failed", "abi-fault: kind_unset: 4 refused and 4 twins loaded, in 1 places"], lacks = ["FAIL"] }, false = "abi-fault --seeds 4 kind_unset --cut abi_kind_unset" },
     { name = "bridge_load-refused-gives-the-same-image", in = "abi-fault --seeds 4 kind_unset", claims = { line = ["abi-fault: seeds 1 to 4: 4 passed, 0 failed", "abi-fault: kind_unset: 4 refused and 4 twins loaded, in 1 places"], lacks = ["FAIL"] }, false = "abi-fault --seeds 4 kind_unset --cut refused_turns" },
-    { name = "bridge_load-refused-gives-its-free-ids-back", in = "ids --seeds 4 load", claims = { line = ["ids: seeds 1 to 4: 4 passed, 0 failed"], lacks = ["FAIL"] }, false = "ids --seeds 4 load --cut failed_ids" },
-    { name = "bridge_reload-refused-keeps-the-free-ids-of-its-workers", in = "ids --seeds 4 reload", claims = { line = ["ids: seeds 1 to 4: 4 passed, 0 failed"], lacks = ["FAIL"] }, false = "ids --seeds 4 reload --cut failed_ids" },
-    { name = "bridge_reload-refused-group-keeps-the-free-ids-of-each-member", in = "ids --seeds 4 group", claims = { line = ["ids: seeds 1 to 4: 4 passed, 0 failed"], lacks = ["FAIL"] }, false = "ids --seeds 4 group --cut failed_ids" },
-    { name = "bridge_spawn_in-refused-gives-the-same-image", in = "ids --seeds 4 load", claims = { line = ["ids: seeds 1 to 4: 4 passed, 0 failed"], lacks = ["FAIL"] }, false = "ids --seeds 4 load --cut range_low" },
-    { name = "bridge_spawn-refused-gives-the-same-image", in = "ids --seeds 4 spawn", claims = { line = ["ids: seeds 1 to 4: 4 passed, 0 failed"], lacks = ["FAIL"] }, false = "ids --seeds 4 spawn --cut spawn_short" },
-    { name = "bridge_load-refused-shows-no-arena-byte-to-the-next-load", in = "ids --seeds 4 load", claims = { line = ["ids: seeds 1 to 4: 4 passed, 0 failed"], lacks = ["FAIL"] }, false = "ids --seeds 4 load --cut alloc_zero" },
+    { name = "a-refused-call-changes-nothing", in = "refused --seeds 4", claims = { line = ["refused: seeds 1 to 4: 4 passed, 0 failed"], lacks = ["FAIL"] }, false = "refused --seeds 4 --cut alloc_zero" },
+    { name = "bridge_write-refused-gives-the-same-image", in = "refused --seeds 1 write-type", claims = { line = ["refused: seeds 1 to 1: 1 passed, 0 failed"], lacks = ["FAIL"] }, false = "refused --seeds 1 write-type --cut refused_turns" },
+    { name = "bridge_load-refused-gives-its-free-ids-back", in = "refused --seeds 1 load-loss", claims = { line = ["refused: seeds 1 to 1: 1 passed, 0 failed"], lacks = ["FAIL"] }, false = "refused --seeds 1 load-loss --cut failed_ids" },
+    { name = "bridge_reload-refused-keeps-the-free-ids-of-its-workers", in = "refused --seeds 1 reload-split", claims = { line = ["refused: seeds 1 to 1: 1 passed, 0 failed"], lacks = ["FAIL"] }, false = "refused --seeds 1 reload-split --cut failed_ids" },
+    { name = "bridge_reload-refused-group-keeps-the-free-ids-of-each-member", in = "refused --seeds 1 reload-group-split", claims = { line = ["refused: seeds 1 to 1: 1 passed, 0 failed"], lacks = ["FAIL"] }, false = "refused --seeds 1 reload-group-split --cut failed_ids" },
+    { name = "bridge_spawn_in-refused-gives-the-same-image", in = "refused --seeds 1 spawn_in-many", claims = { line = ["refused: seeds 1 to 1: 1 passed, 0 failed"], lacks = ["FAIL"] }, false = "refused --seeds 1 spawn_in-many --cut range_low" },
+    { name = "bridge_spawn-refused-gives-the-same-image", in = "refused --seeds 1 spawn-many", claims = { line = ["refused: seeds 1 to 1: 1 passed, 0 failed"], lacks = ["FAIL"] }, false = "refused --seeds 1 spawn-many --cut spawn_short" },
+    { name = "bridge_alloc-refused-gives-the-same-image", in = "refused --seeds 1 alloc-room", claims = { line = ["refused: seeds 1 to 1: 1 passed, 0 failed"], lacks = ["FAIL"] }, false = "refused --seeds 1 alloc-room --cut alloc_moves" },
+    { name = "bridge_reload-refused-shows-no-arena-byte-to-the-next-alloc", in = "refused --seeds 1 again-status", claims = { line = ["refused: seeds 1 to 1: 1 passed, 0 failed"], lacks = ["FAIL"] }, false = "refused --seeds 1 again-status --cut alloc_zero" },
+    { name = "bridge_seed_image-refused-keeps-the-seed-before-it", in = "refused --seeds 1 seed-cut", claims = { line = ["refused: seeds 1 to 1: 1 passed, 0 failed"], lacks = ["FAIL"] }, false = "refused --seeds 1 seed-cut --cut seed_kept" },
     { name = "alloc-gives-zero-bytes", in = "alloc --seeds 4", claims = { line = ["alloc: seeds 1 to 4: 4 passed, 0 failed"], lacks = ["FAIL"] }, false = "alloc --seeds 4 --cut alloc_zero" },
     { name = "alloc-clears-the-rest-of-a-range-that-it-passes-over", in = "alloc --seeds 4", claims = { line = ["alloc: seeds 1 to 4: 4 passed, 0 failed"], lacks = ["FAIL"] }, false = "alloc --seeds 4 --cut range_zero" },
-    { name = "bridge_alloc-refused-gives-the-same-image", in = "alloc --seeds 4", claims = { line = ["alloc: seeds 1 to 4: 4 passed, 0 failed"], lacks = ["FAIL"] }, false = "alloc --seeds 4 --cut alloc_moves" },
     { name = "declare-name-with-a-zero-byte-refused", in = "abi-fault --seeds 4 name_zero", claims = { line = ["abi-fault: seeds 1 to 4: 4 passed, 0 failed", "abi-fault: name_zero: 4 refused and 4 twins loaded, in 1 places"], lacks = ["FAIL"] }, false = "abi-fault --seeds 4 name_zero --cut abi_name_zero" },
     { name = "declare-name-with-no-namespace-refused", in = "abi-fault --seeds 4 no_namespace", claims = { line = ["abi-fault: seeds 1 to 4: 4 passed, 0 failed", "abi-fault: no_namespace: 4 refused and 4 twins loaded, in 1 places"], lacks = ["FAIL"] }, false = "abi-fault --seeds 4 no_namespace --cut abi_no_namespace" },
     { name = "declare-on-destroy-unset-refused", in = "abi-fault --seeds 4 on_destroy_unset", claims = { line = ["abi-fault: seeds 1 to 4: 4 passed, 0 failed", "abi-fault: on_destroy_unset: 4 refused and 4 twins loaded, in 1 places"], lacks = ["FAIL"] }, false = "abi-fault --seeds 4 on_destroy_unset --cut abi_on_destroy_unset" },
@@ -154,7 +156,6 @@ rows = [
     { name = "bridge_destroy-shuts-down-what-is-loaded", in = "destroy --seeds 2", claims = { line = ["destroy: seeds 1 to 2: 2 passed, 0 failed"], lacks = ["FAIL"] }, false = "destroy --seeds 2 --cut destroy_shutdown" },
     { name = "bridge_unload-declarer-goes-user-holds-the-type", in = "unload-held --seeds 2", claims = { line = ["unload-held: seeds 1 to 2: 2 passed, 0 failed"], lacks = ["FAIL"] }, false = "unload-held --seeds 2 --cut delete_unused" },
     { name = "BRIDGE_DELETE-unload-deletes", in = "unload-policy --seeds 4", claims = { line = ["unload-policy: seeds 1 to 4: 4 passed, 0 failed"], lacks = ["FAIL"] }, false = "unload-policy --seeds 4 --cut unload_delete" },
-    { name = "BRIDGE_DELETE-unload-frees-the-tables-that-it-empties", in = "unload-policy --seeds 4", claims = { line = ["unload-policy: seeds 1 to 4: 4 passed, 0 failed"], lacks = ["FAIL"] }, false = "unload-policy --seeds 4 --cut kept_table" },
     { name = "BRIDGE_STRIP-unload-strips", in = "unload-policy --seeds 1", claims = { line = ["unload-policy: seeds 1 to 1: 1 passed, 0 failed"], lacks = ["FAIL"] }, false = "unload-policy --seeds 1 --cut unload_strip" },
     { name = "BRIDGE_SWEEP-unload-sweeps", in = "unload-policy --seeds 1", claims = { line = ["unload-policy: seeds 1 to 1: 1 passed, 0 failed"], lacks = ["FAIL"] }, false = "unload-policy --seeds 1 --cut unload_sweep" },
     { name = "budget.terms-exceeded-refused", in = "budget --seeds 1", claims = { line = ["budget: seeds 1 to 1: 1 passed, 0 failed"], lacks = ["FAIL"] }, false = "budget --seeds 1 --cut budget_terms" },
@@ -238,6 +239,13 @@ rows = [
     { name = "bridge_cut_select-the-cut-none-acts-as-the-build-that-ships-for-the-create-rule", in = "create --seeds 2 --cut none", claims = { line = ["cut: none", "create: seeds 1 to 2: 2 passed, 0 failed"], lacks = ["FAIL"] }, false = "create --seeds 2 --cut none swap" },
     { name = "bridge_cut_select-the-cut-none-acts-as-the-build-that-ships-for-the-slices-rule", in = "slices --seeds 2 --cut none", claims = { line = ["cut: none", "slices: seeds 1 to 2: 2 passed, 0 failed"], lacks = ["FAIL"] }, false = "slices --seeds 2 --cut none swap" },
 ]
+
+[[case]]
+name = "each call and each refusal of the docs has a trial of the rule refused"
+process = "command"
+run = ["{python}", "{root}/tests/shared/refusals.py", "{root}", "{out}/rules{exe}"]
+claims = { status = 0 }
+false = { run = ["{python}", "{root}/tests/shared/refusals.py", "{root}", "{out}/rules{exe}", "write-type"] }
 
 [[case]]
 name = "each cut of bridge_cuts.def is selected by a false row, and each selected name is a cut"

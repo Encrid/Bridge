@@ -97,7 +97,6 @@ typedef uint32_t (*rules_area_fn_t)(const rules_entry_t **rules);
 uint32_t rules_area_image(const rules_entry_t **rules);
 uint32_t rules_area_reload(const rules_entry_t **rules);
 uint32_t rules_area_load(const rules_entry_t **rules);
-uint32_t rules_area_write(const rules_entry_t **rules);
 uint32_t rules_area_schedule(const rules_entry_t **rules);
 uint32_t rules_area_read(const rules_entry_t **rules);
 uint32_t rules_area_abi(const rules_entry_t **rules);
