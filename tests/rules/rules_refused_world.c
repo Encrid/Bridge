@@ -1,0 +1,171 @@
+/*
+** Copyright (C) 2026 Enkrid
+**
+** Under the GNU Affero General Public License, version 3 only: see license.
+*/
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "refuser/refuser_calls.h"
+#include "rules_refused.h"
+
+const char REFUSED_ME[] = "shown:shown@0.1.0";
+
+static const char A_ID[] = "a:a@0.1.0";
+static const char B_ID[] = "b:b@0.1.0";
+static const char T_ID[] = "t:t@0.1.0";
+static const char SPLIT_ID[] = "sliced:sliced@0.1.0";
+static const bridge_range_t RANGES[3] = { { "few:few", 3000, 6 },
+    { nullptr, 3100, 200 }, { "sliced:sliced", 1500, 900 } };
+
+static refused_t *hears;
+
+/* Keeps what the world says, and in 1 trial calls the world from here. */
+static void hear(void *ud, const bridge_record_t *r)
+{
+    refused_t *x = hears;
+    uint32_t len = r->len < 400 ? r->len : 400;
+
+    rules_hear(ud, r);
+    if (r->level <= BRIDGE_WARN && x->heard_len + len + 2 < REFUSED_HEARD) {
+        memcpy(x->heard + x->heard_len, r->text, len);
+        x->heard_len += len;
+        x->heard[x->heard_len++] = '\n';
+        x->heard[x->heard_len] = '\0';
+    }
+    if (x->in_sink) {
+        x->in_sink = false;
+        x->sink_refused = refused_from_sink(x);
+    }
+}
+
+void refused_forget(refused_t *x)
+{
+    x->heard_len = 0;
+    x->heard[0] = '\0';
+}
+
+static void set(host_t *h)
+{
+    h->sink = hear;
+    h->cfg.backend_count = 2;
+    h->cfg.threads = 4;
+    h->cfg.ranges = RANGES;
+    h->cfg.range_count = 3;
+    h->cfg.budget.entities = 4096;
+    h->cfg.budget.tables = 256;
+    h->cfg.budget.modules = 16;
+    h->cfg.budget.persistent = 1 << 16;
+    h->cfg.budget.columns = 1 << 22;
+    h->cfg.budget.sparse_sets = 16;
+    h->cfg.budget.direct_indexed = 16;
+}
+
+/* States a module that can reload, with the call that it makes. */
+void refused_state(bridge_artifact_t *a, const char *identity,
+    const char *file, const refused_given_t *g)
+{
+    static bridge_setting_t s[8][5];
+    static const char *const KEYS[5] = { "call", "when", "good", "refuse",
+        "foreign" };
+    static uint32_t next;
+    bridge_setting_t *mine = s[next++ % 8];
+    const int64_t values[5] = { g->call, g->when, g->good, g->refuse,
+        (int64_t)g->foreign };
+
+    for (uint32_t i = 0; i < 5; i++)
+        mine[i] = (bridge_setting_t){ .key = KEYS[i], .kind = BRIDGE_INT,
+            .v = { .i = values[i] } };
+    host_state_guarded(a, identity, file);
+    a->cfg.spawns = 8;
+    a->cfg.persistent = 4096;
+    a->cfg.changes = 1 << 14;
+    a->cfg.reloadable = BRIDGE_TRUE;
+    a->cfg.hot_reload = BRIDGE_TRUE;
+    a->cfg.settings = mine;
+    a->cfg.setting_count = 5;
+}
+
+static bool load_split(refused_t *x)
+{
+    bridge_artifact_t a;
+
+    host_state_guarded(&a, SPLIT_ID, "sliced-keep");
+    a.cfg.split = 3;
+    a.cfg.spawns = 24;
+    a.cfg.persistent = 4096;
+    a.cfg.reloadable = BRIDGE_TRUE;
+    a.cfg.hot_reload = BRIDGE_TRUE;
+    return (!bridge_load(x->s.h.w, &a));
+}
+
+/*
+** Opens a world of 5 modules: 2 of the rule of the images, 2 that reload as
+** 1 group, the first one with a share of 2 ranges, and 1 with 3 slices.
+*/
+bool refused_open(refused_t *x, uint64_t seed)
+{
+    const refused_given_t none = {};
+    bridge_artifact_t a;
+    bridge_artifact_t b;
+    bool ok;
+
+    *x = (refused_t){ .r = { seed ^ 0x5bd1e995ull } };
+    hears = x;
+    refused_state(&a, A_ID, "refuser-a", &none);
+    refused_state(&b, B_ID, "refuser-b", &none);
+    ok = !rules_open_with(&x->s, seed, RULES_SMALL, set)
+        && !bridge_load(x->s.h.w, &a) && !bridge_load(x->s.h.w, &b)
+        && load_split(x);
+    a.cfg.persistent = 8192;
+    ok = ok && !bridge_reload(x->s.h.w, &a, 1);
+    rules_find_types(&x->s);
+    rules_frame(&x->s);
+    refused_forget(x);
+    return (ok);
+}
+
+void refused_close(refused_t *x)
+{
+    rules_try_t t = {};
+
+    free(x->side.at);
+    x->side = (rules_bytes_t){};
+    if (x->s.h.w)
+        rules_close(&x->s, &t);
+}
+
+/* A module comes, runs and goes, so tables, ids and shares go free. */
+static void pass(refused_t *x)
+{
+    const refused_given_t none = {};
+    bridge_artifact_t a;
+
+    refused_state(&a, T_ID, "refuser", &none);
+    if (!bridge_load(x->s.h.w, &a)) {
+        rules_frame(&x->s);
+        (void)bridge_unload(x->s.h.w, T_ID);
+    }
+    rules_find_types(&x->s);
+}
+
+/* The valid work between 2 trials, the same in a world and in its twin. */
+void refused_step(refused_t *x, uint32_t step)
+{
+    bridge_world_t *w = x->s.h.w;
+    const uint64_t word = rules_next(&x->r);
+    uint64_t ids[2];
+
+    if (step % 6 == 0)
+        pass(x);
+    for (uint32_t i = 0; i < 3; i++)
+        rules_step(&x->s, &x->r, false);
+    (void)bridge_alloc(w, A_ID, &word, 1 + step % 8);
+    (void)bridge_spawn(w, A_ID, ids, 1 + step % 2);
+    if (step % 5 == 0)
+        (void)bridge_spawn_in(w, 1, ids, 1);
+    if (step % 4 == 0)
+        (void)bridge_set_system(w, 0, step % 8 != 0);
+    refused_forget(x);
+}

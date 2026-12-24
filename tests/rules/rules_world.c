@@ -29,6 +29,13 @@ static void set_host(host_t *h)
     h->sink = rules_hear;
 }
 
+/* Finds the types again: a load and an unload move their places. */
+void rules_find_types(rules_world_t *s)
+{
+    for (uint32_t i = 0; i < RULES_TYPES; i++)
+        s->types[i] = plan_find_type(s->h.w, NAMES[i]);
+}
+
 static int load(rules_world_t *s)
 {
     bridge_artifact_t a;
@@ -45,8 +52,7 @@ static int load(rules_world_t *s)
     a.cfg.read_count = 1;
     if (bridge_load(s->h.w, &a))
         return (1);
-    for (uint32_t i = 0; i < RULES_TYPES; i++)
-        s->types[i] = plan_find_type(s->h.w, NAMES[i]);
+    rules_find_types(s);
     return (0);
 }
 
@@ -64,13 +70,17 @@ void rules_frame(rules_world_t *s)
     host_run_frames_unsaid(s->h.w, 1);
 }
 
-int rules_open(rules_world_t *s, uint64_t seed, uint32_t count)
+/* Opens the world of a seed, after set changed what its host states. */
+int rules_open_with(rules_world_t *s, uint64_t seed, uint32_t count,
+    void (*set)(host_t *h))
 {
     rules_rng_t r = { seed ^ 0x51ed270b27f4a1c3ull };
     rules_bytes_t image;
 
     *s = (rules_world_t){ .base = count };
     set_host(&s->h);
+    if (set)
+        set(&s->h);
     s->h.w = bridge_create(&s->h.cfg, s->h.sink, nullptr);
     if (!s->h.w || load(s))
         return (1);
@@ -82,6 +92,11 @@ int rules_open(rules_world_t *s, uint64_t seed, uint32_t count)
     image = rules_take(s->h.w, -1);
     free(image.at);
     return (image.len > 0 ? 0 : 1);
+}
+
+int rules_open(rules_world_t *s, uint64_t seed, uint32_t count)
+{
+    return (rules_open_with(s, seed, count, nullptr));
 }
 
 void rules_close(rules_world_t *s, rules_try_t *t)

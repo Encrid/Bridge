@@ -111,6 +111,9 @@ void rules_forget(void);
 void rules_hear(void *ud, const bridge_record_t *r);
 
 int rules_open(rules_world_t *s, uint64_t seed, uint32_t count);
+int rules_open_with(rules_world_t *s, uint64_t seed, uint32_t count,
+    void (*set)(host_t *h));
+void rules_find_types(rules_world_t *s);
 void rules_close(rules_world_t *s, rules_try_t *t);
 void rules_frame(rules_world_t *s);
 bool rules_join(rules_world_t *s, rules_bytes_t image, rules_try_t *t);

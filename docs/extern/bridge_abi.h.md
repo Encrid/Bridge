@@ -327,6 +327,10 @@ The first refusal of an invocation is its reason: *Messages*.
 On a backend that can stop the module, a refused call does not return.
 On another backend, the call returns, and the invocation fails when it ends.
 
+A refused call changes nothing. In a system or an observer, what the invocation did before that call stays.
+Thus the barrier applies the changes that it queued before, and the module keeps the ids and the bytes that it took.
+In `init` and `reload`, nothing stays: `docs/extern/bridge.h.md`, *bridge_load*.
+
 ### The size of a struct
 
 Each struct that an entry gets at `at` begins with `struct_size`: `bridge_declaration_t`, `bridge_system_statement_t`, `bridge_observer_statement_t`, `bridge_lookup_t`, `bridge_holders_t`, `bridge_clone_t` and `bridge_resize_t`.
@@ -933,6 +937,8 @@ Bridge does not read a slot back.
 A module that writes a slot changes only what it reads.
 
 A span has `BRIDGE_SPAN_SIZE` bytes, which is 4: a `uint32_t`, the id of one table that the query matches.
+The spans of a query come in the order of their table ids, as the tables that a host reads. A module may rely on this order.
+A new table can take the id of a table that Bridge freed, so the order tells nothing of the age of a table.
 The table directory holds the row count of each table: `rows` of the header, in the shared memory.
 So a barrier writes a row count once for all modules, and a change of rows writes no span.
 
