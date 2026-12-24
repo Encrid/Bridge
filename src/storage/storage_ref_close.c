@@ -3,13 +3,16 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bridge_claim.h"
+#include "bridge_cut.h"
 #include "storage_ref_close.h"
 
 void storage_forget_held(storage_t *r)
 {
+    const uint32_t count = r->changed_count * !BRIDGE_CUT(forget_held);
     uint32_t index;
 
-    for (uint32_t i = 0; i < r->changed_count; i++) {
+    for (uint32_t i = 0; i < count; i++) {
         index = r->changed[i];
         if (r->folded[index] & DROPPED)
             continue;
@@ -36,6 +39,7 @@ static void doom_holders(storage_t *r, uint32_t target)
 
     for (uint32_t e = r->by_target[target]; e; e = ref->t_next) {
         ref = &r->refs[e];
+        BRIDGE_CLAIM(is_living(r, ref->holder));
         if (ref->holder && is_cascade(r, ref))
             doom_holder(r, ref->holder);
     }

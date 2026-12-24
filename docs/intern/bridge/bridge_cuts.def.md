@@ -55,3 +55,4 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `written_gone` | Marks no table when a system leaves its walk empty by its own changes, after a write through a target term. |
 | `clone_gone` | The fold of a clone takes a new id that is dead. |
 | `clone_gone_place` | The place of a clone takes a new id that is dead. |
+| `forget_held` | A barrier keeps the entries of each entity that it changed, also of one that it destroyed. |
