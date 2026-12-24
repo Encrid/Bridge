@@ -1,15 +1,18 @@
 # Copyright (C) 2026 Enkrid
 #
 # Under the GNU Affero General Public License, version 3 only: see license.
+import contextlib
+import fnmatch
 import hashlib
 import http.client
 import os
-import re
 import random
+import re
 import shlex
 import shutil
 import subprocess
 import sys
+import tarfile
 import time
 import urllib.error
 import urllib.request
@@ -20,17 +23,29 @@ import shared
 import take
 from shared import die, expand, located
 
+if os.name == 'nt':
+    import msvcrt
+else:
+    import fcntl
+
+
+STAMP = 'fetched.txt'
 MIRRORS = 'zig-mirrors.txt'
+RENAMING = 60
 
 
 def zig_found(zig):
-    fetched = [p for p in shared.zig_folder(zig).glob('*/zig*') if p.name in ('zig', 'zig.exe')]
-    path = str(fetched[0]) if fetched else shutil.which('zig')
-    version = path and subprocess.run([path, 'version'], capture_output=True, text=True).stdout.strip()
-    return Path(path).as_posix() if version == zig['version'] else None
+    folder = shared.zig_folder(zig)
+    stamp = folder / STAMP
+    pinned = {archive['sha256'] for archive in zig['archives'].values()}
+    if not stamp.is_file() or stamp.read_text(encoding='utf-8') not in pinned:
+        return None
+    found = [p for p in folder.glob('*/zig*') if p.name in ('zig', 'zig.exe')]
+    version = found and subprocess.run([str(found[0]), 'version'], capture_output=True, text=True).stdout.strip()
+    return found[0].as_posix() if version == zig['version'] else None
 
 
-def archives(fetch):
+def archive_folder(fetch):
     asked = ['git', 'rev-parse', '--path-format=absolute', '--show-toplevel', '--git-common-dir']
     said = subprocess.run(asked, cwd=shared.HERE, capture_output=True, text=True) if shutil.which('git') else None
     top, common = (said.stdout.split('\n') + ['', ''])[:2] if said and said.returncode == 0 else ('', '')
@@ -38,27 +53,86 @@ def archives(fetch):
     return (Path(common).parent if own else shared.HERE) / fetch['archives']
 
 
-def fetched(url, digest, folder, fetch, mirrors=None):
-    archive = kept(url, digest, archives(fetch) / digest, fetch, mirrors)
+def fetched(url, digest, folder, fetch, keep=None, mirrors=None):
+    archive = shared_archive(url, digest, archive_folder(fetch) / digest, fetch, mirrors)
     if folder.exists():
         shutil.rmtree(folder)
     folder.mkdir(parents=True)
-    unpacked(archive, folder)
+    unpacked(archive, folder, keep)
 
 
-def kept(url, digest, folder, fetch, mirrors=None):
+@contextlib.contextmanager
+def one_run(folder):
+    folder.parent.mkdir(parents=True, exist_ok=True)
+    with open(folder.with_name(folder.name + '.lock'), 'a+b') as lock:
+        lock_file(lock)
+        yield
+
+
+def made_whole(url, digest, folder, fetch, found, keep=None, mirrors=None):
+    archive = shared_archive(url, digest, archive_folder(fetch) / digest, fetch, mirrors)
+    fresh, old = (folder.with_name(folder.name + end) for end in ('.new', '.old'))
+    for left in (fresh, old):
+        if left.exists():
+            shutil.rmtree(left)
+    if is_whole(archive, folder, keep):
+        part = folder / (STAMP + '.part')
+        part.write_text(digest, encoding='utf-8')
+        part.replace(folder / STAMP)
+        if found():
+            return
+    fresh.mkdir()
+    unpacked(archive, fresh, keep)
+    (fresh / STAMP).write_text(digest, encoding='utf-8')
+    if folder.exists():
+        given_name(folder, old)
+    given_name(fresh, folder)
+    shutil.rmtree(old, ignore_errors=True)
+
+
+def is_whole(archive, folder, keep):
+    return folder.is_dir() and all(has_size(folder / name, size) for name, size in packed_files(archive)
+                                   if wanted(name, keep))
+
+
+def has_size(path, size):
+    return os.path.lexists(path) if size is None else path.is_file() and path.stat().st_size == size
+
+
+def packed_files(archive):
+    if archive.suffix != '.zip':
+        with tarfile.open(archive) as packed:
+            return [(member.name, member.size if member.isreg() else None) for member in packed if not member.isdir()]
+    with zipfile.ZipFile(archive) as zipped:
+        return [(member.filename, member.file_size) for member in zipped.infolist() if not member.is_dir()]
+
+
+def given_name(folder, new):
+    end = time.monotonic() + RENAMING
+    while True:
+        try:
+            return folder.rename(new)
+        except PermissionError:
+            if time.monotonic() > end:
+                die('%s cannot get the name %s: a program uses a file of it, or you cannot '
+                    'write there. Stop that program or change the rights, and run fetch again'
+                    % (folder.as_posix(), new.name))
+        time.sleep(0.2)
+
+
+def shared_archive(url, digest, folder, fetch, mirrors=None):
     path = folder / url.rsplit('/', 1)[1]
     part = path.with_name(path.name + '.part')
     folder.mkdir(parents=True, exist_ok=True)
     with open(folder / 'lock', 'a+b') as lock:
-        held(lock)
+        lock_file(lock)
         if path.is_file() and digest_of(path) != digest:
             path.unlink()
             print('%s in the archives has a different sha256: downloading it again' % path.name, file=sys.stderr,
                   flush=True)
         if mirrors and not path.is_file():
             any(mirrored(address, path, digest, fetch) for address in mirrors())
-        resumed = size_of(part) > 0
+        kept = size_of(part) > 0
         while not path.is_file():
             had = size_of(part)
             print('downloading %s from byte %d' % (path.name, had), file=sys.stderr, flush=True)
@@ -70,8 +144,8 @@ def kept(url, digest, folder, fetch, mirrors=None):
             found = digest_of(part)
             if found != digest:
                 part.unlink()
-                if resumed:
-                    resumed = False
+                if kept:
+                    kept = False
                     continue
                 die('%s is not what the maker publishes: its sha256 is %s' % (path.name, found))
             part.replace(path)
@@ -83,7 +157,7 @@ def size_of(path):
 
 
 def mirrors_of(zig, fetch, file):
-    kept = archives(fetch) / MIRRORS
+    kept = archive_folder(fetch) / MIRRORS
     if not kept.is_file() or time.time() - kept.stat().st_mtime > fetch['mirrors_age']:
         kept.parent.mkdir(parents=True, exist_ok=True)
         part = kept.with_name('%s.%d.part' % (kept.name, os.getpid()))
@@ -158,11 +232,9 @@ def copied(got, out, grace, rate, most):
     return not getattr(got, 'length', 0)
 
 
-def held(lock):
+def lock_file(lock):
     if os.name != 'nt':
-        import fcntl
         return fcntl.flock(lock, fcntl.LOCK_EX)
-    import msvcrt
     lock.seek(0)
     while True:
         try:
@@ -171,9 +243,19 @@ def held(lock):
             pass
 
 
-def unpacked(path, folder):
+def wanted(name, keep):
+    inner = name.split('/', 1)[1] if '/' in name else ''
+    return keep is None or any(fnmatch.fnmatchcase(inner, glob) for glob in keep)
+
+
+def unpacked(path, folder, keep=None):
     if path.suffix != '.zip':
-        return shutil.unpack_archive(path, folder)
+        with tarfile.open(path) as packed:
+            try:
+                return packed.extractall(folder, members=(member for member in packed if wanted(member.name, keep)),
+                                         filter='data')
+            except tarfile.FilterError as error:
+                die('%s: %s' % (path.name, error))
     with zipfile.ZipFile(path) as zipped:
         for member in zipped.infolist():
             made = Path(zipped.extract(member, folder))
@@ -185,8 +267,11 @@ def fetch_zig(config, home):
     zig = config['zig']
     archive = zig['archives'].get(home) or die('zig is fetched on a machine that runs a target')
     url = zig['url'].format(version=zig['version'], host=archive['host'], format=archive['format'])
-    fetched(url, archive['sha256'], shared.zig_folder(zig), config['fetch'],
-            mirrors=lambda: mirrors_of(zig, config['fetch'], url.rsplit('/', 1)[1]))
+    folder = shared.zig_folder(zig)
+    with one_run(folder):
+        if not zig_found(zig):
+            made_whole(url, archive['sha256'], folder, config['fetch'], lambda: zig_found(zig),
+                       mirrors=lambda: mirrors_of(zig, config['fetch'], url.rsplit('/', 1)[1]))
     return zig_found(zig) or die('the archive holds no zig %s' % zig['version'])
 
 
@@ -249,6 +334,10 @@ if [ ! -f "$tool" ]; then
     echo "commit message not checked: the worktree has no .toolchain/tools/commits.py" >&2
     exit 0
 fi
+mode=--hook
+if ! grep -q -F -e "'--hook'" "$tool"; then
+    mode=--message
+fi
 if ! grep -q -e --message "$tool"; then
     echo "commit message not checked: the commits.py of the worktree has no --message" >&2
     exit 0
@@ -257,7 +346,7 @@ if [ ! -f "$python" ]; then
     echo "the Python of fetch is gone: run project.py fetch again" >&2
     exit 1
 fi
-exec "$python" -E -s "$tool" --message "$1"
+exec "$python" -E -s "$tool" "$mode" "$1"
 """
 
 

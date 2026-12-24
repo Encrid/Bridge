@@ -64,7 +64,7 @@ With `--pack`, it also puts the deliverable into a zip file. With `--join`, it j
 4. It stops if the configuration does not have the target: `no target <target>; the targets: <targets>`.
 5. With `here`, it stops if the target is not the target of this machine.
 6. It sets the caches of zig to `[build] cache` of `HERE`. The settings of the machine can move the global one: `.toolchain/docs/project.py.md`. Then it makes that folder with `cache_made` of `shared.py`.
-7. It stops if the pinned zig is not there: `zig <version> is neither fetched nor on the path`.
+7. It stops if the pinned zig is not there: `zig <version> is not fetched: run fetch`.
 8. It makes the variables, and checks the parts. With `--part`, it keeps the parts of `needed`. `prepared` does the steps 1 to 8.
 9. It checks that each source is fetched.
 10. It finds the tools, and takes the dependencies.

@@ -14,8 +14,7 @@ Do not change `project.py` or the files of `.toolchain`.
 The tools use the zig in `../zig/<version>`, beside the folder of `project.py`, first.
 It lies outside the project: zig names the files of its own folder by the working folder when that folder holds them.
 Thus a build run from another folder, as a test case does, would compile the C runtime of the target again.
-If that zig is not there, the tools use the zig on the path.
-The tools stop if the version of zig is not the pinned version.
+The tools use no zig of the path. If the pinned zig is not there, they stop: run `fetch`.
 
 ## Commands
 
