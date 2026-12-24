@@ -229,7 +229,7 @@ The budget sizes it when the world is made: `docs/intern/block/block_budget.c.md
 | `columns` | For each table and type, where the column of the type is, and 0 if it has none. |
 | `col_hash` | For each table and type, the last hash of its column, for the checksum pass. Beside `columns`, and with its shape. Null while `validate` is off. |
 | `stamps` | For each table and type, the barrier after the last change of its column: `docs/intern/storage/storage_stamp.h.md`. Null while `track_changes` is off. |
-| `row_stamps` | For each table, the tick of the last barrier that changed its rows: `docs/intern/storage/storage_changes.c.md`. Null while `track_changes` is off. |
+| `row_stamps` | For each table, the tick of the last barrier that changed its rows: `docs/intern/storage/storage_changes.c.md`. The rows of a sparse set are in `stamps`, at the table 0. Null while `track_changes` is off. |
 | `delta_sum`, `delta_summed` | The checksum that the last delta stated, and whether it applied. The follow then keeps it: `docs/intern/storage/storage_delta.c.md`. |
 | `row_marks`, `marked` | The mark of the rows of each table, and the tick of their last refresh: `docs/intern/storage/storage_marks.h.md`. Null until the first take with `track_changes`. |
 | `cell_marks`, `type_sum`, `typed` | The marks of the section 6, the sum of the layout of the types, and the tick of its last change: `docs/intern/storage/storage_cell_marks.h.md`. |

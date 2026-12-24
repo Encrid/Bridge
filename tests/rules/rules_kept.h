@@ -11,6 +11,33 @@
 /* The index of the first generation of an id. */
 constexpr uint64_t KEPT_FIRST = 1ull << 32;
 
+/*
+** A world of the rule changes: 8 entities, the types T0 and T1 in tables,
+** and the sparse sets T2 and T3.
+*/
+constexpr uint32_t CHANGES_ENTITIES = 8;
+constexpr uint32_t CHANGES_TYPES = 4;
+constexpr uint32_t CHANGES_SEEN = 64;
+
+typedef struct {
+    bridge_table_row_t rows[CHANGES_SEEN];
+    uint64_t ids[CHANGES_SEEN][CHANGES_ENTITIES];
+    int count;
+} changes_shown_t;
+
+typedef struct {
+    plan_world_t w;
+    uint64_t ids[CHANGES_ENTITIES];
+    bool has[CHANGES_ENTITIES][CHANGES_TYPES];
+    uint32_t types[CHANGES_TYPES];
+    bool changed[CHANGES_TYPES];
+    uint32_t emptied;
+} changes_t;
+
+void changes_show(const changes_t *s, changes_shown_t *n);
+bool changes_judge(const changes_t *s, uint32_t since,
+    const changes_shown_t *was, rules_try_t *t);
+
 bool kept_fail(rules_try_t *t, const char *format, ...);
 
 bool rules_clone(rules_try_t *t);
@@ -20,5 +47,6 @@ bool rules_ranges(rules_try_t *t);
 bool rules_losses(rules_try_t *t);
 bool rules_workers(rules_try_t *t);
 bool rules_usage(rules_try_t *t);
+bool rules_changes(rules_try_t *t);
 
 #endif

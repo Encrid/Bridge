@@ -25,8 +25,8 @@ static bool is_apart_changed(const storage_t *r, const storage_type_t *type,
     if (type->kept != BRIDGE_SPARSE_SET)
         return (type->kept != BRIDGE_TABLE && type->kept != BRIDGE_TOGGLE);
     t = r->set_table[type->slot];
-    return (is_since(*get_stamp(r, t, type->id), since)
-        || is_since(r->row_stamps[t], since));
+    return (is_since(*get_stamp(r, 0, type->id), since)
+        || is_since(*get_stamp(r, t, type->id), since));
 }
 
 static void list_table(const storage_t *r, uint32_t t, uint32_t since,

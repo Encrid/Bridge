@@ -9,10 +9,12 @@
     #include "bridge_cut.h"
     #include "storage_set.h"
     #include "storage_sets.h"
+    #include "storage_row_stamp.h"
 
 static inline void touch(storage_t *r, uint32_t t, bool columns)
 {
     r->tables[t].reshaped |= columns;
+    stamp_rows(r, t);
     if (r->tables[t].touched)
         return;
     r->tables[t].touched = true;

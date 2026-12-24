@@ -18,4 +18,5 @@ The pass that writes clears each table past `table_high`.
 | `clear_table` | Sets a table, its set, its columns and its marks to zero. |
 | `is_table_fit` | Tells if the values of one table keep the rules of the tables. |
 | `read_table` | Reads one table, and its set when it is live. |
+| `read_sets` | Reads what `put_sets` of the image put. |
 | `storage_restore_tables` | Reads the section 4. |

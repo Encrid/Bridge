@@ -7,7 +7,7 @@ It reads `stamps` and `row_stamps` of `docs/intern/storage/storage_inside.h.md`,
 ## The order
 
 First come the types of `listed` that no table holds, in the item of the table 0. A message has no column, so it never comes.
-Singletons and direct-indexed types always come. A sparse set comes by the stamp of its column, or of the rows of its set table.
+Singletons and direct-indexed types always come. A sparse set comes by the stamp of its column, or of its rows. The stamp of its rows is a place of its own, since the set table goes free when the set is empty: `docs/intern/storage/storage_row_stamp.h.md`.
 
 Then come the tables by id, but not the tables of the sparse sets.
 Its rows come first, by their stamp. Then each type of `listed` that the table holds comes, by the stamp of its column.

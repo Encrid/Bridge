@@ -6,7 +6,7 @@
 #include "storage_marks.h"
 #include "storage_bytes.h"
 #include "storage_reach.h"
-#include "storage_stamp.h"
+#include "storage_row_stamp.h"
 #include "storage_view.h"
 
 static bool is_same_shape(const storage_t *r, const row_mark_t *now,
@@ -82,7 +82,7 @@ void storage_compare_marks(const storage_t *r, row_mark_t *now,
     row_mark_column_t *c;
 
     now->born = p.old ? p.old->born : p.tick;
-    if (p.old != now || is_since(r->row_stamps[t], r->marked))
+    if (p.old != now || is_since(*get_row_stamp(r, t), r->marked))
         moved = mark_who(&p, get_who(r, &r->tables[t]));
     now->last = moved ? p.tick : p.old->last;
     for (uint32_t i = 0; i < now->count; i++) {
