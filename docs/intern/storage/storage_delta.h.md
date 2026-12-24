@@ -31,6 +31,6 @@ A `bit_runs_t` reads the runs of a toggle a second time, for its bits: `docs/int
 
 | Function | Result |
 | --- | --- |
-| `delta_at` | Gives `n` bytes at a place of a stream, or null with a refusal when the place or the bytes pass its end. |
-| `delta_peek` | Gives the next number of 32 bits of a stream without a read, or `UINT32_MAX` with a refusal when it passes the end. |
+| `delta_at` | Gives `n` bytes at a place of a stream, or null with a refusal when the bytes pass its end. The place is never past the end. |
+| `delta_peek` | Gives the next number of 32 bits of the base without a read. The caller knows that the base holds it. |
 | `delta_copy` | Copies the next `n` bytes of a stream to the output. |

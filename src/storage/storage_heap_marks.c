@@ -60,8 +60,7 @@ static void compare_items(const storage_t *r, heap_mark_t *c, uint32_t tick)
     for (uint32_t i = 0; i < c->count; i++) {
         b = &c->blocks[i];
         type = b->type & ~HEAP_DYING;
-        if (c->ticks[i] == tick || type >= r->type_room
-            || !is_since(r->item_stamps[type], r->marked))
+        if (c->ticks[i] == tick || !is_since(r->item_stamps[type], r->marked))
             continue;
         copy = r->heap_copy + (b->at - r->w->heap.base);
         if (memcmp(copy, r->w->shared + b->at, b->len)) {
