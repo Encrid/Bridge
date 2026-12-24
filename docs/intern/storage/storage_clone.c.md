@@ -23,4 +23,4 @@ An attach over the copy is written later by `write_all`, so it wins.
 | `remap_value` | Points each reference field of a copied value at the copy of its source. |
 | `copy_word` | Copies each type of one word of the work set that the source carries, and the blocks of its lists. |
 | `place_pair` | Places the copy of one pair, and copies its values. A source that is not alive gives none: its index can be past the end of `folded`. |
-| `storage_place_group` | Each pair of a group, in order. |
+| `storage_place_group` | Each pair of a group whose new id is alive, in order. The fold gave the others no place: `docs/intern/storage/storage_clone_fold.c.md`. |

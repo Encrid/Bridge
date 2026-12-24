@@ -53,3 +53,5 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `changes_taken` | Lists no rows of a table whose id a sparse set took. |
 | `put_rows` | Keeps the stamps of the rows that a refused move wrote. |
 | `written_gone` | Marks no table when a system leaves its walk empty by its own changes, after a write through a target term. |
+| `clone_gone` | The fold of a clone takes a new id that is dead. |
+| `clone_gone_place` | The place of a clone takes a new id that is dead. |

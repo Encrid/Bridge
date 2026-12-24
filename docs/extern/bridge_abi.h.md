@@ -1494,6 +1494,8 @@ These are not copied:
 - a source that is dead, a husk, or made in the same phase: its copy has no component, and its id stays good.
 
 A later `attach` or `detach` of a new id, before the barrier, changes the copy that this barrier makes.
+A `destroy` of a new id before that barrier leaves no copy of its source.
+
 A prefab is a tag of `BRIDGE_ON_CLONE_SKIP`, which each query of copies states `BRIDGE_NOT` of. No copy carries it.
 An observer hears each copy as an entity that enters, with each component attached. With `track_changes`, each copied column counts as changed.
 Each component that a source carries needs a grant to write it, or the namespace of the module: *Grants*.

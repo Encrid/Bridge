@@ -74,6 +74,12 @@ static void place_pair(storage_t *r, clone_group_t *g, uint32_t i)
 
 void storage_place_group(storage_t *r, clone_group_t *g)
 {
-    for (uint32_t i = 0; i < g->count; i++)
-        place_pair(r, g, i);
+    uint64_t made;
+    bool cut = BRIDGE_CUT(clone_gone_place);
+
+    for (uint32_t i = 0; i < g->count; i++) {
+        memcpy(&made, g->pairs + 16u * i + 8u, sizeof(made));
+        if (is_alive(r, made) | cut)
+            place_pair(r, g, i);
+    }
 }

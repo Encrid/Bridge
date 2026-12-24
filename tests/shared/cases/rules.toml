@@ -332,6 +332,20 @@ rows = [
     { name = "an-exclusive-system-that-empties-its-walk-marks-the-targets-that-it-wrote", in = "written --seeds 4", claims = { line = ["written: seeds 1 to 4: 4 passed, 0 failed"], lacks = ["FAIL"] }, false = "written --seeds 4 --cut written_gone" },
 ]
 
+[[case]]
+name = "bridge_reload-a-shutdown-that-destroys-the-new-ids-of-a-clone-leaves-no-copy"
+process = "signal"
+run = ["{out}/rules{exe}", "reclone", "--seeds", "8"]
+claims = { status = 0, line = ["reclone: seeds 1 to 8: 8 passed, 0 failed"], lacks = ["FAIL"] }
+false = { run = ["{out}/rules-cut{exe}", "reclone", "--seeds", "1", "--cut", "clone_gone"], crash = true }
+
+[[case]]
+name = "clone-places-no-copy-whose-new-id-is-dead"
+process = "signal"
+run = ["{out}/rules{exe}", "reclone", "--seeds", "8"]
+claims = { status = 0, line = ["reclone: seeds 1 to 8: 8 passed, 0 failed"], lacks = ["FAIL"] }
+false = { run = ["{out}/rules-cut{exe}", "reclone", "--seeds", "1", "--cut", "clone_gone_place"], crash = true }
+
 # The rule makes the calls that ask for memory fail, one after the other.
 [[case]]
 name = "rules-kept-memory"
