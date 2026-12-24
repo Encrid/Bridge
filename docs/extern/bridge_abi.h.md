@@ -1356,7 +1356,7 @@ A slot of `find` holds the type, as a slot of `declare` does. The type stays in 
 
 A system of `BRIDGE_RUN_SPLIT` in more than one slice cannot call `find`, as for `alloc`.
 When its last declarer unloads, its `on_unload` applies to its entities, and the type stays, empty, until each finder unloads.
-A finder can attach the type after that. When the last finder unloads, each entity loses the type, as with `BRIDGE_STRIP`.
+A finder can attach the type after that. When no module holds the type and no field of another type names it, the type goes. Each entity then loses it, as with `BRIDGE_STRIP`.
 A reload of a declarer that changes the layout of the type is refused while another module holds it: *At a reload*.
 
 `find` runs at any time. In `init` and `reload`, it gives the slot of a new type at once.
