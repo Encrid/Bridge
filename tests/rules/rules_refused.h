@@ -1,0 +1,76 @@
+/*
+** Copyright (C) 2026 Enkrid
+**
+** Under the GNU Affero General Public License, version 3 only: see license.
+*/
+#ifndef TEST_RULES_REFUSED_H
+    #define TEST_RULES_REFUSED_H
+
+    #include "rules.h"
+
+/*
+** The rule of the refused calls. Each trial is 1 refusal of 1 call:
+** - NOW: the image and the checksum are equal right after the refusal.
+** - FRAME: as a refused reload, the image is equal after 1 frame.
+** - BOTH: the twin does all but the refused call too, as a module whose act
+**   fails: it answers a failure in place of the call.
+** Each trial gives true when the call was refused.
+*/
+enum refused_kind : uint32_t {
+    REFUSED_NOW,
+    REFUSED_FRAME,
+    REFUSED_BOTH
+};
+
+constexpr uint32_t REFUSED_HEARD = 4096;
+constexpr uint32_t REFUSED_LAST = 8;
+
+typedef struct refused refused_t;
+
+typedef struct {
+    const char *name;
+    const char *call;
+    const char *says;
+    bool (*run)(refused_t *x);
+    uint32_t arg;
+    enum refused_kind kind;
+} refused_trial_t;
+
+struct refused {
+    rules_world_t s;
+    rules_rng_t r;
+    const refused_trial_t *k;
+    rules_bytes_t side;
+    bool refuse;
+    bool in_sink;
+    uint32_t sink_refused;
+    char heard[REFUSED_HEARD];
+    uint32_t heard_len;
+};
+
+extern const char REFUSED_ME[];
+
+uint32_t refused_host_trials(const refused_trial_t **trials);
+uint32_t refused_write_trials(const refused_trial_t **trials);
+uint32_t refused_load_trials(const refused_trial_t **trials);
+uint32_t refused_module_trials(const refused_trial_t **trials);
+
+typedef struct {
+    uint32_t call;
+    uint32_t when;
+    uint32_t good;
+    bool refuse;
+    uint64_t foreign;
+} refused_given_t;
+
+void refused_state(bridge_artifact_t *a, const char *identity,
+    const char *file, const refused_given_t *g);
+bool refused_open(refused_t *x, uint64_t seed);
+void refused_close(refused_t *x);
+void refused_step(refused_t *x, uint32_t step);
+uint32_t refused_from_sink(refused_t *x);
+void refused_forget(refused_t *x);
+
+bool rules_refused(rules_try_t *t);
+
+#endif
