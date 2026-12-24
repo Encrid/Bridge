@@ -290,7 +290,7 @@ def hooked(root):
 
 def main():
     args = shared.arguments(toolchain='--toolchain')
-    config = shared.config(args.root, args.toolchain)
+    config = shared.config_of(args.root, args.toolchain)
     home = shared.this_target(config['targets']) or die('fetch runs on a machine of a target')
     zig = zig_found(config['zig']) or fetch_zig(config, home)
     print(zig)

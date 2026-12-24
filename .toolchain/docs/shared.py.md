@@ -37,7 +37,7 @@ Then each tool but `clean.py` calls `inside()`. Thus a tool that runs alone also
 | `die(why)` | Stops the tool with the message `<tool>: <why>`, where `<tool>` is the file name of the tool. |
 | `known(table, what, where)` | Gives `table`. It stops if `table` has a key that `KEYS[what]` does not have. |
 | `merged(into, more, name, whence, above)` | Adds the keys of `more`, the file `name`, to `into`, as the section *The configuration* tells. `whence` gives the file of each key. |
-| `config(root, every)` | Gives the configuration of the project in `root`, with no file whose name ends with `.local.toml`. It keeps only the targets of `[project] targets`, unless `every` is set. |
+| `config_of(root, every)` | Gives the configuration of the project in `root`, with no file whose name ends with `.local.toml`. It keeps only the targets of `[project] targets`, unless `every` is set. |
 | `picked(whole)` | Gives the targets of `[project] targets`, or stops with a fault of `.toolchain/docs/project.toml.md`, *[project]*. |
 | `zig_folder(zig)` | The whole path of `[zig] folder`, from `HERE`, with `{version}` replaced by `[zig] version`. |
 | `held(path, folder)` | Tells if a path is the folder of a part, or is in it. |
@@ -69,7 +69,7 @@ Then each tool but `clean.py` calls `inside()`. Thus a tool that runs alone also
 
 ## The configuration
 
-`config` reads `.toolchain/toolchain.toml` of `HERE`, then `.toolchain/project.toml` of the root, if the root has it.
+`config_of` reads `.toolchain/toolchain.toml` of `HERE`, then `.toolchain/project.toml` of the root, if the root has it.
 Then it reads each `.toml` file of `.toolchain/config` and of its folders, in the order of their paths.
 `merged` adds each key of a later file to the configuration:
 

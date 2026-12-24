@@ -9,7 +9,7 @@ import tomllib
 
 import build
 import fetch
-from shared import arguments, config, die, files, header, located, ours, report
+from shared import arguments, config_of, die, files, header, located, ours, report
 
 DEFINED = {ast.FunctionDef: 'function', ast.AsyncFunctionDef: 'function', ast.ClassDef: 'class'}
 PLACE = re.compile(r' \(at line (\d+), column \d+\)$')
@@ -110,7 +110,7 @@ def unparsed(text):
 def main():
     args = arguments()
     root = args.root
-    settings = config(root)
+    settings = config_of(root)
     paths = ours(root)
     unicode = set(files(root, settings.get('check', {}).get('unicode', [])))
     words = settings.get('check', {}).get('retired', {})

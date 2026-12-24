@@ -6,7 +6,7 @@ import subprocess
 import sys
 import tomllib
 
-from shared import arguments, base, config, die, part_of, repository
+from shared import arguments, base, config_of, die, part_of, repository
 
 TOPS = ('src/', 'include/', 'tests/')
 CONFIG = '.toolchain/config/'
@@ -115,7 +115,7 @@ def main():
     except OSError:
         die('cannot read the list %s' % args.changed)
     paths = [line.strip().replace('\\', '/') for line in text.splitlines() if line.strip()]
-    found = scoped(config(args.root), args.root, paths, args.into)
+    found = scoped(config_of(args.root), args.root, paths, args.into)
     if found:
         sys.stdout.buffer.write((' '.join('--group %s' % group for group in found) + '\n').encode('utf-8'))
 

@@ -8,7 +8,7 @@ from pathlib import Path
 import shared
 
 ROOT = shared.arguments().root
-CONFIG = shared.config(ROOT)
+CONFIG = shared.config_of(ROOT)
 STYLE = CONFIG['style']
 
 COLUMNS = STYLE['columns']

@@ -3,7 +3,7 @@
 # Under the GNU Affero General Public License, version 3 only: see license.
 import re
 
-from shared import arguments, config, ours, report
+from shared import arguments, config_of, ours, report
 
 WORKFLOW = re.compile(r'\.github/workflows/[^/]+\.yml')
 TOOLCHAIN = '.github/workflows/toolchain.yml'
@@ -82,7 +82,7 @@ def main():
     paths = sorted(path for path in ours(root) if WORKFLOW.fullmatch(path))
     doc = (root / DOC).read_text(encoding='utf-8') if (root / DOC).is_file() else ''
     texts = [(root / path).read_text(encoding='utf-8') for path in paths]
-    report(faults(root, paths, set(config(root)['targets']), set(config(root, True)['targets']))
+    report(faults(root, paths, set(config_of(root)['targets']), set(config_of(root, True)['targets']))
            + [fault for path, text in zip(paths, texts) for fault in job_faults(path, text)]
            + gate_faults(texts, doc), len(paths), 'workflows')
 

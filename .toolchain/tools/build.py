@@ -511,7 +511,7 @@ def views(config, parts):
 
 
 def joined(args):
-    config = shared.config(args.root)
+    config = shared.config_of(args.root)
     target = args.target or shared.this_target(config['targets']) or die('no target runs here: name one')
     build = Path(shared.variables(config, args, target, '')['build'])
     for part in args.part or []:
@@ -540,7 +540,7 @@ def caches_of(config, root):
 
 
 def prepared(args, here=False):
-    config = shared.config(args.root, getattr(args, 'toolchain', False))
+    config = shared.config_of(args.root, getattr(args, 'toolchain', False))
     home = shared.this_target(config['targets'])
     target = args.target or home or die('no target runs on %s %s: name one' % (platform.system(), platform.machine()))
     if target not in config['targets']:
