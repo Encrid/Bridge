@@ -111,6 +111,8 @@ The signature of an `abi_entry_t` is `params` and `param_count`, and `results` a
 | `abi_refuse` | `src/abi/abi_alloc.c` | Refuses the call in progress: `docs/intern/abi/abi_alloc.c.md`, *Functions*. |
 | `abi_define` | `src/abi/abi_define.c` | Defines the imports of an instance: `docs/intern/abi/abi_define.c.md`, *Functions*. |
 | `abi_marks` | `src/abi/abi_alloc.c` | Makes room for the marks: `docs/intern/abi/abi_alloc.c.md`, *Functions*. |
+| `abi_take_range` | `src/abi/abi_range.c` | Goes to the next range of a share: `docs/intern/abi/abi_range.c.md`, *Functions*. |
+| `abi_read_value` | `src/abi/abi_value.c` | Finds the value of an attach: `docs/intern/abi/abi_value.c.md`, *Functions*. |
 | `abi_park` | `src/abi/abi_alloc.c` | Parks a system for a reload: `docs/intern/abi/abi_alloc.c.md`, *Functions*. |
 | `abi_unpark` | `src/abi/abi_alloc.c` | Puts a parked system back: `docs/intern/abi/abi_alloc.c.md`, *Functions*. |
 | `abi_hear` | `src/abi/abi_system.c` | Lists a change for an observer: `docs/intern/abi/abi_system.c.md`, *Functions*. |

@@ -7,12 +7,19 @@
 #include "game.h"
 #include "offsets_idle.h"
 
+#ifdef FEW
+constexpr uint32_t ENTITIES = 8;
+#else
 constexpr uint32_t ENTITIES = 1000;
+#endif
 
 static uint32_t position;
 static uint32_t marked;
 static uint32_t moving;
 static uint32_t counting;
+#ifdef COPY
+static float copy[ENTITIES];
+#endif
 
 #ifdef MARKER
 TEST_EXPORT void MARKER(void)
@@ -35,8 +42,12 @@ BRIDGE_EXPORT(move) int move(void)
         table = bridge_get_span_table(span);
         r = 0;
         while (r < count) {
+#ifdef COPY
+            copy[r] = BRIDGE_GET(position_t, x, position, table, r) + 1.0f;
+#else
             BRIDGE_SET(position_t, x, position, table, r,
                 BRIDGE_GET(position_t, x, position, table, r) + 1.0f);
+#endif
             r++;
         }
         s++;

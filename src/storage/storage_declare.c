@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "storage_bytes.h"
+#include "storage_page.h"
 #include "storage_reach.h"
 #include "storage_set.h"
 
@@ -56,6 +57,8 @@ static void file_type(storage_t *r, storage_type_t *type)
     enum bridge_storage kept = type->kept;
 
     r->types[type->id] = type;
+    stamp_cells(r, type->id, 0);
+    stamp_cells(r, type->id, 1);
     if (kept == BRIDGE_SPARSE_SET)
         r->set_type[type->slot] = type;
     if (kept == BRIDGE_DIRECT_INDEXED)

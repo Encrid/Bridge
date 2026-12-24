@@ -6,7 +6,25 @@
 #include "storage.h"
 #include "storage_reach.h"
 #include "storage_read.h"
+#include "storage_set.h"
 #include "storage_view.h"
+
+static bool is_live(const storage_t *r, uint32_t e)
+{
+    const bridge_entity_t *p = &r->index[e];
+
+    return (p->table != DEAD && (p->table || p->row != HELD));
+}
+
+static bool is_given_fit(const storage_t *r, uint32_t slot)
+{
+    const uint64_t *given = get_given(r, slot);
+    uint32_t e = 0;
+
+    while (e < r->high && (!set_has(given, e) || (e && is_live(r, e))))
+        e++;
+    return (e >= r->high);
+}
 
 static bool is_set_fit(const storage_t *r, uint32_t t)
 {
@@ -21,7 +39,7 @@ static bool is_set_fit(const storage_t *r, uint32_t t)
     for (uint32_t row = 0; row < tab->rows; row++) {
         e = (uint32_t)who[row];
         p = &r->index[e];
-        if (p->table == DEAD || where[e] != row + 1u
+        if (!is_live(r, e) || where[e] != row + 1u
             || who[row] >> 32 != p->generation)
             return (false);
     }
@@ -31,12 +49,18 @@ static bool is_set_fit(const storage_t *r, uint32_t t)
 bool storage_check_sets(const storage_t *r, image_in_t *in)
 {
     uint32_t t = 1;
+    uint32_t slot = 0;
 
     while (t < r->table_high && (!r->tables[t].live || !r->tables[t].set
         || is_set_fit(r, t)))
         t++;
+    while (slot < r->direct_room && (!r->direct_type[slot]
+        || is_given_fit(r, slot)))
+        slot++;
     return (image_check(in, t >= r->table_high, "a row of a sparse set "
-        "holds no live entity, or two rows hold one entity"));
+        "holds no live entity, or two rows hold one entity")
+        && image_check(in, slot >= r->direct_room, "a direct-indexed cell "
+        "is given to no live entity"));
 }
 
 void storage_restore_who(const storage_t *r, image_in_t *in,

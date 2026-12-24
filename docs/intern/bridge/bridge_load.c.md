@@ -13,7 +13,7 @@ This file loads a module.
 6. Set aside the ids of the module before `init` runs, because `init` can spawn.
 7. Start the module, with `init` as its first call: `src/module/module_start.c`.
 8. Build the schedule again. It refuses a cycle, and a new system or observer that conflicts with another and that nothing orders.
-9. Write the settings into the config component. A refusal here is a refusal of the config, and stops nothing.
+9. Write the settings into the config component. The module exists, so a refusal here is a failure of the module.
 10. Put the module at the end of the list of modules.
 11. Let the world run again, if the world waits for this module.
 12. Run a barrier. It applies what `init` queued, and publishes the spans.
@@ -41,11 +41,13 @@ A failure after the record leaves storage as it was before the load:
 1. Give the lines that the module wrote to the sink of the host. Say that the module did not load. If its `on_error` is `fail`, stop the world.
 2. Take its systems and observers out first, because a query must not outlive a component that it names.
 3. Run its `shutdown`, if its `init` gave 0 and it has one.
-4. Release the ids set aside for it.
+4. Give the ids set aside for it and for its workers back: `docs/intern/storage/storage_ids_back.c.md`.
 5. Give the share back to the persistent arena.
 6. Release each component that no other module declares, with no policy.
 7. Discard the record, with the queue of what the module asked.
 8. Build the schedule again.
+
+Then `bridge_load` gives the turns of its calls back: `docs/intern/bridge/bridge_turns.c.md`.
 
 Step 1 gives the lines only if the module has its private memory, because its log ring is in it.
 Step 3 runs before step 7 destroys the instance, so the module can undo what its `init` did.
@@ -62,7 +64,7 @@ So the rebuild cannot be refused, and it asks for no memory.
 | Function | Result |
 | --- | --- |
 | `take_share` | Takes the share of the module of the persistent arena, and records it as the one range of the module, with all of it left. 1, with a record, and the module discarded, if there is no memory to keep track of it. |
-| `fail_load` | Gives the lines that the module wrote, and says that the load failed. Stops the world if the module states `fail` and the failure is not a refusal of the config. Runs the `shutdown` if `init` gave 0 and the module has one, and leaves storage as it was. Gives 1. |
-| `start_loaded` | Sets the ids aside, from the range of the module if one names it, runs `init`, builds the schedule again, and then writes the settings. 1 if a step fails, 2 if the config is refused, with why in `err`. |
+| `fail_load` | Gives the lines that the module wrote, and says that the load failed. Stops the world if the module states `fail`. Runs the `shutdown` if `init` gave 0 and the module has one, and leaves storage as it was. Gives 1. |
+| `start_loaded` | Sets the ids aside, from the range of the module if one names it. Marks the log of the ids: `docs/intern/storage/storage_id_log.c.md`. Then runs `init`, builds the schedule again, and writes the settings. 1 if a step fails, 2 if a setting is refused, with why in `err`. |
 | `commit_load` | Puts the module at the end of the list, notes it on the work list, lets the world run it, and runs a barrier. |
 | `bridge_load_now` | Loads a module. 0 if it loaded and the world runs, and 1 if not. |

@@ -23,7 +23,7 @@ int main(void)
         .validate = BRIDGE_FALSE, .track_changes = BRIDGE_FALSE,
         .observer_passes = 1, .stack = 1 << 20,
         .table_growth = 150, .table_hash_fill = 50, .table_retry = 50,
-        .table_keep = 1 };
+        .table_keep = 1, .failure_gap = BRIDGE_NONE };
     bridge_world_t *w = bridge_create(&cfg, say, nullptr);
 
     if (w)

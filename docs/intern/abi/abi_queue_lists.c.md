@@ -9,6 +9,8 @@ In the queue, `at` counts from the start of the value: `docs/extern/bridge_abi.h
 A head whose `at` is 0 keeps up to its room in the row.
 The whole change counts in `changes`. When it does not fit, `queue_change` refuses it as for each change.
 
+Each byte of the change that no value and no item fills is 0. An image and the checksum read a queue that waits, so 2 equal worlds must have equal bytes there.
+
 ## Functions
 
 | Function | Result |

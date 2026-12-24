@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#include "bridge_cut.h"
 #include "storage.h"
 #include "storage_image.h"
 #include "storage_read.h"
@@ -55,23 +56,41 @@ static void read_seeds(storage_t *r, image_in_t *in)
     r->seed_count = in->why ? 0 : count;
 }
 
+static void take_text(storage_t *r, image_in_t *in)
+{
+    uint64_t body = 0;
+
+    if (!storage_check_head(in, IMAGE_FULL) && image_head(in, &body))
+        r->seed_text = malloc((size_t)body + 1u);
+    if (!in->why && !r->seed_text)
+        (void)image_refuse(in, "there is no memory for the seed");
+    if (in->why)
+        return;
+    memcpy(r->seed_text, in->at + in->pos, (size_t)body);
+    *in = (image_in_t){ .at = r->seed_text, .end = body };
+    read_seeds(r, in);
+}
+
 int storage_seed_image(storage_t *r, const void *at, uint64_t len,
     char *why)
 {
     image_in_t in = { .at = at, .end = len, .section = 1 };
-    uint64_t body = 0;
+    storage_seed_t *seeds = r->seeds;
+    uint8_t *text = r->seed_text;
+    uint32_t count = r->seed_count;
 
-    storage_drop_seeds(r);
-    if (!storage_check_head(&in, IMAGE_FULL) && image_head(&in, &body))
-        r->seed_text = malloc((size_t)body + 1u);
-    if (!in.why && !r->seed_text)
-        (void)image_refuse(&in, "there is no memory for the seed");
+    r->seeds = nullptr;
+    r->seed_text = nullptr;
+    take_text(r, &in);
     if (!in.why) {
-        memcpy(r->seed_text, in.at + in.pos, (size_t)body);
-        in = (image_in_t){ .at = r->seed_text, .end = body };
-        read_seeds(r, &in);
+        free(seeds);
+        free(text);
+        return (0);
     }
-    if (in.why)
-        (void)snprintf(why, 256, "%s", in.why);
-    return (in.why != nullptr);
+    storage_drop_seeds(r);
+    r->seeds = seeds;
+    r->seed_text = text;
+    r->seed_count = count * !BRIDGE_CUT(seed_kept);
+    (void)snprintf(why, 256, "%s", in.why);
+    return (1);
 }

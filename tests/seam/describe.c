@@ -33,7 +33,8 @@ static void reload_kinds(host_t *h, const char *file)
 static void load_world(host_t *h, const char *world)
 {
     if (strcmp(world, "alone"))
-        load_kinds(h, "kind:one@0.1.0", "kinds");
+        load_kinds(h, "kind:one@0.1.0", strcmp(world, "turned") ? "kinds"
+            : "kinds-turned");
     if (!strcmp(world, "two"))
         load_kinds(h, "kind:two@0.1.0", "kinds");
     if (!strcmp(world, "other"))

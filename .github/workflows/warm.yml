@@ -2,14 +2,14 @@ name: warm
 
 on:
   push:
-    branches: [dev]
+    branches: [dev, main]
 
 permissions:
   contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   warm:
@@ -26,9 +26,6 @@ jobs:
           - target: aarch64-macos
             runner: macos-latest
             architecture: arm64
-          - target: x86_64-macos
-            runner: macos-15-intel
-            architecture: x64
           - target: x86_64-windows-gnu
             runner: windows-latest
             architecture: x64
@@ -51,8 +48,33 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: build/zig-cache/global
-          key: zig-${{ hashFiles('.toolchain/toolchain.toml', '.toolchain/graph.zig', '.toolchain/config/**', '.toolchain/runtime/**') }}-${{ matrix.target }}
+          key: zig-${{ matrix.target }}-${{ hashFiles('.toolchain/toolchain.toml') }}-${{ hashFiles('.toolchain/toolchain.toml', '.toolchain/graph.zig', '.toolchain/config/**', '.toolchain/runtime/**', '.toolchain/tools/**') }}-${{ github.sha }}
+          restore-keys: |
+            zig-${{ matrix.target }}-${{ hashFiles('.toolchain/toolchain.toml') }}-${{ hashFiles('.toolchain/toolchain.toml', '.toolchain/graph.zig', '.toolchain/config/**', '.toolchain/runtime/**', '.toolchain/tools/**') }}-
+            zig-${{ matrix.target }}-${{ hashFiles('.toolchain/toolchain.toml') }}-
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            build/zig-cache/local
+            build/trees
+          key: zig-local-${{ matrix.target }}-${{ hashFiles('.toolchain/toolchain.toml', '.toolchain/graph.zig', '.toolchain/config/**', '.toolchain/runtime/**', '.toolchain/tools/**') }}-${{ github.sha }}
+          restore-keys: zig-local-${{ matrix.target }}-${{ hashFiles('.toolchain/toolchain.toml', '.toolchain/graph.zig', '.toolchain/config/**', '.toolchain/runtime/**', '.toolchain/tools/**') }}-
+      - name: Runner
+        run: |
+          python .toolchain/tools/runner.py --target ${{ matrix.target }} > "$RUNNER_TEMP/runner.sh"
+          bash -e "$RUNNER_TEMP/runner.sh"
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        id: archive
+        with:
+          path: build/archives
+          key: zig-archive-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.toolchain/toolchain.toml') }}-${{ hashFiles('.toolchain/project.toml', '.toolchain/config/**') }}
+          restore-keys: zig-archive-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.toolchain/toolchain.toml') }}-
       - name: Fetch
         run: python project.py fetch
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        if: steps.archive.outputs.cache-hit != 'true'
+        with:
+          path: build/archives
+          key: zig-archive-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.toolchain/toolchain.toml') }}-${{ hashFiles('.toolchain/project.toml', '.toolchain/config/**') }}
       - name: Build
-        run: python project.py build --target ${{ matrix.target }}
+        run: python project.py test --build --target ${{ matrix.target }}

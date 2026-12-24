@@ -82,3 +82,21 @@ void test_say_skip_list(host_t *h)
     late.id = fresh;
     printf("after the phase %d\n", bridge_write(h->w, ME, &late, 1));
 }
+
+void test_say_skip_heard(host_t *h)
+{
+    uint32_t pos = test_find_type(h, "shown:Pos");
+    uint64_t ids[2] = {};
+    bridge_edit_t list[2];
+
+    printf("spawned %d\n", bridge_spawn(h->w, ME, ids, 2));
+    list[0] = (bridge_edit_t){ BRIDGE_EDIT_DESTROY, 0, ids[1], nullptr };
+    list[1] = list[0];
+    printf("gone %d\n", bridge_write(h->w, ME, list, 1));
+    list[0] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, pos, ids[0], nullptr };
+    printf("heard list %d\n", bridge_write(h->w, ME, list,
+        strcmp(h->arg, "skip-heard-dead") ? 1 : 2));
+    if (strstr(h->arg, "left"))
+        printf("left list %d\n", bridge_write(h->w, ME, &list[1],
+            strcmp(h->arg, "skip-heard-left-dead") ? 0 : 1));
+}

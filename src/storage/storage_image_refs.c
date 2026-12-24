@@ -5,7 +5,7 @@
 */
 #include "storage_image.h"
 
-static void put_ref(const storage_ref_t *ref, image_out_t *o)
+void storage_image_ref(const storage_ref_t *ref, image_out_t *o)
 {
     image_put_u64(o, ref->target);
     image_put_u32(o, ref->holder);
@@ -20,12 +20,14 @@ void storage_image_refs(const storage_t *r, image_out_t *o)
 {
     uint32_t high = r->refs ? r->ref_high : 0;
 
+    if (o->delta && storage_delta_refs(r, o))
+        return;
     image_put_u32(o, high);
     image_put_u32(o, r->refs ? r->ref_free : 0);
     image_put_u32(o, r->refs ? r->ref_used : 0);
     image_put_u32(o, 0);
     for (uint32_t i = 1; i < high; i++)
-        put_ref(&r->refs[i], o);
+        storage_image_ref(&r->refs[i], o);
     if (!r->refs)
         return;
     image_put(o, r->by_target, 4ull * r->high);

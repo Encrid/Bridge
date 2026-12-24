@@ -8,6 +8,7 @@
 
 #include "abi_slots.h"
 #include "abi_subscribe.h"
+#include "bridge_cut.h"
 
 static int read_changes(subscribing_t *g)
 {
@@ -15,20 +16,19 @@ static int read_changes(subscribing_t *g)
     bridge_system_t *s = g->s;
     const char *at = g->changes;
     uint32_t slot;
-    uint32_t i = 0;
+    bool cut = BRIDGE_CUT(abi_change_grant);
 
-    while (i < g->change_count) {
+    for (uint32_t i = 0; i < g->change_count; i++) {
         slot = get_slot(at, i);
         if (slot >= m->declared_count)
             abi_refuse(m, "change %u of %s '%s' names slot %u, which it "
                 "never declared", i, g->what, g->name, slot);
-        if (!m->refused && !abi_is_writable(m, m->declared[slot]))
+        if ((!m->refused && !abi_is_writable(m, m->declared[slot])) & !cut)
             abi_refuse(m, "%s '%s' may not attach or detach '%s': no grant "
                 "says so", g->what, g->name, m->declared[slot]->name);
         if (m->refused)
             return (1);
         s->changes[s->change_count++] = m->declared[slot];
-        i++;
     }
     return (0);
 }

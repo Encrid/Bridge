@@ -39,14 +39,14 @@ static void time_round(storage_test_t *t, storage_test_times_t *m, bool first)
     }
 }
 
-static void say_ops(const storage_test_times_t *m)
+static void say_ops(const storage_test_times_t *m, uint32_t rounds)
 {
     constexpr uint32_t last = STORAGE_TEST_OPS - 1;
     uint32_t i = 0;
 
     printf("%u entities, the best of %u rounds, and the first, where tables "
         "are new; and what the module's own call cost\n", MEASURE_COUNT,
-        STORAGE_TEST_MEASURE_ROUNDS);
+        rounds);
     while (i < last) {
         if (OPS[i].what)
             printf("%-38s %7.1f ns each   first %7.1f   call %5.1f\n",
@@ -63,15 +63,16 @@ static int measure_changes(storage_test_t *t)
     storage_test_times_t m = {};
     bridge_artifact_t a = storage_test_state(STOREBIG_PATH, MEASURE_COUNT,
         1 << 20, 64 << 20);
+    uint32_t rounds = storage_test_get_rounds(t, STORAGE_TEST_MEASURE_ROUNDS);
     uint32_t round = 0;
 
     if (storage_test_load(t, &a))
         return (1);
-    while (round < STORAGE_TEST_MEASURE_ROUNDS) {
+    while (round < rounds) {
         time_round(t, &m, !round);
         round++;
     }
-    say_ops(&m);
+    say_ops(&m, rounds);
     (void)storage_test_time_barrier(t, "spawn");
     (void)storage_test_time_barrier(t, "attach_both");
     storage_test_say_held(t->w);

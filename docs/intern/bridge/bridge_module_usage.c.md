@@ -10,9 +10,12 @@ Each is a field of the module, so the file reads it straight and copies it to th
 It fills a row only when `out` has space for that row, so a null `out` or a short `max` never overflows. It returns the count of modules either way.
 `bridge_module_usage` wraps the walk; it holds the world yet asks for no ownership, as the other readers do.
 
+The ids of a row are those that the block of the module still holds, and the blocks of its workers too. An id that a spawn took is an entity of the world, and counts in no row.
+
 ## Functions
 
 | Function | Result |
 | --- | --- |
+| `count_ids` | Gives the ids that a module and its workers hold for their spawns. |
 | `bridge_module_usage_now` | Walks the loaded modules and fills up to `max` rows, each the four owned keys of one module. |
 | `bridge_module_usage` | Holds the world, runs the walk, and returns -1 when a second thread is mid-call. |

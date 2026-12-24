@@ -146,6 +146,8 @@ uint64_t storage_test_time_barrier(storage_test_t *t, const char *phase);
 
 uint64_t storage_test_time_systems(storage_test_t *t, const char *phase);
 
+uint32_t storage_test_get_rounds(const storage_test_t *t, uint32_t full);
+
 uint64_t storage_test_time_least(storage_test_t *t, const char *phase,
     uint32_t rounds);
 
@@ -185,6 +187,7 @@ enum storage_test_end storage_test_count_all(storage_test_t *t);
 enum storage_test_end storage_test_move_many(storage_test_t *t);
 enum storage_test_end storage_test_grow_many(storage_test_t *t);
 enum storage_test_end storage_test_wrap_generation(storage_test_t *t);
+enum storage_test_end storage_test_resize_freed(storage_test_t *t);
 typedef struct {
     bridge_world_t w;
     bridge_system_t *list[BOTH_ROOM];
@@ -210,6 +213,7 @@ enum storage_test_end storage_test_script(storage_test_t *t);
 void storage_test_script_trace(storage_test_t *t);
 void storage_test_script_names(storage_test_t *t);
 bool storage_test_script_kept(storage_test_t *t, const char *step);
+bool storage_test_script_switch(storage_test_t *t, const char *step);
 enum storage_test_end storage_test_keep_block(storage_test_t *t);
 enum storage_test_end storage_test_keep_reload(storage_test_t *t);
 enum storage_test_end storage_test_keep_walk(storage_test_t *t);
@@ -223,6 +227,7 @@ enum storage_test_end storage_test_keep_tables(storage_test_t *t);
 enum storage_test_end storage_test_keep_full(storage_test_t *t);
 enum storage_test_end storage_test_keep_unload(storage_test_t *t);
 enum storage_test_end storage_test_keep_set(storage_test_t *t);
+enum storage_test_end storage_test_keep_set_full(storage_test_t *t);
 enum storage_test_end storage_test_keep_two(storage_test_t *t);
 enum storage_test_end storage_test_publish_one(storage_test_t *t);
 uint32_t *storage_test_cell_of(const bridge_world_t *w, const char *identity,
@@ -309,6 +314,8 @@ enum storage_test_end storage_test_call_on_ids(storage_test_t *t);
 enum storage_test_end storage_test_seat_seeds(storage_test_t *t);
 enum storage_test_end storage_test_image_live(storage_test_t *t);
 enum storage_test_end storage_test_delta_live(storage_test_t *t);
+enum storage_test_end storage_test_wrap(storage_test_t *t);
+enum storage_test_end storage_test_wrap_rows(storage_test_t *t);
 bridge_world_t *storage_test_open_queued(storage_test_t *t, int frames,
     bool grow, bool reload);
 uint8_t *storage_test_take_whole(bridge_world_t *w, int64_t *len);

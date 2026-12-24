@@ -33,7 +33,8 @@ To keep a changed setting across a restart, a native module writes a file, and t
 
 `config_seed` runs once for a load, after the schedule accepts the load: `docs/intern/bridge/bridge_load.c.md`, *The steps of a load*.
 Only the last step writes into storage and into the heap. Thus a refusal of a setting leaves both as they were.
-With no room in the heap for the texts, the last step frees the blocks it took. The load is refused, and the singleton stays unset.
+With no room in `[budget] references` for the component, the last step writes nothing.
+With no room in the heap for the texts, the last step frees the blocks it took. The load is refused, and an older value of the singleton comes back: `docs/intern/storage/storage_single.c.md`.
 
 The steps:
 
@@ -55,5 +56,6 @@ The reason of a refusal goes into the error of the load.
 | --- | --- |
 | `check_taken` | Refuses a config component that is already the settings of another module: it is one value, so it is one module's. |
 | `find_config` | Finds the component that the config of the module names, among what its `init` declared. It must be a struct and a singleton that is no other module's settings. |
-| `seed_all` | Writes each setting into one value of the config component, and its texts after the value. When no setting was refused, gives the singleton that value and its texts. Refuses, with a reason, if there is no memory for the value or no room in the heap. |
+| `give_row` | Gives the singleton the value of the settings and its texts. Refuses, with a reason, if the budget has no room for its texts or its references. |
+| `seed_all` | Writes each setting into one value of the config component, and its texts after the value. When no setting was refused, gives the singleton that value and its texts. Refuses, with a reason, if there is no memory for the value. |
 | `config_seed` | Checks the settings of a module, and writes them into the component that its config names. Gives 0, or 1 with `err`. |

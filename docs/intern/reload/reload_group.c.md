@@ -9,6 +9,7 @@ It includes `src/bridge/bridge_inside.h` and `src/reload/reload.h`.
 The list is replaced at one barrier, or not at all.
 Every member must run on a backend that holds both instances at once, or Bridge refuses the list and names the member.
 Bridge marks each old as regrouping before any new instance starts.
+A member whose old is marked already names that module a second time, also with another version, so Bridge refuses the list.
 So a member that supersedes a shared type does not read another member of the list as a rival declarer.
 
 ## The order of the steps
@@ -26,7 +27,7 @@ A refused build, or a move of rows that failed after a build, leaves other level
 Each undo first calls the `shutdown` of a new instance whose `reload` gave 0: `docs/intern/reload/reload_fail.c.md`, *The new instance taken out*.
 
 The member whose start failed is undone at once. First, the log ring of its new instance is drained, when that instance has its private memory. Then a record says why, and the undo follows.
-A member whose `reload` failed gets no `shutdown`, so only this step gives its lines. Then `group_fail` undoes each member that started, in the order of the list.
+A member whose `reload` failed gets no `shutdown`, so only this step gives its lines. Then `group_fail` undoes each member that started, the last one first: `docs/intern/storage/storage_ids_back.c.md`, *The order*.
 `docs/extern/bridge.h.md`, *bridge_reload*, tells what a caller sees.
 
 ## Functions
@@ -34,7 +35,7 @@ A member whose `reload` failed gets no `shutdown`, so only this step gives its l
 | Function | Result |
 | --- | --- |
 | `undo_member` | Drops one member's new instance with `reload_undo`, and unparks the systems of its old. |
-| `validate_group` | Checks each member. Refuses an empty list, a non-side-by-side module, or a repeated identity. Marks each old as regrouping. |
+| `validate_group` | Checks each member. Refuses an empty list, a non-side-by-side module, or a module that 2 members name. Marks each old as regrouping. |
 | `start_members` | Grows, records and starts each new instance beside its old. At the first start that fails, it gives the lines of that instance to the sink, refuses the member and undoes it. Gives how many started. |
 | `group_fail` | Undoes the started members, clears every mark, builds the schedule again, frees the list, and gives 1. |
 | `bridge_reload_group_now` | Validates, starts, checks the schedule, moves the rows, then commits at one barrier. |

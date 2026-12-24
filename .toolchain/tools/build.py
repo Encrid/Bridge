@@ -12,6 +12,7 @@ import zipfile
 from pathlib import Path
 
 import fetch
+import scan
 import shared
 import take
 from shared import die, expand, expanded, files, known, located, run, sha256
@@ -78,29 +79,35 @@ def moved(path, tree):
     return path
 
 
-def planned(config, values, artifact, tree=None):
-    kind = config['kinds'][artifact['kind']]
+def output_of(config, values, artifact):
     mine = dict(values)
     if 'target' in artifact:
         mine.update(config['targets'][artifact['target']], target=artifact['target'])
-    name = expand(artifact['name'], mine)
-    mine['name'] = name
+    mine['name'] = expand(artifact['name'], mine)
+    return mine, Path(values['out']) / artifact.get('folder', '') / expand(config['kinds'][artifact['kind']]['output'], mine)
+
+
+def planned(config, values, artifact, tree=None):
+    kind = config['kinds'][artifact['kind']]
+    mine, output = output_of(config, values, artifact)
+    name = mine['name']
     sources = files(Path(values['root']), expanded(artifact['sources'], mine))
     if not sources:
         die('no file matches the sources of %s' % name)
-    output = Path(values['out']) / artifact.get('folder', '') / expand(kind['output'], mine)
     work = Path(values['out']) / 'obj' / output.relative_to(values['out'])
+    included = expanded(artifact.get('include', []), mine)
     mine.update(sources=[moved(source, tree) for source in sources], output=output.as_posix(), work=work.as_posix(),
+                plain=sources, plain_include=['-I' + folder for folder in included],
                 defines=['-D' + define for define in expanded(artifact.get('defines', []), mine)],
-                include=['-I' + moved(folder, tree) for folder in expanded(artifact.get('include', []), mine)],
+                include=['-I' + moved(folder, tree) for folder in included],
                 link=expanded(artifact.get('link', []), mine), archives=expanded(artifact.get('archives', []), mine),
                 manifest=expanded(artifact.get('manifest', []), mine),
                 objects=[])
     mine['inputs'] = ['--embed-dir=' + folder for folder in dict.fromkeys(Path(file).parent.as_posix() for file in read(artifact, mine))]
     if tree:
         mine['tree'] = Path(tree).as_posix()
-    mine['flags'] = expanded(kind.get('flags', []) + (kind.get('probed', []) if tree else []) + artifact.get('flags', []),
-                             mine)
+    mine['probed'] = expanded(kind.get('probed', []), mine) if tree else []
+    mine['flags'] = expanded(kind.get('flags', []) + artifact.get('flags', []), mine)
     return kind, mine
 
 
@@ -177,8 +184,47 @@ def arg(kind, value, prefix=''):
     return {'kind': kind, 'prefix': prefix, 'value': str(value)}
 
 
-def marked(item, source, number):
-    for mark, kind, value in (('source', 'file', source), ('object', 'output', '%d.o' % number), ('deps', 'deps', '%d.d' % number)):
+def changed_in(root, tree, memo):
+    known = ('changed', tree)
+    if known not in memo:
+        memo[known] = {path for path in tree.rglob('*') if path.is_file()
+                       and not ((root / path.relative_to(tree)).is_file()
+                                and (root / path.relative_to(tree)).read_bytes() == path.read_bytes())}
+    return memo[known]
+
+
+def reach(root, source, flags, memo):
+    dirs, kept, headers, embeds = scan.split(root, flags)
+    if not (root / source).is_file() or not all(path.is_file() for path in headers):
+        return None
+    starts = [scan.full(root / source)] + headers
+    sets = [scan.reached(one, dirs, memo, embeds) for one in starts]
+    if None in sets or scan.unscannable(starts, dirs, kept, memo, embeds):
+        return None
+    return tuple(sorted({path for one in sets for path in one}))
+
+
+def shaped(mine, number, memo):
+    root, source, plain = scan.full(mine['root']), mine['sources'][number], mine['plain'][number]
+    include = mine['include']
+    reached = None if mine['inputs'] else reach(root, source, include + mine['flags'] + mine['defines'], memo)
+    if (source, include) != (plain, mine['plain_include']) and reached is not None:
+        changed = changed_in(root, scan.full(root / mine['tree']), memo)
+        if not changed.intersection(reached):
+            source, include = plain, mine['plain_include']
+            reached = reach(root, source, include + mine['flags'] + mine['defines'], memo)
+    defines = [one for one in mine['defines']
+               if reached is None or scan.system_read(one, mine.get('zig')) or scan.macro_used(one, reached, memo)]
+    return source, include, defines
+
+
+def object_names(sources):
+    names = [Path(source).name for source in sources]
+    return [name if names.count(name) == 1 else '%d_%s' % (number, name) for number, name in enumerate(names)]
+
+
+def marked(item, source, name):
+    for mark, kind, value in (('source', 'file', source), ('object', 'output', name + '.o'), ('deps', 'deps', name + '.d')):
         if item.endswith(MARKS[mark]):
             return arg(kind, value, item[:-len(MARKS[mark])])
     if INPUT in item:
@@ -202,7 +248,7 @@ def graphed(config, values, chosen, tree=None):
     root, out = Path(values['root']).resolve(), Path(values['out']).resolve()
     plans = [(artifact,) + specified(config, values, artifact, tree) for artifact in chosen]
     makers = {Path(mine['output']).resolve(): 'a%d' % index for index, (_, _, mine, _) in enumerate(plans)}
-    steps, done = [], []
+    steps, done, memo = [], [], {}
     for index, (artifact, kind, mine, spec) in enumerate(plans):
         name = mine['name']
         links = [Path(file).resolve() for file in mine['link'] + mine['archives']]
@@ -214,10 +260,12 @@ def graphed(config, values, chosen, tree=None):
             print('compiled, not linked: %s: %s is not there' % (name, missing[0]))
         objects, inputs = [], makers_of(artifact, mine, makers, index)
         marks = dict(mine, inputs=['--embed-dir=' + INPUT + maker for maker in inputs], **MARKS)
-        for number, source in enumerate(mine['sources'] if 'each' in kind else []):
-            argv = expanded(kind['each']['run'], marks)
+        names = object_names(mine['plain'])
+        for number in range(len(mine['sources']) if 'each' in kind else 0):
+            source, include, defines = shaped(mine, number, memo)
+            argv = expanded(kind['each']['run'], dict(marks, include=include, defines=defines))
             steps.append({'name': 'c%d_%d' % (index, number), 'program': argv[0], 'cwd': root.as_posix(),
-                          'args': [marked(item, source, number) for item in argv[1:]]})
+                          'args': [marked(item, source, names[number]) for item in argv[1:]]})
             objects.append(arg('made', 'c%d_%d' % (index, number)))
         args = [arg('text', Path(__file__).resolve().as_posix()), arg('text', '--one'), arg('file', spec.resolve().as_posix())]
         args += objects
@@ -307,6 +355,19 @@ def artifacts(config):
         found += [row] + [dict(row, **variant) for variant in row.get('variants', [])]
     rank = ranked(config)
     return sorted(found, key=lambda artifact: rank.get(artifact.get('part'), 0))
+
+
+def clashed(config, values, chosen):
+    makers = {}
+    for artifact in chosen:
+        mine, output = output_of(config, values, artifact)
+        makers.setdefault(output, []).append((mine['name'], artifact))
+    for output, same in makers.items():
+        parts = [artifact.get('part') for _, artifact in same]
+        if len(same) > 1 and (any(artifact.get('test') for _, artifact in same) or len(set(parts)) < len(parts)):
+            die('the artifacts %s make the same file %s' % (', '.join(
+                '%s of %s' % (name, artifact.get('part') or 'the project') for name, artifact in same),
+                output.relative_to(values['out']).as_posix()))
 
 
 def ranked(config):
@@ -470,6 +531,14 @@ def joined(args):
         print(archive.as_posix())
 
 
+def caches_of(config, root):
+    root, found = Path(os.path.abspath(root)), {}
+    for name, path in shared.caches(shared.HERE, config['build']['cache']).items():
+        path = Path(os.path.abspath(path))
+        found[name] = str(path.relative_to(root) if path.is_relative_to(root) else path)
+    return found
+
+
 def prepared(args, here=False):
     config = shared.config(args.root, getattr(args, 'toolchain', False))
     home = shared.this_target(config['targets'])
@@ -478,9 +547,10 @@ def prepared(args, here=False):
         die('no target %s; the targets: %s' % (target, ' '.join(config['targets'])))
     if here and target != home:
         die('%s does not run here: build it, and test it where it runs' % target)
-    cache, root = (shared.HERE / config['build']['cache']).resolve(), Path(args.root).resolve()
-    cache = cache.relative_to(root) if cache.is_relative_to(root) else cache
-    os.environ.update({name: str(cache / leaf) for name, leaf in CACHES.items()})
+    os.environ.update(caches_of(config, args.root))
+    given = shared.local(shared.HERE)
+    if given:
+        shared.cache_made(given)
     zig = fetch.zig_found(config['zig']) or die('zig %s is neither fetched nor on the path' % config['zig']['version'])
     values = shared.variables(config, args, target, zig)
     owned(config)
@@ -498,6 +568,7 @@ def ready(args, here=False):
 
 def made(config, values, tree=None, tests=True):
     chosen = [artifact for artifact in artifacts(config) if tests or not artifact.get('test')]
+    clashed(config, values, chosen)
     if runner(config) == 'zig':
         done = graphed(config, values, chosen, tree)
     else:

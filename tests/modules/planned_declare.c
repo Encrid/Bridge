@@ -1,0 +1,54 @@
+/*
+** Copyright (C) 2026 Enkrid
+**
+** Under the GNU Affero General Public License, version 3 only: see license.
+*/
+#include "planned.h"
+
+static uint32_t take_part(uint32_t *v, uint32_t most)
+{
+    const uint32_t part = *v % most;
+
+    *v /= most;
+    return (part);
+}
+
+/*
+** The sum of a plan: a kind, 8 to keep at a destroy, 16 to skip a clone, 32
+** times the place of on_unload after the policy, and 128 times the layout
+** of PLAYED.
+*/
+static bridge_declaration_t split(uint32_t v, uint32_t *layout)
+{
+    bridge_declaration_t d = { .struct_size = sizeof(d) };
+
+    d.kind = (enum bridge_kind)take_part(&v, 8);
+    d.on_destroy = take_part(&v, 2) ? BRIDGE_ON_DESTROY_KEEP
+        : BRIDGE_ON_DESTROY_REMOVE;
+    d.on_clone = take_part(&v, 2) ? BRIDGE_ON_CLONE_SKIP
+        : BRIDGE_ON_CLONE_COPY;
+    d.on_unload = (enum bridge_on_unload)(planned.policy
+        + take_part(&v, 4));
+    *layout = v % PLAYED_LAYOUTS;
+    return (d);
+}
+
+/* t <sum> <storage> <size> <align> <name> <descriptor> */
+void planned_declare(const test_api_t *api, planned_line_t *l)
+{
+    const uint32_t k = planned.type_count % PLANNED_MOST;
+    bridge_declaration_t d = split(planned_read_number(l),
+        &planned.layouts[k]);
+    const char *name;
+
+    d.storage = (enum bridge_storage)planned_read_number(l);
+    d.size = planned_read_number(l);
+    d.align = planned_read_number(l);
+    d.name_len = planned_read_word(l, &name);
+    d.name = test_put(api, name, d.name_len);
+    d.desc_len = (uint32_t)(l->end - l->at);
+    d.desc = d.desc_len ? test_put(api, l->at, d.desc_len) : 0;
+    planned.sizes[k] = d.size;
+    planned.types[k] = api->declare(api, test_put(api, &d, sizeof(d)));
+    planned.type_count++;
+}

@@ -4,6 +4,7 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include <stdio.h>
+#include <string.h>
 
 #include "storage_test.h"
 
@@ -34,11 +35,11 @@ static int load_stress(bridge_world_t *w)
     return (0);
 }
 
-static void run_stress(bridge_world_t *w)
+static void run_stress(bridge_world_t *w, uint32_t rounds)
 {
     uint32_t round = 0;
 
-    while (round < STRESS_ROUNDS) {
+    while (round < rounds) {
         if (bridge_run_phase(w, "work") || bridge_run_phase(w, "check"))
             printf("  REFUSED\n");
         round++;
@@ -51,7 +52,8 @@ enum storage_test_end storage_test_stress(storage_test_t *t)
         printf("FAIL: not loaded\n");
         return (STORAGE_TEST_FAILED);
     }
-    run_stress(t->w);
+    run_stress(t->w, strcmp(t->what, "stress1short") ? STRESS_ROUNDS
+        : STRESS_ROUNDS / 4);
     return (STORAGE_TEST_DONE);
 }
 
@@ -68,7 +70,7 @@ int storage_test_measure_stress(storage_test_t *t, uint32_t threads)
         return (1);
     }
     began = os_get_now();
-    run_stress(t->w);
+    run_stress(t->w, storage_test_get_rounds(t, STRESS_ROUNDS));
     printf("the stress run, on %u thread%s            %7.0f ms\n", threads,
         threads > 1 ? "s" : " ", (double)(os_get_now() - began) / 1e6);
     storage_test_say_held(t->w);

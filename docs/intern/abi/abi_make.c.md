@@ -17,7 +17,6 @@ The zero value is `size` zero bytes: what an attach with `BRIDGE_ZEROED` copies.
 A tag has no bytes, so its zero value is one byte that nothing reads.
 The types that the fields name are no more than the fields, so the room for them is one a field.
 
-
 ## A type kept
 
 The type keeps the copy of its descriptor that the parse made.

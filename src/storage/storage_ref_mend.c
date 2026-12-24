@@ -3,6 +3,9 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bridge_cut.h"
+#include "storage_change.h"
+#include "storage_forget.h"
 #include "storage_ref.h"
 
 static bool is_carried(const storage_t *r, const storage_ref_t *ref)
@@ -44,4 +47,14 @@ void storage_mend_refs(storage_t *r)
         return;
     storage_doom(r);
     count_all(r);
+}
+
+void storage_settle_single(storage_t *r, uint32_t added)
+{
+    if (!r->refs | BRIDGE_CUT(storage_seed_refs))
+        return;
+    r->ref_free_after = r->w->references - r->ref_used - added;
+    begin_entity(r, 0);
+    storage_settle_refs(r);
+    forget_changed(r);
 }

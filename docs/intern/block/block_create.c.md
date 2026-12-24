@@ -4,12 +4,13 @@ This file makes the shared block of a world, with storage in it, and has each ba
 
 ## The steps
 
-1. Check the budget: `docs/intern/block/block_budget.c.md`, *The checks*.
-2. Find where each part of the block begins: `src/block/block_layout.c`.
-3. Reserve the address space of the block, and commit the block.
-4. Keep the amounts of the budget in the world.
-5. Make the free gaps of the two regions, the record of the heap, the batch of messages, and storage.
-6. Have each backend adopt the block.
+`bridge_create` checks the budget before it: `docs/intern/bridge/bridge_create.c.md`, *The parts of a world*.
+
+1. Find where each part of the block begins: `src/block/block_layout.c`.
+2. Reserve the address space of the block, and commit the block.
+3. Keep the amounts of the budget in the world.
+4. Make the free gaps of the two regions, the record of the heap, the batch of messages, and storage.
+5. Have each backend adopt the block.
 
 If the operating system does not give the block, the budget cannot be satisfied, and the record tells how many bytes were asked for.
 Each other step that fails writes its own record, and the world is not made.

@@ -11,10 +11,10 @@ So an apply reads the rows without the section 4, and checks them against it.
 
 ## A delta
 
-In a delta, a table whose rows have a stamp at or after `since` comes whole, as above.
-Each other table comes as a part: the 4th number is 1, and no ids of rows follow.
-A part holds only its columns with a stamp at or after `since`, and its count of types counts only those.
-A part with no column still comes, so the join knows each table that has rows.
+In a delta, a table comes as a part when its mark was born before `since`, with the rows of now: `docs/intern/storage/storage_marks.h.md`.
+So the image of `since` holds the table. A part holds only the rows that changed: `docs/intern/storage/storage_image_part.c.md`.
+Each other table comes whole, as above.
+A part with no row still comes, so the join knows each table that has rows.
 
 ## The columns
 
@@ -27,6 +27,7 @@ The room of a table past its rows never reaches an image.
 | Function | Result |
 | --- | --- |
 | `put_column` | Puts the toggle bits and the bytes of one column. |
-| `count_columns` | Gives the count of the types of a table, or of those that changed for a part. |
-| `put_rows` | Puts one table, whole or as a part. |
+| `count_columns` | Gives the count of the types of a table. |
+| `put_whole` | Puts one table whole. |
+| `is_part` | Tells whether a delta puts table `t` as a part. |
 | `storage_image_rows` | Puts the section 5. |

@@ -3,9 +3,18 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bridge_cut.h"
 #include "storage_bytes.h"
 #include "storage_list.h"
 #include "storage_value.h"
+
+void storage_clear_rest(const list_at_t *at, uint32_t block, uint32_t used,
+    uint32_t len)
+{
+    uint32_t end = (len + HEAP_STEP - 1) & ~(HEAP_STEP - 1);
+
+    memset(at->r->w->shared + block + used, 0, end - used);
+}
 
 uint32_t storage_place_items(const list_at_t *at, const storage_list_t *l,
     const uint8_t *from, uint32_t count)
@@ -24,6 +33,8 @@ uint32_t storage_place_items(const list_at_t *at, const storage_list_t *l,
         memmove(shared + head.at, from, bytes);
     else if (head.count)
         memmove(shared + at->value + l->at + ITEMS, from, bytes);
+    if (head.at && !BRIDGE_CUT(list_gaps))
+        storage_clear_rest(at, head.at, bytes, bytes);
     write_head(at, l, head);
     return (count && !head.count);
 }
@@ -42,6 +53,7 @@ uint32_t storage_put_lists(const list_at_t *at, const storage_type_t *type,
         failed += storage_place_items(at, l, given.at ? queued + given.at
             : row + l->at + ITEMS, given.count);
     }
+    stamp_items(at->r, type->id, at->r->w->ticks);
     return (failed);
 }
 
@@ -77,5 +89,6 @@ uint32_t storage_copy_lists(storage_t *r, uint64_t from, uint32_t to,
         failed += storage_place_items(&at, &type->lists[k], items,
             head.count < head.room ? head.count : head.room);
     }
+    stamp_items(r, type->id, r->w->ticks);
     return (failed);
 }

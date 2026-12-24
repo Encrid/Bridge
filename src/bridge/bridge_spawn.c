@@ -3,6 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bridge_cut.h"
 #include "bridge_inside.h"
 #include "module.h"
 #include "say.h"
@@ -23,18 +24,33 @@ module_t *bridge_find_writer(bridge_world_t *w, const char *identity)
     return (m);
 }
 
+static uint32_t get_reach(const bridge_world_t *w, const module_t *m,
+    uint32_t count)
+{
+    uint32_t want = m->spawns > 0 ? (uint32_t)m->spawns : 0;
+    uint32_t kept = m->id_count - m->id_next;
+
+    if (kept >= count)
+        return (kept);
+    if (kept >= want)
+        return (want);
+    return (kept + storage_count_free(w->storage, m->range, want - kept));
+}
+
 static void refill_short(bridge_world_t *w, module_t *m, uint32_t count)
 {
     if (m->id_count - m->id_next >= count)
         return;
     storage_hand_out(w->storage, m->ids, m->id_next);
     block_refill(w, m);
+    m->ids_log.tick = w->ticks;
 }
 
 static int spawn_now(bridge_world_t *w, const char *identity, uint64_t *ids,
     uint32_t count)
 {
     module_t *m = bridge_find_writer(w, identity);
+    uint32_t held;
 
     if (!m)
         return (1);
@@ -42,12 +58,14 @@ static int spawn_now(bridge_world_t *w, const char *identity, uint64_t *ids,
         say_error(w, "module '%s' spawns nothing: it gives no list", identity);
         return (1);
     }
-    refill_short(w, m, count);
-    if (m->id_count - m->id_next < count) {
+    held = get_reach(w, m, count);
+    if (held < count) {
+        refill_short(w, m, count * BRIDGE_CUT(spawn_short));
         say_error(w, "module '%s' spawns nothing: it holds %u ids, and %u are "
-            "asked", identity, m->id_count - m->id_next, count);
+            "asked", identity, held, count);
         return (1);
     }
+    refill_short(w, m, count);
     for (uint32_t i = 0; i < count; i++)
         (void)abi_spawn(m, nullptr, &ids[i]);
     return (0);

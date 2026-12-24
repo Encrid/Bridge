@@ -41,9 +41,10 @@ There is one table for each set, with one exception.
 A strip at an unload can leave two tables of one set: `docs/intern/storage/storage_drop.h.md`, *What unload leaves behind*.
 Then the hash finds the table that was there first, which has `named`, and the other table lives until its rows leave.
 
-A table lives while it has rows.
-Storage makes it for the first entity that is to be in it.
-Storage gives back its block and its id at the barrier where its last row leaves.
+Storage makes a table for the first entity that is to be in it.
+At the barrier where its last row leaves, the table gives back its block, and keeps its id for `table_keep` barriers: `docs/intern/storage/storage_keep.h.md`.
+Then storage frees the table and its id. It frees them earlier in the cases of `docs/extern/bridge.h.md`, *The empty tables*.
+
 The table ids are dense, from 1. The id 0 is no table: an entity with nothing on it is there.
 The next table that storage makes takes a released id again.
 
@@ -228,9 +229,15 @@ The budget sizes it when the world is made: `docs/intern/block/block_budget.c.md
 | `columns` | For each table and type, where the column of the type is, and 0 if it has none. |
 | `col_hash` | For each table and type, the last hash of its column, for the checksum pass. Beside `columns`, and with its shape. Null while `validate` is off. |
 | `stamps` | For each table and type, the barrier after the last change of its column: `docs/intern/storage/storage_stamp.h.md`. Null while `track_changes` is off. |
-| `row_stamps` | For each table, the tick of the last barrier that changed its rows: `docs/intern/storage/storage_changes.c.md`. Null while `track_changes` is off. |
+| `row_stamps` | For each table, the tick of the last barrier that changed its rows: `docs/intern/storage/storage_changes.c.md`. The rows of a sparse set are in `stamps`, at the table 0. Null while `track_changes` is off. |
 | `delta_sum`, `delta_summed` | The checksum that the last delta stated, and whether it applied. The follow then keeps it: `docs/intern/storage/storage_delta.c.md`. |
+| `row_marks`, `marked` | The mark of the rows of each table, and the tick of their last refresh: `docs/intern/storage/storage_marks.h.md`. Null until the first take with `track_changes`. |
+| `cell_marks`, `type_sum`, `typed` | The marks of the section 6, the sum of the layout of the types, and the tick of its last change: `docs/intern/storage/storage_cell_marks.h.md`. |
+| `item_stamps` | For each type with lists, the tick of the last write term on it, and at `type_room` the last of all: `docs/intern/storage/storage_heap_marks.c.md`. Null while `track_changes` is off. |
+| `heap_mark`, `heap_copy`, `share_mark` | The marks of the section 8: `docs/intern/storage/storage_space_marks.h.md`. |
+| `cell_stamps` | The tick of the last write of each slot of cells: `docs/intern/storage/storage_page.h.md`. Null while `track_changes` is off. |
 | `page_stamps` | The tick of the last change of each page of the index: `docs/intern/storage/storage_page.h.md`. Null while `track_changes` is off. |
+| `ref_stamps`, `head_stamps` | The ticks of the references for a delta: `docs/intern/storage/storage_page.h.md`. Null while `track_changes` is off. |
 | `words`, `type_room` | How wide a set is, in 64-bit words and in types. |
 | `terms_room` | `[budget] systems`. |
 | `who` | Which entity is in which row: a twin of the column region, a cell for each 8 bytes of it. |

@@ -12,13 +12,15 @@ static const bridge_order_t TEST_PAIRS[2] = {
     { "view:halver:halve", "game:mover:move" }
 };
 
-static void load_three(host_t *h)
+static void load_three(host_t *h, const char *mover)
 {
     bridge_artifact_t a;
 
     if (host_open(h))
         return;
-    test_load_guarded(h, "game:mover@0.1.0", "mover");
+    test_state_guarded(&a, "game:mover@0.1.0", mover);
+    a.cfg.spawns = 1024;
+    host_load(h, &a);
     test_state_guarded(&a, "view:halver@0.1.0", "halver");
     a.cfg.write = TEST_GAME;
     a.cfg.write_count = 1;
@@ -33,6 +35,6 @@ void test_order(host_t *h)
     char *count = nullptr;
 
     h->cfg.order = &TEST_PAIRS[strtol(h->arg, &count, 10)];
-    h->cfg.order_count = (uint32_t)strtol(count, nullptr, 10);
-    load_three(h);
+    h->cfg.order_count = (uint32_t)strtol(count, &count, 10);
+    load_three(h, *count ? count + 1 : "mover");
 }

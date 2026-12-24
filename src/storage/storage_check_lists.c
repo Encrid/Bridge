@@ -60,12 +60,16 @@ bool storage_check_lists(storage_t *r, image_in_t *in)
 {
     heap_t *h = &r->w->heap;
     bool fit = true;
+    bool owned = true;
 
     for (uint32_t id = 0; fit && id < r->type_room; id++)
         fit = !r->types[id] || !r->types[id]->list_count
             || is_type_fit(r, r->types[id]);
-    for (uint32_t i = 0; i < h->count; i++)
+    for (uint32_t i = 0; i < h->count; i++) {
+        owned &= (h->blocks[i].pad | (h->blocks[i].type & HEAP_DYING)) != 0;
         h->blocks[i].pad = 0;
+    }
     return (image_check(in, fit, "a list of a value names no block of its "
-        "own in the heap"));
+        "own in the heap") && image_check(in, owned, "a block of the heap "
+        "belongs to no list"));
 }

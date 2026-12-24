@@ -6,12 +6,15 @@
 #ifndef BRIDGE_SRC_STORAGE_TABLE_H
     #define BRIDGE_SRC_STORAGE_TABLE_H
 
+    #include "bridge_cut.h"
     #include "storage_set.h"
     #include "storage_sets.h"
+    #include "storage_row_stamp.h"
 
 static inline void touch(storage_t *r, uint32_t t, bool columns)
 {
     r->tables[t].reshaped |= columns;
+    stamp_rows(r, t);
     if (r->tables[t].touched)
         return;
     r->tables[t].touched = true;
@@ -32,6 +35,7 @@ static inline bool terms_match(const storage_terms_t *t, const uint64_t *set)
 {
     bool owed = false;
     bool carried;
+    bool loose = BRIDGE_CUT(match_and);
 
     for (uint32_t i = 0; i < t->count; i++) {
         carried = set_has(set, t->type[i]);
@@ -41,7 +45,7 @@ static inline bool terms_match(const storage_terms_t *t, const uint64_t *set)
         }
         if (owed)
             return (false);
-        if (t->oper[i] == BRIDGE_AND && !carried)
+        if ((t->oper[i] == BRIDGE_AND && !carried) & !(loose & (i != 0)))
             return (false);
         if (t->oper[i] == BRIDGE_NOT && carried)
             return (false);

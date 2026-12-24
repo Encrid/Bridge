@@ -6,6 +6,7 @@
 #include "abi_declare.h"
 #include "abi_entry.h"
 #include "abi_subscribe.h"
+#include "bridge_cut.h"
 
 constexpr uint32_t UNSENT = 1u << SCHEMA_TEXT | 1u << SCHEMA_LIST
     | 1u << SCHEMA_REF_CLEAR | 1u << SCHEMA_REF_CASCADE;
@@ -44,8 +45,9 @@ int abi_check_events(module_t *m, const bridge_observer_statement_t *o)
 {
     uint32_t known = BRIDGE_ON_ENTER | BRIDGE_ON_ATTACH | BRIDGE_ON_LEAVE
         | BRIDGE_ON_MESSAGE;
+    bool cut = BRIDGE_CUT(abi_events_unset);
 
-    if (!o->events || o->events & ~known)
+    if ((!o->events || o->events & ~known) & !cut)
         return (abi_refuse(m, "observe: its events are unset, or name one "
             "there is not"));
     if (!(o->events & BRIDGE_ON_MESSAGE))

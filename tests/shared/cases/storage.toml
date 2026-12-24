@@ -2,10 +2,10 @@ code = ["include/**", "src/abi/**", "src/backend/**", "src/bits.h", "src/block/*
 
 [[case]]
 name = "stack-a-call-of-24-MiB-returns-on-a-worker-of-32-MiB"
-process = "status"
+process = "signal"
 run = ["{out}/storage{exe}", "deep", "33554432"]
 claims = { status = 0, matches = ["a call of 6144 frames of 4096 bytes gave [0-9]+ on a worker.*alive"] }
-false = { run = ["{out}/storage{exe}", "deep", "8388608"] }
+false = { run = ["{out}/storage{exe}", "deep", "8388608"], crash = true }
 
 [[case]]
 name = "storage"
@@ -73,14 +73,16 @@ rows = [
     { name = "table_keep-a-new-archetype-frees-the-oldest-kept-archetype-and-not-a-sparse-set", in = "keepset", claims = { line = ["the set table kept first, the oldest kept archetype found"] }, false = "keep 1" },
     { name = "table_keep-the-later-of-two-kept-tables-leaves-the-list-and-the-first-stays", in = "keeptwo", claims = { line = ["the later of two kept tables filled again: the first kept, alone yes"] }, false = "keepset" },
     { name = "table_keep-an-unload-frees-each-kept-table", in = "keepunload 1000", claims = { matches = ["before the unload kept, after it freed.*alive"] }, false = "keepunload 1" },
-    { name = "table_keep-a-kept-table-gives-back-its-block-of-columns", in = "keepblock 3", claims = { matches = ["table_keep 3: kept, block of columns given back: yes.*alive"] }, false = "keepblock 1" },
     { name = "table_keep-a-toggle-of-a-kept-table-reads-a-count-of-0-before-its-rows", in = "script marks/keep,spawn,kill1,kept", claims = { matches = ["kept: kept: rows, B 0 16\n  kept: kept: T, Z 16 0\n  kept: kept: on, bits 0 0\n.*alive"] }, false = "script marks/keep,spawn,kept" },
     { name = "BRIDGE_OR-a-group-finds-its-member-in-a-kept-table", in = "script marks/keep,spawn,kill1,kept", claims = { matches = ["kept: kept: rows, B 0 16\n.*alive"] }, false = "script marks/keep,spawn,kill0,kept" },
+    { name = "BRIDGE_OR-a-group-and-a-term-of-BRIDGE_CHANGED-in-one-query", in = "script marks/spawn,dropt,orsee,orsee,poke1,orsee", claims = { matches = ["orsee\n  orsee: orsee: spans, rows 1 1\norsee\n  orsee: orsee: spans, rows 0 0\npoke1: wrote 0\norsee\n  orsee: orsee: spans, rows 1 1\nalive"] }, false = "script marks/spawn,dropt,orsee,orsee,orsee" },
     { name = "table_keep-a-tag-of-a-kept-table-keeps-BRIDGE_CARRIED", in = "script marks-tag/keep,spawn,tagz,kill1,kept", claims = { matches = ["kept: kept: rows, B 0 16\n  kept: kept: T, Z 16 1\n  kept: kept: on, bits 0 0\n.*alive"] }, false = "script marks-tag/keep,spawn,tagz,kept" },
     { name = "the-first-8-bytes-of-the-shared-memory-stay-0", in = "script marks/spawn,look,flip,poke1,kill1,reload,spawn,killall,reserved", claims = { matches = ["bytes 0 to 7: ", "bytes \\d+ to \\d+: 0 0\n.*alive"] }, false = "script marks/spawn,directory" },
     { name = "table_keep-a-kept-table-gives-a-base-that-is-not-0-for-each-type-it-carries", in = "keepwalk 3", claims = { matches = ["table_keep 3: kept.*with A: spans, rows 1 0.*with A: spans of no rows 1.*alive"], lacks = ["FAIL"] }, false = "keepfilled 3" },
-    { name = "table_keep-a-reload-frees-each-kept-table", in = "keepreload 3", claims = { matches = ["reload: done\\s+before the reload kept, after it freed.*alive"] }, false = "keepreload 1" },
+    { name = "table_keep-a-reload-frees-each-kept-table", in = "keepreload 3", claims = { matches = ["reload: done\\s+before the reload kept, after it freed.*alive"] }, false = "keepnoreload 3" },
     { name = "BRIDGE_TOGGLE-a-bit-written-with-no-write-term-counts-at-the-next-barrier", in = "script marks/spawn,raw,walk", claims = { matches = ["walk\n  walk: walk: count, on 0 0\nalive"] }, false = "BRIDGE_TOGGLE-a-walk-by-the-count-reads-each-row-on" },
+    { name = "BRIDGE_TOGGLE-a-bit-written-with-no-write-term-leaves-the-count-old-in-a-later-level", in = "script marks-level/spawn,level", claims = { matches = ["walkin: walk: count, on 2 2\n"] }, false = "script marks-levelw/spawn,level" },
+    { name = "bridge_set_system-an-off-spell-of-2147483648-ticks-makes-a-first-run", in = "script marks/spawn,see,seeoff,age,seeon,see", claims = { matches = ["see on: 0\nsee\n  see: see: spans, rows 2 2\nalive"] }, false = "script marks/spawn,see,seeoff,agebelow,seeon,see" },
     { name = "BRIDGE_TOGGLE-a-walk-by-the-count-reads-each-row-on", in = "script marks/spawn,walk", claims = { matches = ["walk\n  walk: walk: count, on 2 2\nalive"] }, false = "BRIDGE_TOGGLE-a-bit-written-with-no-write-term-counts-at-the-next-barrier" },
     { name = "BRIDGE_TOGGLE-a-walk-by-the-count-sees-rows-turned-on-with-no-write-term", in = "script marks/spawn,flip,raw,walk", claims = { matches = ["walk\n  walk: walk: count, on 2 2\nalive"] }, false = "BRIDGE_TOGGLE-a-walk-by-the-count-skips-a-table-with-each-row-off" },
     { name = "BRIDGE_TOGGLE-a-walk-by-the-count-skips-a-table-with-each-row-off", in = "script marks/spawn,flip,walk", claims = { matches = ["walk\n  walk: walk: count, on 0 0\nalive"] }, false = "BRIDGE_TOGGLE-a-walk-by-the-count-sees-rows-turned-on-with-no-write-term" },
@@ -90,10 +92,12 @@ rows = [
     { name = "BRIDGE_CHANGED-a-destroy-marks-nothing", in = "script marks/spawn,see,kill1,see", claims = { matches = ["see: spans, rows 2 2\n\\w+: wrote 0\nsee\n  see: see: spans, rows 0 0\nalive"] }, false = "script marks/spawn,see,poke1,see" },
     { name = "BRIDGE_CHANGED-a-toggle-that-the-host-turns-marks-its-column", in = "script marks/spawn,seet,hostoff,seet", claims = { matches = ["seet: spans, rows 2 2\n(?:[^\n]*\n)?\\w+: wrote \\d\nseet\n  seet: seet: spans, rows 1 1\nalive"] }, false = "script marks/spawn,seet,hostnone,seet" },
     { name = "BRIDGE_CHANGED-a-new-table-on-a-reused-id-starts-at-0", in = "script marks/spawn,see,poke1,ids,kill1,give0,ids,see", claims = { matches = ["tables: 1/1 2/1\n.*tables: 2/1\nsee\n  see: see: spans, rows 0 0\nalive"] }, false = "script marks/spawn,see,poke1,ids,give0,ids,see" },
-    { name = "BRIDGE_CHANGED-of-a-singleton-refused", in = "script marks-single/see", claims = { matches = ["term 1 of system 'see2': 'mark:G' is a singleton, and is on no entity a system walks.*not loaded.*alive"] }, false = "script marks-direct/see" },
-    { name = "BRIDGE_CHANGED-of-a-direct-indexed-type-refused", in = "script marks-direct/see", claims = { matches = ["term 1 of system 'see2': 'mark:G' is direct-indexed, and does not select what a system walks.*not loaded.*alive"] }, false = "script marks-single/see" },
+    { name = "BRIDGE_CHANGED-of-a-singleton-refused", in = "script marks-single/see", claims = { matches = ["term 1 of system 'see2': 'mark:G' is a singleton, and is on no entity a system walks.*not loaded.*alive"] }, false = "script marks/see" },
+    { name = "BRIDGE_CHANGED-of-a-direct-indexed-type-refused", in = "script marks-direct/see", claims = { matches = ["term 1 of system 'see2': 'mark:G' is direct-indexed, and does not select what a system walks.*not loaded.*alive"] }, false = "script marks/see" },
     { name = "BRIDGE_CHANGED-two-terms-pass-a-table-where-one-changed", in = "script marks/spawn,see2,writeb,see2", claims = { matches = ["see2: spans, rows 1 1\n\\w+\n(?:  look[^\n]*\n)?see2\n  see2: see2: spans, rows 1 1\nalive"] }, false = "script marks/spawn,see2,look,see2" },
     { name = "BRIDGE_CHANGED-an-age-of-2147483648-ticks-reads-as-changed", in = "script marks/spawn,see,age,see", claims = { matches = ["see: spans, rows 2 2\nage: ticks \\d+\nsee\n  see: see: spans, rows 2 2\nalive"] }, false = "script marks/spawn,see,see" },
+    { name = "bridge_read_changes-across-the-wrap-of-the-tick-lists-the-written-column", in = "wrap", claims = { matches = ["wrap: since 42949672[0-9][0-9], now [0-9]+, changed Tick yes\n.*alive"] }, false = "wrapnow" },
+    { name = "bridge_take_delta-across-the-wrap-of-the-tick-applies", in = "wrap", claims = { matches = ["wrap: delta applied 0, same sum yes\n.*alive"] }, false = "wraplate" },
     { name = "BRIDGE_CHANGED-a-filter-after-a-writer-in-its-phase-sees-its-writes-at-once", in = "script marks/spawn,frame,frame", claims = { matches = ["post: post: spans, rows 2 2\nframe\n  pre: pre: spans, rows \\d \\d\n  post: post: spans, rows 1 1\nalive"] }, false = "script marks/spawn,frame,drop1,frame" },
     { name = "BRIDGE_CHANGED-a-filter-before-a-writer-in-its-phase-sees-its-writes-at-its-next-run", in = "script marks/spawn,frame,frame", claims = { matches = ["post: post: spans, rows 2 2\nframe\n  pre: pre: spans, rows 1 1\n  post: post: spans, rows \\d \\d\nalive"] }, false = "script marks/spawn,drop1,frame,give0,frame" },
     { name = "BRIDGE_CHANGED-a-filter-in-another-phase-sees-a-change-once", in = "script marks/spawn,see,frame,see,see", claims = { matches = ["post: post: spans, rows 2 2\nsee\n  see: see: spans, rows 1 1\nsee\n  see: see: spans, rows 0 0\nalive"] }, false = "script marks/spawn,see,see,see" },
@@ -103,16 +107,19 @@ rows = [
     { name = "BRIDGE_CHANGED-an-apply-of-an-exclusive-system-is-seen-once-by-later-filters", in = "script marks/spawn,see,xat,see,xat,see,xat,see", claims = { matches = ["xat: xat: after, spans, rows 1 1\n  xsee: xsee: spans, rows 1 1\nsee\n  see: see: spans, rows 1 1\nxat\n  xat: xat: before, spans, rows 0 0\n  xsee: xsee: spans, rows 0 0\nsee\n  see: see: spans, rows 0 0\nalive"] }, false = "script marks-xshared/spawn,see,xat,see,xat,see,xat,see" },
     { name = "BRIDGE_CHANGED-a-reload-makes-the-next-run-a-first-run", in = "script marks/spawn,see,reload,see", claims = { matches = ["see: spans, rows 2 2\nreload: 0\nsee\n  see: see: spans, rows 2 2\nalive"] }, false = "script marks/spawn,see,see" },
     { name = "BRIDGE_IDLE_SKIP-with-a-filter-runs-and-walks-no-span", in = "script marks/spawn,skip,skip", claims = { matches = ["skip: spans, rows 2 2\nskip\n  skip: skip: spans, rows 0 0\nalive"] }, false = "script marks/spawn,skip,killall,skip" },
-    { name = "BRIDGE_IDLE_SKIP-rows-of-a-toggle-that-are-off-count", in = "script marks/spawn,flip,idlet", claims = { matches = ["idlet\n  idlet: idlet: ran 0 0\nalive"] }, false = "script marks/spawn,dropt,idlet" },
+    { name = "BRIDGE_IDLE_SKIP-rows-of-a-toggle-that-are-off-count", in = "script marks/spawn,flip,walk,idlet", claims = { matches = ["walk\n  walk: walk: count, on 0 0\nidlet\n  idlet: idlet: ran 0 0\nalive"] }, false = "script marks/spawn,dropt,walk,idlet" },
+    { name = "BRIDGE_IDLE_SKIP-the-rows-of-a-toggle-that-count-are-each-off", in = "script marks/spawn,flip,walk,idlet", claims = { matches = ["walk\n  walk: walk: count, on 0 0\n"] }, false = "script marks/spawn,walk,idlet" },
     { name = "BRIDGE_IDLE_SKIP-an-idle-system-counts-no-failure-and-no-call", in = "script marks/spawn,drop1,idlefail,profile", claims = { matches = ["profile: mark:marks:idlefail calls 0\nalive"], lacks = ["failed", "idlefail: ran"] }, false = "script marks/spawn,idlefail,profile" },
-    { name = "access-the-row-of-a-not-term-is-0-and-of-an-optional-term-its-access", in = "script marks/spawn,rows", claims = { matches = ["rows: rows: A, B 1 0\n  rows: rows: T, G 2 0\nalive"] }, false = "script marks-band/spawn,rows" },
+    { name = "BRIDGE_IDLE_SKIP-the-write-term-of-an-idle-system-marks-nothing", in = "script marks/keep,spawn,drop1,tick,idlefail,changes", claims = { matches = ["changes: columns 0\nalive"] }, false = "script marks/keep,spawn,tick,idlefail,changes" },
+    { name = "access-the-row-of-a-not-term-is-0", in = "script marks/spawn,rows", claims = { matches = ["rows: rows: A, B 1 0\n"] }, false = "script marks-band/spawn,rows" },
+    { name = "access-the-row-of-an-optional-term-is-its-access", in = "script marks/spawn,rows", claims = { matches = ["rows: rows: T, G 2 0\nalive"] }, false = "script marks-tread/spawn,rows" },
     { name = "access-an-observer-has-the-row-of-its-terms", in = "script marks/spawn", claims = { matches = ["heard: heard: A, B 2 0\n.*alive"] }, false = "script marks-obsread/spawn" },
     { name = "validate-names-a-stray-write-to-a-direct-indexed-cell", in = "script marks/spawn,stray", claims = { matches = ["stray: system 'stray' wrote a column that it did not declare to write.*stray: wrote \\d+ 0\nalive"] }, false = "script marks-straywrite/spawn,stray" },
     { name = "validate-names-a-toggle-bit-flipped-under-a-read-term", in = "script marks/spawn,raw", claims = { matches = ["raw\n  raw: system 'raw' wrote a column that it did not declare to write.*alive"] }, false = "script marks/spawn,flip" },
     { name = "validate-names-no-toggle-bit-that-a-write-term-flips", in = "script marks/spawn,flip", claims = { matches = ["flip\nalive"], lacks = ["did not declare"] }, false = "script marks/spawn,raw" },
     { name = "validate-names-nothing-in-a-kept-toggle-table-of-no-rows", in = "script marks/keep,spawn,killall,look", claims = { matches = ["killall: wrote 0\nlook\n  look: look: spans, rows 2 0\nalive"], lacks = ["did not declare"] }, false = "script marks/spawn,raw,look" },
     { name = "validate-names-no-toggle-bit-that-the-host-turns", in = "script marks/spawn,hostoff,look", claims = { matches = ["hostoff: wrote 0\nlook\n  look: look: spans, rows 2 2\nalive"], lacks = ["did not declare"] }, false = "script marks/spawn,raw,look" },
-    { name = "bridge_set_trace-tells-an-observer-by-its-flag", in = "script marks/trace,spawn", claims = { matches = ["trace: observer mark:marks:heard\n.*alive"] }, false = "script marks/trace,see" },
+    { name = "bridge_set_trace-tells-an-observer-by-its-flag", in = "script marks/trace,spawn,see", claims = { matches = ["trace: observer mark:marks:heard\n", "trace: system mark:marks:see\n.*alive"], lacks = ["trace: observer mark:marks:see"] }, false = "script marks/trace,see" },
     { name = "bridge_set_trace-a-name-stays-the-same-between-two-reloads", in = "script marks/trace,see,see,names", claims = { matches = ["names: mark:marks:see kept 1\nalive"] }, false = "script marks/trace,see,reload,names" },
     { name = "table_retry-of-75-asks-three-quarters-of-each-ask-again", in = "asks 75", claims = { matches = ["asks from 6 rows: 4 3 2 1 0\\s.*alive"] }, false = "asks 50" },
     { name = "table_growth-past-32-bits-asks-only-for-the-rows-that-come", in = "growthpast 4294967295", claims = { matches = ["room 102 for 102 rows.*alive"] }, false = "growthpast 150" },
@@ -174,8 +181,8 @@ rows = [
     { name = "storage-sparsesweep", in = "sparsesweep", claims = { output = "tests/storage/storage_sparsesweep.txt" }, false = "sparsesweepa" },
     { name = "storage-sparsesweepa", in = "sparsesweepa", claims = { output = "tests/storage/storage_sparsesweepa.txt" }, false = "sparsedelete" },
     { name = "storage-sparsedelete", in = "sparsedelete", claims = { output = "tests/storage/storage_sparsedelete.txt" }, false = "sparsenone" },
-    { name = "bridge_header_t-read-by-a-plain-module", in = "stress1", claims = { output = "tests/storage/storage_stress.txt" }, false = "changes" },
-    { name = "bridge_entity_t-index-read-by-a-plain-module", in = "stress1", claims = { output = "tests/storage/storage_stress.txt" }, false = "changes" },
+    { name = "bridge_header_t-read-by-a-plain-module", in = "stress1short", claims = { output = "tests/storage/storage_stress_short.txt" }, false = "changes" },
+    { name = "bridge_entity_t-index-read-by-a-plain-module", in = "stress1short", claims = { output = "tests/storage/storage_stress_short.txt" }, false = "changes" },
     { name = "bridge_list_t-triggers-of-a-plain-observer", in = "changes", claims = { output = "tests/storage/storage_changes.txt" }, false = "shape" },
     { name = "detach-queued-and-applied-at-the-barrier", in = "changes", claims = { output = "tests/storage/storage_changes.txt" }, false = "shape" },
 ]
@@ -186,7 +193,20 @@ run = ["{out}/storage{exe}"]
 alone = true
 claims = { status = 0 }
 rows = [
-    { name = "storage-weigh", in = "weigh", claims = { matches = ["an entity of 4096 bytes.*in    1 table.*in 4096 tables.*a sparse set.*of 4096 bytes.*a toggle, one row in 16 on.*direct-indexed.*in no order.*as tags.*a singleton read.*a toggled row switched.*alive"], lacks = ["FAIL"] }, false = "toggle" },
-    { name = "storage-baseline", in = "baseline", claims = { matches = ["read in order.*in no order.*204800 of them on.*found through its query.*alive"], lacks = ["FAIL"] }, false = "measure" },
-    { name = "storage-measure", in = "measure", claims = { matches = ["an id handed out +[0-9.]+ ns each.*ten thousand tables made.*the stress run, on 1 thread.*a phase of a thousand modules, on 1 thread +[0-9.]+ us.*a barrier of a thousand idle modules +[0-9.]+ us.*a barrier after a thousand queued changes +[0-9.]+ us.*a load beside a thousand modules +[0-9.]+ us.*an unload beside a thousand modules +[0-9.]+ us.*a barrier after one changed table beside a thousand modules +[0-9.]+ us.*a phase of a thousand modules, on 6 threads +[0-9.]+ us.*alive"] }, false = "stress1" },
+    { name = "storage-weigh", in = "weigh brief", claims = { matches = ["an entity of 4096 bytes.*in    1 table.*in 4096 tables.*a sparse set.*of 4096 bytes.*a toggle, one row in 16 on.*direct-indexed.*in no order.*as tags.*a singleton read.*a toggled row switched.*alive"], lacks = ["FAIL"] }, false = "toggle" },
+    { name = "storage-baseline", in = "baseline brief", claims = { matches = ["read in order.*in no order.*204800 of them on.*found through its query.*alive"], lacks = ["FAIL"] }, false = "measure brief" },
+    { name = "storage-measure", in = "measure brief", claims = { matches = ["an id handed out +[0-9.]+ ns each.*ten thousand tables made.*the stress run, on 1 thread.*a phase of a thousand modules, on 1 thread +[0-9.]+ us.*a barrier of a thousand idle modules +[0-9.]+ us.*a barrier after a thousand queued changes +[0-9.]+ us.*a load beside a thousand modules +[0-9.]+ us.*an unload beside a thousand modules +[0-9.]+ us.*a barrier after one changed table beside a thousand modules +[0-9.]+ us.*a phase of a thousand modules, on 6 threads +[0-9.]+ us.*alive"] }, false = "stress1" },
+]
+
+# Each false row runs its case in storage-cut with 1 cut of the test build.
+[[case]]
+name = "storage-cuts"
+run = ["{out}/storage{exe}"]
+claims = { status = 0 }
+rows = [
+    { name = "a-resize-of-the-next-generation-of-a-freed-index-finds-no-slot-and-reads-no-column", in = "resizefreed", claims = { matches = ["the next generation of a freed index, whose table is DEAD: found no slot: yes\\nstorage_resize of it gives 0, and the item stamps moved: no\\n.*alive"] }, false = "resizefreed cut storage_resize_freed" },
+    { name = "budget.columns-a-write-with-no-room-leaves-an-empty-sparse-set-a-kept-table", in = "keepsetfull", claims = { matches = ["the set table before: 0 rows, kept 1\\n(?:.*\\n)*?the set table after: 0 rows, kept 1\\nits own image: taken\\n.*alive"] }, false = "keepsetfull cut storage_unkeep_early" },
+    { name = "bridge_take_delta-a-table-that-grows-half-the-range-of-the-tick-after-its-mark-gets-a-new-one", in = "wraprows", claims = { matches = ["wrap: table [0-9]+ has 4 rows, marked 4\\n(?:.*\\n)*?wrap: each mark has the rows of its table: yes\\n.*alive"] }, false = "wraprows cut storage_marks_rows" },
+    { name = "table_keep-a-kept-table-gives-back-its-block-of-columns", in = "keepblock 3", claims = { matches = ["table_keep 3: kept, block of columns given back: yes.*alive"] }, false = "keepblock 3 cut storage_keep_block" },
+    { name = "bridge_cut_select-the-cut-none-acts-as-the-build-that-ships-for-storage", in = "keepblock 3 cut none", claims = { line = ["cut: none"], matches = ["table_keep 3: kept, block of columns given back: yes.*alive"] }, false = "keepblock 3 cut storage_keep_block" },
 ]

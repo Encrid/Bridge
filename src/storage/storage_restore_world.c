@@ -63,8 +63,8 @@ void storage_restore_index(storage_t *r, image_in_t *in)
     uint32_t high = image_u32(in);
     uint32_t head = image_u32(in);
 
-    if (!image_check(in, high <= r->w->entities && head < high + !high,
-        "its entity index is longer than [budget] entities"))
+    if (!image_check(in, high && high <= r->w->entities && head < high,
+        "its entity index is empty or longer than [budget] entities"))
         return;
     in->high = high;
     image_get(in, r->index, 12ull * high);

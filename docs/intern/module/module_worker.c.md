@@ -21,7 +21,7 @@ A `static_assert` keeps these fields between `arena_at` and `queue`.
 
 | Function | Result |
 | --- | --- |
-| `reset_runs` | Clears what an instance owns: the memory, the ids, the queue and its marks, and the fields of a share. |
+| `reset_runs` | Clears what an instance owns: the memory, the ids and their log, the queue and its marks, and the fields of a share. |
 | `reset_links` | Clears the links to other modules and the state of a call, and names the module and the slice. |
 | `module_clone_worker` | A new worker for one slice, with its spawn block, queue and marks. Null if the memory is short. |
 | `drop_worker` | Gives back the ids of a worker, then frees its instance, its memories and its record. |

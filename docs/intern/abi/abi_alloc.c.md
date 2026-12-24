@@ -15,8 +15,13 @@ A second refusal in the same call changes nothing: the first is the reason.
 Each module has a share of its own, so its offsets do not depend on the order in which the threads of other modules ran.
 The share is one or more ranges, in `owned`.
 The load gives one range, and a reload can add more: `docs/intern/reload/reload_share.c.md`, *A share that a reload grows*.
-`alloc` goes to the next range when the request does not fit in what is left of the current one.
+`alloc` goes to the next range when the request does not fit in what is left of the current one: `docs/intern/abi/abi_range.c.md`.
 What is left of the range before is dead space.
+
+`abi_alloc` clears the bytes before it gives them. A share can hold the bytes of a module that went, or of a load that failed.
+The image holds each byte that a module allocated, and no free byte of the arena: `module_use` of `src/storage/storage_space_marks.h`.
+So without the clear, two peers with one checksum could differ after their next `alloc`. A world restored from an image has other free bytes too.
+Bridge clears at `alloc` and not when a share goes back, since the free bytes of a restored world come from no module.
 
 Nothing frees what a module allocated while the module is loaded, and no entry frees or resets the arena.
 A string or a list lies in the heap and not here: `docs/intern/region/heap.h.md`.

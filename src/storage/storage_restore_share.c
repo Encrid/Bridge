@@ -64,8 +64,9 @@ void storage_restore_share(bridge_world_t *w, image_in_t *in, module_t *m)
     for (uint32_t i = 0; i < 4; i++)
         v[i] = image_u32(in);
     if (!image_check(in, v[1] <= v[0] && 8ull * v[0] <= in->end - in->pos
-        && (!v[0] || v[1]) && take_room(m, v[0]), "a share has more "
-        "ranges than the image holds"))
+        && (!v[0] || v[1]), "a share has more ranges than the image holds")
+        || !image_check_room(in, take_room(m, v[0]), "there is no memory "
+            "for the ranges of a share"))
         return;
     for (v[4] = 0; v[4] < v[0] && !in->why; v[4]++)
         read_range(w, in, m, v);

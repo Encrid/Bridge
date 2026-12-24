@@ -42,6 +42,10 @@ BRIDGE_EXPORT(init) int init(void)
         BRIDGE_TABLE);
 #endif
     body = BRIDGE_COMPONENT("game:Body", body_t, BRIDGE_DELETE, BRIDGE_TABLE);
+#ifdef SQUAD
+    (void)BRIDGE_COMPONENT("game:Squad", squad_t, BRIDGE_DELETE, BRIDGE_TABLE);
+    (void)BRIDGE_COMPONENT("game:Crew", crew_t, BRIDGE_DELETE, BRIDGE_TABLE);
+#endif
     terms[0].slot = body;
     reading = BRIDGE_ADD_SYSTEM("read", "update", terms, 1, nullptr, 0,
         nullptr, 0);

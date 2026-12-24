@@ -5,6 +5,8 @@ The types come in id order. Each puts the place of its cells and of its list rec
 A declare takes both blocks from the column region, so their places depend on history.
 The image holds the gaps of that region, so an apply puts both blocks where the image says.
 
+In a delta, a head states whether the slots go as parts. Then the direct-indexed cells and the list cells of a type each go as a part: `docs/intern/storage/storage_image_cell_part.c.md`.
+
 | Layout | Parts |
 | --- | --- |
 | Direct-indexed | The bits of the given cells up to `high`, then the cells up to `high`. |

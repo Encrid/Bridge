@@ -97,6 +97,7 @@ void test_shown_sink(host_t *h)
     heard = false;
     h->cfg.budget.sparse_sets = 1;
     h->cfg.budget.direct_indexed = 1;
+    h->cfg.track_changes = BRIDGE_TRUE;
     h->sink = hear_and_read;
     h->ud = h;
     if (host_open(h))

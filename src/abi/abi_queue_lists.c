@@ -4,6 +4,7 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include "abi_entry.h"
+#include "bridge_cut.h"
 
 static bridge_items_t read_items(const uint8_t *value, const storage_list_t *l)
 {
@@ -76,6 +77,8 @@ int abi_queue_lists(module_t *m, change_t *ch, const uint8_t *value)
         ch->size = m->queue_room + 8;
     if (queue_change(m, ch, nullptr))
         return (1);
+    if (!BRIDGE_CUT(queue_gaps))
+        memset(m->queue + at + sizeof(*ch), 0, ch->size);
     put_items(m, c, value, m->queue + at + sizeof(*ch));
     return (0);
 }

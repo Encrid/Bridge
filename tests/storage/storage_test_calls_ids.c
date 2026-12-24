@@ -23,9 +23,11 @@ static void read_single(storage_t *r)
     storage_type_t *one = storage_declare(r, &single);
     uint32_t read[2] = {};
     uint32_t value = 7;
+    uint32_t row;
+    single_kept_t kept = { .row = (uint8_t *)&row };
 
     storage_visit_values(r, one, storage_test_count_value, &read[0]);
-    (void)storage_give_single(r, one, &value, 4);
+    (void)storage_give_single(r, one, &value, &kept);
     storage_visit_values(r, one, storage_test_count_value, &read[1]);
     printf("values of a singleton read: %u with no value, %u with a value\n",
         read[0], read[1]);

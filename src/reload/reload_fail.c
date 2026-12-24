@@ -3,6 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bridge_cut.h"
 #include "reload.h"
 
 void reload_undo(reloading_t *r)
@@ -22,7 +23,7 @@ void reload_undo(reloading_t *r)
     }
     module_release_types(w, n, false);
     n->id_count = 0;
-    n->id_next = 0;
+    storage_give_ids(w->storage, n);
     reload_give_back(r);
     module_discard(w, n);
 }
@@ -54,6 +55,7 @@ int reload_fail(reloading_t *r)
 {
     bridge_world_t *w = r->w;
     const char *id = r->a->cfg.identity;
+    bool cut = BRIDGE_CUT(refail_unpublished);
 
     if (r->n->priv)
         block_drain(w, r->n);
@@ -64,5 +66,9 @@ int reload_fail(reloading_t *r)
     else
         stop_old(w, r->old);
     (void)schedule_build(w, r->err.text, sizeof(r->err.text));
+    if ((!r->side_by_side) & !cut) {
+        w->layout_moved = 1;
+        block_barrier(w);
+    }
     return (1);
 }

@@ -42,24 +42,24 @@ static void put_queue(const module_t *m, image_out_t *o)
     }
 }
 
-static void put_flags(const module_t *m, image_out_t *o)
+static void put_module(const module_t *m, image_out_t *o)
 {
-    uint32_t flags = (uint32_t)m->working
-        | (uint32_t)(m->stopped != 0) << 2 | (uint32_t)(m->ids_short != 0) << 3
-        | (uint32_t)(m->changed_now != 0) << 4;
+    uint32_t tail = o->delta ? storage_ids_tail(m, o->since) : m->id_count;
+    bool part = tail < m->id_count;
 
-    image_put_u32(o, flags);
+    image_put_u32(o, (uint32_t)m->working | (uint32_t)part << 1
+        | (uint32_t)(m->stopped != 0) << 2 | (uint32_t)(m->ids_short != 0) << 3
+        | (uint32_t)(m->changed_now != 0) << 4);
     image_put_u32(o, m->renewed);
     image_put_u64(o, m->turn);
     image_put_u64(o, (uint64_t)m->failures);
-}
-
-static void put_module(const module_t *m, image_out_t *o)
-{
-    put_flags(m, o);
     image_put_u32(o, m->id_count);
     image_put_u32(o, m->id_next);
-    image_put(o, m->ids, 8ull * m->id_count);
+    if (part) {
+        image_put_u32(o, tail);
+        image_put_u32(o, 0);
+    }
+    image_put(o, m->ids + m->id_count - tail, 8ull * tail);
     put_queue(m, o);
 }
 

@@ -43,6 +43,7 @@ Thus the runs of 2 trees use the same programs.
 | `floor` | `tests/shared/reference/floor.c` | A C array by entity, the least that a lookup by id can cost. |
 
 Some rows give memory in KB, and not a time.
+The cases of the gate run `measure`, `weigh` and `baseline` with the word `brief`, which times 2 rounds of each row. They check the counts, not the times.
 Each program ends with the `exe` of the target. For a target whose `system` is `windows`, `flecs_ref` also links
 `ws2_32` and `dbghelp`.
 
