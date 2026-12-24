@@ -35,7 +35,7 @@ static void say_constants(relay_trial_t *x, const relay_enum_t *was,
     }
 }
 
-/* The rule of an enum: the same width, and each old constant kept. */
+/* The rule of an enum: the same integer, and each old constant kept. */
 static void expect_enum(relay_trial_t *x, const relay_enum_t *was,
     const relay_enum_t *is)
 {
@@ -45,6 +45,10 @@ static void expect_enum(relay_trial_t *x, const relay_enum_t *was,
     if (old != x->size)
         snprintf(x->refusal, RELAY_TEXT, "type 'pl:E' is an integer of %u "
             "bytes here and was one of %u", x->size, old);
+    else if (was->base != is->base)
+        snprintf(x->refusal, RELAY_TEXT, "type 'pl:E' is of the integer %s "
+            "here and was of %s", RELAY_PRIMS[is->base].name,
+            RELAY_PRIMS[was->base].name);
     else
         say_constants(x, was, is);
     memcpy(x->want, x->in, x->size);

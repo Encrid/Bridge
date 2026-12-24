@@ -1656,6 +1656,7 @@ An ask can also fail for want of memory, with the reason that `declare` writes f
 - `type '<type>' has another component layout here, and '<component>', which module '<module>' declares, has a field of it`
 - `type '<type>' is <kind> here and was <kind>: a reload does not change what kind of type one is`
 - `type '<type>' is an integer of <bytes> bytes here and was one of <bytes>: every value kept of it would be read as another`
+- `type '<type>' is of the integer <integer> here and was of <integer>: every value kept of it would be read as another`
 - `type '<type>' has no constant '<name>' here, which it had: a value kept of it would mean nothing`
 - `type '<type>': its constant '<name>' is <number> here and was <number>, and every value kept of it would mean something else`
 - `field '<path>' is of another type than it was, and bytes of one type are not a value of another`

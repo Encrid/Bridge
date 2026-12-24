@@ -17,7 +17,7 @@
 */
 constexpr uint32_t RELAY_FIELDS = 8;
 constexpr uint32_t RELAY_CONSTANTS = 6;
-constexpr uint32_t RELAY_KINDS = 15;
+constexpr uint32_t RELAY_KINDS = 16;
 constexpr uint32_t RELAY_ROOM = 512;
 constexpr uint32_t RELAY_TEXT = 256;
 
@@ -115,6 +115,7 @@ void relay_spoil_drop(relay_trial_t *x, rules_rng_t *r);
 void relay_spoil_rename(relay_trial_t *x, rules_rng_t *r);
 void relay_spoil_shorten(relay_trial_t *x, rules_rng_t *r);
 void relay_spoil_was(relay_trial_t *x, rules_rng_t *r);
+void relay_spoil_sign(relay_trial_t *x, rules_rng_t *r);
 void relay_spoil_list(relay_trial_t *x, rules_rng_t *r);
 
 void relay_add_lost(relay_trial_t *x, const char *path);
