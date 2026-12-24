@@ -9,6 +9,7 @@ It includes `src/bridge/bridge_inside.h` and `src/reload/reload.h`.
 The list is replaced at one barrier, or not at all.
 Every member must run on a backend that holds both instances at once, or Bridge refuses the list and names the member.
 Bridge marks each old as regrouping before any new instance starts.
+A member whose old is marked already names that module a second time, also with another version, so Bridge refuses the list.
 So a member that supersedes a shared type does not read another member of the list as a rival declarer.
 
 ## The order of the steps
@@ -34,7 +35,7 @@ A member whose `reload` failed gets no `shutdown`, so only this step gives its l
 | Function | Result |
 | --- | --- |
 | `undo_member` | Drops one member's new instance with `reload_undo`, and unparks the systems of its old. |
-| `validate_group` | Checks each member. Refuses an empty list, a non-side-by-side module, or a repeated identity. Marks each old as regrouping. |
+| `validate_group` | Checks each member. Refuses an empty list, a non-side-by-side module, or a module that 2 members name. Marks each old as regrouping. |
 | `start_members` | Grows, records and starts each new instance beside its old. At the first start that fails, it gives the lines of that instance to the sink, refuses the member and undoes it. Gives how many started. |
 | `group_fail` | Undoes the started members, clears every mark, builds the schedule again, frees the list, and gives 1. |
 | `bridge_reload_group_now` | Validates, starts, checks the schedule, moves the rows, then commits at one barrier. |

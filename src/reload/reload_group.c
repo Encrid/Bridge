@@ -4,8 +4,8 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include <stdlib.h>
-#include <string.h>
 
+#include "bridge_cut.h"
 #include "bridge_inside.h"
 #include "reload.h"
 
@@ -25,7 +25,7 @@ static int validate_group(bridge_world_t *w, reloading_t *reloads,
     const bridge_artifact_t *artifacts, uint32_t count)
 {
     uint32_t i = 0;
-    uint32_t j;
+    bool cut = BRIDGE_CUT(reload_group_version);
 
     while (i < count) {
         reloads[i] = (reloading_t){ .w = w, .a = &artifacts[i] };
@@ -34,11 +34,7 @@ static int validate_group(bridge_world_t *w, reloading_t *reloads,
         if (!(reloads[i].on->capabilities & BACKEND_SIDE_BY_SIDE))
             return (reload_refuse(&reloads[i], "a group needs every module on "
                 "a backend that reloads side by side"));
-        j = 0;
-        while (j < i && strcmp(reloads[i].a->cfg.identity,
-            reloads[j].a->cfg.identity))
-            j++;
-        if (j < i)
+        if (reloads[i].old->regrouping & !cut)
             return (reload_refuse(&reloads[i], "the group names it twice"));
         reloads[i].old->regrouping = true;
         i++;
