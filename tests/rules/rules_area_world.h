@@ -8,7 +8,7 @@
 
     #include "rules.h"
 
-constexpr uint32_t WORLD_KEYS = 10;
+constexpr uint32_t WORLD_KEYS = 12;
 constexpr uint32_t WORLD_LINES = 64;
 constexpr uint32_t WORLD_TEXT = 48;
 constexpr char WORLD_ME[] = "game:settings@0.1.0";
@@ -24,7 +24,9 @@ enum world_key : uint32_t {
     WORLD_SMALL,
     WORLD_FLAGS,
     WORLD_RATIO,
-    WORLD_BIG
+    WORLD_BIG,
+    WORLD_LETTER,
+    WORLD_LONE
 };
 
 enum world_kind : uint32_t {
@@ -55,6 +57,8 @@ typedef struct {
     uint32_t flags;
     double ratio;
     int64_t big;
+    char letter[1];
+    int32_t lone[1];
 } world_settings_t;
 
 typedef struct {
@@ -72,6 +76,8 @@ typedef struct {
     bool set[WORLD_KEYS];
     uint8_t want[WORLD_KEYS][8];
     char text[3][WORLD_TEXT];
+    bridge_value_t item;
+    bridge_setting_list_t list;
     const char *config;
     const char *file;
     const char *identity;
