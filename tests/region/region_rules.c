@@ -9,251 +9,351 @@
 
 #include "region.h"
 #include "region_rules.h"
+#include "sweep.h"
 
 /*
-** Model rule: a seeded sequence of takes, gives and grows on a region with
-** room for each gap keeps the gap list sorted, disjoint, not touching and
-** below the used length, and its bytes are the free bytes of a byte model
-** below the used length. A take or grow never gives a taken byte. Each seed
-** grows a block past the gap after it 1 time or more. The false
-** variant leak marks a given block free in the model only by half.
+** Model rule: a seed draws takes, gives, grows and rooms of a region. The
+** model has a mark for each byte: taken, a byte of a gap, or lost, when its
+** gap had no place in a full list. It says what each call gives, and each
+** gap, the used length, the peak and the longest free piece after it. The
+** words first, leak, peak and room are false variants.
 */
 
 constexpr uint32_t LEN = 192;
 constexpr uint32_t BLOCKS = 64;
-constexpr int STEPS = 200;
+constexpr int STEPS = 300;
+constexpr uint64_t SEEDS = 64;
+
+enum mark : uint8_t { UNUSED, TAKEN, FREE, LOST };
+
+enum wrong { NOTHING, FIRST, LEAK, PEAK, ROOM, WRONGS };
+
+enum reach {
+    TIE, REST, END, NONE, JOIN_BEFORE, JOIN_AFTER, JOIN_BOTH, DROP_USED,
+    FULL, GROW_GAP, GROW_WHOLE, GROW_END, GROW_NONE, ROOMLESS, REACHES
+};
+
+static const char *const WORDS[WRONGS] = { "", "first", "leak", "peak",
+    "room" };
+
+static const char *const REACHED[REACHES] = { "2 gaps of 1 length",
+    "a gap of exactly the length", "a take at the end",
+    "a take that fits nowhere", "a give after a gap", "a give before a gap",
+    "a give between 2 gaps", "a give at the end", "a give with a full list",
+    "a grow into a part of a gap", "a grow into a whole gap",
+    "a grow at the end", "a grow that does not fit", "a refused room" };
 
 typedef struct {
     uint64_t state;
+    uint64_t inputs;
 } rng_t;
 
 typedef struct {
+    region_t r;
+    rng_t g;
+    enum wrong wrong;
+    enum mark mark[LEN];
+    uint32_t used;
+    uint32_t peak;
+    uint32_t room;
     uint32_t at[BLOCKS];
     uint32_t len[BLOCKS];
     uint32_t count;
-    unsigned char owned[LEN];
+    char what[96];
 } model_t;
 
-enum reach {
-    JOIN_BEFORE, JOIN_AFTER, JOIN_BOTH, END, END_AFTER_GAP, GROW_PAST, REACHES
-};
+typedef struct {
+    uint32_t at;
+    uint32_t len;
+} piece_t;
 
-static const char *const REACHED[REACHES] = { "give after a gap",
-    "give before a gap", "give between 2 gaps", "give at the end",
-    "give at the end after a gap", "grow past the gap after" };
-
-static uint64_t reached[REACHES];
+static uint32_t reached[REACHES];
+static uint64_t inputs[SEEDS];
 
 static uint32_t below(rng_t *g, uint32_t n)
 {
-    uint64_t x = g->state ? g->state : 0x9e3779b97f4a7c15ull;
+    uint64_t x;
 
-    x ^= x >> 12;
-    x ^= x << 25;
-    x ^= x >> 27;
-    g->state = x;
-    return (n ? (uint32_t)((x * 0x2545f4914f6cdd1dull) % n) : 0);
+    g->state += 0x9e3779b97f4a7c15ull;
+    x = g->state;
+    x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9ull;
+    x = (x ^ (x >> 27)) * 0x94d049bb133111ebull;
+    x = (x ^ (x >> 31)) % n;
+    g->inputs = (g->inputs ^ x) * 0x100000001b3ull;
+    return ((uint32_t)x);
 }
 
-static int fail(uint64_t seed, int step, const char *why)
+static void put(model_t *m, uint32_t at, uint32_t len, enum mark mark)
 {
-    printf("model: seed %llu: FAIL: step %d: %s\n",
-        (unsigned long long)seed, step, why);
-    return (1);
+    for (uint32_t i = at; i < at + len; i++)
+        m->mark[i] = mark;
 }
 
-static int mark(model_t *m, uint32_t at, uint32_t len, unsigned char v)
+/* Lists the gaps: each run of free bytes. */
+static uint32_t list(const model_t *m, piece_t *gaps)
 {
-    uint32_t i = at;
+    uint32_t n = 0;
 
-    while (i < at + len) {
-        if (v && m->owned[i])
-            return (1);
-        m->owned[i++] = v;
+    for (uint32_t i = 0; i < LEN; i++) {
+        if (m->mark[i] != FREE)
+            continue;
+        if (i && m->mark[i - 1] == FREE)
+            gaps[n - 1].len++;
+        else
+            gaps[n++] = (piece_t){ i, 1 };
     }
-    return (0);
+    return (n);
 }
 
-static const char *check(const region_t *r, const model_t *m)
+static void use(model_t *m, uint32_t used)
 {
-    uint32_t i = 0;
-    uint32_t b = 0;
-    uint32_t in = 0;
+    m->used = used;
+    if (used > m->peak && (m->wrong != PEAK || used < LEN))
+        m->peak = used;
+}
 
-    while (i < r->count) {
-        if (!r->gaps[i].len)
-            return ("a gap of no bytes");
-        if (i && r->gaps[i - 1].at + r->gaps[i - 1].len >= r->gaps[i].at)
-            return ("gaps not sorted, disjoint and apart");
-        if (r->gaps[i].at + r->gaps[i].len > r->used)
-            return ("a gap past the used length");
-        i++;
+/* The smallest gap that holds the length, the first of them, else the end. */
+static uint32_t choose(const model_t *m, uint32_t len)
+{
+    piece_t gaps[LEN];
+    const uint32_t n = list(m, gaps);
+    uint32_t best = n;
+
+    for (uint32_t i = 0; i < n; i++) {
+        if (gaps[i].len < len)
+            continue;
+        if (best < n && gaps[i].len == gaps[best].len)
+            reached[TIE]++;
+        if (best == n || (gaps[i].len < gaps[best].len && m->wrong != FIRST))
+            best = i;
     }
-    if (r->count && r->gaps[r->count - 1].at + r->gaps[r->count - 1].len
-        == r->used)
-        return ("a gap touches the used length");
-    while (b < LEN) {
-        i = 0;
-        in = 0;
-        while (i < r->count && !in) {
-            in = b >= r->gaps[i].at && b < r->gaps[i].at + r->gaps[i].len;
-            i++;
-        }
-        if (b >= r->used && m->owned[b])
-            return ("a taken byte past the used length");
-        if (b < r->used && in == m->owned[b])
-            return ("the gap bytes are not the free bytes");
-        b++;
+    if (best < n) {
+        reached[REST] += gaps[best].len == len;
+        return (gaps[best].at);
     }
-    return (nullptr);
+    reached[len > LEN - m->used ? NONE : END]++;
+    return (len > LEN - m->used ? LEN : m->used);
 }
 
-static bool gap_ends_at(const region_t *r, uint32_t at)
+/* A length of a gap, of the unused rest, 1 past it, or a random one. */
+static uint32_t draw_length(model_t *m)
 {
-    uint32_t i = 0;
+    piece_t gaps[LEN];
+    const uint32_t n = list(m, gaps);
+    const uint32_t which = below(&m->g, 8);
 
-    while (i < r->count && r->gaps[i].at + r->gaps[i].len != at)
-        i++;
-    return (i < r->count);
+    if (which < 3 && n)
+        return (gaps[below(&m->g, n)].len);
+    if (which == 3 && m->used < LEN)
+        return (LEN - m->used);
+    if (which == 4)
+        return (LEN - m->used + 1);
+    return (1 + below(&m->g, 24));
 }
 
-static uint32_t gap_after(const region_t *r, uint32_t end);
-
-static void give(region_t *r, model_t *m, rng_t *g, bool leak)
+static bool take(model_t *m)
 {
-    uint32_t k = below(g, m->count);
-    uint32_t len = m->len[k];
-    bool before = gap_ends_at(r, m->at[k]);
-    bool after = gap_after(r, m->at[k] + len) > 0;
+    const uint32_t len = draw_length(m);
+    const uint32_t want = choose(m, len);
+    uint32_t at = LEN;
+    const int got = region_take(&m->r, len, &at);
 
-    reached[JOIN_BEFORE] += before && !after;
-    reached[JOIN_AFTER] += after && !before;
-    reached[JOIN_BOTH] += before && after;
-    reached[END] += m->at[k] + len == r->used;
-    reached[END_AFTER_GAP] += before && m->at[k] + len == r->used;
-
-    region_give(r, m->at[k], len);
-    mark(m, m->at[k], leak && len > 1 ? len / 2 : len, 0);
-    m->count--;
-    m->at[k] = m->at[m->count];
-    m->len[k] = m->len[m->count];
-}
-
-static int take(region_t *r, model_t *m, rng_t *g)
-{
-    uint32_t len = 1 + below(g, 24);
-    uint32_t at = 0;
-
-    if (m->count == BLOCKS || !region_take(r, len, &at))
-        return (0);
-    if (at + len > LEN || mark(m, at, len, 1))
-        return (1);
+    snprintf(m->what, sizeof(m->what), "a take of %u gives %u, and the model "
+        "%u", len, at, want);
+    if (got != (want < LEN) || at != want)
+        return (false);
+    if (want == LEN)
+        return (true);
+    put(m, at, len, TAKEN);
+    if (at + len > m->used)
+        use(m, at + len);
     m->at[m->count] = at;
     m->len[m->count++] = len;
-    return (0);
+    return (true);
 }
 
-static uint32_t gap_after(const region_t *r, uint32_t end)
+/*
+** Gives a whole block, or an end of it. A piece that touches no gap before
+** it needs a place in the list.
+*/
+static bool give(model_t *m)
 {
-    uint32_t i = 0;
+    const uint32_t k = below(&m->g, m->count);
+    const uint32_t part = below(&m->g, 3) ? 0 : below(&m->g, m->len[k]);
+    const bool low = below(&m->g, 2) != 0;
+    const uint32_t len = m->len[k] - part;
+    const uint32_t at = m->at[k] + (low ? 0 : part);
+    const bool before = at && m->mark[at - 1] == FREE;
+    const bool after = at + len < LEN && m->mark[at + len] == FREE;
+    piece_t gaps[LEN];
+    const bool full = !before && list(m, gaps) == m->room;
 
-    while (i < r->count && r->gaps[i].at != end)
-        i++;
-    return (i < r->count ? r->gaps[i].len : 0);
-}
-
-static uint32_t pick_block(const region_t *r, const model_t *m, rng_t *g)
-{
-    uint32_t k = below(g, m->count);
-    uint32_t i = 0;
-    uint32_t j = k;
-
-    while (below(g, 4) && i < m->count
-        && !gap_after(r, m->at[j] + m->len[j])) {
-        i++;
-        j = (k + i) % m->count;
+    snprintf(m->what, sizeof(m->what), "a give of %u at %u", len, at);
+    region_give(&m->r, at, len);
+    reached[before && after ? JOIN_BOTH : before ? JOIN_BEFORE : JOIN_AFTER]
+        += before || after;
+    reached[full ? FULL : DROP_USED] += full || at + len == m->used;
+    put(m, at, m->wrong == LEAK && len > 1 ? len - 1 : len, full ? LOST
+        : FREE);
+    if (!full && at + len == m->used)
+        for (; m->used && m->mark[m->used - 1] == FREE; m->used--)
+            m->mark[m->used - 1] = UNUSED;
+    m->at[k] += low ? len : 0;
+    m->len[k] = part;
+    if (!part) {
+        m->count--;
+        m->at[k] = m->at[m->count];
+        m->len[k] = m->len[m->count];
     }
-    return (i < m->count ? j : k);
+    return (true);
 }
 
-static int grow(region_t *r, model_t *m, rng_t *g, uint32_t *beyond)
+/* The free bytes after a block: a gap, or the rest at the end. */
+static uint32_t count_after(const model_t *m, uint32_t end)
 {
-    uint32_t k = pick_block(r, m, g);
-    uint32_t gap = gap_after(r, m->at[k] + m->len[k]);
-    uint32_t more = gap && below(g, 2) ? gap + 1 + below(g, 4)
-        : 1 + below(g, 8);
+    uint32_t n = 0;
 
-    *beyond += gap && more > gap;
-    reached[GROW_PAST] += gap && more > gap;
-    if (!region_grow(r, m->at[k], m->len[k], m->len[k] + more))
-        return (0);
-    if (m->at[k] + m->len[k] + more > LEN
-        || mark(m, m->at[k] + m->len[k], more, 1))
-        return (1);
+    if (end == m->used)
+        return (LEN - end);
+    while (end + n < LEN && m->mark[end + n] == FREE)
+        n++;
+    return (n);
+}
+
+static bool grow(model_t *m)
+{
+    uint32_t k = below(&m->g, m->count);
+    uint32_t end = m->at[k] + m->len[k];
+    uint32_t room = count_after(m, end);
+    uint32_t more;
+    bool want;
+    bool got;
+
+    for (uint32_t i = 0; i < m->count && !room; i++) {
+        k = (k + 1) % m->count;
+        end = m->at[k] + m->len[k];
+        room = count_after(m, end);
+    }
+    more = below(&m->g, 2) ? room + below(&m->g, 2) : 1 + below(&m->g, 9);
+    more += !more;
+    want = more <= room;
+    got = region_grow(&m->r, m->at[k], m->len[k], m->len[k] + more);
+    snprintf(m->what, sizeof(m->what), "a grow of %u+%u by %u is %u, and the "
+        "model has %u bytes", m->at[k], m->len[k], more, got, room);
+    if (got != want)
+        return (false);
+    reached[!want ? GROW_NONE : end == m->used ? GROW_END : more == room
+        ? GROW_WHOLE : GROW_GAP]++;
+    if (!want)
+        return (true);
+    put(m, end, more, TAKEN);
     m->len[k] += more;
-    return (0);
+    if (end + more > m->used)
+        use(m, end + more);
+    return (true);
 }
 
-static int run_seed(uint64_t seed, bool leak)
+/*
+** A room for n gaps has n + 1 places. One that is there asks for no memory,
+** and a refused one changes nothing.
+*/
+static bool make_room(model_t *m)
 {
-    region_t r = { .len = LEN };
-    model_t m = {};
-    rng_t g = { seed };
-    const char *why = nullptr;
-    int step = 0;
-    uint32_t op = 0;
-    uint32_t beyond = 0;
-    int bad = 0;
+    const bool most = below(&m->g, 6) == 0;
+    const uint32_t n = most ? UINT32_MAX : m->room + below(&m->g, 4) - (m->room
+        ? below(&m->g, 3) : 0);
+    const bool refused = below(&m->g, 3) == 0;
+    const bool want = n < m->room || (!most && !refused);
+    bool got;
 
-    if (!region_make_room(&r, LEN))
-        return (fail(seed, 0, "no room"));
-    while (step < STEPS && !bad) {
-        op = below(&g, 10);
-        if (op < 5 || !m.count)
-            bad = take(&r, &m, &g) ? fail(seed, step, "a take of taken bytes")
-                : 0;
-        else if (op < 9)
-            give(&r, &m, &g, leak);
-        else
-            bad = grow(&r, &m, &g, &beyond) ? fail(seed, step,
-                "a grow over taken bytes") : 0;
-        why = bad ? nullptr : check(&r, &m);
-        if (why)
-            bad = fail(seed, step, why);
-        step++;
-    }
-    free(r.gaps);
-    if (!bad && !beyond)
-        bad = fail(seed, step, "no grow went past the gap after its block");
-    return (bad);
+    sweep_refuse("realloc", refused ? 1 : 0);
+    got = region_make_room(&m->r, n);
+    sweep_refuse("realloc", 0);
+    snprintf(m->what, sizeof(m->what), "a room for %u after %u places is %u",
+        n, m->room, got);
+    reached[ROOMLESS] += !want;
+    if (want && n >= m->room)
+        m->room = n + 1;
+    return (got == (want || m->wrong == ROOM));
 }
 
+static bool judge(model_t *m)
+{
+    piece_t gaps[LEN];
+    const uint32_t n = list(m, gaps);
+    uint32_t most = LEN - m->used;
+    bool same = m->r.count == n && m->r.used == m->used
+        && m->r.peak == m->peak;
+
+    for (uint32_t i = 0; same && i < n; i++) {
+        same = m->r.gaps[i].at == gaps[i].at && m->r.gaps[i].len
+            == gaps[i].len;
+        most = gaps[i].len > most ? gaps[i].len : most;
+    }
+    return (same && region_get_most(&m->r) == most);
+}
+
+static bool step(model_t *m)
+{
+    const uint32_t what = below(&m->g, 24);
+
+    if (what == 0 || !m->r.gaps)
+        return (make_room(m));
+    if (!m->count || (what < 11 && m->count < BLOCKS))
+        return (take(m));
+    return (what < 18 ? give(m) : grow(m));
+}
+
+static bool run_seed(uint64_t seed, enum wrong wrong, uint64_t *drawn)
+{
+    model_t m = { .g = { .state = seed * 0x2545f4914f6cdd1dull },
+        .wrong = wrong, .r = { .len = LEN } };
+    bool ok = true;
+
+    for (int i = 0; ok && i < STEPS; i++) {
+        ok = step(&m) && judge(&m);
+        if (!ok)
+            printf("model: seed %llu: FAIL: step %d: %s: used %u of %u, peak "
+                "%u of %u, %u gaps\n", (unsigned long long)seed, i, m.what,
+                m.r.used, m.used, m.r.peak, m.peak, m.r.count);
+    }
+    free(m.r.gaps);
+    *drawn = m.g.inputs;
+    return (ok);
+}
+
+/* The digest of the numbers that a seed drew, for 64 seeds at most. */
+static void print_inputs(uint64_t seeds)
+{
+    printf("inputs:");
+    for (uint64_t i = 0; i < seeds && i < SEEDS; i++)
+        printf(" %016llx", (unsigned long long)inputs[i]);
+    printf("\n");
+}
+
+/* model --seeds <count> --from <seed> <what is wrong> */
 void region_rules(char **words, int count)
 {
     uint64_t from = 1;
     uint64_t seeds = 8;
-    uint64_t s = 0;
     unsigned failed = 0;
-    bool leak = false;
-    int i = 1;
+    enum wrong wrong = NOTHING;
 
-    while (i < count) {
+    for (int i = 1; i < count; i++) {
         if (!strcmp(words[i], "--seeds") && i + 1 < count)
             seeds = strtoull(words[++i], nullptr, 10);
         else if (!strcmp(words[i], "--from") && i + 1 < count)
             from = strtoull(words[++i], nullptr, 10);
-        else if (!strcmp(words[i], "leak"))
-            leak = true;
-        i++;
+        else
+            for (uint32_t k = 1; k < WRONGS; k++)
+                wrong = strcmp(words[i], WORDS[k]) ? wrong : (enum wrong)k;
     }
     memset(reached, 0, sizeof(reached));
-    while (s < seeds) {
-        failed += (unsigned)run_seed(from + s, leak);
-        s++;
-    }
+    for (uint64_t s = 0; s < seeds; s++)
+        failed += !run_seed(from + s, wrong, &inputs[s % SEEDS]);
+    print_inputs(seeds);
     for (uint32_t k = 0; k < REACHES; k++)
-        printf("model: reached %s %llu\n", REACHED[k],
-            (unsigned long long)reached[k]);
+        printf("model: reached %s %u\n", REACHED[k], reached[k]);
     printf("model: seeds %llu to %llu: %llu passed, %u failed\n",
         (unsigned long long)from, (unsigned long long)(from + seeds - 1),
         (unsigned long long)(seeds - failed), failed);
