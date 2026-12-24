@@ -17,7 +17,6 @@ A row past the base that no run holds is 0 in the join. So the join then fails t
 
 | Function | Result |
 | --- | --- |
-| `put_zeros` | Puts `n` zero bytes. |
 | `put_base` | Puts the rows of `span` from the base, and 0 for each row past the base. |
 | `is_run_fit` | Checks a run against the run before it and the rows of the table. |
 | `copy_run` | Passes the bits of a run of a toggle, and copies its values. |

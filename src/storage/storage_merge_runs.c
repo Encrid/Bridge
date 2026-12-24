@@ -6,15 +6,6 @@
 #include "storage_delta.h"
 #include "storage_marks.h"
 
-static void put_zeros(image_out_t *o, uint64_t n)
-{
-    while (n >= 8) {
-        image_put_zero(o, 8);
-        n -= 8;
-    }
-    image_put_zero(o, n);
-}
-
 static void put_base(delta_merge_t *m, const uint8_t *base, uint32_t size,
     const uint32_t *span)
 {
@@ -25,7 +16,7 @@ static void put_base(delta_merge_t *m, const uint8_t *base, uint32_t size,
         image_put(m->o, base + (uint64_t)size * span[0],
             (uint64_t)size * (end - span[0]));
     if (zero < span[1])
-        put_zeros(m->o, (uint64_t)size * (span[1] - zero));
+        image_put_zero(m->o, (uint64_t)size * (span[1] - zero));
 }
 
 static bool is_run_fit(delta_merge_t *m, uint32_t first, uint32_t count,

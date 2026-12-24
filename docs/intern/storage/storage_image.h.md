@@ -10,7 +10,7 @@ With `at`, it copies each byte there. With `hashing`, it folds each byte into `h
 A take first counts the whole image with no `at`, so the copy runs only when the buffer of the host holds it all.
 The checksum hashes the sections and copies nothing. So one walk of the state serves the size, the take and the checksum.
 
-`image_put_zero` puts fewer than 8 zero bytes, to pad a part to 8 bytes.
+`image_put_zero` puts zero bytes, 8 at a time: to pad a part, or for rows and heads that a base does not hold.
 `image_put_text` puts the length of a name, its bytes, and zeros up to 4 bytes.
 
 ## The header
@@ -74,7 +74,7 @@ Each other section is whole, as in a full image. `STAMP_PAGE` gives the entries 
 | `image_put` | Counts `n` bytes, copies them when the stream has `at`, and hashes them when it hashes. |
 | `image_put_u32` | Puts a number of 32 bits. |
 | `image_put_u64` | Puts a number of 64 bits. |
-| `image_put_zero` | Puts fewer than 8 zero bytes. |
+| `image_put_zero` | Puts `n` zero bytes. |
 | `image_put_text` | Puts a name with its length, padded to 4 bytes. |
 
 The other functions that this file states are in `docs/intern/storage/storage_image.c.md`, `docs/intern/storage/storage_image_pages.c.md` and the file of each section.

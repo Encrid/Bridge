@@ -10,6 +10,7 @@ At the first refresh, storage allocates `row_marks`, a pointer for each table.
 
 For each table, a refresh frees the mark of a table with no rows, or that is not live.
 It keeps the mark of a table when neither its rows nor one of its columns has a stamp at or after `marked`. So it walks no row of it.
+The mark must have the count of rows of the table too, since a stamp wraps after 2^31 ticks.
 
 When the table has the rows, the set and the columns of its mark, the refresh compares the table with the mark in place.
 It allocates nothing then. Else it makes a new mark from the table and the old mark, and frees the old one.
@@ -27,7 +28,7 @@ So after a rollback, each row is new to the next take.
 
 | Function | Result |
 | --- | --- |
-| `has_moved` | Tells whether the rows or a column of table `t` have a stamp at or after `marked`. |
+| `has_moved` | Tells whether table `t` changed since `marked`: its count of rows is not that of its mark, or a stamp is at or after `marked`. |
 | `is_alike` | Tells whether table `t` has the rows, the set and the columns of its mark. |
 | `refresh_table` | Frees, keeps, refreshes in place or makes again the mark of table `t`. False when an allocation fails. |
 | `storage_drop_row_marks` | Frees each mark. |

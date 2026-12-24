@@ -107,6 +107,7 @@ static const storage_test_case_t CASES[] = {
     { "wrap", storage_test_wrap, &OWN_SMALL },
     { "wrapnow", storage_test_wrap, &OWN_SMALL },
     { "wraplate", storage_test_wrap, &OWN_SMALL },
+    { "wraprows", storage_test_wrap_rows, &OWN_SMALL },
     { "forgegood", storage_test_forge, &OWN_SMALL },
     { "forgemark", storage_test_forge, &OWN_SMALL },
     { "forgeowner", storage_test_forge, &OWN_SMALL },

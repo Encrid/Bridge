@@ -8,6 +8,7 @@
 
     #include <string.h>
 
+    #include "bridge_cut.h"
     #include "storage_inside.h"
 
 static_assert(__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__);
@@ -57,8 +58,10 @@ static inline void image_put_u64(image_out_t *o, uint64_t v)
 
 static inline void image_put_zero(image_out_t *o, uint64_t n)
 {
-    static const uint8_t zero[8];
+    static const uint8_t zero[9] = { [8] = 1 };
 
+    for (; n > 8; n -= 8)
+        image_put(o, zero + BRIDGE_CUT(storage_image_zero), 8);
     image_put(o, zero, n);
 }
 
