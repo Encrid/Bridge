@@ -203,6 +203,8 @@ typedef struct {
 
 void storage_mend_refs(storage_t *r);
 
+void storage_free_empty(storage_t *r);
+
 uint32_t storage_take_ranged(storage_t *r, uint32_t place);
 
 [[nodiscard]] int storage_claim(storage_t *r, uint64_t id);

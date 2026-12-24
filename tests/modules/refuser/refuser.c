@@ -123,6 +123,12 @@ TEST(act)
     return (refuser_call(api, p));
 }
 
+/* The system that conflicts with act, which states no order of them. */
+TEST(other)
+{
+    return (0);
+}
+
 TEST(shutdown)
 {
     return (0);
