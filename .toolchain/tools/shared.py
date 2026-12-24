@@ -433,7 +433,7 @@ def base(root, branch):
     return None
 
 
-def ours(root, tests=False):
+def ours(root, left_out=('tests/', '.toolchain/tests/')):
     if repository(root):
         found = subprocess.run(['git', 'ls-files', '-co', '--exclude-standard'], cwd=root, capture_output=True,
                                text=True).stdout.split('\n')
@@ -444,8 +444,7 @@ def ours(root, tests=False):
                              if name != '__pycache__' and not (name == 'build' and Path(folder) == root)]
             found += [(Path(folder) / name).relative_to(root).as_posix() for name in names
                       if not (name.endswith('.local.toml') and Path(folder) == root / '.toolchain' / 'config')]
-    left_out = ('.toolchain/tests/',) if tests else ('tests/', '.toolchain/tests/')
-    return [path for path in found if path and not path.startswith(left_out) and (root / path).is_file()]
+    return [path for path in found if path and not path.startswith(tuple(left_out)) and (root / path).is_file()]
 
 
 def report(faults, count, items='files'):
