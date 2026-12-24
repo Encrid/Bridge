@@ -30,6 +30,7 @@
 | `crash_of(run)` | Gives the verdict `crashed: the program <name> ended with <status>` for the command or its helper, or nothing. Only a claim of the same `status` states a crash. For the command of a false variant, `crash = true` states it, and then an end with no crash gives `states a crash, and the program <name> ended with <status>`. |
 | `end_claimed(claims, code)` | Tells if the case claims how its command ends, and the claim is true. |
 | `no_result(claims, code, reached, rows, order)` | Gives the verdict of a table whose command a signal or a kill ended, or nothing: *A table*. `reached` is the count of the lines `row <n>:`. |
+| `unended(claims)` | Gives the claims with no `status` and no `status_not`. |
 | `answers_of(said, code)` | Cuts the output of a table at the lines `row <n>:` and `row <n> done`. It gives the text outside each answer, the answers, and the numbers of the lines `row <n>:`. An answer with no end, and each answer after it, goes to the text outside. With `abnormal`, so does the last answer. |
 | `source_of(item, outputs, values)` | Gives the file of an artifact, or a file of the project. |
 | `placed(use, outputs, values)` | Fills the `folders` of a case with `put`, and then writes its `files`. It removes a file first, so that it never writes into a linked file. It gives the stamp of each file that it linked. |
@@ -48,8 +49,8 @@
 | `meant_of(use, broken, order, values)` | Gives the texts of `refused` of the false variant of a case, or of each row with its false input, with the variables replaced: *Refusals*. |
 | `tried(config, values, outputs, where, case, broken, counted, failing, part, order)` | Runs one case. With `order`, the case is a table, and the command gets the inputs of its rows in that order. With `counted`, it sets the variable `C23_LEAKS` of the case. `failing` gives the variables and the artifacts of the run `fail`, or `None`. `part` is the part of the case, or `False`. |
 | `graded(held, broken)` | Gives the verdict of claims that hold or not. With `broken`, the claims must fail. |
-| `digests_differ(said)` | Tells if the output has a line `inputs: `, and each such line holds 2 digests that differ. |
-| `varied(held, broken, claims, said)` | Gives the verdict of `graded`. If a claim states `inputs`, claims that hold also need `digests_differ`, but not in a run that must fail. |
+| `digests_differ(said, seeds)` | Tells if the output has a line `inputs: `, and each such line holds only digests, with 2 that differ. With `seeds`, the path of the file of the seeds, it also holds 1 digest for each seed. |
+| `varied(held, broken, claims, said, seeds)` | Gives the verdict of `graded`. If a claim states `inputs`, claims that hold also need `digests_differ`, but not in a run that must fail. |
 | `judged(config, group, broken, run)` | Gives the verdict of one run of a case. A run that `stopped` names fails. If a kill ended the command, not its helper, and the case does not claim that end, the verdict is `has no result: the command ended with <status>`, also with `--break`. A crash that the case does not state gives the verdict of `crash_of`. A refusal that no claim names fails it: *Refusals*. |
 | `stopped(config, run)` | Gives why a run of a table fails as a whole: it wrote into the build output, or it did not end in time. Else it gives nothing. |
 | `answered(config, group, broken, run, rows, order)` | Gives the verdict of each row of a table from one run, as *A table* tells, and the refusals outside each answer. |
@@ -285,9 +286,13 @@ For the claim `output`, `claimed` adds that line end, and compares the answer wi
 | The numbers of the lines `row <n>:` are not 1, 2, 3 and on. | `is in a run whose answers are not row 1: to row <n>: in order` | fails |
 | A signal or a kill ended the command, and the case does not claim that status. | `has no result: the command ended with <status> at row <n> of <rows>, <name>` | 1 verdict for the table |
 | A claim of the case is false. | `is in a run that differs` | fails |
+| The command crashed after its last answer. | `crashed: the program <name> ended with <status>` | fails |
+| The command crashed before its last answer, and it is the first row with no answer. | `has no answer: crashed: the program <name> ended with <status>` | fails |
 | The command gave no answer to the row, and it is the first such row. | `has no answer: the command ended at this row` | fails |
 | The command gave no answer to the row. | `has no answer` | fails |
 | The command answered the row. | The verdict of its claims on its answer, as *Verdicts* tells. | as for a case |
+
+A crash before the last answer makes the claim of the status false by itself. `answered` then leaves out that claim, so each row with an answer keeps its own verdict.
 
 A signal or a kill is a status of `abnormal`, or 129, 130, 137 or 143, as a shell gives. The end says nothing about the claims of the rows.
 Thus `test` writes 1 line with the name of the table, and counts that line as 1 case that fails. A row that fails for its own reason, in a different copy or world, has a line too. The line names the last row that the command reached. Before the first row, it ends with `before row 1`.

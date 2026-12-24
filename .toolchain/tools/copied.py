@@ -11,6 +11,8 @@ WRITE = '[copied] %s: write the hash of the file, or a table with the hash of ea
 GONE = '%s is not there, and [copied] lists it'
 CHANGED = '%s is not the text that the toolchain tests: take that text back, or bring the change to the toolchain'
 SHAPES = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
+SCOPES = (*SHAPES, ast.Lambda, ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)
+BINDS = (*SHAPES, ast.ExceptHandler, ast.MatchAs, ast.MatchStar)
 
 
 def sum_of(text):
@@ -23,18 +25,37 @@ def body_of(text):
     return '\n'.join(lines[start:])
 
 
-def names_made(node):
-    if isinstance(node, SHAPES):
-        return [node.name]
-    targets = node.targets if isinstance(node, ast.Assign) else [node.target] if isinstance(node, ast.AnnAssign) else []
-    return [one.id for target in targets for one in ast.walk(target) if isinstance(one, ast.Name)]
+def own_nodes(node):
+    inner = [] if isinstance(node, SCOPES) else ast.iter_child_nodes(node)
+    return [node] + [one for child in inner for one in own_nodes(child)]
+
+
+def places_of(node):
+    return node.targets if isinstance(node, ast.Assign) else [
+        node.target] if isinstance(node, ast.AnnAssign) else [node]
+
+
+def names_bound(node):
+    found = [one for place in places_of(node) for one in own_nodes(place)]
+    found += [one.target for one in own_nodes(node) if isinstance(one, ast.NamedExpr)]
+    return {one.name if isinstance(one, BINDS) else one.id for one in found
+            if isinstance(one, BINDS) or (isinstance(one, ast.Name) and not isinstance(one.ctx, ast.Load))} - {None}
+
+
+def names_touched(node):
+    found = [one for place in places_of(node) for one in own_nodes(place)]
+    return names_bound(node) | {name for one in ast.walk(node) if isinstance(one, ast.Global) for name in one.names} | {
+        (one.asname or one.name.split('.')[0]) if isinstance(one, ast.alias) else one.value.id for one in found
+        if isinstance(one, ast.alias) or (isinstance(one, (ast.Attribute, ast.Subscript))
+                                          and isinstance(one.value, ast.Name))}
 
 
 def parts_of(text):
-    lines, parts, reads = text.split('\n'), {}, {}
-    for node in ast.parse(text).body:
+    lines, parts, reads, body = text.split('\n'), {}, {}, ast.parse(text).body
+    made = {name for node in body for name in names_bound(node)}
+    for node in body:
         first = min([node.lineno] + [one.lineno for one in getattr(node, 'decorator_list', [])])
-        for name in names_made(node):
+        for name in sorted(names_touched(node) & made):
             parts.setdefault(name, []).append('\n'.join(lines[first - 1:node.end_lineno]))
             reads.setdefault(name, set()).update(one.id for one in ast.walk(node) if isinstance(one, ast.Name))
     return {name: '\n'.join(text) for name, text in parts.items()}, reads
