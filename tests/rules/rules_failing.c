@@ -325,7 +325,7 @@ static enum failing_step step(failing_t *s, rules_rng_t *r, int *got)
         p = draw_plan(s, r, which);
         *got = load(&s->w, x, which, &p, 0, x->on);
         what = x->on ? DID_RELOAD : DID_LOAD;
-        x->broken = *got && strstr(plan_heard.error, "is stopped: its reload");
+        x->broken = *got && plan_said("is stopped: its reload");
         x->since = x->on ? x->since : s->did[DID_LOAD] + 1;
         x->on = x->on || !*got;
         find_types(s);
