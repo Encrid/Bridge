@@ -92,7 +92,7 @@ def machine(path, data, listed):
 def main():
     root = arguments().root
     listed = exceptions(root)
-    paths = ours(root, tests=True)
+    paths = ours(root, ('.toolchain/tests/',))
     found = sorted(fault for path in paths for fault in machine(path, (root / path).read_bytes(), listed))
     faults = ['%s:%d: %s' % fault for fault in found]
     faults += ['[[paths.exception]] %s: the %s %s excuses nothing' % (pattern, kind[:-1], allowed)

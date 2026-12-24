@@ -64,7 +64,7 @@ Then each tool but `clean.py` calls `inside()`. Thus a tool that runs alone also
 | `repository(root)` | Tells if the root is the top folder of a git repository. With no program `git`, it gives false, as `fetch.py` does. |
 | `cache_made(folder)` | Makes the folder of the global cache. An error of the system stops the run with the path: `.toolchain/docs/project.py.md`, *The settings of one machine*. |
 | `base(root, branch)` | Gives the base of `HEAD` against a branch, as the section *The files of the project* tells. |
-| `ours(root, tests)` | Gives the files of the project, as the section *The files of the project* tells. |
+| `ours(root, left_out)` | Gives the files of the project, as the section *The files of the project* tells. It leaves out the paths that start with a text of `left_out`, `tests/` and `.toolchain/tests/` by default. |
 | `report(faults, count, items)` | Writes the faults of a check, and ends the check, as the section *The report of a check* tells. |
 
 ## The configuration
@@ -167,9 +167,9 @@ Else, `ours` walks the folders of the root, as `.gitignore` tells: it skips `bui
 It also skips each `*.local.toml` in `.toolchain/config`, as git ignores it.
 
 `ours` gives only the files that exist, as paths from the root.
-It leaves out the files of `tests`, and of `.toolchain/tests` in the repository `mc23t`. Thus no check reads the tests of the project or of the toolchain.
+By default, it leaves out the files of `tests`, and of `.toolchain/tests` in the repository `mc23t`. Thus no check reads the tests of the project or of the toolchain.
 
-With `tests=True`, `ours` keeps the files of `tests`, and leaves out only `.toolchain/tests`. The check of the retired words uses it.
+`left_out` gives a different list. The check of the retired words and `paths.py` leave out only `.toolchain/tests/`, and the check of the case files leaves out nothing.
 
 `repository` asks `git -C <root> rev-parse --show-toplevel` for the top folder of the repository of the root.
 Thus a project in a folder of a different repository, for example a case in `build`, is not a repository.
