@@ -89,6 +89,8 @@ void storage_doom_gone(storage_t *r, uint32_t index, const uint64_t *before,
 
 void storage_doom_changed(storage_t *r);
 
+void storage_doom_type(storage_t *r, const storage_type_t *type);
+
 [[nodiscard]] uint32_t storage_put_value(storage_t *r, const change_t *ch,
     const uint8_t *value, uint32_t to);
 

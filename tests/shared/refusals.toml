@@ -36,7 +36,7 @@ trial = "load-share"
 [[group]]
 doc = "docs/extern/bridge.h.md"
 heading = "The settings"
-count = 15
+count = 16
 trial = "load-settings"
 
 [[group]]

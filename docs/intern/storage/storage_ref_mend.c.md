@@ -15,6 +15,12 @@ For an entry whose target is gone, it calls `clear_named`, then destroys the doo
 At last it counts again the fields that the entities carry, so `ref_used` is right.
 An unload and a release are rare, so the walk of the whole pool and index costs nothing at a barrier.
 
+## The value of a singleton
+
+The settings of a module give a singleton its value with no fold: `docs/intern/storage/storage_single.c.md`.
+`storage_settle_single` then takes the holder 0 as changed, and runs `storage_settle_refs` for it alone.
+So the entries of the old value go, the new value gets its own, and `ref_used` takes the fields that the singleton adds.
+
 ## Functions
 
 | Function | Result |
@@ -22,3 +28,4 @@ An unload and a release are rare, so the walk of the whole pool and index costs 
 | `is_carried` | True when the holder of an entry lives and carries its type. |
 | `count_all` | Sets `ref_used` from the sets of each live entity. |
 | `storage_mend_refs` | Frees the stale entries, clears or dooms what names a gone entity, and counts again. |
+| `storage_settle_single` | Brings the entries of the singletons up to date after one got its value. `added` is the count of fields that it adds. |

@@ -14,6 +14,7 @@ A holder whose field of cascade names a dead entity goes into `doomed`, once: `d
 `storage_doom` then destroys the doomed holders, after the steps of the barrier: `docs/intern/storage/storage_refs.c.md`.
 
 It declares `storage_refs_same`: `docs/intern/storage/storage_ref_same.c.md`.
+It also declares `storage_settle_single`: `docs/intern/storage/storage_ref_mend.c.md`.
 
 ## Functions
 

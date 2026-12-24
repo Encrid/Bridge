@@ -27,6 +27,7 @@ The row keeps `count` only. `at` and `room` lie in the cell of the list, by the 
 | `storage_carry_cells` | `src/storage/storage_convert_lists.c` | Carries the cells of a value whose type is replaced: `docs/intern/storage/storage_convert_lists.c.md`. |
 | `storage_doom_gone` | `src/storage/storage_list_gone.c` | Marks the blocks of the types an entity loses: `docs/intern/storage/storage_list_gone.c.md`, *Functions*. |
 | `storage_doom_changed` | `src/storage/storage_list_gone.c` | Does it for each changed entity of the barrier. |
+| `storage_doom_type` | `src/storage/storage_list_gone.c` | Marks each block that a type owns: `docs/intern/storage/storage_list_gone.c.md`, *Functions*. |
 | `storage_put_value` | `src/storage/storage_list_put.c` | Writes a value with lists over the old one. |
 | `storage_copy_lists` | `src/storage/storage_list_put.c` | Gives a clone blocks of its own. |
 | `storage_resize` | `src/storage/storage_list_resize.c` | Applies a `resize`: `docs/intern/storage/storage_list_resize.c.md`, *Functions*. |
