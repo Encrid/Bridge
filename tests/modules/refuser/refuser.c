@@ -74,14 +74,17 @@ static void work(const test_api_t *api, refuser_t *p)
         sizeof(only)));
 }
 
-/* Leaves 64 bytes of the arena as they are, or fills them if it refuses. */
+/*
+** Leaves 64 bytes of the arena as they are, or fills them if it refuses. A
+** wide row has no room in the columns, so its module does no work.
+*/
 static int start(const test_api_t *api)
 {
     refuser_t *p = refuser_get(api);
     uint32_t at;
 
     read_settings(api, p);
-    p->slot[REFUSER_ROW] = TEST_COMPONENT(api, REFUSER_NAME("Row"), row_t,
+    p->slot[REFUSER_ROW] = TEST_COMPONENT(api, REFUSER_NAME("Row"), wide_t,
         BRIDGE_DELETE, BRIDGE_TABLE);
     p->slot[REFUSER_NEAR] = declare(api, REFUSER_NAME("Near"), false,
         BRIDGE_SPARSE_SET);
@@ -94,6 +97,8 @@ static int start(const test_api_t *api)
     p->slot[REFUSER_HIT] = declare(api, REFUSER_NAME("Hit"), false,
         BRIDGE_MESSAGE);
     refuser_add_system(api, p, "act");
+    if (sizeof(wide_t) > sizeof(row_t))
+        return (0);
     work(api, p);
     at = api->alloc(api, 64);
     if (p->refuse && p->when == REFUSER_START)

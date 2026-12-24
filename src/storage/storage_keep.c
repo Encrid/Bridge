@@ -26,5 +26,5 @@ void storage_unkeep_table(storage_t *r, uint32_t t)
 
 void storage_free_empty(storage_t *r)
 {
-    free_kept(r, !BRIDGE_CUT(kept_table));
+    free_kept(r, true);
 }

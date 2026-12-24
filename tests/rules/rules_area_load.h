@@ -37,7 +37,6 @@ void ral_reach(const char *rule, rules_try_t *t, const char *const *names,
 
 bool rules_fail(rules_try_t *t);
 bool rules_load(rules_try_t *t);
-bool rules_ids(rules_try_t *t);
 bool rules_alloc(rules_try_t *t);
 bool rules_revive(rules_try_t *t);
 bool rules_share(rules_try_t *t);
