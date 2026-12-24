@@ -816,7 +816,11 @@ sources = ["tests/modules/scripted/*.c"]
 [[modules]]
 name = "refuser"
 sources = ["tests/modules/refuser/*.c"]
-variants = [{ name = "refuser-a", defines = ["REFUSER_NS=a"] }, { name = "refuser-lean", defines = ["REFUSER_NS=a", "REFUSER_LEAN"] }, { name = "refuser-b", defines = ["REFUSER_NS=b"] }, { name = "refuser-few", defines = ["REFUSER_NS=few"] }, { name = "refuser-wide", defines = ["REFUSER_NS=a", "REFUSER_WIDE"] }]
+variants = [{ name = "refuser-a", defines = ["REFUSER_NS=a"] }, { name = "refuser-lean", defines = ["REFUSER_NS=a", "REFUSER_LEAN"] }, { name = "refuser-b", defines = ["REFUSER_NS=b"] }, { name = "refuser-few", defines = ["REFUSER_NS=few"] }, { name = "refuser-wide", defines = ["REFUSER_NS=a", "REFUSER_WIDE"] }, { name = "refuser-apart", defines = ["REFUSER_NS=a", "REFUSER_WIDE", "REFUSER_APART"] }]
+
+[[modules]]
+name = "finds_row"
+sources = ["tests/modules/finds_row.c"]
 
 [[modules]]
 name = "planned"

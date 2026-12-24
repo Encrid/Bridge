@@ -58,6 +58,7 @@ static void work(const test_api_t *api, refuser_t *p)
     static const uint32_t items[4] = { 3, 4, 5, 6 };
     row_t row = { .x = 7 };
     only_t only = { 11 };
+    one_t one = { .n = 11 };
     bag_t bag = { .items = { .head = { 0, 4 } }, .name = { 0, 2 } };
     uint32_t at = api->alloc(api, 16);
 
@@ -66,7 +67,8 @@ static void work(const test_api_t *api, refuser_t *p)
     TEST_ATTACH(api, p->id, p->slot[REFUSER_ROW], row);
     TEST_ATTACH(api, p->id, p->slot[REFUSER_NEAR], only);
     TEST_ATTACH(api, p->id, p->slot[REFUSER_CELL], only);
-    TEST_ATTACH(api, 0, p->slot[REFUSER_ONE], only);
+    TEST_ATTACH(api, p->id, p->slot[REFUSER_LIT], only);
+    TEST_ATTACH(api, 0, p->slot[REFUSER_ONE], one);
     bag.items.head.at = test_put(api, items, sizeof(items));
     bag.name.at = test_put(api, "ab", 2);
     TEST_ATTACH(api, p->id, p->slot[REFUSER_BAG], bag);
@@ -84,14 +86,16 @@ static int start(const test_api_t *api)
     uint32_t at;
 
     read_settings(api, p);
+    p->slot[REFUSER_LIT] = declare(api, REFUSER_NAME("Lit"), false,
+        BRIDGE_TOGGLE);
     p->slot[REFUSER_ROW] = TEST_COMPONENT(api, REFUSER_NAME("Row"), wide_t,
-        BRIDGE_DELETE, BRIDGE_TABLE);
+        BRIDGE_DELETE, ROW_KEPT);
     p->slot[REFUSER_NEAR] = declare(api, REFUSER_NAME("Near"), false,
         BRIDGE_SPARSE_SET);
     p->slot[REFUSER_CELL] = declare(api, REFUSER_NAME("Cell"), false,
         BRIDGE_DIRECT_INDEXED);
-    p->slot[REFUSER_ONE] = declare(api, REFUSER_NAME("One"), false,
-        BRIDGE_SINGLETON);
+    p->slot[REFUSER_ONE] = TEST_COMPONENT(api, REFUSER_NAME("One"), one_t,
+        BRIDGE_DELETE, BRIDGE_SINGLETON);
     p->slot[REFUSER_BAG] = declare(api, REFUSER_NAME("Bag"), true,
         BRIDGE_TABLE);
     p->slot[REFUSER_HIT] = declare(api, REFUSER_NAME("Hit"), false,
@@ -116,13 +120,24 @@ TEST(reload)
     return (start(api));
 }
 
+/*
+** Each second run destroys the entity of the run before it. So the table of
+** a bag and a light has a row after 1 run and none after the next, while
+** each fourth run makes an entity that has a row too.
+*/
 TEST(act)
 {
     refuser_t *p = refuser_get(api);
     row_t row = { .x = (int32_t)++p->runs };
 
+    if (p->runs % 2 == 0)
+        api->destroy(api, p->id);
     p->id = api->spawn(api);
-    TEST_ATTACH(api, p->id, p->slot[REFUSER_ROW], row);
+    api->attach(api, p->id, p->slot[REFUSER_LIT], BRIDGE_ZEROED);
+    if (p->runs % 2 == 0)
+        TEST_ATTACH(api, p->id, p->slot[REFUSER_ROW], row);
+    if (p->runs % 4 != 2)
+        api->attach(api, p->id, p->slot[REFUSER_BAG], BRIDGE_ZEROED);
     if (p->runs != 1 || p->when != REFUSER_ACT)
         return (0);
     return (refuser_call(api, p));

@@ -37,4 +37,3 @@ It also refuses a move out of a toggle with rows that are off, unless the reload
 | Function | Result |
 | --- | --- |
 | `storage_fold_moves` | Folds the moves of a reload: `docs/intern/storage/storage_refold.c.md`, *Functions*. |
-| `storage_unmake_tables` | Frees the tables of a move that found no room: `docs/intern/storage/storage_unmake.c.md`. |
