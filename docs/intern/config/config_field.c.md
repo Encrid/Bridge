@@ -7,7 +7,7 @@ This file finds the field that the key of a setting names, and writes the settin
 The key of a setting is the name of a field of the config component.
 A key that names no field is refused: `docs/intern/config/config.c.md`, *The settings component*.
 A list goes to `config_seed_list`, which writes each item by the seeder of the field: `docs/intern/config/config_list.c.md`.
-A field with more than one element is an inline array, and `config_seed_array` writes it.
+A field that its descriptor states as an array is an inline array, also with 1 element, and `config_seed_array` writes it.
 Any other field is written by the seeder of its kind.
 
 ## The seeders

@@ -30,7 +30,11 @@ const world_key_t WORLD_KEY[WORLD_KEYS] = {
     { "flags", WORLD_INT, WORLD_SIZE(flags), WORLD_AT(flags), "a bitmask" },
     { "ratio", WORLD_INT | WORLD_FLOAT, WORLD_SIZE(ratio), WORLD_AT(ratio),
         "a float" },
-    { "big", WORLD_INT, WORLD_SIZE(big), WORLD_AT(big), "an integer" }
+    { "big", WORLD_INT, WORLD_SIZE(big), WORLD_AT(big), "an integer" },
+    { "letter", WORLD_STRING, WORLD_SIZE(letter), WORLD_AT(letter),
+        "an array, which only a list, or text into a char array, fills" },
+    { "lone", 0, WORLD_SIZE(lone), WORLD_AT(lone),
+        "an array, which only a list, or text into a char array, fills" }
 };
 
 const char *const WORLD_KIND[WORLD_KINDS] = { "none", "valid", "taken",
