@@ -38,7 +38,7 @@ A call that overlaps `bridge_destroy`, or comes after it, is not defined, since 
 ## The imports
 
 The library imports only these functions from the system.
-The first word is where the import is: `every` system, `posix` (Linux and macOS), one system, or one system and one processor, for example `macos_x86_64`.
+The first word is where the import is: `every` system, `posix` (Linux and macOS), one system, or one system and one processor, for example `macos_aarch64`.
 `tools/deps.py --check` compares this list with the imports of the built library.
 
 ```text
@@ -64,7 +64,6 @@ linux            memset
 linux            bcmp
 macos            memcmp
 macos_aarch64    bzero
-macos_x86_64     __bzero
 macos            __memcpy_chk
 linux            __errno_location
 macos            __error
