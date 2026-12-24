@@ -27,12 +27,9 @@ uint64_t bridge_now(bridge_world_t *w)
     if (!w->clock)
         return (os_get_now());
     now = w->clock(w->clock_ud);
-    last = atomic_load_explicit(&w->clock_last, memory_order_relaxed);
-    while (now >= last) {
-        if (atomic_compare_exchange_weak_explicit(&w->clock_last, &last, now,
-            memory_order_relaxed, memory_order_relaxed))
-            return (now);
-    }
+    last = __c11_atomic_fetch_max(&w->clock_last, now, memory_order_relaxed);
+    if (now >= last)
+        return (now);
     atomic_fetch_add_explicit(&w->clock_back, 1, memory_order_relaxed);
     return (last);
 }
@@ -56,12 +53,6 @@ void bridge_flush_clock(bridge_world_t *w)
 {
     say_held_t about = { { nullptr, nullptr, BRIDGE_WARN }, &w->clock_gap,
         0, 0 };
-    uint64_t back;
 
-    back = atomic_exchange_explicit(&w->clock_back, 0, memory_order_relaxed);
-    if (back) {
-        w->clock_gap.held++;
-        w->clock_gap.sum += back;
-    }
     say_flushed(w, &about, "the clock of the host went back");
 }
