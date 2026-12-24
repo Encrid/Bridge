@@ -25,4 +25,4 @@ Its gap reads `clock_last` in place of the clock, so the record adds no read of 
 | `bridge_take_clock` | Refuses a `clock_ud` with no `clock`, or keeps both in the world. 1 with a record if refused. |
 | `bridge_now` | Gives `os_get_now` with no clock of the host. Else it gives the time of the host, or `clock_last` if that time is lower. |
 | `bridge_say_clock` | Writes the record of the reads that went back since the last call, if the gap lets it go. |
-| `bridge_flush_clock` | Tells the count that the gap still holds. The batch of a read has counted it already, so no read is left to count. |
+| `bridge_flush_clock` | Tells the count that the gap still holds, with the reads that went back after the last batch. |

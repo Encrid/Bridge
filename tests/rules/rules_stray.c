@@ -18,13 +18,71 @@ constexpr uint64_t FIRST = 1ull << 32;
 static const char ME[] = "shown:shown@0.1.0";
 static const char STRAY_ID[] = "strays:strays@0.1.0";
 
-/* The calls that take an id. A case holds them against the headers. */
-static const char TRIED[] = "stray: tried destroy attach detach resize clone "
-    "holders bridge_write bridge_read_value bridge_read_list "
-    "bridge_spawn_at\n";
+/* The calls that ran. A case holds them against the headers. */
+static char tried[256];
+
+typedef struct {
+    uint64_t now;
+    uint64_t back;
+    uint64_t told;
+} clock_run_t;
+
+static clock_run_t clock_run;
+/* Each read after the first one gives an earlier time. */
+static uint64_t read_time(void *ud)
+{
+    clock_run_t *c = ud;
+
+    c->back++;
+    return (c->now -= 1000);
+}
+
+/* Adds the reads that a line of the clock tells. */
+static void add_told(const bridge_record_t *r)
+{
+    static const char LINE[] = "the clock of the host went back";
+    unsigned long long n[2] = {};
+    char text[256];
+
+    snprintf(text, sizeof(text), "%.*s", (int)r->len, r->text);
+    if (strncmp(text, LINE, sizeof(LINE) - 1))
+        return;
+    if (!sscanf(text + sizeof(LINE) - 1, ": %llu", &n[0]))
+        (void)sscanf(text + sizeof(LINE) - 1, " on %llu reads, so Bridge "
+            "kept its last time, and %llu more", &n[0], &n[1]);
+    clock_run.told += n[0] + n[1];
+}
+
+/* Adds a call at the place that makes it. */
+static void note(const char *name, size_t len)
+{
+    const size_t end = strlen(tried);
+    char word[64];
+
+    snprintf(word, sizeof(word), " %.*s ", (int)len, name);
+    if (!strstr(tried, word) && end + len + 2 < sizeof(tried))
+        snprintf(tried + end, sizeof(tried) - end, "%s%.*s ", end ? "" : " ",
+            (int)len, name);
+}
+
+static void hear(void *ud, const bridge_record_t *r)
+{
+    static const char TRIED[] = "tried ";
+    const size_t head = sizeof(TRIED) - 1;
+
+    rules_hear(ud, r);
+    add_told(r);
+    if (r->len > head && !memcmp(r->text, TRIED, head))
+        note(r->text + head, r->len - head);
+}
 
 static void set(host_t *h)
 {
+    clock_run = (clock_run_t){ .now = 1ull << 40 };
+    h->sink = hear;
+    h->cfg.clock = read_time;
+    h->cfg.clock_ud = &clock_run;
+    h->cfg.failure_gap = 1000;
     h->cfg.budget.entities = ENTITIES;
     h->cfg.budget.sparse_sets = 4;
     h->cfg.budget.direct_indexed = 4;
@@ -50,7 +108,7 @@ static bool load(rules_world_t *s, uint64_t seed, int64_t twin)
 }
 
 /*
-** Gives the section of the tables, the rows, the cells, the references or the
+** Gives the section of the index, the tables, the rows, the cells, the references or the
 ** lists that differs, or 0. The other sections hold counts of failures and ticks.
 */
 static uint32_t find_other(rules_bytes_t was, rules_bytes_t now, uint32_t first)
@@ -80,15 +138,19 @@ static const char *try_host(rules_world_t *s, uint64_t id)
     const void *items = nullptr;
     uint32_t room = 0;
 
+    note("bridge_write", 12);
     for (uint32_t i = 0; i < 4; i++)
         if (!bridge_write(s->h.w, ME, &e[i], 1))
             return ("bridge_write");
+    note("bridge_read_value", 17);
     if (bridge_read_value(s->h.w, id, s->types[RULES_POS],
         (bridge_buffer_t){}) != BRIDGE_READ_DEAD)
         return ("bridge_read_value");
+    note("bridge_read_list", 16);
     if (bridge_read_list(s->h.w, (bridge_list_ref_t){ id, bag, 0 }, &items,
         &room) >= 0)
         return ("bridge_read_list");
+    note("bridge_spawn_at", 15);
     return (bridge_spawn_at(s->h.w, &id, 1) ? nullptr : "bridge_spawn_at");
 }
 
@@ -124,6 +186,19 @@ static bool host_keeps(rules_world_t *s, rules_try_t *t)
     return (!t->why[0]);
 }
 
+/* The first read of a clock can go back from nothing. Each other one is told. */
+static bool tells_clock(rules_try_t *t)
+{
+    const uint64_t back = clock_run.back ? clock_run.back - 1u : 0;
+
+    if (clock_run.told == back)
+        return (true);
+    snprintf(t->why, sizeof(t->why), "the clock went back on %llu reads, "
+        "and the lines tell %llu", (unsigned long long)back,
+        (unsigned long long)clock_run.told);
+    return (false);
+}
+
 /* Runs the module, and keeps the image after each frame. */
 static bool run(rules_try_t *t, int64_t twin, rules_bytes_t *b)
 {
@@ -141,7 +216,7 @@ static bool run(rules_try_t *t, int64_t twin, rules_bytes_t *b)
     ok = ok && host_keeps(&s, t);
     if (s.h.w)
         rules_close(&s, t);
-    return (ok);
+    return (ok && tells_clock(t));
 }
 
 /*
@@ -149,6 +224,8 @@ static bool run(rules_try_t *t, int64_t twin, rules_bytes_t *b)
 ** generation, or an index past the world. Each call that takes an id then
 ** does what docs/extern/bridge_abi.h.md says of a dead id. So the world is
 ** the same as its twin, whose module does that in place of the call.
+** The clock of the host goes back at each read, also at the last call of the
+** module, in its shutdown. The lines tell each of these reads.
 */
 bool rules_stray(rules_try_t *t)
 {
@@ -159,7 +236,7 @@ bool rules_stray(rules_try_t *t)
     memset(b, 0, sizeof(b));
     ok = run(t, live ? 2 : 0, b[0]) && run(t, 1, b[1]);
     for (uint32_t i = 0; ok && i < FRAMES; i++) {
-        ok = !find_other(b[0][i], b[1][i], 3);
+        ok = !find_other(b[0][i], b[1][i], 2);
         if (!ok)
             snprintf(t->why, sizeof(t->why), "the call %u of the module "
                 "with the stray id %u did not act as for a dead id", i % 7,
@@ -168,6 +245,6 @@ bool rules_stray(rules_try_t *t)
     for (uint32_t i = 0; i < 2 * FRAMES; i++)
         free(b[i / FRAMES][i % FRAMES].at);
     if (t->seed == t->first)
-        fputs(TRIED, stdout);
+        printf("stray: tried%s\n", tried);
     return (ok);
 }
