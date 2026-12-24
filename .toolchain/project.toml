@@ -4,7 +4,7 @@ targets = ["x86_64-windows-gnu", "x86_64-linux-gnu", "aarch64-macos", "aarch64-l
 
 [test]
 no_reason = 1733
-no_inputs = 123
+no_inputs = 87
 refusal = '^Traceback \(most recent call last\):|ERROR: AddressSanitizer|ERROR: LeakSanitizer|runtime error:|Assertion failed:|Assertion .+ failed\.'
 cases = "tests/shared/cases"
 timeout = 120
