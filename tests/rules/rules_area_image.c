@@ -10,7 +10,8 @@ static const rules_entry_t RULES[] = {
     { "spoiled", rules_spoiled },
     { "stray", rules_stray },
     { "full", rules_full },
-    { "heir", rules_heir }
+    { "heir", rules_heir },
+    { "room", rules_room }
 };
 
 uint32_t rules_area_image(const rules_entry_t **rules)

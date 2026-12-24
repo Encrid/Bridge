@@ -25,6 +25,8 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `storage_resize_freed` | `storage_resize_gone` does not call `is_alive`. So it passes an id of the generation after a freed index. |
 | `storage_ref_counts` | The check of an image compares no count of references with the fields of the entities. |
 | `storage_resize_generation` | `apply_resize` checks only that the index is in the range. So it counts a resize of a freed index as applied. `find_resized` still refuses it, so only the record changes. |
+| `storage_room_row` | An entity that finds no room in a sparse set keeps the row of its table that it took first. |
+| `storage_room_sets` | An entity that finds no room in a sparse set keeps the rows of the sets before it. |
 | `storage_run_order` | The barrier takes next the module whose next run has the highest turn, and not the lowest. |
 | `storage_seed_back` | Settings that find no room in the heap leave a singleton that was set as not set. |
 | `storage_seed_ends` | New settings leave the heap blocks of the kept value in the heap. |

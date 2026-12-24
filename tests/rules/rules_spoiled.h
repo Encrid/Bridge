@@ -82,5 +82,6 @@ bool rules_stray(rules_try_t *t);
 bool rules_full(rules_try_t *t);
 
 bool rules_heir(rules_try_t *t);
+bool rules_room(rules_try_t *t);
 
 #endif
