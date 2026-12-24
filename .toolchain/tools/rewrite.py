@@ -198,24 +198,22 @@ def dumped(command, root):
     folder.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=folder, suffix='.tree', delete=False) as out:
         done = subprocess.run(command, cwd=root, stdout=out, stderr=subprocess.PIPE)
-    tree = Path(out.name)
-    said = done.stderr.decode('utf-8', 'replace').splitlines()
+    top, said = Path(out.name), done.stderr.decode('utf-8', 'replace').splitlines()
     errors = [line for line in said if ' error: ' in line and not line.endswith('FileNotFound')]
     try:
         if errors:
             die('the tree of %s cannot be read:\n%s' % (command[-1], '\n'.join(errors)))
-        found = parsed(tree, Path(root))
+        hits = parsed(top, Path(root))
     except ValueError:
-        bad = tree.with_suffix('.bad')
-        size = tree.stat().st_size
-        tree.replace(bad)
+        bad, size = top.with_suffix('.bad'), top.stat().st_size
+        top.replace(bad)
         die('the tree of %s is not JSON: zig ended with %s and wrote %d bytes, kept in %s. Its last lines:\n%s'
             % (command[-1], status(done.returncode), size, bad.as_posix(), '\n'.join(said[-5:])))
     except MemoryError:
         die('the tree of %s needs more memory than this machine has free' % command[-1])
     finally:
-        tree.unlink(missing_ok=True)
-    return found
+        top.unlink(missing_ok=True)
+    return hits
 
 
 def stood_in(artifact, mine):
