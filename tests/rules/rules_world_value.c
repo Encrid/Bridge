@@ -9,7 +9,7 @@
 
 static int64_t get_integer(uint32_t k, uint64_t x, int alt)
 {
-    if (k == WORLD_WIDTH || (k == WORLD_RATIO && alt))
+    if (k == WORLD_WIDTH || k == WORLD_LONE || (k == WORLD_RATIO && alt))
         return ((int32_t)(uint32_t)x);
     if (k == WORLD_SMALL)
         return ((int64_t)(x % 256));
@@ -44,6 +44,8 @@ static void put_want(world_table_t *t, uint32_t k, const bridge_setting_t *s)
     t->set[k] = true;
     if (k == WORLD_SCALE)
         memcpy(t->want[k], &f, sizeof(f));
+    else if (k == WORLD_LETTER)
+        t->want[k][0] = 0;
     else if (k == WORLD_RATIO)
         memcpy(t->want[k], &d, sizeof(d));
     else
@@ -58,6 +60,15 @@ static void put_text(world_table_t *t, bridge_setting_t *s, uint32_t k,
     world_put_text(at, r, 0, k == WORLD_PATH ? 40 : 15);
     s->kind = BRIDGE_STRING;
     s->v.s = at;
+}
+
+/* An array of 1 item takes a list of 1 item, as an array of more does. */
+static void put_list(world_table_t *t, bridge_setting_t *s)
+{
+    t->item = s->v;
+    t->list = (bridge_setting_list_t){ BRIDGE_INT, {}, 1, &t->item };
+    *s = (bridge_setting_t){ .key = s->key, .kind = BRIDGE_LIST,
+        .v = { .l = &t->list } };
 }
 
 void world_put_value(world_table_t *t, uint32_t k, rules_rng_t *r, int alt)
@@ -79,5 +90,10 @@ void world_put_value(world_table_t *t, uint32_t k, rules_rng_t *r, int alt)
             .v = { .s = WORLD_MODES[x % 3] } };
     if (k == WORLD_TITLE || k == WORLD_PATH)
         put_text(t, s, k, r);
+    if (k == WORLD_LETTER)
+        *s = (bridge_setting_t){ .key = s->key, .kind = BRIDGE_STRING,
+            .v = { .s = "" } };
     put_want(t, k, s);
+    if (k == WORLD_LONE)
+        put_list(t, s);
 }

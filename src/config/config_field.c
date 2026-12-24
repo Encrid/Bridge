@@ -43,9 +43,11 @@ const schema_field_t *config_find_field(const config_seed_t *seed,
 int config_seed_field(config_seed_t *seed, const schema_field_t *field,
     const bridge_setting_t *s)
 {
+    bool one = (field->count == 1) & BRIDGE_CUT(setting_array_one);
+
     if (s->kind == BRIDGE_LIST)
         return (config_seed_list(seed, field, s));
-    if (field->count > 1)
+    if (field->array & !one)
         return (config_seed_array(seed, field, s));
     if (field->kind > SCHEMA_STRUCT || !CONFIG_SEEDERS[field->kind])
         return (config_say_misfit(seed, s, "of a type no setting fills"));
