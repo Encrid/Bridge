@@ -318,8 +318,20 @@ uint32_t storage_ids_tail(const module_t *m, uint32_t since);
 
 void storage_hand_out(storage_t *r, const uint64_t *ids, uint32_t count);
 
-[[nodiscard]] uint32_t storage_give_single(storage_t *r,
-    storage_type_t *type, const void *bytes, uint32_t size);
+typedef struct {
+    uint8_t *row;
+    bridge_list_cell_t *cells;
+    bool set;
+} single_kept_t;
+
+enum storage_given : uint32_t {
+    STORAGE_GIVEN = 0,
+    STORAGE_NO_HEAP = 1,
+    STORAGE_NO_REFS = 2
+};
+
+[[nodiscard]] enum storage_given storage_give_single(storage_t *r,
+    storage_type_t *type, const void *bytes, single_kept_t *kept);
 
 bool storage_is_alive(storage_t *r, uint64_t id);
 

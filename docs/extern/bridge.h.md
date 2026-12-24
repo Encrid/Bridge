@@ -2310,6 +2310,7 @@ These reasons of `did not load` tell that Bridge cannot write the settings of th
 - `its setting '<key>' is '<text>', which the enum of the field it names has no constant for`
 - `its setting '<key>' is <bytes> bytes of text, and the field it names holds <bytes> with the zero that ends it`
 - `its setting '<key>' is a list of <count> items, and the field it names is an array of <count>`
+- `its settings give a value to '<component>', and [budget] references of <count> has no room for the references that it holds`
 - `its settings hold <bytes> bytes of text, and [budget] heap of <bytes> bytes has no room for them`
 
 The kind of a setting in a reason is `a bool`, `an integer`, `a float`, `text` or `a list`.

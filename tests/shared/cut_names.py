@@ -6,7 +6,7 @@ import sys
 import tomllib
 from pathlib import Path
 
-GROUPS = ('rules.toml', 'seam.toml', 'storage.toml')
+GROUPS = ('config.toml', 'rules.toml', 'seam.toml', 'storage.toml')
 
 
 def listed(root):

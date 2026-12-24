@@ -66,18 +66,13 @@ uint32_t heap_take(heap_t *h, uint32_t len, heap_owner_t who)
     return (at);
 }
 
-void heap_give_back(heap_t *h, uint32_t type)
+void heap_give_back(heap_t *h, uint32_t at)
 {
-    const heap_block_t *b;
-    uint32_t kept = 0;
+    uint32_t i = heap_find(h, at);
 
-    for (uint32_t i = 0; i < h->count; i++) {
-        b = &h->blocks[i];
-        if (b->type == type)
-            region_give(&h->space, b->at - h->base, b->len);
-        else
-            h->blocks[kept++] = *b;
-    }
-    h->edits += h->count != kept;
-    h->count = kept;
+    region_give(&h->space, at - h->base, h->blocks[i].len);
+    h->count--;
+    memmove(&h->blocks[i], &h->blocks[i + 1],
+        (h->count - i) * sizeof(*h->blocks));
+    h->edits++;
 }

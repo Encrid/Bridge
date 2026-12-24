@@ -6,6 +6,7 @@
 #include "bridge_cut.h"
 #include "storage_drop.h"
 #include "storage_forget.h"
+#include "storage_list.h"
 #include "storage_set.h"
 #include "storage_sets.h"
 
@@ -79,4 +80,5 @@ void storage_drop(storage_t *r, storage_type_t *type,
         storage_drop_cells(r, type, policy);
     else
         drop_tables(r, type, policy);
+    storage_doom_type(r, type);
 }

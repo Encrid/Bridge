@@ -325,6 +325,7 @@ void test_keep_two_shares(host_t *h);
 
 void test_keep_for_another(host_t *h);
 void test_keep_text_refused(host_t *h);
+void test_keep_text_heap(host_t *h);
 
 void test_seed_failed_load(host_t *h);
 void test_config_refused_under_fail(host_t *h);
