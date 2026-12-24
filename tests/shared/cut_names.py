@@ -22,7 +22,7 @@ def selected(root):
         (root / 'tests/shared/cases' / group).read_text(encoding='utf-8'))['case']]
     return [found.group(1) for case in cases for row in case.get('rows', [])
             if not any('no cut' in line for line in row['claims'].get('line', []))
-            for found in [re.search(r' (?:--)?cut (\w+)', row['false'])] if found]
+            for found in [re.search(r' (?:--)?cut (\w+)', str(row['false']))] if found]
 
 
 def main():
