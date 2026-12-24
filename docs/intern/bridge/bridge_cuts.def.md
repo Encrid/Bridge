@@ -59,3 +59,4 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `clone_refilled` | An image is refused when a clone waits with a new id that left the block of its module. |
 | `clone_forged` | An apply takes each id for the new id of a clone that waits. |
 | `cells_message` | `bridge_read_cells` reads the cells of a message. |
+| `queue_gaps` | An attach with lists leaves the bytes between its value and its items as the queue had them. |
