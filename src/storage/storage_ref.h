@@ -6,6 +6,7 @@
 #ifndef BRIDGE_SRC_STORAGE_REF_H
     #define BRIDGE_SRC_STORAGE_REF_H
 
+    #include "bridge_cut.h"
     #include "storage_carried.h"
     #include "storage_fold.h"
     #include "storage_husk.h"
@@ -51,7 +52,10 @@ static inline uint64_t get_holder_id(const storage_t *r, uint32_t holder)
 
 static inline void doom_holder(storage_t *r, uint32_t holder)
 {
-    if (bits_has(r->doom_bits, holder))
+    bool cut = BRIDGE_CUT(doom_husk);
+    bool husk = is_husk(r, holder);
+
+    if ((husk & !cut) || bits_has(r->doom_bits, holder))
         return;
     bits_set(r->doom_bits, holder);
     r->doomed[r->doomed_count] = holder;
