@@ -34,45 +34,57 @@ static bool open_world(changes_t *s, rules_try_t *t)
 static void apply(changes_t *s, uint32_t e, uint32_t k,
     enum bridge_edit_kind kind)
 {
+    const bool own = kind == BRIDGE_EDIT_ATTACH || s->has[e][k];
     uint32_t left = 0;
 
-    memset(s->changed, 0, sizeof(s->changed));
-    s->changed[k] = kind == BRIDGE_EDIT_ATTACH || s->has[e][k];
+    s->changed[k] |= own;
     for (uint32_t i = 0; kind == BRIDGE_EDIT_DESTROY && i < CHANGES_TYPES; i++) {
-        s->changed[i] = s->has[e][i];
+        s->changed[i] |= s->has[e][i];
         s->has[e][i] = false;
     }
     s->has[e][k] = kind == BRIDGE_EDIT_ATTACH;
     for (uint32_t i = 0; i < CHANGES_ENTITIES; i++)
         left += s->has[i][k];
-    s->emptied += k > 1 && s->changed[k] && !left;
+    s->emptied += k > 1 && own && !left;
 }
 
-static bool step(changes_t *s, rules_rng_t *r, rules_try_t *t)
+/* Makes 1 write of 1 edit. An entity that is gone comes again first. */
+static bool edit(changes_t *s, rules_rng_t *r, rules_try_t *t)
 {
     static const enum bridge_edit_kind kinds[8] = { BRIDGE_EDIT_DESTROY,
         BRIDGE_EDIT_ATTACH, BRIDGE_EDIT_ATTACH, BRIDGE_EDIT_ATTACH,
         BRIDGE_EDIT_DETACH, BRIDGE_EDIT_DETACH, BRIDGE_EDIT_DETACH,
         BRIDGE_EDIT_DETACH };
     const enum bridge_edit_kind kind = kinds[rules_below(r, 8)];
-    const uint32_t e = rules_below(r, CHANGES_ENTITIES);
     const uint32_t k = rules_below(r, CHANGES_TYPES);
+    const uint32_t e = rules_below(r, k > 1 ? 2 : CHANGES_ENTITIES);
     const uint32_t value = rules_below(r, 1000);
-    changes_shown_t was;
-    bridge_edit_t edit = { kind, s->types[k], s->ids[e], &value };
-    const uint32_t since = (uint32_t)bridge_read_tick(s->w.h.w);
+    bridge_edit_t x = { kind, s->types[k], s->ids[e], &value };
 
     if (!s->ids[e]) {
         (void)bridge_spawn(s->w.h.w, ME, &s->ids[e], 1);
         return (true);
     }
-    changes_show(s, &was);
     if (kind == BRIDGE_EDIT_DESTROY)
         s->ids[e] = 0;
     apply(s, e, k, kind);
-    if (bridge_write(s->w.h.w, ME, &edit, 1))
-        return (kept_fail(t, "a write was refused: %s", plan_heard.error));
-    return (changes_judge(s, since, &was, t));
+    return (!bridge_write(s->w.h.w, ME, &x, 1) || kept_fail(t, "a write was "
+        "refused: %s", plan_heard.error));
+}
+
+/* The list of an interval of 1 to 4 writes. */
+static bool step(changes_t *s, rules_rng_t *r, rules_try_t *t)
+{
+    const uint32_t since = (uint32_t)bridge_read_tick(s->w.h.w);
+    changes_shown_t was;
+    bool ok = true;
+
+    s->edits = 1 + rules_below(r, 4);
+    memset(s->changed, 0, sizeof(s->changed));
+    changes_show(s, &was);
+    for (uint32_t i = 0; ok && i < s->edits; i++)
+        ok = edit(s, r, t);
+    return (ok && changes_judge(s, since, &was, t));
 }
 
 /* A second world that takes an image of the first lists the same. */

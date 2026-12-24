@@ -32,6 +32,7 @@ typedef struct {
     uint32_t types[CHANGES_TYPES];
     bool changed[CHANGES_TYPES];
     uint32_t emptied;
+    uint32_t edits;
 } changes_t;
 
 void changes_show(const changes_t *s, changes_shown_t *n);
