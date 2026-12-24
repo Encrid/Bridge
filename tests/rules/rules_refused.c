@@ -128,6 +128,12 @@ static bool run_world(refused_plan_t *p, bool refuses, rules_try_t *t)
     x.refuse = refuses;
     for (uint32_t i = 0; ok && i < p->count + REFUSED_LAST; i++) {
         refused_step(&x, i);
+        if (x.left) {
+            snprintf(t->why, sizeof(t->why), "%u rows are left of the types "
+                "that the holder let go", x.left);
+            ok = false;
+            break;
+        }
         x.k = i < p->count ? p->k[i] : nullptr;
         refused_before(&x);
         if (x.k && refuses)

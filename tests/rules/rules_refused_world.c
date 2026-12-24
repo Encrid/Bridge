@@ -185,7 +185,7 @@ static void write_text(refused_t *x)
 
 /*
 ** A module comes, runs and goes, so tables, ids and shares go free. A second
-** one holds its types for longer.
+** one holds its types for longer. When it goes too, no row is left of them.
 */
 void refused_pass(refused_t *x)
 {
@@ -204,8 +204,10 @@ void refused_pass(refused_t *x)
         rules_frame(&x->s);
         (void)bridge_unload(x->s.h.w, T_ID);
         (void)bridge_unload(x->s.h.w, KIND_ID);
+        x->left -= refused_count_rows(x);
         write_held(x);
         (void)bridge_unload(x->s.h.w, HOLDER_ID);
+        x->left += refused_count_rows(x);
     }
     rules_find_types(&x->s);
 }
@@ -219,6 +221,8 @@ void refused_step(refused_t *x, uint32_t step)
 
     if (step % 6 == 0)
         refused_pass(x);
+    if (x->left)
+        return;
     for (uint32_t i = 0; i < 3; i++)
         rules_step(&x->s, &x->r, false);
     (void)bridge_alloc(w, A_ID, &word, 1 + step % 8);

@@ -50,6 +50,7 @@ struct refused {
     uint64_t full[REFUSED_FULL];
     uint32_t full_count;
     uint32_t held;
+    uint32_t left;
     char unheld[240];
     char heard[REFUSED_HEARD];
     uint32_t heard_len;
@@ -75,6 +76,7 @@ void refused_state(bridge_artifact_t *a, const char *identity,
 bool refused_open(refused_t *x, uint64_t seed);
 void refused_close(refused_t *x);
 bool refused_is_full(refused_t *x);
+uint32_t refused_count_rows(refused_t *x);
 bool refused_fill(refused_t *x);
 void refused_before(refused_t *x);
 void refused_after(refused_t *x);
