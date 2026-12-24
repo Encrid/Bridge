@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "bridge_cut.h"
 #include "bridge_inside.h"
 #include "say.h"
 
@@ -14,7 +15,10 @@ static int by_first(const void *a, const void *b)
     const id_range_t *x = a;
     const id_range_t *y = b;
 
-    return ((x->first > y->first) - (x->first < y->first));
+    if (x->first == y->first)
+        return (((x->slot > y->slot) - (x->slot < y->slot))
+            * (1 - 2 * (int)BRIDGE_CUT(range_ties)));
+    return (x->first > y->first ? 1 : -1);
 }
 
 static int take_one(bridge_world_t *w, const bridge_range_t *g, uint32_t i,
