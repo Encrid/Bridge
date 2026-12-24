@@ -3,6 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include <stdio.h>
 #include <string.h>
 
 #include "rules_plan.h"
@@ -88,12 +89,22 @@ static bool is_full_trial(const refused_t *x)
     return (x->k && !strcmp(x->k->name, "reload-tables"));
 }
 
-/* Gives whether each table is taken, and 1 or more of them have no row. */
+/*
+** Gives whether each table is taken, and 1 or more of them have no row. If
+** not, the text that the trial shows gives the 2 counts.
+*/
 bool refused_is_full(refused_t *x)
 {
     const uint32_t kept = count_tables(x, true);
+    const uint32_t used = count_tables(x, false);
+    char was[200];
 
-    return (kept && kept + count_tables(x, false) == REFUSED_TABLES);
+    if (kept && kept + used == REFUSED_TABLES)
+        return (true);
+    snprintf(was, sizeof(was), "%s", x->heard);
+    snprintf(x->heard, sizeof(x->heard), "%u tables have rows, and %u have "
+        "none, after %u sets: %s", used, kept, x->full_count, was);
+    return (false);
 }
 
 static uint64_t take_full(refused_t *x)
@@ -133,7 +144,6 @@ void refused_before(refused_t *x)
     }
     (void)bridge_write(x->s.h.w, A_ID, &gone, 1);
     rules_frame(&x->s);
-    refused_forget(x);
 }
 
 /* Destroys the entities that filled the tables. */

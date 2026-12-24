@@ -25,6 +25,11 @@ TEST(init)
     return ((int)lost);
 }
 
+TEST(reload)
+{
+    return (0);
+}
+
 TEST(shutdown)
 {
     return (0);
