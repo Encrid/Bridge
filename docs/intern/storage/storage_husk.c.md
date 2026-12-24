@@ -22,7 +22,8 @@ A delete destroys each carrier of the component as a destroy does: `docs/extern/
 1. It folds each carrier with `fold_carrier`, through `storage_visit_carriers`.
 2. `fold_carrier` starts the fold of the entity, takes the component out, and calls `fold_husk`.
 3. `reserve_all` finds a table and room for each husk. A husk without room stays as it was.
-4. `tell_all` tells the observers, and `place_all` places each entity that does not stay as it was.
+4. `tell_all` tells the observers. `storage_doom_changed` marks the blocks of each list that the entity loses, also those of the types of other modules.
+   Then `place_all` places each entity that does not stay as it was.
 5. `storage_settle_refs` updates the references, and `forget_all` forgets the fold.
 6. `storage_doom` destroys the holders that a cascade doomed.
 7. It gives how many entities still carry the component: those that had no room for a husk.
