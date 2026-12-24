@@ -6,7 +6,7 @@ When a tool imports it, `shared.py` sets the output and the errors of the tool t
 Thus a tool writes each character on each system, also into a file or a pipe.
 A tool that reads the output of a tool reads it as UTF-8.
 
-Then each tool but `clean.py` calls `inside()`. Thus a tool that runs alone also keeps its children out of the folders of the user.
+Then each tool but `clean.py` calls `keep_inside()`. Thus a tool that runs alone also keeps its children out of the folders of the user.
 
 ## Constants
 
@@ -14,8 +14,11 @@ Then each tool but `clean.py` calls `inside()`. Thus a tool that runs alone also
 | --- | --- |
 | `CACHES` | The variable of each cache of zig, with its folder in `[build] cache`: `global` and `local`. |
 | `TEMPS` | The variables of the temporary folder: `TMP`, `TEMP` and `TMPDIR`. |
-| `OUTSIDE` | The scripts that do not call `inside()` when they import `shared.py`: `clean.py`, as it removes `build`, and `project.py`, which only reads `local`. |
+| `OUTSIDE` | The scripts that do not call `keep_inside()` when they import `shared.py`: `clean.py`, as it removes `build`, and `project.py`, which only reads `local`. |
 | `LOCAL` | The name of the file of the settings of one machine in `.toolchain/config`: `toolchain.local.toml`. |
+| `IGNORED` | The folders of `[check] ignore` of each root, after `ignored` reads them one time. |
+| `ORIGIN` | The place of each exception of the configuration: its file and its line, for example `.toolchain/config/checks.toml:6`. |
+| `EXCEPTION` | The pattern of the line that opens an exception, for example `[[style.exception]]`. |
 | `HERE` | The folder of `project.py`, which holds `.toolchain` and the caches of zig. It is the default root. |
 | `NAME` | The pattern of a variable: a name in braces, with an optional separator after a colon. |
 | `KEYS` | The keys of a step, a case, a false variant, a helper, a step of a script, the claims, a source and a part. It also gives the keys of a kind of `[leaks.kinds]`. |
@@ -27,18 +30,19 @@ Then each tool but `clean.py` calls `inside()`. Thus a tool that runs alone also
 
 | Function | Result |
 | --- | --- |
-| `local(root)` | Gives the folder of `zig_global_cache` in `LOCAL` of `root`. It is a whole path that is not the home folder, and is out of `user_caches(home)`, with the home folder of `home_folder()`. It does not make it. Gives none with no file or no key. It stops with a message of `.toolchain/docs/project.py.md`, *The settings of one machine*. |
-| `home_folder()` | Gives the home folder of the user. It stops when Python cannot find it: `.toolchain/docs/project.py.md`, *The settings of one machine*. |
-| `folded(path)` | Gives the path as text, without case on Windows and macOS, for a comparison. |
-| `user_caches(home)` | Gives the cache folders of the user, with the home folder `home`. They are `LOCALAPPDATA` or `AppData/Local` of `home`, `XDG_CACHE_HOME` or `.cache` of `home`, and `Library/Caches` of `home`. |
-| `caches(root, cache)` | Gives the folder of each variable of `CACHES`: `global` and `local` in `cache` of `root`. `cache` is `[build] cache` when not given. The folder of `local(root)` replaces the global folder. |
-| `inside(root)` | Sets `CACHES` and `TEMPS` of this run and of its children to the build tree of `root`: `.toolchain/docs/project.py.md`, *The environment of the tools*. It gives the temporary folder, or nothing if `root` has no `.toolchain/toolchain.toml`. |
+| `local(root, env)` | Gives the folder of `zig_global_cache` in the file `toolchain.local.toml` of the folder `.toolchain/config` of `root`, a whole path. The path is not the home folder, and not in a cache folder of `user_caches` with `env`. With no `env`, `user_caches` reads the environment. It does not make it. Gives none with no file or no key. It stops with a message of `.toolchain/docs/project.py.md`, *The settings of one machine*. |
+| `home_folder()` | Gives the home folder of the user. It stops with a message if Python does not know it. |
+| `folded(path)` | Gives the path as a text with `/`, with no regard to case on Windows and macOS (`FOLD`). |
+| `user_caches(home, env)` | Gives the cache folders of the user of the home folder `home`. It reads the variables `LOCALAPPDATA` and `XDG_CACHE_HOME` in the mapping `env`. With no `env`, it reads them in the environment. See `.toolchain/docs/project.py.md`, *The settings of one machine*. |
+| `caches(root, cache, given)` | Gives the folder of each variable of `CACHES`: `global` and `local` in `cache` of `root`. The folder `given`, from `local`, replaces the global folder. |
+| `keep_inside(root)` | Sets `CACHES` and `TEMPS` of this run and of its children to the build tree of `root`: `.toolchain/docs/project.py.md`, *The environment of the tools*. With no `.toolchain/toolchain.toml`, it does nothing. |
 | `Phases(run)` | Times the phases of a pass. `done(name)` prints `the <run> pass: <name> took <seconds> s`, the time since the last phase, and starts the next one. The phases of `--leaks` are in `.toolchain/docs/test.py.md`, *The leaks*. |
 | `die(why)` | Stops the tool with the message `<tool>: <why>`, where `<tool>` is the file name of the tool. |
 | `known(table, what, where)` | Gives `table`. It stops if `table` has a key that `KEYS[what]` does not have. |
 | `merged(into, more, name, whence, above)` | Adds the keys of `more`, the file `name`, to `into`, as the section *The configuration* tells. `whence` gives the file of each key. |
-| `config_of(root, every)` | Gives the configuration of the project in `root`, with no file whose name ends with `.local.toml`. It keeps only the targets of `[project] targets`, unless `every` is set. |
-| `picked(whole)` | Gives the targets of `[project] targets`, or stops with a fault of `.toolchain/docs/project.toml.md`, *[project]*. |
+| `config_of(root, every)` | Gives the configuration of the project in `root`. It keeps only the targets of `[project] targets`, unless `every` is set. |
+| `trace_places(more, name, text)` | Keeps in `ORIGIN` the place of each exception of `more`, the tables of the file `name` with the text `text`: *The places of the exceptions*. |
+| `targets_of(whole)` | Gives the targets of `[project] targets`, or stops with a fault of `.toolchain/docs/project.toml.md`, *[project]*. |
 | `zig_folder(zig)` | The whole path of `[zig] folder`, from `HERE`, with `{version}` replaced by `[zig] version`. |
 | `held(path, folder)` | Tells if a path is the folder of a part, or is in it. |
 | `part_of(config, path)` | Gives the part whose folder holds the path, or `None`. With nested folders, the longest folder wins. |
@@ -65,6 +69,7 @@ Then each tool but `clean.py` calls `inside()`. Thus a tool that runs alone also
 | `cache_made(folder)` | Makes the folder of the global cache. An error of the system stops the run with the path: `.toolchain/docs/project.py.md`, *The settings of one machine*. |
 | `base(root, branch)` | Gives the base of `HEAD` against a branch, as the section *The files of the project* tells. |
 | `ours(root, left_out)` | Gives the files of the project, as the section *The files of the project* tells. It leaves out the paths that start with a text of `left_out`, `tests/` and `.toolchain/tests/` by default. |
+| `ignored(root)` | Gives the folders of `[check] ignore` of the root, each with a `/` at its end. |
 | `report(faults, count, items)` | Writes the faults of a check, and ends the check, as the section *The report of a check* tells. |
 
 ## The configuration
@@ -199,3 +204,10 @@ It gives nothing on another system.
 
 When the variable `C23_FREE_MEMORY` holds a count of bytes, `free_memory` gives that count, so a case can set the free memory.
 If the variable holds something else, the tool stops: `C23_FREE_MEMORY is <value>, and it must be a count of bytes`.
+
+## The places of the exceptions
+
+Before `merged` adds a file, `trace_places` keeps the place of each exception of the file in `ORIGIN`.
+The place is the file, by its path from `root`, and the line of its `[[<table>.exception]]`, for example `.toolchain/config/checks.toml:6`.
+If the file writes its exceptions in a different form, the line is 1.
+`.toolchain/tools/exceptions.py` gives that place.

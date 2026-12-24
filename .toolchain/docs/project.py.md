@@ -103,7 +103,7 @@ A tool stops with one of these messages, after the path of the file from the roo
 
 When Python cannot find the home folder, a tool stops with no path of a file: `the home folder of the user is not known (<error>): set HOME, or USERPROFILE on Windows`.
 
-The case `tests/shared/child_env.py` proves it through `project.py`, through a tool alone, and through `prepared` of `build.py`. Its rows also prove each refusal, the line of `.gitignore` and the walk with no git. Each false row cuts what it proves.
+The case `tests/shared/child_env.py` proves it through `project.py`, through a tool alone, and through `prepared` of `build.py`. Each false row cuts what it proves. The rules of the toolchain itself prove each refusal, the line of `.gitignore` and the walk with no git.
 
 ## Options
 

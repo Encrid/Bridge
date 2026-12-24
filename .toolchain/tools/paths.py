@@ -4,13 +4,16 @@
 import fnmatch
 import re
 
+from exceptions import TOOLCHAIN, place_of
 from shared import arguments, config_of, die, ours, report
 
 NAME = r'[A-Za-z0-9._~-]'
-DRIVE = r'(?:(?<=-[IL])|(?<![A-Za-z0-9_%]))[A-Za-z]:(?:/(?=' + NAME + r')|(?:\\{4}|\\{2}|\\)(?=' + NAME + '{2}))'
-ROOTS = r'(?<![A-Za-z0-9_.~#\]:])/(?:home|Users|root|var/folders|mnt/[a-z])/(?=' + NAME + ')'
+FLAGS = '(?<=-[IL])|(?<=-isystem)|(?<=-iquote)|(?<=-idirafter)|'
+DRIVE = r'(?:' + FLAGS + r'(?<![A-Za-z0-9_%]))[A-Za-z]:(?:/(?=' + NAME + r')|(?:\\{4}|\\{2}|\\)(?=' + NAME + '{2}))'
+ROOTS = r'(?<![A-Za-z0-9_.~#\]:}])/(?:home|Users|root|var/folders|mnt/[a-z])/(?=' + NAME + ')'
 BASH = r'(?<![A-Za-z0-9_.~#\]:/-])/[a-z]/(?:Users|Windows|Program Files|Work|Projects)/'
-SHARE = r'(?<![\\A-Za-z0-9])(?:\\{4}|\\{2})(?:wsl\$|wsl\.localhost|[A-Za-z][A-Za-z0-9-]+(?:\\{2}|\\)(?=' + NAME + '{2}))'
+HOST = r'wsl\$|wsl\.localhost|[A-Za-z][A-Za-z0-9-]+(?:\\{2}|\\)(?=' + NAME + '{2})'
+SHARE = r'(?<![\\A-Za-z0-9])(?:\\{4}|\\{2})(?:' + HOST + ')'
 MACHINE = re.compile('|'.join((DRIVE, ROOTS, BASH, SHARE)))
 KEY = re.compile(r'[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)+')
 HEADER = re.compile(r'\[\[?([^\[\]]+)\]\]?\s*(?:#.*)?')
@@ -20,15 +23,17 @@ QUOTED = re.compile(r'"(?:[^"\\]|\\.)*"' + r"|'[^']*'")
 
 def whole(text):
     found = MACHINE.match(text) if isinstance(text, str) else None
-    return bool(found) and len(text) > found.end() and re.match(NAME, text[found.end()]) is not None
+    return bool(found) and re.match(r'\\*' + NAME, text[found.end():]) is not None
 
 
 def listed_texts(value):
     return isinstance(value, list) and value and all(isinstance(item, str) for item in value)
 
 
-def exceptions(root):
-    listed = config_of(root).get('paths', {}).get('exception', [])
+def exceptions_of(root, paths):
+    listed = [one for one in config_of(root).get('paths', {}).get('exception', [])
+              if not place_of(one).startswith(TOOLCHAIN)
+              or any(fits(path, pattern) for path in paths for pattern in one['paths'])]
     for exception in listed:
         kinds = [key for key in ('texts', 'keys') if key in exception]
         if not listed_texts(exception.get('paths')) or len(kinds) != 1 or not listed_texts(exception[kinds[0]]) \
@@ -64,7 +69,7 @@ def key_lines(text, key):
     return found
 
 
-def matched(path, pattern):
+def fits(path, pattern):
     parts, wanted = path.split('/'), pattern.split('/')
     return len(parts) == len(wanted) and all(fnmatch.fnmatchcase(part, one) for part, one in zip(parts, wanted))
 
@@ -72,16 +77,17 @@ def matched(path, pattern):
 def excused(path, text, at, listed):
     line = text.count('\n', 0, at) + 1
     for exception in listed:
-        for pattern in (one for one in exception['paths'] if matched(path, one)):
+        for pattern in (one for one in exception['paths'] if fits(path, one)):
             allowed = [one for one in exception.get('texts', []) if text.startswith(one, at)]
-            allowed += [one for one in exception.get('keys', []) if path.endswith('.toml') and line in key_lines(text, one)]
+            allowed += [one for one in exception.get('keys', [])
+                        if path.endswith('.toml') and line in key_lines(text, one)]
             if allowed:
                 exception['used'].add((pattern, allowed[0]))
                 return True
     return False
 
 
-def machine(path, data, listed):
+def path_faults(path, data, listed):
     if b'\0' in data:
         return []
     text = data.decode('utf-8', 'replace')
@@ -91,9 +97,9 @@ def machine(path, data, listed):
 
 def main():
     root = arguments().root
-    listed = exceptions(root)
     paths = ours(root, ('.toolchain/tests/',))
-    found = sorted(fault for path in paths for fault in machine(path, (root / path).read_bytes(), listed))
+    listed = exceptions_of(root, paths)
+    found = sorted(fault for path in paths for fault in path_faults(path, (root / path).read_bytes(), listed))
     faults = ['%s:%d: %s' % fault for fault in found]
     faults += ['[[paths.exception]] %s: the %s %s excuses nothing' % (pattern, kind[:-1], allowed)
                for exception in listed for kind in ('texts', 'keys') for pattern in exception['paths']
