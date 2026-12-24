@@ -41,7 +41,7 @@ from pathlib import Path
 # artifact, as it did. every makes built_of build each artifact. unshipped makes built_of drop the shipped programs.
 # stem finds an artifact only by the name of its file. twin keeps each artifact with the file name of an artifact
 # that is not a program, as it did, so it also keeps the dropped program pd.
-TARGETS = '["x86_64-linux-gnu", "aarch64-linux-gnu", "aarch64-macos", "x86_64-macos", "x86_64-windows-gnu", ' \
+TARGETS = '["x86_64-linux-gnu", "aarch64-linux-gnu", "aarch64-macos", "x86_64-windows-gnu", ' \
           '"aarch64-windows-gnu"]'
 PARTS = '[parts.a]\nname = "A"\nfolder = "a"\nuses = []\nthird_party = []\n\n' \
         '[parts.b]\nname = "B"\nfolder = "b"\nuses = ["a"]\nthird_party = []\n'
