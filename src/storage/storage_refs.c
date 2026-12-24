@@ -5,6 +5,7 @@
 */
 #include <stdlib.h>
 
+#include "bridge_cut.h"
 #include "storage_apply.h"
 #include "storage_change.h"
 #include "storage_forget.h"
@@ -82,7 +83,11 @@ static void fold_doomed(storage_t *r)
 
 void storage_doom(storage_t *r)
 {
+    uint32_t rounds = 0;
+
     while (r->doomed_count) {
+        BRIDGE_ROUNDS(rounds, r->w->entities, "a cascade");
+        rounds++;
         fold_doomed(r);
         reserve_all(r);
         tell_all(r);

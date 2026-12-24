@@ -1174,6 +1174,7 @@ A tier that is off reads 0. `terms` is the most terms that one system has, since
 The high-water holds for the entities, tables, arena bytes, column bytes, heap and messages, which rise and fall while a world runs.
 With ranges, the high-water of the entities starts at the end of the last range, less 1.
 The high-water of the arena bytes is the end of the highest share, with the gaps before it: `[budget] persistent` must be at least that.
+
 `columns` and `heap` are ends too, in both structs: the end of the last block, with the free ranges before it. So neither is the sum of the blocks, and a host cannot take the free bytes from it.
 For the other keys `most` equals `used`: a host adds and drops them itself, and Bridge keeps no mark of its own.
 If another thread runs a call of the world, this one changes nothing and gives -1: *The library*.

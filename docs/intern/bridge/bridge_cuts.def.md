@@ -47,3 +47,4 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `written_apart` | A write term marks and counts only the tables of the spans, also when it writes another table. |
 | `image_sets_mark` | An apply reads the stamps of the sparse sets with no check of their mark. |
 | `image_shape` | An apply takes an image whose shape is not the one of the world. |
+| `doom_husk` | A cascade dooms a husk too, so a barrier can go on without end. |

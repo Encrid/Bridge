@@ -11,7 +11,8 @@
 /*
 ** A world of the module planned, which declares what its settings plan: a
 ** list "plan" of texts, one statement each.
-** - t <kind> <storage> <size> <align> <name> <descriptor>
+** - t <kind> <storage> <size> <align> <name> <descriptor>: a kind plus 8
+**   states BRIDGE_ON_DESTROY_KEEP.
 ** - s <phase> <terms> <before> <changes>: the system sa, sb, ... in order,
 **   which says "ran" with the rows that its query walks, at its place.
 ** - o <events> <terms> <before> <changes> <attach>: the observer oa, ob,
@@ -64,7 +65,7 @@ typedef struct {
     bool reload;
 } plan_module_t;
 
-/* A wide world tracks changes, if not untracked, and has sparse sets and references. */
+/* A wide world has sparse sets, references and, if not untracked, stamps. */
 typedef struct {
     host_t h;
     const bridge_order_t *order;

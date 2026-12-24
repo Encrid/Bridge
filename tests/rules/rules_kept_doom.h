@@ -1,0 +1,36 @@
+/*
+** Copyright (C) 2026 Enkrid
+**
+** Under the GNU Affero General Public License, version 3 only: see license.
+*/
+#ifndef TEST_RULES_KEPT_DOOM_H
+    #define TEST_RULES_KEPT_DOOM_H
+
+    #include "rules_kept.h"
+
+constexpr uint32_t DOOM_ENTITIES = 10;
+
+enum doom_state {
+    DOOM_ALIVE,
+    DOOM_HUSK,
+    DOOM_DEAD
+};
+
+/*
+** A value of doom_t names 2 entities: field 0 clears and field 1 cascades.
+** A name is the place of an entity plus 1, and 0 for none. A destroy removes
+** type 0, and keeps type 1.
+*/
+typedef struct {
+    plan_world_t w;
+    uint64_t ids[DOOM_ENTITIES];
+    uint32_t types[2];
+    bool has[DOOM_ENTITIES][2];
+    uint32_t names[DOOM_ENTITIES][2][2];
+    enum doom_state state[DOOM_ENTITIES];
+    uint32_t husks;
+} doom_t;
+
+bool doom_judge(const doom_t *s, rules_try_t *t);
+
+#endif
