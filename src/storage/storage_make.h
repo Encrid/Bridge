@@ -86,6 +86,8 @@ static inline uint32_t make_table(storage_t *r, const uint64_t *set)
     uint32_t slot;
 
     if (t) {
+        if (r->tables[t].kept * !BRIDGE_CUT(storage_touch_kept))
+            touch(r, t, false);
         storage_unkeep_table(r, t);
         return (t);
     }

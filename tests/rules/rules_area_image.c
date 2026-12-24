@@ -8,7 +8,8 @@
 static const rules_entry_t RULES[] = {
     { "retyped", rules_retyped },
     { "spoiled", rules_spoiled },
-    { "stray", rules_stray }
+    { "stray", rules_stray },
+    { "full", rules_full }
 };
 
 uint32_t rules_area_image(const rules_entry_t **rules)
