@@ -48,13 +48,17 @@ static int run_rule(const char *name, rules_rule_fn_t run,
         .sizes = p->sizes };
     uint64_t failed = 0;
     uint64_t lists;
+    bool good;
 
     for (uint64_t s = p->from; s < p->from + p->seeds; s++) {
         t.seed = s;
         t.why[0] = '\0';
         lists = t.lists;
         printf("%s: seed %llu\n", name, (unsigned long long)s);
-        if (run(&t)) {
+        inputs_start();
+        good = run(&t);
+        inputs_end();
+        if (good) {
             printf("%s: seed %llu: %llu list attaches taken\n", name,
                 (unsigned long long)s, (unsigned long long)(t.lists - lists));
             continue;
@@ -67,6 +71,7 @@ static int run_rule(const char *name, rules_rule_fn_t run,
         (unsigned long long)p->from, (unsigned long long)(p->from + p->seeds
             - 1), (unsigned long long)(p->seeds - failed),
         (unsigned long long)failed);
+    inputs_print();
     printf("%s: index changes %llu, writes refused %llu; applies refused "
         "%llu, merged %llu\n", name, (unsigned long long)t.changes,
         (unsigned long long)t.skipped, (unsigned long long)t.refused,

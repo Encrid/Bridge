@@ -2,6 +2,7 @@ code = ["include/**", "src/abi/abi.h", "src/abi/abi_declare.h", "src/abi/abi_sub
 
 [[case]]
 name = "deps"
+kind = "format"
 process = "command"
 alone = true
 run = ["{python}", "{root}/tools/deps.py", "{out}", "--check"]

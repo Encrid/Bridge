@@ -1,0 +1,58 @@
+/*
+** Copyright (C) 2026 Enkrid
+**
+** Under the GNU Affero General Public License, version 3 only: see license.
+*/
+#ifndef TEST_RULES_INPUTS_H
+    #define TEST_RULES_INPUTS_H
+
+    #include "bridge.h"
+
+/*
+** The digest of the inputs of a seed: docs/contributing/tests.md, *The inputs
+** of a rule*. It is a hash of what a rule hands to Bridge: the settings, the
+** lists, the edits, the texts and the images. So a rule that takes a seed and
+** hands Bridge the same inputs each time gives the same digest each time.
+*/
+void inputs_start(void);
+void inputs_end(void);
+void inputs_print(void);
+void inputs_note(const void *at, uint64_t len);
+void inputs_note_text(const char *text);
+
+[[nodiscard]] bridge_world_t *inputs_create(const bridge_config_t *cfg,
+    bridge_sink_fn_t sink, void *ud);
+[[nodiscard]] int inputs_load(bridge_world_t *w, const bridge_artifact_t *a);
+[[nodiscard]] int inputs_reload(bridge_world_t *w, const bridge_artifact_t *a,
+    uint32_t count);
+[[nodiscard]] int inputs_unload(bridge_world_t *w, const char *identity);
+[[nodiscard]] int inputs_write(bridge_world_t *w, const char *identity,
+    const bridge_edit_t *edits, uint32_t count);
+[[nodiscard]] int inputs_spawn(bridge_world_t *w, const char *identity,
+    uint64_t *ids, uint32_t count);
+[[nodiscard]] int inputs_spawn_at(bridge_world_t *w, const uint64_t *ids,
+    uint32_t count);
+[[nodiscard]] int inputs_spawn_in(bridge_world_t *w, uint32_t range,
+    uint64_t *ids, uint32_t count);
+int64_t inputs_relay(bridge_world_t *w, const bridge_relay_t *r);
+int inputs_apply(bridge_world_t *w, const void *at, uint64_t len);
+int inputs_seed(bridge_world_t *w, const void *at, uint64_t len);
+[[nodiscard]] int inputs_order(bridge_world_t *w, const bridge_order_t *pairs,
+    uint32_t count);
+
+    #ifndef INPUTS_OWN
+        #define bridge_create inputs_create
+        #define bridge_load inputs_load
+        #define bridge_reload inputs_reload
+        #define bridge_unload inputs_unload
+        #define bridge_write inputs_write
+        #define bridge_spawn inputs_spawn
+        #define bridge_spawn_at inputs_spawn_at
+        #define bridge_spawn_in inputs_spawn_in
+        #define bridge_relay inputs_relay
+        #define bridge_apply_image inputs_apply
+        #define bridge_seed_image inputs_seed
+        #define bridge_set_order inputs_order
+    #endif
+
+#endif
