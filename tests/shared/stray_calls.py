@@ -7,9 +7,13 @@ import subprocess
 import sys
 from pathlib import Path
 
-ID = re.compile(r'\buint64_t (id|target);|\buint32_t from;')
+ID = re.compile(r'\buint64_t (\w*id|target|source|holder|entity);|\buint32_t from;')
 STRUCT = re.compile(r'typedef struct \{([^}]*)\} (bridge_\w+_t);')
 GIVEN = re.compile(r'\buint64_t id\b|const uint64_t \*ids\b')
+AT = {
+    'declare': 'declaration', 'add_system': 'system_statement', 'observe': 'observer_statement',
+    'describe': 'lookup', 'find': 'lookup', 'holders': 'holders', 'clone': 'clone', 'resize': 'resize',
+}
 
 
 def takes_id(given, types):
@@ -19,15 +23,27 @@ def takes_id(given, types):
     return any(re.search(r'(const %s \*|\b%s \w+$)' % (name, name), given.strip()) for name in types)
 
 
+def struct_at(name, given, known):
+    """Gives the struct at the place that an entry gets, or an empty text. An unknown one is a fault."""
+    if 'uint32_t at' not in given:
+        return ''
+    struct = 'bridge_%s_t' % AT.get(name, '')
+    if struct not in known:
+        sys.exit('stray_calls.py: no struct is known for the place that the entry %s gets' % name)
+    return struct
+
+
 def calls_with_ids(root):
     """Gives each function of the host and each entry of a module that takes an id, from the 2 headers."""
     host = (root / 'include/bridge.h').read_text(encoding='utf-8')
     entries = (root / 'include/bridge_abi.h').read_text(encoding='utf-8')
-    types = [name for body, name in STRUCT.findall(host + entries) if ID.search(body)]
+    structs = STRUCT.findall(host + entries)
+    known = {name for _, name in structs}
+    types = [name for body, name in structs if ID.search(body)]
     calls = re.findall(r'^BRIDGE_API[^;(]*?\b(bridge_\w+)\(([^;]*)\);', host, re.M)
     calls += re.findall(r'^    \w+ \(\*(\w+)\)\(([^;]*)\);', entries, re.M)
     return {name for name, given in calls
-            if 'bridge_%s_t' % name in types or any(takes_id(part, types) for part in given.split(','))}
+            if struct_at(name, given, known) in types or any(takes_id(part, types) for part in given.split(','))}
 
 
 def main():

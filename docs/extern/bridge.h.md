@@ -473,7 +473,7 @@ With a null `clock`, Bridge reads `os_get_now` of the library of the platform.
 Bridge refuses a deployment with a `clock_ud` and no `clock`.
 
 A clock of the host that goes back cannot be refused, as it runs. So Bridge keeps the last time that it read, and uses it in place of the lower time.
-At the end of each batch of systems, Bridge writes a record of the reads that went back, at the level `BRIDGE_WARN`. The gap of *Failures* holds it back as it holds a failure.
+At the end of each batch of systems, Bridge writes a record of the reads that went back, at the level `BRIDGE_WARN`. The end of the world writes one too. The gap of *Failures* holds it back as it holds a failure.
 
 ### The threads
 

@@ -11,6 +11,7 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `abi_relay_items` | A list relays as one run of bytes, with no check of its items. |
 | `abi_relay_nested` | A refusal in a struct inside a struct does not stop the relay. |
 | `abi_relay_undescribed` | A relay carries a field with no old description of its type. |
+| `clock_flush` | `bridge_flush_clock` takes no count of `clock_back`, so the end of a world does not tell it. |
 | `storage_clone_stray` | The barrier reads the state of the source of a clone, also when its index is past the entity index. |
 | `storage_delete_lists` | A delete at an unload does not free the lists of the other types of each carrier. |
 | `storage_delta_modules` | `apply_delta` does not check the modules before the join of the sections. |

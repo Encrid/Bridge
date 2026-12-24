@@ -6,6 +6,9 @@
 #include "bridge_schema.h"
 #include "test_module.h"
 
+#define TRIED(name) (bridge_line_t){ .text = "tried " name, \
+    .len = sizeof("tried " name) - 1 }
+
 /*
 ** Each run gives 1 id that names no live entity to 1 call. The setting
 ** "twin" is 0 in the module that makes the call. At 1 the module does what
@@ -74,21 +77,35 @@ static uint64_t pick_stray(const test_api_t *api, const strays_t *p)
     return (p->twin == 2 ? p->live : ids[(p->runs / CALLS) % STRAYS]);
 }
 
+/* Tells the host which call follows. */
+static void say(const test_api_t *api, const bridge_line_t *line)
+{
+    test_log(api, BRIDGE_LOG_INFO, line);
+}
+
 static void change(const test_api_t *api, const strays_t *p, uint64_t id,
     enum stray_call call)
 {
     const uint32_t slot = p->slot[(p->seed + p->runs / CALLS) % BAG];
     only_t only = { p->runs };
 
-    if (call == DESTROY)
+    if (call == DESTROY) {
+        say(api, &TRIED("destroy"));
         api->destroy(api, id);
-    if (call == ATTACH)
+    }
+    if (call == ATTACH) {
+        say(api, &TRIED("attach"));
         TEST_ATTACH(api, id, slot, only);
-    if (call == DETACH)
+    }
+    if (call == DETACH) {
+        say(api, &TRIED("detach"));
         api->detach(api, id, slot);
-    if (call == RESIZE)
+    }
+    if (call == RESIZE) {
+        say(api, &TRIED("resize"));
         api->resize(api, TEST_STATE(api, bridge_resize_t, p->slot[BAG], id,
             (uint32_t)offsetof(bag_t, items), 6));
+    }
 }
 
 /* An id with holders where the contract gives none costs the live entity. */
@@ -100,9 +117,13 @@ static void ask(const test_api_t *api, const strays_t *p, uint64_t id,
     const uint32_t at = test_put(api, call == CLONE ? &id : room,
         call == CLONE ? sizeof(id) : sizeof(room));
 
-    if (call == CLONE)
+    if (call == CLONE) {
+        say(api, &TRIED("clone"));
         (void)api->clone(api, TEST_STATE(api, bridge_clone_t, 1, at,
             test_put(api, room, sizeof(room))));
+    }
+    if (call == HOLDERS)
+        say(api, &TRIED("holders"));
     if (call == HOLDERS && api->holders(api, TEST_STATE(api,
         bridge_holders_t, p->slot[LINK], id, at, sizeof(room))))
         api->destroy(api, p->live);
@@ -179,8 +200,14 @@ TEST(reload)
     return (1);
 }
 
+/* The last call of a module gets an id that no spawn handed out. */
 TEST(shutdown)
 {
-    (void)api;
+    const strays_t *p = get_own(api);
+    only_t only = { p->runs };
+
+    if (!p->twin)
+        TEST_ATTACH(api, FIRST | (test_get_header(api)->entities - 1u),
+            p->slot[ROW], only);
     return (0);
 }
