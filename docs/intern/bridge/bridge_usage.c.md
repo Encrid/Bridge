@@ -11,6 +11,8 @@ With its `peak` flag set it takes the high-water of the entities, tables, refere
 `bridge_usage_now` fills `used`, `most`, or both, by whichever the caller passed.
 `bridge_usage` wraps it; it holds the world to read a settled state, yet asks for no ownership.
 
+The arena bytes of now are the shares of the modules, without the gaps that unloaded modules left: `docs/intern/region/region_held.c.md`. So they equal the sum of the rows of `bridge_module_usage`.
+
 ## Functions
 
 | Function | Result |

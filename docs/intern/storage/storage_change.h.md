@@ -35,6 +35,7 @@ A change of `FOLD_SKIP` needs no mark: its entity is dead or destroyed, so its v
 
 An attach, a detach or a destroy that gets `FOLD_SKIP` or `FOLD_HUSK` adds 1 to `skipped` of the module.
 A send is no change of an entity, so it does not count.
+A change before `list_from` of the module does not count either. An earlier pass left it in the queue, so it is not of the list.
 `bridge_write` reads the count after its barrier: `docs/intern/bridge/bridge_skipped.c.md`.
 
 ## A singleton
@@ -64,6 +65,6 @@ When its last declarer unloads, a singleton has no value, whatever the policy, a
 | --- | --- |
 | `foldable` | Gives the verdict of a change, by the table of *The fold*. |
 | `begin_entity` | At the first change of the entity at `index`, counts it among the entities that this barrier changes, and starts its fold. A delete at an unload calls it too. |
-| `fold_change` | Folds one change into what its entity will carry, and gives the verdict of `foldable`. It counts `unhanded` and `skipped` of the module. After a detach, `end_husk` ends a husk that has nothing left. |
+| `fold_change` | Folds one change into what its entity will carry, and gives the verdict of `foldable`. It counts `unhanded` and `skipped` of the module, the second from `list_from` on. After a detach, `end_husk` ends a husk that has nothing left. |
 | `fold_run` | Folds one run of the queue of a module, from `at` to `end`. Each change has its value after it, padded to 8 bytes. It marks each change of `FOLD_HUSK` with `skip_change`. A clone goes to `storage_fold_clone`, and a resize folds nothing. |
 | `skip_change` | Writes `CHANGE_SKIPPED` into the `op` of the queued change at `at`. |

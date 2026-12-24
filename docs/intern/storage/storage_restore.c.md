@@ -7,7 +7,7 @@ This file applies an image to a world: `storage_apply_image`, which `docs/intern
 The first pass checks the header and reads each section with no write.
 Each count, offset and length must fit both the image and the world. The sums are in 64 bits.
 Only room can grow in this pass: the gaps of a region, the shares of a module and the marks of a queue.
-Then the hash of the shape must equal the hash of the world.
+The hash of the shape must equal the hash of the world. This comes just after the manifest, since the shape decides the layout of the other sections.
 
 Before the second pass, the apply takes an image of the world into a copy.
 The second pass reads the sections again and writes them. It also checks what one section tells about another.
@@ -27,7 +27,7 @@ The reason goes into `why`, which holds 256 bytes.
 | Function | Result |
 | --- | --- |
 | `read_section` | Reads the head of a section, calls its reader inside its body, and checks that the reader used all of the body. |
-| `read_all` | Reads all sections in one pass, and checks that no byte follows the last. |
-| `check_all` | Runs the pass that checks, then compares the hash of the shape. |
+| `check_shape` | Compares the hash of the shape. |
+| `read_all` | Reads all sections in one pass, compares the shape after the first, and checks that no byte follows the last. |
 | `write_all` | Runs the pass that writes, rebuilds and checks. After a refusal, it applies the copy of the world again. |
 | `storage_apply_image` | Applies an image, or refuses it with the reason in `why`. Gives 0 or 1. |

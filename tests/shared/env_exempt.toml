@@ -1,0 +1,59 @@
+# The variables of the environment that the tests and the toolchain may meet, each with its reason.
+# tests/shared/env_reads.py reads this file. Each other read or set fails, and an entry that nothing uses fails.
+# Its scope: each C and H file of tests, which may read no variable; each file of .toolchain/runtime and
+# each Python file of .toolchain/tools, which may read only a [[read]] here; and each case file and
+# .toolchain/*.toml, which may set only a [[set]] here. The Python drivers of tests/shared are out of
+# scope: they run the toolchain as a child and give it its variables, as the case of that driver states.
+# A [[read]] with `file` instead of `name` allows the reads in that file whose name the code computes.
+
+[[read]]
+name = "C23_FAIL"
+why = "the toolchain tells a fail copy which calls fail; no row sets it"
+
+[[read]]
+name = "C23_FAIL_PART"
+why = "the toolchain tells a fail copy which parts of its code take part in the sweep; no row sets it"
+
+[[read]]
+name = "C23_LEAKS"
+why = "the toolchain tells a leaks copy the file for its counts; no row sets it"
+
+[[read]]
+name = "C23_BRANCHES"
+why = "the toolchain tells a branches copy the file for its outcomes; no row sets it"
+
+[[read]]
+name = "MC23T_LOCKS"
+why = "a run of the toolchain tells the tools that it starts where the locks of the machine are; no row sets it"
+
+[[read]]
+name = "MC23T_MACHINE"
+why = "a case names the folder of the dump slots, so that it keeps out of the slots of the machine"
+
+[[read]]
+name = "LOCALAPPDATA"
+why = "the cache folder of the user on Windows, where the toolchain keeps zig; the machine sets it, not a row"
+
+[[read]]
+name = "XDG_CACHE_HOME"
+why = "the cache folder of the user on Linux, where the toolchain keeps zig; the machine sets it, not a row"
+
+[[read]]
+name = "C23_FREE_MEMORY"
+why = "a run can state the free memory of the machine to the toolchain; no row of this project sets it"
+
+[[read]]
+name = "GITHUB_REPOSITORY"
+why = "the agreement check reads the repository on GitHub Actions; no test runs it"
+
+[[read]]
+name = "GITHUB_TOKEN"
+why = "the agreement check reads its token on GitHub Actions; no test runs it"
+
+[[read]]
+name = "GITHUB_EVENT_PATH"
+why = "the agreement check reads its event on GitHub Actions; no test runs it"
+
+[[read]]
+file = ".toolchain/tools/build.py"
+why = "build gives zig the cache folders ZIG_GLOBAL_CACHE_DIR and ZIG_LOCAL_CACHE_DIR, which it set itself before"

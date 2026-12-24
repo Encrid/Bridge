@@ -3,20 +3,29 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bridge_cut.h"
 #include "storage_list.h"
+#include "storage_stamp.h"
+#include "storage_tell.h"
 #include "storage_value.h"
+
+bool storage_resize_gone(const storage_t *r, uint64_t id,
+    enum bridge_storage kept)
+{
+    uint32_t index = (uint32_t)id;
+    uint8_t folded = index < r->high ? r->folded[index] : 0;
+    bool cut = BRIDGE_CUT(storage_resize_freed);
+
+    if (folded & (DESTROYED | DROPPED))
+        return (true);
+    return ((kept != BRIDGE_SINGLETON && !is_alive(r, id)) & !cut);
+}
 
 static uint32_t find_resized(const storage_t *r, const change_t *ch)
 {
-    uint32_t index = (uint32_t)ch->id;
-    uint8_t folded = index < r->high ? r->folded[index] : 0;
-
-    if (folded & (DESTROYED | DROPPED))
+    if (storage_resize_gone(r, ch->id, ch->c->type->kept))
         return (0);
-    if (ch->c->type->kept != BRIDGE_SINGLETON && (index >= r->high
-        || r->index[index].generation != (uint32_t)(ch->id >> 32)))
-        return (0);
-    return (get_value(r, index, ch->c->type));
+    return (get_value(r, (uint32_t)ch->id, ch->c->type));
 }
 
 static uint32_t count_held(const storage_t *r, const storage_list_t *l,
@@ -46,6 +55,8 @@ static uint32_t move_items(const list_at_t *at, const storage_list_t *l,
         return (1);
     memmove(shared + (block ? block : at->value + l->at + ITEMS), from,
         (size_t)keep * l->item);
+    if ((block != 0) & !BRIDGE_CUT(resize_gaps))
+        storage_clear_rest(at, block, keep * l->item, room * l->item);
     if (head.at)
         heap_doom(&r->w->heap, head.at);
     write_head(at, l, (list_head_t){ block, keep, block ? room : l->room });
@@ -64,5 +75,8 @@ uint32_t storage_resize(storage_t *r, const change_t *ch,
     l = storage_find_list(type, pair[0]);
     if (!at.value)
         return (0);
+    if (type->kept != BRIDGE_SINGLETON)
+        stamp_type(r, r->index[(uint32_t)ch->id].table, type, r->w->ticks);
+    stamp_items(r, type->id, r->w->ticks);
     return (move_items(&at, l, read_head(&at, l), pair[1]));
 }

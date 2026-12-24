@@ -31,18 +31,31 @@ static const char *name_kept(const table_t *tab)
     return (tab->kept ? "kept" : "live");
 }
 
+static uint32_t columns_in_use(const bridge_world_t *w)
+{
+    const region_t *r = &w->column_space;
+    uint32_t in_use = r->used;
+
+    for (uint32_t i = 0; i < r->count; i++)
+        in_use -= r->gaps[i].len;
+    return (in_use);
+}
+
 enum storage_test_end storage_test_keep_block(storage_test_t *t)
 {
     uint32_t table = 0;
     uint32_t before;
+    uint32_t len;
     const table_t *tab;
 
     (void)fill_one(t, &table);
     tab = &t->w->storage->tables[table];
-    before = tab->block_len;
+    len = tab->block_len;
+    before = columns_in_use(t->w);
     storage_test_run(t, "destroy");
     printf("table_keep %s: %s, block of columns given back: %s\n", t->more,
-        name_kept(tab), before && !tab->block_len ? "yes" : "no");
+        name_kept(tab), len && !tab->block_len
+        && columns_in_use(t->w) + len <= before ? "yes" : "no");
     return (STORAGE_TEST_DONE);
 }
 
@@ -54,7 +67,11 @@ enum storage_test_end storage_test_keep_reload(storage_test_t *t)
 
     storage_test_run(t, "destroy");
     before = name_kept(&t->w->storage->tables[table]);
-    printf("reload: %s\n", bridge_reload(t->w, &a, 1) ? "refused" : "done");
+    if (!strcmp(t->what, "keepnoreload"))
+        printf("reload: none\n");
+    else
+        printf("reload: %s\n", bridge_reload(t->w, &a, 1) ? "refused"
+            : "done");
     printf("before the reload %s, after it %s\n", before,
         name_kept(&t->w->storage->tables[table]));
     return (STORAGE_TEST_DONE);

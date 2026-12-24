@@ -15,3 +15,4 @@ A setting of no kind is refused before: `docs/intern/config/config_field.c.md`.
 | --- | --- |
 | `config_refuse` | Writes why the settings are refused, as `printf` would. Gives 1. |
 | `config_say_misfit` | Refuses a setting whose kind the field it names does not take: `field` tells what the field is. Gives 1. |
+| `config_say_short` | Refuses a value that passes `[budget] references` or `[budget] heap`: `given` tells which. Gives 1. |

@@ -64,6 +64,16 @@ The function that storage calls for an observer: one call for each change of an 
 It gets the context of the observer, the id of the entity and the events that the observer is owed.
 With `BRIDGE_ON_LEAVE`, it also gets `olds`: where the value of each term lies, before the rows move, or 0. Else `olds` is null.
 
+### single_kept_t
+
+The value that a singleton had before a module got its settings: `docs/intern/storage/storage_single.c.md`.
+
+| Field | Content |
+| --- | --- |
+| `row` | The bytes of the value. The caller gives room for the size of the type. |
+| `cells` | The cells of the lists. The caller gives room for each list of the type. |
+| `set` | Tells whether the singleton had a value. |
+
 ### storage_listener_t
 
 Who gets what an observer is owed.
@@ -153,6 +163,16 @@ A function that storage calls with the bytes of a value.
 A function that storage calls for the index of an entity.
 A function that storage calls with the type of a column that changed.
 
+### enum storage_given
+
+What `storage_give_single` did: `docs/intern/storage/storage_single.c.md`.
+
+| Item | Meaning |
+| --- | --- |
+| `STORAGE_GIVEN` | The singleton has its value. |
+| `STORAGE_NO_HEAP` | A list found no block. The singleton keeps the value that it had. |
+| `STORAGE_NO_REFS` | `[budget] references` has no room for the fields that the singleton adds. Nothing is written. |
+
 ### enum storage_moved
 
 How `storage_convert` ended.
@@ -228,6 +248,11 @@ How `storage_convert` ended.
 | `storage_convert` | Moves components to their new types: `docs/intern/storage/storage_convert.c.md`, *Functions*. |
 | `storage_drop` | Drops a component that nobody declares any more: `docs/intern/storage/storage_drop.c.md`, *Functions*. |
 | `storage_release` | Destroys the ids not handed out: `docs/intern/storage/storage_ids.c.md`, *Functions*. |
+| `storage_count_free` | Counts the free ids of a range or of the common space, up to a limit: `docs/intern/storage/storage_free_count.c.md`. |
+| `storage_mark_ids` | Notes where storage takes the next ids from: `docs/intern/storage/storage_ids_back.c.md`, *Functions*. |
+| `storage_give_ids` | Undoes what `storage_reserve` took since the mark: `docs/intern/storage/storage_ids_back.c.md`, *Functions*. |
+| `storage_note_ids` | Logs the ids that a refill added: `docs/intern/storage/storage_id_log.c.md`, *Functions*. |
+| `storage_ids_tail` | Gives the tail of a spawn block that a delta holds: `docs/intern/storage/storage_id_log.c.md`, *Functions*. |
 | `storage_make_refs` | Makes the index of references: `docs/intern/storage/storage_refs.c.md`, *Functions*. |
 | `storage_drop_refs` | Frees it: `docs/intern/storage/storage_refs.c.md`, *Functions*. |
 | `storage_set_refs` | Gives a type its list of references: `docs/intern/storage/storage_holders.c.md`, *Functions*. |
@@ -248,6 +273,6 @@ How `storage_convert` ended.
 | `storage_list_holders` | Lists the holders of a target: `docs/intern/storage/storage_holders.c.md`, *Functions*. |
 | `storage_mend_refs` | Mends the index after a step with no fold: `docs/intern/storage/storage_ref_mend.c.md`, *Functions*. |
 | `storage_hand_out` | Ends the hold on a list of ids: `docs/intern/storage/storage_held.c.md`, *The ids that a block holds*. |
-| `storage_give_single` | Gives a singleton its value, or nothing when a list finds no block: `docs/intern/storage/storage_ids.c.md`, *Functions*. |
+| `storage_give_single` | Gives a singleton its value, or tells why it cannot: `docs/intern/storage/storage_single.c.md`, *Functions*. |
 | `storage_is_alive` | Tells whether an entity exists: `docs/intern/storage/storage_ids.c.md`, *Functions*. |
 | `storage_visit_values` | Reads each value of a type: `docs/intern/storage/storage_values.c.md`, *Functions*. |

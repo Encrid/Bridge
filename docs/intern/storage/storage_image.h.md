@@ -10,7 +10,7 @@ With `at`, it copies each byte there. With `hashing`, it folds each byte into `h
 A take first counts the whole image with no `at`, so the copy runs only when the buffer of the host holds it all.
 The checksum hashes the sections and copies nothing. So one walk of the state serves the size, the take and the checksum.
 
-`image_put_zero` puts fewer than 8 zero bytes, to pad a part to 8 bytes.
+`image_put_zero` puts zero bytes, 8 at a time: to pad a part, or for rows and heads that a base does not hold.
 `image_put_text` puts the length of a name, its bytes, and zeros up to 4 bytes.
 
 ## The header
@@ -56,12 +56,14 @@ It holds only what is in use, so two equal states give equal bytes. Each pad byt
 A delta has the kind `IMAGE_DELTA` and a header of 56 bytes, `IMAGE_DELTA_HEAD`.
 At offset 40 it holds `since`, the tick that the delta starts from, and then 4 zero bytes.
 At offset 48 it holds the checksum of the world that took it: the hash that a full image of that state gives.
-The stream of a delta has `delta` set and holds `since`. Only two writers then put another form.
+The stream of a delta has `delta` set and holds `since`. Only four writers then put another form. `run` holds the run that a part puts now.
 
 | Section | Form in a delta |
 | --- | --- |
-| 3 | Only the pages of the index that changed: `docs/intern/storage/storage_image_pages.c.md`. |
-| 5 | Each table with rows, whole or only with the columns that changed: `docs/intern/storage/storage_image_rows.c.md`. |
+| 3 | The index, whole or only with the pages that changed: `docs/intern/storage/storage_image_pages.c.md`. |
+| 5 | Each table with rows, whole or only with the rows that changed: `docs/intern/storage/storage_image_rows.c.md`. |
+| 6 | Each slot of cells, whole or only with the holders that changed: `docs/intern/storage/storage_image_cell_part.c.md`. |
+| 8 | The blocks of the heap and the shares, whole or only with what changed: `docs/intern/storage/storage_image_space.c.md`. |
 
 Each other section is whole, as in a full image. `STAMP_PAGE` gives the entries of a page.
 
@@ -72,7 +74,7 @@ Each other section is whole, as in a full image. `STAMP_PAGE` gives the entries 
 | `image_put` | Counts `n` bytes, copies them when the stream has `at`, and hashes them when it hashes. |
 | `image_put_u32` | Puts a number of 32 bits. |
 | `image_put_u64` | Puts a number of 64 bits. |
-| `image_put_zero` | Puts fewer than 8 zero bytes. |
+| `image_put_zero` | Puts `n` zero bytes. |
 | `image_put_text` | Puts a name with its length, padded to 4 bytes. |
 
 The other functions that this file states are in `docs/intern/storage/storage_image.c.md`, `docs/intern/storage/storage_image_pages.c.md` and the file of each section.

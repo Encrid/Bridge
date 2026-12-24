@@ -24,7 +24,7 @@ or a list of other items
 a struct a field names,      the same rules, one level down
 changed
 an enum or a bitmask         refused if a constant is gone or has another number,
-changed                      or if its integer has another width; a constant added is nothing
+changed                      or if its integer is another one; a constant added is nothing
 a type with a field of a     laid out again all the same, since its field is
 type that changed
 a type that a component of   refused, naming that component and that module
@@ -47,7 +47,7 @@ A system reads the old component and writes the new one, and then the module sto
 ## The steps
 
 1. Refuse a type that has another kind than it had.
-2. For an enum or a bitmask, refuse a new width, and each constant that is gone or has another value.
+2. For an enum or a bitmask, refuse another integer, and each constant that is gone or has another value.
 3. For a struct, count the rows that carry the type, and match its fields: `docs/intern/abi/abi_relay_fields.c.md`.
 4. Refuse the struct if a run had no memory, or if a loss is not accepted.
 5. Keep the runs on the old type, in `runs` and `run_count`, for the reload to use if it holds.
@@ -65,8 +65,8 @@ A struct that keeps no bytes still gets a list of runs, so that `runs` is not nu
 
 | Function | Result |
 | --- | --- |
-| `check_constant` | Refuses a constant that is gone from an enum or a bitmask, or that has another value. A value that a row holds must keep its meaning. |
-| `check_constants` | Refuses an enum or a bitmask whose integer, or one of whose constants, changed. |
+| `check_constant` | Refuses a constant that is gone from an enum or a bitmask, or that has another value. A value that a row holds must keep its meaning. The refusal names the type, or the field and its type. |
+| `abi_check_constants` | Refuses an enum or a bitmask whose integer, or one of whose constants, changed. `abi_relay_fields` also calls it for an enum or bitmask field, or for a list of such items. |
 | `keep_runs` | Keeps on a type how its values are carried over, or refuses for want of memory or for a loss that is not accepted. |
 | `relay_struct` | Works out how the values of a struct are carried over to what it becomes. 1 with a refusal. |
 | `abi_relay` | Works out how the values of a type are carried over to what it becomes, and keeps that on the type. 1 with a refusal. |

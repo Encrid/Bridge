@@ -1,0 +1,139 @@
+# The refusals of docs/extern that tests/shared/refusals.py matches with the
+# trials of the rule refused. A call with no trial is in 1 list of reads. A
+# heading states how many refusals it has, as count, or how many of them no
+# trial says, as rest. These take the same way back as the trial, or the
+# reason tells why they need none. So a new refusal fails until this list or
+# a trial takes it.
+reads = [
+    { why = "it gives the world, so there is none before it", calls = ["bridge_create"] },
+    { why = "it reads the world, and bridge.h.md says that it changes nothing", calls = ["bridge_list_modules", "bridge_profile", "bridge_usage", "bridge_module_usage", "bridge_describe", "bridge_count_types", "bridge_list_tables", "bridge_table_types", "bridge_read_column", "bridge_read_cells", "bridge_read_value", "bridge_read_messages", "bridge_read_list", "bridge_read_tick", "bridge_read_changes", "bridge_take_image", "bridge_take_delta", "bridge_checksum", "bridge_list_systems", "bridge_system_terms", "bridge_system_after", "bridge_system_on"] },
+]
+
+[[group]]
+doc = "docs/extern/bridge.h.md"
+heading = "The deployment"
+count = 46
+why = "no world is there yet, and bridge_set_order has its own trials"
+
+[[group]]
+doc = "docs/extern/bridge.h.md"
+heading = "A relay refused"
+count = 21
+trial = "relay-none"
+
+[[group]]
+doc = "docs/extern/bridge.h.md"
+heading = "A match refused"
+count = 7
+trial = "match-terms"
+
+[[group]]
+doc = "docs/extern/bridge.h.md"
+heading = "A module refused"
+count = 35
+trial = "load-share"
+
+[[group]]
+doc = "docs/extern/bridge.h.md"
+heading = "The settings"
+count = 16
+trial = "load-settings"
+
+[[group]]
+doc = "docs/extern/bridge.h.md"
+heading = "An unload"
+count = 3
+why = "each one tells what an unload lost, and refuses nothing"
+
+[[group]]
+doc = "docs/extern/bridge.h.md"
+heading = "A phase"
+count = 20
+trial = "act-attach-slot"
+
+[[group]]
+doc = "docs/extern/bridge.h.md"
+heading = "A stopped world"
+count = 5
+why = "a stopped world gives no image, and it refuses each call before any work"
+
+[[group]]
+doc = "docs/extern/bridge.h.md"
+heading = "Out of memory"
+count = 1
+why = "the group storage-fail refuses each allocation"
+
+[[group]]
+doc = "docs/extern/bridge_abi.h.md"
+heading = "A declaration"
+count = 41
+trial = "init-declare-grant"
+
+[[group]]
+doc = "docs/extern/bridge_abi.h.md"
+heading = "A description"
+count = 8
+trial = "act-describe"
+
+[[group]]
+doc = "docs/extern/bridge_abi.h.md"
+heading = "At a reload"
+count = 14
+trial = "again-status"
+
+[[group]]
+doc = "docs/extern/bridge_abi.h.md"
+heading = "add_system and observe"
+count = 32
+trial = "init-add_system-twice"
+
+[[group]]
+doc = "docs/extern/bridge_abi.h.md"
+heading = "A term"
+count = 23
+trial = "init-observe"
+
+[[group]]
+doc = "docs/extern/bridge_abi.h.md"
+heading = "The log line"
+count = 1
+why = "it is a text in place of a line, and refuses nothing"
+
+[[group]]
+doc = "docs/extern/bridge.h.md"
+heading = "A call refused"
+rest = 4
+trial = "unload-name"
+
+[[group]]
+doc = "docs/extern/bridge.h.md"
+heading = "A write refused"
+rest = 2
+trial = "write-toggle-kept"
+why = "the toggle of a type that the entity lacks lets the other edits apply, and its record is no refusal of the write"
+
+[[group]]
+doc = "docs/extern/bridge.h.md"
+heading = "A load that failed"
+rest = 19
+trial = "init-conflict"
+why = "each goes the way back of a load; the group storage-fail refuses the memory"
+
+[[group]]
+doc = "docs/extern/bridge.h.md"
+heading = "A reload"
+rest = 4
+trial = "again-status"
+why = "2 of them tell what a reload did, and refuse nothing; the group storage-fail refuses the memory"
+
+[[group]]
+doc = "docs/extern/bridge_abi.h.md"
+heading = "A change"
+rest = 26
+trial = "act-attach-slot"
+
+[[group]]
+doc = "docs/extern/bridge_abi.h.md"
+heading = "A barrier"
+rest = 1
+why = "it is a warning, and the edits of a dead id refuse nothing else"

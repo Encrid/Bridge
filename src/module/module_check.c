@@ -5,6 +5,7 @@
 */
 #include <string.h>
 
+#include "bridge_cut.h"
 #include "module.h"
 
 module_t *module_find(bridge_world_t *w, const char *identity)
@@ -21,9 +22,10 @@ static open_backend_t *find_backend(bridge_world_t *w, const char *name)
 {
     open_backend_t *o = nullptr;
     uint32_t i = 0;
+    bool cut = BRIDGE_CUT(backend_named);
 
     while (name && i < w->backend_count) {
-        if (!strcmp(w->backends[i].name, name))
+        if (cut | !strcmp(w->backends[i].name, name))
             o = &w->backends[i];
         i++;
     }

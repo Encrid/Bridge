@@ -44,6 +44,15 @@ static const struct {
     { "tables", test_say_match_tables }, { "sparse", test_say_match_sparse },
     { "mixed", test_say_match_mixed }, { "room", test_say_match_room },
     { "refused", test_say_match_refused },
+    { "tables-and", test_say_match_tables },
+    { "sparse-void", test_say_match_sparse },
+    { "mixed-not", test_say_match_mixed },
+    { "room-two", test_say_match_room },
+    { "refused-valid", test_say_match_refused },
+    { "access", test_say_match_access },
+    { "access-and", test_say_match_access },
+    { "toggle", test_say_match_toggle },
+    { "toggle-detached", test_say_match_toggle },
 };
 
 void test_matched(host_t *h)

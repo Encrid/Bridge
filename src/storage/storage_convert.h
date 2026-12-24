@@ -8,6 +8,6 @@
 
     #include "storage_inside.h"
 
-[[nodiscard]] bool storage_fold_moves(const convert_t *c);
+[[nodiscard]] enum storage_moved storage_fold_moves(const convert_t *c);
 
 #endif

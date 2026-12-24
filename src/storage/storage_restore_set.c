@@ -11,17 +11,21 @@
 static bool is_set_fit(const storage_t *r, const uint64_t *set)
 {
     const storage_type_t *type;
+    uint32_t count = 0;
+    uint32_t sparse = 0;
 
     for (uint32_t id = 0; id < r->type_room; id++) {
         type = r->types[id];
         if (!set_has(set, id))
             continue;
+        count++;
         if (!type || (type->kept != BRIDGE_TABLE
             && type->kept != BRIDGE_TOGGLE
             && type->kept != BRIDGE_SPARSE_SET))
             return (false);
+        sparse += type->kept == BRIDGE_SPARSE_SET;
     }
-    return (true);
+    return (!sparse || count == 1);
 }
 
 static bool is_block_fit(const storage_t *r, const uint64_t *set,

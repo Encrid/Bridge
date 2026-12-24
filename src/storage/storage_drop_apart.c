@@ -4,6 +4,7 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include "storage_drop.h"
+#include "storage_list.h"
 #include "storage_unload.h"
 
 static void drop_cell(storage_t *r, const storage_type_t *type,
@@ -67,5 +68,6 @@ void storage_drop_single(storage_t *r, storage_type_t *type)
         return;
     see_less(r, 0, type, r->scratch);
     tell_observers(r, &(seen_t){ 0, r->before, r->scratch, nullptr });
+    storage_doom_type(r, type);
     set_single(r, type, false);
 }

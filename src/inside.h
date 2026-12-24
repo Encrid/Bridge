@@ -20,6 +20,28 @@ typedef struct module module_t;
 typedef struct declared_type declared_type_t;
 typedef struct system_use system_use_t;
 
+constexpr uint32_t IDS_LOG = 16;
+
+typedef struct {
+    uint32_t tick;
+    uint32_t added;
+    uint32_t count;
+    uint32_t ticks[IDS_LOG];
+    uint32_t from[IDS_LOG];
+} ids_log_t;
+
+typedef struct {
+    uint32_t high;
+    uint32_t low;
+} id_mark_t;
+
+typedef struct {
+    uint64_t at;
+    uint64_t sum;
+    uint32_t held;
+    bool said;
+} say_gap_t;
+
 typedef struct {
     char *name;
     char *path;
@@ -121,6 +143,7 @@ typedef struct bridge_system {
     bool pinned;
     bool filters;
     bool ran;
+    bool called;
     uint32_t seen;
     pending_t *pending;
     uint32_t pending_count;
@@ -133,6 +156,7 @@ typedef struct bridge_system {
     uint32_t span_room;
     uint64_t turn;
     int64_t failures;
+    say_gap_t gap;
     declared_type_t **changes;
     uint32_t change_count;
     uint32_t slot;
@@ -189,6 +213,8 @@ struct module {
     uint32_t id_count;
     uint32_t id_next;
     uint32_t id_room;
+    ids_log_t ids_log;
+    id_mark_t id_mark;
     int ids_short;
     int64_t spawns;
     int64_t persistent;
@@ -222,10 +248,12 @@ struct module {
     const char *fault_now;
     const void *reached;
     uint32_t left[5];
+    say_gap_t gaps[8];
     uint64_t *writable;
     uint32_t barred;
     uint32_t unhanded;
     uint32_t skipped;
+    uint32_t list_from;
     declared_type_t *config;
     int in_init;
     int stopped;
@@ -238,6 +266,7 @@ struct module {
     module_t *reloads;
     bool regrouping;
     module_t *lender;
+    uint32_t lent;
     uint32_t range;
     const char *const *losses;
     uint32_t loss_count;
@@ -374,6 +403,7 @@ struct bridge_world {
     module_t *modules;
     uint32_t module_count;
     module_t *work;
+    const module_t *writer;
     bool work_mixed;
     uint64_t places;
     uint32_t max_modules;
@@ -387,6 +417,12 @@ struct bridge_world {
     uint32_t table_hash_fill;
     uint32_t table_retry;
     uint32_t table_keep;
+    int64_t failure_gap;
+    bridge_clock_fn_t clock;
+    void *clock_ud;
+    _Atomic uint64_t clock_last;
+    _Atomic uint64_t clock_back;
+    say_gap_t clock_gap;
 };
 
 void module_discard(bridge_world_t *w, module_t *m);

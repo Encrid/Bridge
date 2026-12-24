@@ -1,16 +1,17 @@
 # include/bridge.h
 
 `include/bridge.h` is the header that a host needs, with `include/bridge_export.h`, which it includes.
-It gives the 18 functions of the library for a host, and the structs that a host gives to them and gets from them.
+It gives the 40 functions of the library for a host, and the structs that a host gives to them and gets from them.
 
 ## The library
 
 A host links the built library: the shared library or the static library.
-The shared library exports the 18 functions of this header and the 2 functions of `include/bridge_backend.h`: `docs/extern/bridge_backend.h.md`, *backend_open*.
+The shared library exports the 40 functions of this header and the 2 functions of `include/bridge_backend.h`: `docs/extern/bridge_backend.h.md`, *backend_open*.
 `BRIDGE_API` of `include/bridge_export.h` marks each of them.
 
-The shared library holds the os layer, mosl.
+The shared library holds the os layer, mosl. It exports no function of mosl.
 A program that links the static library `bridge.a` also links `os.a`, from the release of mosl for its target.
+Each part of one process, such as Bridge, a backend and the host, pins the same release of mosl. Each binary keeps its own hidden copy.
 
 A release ships `leaks.toml` for each target, beside the libraries and the headers.
 `leaks.toml` names `bridge_create`, which takes a world, and `bridge_destroy`, which gives it back.
@@ -37,7 +38,7 @@ A call that overlaps `bridge_destroy`, or comes after it, is not defined, since 
 ## The imports
 
 The library imports only these functions from the system.
-The first word is where the import is: `every` system, `posix` (Linux and macOS), one system, or one system and one processor, for example `macos_x86_64`.
+The first word is where the import is: `every` system, `posix` (Linux and macOS), one system, or one system and one processor, for example `macos_aarch64`.
 `tools/deps.py --check` compares this list with the imports of the built library.
 
 ```text
@@ -49,6 +50,7 @@ every            strcmp
 every            strncmp
 every            strchr
 every            strpbrk
+every            strcspn
 every            memchr
 every            strtoll
 every            strtoull
@@ -62,7 +64,6 @@ linux            memset
 linux            bcmp
 macos            memcmp
 macos_aarch64    bzero
-macos_x86_64     __bzero
 macos            __memcpy_chk
 linux            __errno_location
 macos            __error
@@ -157,6 +158,7 @@ They are in the list because they are imports all the same: a new one is a depen
 | `malloc`, `calloc`, `realloc`, `free` | The library allocates records, their tables and copies of names outside a phase. It allocates nothing in a phase. |
 | `strcmp`, `strncmp`, `strchr`, `strpbrk`, `memchr` | The library compares names of modules, phases, components and settings, and a name up to its namespace. `strchr` finds where a namespace or a version ends. `strpbrk` finds an `@` or a `:` in the name of a system. `memchr` finds a zero byte in a name. |
 | `strtoll`, `strtoull` | The schema reads the constants of a descriptor with them. |
+| `strcspn` | The schema measures each word of the form of a field, to name the field of a refusal. |
 | `__errno_location`, `__error`, `_errno` | They give `errno` on Linux, macOS and Windows. `strtoll` and `strtoull` set it. |
 | `strlen`, `memcpy`, `memmove` | The library measures names, copies values and names, and closes up a run of a table. The compiler makes them inline on Windows. |
 | `snprintf`, `vsnprintf`, `__stdio_common_vsprintf` | The library writes the text of a record. On Windows, the C runtime gives both functions as `__stdio_common_vsprintf`. |
@@ -327,6 +329,8 @@ A block takes a multiple of 16 bytes, so `heap` is 16 at least, and Bridge round
 Bridge takes the smallest free range that fits, and merges the ranges that a barrier frees.
 Bridge keeps a record of the blocks outside the shared memory: 32 bytes for each 16 bytes of `heap`.
 
+The heap is a region apart from the persistent arena, since the arena never frees. So a host sizes the two apart.
+
 With `BRIDGE_NONE`, the world has no heap, and a type with a list or a string is refused at `declare`.
 `bridge_usage` reports the end of the last block, and its high-water, as for `columns`.
 
@@ -410,6 +414,17 @@ The host places an entity in any range with `bridge_spawn_at` and `bridge_spawn_
 With a range, `bridge_create` writes the entity index up to where the last range ends.
 It takes two arrays of `[budget] entities` bits too. With no range, it takes neither.
 
+A host places an id only through the ranges and `bridge_spawn_at`, and Bridge keeps no map of ids.
+A project that maps ids of its own, for example a peer of another engine, keeps that map in the host.
+
+| Not used | Why | The condition that brings it back |
+| --- | --- | --- |
+| A range that a module takes at run time | It is a hidden state. | One range must serve modules that the deployment cannot list. |
+| An index of the common space that the host names | The allocator can give that index out, so two runs differ. | The allocator can hold back each index that the host names, at no cost to a spawn. |
+| A range of low ids kept for Bridge, as flecs keeps one for its components | Only index 0 is kept, for the singletons. Each other range is stated: Explicit, Minimal. | A part of Bridge must keep ids of its own. |
+| A floor under each index that a spawn gives, as `start_from` of EnTT | A range of the host keeps the same indices out of the spawns of the modules: Minimal. | None: a range of the host gives it. |
+| A destroy that states the next generation, as `destroy(e, version)` of EnTT | `bridge_spawn_at` places an id with a stated generation: Minimal. | A host must set the generation of an index that it does not place. |
+
 ## bridge_config_t
 
 `bridge_config_t` is a deployment: all that `bridge_create` makes a world of.
@@ -440,11 +455,24 @@ It takes two arrays of `[budget] entities` bits too. With no range, it takes nei
 | `table_keep` | How many barriers in a row a table stays with no row before storage frees it: *The empty tables*. Zero is unset. |
 | `ranges` | The ranges of ids, `range_count` of them: *bridge_range_t*. |
 | `range_count` | How many ranges `ranges` holds. Zero is no range. |
-| `pad4` | 4 bytes of padding. |
+| `failure_gap` | The least milliseconds between two records of one failure: *Failures*. `BRIDGE_NONE` writes a record for each failure. Zero is unset. |
+| `clock` | The clock of the host: *The clock*. Null is the clock of the platform. |
+| `clock_ud` | The value that Bridge gives to each call of `clock`. It is null when `clock` is null. |
 
 A phase is a name, and nothing more. Bridge has no phase of its own, thus a deployment declares one at least.
 Each name of a phase is different, and not empty.
 The host calls the phases in the order that it wants, as often as it wants.
+
+### The clock
+
+`bridge_clock_fn_t` is `uint64_t (*)(void *ud)`. It gives the time of the host in nanoseconds, the unit of `os_get_now`.
+Its time only rises or stays, and each thread of the world can call it at the same time.
+Bridge reads time only through it: the gap of *Failures*, and the time of `bridge_profile`.
+With a null `clock`, Bridge reads `os_get_now` of the library of the platform.
+Bridge refuses a deployment with a `clock_ud` and no `clock`.
+
+A clock of the host that goes back cannot be refused, as it runs. So Bridge keeps the last time that it read, and uses it in place of the lower time.
+At the end of each batch of systems, Bridge writes a record of the reads that went back, at the level `BRIDGE_WARN`. The end of the world writes one too. The gap of *Failures* holds it back as it holds a failure.
 
 ### The threads
 
@@ -495,7 +523,15 @@ Storage frees an empty table before its time in these cases:
 - A new archetype finds no table id under `[budget] tables`. Storage then frees the oldest empty table, and makes the new one.
 - An unload or a reload removes a type. Storage then frees each empty table.
 
+A load or a reload that Bridge refuses frees none, since a refused call changes nothing.
+
 Thus a kept table never makes a change fail that would fit at 1. A higher value saves the work of a table that empties and fills again.
+
+| Not used | Why | The condition that brings it back |
+| --- | --- | --- |
+| A pool of empty blocks of one size, as Unity keeps its chunks | A block fits its table, so Bridge has no fixed block size: Minimal. | Storage takes blocks of one fixed size. |
+| Empty tables kept apart from the walk of a query, as flecs keeps them | A kept table stays in the spans with 0 rows, so the spans do not change while it is empty: Fast. | Walks of kept tables cost more, in a measure, than a write of the spans at each empty and fill. |
+| An index from each component to its tables, to match a new table, as Bevy and Unity keep it | Storage tests a new table against each query once, when it makes the table, and a kept table makes that rarer: Minimal. | That match shows in a profile, at a barrier that makes many tables. |
 
 ## bridge_phase_name_t
 
@@ -639,6 +675,21 @@ The module also has a count of its own.
 A barrier adds 1 to it when the barrier cannot apply a change of the module, or refuses a destroy of the module.
 A barrier that applies all the changes of the module subtracts 1, down to zero.
 
+Each failure writes a record at once, when it happens: *A phase*.
+A system, an observer, and each kind of fault of a module at a barrier, have records of their own.
+`failure_gap` of `bridge_config_t` is the least time between two records of one of them, in milliseconds.
+A failure inside the gap writes no record, and Bridge counts it as held back.
+The next record of that failure ends with `. Held back since the last of these lines: <count>`.
+`BRIDGE_NONE` writes every record, and holds none back.
+
+A record of a barrier fault tells a number of changes. A record held back adds its number to a sum of the gap.
+The next record then tells `<number>, and <sum> more in <count> records held back`.
+Bridge tells each count that is still held when the module stops, is unloaded or is reloaded, and when the world is destroyed.
+That record ends with `. Held back since the last of these lines: <count>`, or with `: <sum> in <count> records held back since the last of these lines`.
+
+Bridge refuses 0, and each value below 0 other than `BRIDGE_NONE`.
+The gap changes only the records: each failure counts as before.
+
 When a count gets to `max_system_failures`, Bridge stops the module at the next barrier.
 A stopped module runs no system and no observer, and its components stay. A reload brings it back, and an unload removes it.
 The barrier that stops the module gives its log lines to the sink of the host after the record of the stop.
@@ -669,7 +720,7 @@ The author of a module states a value for `spans`, and the deployment can correc
 `spawns`, `persistent` and `changes` reserve room for the module alone.
 Thus what a module gets does not depend on the modules that ran beside it.
 
-- `spawns`: Bridge sets these ids aside at each barrier. They are entities with no component, and they count against `entities`.
+- `spawns`: Bridge sets these ids aside at each barrier. They are entities with no component, and they count against `entities`. Each slice of a module with a split system gets `spawns` ids of its own, and a load that does not find them all fails.
 - `persistent`: the share must fit in one piece of what is left of the arena. A reload can state more, but not less.
 - `changes`: each `attach`, `detach` and `destroy` takes 24 bytes, and an attach also takes its value, rounded up to 8 bytes. `BRIDGE_CHANGE_BYTES` gives these bytes, and `changes_left` of the header tells how many bytes are left: `docs/extern/bridge_abi.h.md`, *bridge_header_t*.
 
@@ -829,7 +880,8 @@ The counts are the sum since the module loaded. A host reads them twice and subt
 ## bridge_module_usage_row_t
 
 `bridge_module_usage_row_t` is what one module uses of the budget and of its span region, as `bridge_module_usage` tells it.
-Each number of the budget is the module's own, so the rows sum to the world total of the same key.
+Each number of the budget is the module's own. `persistent` of the rows sums to `persistent` of `bridge_usage`, and `systems` with `observers` sums to its `systems`.
+`entities` of `bridge_usage` is the sum of `entities` of the rows, and the other entities of the world, with each husk.
 
 | Field | Content |
 | --- | --- |
@@ -837,7 +889,7 @@ Each number of the budget is the module's own, so the rows sum to the world tota
 | `persistent` | The bytes of the persistent arena that the module reserved at its load. |
 | `systems` | The systems that the module registered. |
 | `observers` | The observers that the module registered. |
-| `entities` | The entity ids that the module holds. |
+| `entities` | The entity ids that the module holds for its next spawns, in each of its slices. |
 | `spans` | The size of the span region of the module, in bytes: *The private memory*. |
 | `spans_peak` | The most bytes of the span region that one barrier wrote for the module, since its load or its reload. 0 before its first barrier. |
 | `pad` | 4 bytes of padding. |
@@ -905,8 +957,11 @@ A host that ignores the result can lose a world that stays.
 
 The result is 0 if the module is loaded, its `init` gave 0, and the world can run it. Else the result is 1, with a record.
 From the sink, the result is 1, with no record.
-A refusal of the config stops nothing. A failure after the module exists stops the world, if `on_error` is `BRIDGE_FAIL`.
-A load that fails leaves the storage as it was.
+A config that is refused before the module exists stops nothing. A failure after that, also of its settings, stops the world if `on_error` is `BRIDGE_FAIL`.
+
+A load that fails leaves the storage as it was, with the free ids in their order and at their generations.
+So the next spawn gives the id that it would give without that load, and `bridge_checksum` is the same.
+An id that the failed `init` spawned names no entity, and a later spawn can give the same id. Do not keep it.
 
 If the load fails after `init` gave 0, Bridge calls `shutdown` under `shutdown_timeout` before it destroys the instance.
 Thus the module stops what its `init` started. A load that fails because `shutdown` is missing calls none.
@@ -965,8 +1020,14 @@ A single module without `BACKEND_SIDE_BY_SIDE` reloads alone: Bridge shuts its o
 
 The old and the new instance take entity ids and bytes of the persistent arena from one supply.
 Each id and each byte goes to one instance only.
+The changes of the `shutdown` of the old instance apply before those of the `reload` of the new one.
+An id that the new instance took is held until then, so the old instance cannot change it.
 
-The result is 0 if every new instance runs. Else the result is 1, and nothing of the list changes.
+The result is 0 if every new instance runs. Else the result is 1, and nothing of the list changes. The free ids stay too.
+An id that a refused `reload` spawned names no entity, and the old instance can spawn the same id. Do not keep it.
+What a refused `reload` wrote over bytes that the old instance had allocated stays written, as the two share them.
+
+The next barrier publishes the spans of the old instances again, so `bridge_checksum` can differ until then.
 A refused rebuild records `no module of the group is reloaded: <reason>`. A list of no module is refused.
 From the sink, the result is 1, with no record.
 
@@ -980,6 +1041,9 @@ If a new config states fewer `spawns`, the module keeps that many ready ids. Bri
 When a reload fails, Bridge calls `shutdown` of each new instance whose `reload` gave 0, before it destroys that instance.
 With `BACKEND_SIDE_BY_SIDE`, a reload that fails keeps the old instance running, as it was.
 Without it, a single reload that fails stops the module, and keeps what it declared. A later reload brings it back.
+
+What the `shutdown` of its old instance changed stays. A barrier follows, so the observers of the other modules hear those changes.
+They run also if this failure just stopped the world. One that fails can stop its module, or the world.
 
 ## bridge_list_modules
 
@@ -1008,8 +1072,16 @@ A module that Bridge stopped long after its load shows as `BRIDGE_STOPPED`.
 
 The result is the number of systems and observers. Bridge fills at most `max` items, in the order that they registered.
 The result is -1 if another thread calls while a call of the world runs: *The library*.
-Bridge times a run only while `profile` is on, at the cost of two clock reads for each run.
+Bridge times a run only while `profile` is on, at the cost of two clock reads for each run: *The clock*.
 The time and the count stay 0 while `profile` is off. A pull never resets a count.
+
+| Not used | Why | The condition that brings it back |
+| --- | --- | --- |
+| Metrics from the members of components, as `FLECS_METRICS` | A host reads a column with `bridge_read_column` and makes its own metrics: Minimal, Extensible. | - |
+| Alerts from queries, as `FLECS_ALERTS` | A host runs `bridge_match` and raises its own alerts: Minimal, Extensible. | - |
+| The profiler of the script IR of flecs | Bridge has no script. | Bridge gets a script. |
+| The place in the source of each spawn and change, as `track_location` of Bevy | The module ABI states no place in the source: Fast, Minimal. | The module ABI states a place in the source for each call. |
+| A stat category, as Mass gives one | A category of stats is a part of the host: Modular. | - |
 
 ## bridge_trace_t
 
@@ -1055,6 +1127,16 @@ The calls change no result, so a trace never changes what a world does.
 The result is 0. It is 1 for a null world, from the sink, or from another thread while a call of the world runs: *The library*.
 Call it between two phases, as `bridge_set_order`.
 
+A backend needs nothing for the trace. A host draws each pair as a span of its profiler, and a barrier as a span named `barrier`.
+
+| Not used | Why | The condition that brings it back |
+| --- | --- | --- |
+| New values of `step` for a barrier | A host built on v0.15.0 that takes each step but a begin as an end would lose its pairs: Future-proof. | A major version of the host ABI, which may change the steps. |
+| The name `barrier` with no field | A host would tell a barrier from a run only by its name: Explicit. | None: the field gives each thing that the name gives. |
+| A span for each apply in the call of an exclusive system | It is the work of the system, and the span of the system covers it: Minimal. | A profile in which that apply costs more than the host can find in the span of the system. |
+| A file and a line with each span, as flecs gives them | A module states no place in its source for a system, and the full name finds it: Minimal. | The module ABI states a place in the source for each system. |
+| The queries and the chunks of a run, as the trace channel of Mass shows them | Bridge sees the call into a module, not its walk. A module traces its walk with the profiler of its backend: Modular. | A host must see each table that a system walks. |
+
 ## validate
 
 `validate` of `bridge_config_t` at `BRIDGE_TRUE` turns on a check of the columns.
@@ -1082,6 +1164,7 @@ What marks a column, and what a filtered query slot holds: `docs/extern/bridge_a
 ## bridge_usage
 
 `bridge_usage` tells how much of the budget the world uses now, and the most it has used.
+With the time of a frame, which the host takes itself, it gives what `bevy_diagnostic` gives: the frame time and the count of entities.
 
 | Parameter | Content |
 | --- | --- |
@@ -1095,6 +1178,9 @@ A tier that is off reads 0. `terms` is the most terms that one system has, since
 
 The high-water holds for the entities, tables, arena bytes, column bytes, heap and messages, which rise and fall while a world runs.
 With ranges, the high-water of the entities starts at the end of the last range, less 1.
+The high-water of the arena bytes is the end of the highest share, with the gaps before it: `[budget] persistent` must be at least that.
+
+`columns` and `heap` are ends too, in both structs: the end of the last block, with the free ranges before it. So neither is the sum of the blocks, and a host cannot take the free bytes from it.
 For the other keys `most` equals `used`: a host adds and drops them itself, and Bridge keeps no mark of its own.
 If another thread runs a call of the world, this one changes nothing and gives -1: *The library*.
 
@@ -1129,6 +1215,7 @@ A call from a second thread, while the world is busy with a call, gives -1 and w
 5. If the observers queued a change, and fewer than `observer_passes` barriers ran, steps 2 to 4 run again.
 
 The systems and the observers of one module run one after another, and each one from its start to its return.
+The slices of a split system are the exception. Each slice has an instance of its own, and the slices of one system overlap in time: `docs/extern/bridge_abi.h.md`, *A split system*.
 An exclusive system runs alone in step 1, with steps 2 to 5 right before it and right after it: `docs/extern/bridge_abi.h.md`, *add_system*.
 In its call, each change applies at once, and its observers run at the barrier after it: `docs/extern/bridge_abi.h.md`, *An apply*.
 
@@ -1149,7 +1236,7 @@ A host can call a phase more often than another, for example a phase of physics 
 Bridge does not know if a host forgets a phase.
 
 A phase with no work takes 0.1 to 0.2 us while the caches are warm.
-A probe, not kept in the tests, timed two modules and an idle phase.
+A probe timed two modules and an idle phase. No case keeps it: a measure of time is no result, by Deterministic.
 After 64 MiB of other memory work, the same phase took 3.5 us at best, and 7.6 us as the median.
 Thus a host that sees some 3 us at the first phase of its frame pays for cold caches after its own work.
 
@@ -1178,10 +1265,12 @@ Call it between two phases, as a load. Out of memory refuses the call and keeps 
 
 A tool of the host reads the world between two phases: a save, an inspector or the net.
 It reads the same types that a module reads, the rows of each table, and the cells that no table keeps.
-
+The tools live in the host, not in a module: a module sees only its own slots, and runs only in a phase.
 
 Each function of this part reads, and changes nothing. It writes no record.
-It gives -1 if another thread holds a call of the world, and from the sink, where a barrier can be in progress.
+There are 3 exceptions. `bridge_apply_image` and `bridge_seed_image` change the world, and each writes a record when it refuses an image.
+`bridge_take_delta` writes a record when the world does not track changes.
+Each function gives -1 if another thread holds a call of the world, and from the sink, where a barrier can be in progress.
 
 A host names a type by its place in the list of `describe`, sorted by the bytes of the names.
 `bridge_count_types` gives the length of the list. A load, an unload and a reload change the list, and so each index.
@@ -1228,17 +1317,19 @@ An index of a type is below this number. The result is -1 if the call cannot rea
 
 ## bridge_table_row_t
 
-`bridge_table_row_t` is one table with rows, as `bridge_list_tables` tells it.
+`bridge_table_row_t` is one table, as `bridge_list_tables` tells it.
 
 | Field | Content |
 | --- | --- |
 | `table` | The id of the table. |
-| `rows` | How many rows the table holds: 1 or more. |
-| `ids` | The entity id of each row, in the order of the rows: `rows` items. |
+| `rows` | How many rows the table holds: 1 or more, or 0 for a kept table. |
+| `ids` | The entity id of each row, in the order of the rows: `rows` items. Null for a kept table. |
+| `kept` | 1 for an empty table that storage keeps: *The empty tables*. Else 0. |
+| `pad` | Zeros. |
 
 ## bridge_list_tables
 
-`bridge_list_tables` tells each table that holds a row.
+`bridge_list_tables` tells each table that holds a row, and each empty table that storage keeps.
 
 | Parameter | Content |
 | --- | --- |
@@ -1246,8 +1337,9 @@ An index of a type is below this number. The result is -1 if the call cannot rea
 | `out` | An array of `max` items, or null. |
 | `max` | How many items `out` holds. |
 
-The result is the number of tables with a row. Bridge fills at most `max` items, by id.
-An empty table does not show, nor does the table that a sparse set keeps its values in.
+The result is the number of tables that show. Bridge fills at most `max` items, by id.
+A kept table shows with `kept` 1 and 0 rows, so a host sees its state before storage frees it.
+An empty table that storage frees does not show, nor does the table that a sparse set keeps its values in.
 The result is -1 if the call cannot read.
 
 ## bridge_table_types
@@ -1288,6 +1380,8 @@ The result is -1 for a table that does not show in `bridge_list_tables`, or if t
 | `out` | Where Bridge writes the column. |
 
 The result is 1 with the column, and 0 if the table does not hold the type.
+A kept table has no columns. Each type that it carries gives 0 rows, on the empty column of `docs/extern/bridge_abi.h.md`.
+Its `base` is at `BRIDGE_EMPTY_COLUMN`, and its `bits` at offset 0 of the shared memory, in the reserved bytes, as a module finds them.
 It is -1 for an index past the list, a null `out`, or a call that cannot read.
 
 ## bridge_cell_t
@@ -1313,7 +1407,7 @@ It is -1 for an index past the list, a null `out`, or a call that cannot read.
 The result is the number of entities that hold the type. Bridge fills at most `max` items, by entity index.
 A singleton gives 1 once a module set it, and 0 before.
 The result is -1 for an index past the list, or for a call that cannot read.
-It is -1 too for a type of the tables, which `bridge_read_column` reads.
+It is -1 too for a type of the tables, which `bridge_read_column` reads, and for a message.
 
 ## BRIDGE_READ_OFF
 
@@ -1416,6 +1510,7 @@ The result is -1 if the call cannot read: *Reading the world*.
 
 It first lists the types kept out of the tables, with the table 0, by index.
 Singletons and direct-indexed types come at each call, since no stamp marks their cells. A sparse set comes when its column or its rows changed.
+A message type never comes: `bridge_read_messages` reads the messages.
 Then it lists each table by id. A table whose rows changed comes with `BRIDGE_CHANGED_ROWS` first, then each of its types whose column changed.
 
 A spawn, a move, a destroy and a detach change the rows of a table. After a destroy, the last row takes the place of the gone row.
@@ -1424,6 +1519,11 @@ The ticks compare as the change ticks do, so the list holds across the wrap of 3
 
 The result is how many items there are, and Bridge writes as many as fit in `max`. So a host with too small a room calls again.
 The result is -1 while `track_changes` is off, or if the call cannot read.
+
+| Not used | Why | The condition that brings it back |
+| --- | --- | --- |
+| A journal of each operation in a ring, as the journaling of Unity | A record of each operation costs each round: Fast. A host reads the changed rows here, and the steps with the trace. | A host must replay each operation of a round. |
+| A capture of each change of a frame, with its values | A module that needs each change observes it and sends it as a message. The host reads it with `bridge_read_messages`: Minimal. | The net needs a capture that a module cannot give. |
 
 ## bridge_take_image
 
@@ -1437,12 +1537,26 @@ An image holds the whole state of the world in use, with no pointer. Equal state
 
 The result is the length of the image. Bridge writes it only when `len` of `out` holds it all, and else writes nothing.
 So a host asks the size with a null buffer, then takes the image into a buffer of that size.
-Bridge allocates nothing for a take, and the take changes nothing in the world.
-The result is -1 if the call cannot read, or after the world stopped.
 
-The image starts with the magic `BRIDGIMG`, its version, its kind, the tick, its length and the hash of its shape.
+The take changes nothing in the world. Bridge allocates nothing for the image.
+With `track_changes`, a take first brings the marks of the rows up to date: *bridge_take_delta*.
+The result is -1 if the call cannot read, or after the world stopped, or if Bridge has no memory for the marks.
+
+The image starts with the magic `BRIDGIMG`, its version, its kind and the tick. Then come the count of its sections, its length and the hash of its shape.
 The shape is the modules in load order, the types by storage id, the systems in any order, the budget and the knobs.
+It is also the phases, and the names and the pairs of `[order]`.
 Only a world of the same version and the same shape can take the image back: *bridge_apply_image*.
+
+An image holds no private memory of a module. A module that keeps state in its own memory or in a global breaks a rollback.
+Keep such state in the world.
+An image is not a save format. A save that must last across versions of Bridge uses the save part of Bridge-Host, which names each field.
+
+| Not used | Why | The condition that brings it back |
+| --- | --- | --- |
+| A state that the host builds from the reads, and writes back with `bridge_write` and `bridge_spawn_at` | The free list, the row order, the spawn blocks and the ticks would not come back, so the runs after it differ: Deterministic. | None. |
+| An image by entity and type name, as `snapshot` of EnTT and `DynamicWorld` of Bevy | The rows and the ids come back in another order, and each value goes through a description: Deterministic, Fast. | An image must move across versions of Bridge. The save part of Bridge-Host already does that. |
+| A copy of each memory of the world, at its full budget | It copies the budget, not the use. Its host pointers and unused bytes differ between machines: Scalable, Deterministic. | A host needs only a restore in one process, and the take of an image shows as its cost. |
+| Pages copied on write, through the protection of the pages | It depends on the platform and on addresses, and the first write of each page faults: Portable, Deterministic. | A platform where the protection of the pages is cheap and stated, and a checksum that does not need the bytes. |
 
 ## bridge_take_delta
 
@@ -1459,9 +1573,19 @@ The buffer works as for *bridge_take_image*: the result is the length, and Bridg
 A delta needs `track_changes`. Without it, the result is -1 with an error line.
 The result is -1 too if the call cannot read, or after the world stopped.
 
-A delta holds the rows of a table whose rows changed, and else only its columns that changed.
-Of the index, it holds only the pages of 1024 entries with a change. It holds each other part of the state whole.
-A column changes by the stamps of `track_changes`. So a delta never holds a write that no term of a system allowed.
+A delta holds only the rows that changed since `since`, of each table and of each column.
+So its bytes grow with the changed rows, not with the rows of a table.
+A table that the image of `since` may not hold comes whole.
+Of the index, it holds only the pages of 64 entries with a change. It holds the cells, the heap and the shares only where they changed.
+
+To find the rows, Bridge keeps marks: the tables as they were at the last take, with a tick for each row.
+Each take brings them up to date, and compares only the tables with a new stamp of `track_changes`.
+So a delta never holds a write that no term of a system allowed.
+The marks take about the memory of the tables once more. They exist only after the first take, and an apply of an image drops them.
+
+A host takes a delta since the tick of an image or a delta that it took.
+Bridge keeps no state of a peer. The net part of the host picks `since`, such as the last tick that a peer acked, as the ghost snapshots of Unity Netcode do.
+Since another tick, a row can be missing, and the checksum then refuses the apply.
 
 A delta also states the checksum of the world at the take. An apply refuses a delta that would give another state.
 So a write that no term allowed makes the next delta refused, never a silent difference.
@@ -1469,6 +1593,10 @@ So a write that no term allowed makes the next delta refused, never a silent dif
 `bridge_take_delta` writes this record when the world does not track changes:
 
 - `the delta is refused: it needs track_changes`
+
+`bridge_take_image` and `bridge_take_delta` write this record when Bridge has no memory for the marks of the rows:
+
+- `the take is refused: there is no memory for the marks of the rows`
 
 ## bridge_checksum
 
@@ -1499,6 +1627,9 @@ The result is -1 with a null `at`, if the call cannot write, or after the world 
 The world must have the modules of the image in the same order, with their types at the same storage ids.
 The systems can be in another order: the apply puts them in the order of the image.
 A peer that joins a world gets the same storage ids with *bridge_seed_image*.
+An apply never maps the ids of an image to other ids. The layout of a block and the fold walk the types in id order, so other ids give other runs.
+
+An apply runs no observer, counts no barrier and stamps no column. The world takes the ticks and the count of barriers of the image.
 
 A delta applies only to the state of the image that it follows.
 So the last change of the world must be the apply of that image, or of a delta that led to it.
@@ -1521,6 +1652,10 @@ The reason tells the first check that failed. When a type of the world differs f
 - `type '<type>' is at id <id> in the image and at id <id> in this world`
 - `type '<type>' of the image is not in this world`
 
+With `track_changes` and a sparse set, an image of a build before v0.19.0 has this reason:
+
+- `an older build made it, which kept no stamp of the sparse sets`
+
 For a delta, the reason can also be one of these:
 
 - `the delta was not taken after the tick that it starts from`
@@ -1537,8 +1672,13 @@ A storage id depends on the history of a world: a reload or an unload changes th
 After a seed, each type that a module declares takes the storage id and the slot that the image gives to its name.
 So a peer that joins seeds the world, then loads its modules as the image lists them, and applies the image.
 
+| Not used | Why | The condition that brings it back |
+| --- | --- | --- |
+| Storage ids in the order of the names, the same in each world | Each declare would then move each table to its new layout: Fast. | A case where the seed cannot give the ids back. |
+
 A type that the image does not name, or whose id is taken, gets the first free id, and the apply refuses the image.
 The result is 0 when the world holds the seed. It is 1 with an error line if a module is loaded or the image is refused.
+A refused image leaves the seed that the world holds as it was.
 The result is -1 with a null `at`, if the call cannot write, or after the world stopped.
 
 `bridge_seed_image` writes this record when it refuses the image:
@@ -1620,11 +1760,14 @@ The result is the number of terms. Bridge fills at most `max` items. It is -1 fo
 The result is the number of those systems, which are all of the same module and kind. An observer runs after observers only. Bridge fills at most `max` places, from the lowest.
 It is -1 for a place past the list. An order that `bridge_set_order` gives does not show here.
 
+| Not used | Why | The condition that brings it back |
+| --- | --- | --- |
+| A read of the pairs of `bridge_set_order` | The host that calls `bridge_set_order` holds the pairs, and states them. Bridge gives the level of each system, and the before of its module. A read of the pairs is more API for a value that the host has: Minimal, Explicit. | A tool must read the order of a world whose host it cannot ask, for example an inspector that the host did not build. |
+
 ## Turning a system off
 
 A tool of the host can stop a system or an observer for a while, and leave its module as it is.
 A debugger stops one behavior and watches the world without it, for example.
-
 
 An off system takes no turn in its phase. It gets no call, no step of the trace, and no count in `bridge_profile`.
 Its place in the schedule stays: the level, what it runs after, and the conflicts that a load checked. An off exclusive system keeps the barriers around it.
@@ -1670,7 +1813,14 @@ It is -1 for a place past the list, and for a call that cannot read: *Reading th
 
 A tool of the host asks which entities pass some terms: an inspector that shows what a system walks, for example.
 The match reads as *Reading the world* does, and changes nothing.
+Bridge runs the terms, and not the host, so a host never copies the rules of a walk.
+A match keeps nothing between calls: no handle, no cache and nothing to free. So a host that matches at each frame pays one test per term and row at each frame.
 
+| Not used | Why | The condition that brings it back |
+| --- | --- | --- |
+| A cached query of the host | It costs work at each new table, also while no tool reads it. | A profile shows the repeated match of one query as a cost that matters. |
+| A term of `BRIDGE_CHANGED` in a match of the host | A host query has no run before it to compare with. `bridge_read_changes` lists what changed since a tick: Explicit. | A host must see the changes since its own last match. The host would then keep a mark of its own. |
+| A target term in a match of the host | `bridge_match_t` carries no field of a reference: Minimal. | An inspector must list what a system with a target term walks. `bridge_match_t` would then carry the fields. |
 
 ## bridge_match_t
 
@@ -1735,13 +1885,18 @@ A save keeps the description of each type it wrote, as `bridge_describe` gave it
 | `out` | The room for the new value: at least the size of the type now. |
 | `lost` | The room for the text of the losses, or none. |
 
-`was[0]` describes the type of the value. Each other item describes a struct that a field holds, in any order.
-A struct with no old description here is read in its layout of now. So a save passes each struct whose layout it cannot vouch for.
+`was[0]` describes the type of the value. Each other item describes a type that a field holds, in any order: a struct, an enum or a bitmask.
+A type with no old description here is read in its layout of now. So a save passes each such type whose layout it cannot vouch for.
+A field of an enum or a bitmask with no old description is refused: the integer or the constants of its type could have changed.
 
 ## bridge_relay
 
 `bridge_relay` writes the value of `bytes` into `out`, in the layout that the type has now, with `w` the world and `r` what it reads.
-The type is the one of the world with the name of `was[0]`. An enum or a bitmask keeps its bytes when each of its constants kept its value.
+The type is the one of the world with the name of `was[0]`. An enum or a bitmask keeps its bytes when its integer is the same and each of its constants kept its value.
+The same rule holds for each enum or bitmask field with an old description, and for the items of each such list. Another integer, or a constant gone or with another value, refuses the relay.
+A constant added refuses nothing, since each old value keeps its meaning.
+
+A list field keeps the items that its head counts, in a room that can be larger or smaller now. More items than the room of now refuses the relay.
 
 The result is how many bytes the text of the losses has, and 0 when nothing is lost.
 The text names each lost field by its path in quotes, with a comma between two.
@@ -1756,7 +1911,14 @@ It is -1 too, with a record, for a value that cannot carry: *A relay refused*.
 
 A tool of the host writes the world between two phases: a save that loads, an editor, or the net that applies a frame.
 It writes as a loaded module, named by its identity, so the grants and the budgets of that module hold.
+A write applies before the call returns, through the one code of a barrier: the fold, the observers, the counts and the spans.
 
+| Not used | Why | The condition that brings it back |
+| --- | --- | --- |
+| A write in place with no barrier | The observers, the spans and the counts would each need a second path. | A profile shows the barrier of a write as a cost that matters. |
+| A write that waits for the next phase | A save could not check what it wrote before the game runs. | A write must wait for the next phase by design. |
+| A type that the host registers with no module | A type comes from the descriptor of a module, which owns its grants and its reload: Modular. A host that needs a type loads a module that declares it. | A type must exist with no module loaded. |
+| A write of one field by its path | `bridge_write` attaches a whole value, so the host reads the value, changes the field and writes it: Minimal. | Copies of large values show in a profile. |
 
 Each function of this part claims the world as a read does, and gives the same failure from the sink or another thread.
 A refusal writes a record and changes nothing: *A write refused*.
@@ -1775,6 +1937,8 @@ A refusal writes a record and changes nothing: *A write refused*.
 The result is 0 with each id written, and 1 with none.
 The reserve holds `spawns` of the config of the module, and a barrier fills it again.
 When the reserve holds fewer ids than `count`, `bridge_spawn` fills it first, as a barrier would. No system runs between two phases, so none sees it.
+
+If a full reserve would still hold too few, the call is refused, and the reserve stays as it was.
 So one call takes at most `spawns` ids, and a host that needs more calls again, with no write between.
 The entity has no component until a write attaches one: `docs/extern/bridge_abi.h.md`, *spawn*.
 
@@ -1823,7 +1987,8 @@ Each id has the generation that its index has now. A range that holds fewer free
 | `len` | How many bytes to copy. |
 
 The result is the offset of the copy in the shared memory, for the module to read.
-It is -1 when the arena of the module has no room left, or the call is refused.
+The bytes after the copy, up to a multiple of 8, are zero.
+It is -1 when the arena of the module has no room left, or the call is refused. Such a call changes nothing.
 The host never writes the shared memory itself: Bridge copies the bytes.
 A string for a component goes in its edit instead, since the field owns its bytes: *bridge_edit_t*.
 
@@ -1857,6 +2022,8 @@ An attach gives each list and string in the form of a queued change: `docs/exter
 A head whose `at` is 0 keeps its items in the row. Else `at` tells where its items begin after the value, counted from the start of the value.
 The items of each list begin at a multiple of 8.
 
+The host holds the whole value: the bytes of the type, then, for each head whose `at` is not 0, `count` items from `at`. Bridge reads that span as memcpy does, with no bound of its own. So a head that points past the buffer of the host makes Bridge read past it.
+
 ## BRIDGE_WRITE_SKIPPED
 
 `BRIDGE_WRITE_SKIPPED` is 2: a result of `bridge_write` that applied its list in part. Some of its edits changed nothing, and a record counts them.
@@ -1875,11 +2042,12 @@ The items of each list begin at a multiple of 8.
 The result is 0 when each edit applied, and 1 when none did.
 It is 1 too, with a record, when a toggle edit names an entity with no row of the type. The other edits apply.
 
-Else it is `BRIDGE_WRITE_SKIPPED`, 2, with a record, when the barrier skipped an edit of an entity. The other edits apply.
+Else it is `BRIDGE_WRITE_SKIPPED`, 2, with a record, when the barrier skipped an edit of the list. The other edits apply.
 Such an edit names an entity that is dead, or that an edit before it in the barrier destroyed.
 A husk counts too, for an attach and for a destroy: `docs/extern/bridge_abi.h.md`, *A husk*.
 A detach of a component that a live entity does not carry still gives 0.
 
+The count is of the list alone: an edit that an observer queued in a later pass of the barrier does not count.
 
 Bridge checks each edit as the module's own entry checks it: the grant, the type and the id: `docs/extern/bridge_abi.h.md`, *attach and detach*.
 It checks the whole list before the first edit applies, so a refusal writes nothing.
@@ -1910,6 +2078,9 @@ Each record of Bridge has the level `BRIDGE_ERR`, unless its group tells another
 - `table_growth is <number>, which is less than 100`
 - `table_hash_fill is <number>, which is not 1 to 99`
 - `table_retry is <number>, which is not 1 to 99`
+- `failure_gap is unset`
+- `failure_gap is <number>, which is neither a time nor BRIDGE_NONE`
+- `clock_ud is set, but clock is null`
 - `the deployment configures no backend, and a module is run by one`
 - `backend <index> has no name`
 - `backend <index> has no library`
@@ -1987,6 +2158,13 @@ The reason is a refusal of a reload that the change of layout meets: `docs/exter
 - `type '<component>' is <bytes> bytes aligned to <align>, and its descriptor makes it <bytes> aligned to <align>`
 - `the value has <bytes> bytes, and '<component>' had <bytes>`
 - `a room of <bytes> bytes holds no value of '<component>': it has <bytes>`
+- `field '<path>' of type '<type>' is an integer of <bytes> bytes here and was one of <bytes>: every value kept of it would be read as another`
+- `field '<path>' of type '<type>' is of the integer <integer> here and was of <integer>: every value kept of it would be read as another`
+- `field '<path>' of type '<type>' has no constant '<name>' here, which it had: a value kept of it would mean nothing`
+- `field '<path>' of type '<type>': its constant '<name>' is <number> here and was <number>, and every value kept of it would mean something else`
+- `field '<path>' of type '<type>' has no old description here, and a relay reads no value of it without its old width and constants`
+- `field '<path>' states <count> items at <offset>, and a relay reads only the room of <count> items in the value`
+- `field '<path>' holds <count> items, and its room is <count> here: a relay drops no item`
 
 A relay short of memory gives one of these, or another reason of *Out of memory*:
 
@@ -2022,7 +2200,7 @@ A relay short of memory gives one of these, or another reason of *Out of memory*
 - `module '<module>' allocates nothing: <reason>`
 - `module '<module>' writes nothing: <reason>`
 - `module '<module>' toggles nothing of entity <id>: it holds no '<component>'`
-- `module '<module>' changes nothing with <count> of its edits: their entity is dead, or a husk that they cannot change`, at the level `BRIDGE_WARN`
+- the record of the edits that change nothing, at the level `BRIDGE_WARN`: `docs/extern/bridge_abi.h.md`, *A barrier*
 
 The reason of `the host spawns nothing` for an id is `is in no range`, `has the generation 0 or 4294967295`, or `is not free`.
 The reason of `allocates nothing` is the refusal of `alloc`: `docs/extern/bridge_abi.h.md`, *Messages*.
@@ -2054,6 +2232,7 @@ The reason is one of these:
 - `on_error is unset`
 - `config is unset`
 - `it states <count> losses, and losses is unset`
+- `it states <count> losses, which is more than a count of 32 bits holds`
 - `phase name <index> of its config is unset`
 - `its config maps phase '<name>' twice`
 - `its config maps phase '<name>' to '<phase>', which the deployment did not declare`
@@ -2099,6 +2278,8 @@ The reason is a text of the backend, a refusal of an entry of the module, or one
 - `its <export> <reason>`
 - `its spawns of <count> do not fit under [budget] entities of <count>`
 - `its spawns of <count> do not fit in the free ids of [ranges] range <index>`
+- `its spawns of <count> for each of its <count> slices do not fit under [budget] entities of <count>`
+- `its spawns of <count> for each of its <count> slices do not fit in the free ids of [ranges] range <index>`
 - `the entity index is outside the block`
 - `it accepts the loss of '<name>', and loses nothing of that name`
 - `its spans of <bytes> bytes do not hold a column_base of <count> types by <count> tables, which with its queries is <bytes> bytes`
@@ -2145,6 +2326,7 @@ These reasons of `did not load` tell that Bridge cannot write the settings of th
 - `its setting '<key>' is '<text>', which the enum of the field it names has no constant for`
 - `its setting '<key>' is <bytes> bytes of text, and the field it names holds <bytes> with the zero that ends it`
 - `its setting '<key>' is a list of <count> items, and the field it names is an array of <count>`
+- `its settings give a value to '<component>', and [budget] references of <count> has no room for the references that it holds`
 - `its settings hold <bytes> bytes of text, and [budget] heap of <bytes> bytes has no room for them`
 
 The kind of a setting in a reason is `a bool`, `an integer`, `a float`, `text` or `a list`.
@@ -2195,6 +2377,8 @@ Rows in a second table make a second span of the same archetype.
 
 `bridge_run_phase` and each other function that runs a barrier write these records:
 
+When records were held back, the record of a failure ends with a count of them: *Failures*.
+
 - `system '<system>' failed: <reason>`
 - `observer '<observer>' failed: <reason>`
 - `it answered <status>`
@@ -2222,6 +2406,12 @@ These records, at the level `BRIDGE_INFO`, tell that a system gave `BRIDGE_END` 
 This record, at the level `BRIDGE_WARN`, counts the lines that a full log ring dropped:
 
 - `<count> log lines were dropped: its ring holds <count>`
+
+This record, at the level `BRIDGE_WARN`, tells that the clock of the host went back: *The clock*.
+When the world is destroyed, a count still held ends `the clock of the host went back` as *Failures* tells.
+
+- `the clock of the host went back on <count> reads, so Bridge kept its last time`
+- `the clock of the host went back`
 
 This record, at the level `BRIDGE_WARN`, counts a module's broken log lines of a barrier. It gives the count with a level above 7 and the first such level, and the count whose text lay outside the scratch arena:
 

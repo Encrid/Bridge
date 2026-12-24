@@ -8,6 +8,7 @@ This file carries one old value to the layout of its type now, for `bridge_relay
 `check_value` finds the type of now by the name of the first description, and checks the value and the room.
 An enum, a bitmask and a tag go through `abi_relay`, which refuses another kind and a constant that changed. Their bytes copy as they are.
 A struct goes through `abi_relay_fields` with one row, which gives the runs of bytes that keep their value.
+It also gets the old bytes, since the head of each list field tells how many items to carry.
 `apply_runs` zeroes the new value, then copies each run, so a new field gets zeros.
 
 The losses are the text that `abi_say_lost` builds. The stand-in module states no loss it accepts, so each loss shows.

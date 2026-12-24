@@ -5,6 +5,7 @@
 */
 #include <string.h>
 
+#include "bridge_cut.h"
 #include "bridge_inside.h"
 #include "say.h"
 
@@ -32,28 +33,23 @@ static int place_now(bridge_world_t *w, const uint64_t *ids, uint32_t count)
     return (1);
 }
 
-static int take_now(bridge_world_t *w, uint32_t range, uint64_t *ids,
+static int take_now(bridge_world_t *w, uint32_t g, uint64_t *ids,
     uint32_t count)
 {
-    uint32_t g = w->range_place[range];
-    uint32_t got = 0;
-    uint32_t index = count ? storage_take_ranged(w->storage, g) : 0;
+    uint32_t free = storage_count_free(w->storage, g + 1, count);
 
-    while (index) {
-        ids[got] = storage_id_of(w->storage, index);
-        got++;
-        index = got < count ? storage_take_ranged(w->storage, g) : 0;
+    if (free < count) {
+        w->ranges[g].low += BRIDGE_CUT(range_low);
+        say_error(w, "the host spawns nothing: range %u has %u free ids, and "
+            "%u are asked", w->ranges[g].slot, free, count);
+        return (1);
     }
-    if (got == count) {
-        for (uint32_t i = 0; i < count; i++)
-            storage_place(w->storage, ids[i]);
-        return (0);
+    for (uint32_t i = 0; i < count; i++) {
+        ids[i] = storage_id_of(w->storage,
+            storage_take_ranged(w->storage, g));
+        storage_place(w->storage, ids[i]);
     }
-    say_error(w, "the host spawns nothing: range %u has %u free ids, and %u "
-        "are asked", range, got, count);
-    while (got--)
-        storage_free_ranged(w->storage, (uint32_t)ids[got]);
-    return (1);
+    return (0);
 }
 
 int bridge_spawn_at(bridge_world_t *w, const uint64_t *ids, uint32_t count)
@@ -88,7 +84,7 @@ int bridge_spawn_in(bridge_world_t *w, uint32_t range, uint64_t *ids,
             say_error(w, "the host spawns nothing: there is no range %u",
                 range);
         else
-            result = take_now(w, range, ids, count);
+            result = take_now(w, w->range_place[range], ids, count);
     }
     bridge_leave(w, owner);
     return (result);

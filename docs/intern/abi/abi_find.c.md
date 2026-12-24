@@ -10,7 +10,8 @@ A type of another namespace with no grant of the module gives no slot, as a decl
 A type that the module holds already gives its slot again.
 
 A new type goes after the slots of the module, as an asked type: `ask_found` puts it there.
-Its policy is 0, which no declare states: so an unload knows the slot is found, and applies no policy.
+Its policy is 0 until the module declares the type, as no declare states 0.
+So an unload knows that the slot is found, and applies no policy.
 It counts as a user of the type, not a declarer. So the type outlives its last declarer while a module finds it.
 It states nothing of the layout, so the layout stays the one its declarers gave.
 

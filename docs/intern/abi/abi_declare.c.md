@@ -32,6 +32,9 @@ If it may, storage records it: that gives the module a stake in an entity that c
 `storage_let_keep` tells storage whether a destroy keeps the type, and whether a clone copies it: `docs/intern/storage/storage_husk.c.md`, *The types that a husk keeps*.
 The type counts one more declarer, and the world notes in `layout_moved` that a declaration changed.
 
+A module can declare a type that it found first: `docs/intern/abi/abi_find.c.md`, *The slot*.
+It keeps the slot, whose policy was 0. The type then counts a declarer more and a user less, so an unload treats it as a type that the module only declared.
+
 ## Functions
 
 | Function | Result |
@@ -39,5 +42,5 @@ The type counts one more declarer, and the world notes in `layout_moved` that a 
 | `read_stated` | Copies the declaration and its name out of the scratch arena. 1 with a refusal, also outside the first call. |
 | `abi_make_slots` | Makes room for one more slot of the module after its asked types, and for the set of the types that it may write. 1 with a refusal if there is no memory. |
 | `abi_is_writable` | Whether a module may write a type: one of its own namespace, or one that a write grant names. |
-| `take_slot` | The slot of the module for the type: the slot that it had, or a new one. A new slot also calls `storage_let_keep`, with `keep` true for a type of `BRIDGE_ON_DESTROY_KEEP`, and `copied` true for one of `BRIDGE_ON_CLONE_COPY`. |
+| `take_slot` | The slot of the module for the type: the slot that it had, or a new one. A slot of `find` becomes a declared one. A new declared slot also calls `storage_let_keep`, with `keep` true for a type of `BRIDGE_ON_DESTROY_KEEP`, and `copied` true for one of `BRIDGE_ON_CLONE_COPY`. |
 | `abi_declare` | `declare(at) -> slot`. |

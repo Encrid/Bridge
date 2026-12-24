@@ -11,6 +11,25 @@ static bool is_page_since(const storage_t *r, uint32_t page, uint32_t since)
     return (is_since(r->page_stamps[page], since));
 }
 
+static bool is_index_parted(const storage_t *r, uint32_t since,
+    uint32_t pages, uint32_t *count)
+{
+    uint64_t part = 0;
+    uint64_t whole = (12ull * r->high + 7u) / 8u * 8u
+        + 16ull * ((r->high + 63u) / 64u);
+    uint32_t n;
+
+    for (uint32_t p = 0; p < pages; p++) {
+        if (!is_page_since(r, p, since))
+            continue;
+        n = r->high - p * STAMP_PAGE;
+        n = n < STAMP_PAGE ? n : STAMP_PAGE;
+        part += 8u + (12ull * n + 7u) / 8u * 8u + 16ull * ((n + 63u) / 64u);
+        *count += 1;
+    }
+    return (part < whole);
+}
+
 static void put_page(const storage_t *r, uint32_t page, image_out_t *o)
 {
     uint32_t first = page * STAMP_PAGE;
@@ -24,21 +43,21 @@ static void put_page(const storage_t *r, uint32_t page, image_out_t *o)
     storage_image_bits(o, r->husks, first, n);
 }
 
-void storage_delta_index(const storage_t *r, image_out_t *o)
+bool storage_delta_index(const storage_t *r, image_out_t *o)
 {
     uint32_t pages = (uint32_t)(((uint64_t)r->high + STAMP_PAGE - 1u)
         / STAMP_PAGE);
     uint32_t count = 0;
+    bool parted = is_index_parted(r, o->since, pages, &count);
 
-    for (uint32_t p = 0; p < pages; p++)
-        count += is_page_since(r, p, o->since);
     image_put_u32(o, r->high);
     image_put_u32(o, r->free_head);
-    image_put_u32(o, count);
-    image_put_u32(o, 0);
-    for (uint32_t p = 0; p < pages; p++)
+    image_put_u32(o, parted ? count : 0);
+    image_put_u32(o, !parted);
+    for (uint32_t p = 0; parted && p < pages; p++)
         if (is_page_since(r, p, o->since))
             put_page(r, p, o);
+    return (parted);
 }
 
 uint64_t storage_column_len(const storage_t *r, uint32_t id, uint32_t rows)

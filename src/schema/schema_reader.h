@@ -37,6 +37,24 @@ void schema_read_next(schema_reader_t *r);
 
 int schema_refuse(schema_reader_t *r, const char *what);
 
+int schema_refuse_field(schema_reader_t *r, const char *what,
+    const char *field);
+
+uint64_t schema_get_place(const schema_t *out, uint32_t align);
+
+int schema_read_length(schema_reader_t *r, schema_laid_t *laid);
+
+bool schema_get_count(const schema_reader_t *r, uint64_t *value, bool *over);
+
+int schema_refuse_count(schema_reader_t *r, const char *field,
+    const char *what);
+
+void schema_peek_name(const schema_reader_t *r, const char *form, char *name,
+    size_t size);
+
+int schema_check_type(schema_reader_t *r, const schema_laid_t *laid,
+    const char *form);
+
 bool schema_is(const schema_reader_t *r, const char *word);
 
 bool schema_is_name(const schema_reader_t *r);

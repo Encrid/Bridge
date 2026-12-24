@@ -36,6 +36,7 @@ None of them is on the hot path.
 | `declared_type_t` | A component or another declared type, by its namespaced name. |
 | `pending_t` | Who triggered an observer since the last barrier, and how: `id` and `events`. |
 | `system_term_t` | What the conflict graph reads of a term. `touches` is the component, or null where it reads nothing. `writes` is false for `BRIDGE_NOT`, and `filters` true for `BRIDGE_CHANGED`. `stated` is the operator as the module stated it, for `bridge_system_terms`. A target term keeps the term it `follows` and its `field`, and `touches` nothing for `BRIDGE_TARGET_NOT`. `size` is the size of its type. |
+| `say_gap_t` | The gap of the records of one failure: `docs/intern/say/say_gap.c.md`. `at` is when its last record went, and `said` is whether one went. `held` counts the records held back since, and `sum` adds their numbers of changes. |
 | `system_use_t` | One use of a component by a system in the index: its system `s`, its `type`, and the `next` use of the type. |
 | `bridge_system_t` | A system or an observer. |
 | `module_mark_t` | Where the changes of one turn begin in the queue of a module: `turn` and `at`. |
@@ -117,6 +118,7 @@ A system and an observer are a query and a function either way, so one record se
 | `pinned` | Whether the system stated `BRIDGE_RUN_PINNED`: its job runs on the thread of the caller. |
 | `filters` | Whether a term of the system is `BRIDGE_CHANGED`, so its query slot is filtered before each run. |
 | `ran` | Whether the system ran once since it was made. |
+| `called` | Whether the last job of the system called it. |
 | `seen` | `ticks` of the world at its last run: `docs/intern/storage/storage_stamp.c.md`, *The match*. |
 | `pending`, `pending_count`, `pending_room` | Who triggered it since the last barrier, how many, and the room of the list. |
 | `removed`, `removed_size` | The record of removed values of each pending trigger, and the bytes of one: `docs/intern/abi/abi_removed.c.md`. |
@@ -128,6 +130,7 @@ A system and an observer are a query and a function either way, so one record se
 | `ended` | Whether its dispatch gave `BRIDGE_END`, noted after the join. |
 | `again` | Whether its dispatch gave `BRIDGE_AGAIN`, noted after the join. |
 | `failures` | Its own count of failures. |
+| `gap` | The gap of the records of its failures: `say_gap_t`. |
 | `changes`, `change_count` | The components that it stated that it attaches or detaches. They lie after the terms, in the same block. |
 | `slot` | Its slot among the systems of its module, or among its observers: what `add_system` or `observe` gave. |
 | `stated_before` | The order that its module states, as bits: `docs/intern/schedule/schedule_before.c.md`, *The bits*. They lie after the changes, in the same block. |
@@ -155,6 +158,8 @@ A system and an observer are a query and a function either way, so one record se
 | `systems`, `system_count`, `observers`, `observer_count` | Its systems and its observers, by slot. |
 | `work_limit` | The work limit set before each dispatch. |
 | `ids`, `id_count`, `id_next`, `id_room` | The ids that it may hand out, taken from storage at a barrier: the block, how many, the next, and the room. |
+| `ids_log` | The log of the ids that each refill added, for the tail of a delta: `docs/intern/storage/storage_id_log.c.md`. |
+| `id_mark` | Where storage took its first ids from, for a load or a reload that fails: `docs/intern/storage/storage_ids_back.c.md`. |
 | `ids_short` | That the entity ceiling cut its last refill short. |
 | `spawns`, `persistent` | What its config states for `spawns` and `persistent`. |
 | `arena_at`, `arena_left`, `arena_share` | Its share of the persistent arena: where `alloc` takes next, what is left of the range, and the size of the share. |
@@ -170,10 +175,12 @@ A system and an observer are a query and a function either way, so one record se
 | `changed_now`, `fault_now` | At this barrier, or at an apply since the last one: it changed an entity, and the words of its fault, or null. |
 | `reached` | The system whose count reached the number, if one did. |
 | `left` | How many of its changes this barrier did not apply, by cause: no table, no columns, no references, no heap, or no batch room. |
+| `gaps` | One gap for each kind of barrier fault of the module. Items 0 to 4 are for the causes of `left`, and 5 for the barred destroys. Item 6 is for the attaches to ids never handed, and 7 for the edits that changed nothing. |
 | `writable` | 2 sets of types, as storage numbers them: the types that it may write, then the types that it declares. |
 | `barred` | How many entities it asked to destroy at this barrier that carry none of those types. |
 | `unhanded` | The count of the held-id attaches and detaches it asked this barrier. |
-| `skipped` | How many of its attaches, detaches and destroys changed nothing, since `bridge_write` last set it to 0: their entity was dead, or a husk. |
+| `skipped` | How many of its attaches, detaches, resizes and destroys changed nothing: their entity was dead, or a husk. Each barrier says the count and sets it to 0, but not for the module that `bridge_write` writes as. |
+| `list_from` | Where the list of the last `bridge_write` begins in its queue. A change before it does not count in `skipped`. Each barrier sets it to 0 when it empties the queue. |
 | `config` | The component that its settings seeded. |
 | `in_init`, `stopped` | It is in its first call, and it is stopped. |
 | `running`, `turn` | What runs in it now, or null for a lifecycle call, and the turn of that call. |
@@ -181,6 +188,7 @@ A system and an observer are a query and a function either way, so one record se
 | `reloads` | The instance that this one is to take the place of. |
 | `regrouping` | That a group reload is replacing this old instance, so the declare of another member of the group passes over it. |
 | `lender` | The new record, during the `shutdown` of this old instance in a reload: `spawn` and `alloc` take from it. Else null. |
+| `lent` | How many ids the new record had taken when that `shutdown` began. |
 | `range` | The sorted place of the range that its block fills from, plus 1. 0 is the common space. |
 | `losses`, `loss_count` | What a reload accepts to lose. |
 | `loss_rows` | By loss: how many rows lost something under that name, plus one. Zero if none did. |
@@ -192,7 +200,7 @@ A system and an observer are a query and a function either way, so one record se
 | `place` | Its rank among the modules: `docs/intern/block/block_sort.c.md`. |
 
 The library keeps here each offset that it acts on, and never reads the offset back from the header.
-`docs/intern/block/block_log.c.md`, *A line handed to the sink*, tells why.
+`docs/intern/block/block_log_line.c.md`, *A line handed to the sink*, tells why.
 `declared`, `policy` and `may_write` are found once, at `declare`, and each attach reads them.
 
 Only the thread of the module touches what is set aside for it alone: its ids, its share of the arena and its queue.
@@ -282,12 +290,14 @@ A `schedule_pairs_t` holds the pairs of `[order]`: `docs/intern/schedule/schedul
 | `systems`, `system_count` | The systems of every module, in the order of registration: `docs/intern/abi/abi_subscribe.c.md`, *The slot*. |
 | `modules`, `module_count`, `max_modules` | The loaded modules, how many, and `[budget] modules`. |
 | `work`, `work_mixed` | The head of the work list, and whether the list needs a sort: `docs/intern/block/block_work.c.md`. |
+| `writer` | The module of the `bridge_write` that runs its barrier now, else null. The barrier does not tell its skipped edits: `docs/intern/storage/storage_settle_say.h.md`. |
 | `places` | The place that the next loaded module gets. |
 | `profile` | Whether a phase times each system and observer: true when `profile` of the config is `BRIDGE_TRUE`. `docs/intern/schedule/schedule_dispatch.c.md`, *The time*. |
 | `validate` | Whether a phase checks each column for a write no system declared: true when `validate` of the config is `BRIDGE_TRUE`. `docs/intern/schedule/schedule_dispatch.c.md`, *The check*. |
 | `track_changes` | Whether storage marks the columns that change: true when `track_changes` of the config is `BRIDGE_TRUE`. |
 | `trace`, `trace_ud` | The function that hears each run and each barrier, and its `ud`: what `bridge_set_trace` set. Null while no host listens. |
 | `observer_passes` | From the deployment: how many barriers a call can run: `docs/intern/block/block_barrier.c.md`, *Passes*. |
+| `failure_gap` | The value of `failure_gap` of the config, in ms, or `BRIDGE_NONE`: `docs/intern/say/say_gap.c.md`. |
 | `table_growth`, `table_hash_fill`, `table_retry`, `table_keep` | The four keys of the deployment that tune storage: `docs/intern/storage/storage_grow.h.md`, *Growth*, `docs/intern/storage/storage_made.c.md`, *The hash of tables*, `docs/intern/storage/storage_room.h.md`, *Running out*, and `docs/intern/storage/storage_keep.h.md`. |
 
 A world is stopped at a barrier, where nothing is allocated.
@@ -323,4 +333,4 @@ The low 32 bits of a turn give that order.
 | --- | --- | --- |
 | `module_discard` | `src/module/module_discard.c` | Frees a module: `docs/intern/module/module_discard.c.md`, *Functions*. |
 | `module_shut_down` | `src/module/module_shutdown.c` | Runs the `shutdown` of a module: `docs/intern/module/module_shutdown.c.md`, *Functions*. |
-| `module_free_type` | `src/module/module_types.c` | Frees a declared type: `docs/intern/module/module_types.c.md`, *Functions*. |
+| `module_free_type` | `src/module/module_free_type.c` | Frees a declared type: `docs/intern/module/module_free_type.c.md`, *Functions*. |

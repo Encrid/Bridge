@@ -64,6 +64,8 @@ static void join(host_t *h, const uint8_t *image, int64_t len)
     if (strcmp(h->arg, "own"))
         printf("seeded %d\n", bridge_seed_image(h->w, image,
             (uint64_t)len));
+    if (!strcmp(h->arg, "seed"))
+        printf("a cut image %d\n", bridge_seed_image(h->w, image, 40));
     if (!late)
         load_as(h, FIRST, other ? "join" : "join-more", false);
     load_as(h, SECOND, other ? "join-other" : "join-second", false);

@@ -31,6 +31,19 @@ static void say_profile(bridge_world_t *w)
     }
 }
 
+static uint32_t script_tick;
+
+static void say_changes(bridge_world_t *w)
+{
+    bridge_changed_t items[16];
+    int n = bridge_read_changes(w, script_tick, items, 16);
+    uint32_t columns = 0;
+
+    for (int i = 0; i < n && i < 16; i++)
+        columns += items[i].table && items[i].type != BRIDGE_CHANGED_ROWS;
+    printf("changes: columns %u\n", columns);
+}
+
 static void reload_marks(bridge_world_t *w)
 {
     bridge_artifact_t a = storage_test_script_module();
@@ -55,6 +68,10 @@ bool storage_test_script_world(storage_test_t *t, const char *step)
         storage_test_script_names(t);
     else if (!strcmp(step, "keep"))
         t->w->table_keep = 9;
+    else if (!strcmp(step, "tick"))
+        script_tick = (uint32_t)bridge_read_tick(t->w);
+    else if (!strcmp(step, "changes"))
+        say_changes(t->w);
     else
         return (false);
     return (true);

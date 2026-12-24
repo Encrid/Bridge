@@ -6,8 +6,10 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "abi.h"
+#include "bridge_cut.h"
 
 int abi_refuse(module_t *m, const char *format, ...)
 {
@@ -27,20 +29,21 @@ int abi_alloc(void *ud, const uint64_t *a, uint64_t *r)
     module_t *m = ud;
     module_t *from = m->lender ? m->lender : m;
     uint64_t len = (a[0] + 7u) & ~7ull;
+    bool none = BRIDGE_CUT(abi_alloc_none);
+    bool over = BRIDGE_CUT(abi_alloc_exhausted);
+    bool still = BRIDGE_CUT(abi_alloc_advance);
+    bool dirty = BRIDGE_CUT(alloc_zero);
 
-    if (from->persistent <= 0)
+    if ((from->persistent <= 0) & !none)
         return (abi_refuse(m, "alloc: it stated that it keeps nothing in "
             "the persistent arena"));
-    while (len > from->arena_left && from->own_next < from->own_count) {
-        from->arena_at = from->owned[from->own_next].at;
-        from->arena_left = from->owned[from->own_next].len;
-        from->own_next++;
-    }
-    if (len > from->arena_left)
+    abi_take_range(from, len);
+    if ((len > from->arena_left) & !over)
         return (abi_refuse(m, "alloc: its persistent of %lld bytes is "
             "exhausted", (long long)from->persistent));
     r[0] = from->arena_at;
-    from->arena_at += (uint32_t)len;
+    memset(m->w->shared + r[0], 0, len * !dirty);
+    from->arena_at += (uint32_t)len * !still;
     from->arena_left -= (uint32_t)len;
     return (0);
 }

@@ -12,8 +12,15 @@ A singleton is on index 0, which is no entity, so the new type goes there, with 
 So for each move to a singleton that has a carrier, storage folds index 0 first.
 Then the singleton has its place before its value comes.
 
-After the fold, storage finds a table and room for each changed entity with `reserve_all`, as at a barrier.
-If an entity gets the flag `DROPPED`, storage forgets the fold, and the move changes nothing.
+## The room of a move
+
+After the fold, `find_room` finds a table and room for each changed entity, with the steps of a barrier.
+A refused move changes nothing, but these steps make tables, free empty ones, and grow tables that have rows.
+So `find_room` first saves the state of the tables, with the marks of the empty ones. It then saves the block of each table that can grow: `docs/intern/storage/storage_saved.h.md`.
+
+If an entity gets the flag `DROPPED`, or if the copy finds no memory, `storage_put_back` puts the saved state back.
+Then storage forgets the fold alone, with `forget_changed` and `forget_sets`: `forget_all` would give each empty table a new age.
+The move then changes nothing.
 `docs/intern/storage/storage_inside.h.md`, *enum folded*, tells what `DROPPED` is.
 
 ## Functions
@@ -22,6 +29,6 @@ If an entity gets the flag `DROPPED`, storage forgets the fold, and the move cha
 | --- | --- |
 | `fold_in` | Counts the entity at `index` among those that the move changes, and starts its fold from what it carries. Does nothing the second time. |
 | `retype` | Folds one entity that carries a moved type: it loses the old type, and it or index 0 gets the new one. |
-| `is_short` | Gives whether a changed entity has the flag `DROPPED`: `docs/intern/storage/storage_inside.h.md`, *enum folded*. |
 | `fold_singles` | Folds index 0 first, for each move to a singleton that has a carrier. |
-| `storage_fold_moves` | Folds the moves, and finds a table and room for each entity, with nothing moved. Gives false, with the fold forgotten, if it cannot have them. |
+| `find_room` | Saves the tables, and finds a table and room for each changed entity. Gives `STORAGE_NO_ROOM` or `STORAGE_NO_MEMORY` if it cannot. |
+| `storage_fold_moves` | Folds the moves, and finds a table and room for each entity, with nothing moved. If it cannot, it puts the tables back, forgets the fold and gives the reason. |

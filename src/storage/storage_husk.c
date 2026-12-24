@@ -5,8 +5,10 @@
 */
 #include "storage_apply.h"
 #include "storage_change.h"
+#include "bridge_cut.h"
 #include "storage_drop.h"
 #include "storage_forget.h"
+#include "storage_list.h"
 
 void storage_let_keep(storage_t *r, const storage_type_t *type, bool keep,
     bool copied)
@@ -29,6 +31,8 @@ uint32_t storage_delete_carriers(storage_t *r, storage_type_t *type)
     storage_visit_carriers(r, type, fold_carrier, type);
     reserve_all(r);
     tell_all(r);
+    if (r->list_types * !BRIDGE_CUT(storage_delete_lists))
+        storage_doom_changed(r);
     place_all(r);
     storage_settle_refs(r);
     forget_all(r);

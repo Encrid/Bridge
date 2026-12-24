@@ -5,6 +5,7 @@
 */
 #include <string.h>
 
+#include "bridge_cut.h"
 #include "module.h"
 
 static module_t *find_loaded(bridge_world_t *w, const char *identity)
@@ -20,10 +21,12 @@ static void take_out(bridge_world_t *w, module_t *m)
 {
     module_t **link = &w->modules;
     const uint64_t *ready = m->ids + m->id_next;
+    bool kept = BRIDGE_CUT(unload_share);
 
     module_drop_systems(w, m);
     module_release_types(w, m, true);
     storage_release(w->storage, ready, m->id_count - m->id_next);
+    m->own_count *= (uint32_t)!kept;
     module_settle_share(w, m);
     while (*link != m)
         link = &(*link)->next;

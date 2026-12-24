@@ -37,7 +37,7 @@ static void try_word(bridge_world_t *w, const uint8_t **was, uint8_t *copy,
         applied = bridge_apply_image(w, copy, (uint64_t)f[0]);
         f[2] += applied == 1;
         f[3] += applied == 0;
-        if (!applied)
+        if (!applied && !f[8])
             applied = bridge_apply_image(w, was[0], (uint64_t)f[5]);
         f[4] += applied < 0 || bridge_checksum(w, &now)
             || now != (uint64_t)f[6];
@@ -62,11 +62,28 @@ static void sweep(bridge_world_t *w, uint8_t *base, uint8_t *delta,
     free(copy);
 }
 
+static void say_pages(const uint8_t *delta)
+{
+    const uint8_t *head = delta + 56;
+    uint64_t len;
+    uint32_t pages;
+
+    for (uint32_t i = 1; i < 3; i++) {
+        memcpy(&len, head + 8, 8);
+        head += 16u + ((len + 7u) & ~7ull);
+    }
+    memcpy(&pages, head + 16u + 8u, 4);
+    printf("index pages %u\n", pages);
+}
+
 void test_sweep_delta(host_t *h)
 {
     uint32_t since = 0;
-    bridge_world_t *server = test_join_drift(h, &since, true);
-    int64_t f[8] = { [7] = 4 * strtoll(h->arg, nullptr, 10) };
+    bool edge = h->arg[0] == 'e';
+    bridge_world_t *server = test_join_drift(h, &since, true,
+        edge ? "drift-edge" : "drift-few");
+    int64_t f[9] = { [7] = 4 * strtoll(h->arg + edge, nullptr, 10),
+        [8] = strchr(h->arg, 'k') != nullptr };
     uint8_t *base = test_take_whole(h->w, &f[5]);
     uint8_t *delta = nullptr;
 
@@ -75,6 +92,8 @@ void test_sweep_delta(host_t *h)
         host_run_frames_unsaid(server, 1);
         delta = test_take_delta(server, since, &f[0]);
     }
+    if (delta)
+        say_pages(delta);
     host_hush(true);
     if (base && delta)
         sweep(h->w, base, delta, f);

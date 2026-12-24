@@ -22,5 +22,5 @@ An attach over the copy is written later by `write_all`, so it wins.
 | `copy_value` | Copies the value of one type, and its toggle bit, and stamps the column. |
 | `remap_value` | Points each reference field of a copied value at the copy of its source. |
 | `copy_word` | Copies each type of one word of the work set that the source carries, and the blocks of its lists. |
-| `place_pair` | Places the copy of one pair, and copies its values. |
+| `place_pair` | Places the copy of one pair, and copies its values. A source that is not alive gives none: its index can be past the end of `folded`. The test build claims that no such index is read. |
 | `storage_place_group` | Each pair of a group, in order. |

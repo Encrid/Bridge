@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "bridge_cut.h"
 #include "module.h"
 
 static bool is_text(const char *at, size_t len, const char *text)
@@ -17,12 +18,13 @@ static uint32_t lend_memory(const module_t *m, const backend_import_t *im,
     backend_memory_import_t *lent)
 {
     const char *ns = BRIDGE_NAMESPACE;
+    bool cut = BRIDGE_CUT(lend_shared);
 
     if (im->kind != BACKEND_IMPORT_MEMORY)
         return (0);
     if (!is_text(im->ns, im->ns_len, ns))
         return (0);
-    if (is_text(im->field, im->field_len, BRIDGE_SHARED)) {
+    if (is_text(im->field, im->field_len, BRIDGE_SHARED) & !cut) {
         *lent = (backend_memory_import_t){ ns, BRIDGE_SHARED, m->on->shared };
         return (1);
     }

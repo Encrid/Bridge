@@ -8,14 +8,16 @@
 #include <string.h>
 
 #include "abi_declare.h"
+#include "bridge_cut.h"
 
 bool abi_accepts(module_t *m, const char *name, uint32_t rows)
 {
     uint32_t i = 0;
+    bool cut = BRIDGE_CUT(reload_losses);
 
     while (i < m->loss_count && strcmp(m->losses[i], name))
         i++;
-    if (i == m->loss_count)
+    if ((i == m->loss_count) | cut)
         return (false);
     m->loss_rows[i] = rows + 1;
     return (true);
@@ -39,8 +41,9 @@ void abi_say_lost(relaying_t *l, const char *name)
 {
     size_t left = sizeof(l->lost) - l->lost_len;
     int said;
+    bool gone = BRIDGE_CUT(relay_lost_field);
 
-    if (!l->rows || abi_accepts(l->m, name, l->rows) || left < 2)
+    if ((!l->rows || abi_accepts(l->m, name, l->rows) || left < 2) | gone)
         return;
     said = snprintf(l->lost + l->lost_len, left, "%s'%s'",
         l->lost_len ? ", " : "", name);
