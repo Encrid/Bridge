@@ -46,7 +46,7 @@ sys.stderr.reconfigure(encoding='utf-8')
 
 CACHES = {'ZIG_GLOBAL_CACHE_DIR': 'global', 'ZIG_LOCAL_CACHE_DIR': 'local'}
 TEMPS = ('TMP', 'TEMP', 'TMPDIR')
-OUTSIDE = ('clean.py', 'project.py')
+OUTSIDE = ('clean.py',)
 LOCAL = 'toolchain.local.toml'
 
 
@@ -137,8 +137,7 @@ def keep_inside(root=HERE):
     os.environ.update(dict.fromkeys(TEMPS, str(temp)))
 
 
-if Path(sys.argv[0]).name not in OUTSIDE:
-    keep_inside()
+INSIDE = Path(sys.argv[0]).name not in OUTSIDE and keep_inside()
 
 
 class Phases:
