@@ -47,7 +47,7 @@ typedef struct {
     plan_world_t peer;
     uint64_t ids[LINKED];
     uint32_t types[4];
-    uint32_t flips[2];
+    uint32_t flips[3];
 } written_t;
 
 bool written_open(written_t *s, rules_try_t *t);

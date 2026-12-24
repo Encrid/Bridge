@@ -17,8 +17,7 @@ static void settle_target(storage_t *r, uint32_t index)
         ref = r->refs[e];
         storage_forget_ref(r, e);
         late = bits_has(r->doom_bits, ref.holder);
-        if (!ref.holder || (r->index[ref.holder].table != DEAD
-            && !(late & !cut)))
+        if (!(late & !cut))
             clear_named(r, ref.holder, r->types[ref.type], ref.target);
         e = ref.t_next;
     }

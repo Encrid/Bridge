@@ -30,6 +30,26 @@ static bool open_world(plan_world_t *w, const workers_t *k)
     return (w->h.w != nullptr);
 }
 
+/*
+** A reload does not refuse for want of ids, as the old slices hold theirs
+** until the new ones take over. The next barrier fills each slice.
+*/
+static bool judge_reload(plan_world_t *w, const bridge_artifact_t *a,
+    uint32_t want, rules_try_t *t)
+{
+    bridge_budget_t used = {};
+    const int got = bridge_reload(w->h.w, a, 1);
+
+    if (!got)
+        (void)bridge_run_phase(w->h.w, "update");
+    (void)bridge_usage(w->h.w, &used, nullptr);
+    if (!got && used.entities == want)
+        return (true);
+    return (kept_fail(t, "a reload of slices with %u ids gave %d with %llu "
+        "ids: %s", want, got, (unsigned long long)used.entities,
+        plan_heard.error));
+}
+
 /* Each slice holds its spawns after the load, or the load is refused. */
 static bool judge(plan_world_t *w, const workers_t *k, rules_try_t *t)
 {
@@ -43,11 +63,13 @@ static bool judge(plan_world_t *w, const workers_t *k, rules_try_t *t)
     host_state_guarded(&a, "sliced:sliced@0.1.0", "sliced-none");
     a.cfg.split = (uint8_t)k->split;
     a.cfg.spawns = k->spawns;
+    a.cfg.reloadable = BRIDGE_TRUE;
+    a.cfg.hot_reload = BRIDGE_TRUE;
     got = bridge_load(w->h.w, &a);
     (void)bridge_usage(w->h.w, &used, nullptr);
     if (want <= k->room ? !got && used.entities == want : got == 1
         && !used.entities && strstr(plan_heard.error, where))
-        return (true);
+        return (got || judge_reload(w, &a, want, t));
     return (kept_fail(t, "%u slices of %u spawns in %u ids%s: the load gave "
         "%d with %llu ids: %s", k->split, k->spawns, k->room, k->ranged
         ? " of a range" : "", got, (unsigned long long)used.entities,

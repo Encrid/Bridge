@@ -26,6 +26,8 @@ int plan_open(plan_world_t *p)
         p->h.cfg.budget.columns = p->columns;
     if (p->sets)
         p->h.cfg.budget.sparse_sets = p->sets;
+    if (p->set)
+        p->set(&p->h, p->ud);
     plan_forget();
     p->h.w = bridge_create(&p->h.cfg, plan_hear, nullptr);
     return (p->h.w ? 0 : 1);
