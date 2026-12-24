@@ -68,8 +68,7 @@
 
     if (ch->c->type->kept != BRIDGE_SINGLETON
         && !count_dropped(r, m, ch->id * !lone))
-        m->skipped += (!live || r->folded[index] & DESTROYED)
-            && value >= m->queue + m->list_from + sizeof(*ch);
+        m->skipped += !live && value >= m->queue + m->list_from + sizeof(*ch);
     m->left[3] += storage_resize(r, ch, value);
 }
 
