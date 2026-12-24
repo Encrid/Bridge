@@ -329,6 +329,7 @@ rows = [
     { name = "observe-a-removed-value-has-the-name-of-a-dead-entity", in = "doom --seeds 8", claims = { line = ["doom: seeds 1 to 8: 8 passed, 0 failed"], lacks = ["FAIL"] }, false = "doom --seeds 8 --cut clear_early" },
     { name = "bridge_read_image-a-delta-has-the-field-that-a-barrier-cleared", in = "doom --seeds 8", claims = { line = ["doom: seeds 1 to 8: 8 passed, 0 failed"], lacks = ["FAIL"] }, false = "doom --seeds 8 --cut clear_unmarked" },
     { name = "bridge_read_changes-lists-a-table-whose-id-a-set-took", in = "changes --seeds 4", claims = { line = ["changes: seeds 1 to 4: 4 passed, 0 failed"], lacks = ["FAIL"] }, false = "changes --seeds 4 --cut changes_taken" },
+    { name = "an-exclusive-system-that-empties-its-walk-marks-the-targets-that-it-wrote", in = "written --seeds 4", claims = { line = ["written: seeds 1 to 4: 4 passed, 0 failed"], lacks = ["FAIL"] }, false = "written --seeds 4 --cut written_gone" },
 ]
 
 # The rule makes the calls that ask for memory fail, one after the other.

@@ -66,7 +66,7 @@ static bool try_world(doom_t *s, rules_rng_t *r, rules_try_t *t)
     if (!doom_open(s, r, t) || !fill(s, r))
         return (kept_fail(t, "no values: %s", plan_heard.error));
     since = bridge_read_tick(s->w.h.w);
-    if (!doom_carry(s, -1, t))
+    if (!kept_carry(&s->w, &s->peer, -1, t))
         return (false);
     for (uint32_t i = 0; i < count; i++) {
         e = rules_below(r, DOOM_ENTITIES);
@@ -79,7 +79,7 @@ static bool try_world(doom_t *s, rules_rng_t *r, rules_try_t *t)
     plan_forget();
     if (bridge_write(s->w.h.w, doom_module, edits, count) == 1)
         return (kept_fail(t, "no destroy: %s", plan_heard.error));
-    return (doom_judge(s, t) && doom_carry(s, since, t));
+    return (doom_judge(s, t) && kept_carry(&s->w, &s->peer, since, t));
 }
 
 /*
