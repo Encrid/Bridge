@@ -14,11 +14,13 @@
 #include "storage_stamp.h"
 #include "storage_walk.h"
 
-static bool has_moved(const storage_t *r, uint32_t t)
+static bool has_moved(const storage_t *r, uint32_t t, const row_mark_t *old)
 {
     walk_t walk = walk_set(get_set(r, t));
     uint32_t id = walk_next(r, &walk);
 
+    if ((old->rows != r->tables[t].rows) & !BRIDGE_CUT(storage_marks_rows))
+        return (true);
     if (is_since(r->row_stamps[t], r->marked))
         return (true);
     while (id < r->type_room) {
@@ -63,7 +65,7 @@ static bool refresh_table(storage_t *r, uint32_t t)
         r->row_marks[t] = nullptr;
         return (true);
     }
-    if (old && !has_moved(r, t))
+    if (old && !has_moved(r, t, old))
         return (true);
     if (old && is_alike(r, t, old)) {
         storage_compare_marks(r, old, old, t);

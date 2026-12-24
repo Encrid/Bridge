@@ -205,6 +205,7 @@ run = ["{out}/storage{exe}"]
 claims = { status = 0 }
 rows = [
     { name = "a-resize-of-the-next-generation-of-a-freed-index-finds-no-slot-and-reads-no-column", in = "resizefreed", claims = { matches = ["the next generation of a freed index, whose table is DEAD: found no slot: yes\\nstorage_resize of it gives 0, and the item stamps moved: no\\n.*alive"] }, false = "resizefreed cut storage_resize_freed" },
+    { name = "bridge_take_delta-a-table-that-grows-half-the-range-of-the-tick-after-its-mark-gets-a-new-one", in = "wraprows", claims = { matches = ["wrap: table [0-9]+ has 4 rows, marked 4\\n(?:.*\\n)*?wrap: each mark has the rows of its table: yes\\n.*alive"] }, false = "wraprows cut storage_marks_rows" },
     { name = "table_keep-a-kept-table-gives-back-its-block-of-columns", in = "keepblock 3", claims = { matches = ["table_keep 3: kept, block of columns given back: yes.*alive"] }, false = "keepblock 3 cut storage_keep_block" },
     { name = "bridge_cut_select-the-cut-none-acts-as-the-build-that-ships-for-storage", in = "keepblock 3 cut none", claims = { line = ["cut: none"], matches = ["table_keep 3: kept, block of columns given back: yes.*alive"] }, false = "keepblock 3 cut storage_keep_block" },
 ]
