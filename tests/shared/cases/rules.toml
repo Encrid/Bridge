@@ -325,6 +325,7 @@ rows = [
     { name = "bridge_apply_image-of-an-older-build-refused", in = "older --seeds 4", claims = { line = ["older: seeds 1 to 4: 4 passed, 0 failed"], lacks = ["FAIL"] }, false = "older --seeds 4 --cut image_sets_mark" },
     { name = "bridge_apply_image-of-another-shape-refused-first", in = "older --seeds 4", claims = { line = ["older: seeds 1 to 4: 4 passed, 0 failed"], lacks = ["FAIL"] }, false = "older --seeds 4 --cut image_shape" },
     { name = "bridge_write-a-cascade-ends-at-a-husk", in = "doom --seeds 8", claims = { line = ["doom: seeds 1 to 8: 8 passed, 0 failed"], lacks = ["FAIL"] }, false = "doom --seeds 8 --cut doom_husk" },
+    { name = "observe-a-removed-value-has-the-name-of-a-dead-entity", in = "doom --seeds 8", claims = { line = ["doom: seeds 1 to 8: 8 passed, 0 failed"], lacks = ["FAIL"] }, false = "doom --seeds 8 --cut clear_early" },
 ]
 
 # The rule makes the calls that ask for memory fail, one after the other.

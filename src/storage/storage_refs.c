@@ -10,7 +10,7 @@
 #include "storage_change.h"
 #include "storage_forget.h"
 #include "storage_list.h"
-#include "storage_ref.h"
+#include "storage_ref_close.h"
 
 bool storage_make_refs(storage_t *r)
 {
@@ -94,6 +94,7 @@ void storage_doom(storage_t *r)
         storage_doom_changed(r);
         place_all(r);
         storage_settle_refs(r);
+        storage_clear_left(r);
         forget_all(r);
     }
 }

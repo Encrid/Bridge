@@ -3,17 +3,20 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
-#include "storage_ref.h"
+#include "bridge_cut.h"
+#include "storage_ref_close.h"
 
 static void settle_target(storage_t *r, uint32_t index)
 {
     uint32_t e = r->by_target[index];
     storage_ref_t ref;
+    bool late;
 
     while (e) {
         ref = r->refs[e];
         storage_forget_ref(r, e);
-        if (!ref.holder || r->index[ref.holder].table != DEAD)
+        late = bits_has(r->doom_bits, ref.holder) & !BRIDGE_CUT(clear_early);
+        if (!ref.holder || (r->index[ref.holder].table != DEAD && !late))
             clear_named(r, ref.holder, r->types[ref.type], ref.target);
         e = ref.t_next;
     }
@@ -65,21 +68,18 @@ void storage_settle_refs(storage_t *r)
 {
     uint32_t index;
 
-    if (r->refs)
-        count_used(r);
-    for (uint32_t i = 0; r->refs && i < r->changed_count; i++) {
-        index = r->changed[i];
-        if (r->folded[index] & DROPPED)
-            continue;
-        while (r->by_holder[index] && !storage_refs_same(r, index))
-            storage_forget_ref(r, r->by_holder[index]);
-        if (index && r->index[index].table == DEAD)
-            settle_target(r, index);
-    }
-    for (uint32_t i = 0; r->refs && i < r->changed_count; i++) {
+    if (!r->refs)
+        return;
+    count_used(r);
+    storage_forget_held(r);
+    for (uint32_t i = 0; i < r->changed_count; i++) {
         index = r->changed[i];
         if (!(r->folded[index] & DROPPED) && !r->by_holder[index]
             && (!index || r->index[index].table != DEAD))
             settle_holder(r, index);
     }
+    storage_close_doom(r);
+    for (uint32_t i = 0; i < r->changed_count; i++)
+        if (is_gone(r, r->changed[i]))
+            settle_target(r, r->changed[i]);
 }
