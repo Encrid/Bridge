@@ -1,7 +1,8 @@
 code = ["include/**", "src/abi/abi.h", "src/abi/abi_declare.h", "src/abi/abi_subscribe.h", "src/bridge/bridge_inside.h", "src/inside.h", "src/leaks.toml", "src/module/module.h", "src/pool/**", "src/reload/reload.h", "tests/backend/**", "tests/binding/**", "tests/modules/**", "tests/pool/**", "tests/seam/cases.h", "tests/seam/seam.manifest", "tests/seam/seam.rc", "tests/shared/**", "tests/support/backend_hollow.c", "tests/support/host.h", "tests/support/host_copy.h", "tests/support/plain_other_abi.c", "tests/support/plain_refusing_backend.c", "tests/support/plain_refusing_memory.c", "tests/support/posix/**", "tests/support/windows/**", ".toolchain/config/**", ".toolchain/project.toml"]
 
 # Model rule of the pool, with a batch, workers and a meeting of jobs from a
-# seed: tests/pool/pool_rules.c. Each row breaks it in 1 way of its own.
+# seed: tests/pool/pool_rules.c. 1 row holds all the claims, since they read
+# 1 run. The run tries each false word too.
 # model --from <seed> --seeds 1 runs a failed seed again.
 [[case]]
 name = "pool"
@@ -9,8 +10,5 @@ run = ["{out}/pool{exe}"]
 sweep = ["calloc", "os_event_create", "os_thread_start"]
 claims = { status = 0 }
 rows = [
-    { name = "pool_run-runs-each-job-one-time-and-returns-after-the-last-end", in = "model --seeds 24", claims = { inputs = true, line = ["model: seeds 1 to 24: 24 passed, 0 failed"], matches = ["(?m)^model: reached a meeting [1-9][0-9]*$"], lacks = ["FAIL"] }, false = "model --seeds 24 twice" },
-    { name = "pool_run-runs-the-jobs-of-the-caller-first-in-the-order-of-the-batch", in = "model --seeds 24", claims = { inputs = true, line = ["model: seeds 1 to 24: 24 passed, 0 failed"], matches = ["(?m)^model: reached the caller alone [1-9][0-9]*$"], lacks = ["FAIL"] }, false = "model --seeds 24 free" },
-    { name = "pool_run-gives-jobs-that-wait-for-each-other-to-as-many-threads", in = "model --seeds 24", claims = { inputs = true, line = ["model: seeds 1 to 24: 24 passed, 0 failed"], matches = ["(?m)^model: reached a meeting of all threads [1-9][0-9]*$", "(?m)^model: reached a meeting with threads to spare [1-9][0-9]*$"], lacks = ["FAIL"] }, false = "model --seeds 24 short" },
-    { name = "pool_create-with-a-refused-call-gives-nothing", in = "model --seeds 24", claims = { inputs = true, line = ["model: seeds 1 to 24: 24 passed, 0 failed"], matches = ["(?m)^model: reached a meeting [1-9][0-9]*$"], lacks = ["FAIL"] }, false = "model --seeds 24 refused" },
+    { name = "pool_run-and-pool_create-hold-to-the-model-of-the-jobs", in = "model --seeds 1000", claims = { inputs = true, line = ["model: seeds 1 to 1000: 1000 passed, 0 failed", "model: false models that fail: 4 of 4"], matches = ["(?m)^model: reached a meeting [1-9][0-9]*$", "(?m)^model: reached the caller alone [1-9][0-9]*$", "(?m)^model: reached a meeting of all threads [1-9][0-9]*$", "(?m)^model: reached a meeting with threads to spare [1-9][0-9]*$"], lacks = ["FAIL"] }, false = "model --seeds 1000 twice" },
 ]

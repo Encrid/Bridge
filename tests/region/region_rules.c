@@ -16,7 +16,8 @@
 ** model has a mark for each byte: taken, a byte of a gap, or lost, when its
 ** gap had no place in a full list. It says what each call gives, and each
 ** gap, the used length, the peak and the longest free piece after it. The
-** words first, leak, peak and room are false variants.
+** words first, leak, peak and room each make a false model. A run with no
+** word also tries each false model, and counts those that a seed refutes.
 */
 
 constexpr uint32_t LEN = 192;
@@ -69,6 +70,7 @@ typedef struct {
 
 static uint32_t reached[REACHES];
 static uint64_t inputs[SEEDS];
+static bool quiet;
 
 static uint32_t below(rng_t *g, uint32_t n)
 {
@@ -260,8 +262,9 @@ static bool grow(model_t *m)
 static bool make_room(model_t *m)
 {
     const bool most = below(&m->g, 6) == 0;
-    const uint32_t n = most ? UINT32_MAX : m->room + below(&m->g, 4) - (m->room
-        ? below(&m->g, 3) : 0);
+    const uint32_t less = below(&m->g, 3);
+    const uint32_t n = most ? UINT32_MAX : m->room + below(&m->g, 4)
+        - (less < m->room ? less : m->room);
     const bool refused = below(&m->g, 3) == 0;
     const bool want = n < m->room || (!most && !refused);
     bool got;
@@ -312,7 +315,7 @@ static bool run_seed(uint64_t seed, enum wrong wrong, uint64_t *drawn)
 
     for (int i = 0; ok && i < STEPS; i++) {
         ok = step(&m) && judge(&m);
-        if (!ok)
+        if (!ok && !quiet)
             printf("model: seed %llu: FAIL: step %d: %s: used %u of %u, peak "
                 "%u of %u, %u gaps\n", (unsigned long long)seed, i, m.what,
                 m.r.used, m.used, m.r.peak, m.peak, m.r.count);
@@ -329,6 +332,24 @@ static void print_inputs(uint64_t seeds)
     for (uint64_t i = 0; i < seeds && i < SEEDS; i++)
         printf(" %016llx", (unsigned long long)inputs[i]);
     printf("\n");
+}
+
+/* Tells how many of the false models fail in a seed of the run. */
+static void count_seen(uint64_t from, uint64_t seeds)
+{
+    uint64_t drawn;
+    uint64_t s;
+    uint32_t seen = 0;
+
+    quiet = true;
+    for (uint32_t k = 1; k < WRONGS; k++) {
+        s = 0;
+        while (s < seeds && run_seed(from + s, (enum wrong)k, &drawn))
+            s++;
+        seen += s < seeds;
+    }
+    quiet = false;
+    printf("model: false models that fail: %u of %u\n", seen, WRONGS - 1);
 }
 
 /* model --seeds <count> --from <seed> <what is wrong> */
@@ -357,4 +378,6 @@ void region_rules(char **words, int count)
     printf("model: seeds %llu to %llu: %llu passed, %u failed\n",
         (unsigned long long)from, (unsigned long long)(from + seeds - 1),
         (unsigned long long)(seeds - failed), failed);
+    if (wrong == NOTHING)
+        count_seen(from, seeds);
 }

@@ -17,7 +17,9 @@
 ** after the last end. The jobs of the caller run on it, in the order of the
 ** batch and before it takes another one. With no worker or 1 job, all do.
 ** Then a call of the create is refused: it gives a pool only if the create
-** makes fewer calls. The words twice, free, short and refused are false.
+** makes fewer calls. The words twice, free, short and refused each break the
+** play or the model. A run with no word also tries each, and counts those
+** that a seed refutes.
 */
 
 typedef struct {
@@ -126,15 +128,17 @@ static bool try_refused(const pool_play_t *y, rng_t *g)
     pool_destroy(p);
     if (want == (p != nullptr))
         return (true);
-    printf("model: seed %llu: FAIL: %u workers, call %u of %s refused: %s\n",
+    if (!y->quiet)
+        printf("model: seed %llu: FAIL: %u workers, call %u of %s refused: %s\n",
         (unsigned long long)y->seed, y->workers, at, CALLS[call],
         p ? "a pool" : "no pool");
     return (false);
 }
 
-static bool run_seed(uint64_t seed, pool_wrong_t wrong, uint64_t *drawn)
+static bool run_seed(uint64_t seed, pool_wrong_t wrong, bool quiet,
+    uint64_t *drawn)
 {
-    pool_play_t y = { .seed = seed, .wrong = wrong };
+    pool_play_t y = { .seed = seed, .wrong = wrong, .quiet = quiet };
     rng_t g = { .state = seed * 0x2545f4914f6cdd1dull };
     const bool ok = try_play(&y, &g) && try_refused(&y, &g);
 
@@ -149,6 +153,22 @@ static void print_inputs(uint64_t seeds)
     for (uint64_t i = 0; i < seeds && i < SEEDS; i++)
         printf(" %016llx", (unsigned long long)inputs[i]);
     printf("\n");
+}
+
+/* Tells how many of the words make a seed of the run fail. */
+static void count_seen(uint64_t from, uint64_t seeds)
+{
+    uint64_t drawn;
+    uint64_t s;
+    uint32_t seen = 0;
+
+    for (uint32_t k = 1; k < WRONGS; k++) {
+        s = 0;
+        while (s < seeds && run_seed(from + s, (pool_wrong_t)k, true, &drawn))
+            s++;
+        seen += s < seeds;
+    }
+    printf("model: false models that fail: %u of %u\n", seen, WRONGS - 1);
 }
 
 void pool_rules(char **words, int count)
@@ -169,7 +189,7 @@ void pool_rules(char **words, int count)
     }
     memset(reached, 0, sizeof(reached));
     for (uint64_t s = 0; s < seeds; s++)
-        failed += !run_seed(from + s, (pool_wrong_t)wrong,
+        failed += !run_seed(from + s, (pool_wrong_t)wrong, false,
             &inputs[s % SEEDS]);
     print_inputs(seeds);
     printf("model: reached a meeting %u\n", reached[0]);
@@ -179,4 +199,6 @@ void pool_rules(char **words, int count)
     printf("model: seeds %llu to %llu: %llu passed, %u failed\n",
         (unsigned long long)from, (unsigned long long)(from + seeds - 1),
         (unsigned long long)(seeds - failed), failed);
+    if (wrong == WRONG_NOTHING)
+        count_seen(from, seeds);
 }
