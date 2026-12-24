@@ -19,7 +19,8 @@ static const rules_entry_t KEPT[] = {
     { "changes", rules_changes },
     { "written", rules_written },
     { "older", rules_older },
-    { "doom", rules_doom }
+    { "doom", rules_doom },
+    { "reclone", rules_reclone }
 };
 
 /* Keeps the first fault of a seed. Gives false, as a rule that fails does. */
