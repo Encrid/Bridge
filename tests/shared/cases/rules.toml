@@ -99,7 +99,6 @@ rows = [
     { name = "bridge_reload-refused-for-room-gives-each-row-its-id-back", in = "refused --seeds 1 reload-apart", claims = { line = ["refused: seeds 1 to 1: 1 passed, 0 failed"], lacks = ["FAIL"] }, false = "refused --seeds 1 reload-apart --cut put_who" },
     { name = "bridge_reload-refused-for-room-finds-the-table-that-it-freed-again", in = "refused --seeds 1 reload-tables", claims = { line = ["refused: seeds 1 to 1: 1 passed, 0 failed"], lacks = ["FAIL"] }, false = "refused --seeds 1 reload-tables --cut put_name" },
     { name = "bridge_reload-refused-for-room-keeps-the-stamps-of-an-empty-table", in = "refused --seeds 1 reload-tables", claims = { line = ["refused: seeds 1 to 1: 1 passed, 0 failed"], lacks = ["FAIL"] }, false = "refused --seeds 1 reload-tables --cut put_marks" },
-    { name = "find-type-that-a-field-names-leaves-its-rows-at-its-last-holder", in = "refused --seeds 1 load-name", claims = { line = ["refused: seeds 1 to 1: 1 passed, 0 failed"], lacks = ["FAIL"] }, false = { in = "refused --seeds 1 load-name --cut strip_deleted", crash = true } },
     { name = "bridge_spawn_in-refused-gives-the-same-image", in = "refused --seeds 1 spawn_in-many", claims = { line = ["refused: seeds 1 to 1: 1 passed, 0 failed"], lacks = ["FAIL"] }, false = "refused --seeds 1 spawn_in-many --cut range_low" },
     { name = "bridge_spawn-refused-gives-the-same-image", in = "refused --seeds 1 spawn-many", claims = { line = ["refused: seeds 1 to 1: 1 passed, 0 failed"], lacks = ["FAIL"] }, false = "refused --seeds 1 spawn-many --cut spawn_short" },
     { name = "bridge_alloc-refused-gives-the-same-image", in = "refused --seeds 1 alloc-room", claims = { line = ["refused: seeds 1 to 1: 1 passed, 0 failed"], lacks = ["FAIL"] }, false = "refused --seeds 1 alloc-room --cut alloc_moves" },
@@ -259,3 +258,10 @@ process = "command"
 run = ["{python}", "{root}/tests/shared/cut_names.py", "{root}"]
 claims = { status = 0, matches = ["cut_names.py: [0-9]+ cuts, [0-9]+ false rows, 0 faults"] }
 false = { run = ["{python}", "{root}/tests/shared/cut_names.py", "{root}", "gone"] }
+
+[[case]]
+name = "find-type-that-a-field-names-leaves-its-rows-at-its-last-holder"
+process = "signal"
+run = ["{out}/rules{exe}", "refused", "--seeds", "1", "load-name"]
+claims = { status = 0, line = ["refused: seeds 1 to 1: 1 passed, 0 failed"], lacks = ["FAIL"] }
+false = { run = ["{out}/rules-cut{exe}", "refused", "--seeds", "1", "load-name", "--cut", "strip_deleted"], crash = true }

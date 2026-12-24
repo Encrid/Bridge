@@ -17,12 +17,13 @@ def listed(root):
 
 
 def selected(root):
-    """Gives the cut of each false row, --cut <name> or cut <name>, but the rows that claim a refused name."""
+    """Gives the cut of each false row and false run, --cut <name> or cut <name>, but not of a row that claims a refused name."""
     cases = [case for group in GROUPS for case in tomllib.loads(
         (root / 'tests/shared/cases' / group).read_text(encoding='utf-8'))['case']]
-    return [found.group(1) for case in cases for row in case.get('rows', [])
-            if not any('no cut' in line for line in row['claims'].get('line', []))
-            for found in [re.search(r' (?:--)?cut (\w+)', str(row['false']))] if found]
+    alone = [' '.join(case['false'].get('run', [])) for case in cases if 'false' in case]
+    texts = [row['false'] for case in cases for row in case.get('rows', [])
+             if not any('no cut' in line for line in row['claims'].get('line', []))]
+    return [found.group(1) for text in alone + texts for found in [re.search(r' (?:--)?cut (\w+)', text)] if found]
 
 
 def main():
