@@ -30,6 +30,7 @@ A dying block keeps its bytes, so no reader of the phase meets a freed one.
 | `heap_make` | `src/region/heap.c` | Makes the heap and its record: `docs/intern/region/heap.c.md`, *Functions*. |
 | `heap_free` | `src/region/heap.c` | Frees the record: `docs/intern/region/heap.c.md`, *Functions*. |
 | `heap_take` | `src/region/heap.c` | Takes a block for an owner: `docs/intern/region/heap.c.md`, *Functions*. |
+| `heap_give_back` | `src/region/heap.c` | Takes back the blocks of a refused load: `docs/intern/region/heap.c.md`, *Functions*. |
 | `heap_find` | `src/region/heap.c` | Finds the place of a block: `docs/intern/region/heap.c.md`, *Functions*. |
 | `heap_room` | `src/region/heap_doom.c` | Tells how many bytes a block has: `docs/intern/region/heap_doom.c.md`, *Functions*. |
 | `heap_doom` | `src/region/heap_doom.c` | Marks a block to free: `docs/intern/region/heap_doom.c.md`, *Functions*. |
