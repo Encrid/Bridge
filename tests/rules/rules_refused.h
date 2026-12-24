@@ -96,6 +96,7 @@ void refused_pass(refused_t *x);
 void refused_step(refused_t *x, uint32_t step);
 uint32_t refused_from_sink(refused_t *x);
 void refused_forget(refused_t *x);
+bool refused_load_split(refused_t *x);
 
 bool rules_refused(rules_try_t *t);
 

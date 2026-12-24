@@ -7,12 +7,12 @@
 
 #include "rules_spoiled.h"
 
-constexpr uint32_t SPOTS = 1024;
+constexpr uint32_t SPOTS = SPOIL_SPOTS;
 constexpr uint32_t PAGE = 64;
 constexpr uint64_t CHUNK = 64;
 constexpr uint32_t ATTACH = 2;
 constexpr uint32_t CLONE = 4;
-constexpr uint32_t TYPES = 48;
+constexpr uint32_t TYPES = SPOIL_TYPES;
 constexpr uint32_t GROWN = 1u << 18;
 
 typedef struct {
@@ -120,6 +120,19 @@ static uint32_t find_tables(spots_t *s)
     }
     s->count = 0;
     return (0);
+}
+
+uint32_t spoil_tables(uint8_t *at, uint64_t len, uint64_t *spots,
+    uint32_t *count)
+{
+    static spots_t s;
+    uint32_t words;
+
+    s = (spots_t){ .at = at, .len = len };
+    words = find_tables(&s);
+    memcpy(spots, s.spot, sizeof(s.spot));
+    *count = s.count;
+    return (words);
 }
 
 /* Finds the head of the heap of a delta and of each entry of it. */
@@ -261,6 +274,48 @@ static void move_items(const spots_t *s, uint64_t at)
             set(s, i, get(s, i) + 4u);
             return;
         }
+}
+
+static uint32_t find_attach(spots_t *s)
+{
+    uint32_t k = 0;
+
+    find_changes(s);
+    while (k < s->count && get(s, s->spot[k] + 20) != ATTACH)
+        k++;
+    return (k);
+}
+
+bool spoil_queued_type(uint8_t *at, uint64_t len, uint32_t type)
+{
+    static spots_t s;
+    uint32_t k;
+
+    s = (spots_t){ .at = at, .len = len };
+    k = find_attach(&s);
+    if (k < s.count)
+        set(&s, s.spot[k] + 8, type);
+    return (k < s.count);
+}
+
+bool spoil_queued_items(uint8_t *at, uint64_t len, bridge_items_t items)
+{
+    static spots_t s;
+    uint64_t change;
+    uint32_t k;
+
+    s = (spots_t){ .at = at, .len = len };
+    k = find_attach(&s);
+    if (k == s.count)
+        return (false);
+    change = s.spot[pick_longest(&s, k)];
+    for (uint64_t i = change + 24; i < change + 24 + get(&s, change + 16);
+        i += 8)
+        if (get(&s, i) && get(&s, i) % 8u == 0 && get(&s, i + 4)) {
+            memcpy(at + i, &items, sizeof(items));
+            return (true);
+        }
+    return (false);
 }
 
 /* Spoils the value of a change. For a clone it is the id that it makes. */
