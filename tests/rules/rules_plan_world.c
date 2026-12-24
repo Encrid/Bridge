@@ -15,6 +15,10 @@ int plan_open(plan_world_t *p)
     p->h.cfg.observer_passes = p->passes ? p->passes : 1;
     p->h.cfg.budget.heap = 1 << 16;
     p->h.cfg.budget.types = 256;
+    if (p->columns)
+        p->h.cfg.budget.columns = p->columns;
+    if (p->sets)
+        p->h.cfg.budget.sparse_sets = p->sets;
     plan_forget();
     p->h.w = bridge_create(&p->h.cfg, plan_hear, nullptr);
     return (p->h.w ? 0 : 1);
@@ -35,6 +39,8 @@ static void state_module(bridge_artifact_t *a, const plan_module_t *m,
     a->cfg.reloadable = BRIDGE_TRUE;
     a->cfg.hot_reload = BRIDGE_TRUE;
     a->cfg.spawns = 64;
+    if (m->failures)
+        a->cfg.max_system_failures = m->failures;
     a->cfg.settings = s;
     a->cfg.setting_count = 1;
     a->cfg.write = m->grants;

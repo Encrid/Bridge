@@ -54,6 +54,7 @@ typedef struct {
     uint32_t grant_count;
     const char *const *losses;
     uint32_t loss_count;
+    int64_t failures;
     bool reload;
 } plan_module_t;
 
@@ -62,6 +63,8 @@ typedef struct {
     const bridge_order_t *order;
     uint32_t order_count;
     uint32_t passes;
+    uint64_t columns;
+    int64_t sets;
 } plan_world_t;
 
 extern plan_heard_t plan_heard;
