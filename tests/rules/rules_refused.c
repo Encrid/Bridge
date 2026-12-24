@@ -82,7 +82,8 @@ static bool same_tables(rules_bytes_t was, rules_bytes_t now, rules_try_t *t)
         len[0] = rules_section(was, id, &at[0]);
         len[1] = rules_section(now, id, &at[1]);
         if (at[0] && at[1] && len[0] == len[1]
-            && !memcmp(was.at + at[0], now.at + at[1], (size_t)len[0]))
+            && !memcmp(was.at + at[0], now.at + at[1],
+            (size_t)len[0] + 16))
             continue;
         snprintf(t->why, sizeof(t->why), "right after: section %u of the "
             "images differs", id + 1);
