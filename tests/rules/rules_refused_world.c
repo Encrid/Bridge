@@ -140,6 +140,13 @@ void refused_close(refused_t *x)
         rules_close(&x->s, &t);
 }
 
+/* Keeps what the world said, if the holder did not do its steps so far. */
+static void note_unheld(refused_t *x)
+{
+    if (!x->unheld[0] && x->heard[0] && !x->held)
+        memcpy(x->unheld, x->heard, sizeof(x->unheld) - 1);
+}
+
 /*
 ** The holder still holds the type of a module that went. It writes 2 rows of
 ** it, and takes 1 of them back, so a table with rows and an empty one have
@@ -154,6 +161,7 @@ static void write_held(refused_t *x)
 
     x->held += !bridge_write(x->s.h.w, HOLDER_ID, e, 2)
         && !bridge_write(x->s.h.w, HOLDER_ID, &e[2], 1);
+    note_unheld(x);
 }
 
 /* Replaces a text, so the heap has a block that the next barrier frees. */
@@ -183,6 +191,7 @@ static void pass(refused_t *x)
         b.cfg.write = GRANT;
         b.cfg.write_count = 1;
         x->held += !bridge_load(x->s.h.w, &b);
+        note_unheld(x);
         rules_frame(&x->s);
         (void)bridge_unload(x->s.h.w, T_ID);
         write_held(x);

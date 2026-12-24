@@ -45,6 +45,7 @@ struct refused {
     bool in_sink;
     uint32_t sink_refused;
     uint32_t held;
+    char unheld[240];
     char heard[REFUSED_HEARD];
     uint32_t heard_len;
 };
