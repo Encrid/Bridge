@@ -167,7 +167,7 @@ def merged(into, more, name, whence, above=()):
     return into
 
 
-def config(root, every=False):
+def config_of(root, every=False):
     whole, whence = {}, {}
     own = root / '.toolchain' / 'project.toml'
     files = [('toolchain.toml', HERE / '.toolchain' / 'toolchain.toml')] + ([('project.toml', own)] if own.is_file() else [])

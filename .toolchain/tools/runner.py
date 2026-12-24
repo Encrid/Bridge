@@ -3,7 +3,7 @@
 # Under the GNU Affero General Public License, version 3 only: see license.
 import sys
 
-from shared import arguments, config, die, expand, this_target
+from shared import arguments, config_of, die, expand, this_target
 
 
 def installs(needs, system, declared):
@@ -77,7 +77,7 @@ def commands(needs, machine, settings):
 
 def main():
     args = arguments()
-    settings = config(args.root)
+    settings = config_of(args.root)
     target = args.target or this_target(settings['targets'])
     machine = settings['targets'].get(target, {}).get('runs_on') or die('no machine runs the target %s' % target)
     needs = settings.get('ci', {}).get('needs', [])

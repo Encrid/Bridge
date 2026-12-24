@@ -4,7 +4,7 @@
 import fnmatch
 import re
 
-from shared import arguments, config, die, ours, report
+from shared import arguments, config_of, die, ours, report
 
 NAME = r'[A-Za-z0-9._~-]'
 DRIVE = r'(?:(?<=-[IL])|(?<![A-Za-z0-9_%]))[A-Za-z]:(?:/(?=' + NAME + r')|(?:\\{4}|\\{2}|\\)(?=' + NAME + '{2}))'
@@ -28,7 +28,7 @@ def listed_texts(value):
 
 
 def exceptions(root):
-    listed = config(root).get('paths', {}).get('exception', [])
+    listed = config_of(root).get('paths', {}).get('exception', [])
     for exception in listed:
         kinds = [key for key in ('texts', 'keys') if key in exception]
         if not listed_texts(exception.get('paths')) or len(kinds) != 1 or not listed_texts(exception[kinds[0]]) \

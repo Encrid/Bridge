@@ -6,7 +6,7 @@ import re
 import subprocess
 from pathlib import Path
 
-from shared import arguments, config, die, report, repository
+from shared import arguments, config_of, die, report, repository
 
 BRANCHES = ('dev', 'main')
 SCISSORS = ' ------------------------ >8 ------------------------'
@@ -64,7 +64,7 @@ def main():
     args = arguments('--commits', '--message')
     if args.message is not None:
         message, noted = message_of(args.message, args.root)
-        return report(noted + faults(message, config(args.root)['commits']), 1, 'commit message')
+        return report(noted + faults(message, config_of(args.root)['commits']), 1, 'commit message')
     head = subprocess.run(['git', '-C', str(args.root), 'rev-parse', '--verify', '-q', 'HEAD'], capture_output=True)
     if args.commits is None and not (repository(args.root) and head.returncode == 0):
         return report([], 0, 'commits')
@@ -77,7 +77,7 @@ def main():
     if done.returncode:
         die('git log %s: %s' % (' '.join(span), done.stderr.strip()))
     commits = [entry.strip('\n').partition('\n') for entry in done.stdout.split('\0') if entry.strip()]
-    rules = config(args.root)['commits']
+    rules = config_of(args.root)['commits']
     report(['%s: %s' % (name, fault) for name, _, message in commits for fault in faults(message.strip(), rules)],
            len(commits), 'commits')
 

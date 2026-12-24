@@ -4,7 +4,7 @@
 import re
 from pathlib import Path
 
-from shared import arguments, config, die, ours, report, this_target, variables
+from shared import arguments, config_of, die, ours, report, this_target, variables
 
 SPEC = r'%[-+ #0]*(?:\*|\d+)?(?:\.(?:\*|\d+))?(?:hh|h|ll|l|z|j|t)?[diouxXcsfgeEp]'
 TOKEN = re.compile(r'%%(?:hh|h|ll|l|z|j|t)?[diouxXcsfgeEp]|%%|' + SPEC)
@@ -53,7 +53,7 @@ def checked(root, out):
     files = sorted(ours(root))
     quoted = '\n'.join((root / path).read_text(encoding='utf-8') for path in files
                        if path == 'readme.md' or path.startswith(('docs/extern/', 'docs/usage/')))
-    settings = config(root)
+    settings = config_of(root)
     writers = settings.get('test', {}).get('writers', [])
     code = [path for path in files if writers and path.startswith(('src/', 'include/')) and path.endswith(('.c', '.h'))]
     found, count = [], 0
@@ -72,7 +72,7 @@ def checked(root, out):
 
 def main():
     args = arguments()
-    settings = config(args.root)
+    settings = config_of(args.root)
     checked(args.root, Path(variables(settings, args, args.target or this_target(settings['targets']), '')['out']))
 
 

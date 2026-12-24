@@ -143,7 +143,7 @@ def kept_apart(root, tree, user, how, broken):
     if broken == 'ignored' and how == 'config':
         patched(tools / 'shared.py', "if not path.name.endswith('.local.toml')]", "if True]")
     if how == 'config':
-        reader = 'import sys; sys.path.insert(0, sys.argv[1]); import shared; print(sorted(shared.config(shared.HERE, True)["build"]))'
+        reader = 'import sys; sys.path.insert(0, sys.argv[1]); import shared; print(sorted(shared.config_of(shared.HERE, True)["build"]))'
         out = subprocess.run([sys.executable, '-I', '-c', reader, str(tools)], env=users(user, NAMES), capture_output=True,
                              text=True, errors='replace').stdout
         good = 'cache' in out and 'zig_global_cache' not in out

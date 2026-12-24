@@ -4,7 +4,7 @@
 import ast
 import hashlib
 
-from shared import arguments, config, die, report
+from shared import arguments, config_of, die, report
 
 TOOLS = '.toolchain/tools/'
 WRITE = '[copied] %s: write the hash of the file, or a table with the hash of each name'
@@ -105,7 +105,7 @@ def main():
     if args.of:
         print('\n'.join(listed_of(args.root, args.of)))
         return
-    table = config(args.root).get('copied', {})
+    table = config_of(args.root).get('copied', {})
     count = sum(len(listed) if isinstance(listed, dict) else 1 for listed in table.values())
     report([fault for name, listed in sorted(table.items()) for fault in copy_faults(args.root, name, listed)], count,
            'copied parts')
