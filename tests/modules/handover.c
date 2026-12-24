@@ -10,6 +10,8 @@ static uint32_t pack;
 static uint32_t doomed;
 static uint32_t given;
 static uint32_t grown;
+static uint32_t sent;
+static uint32_t word;
 
 static uint32_t read_setting(enum handover_setting at)
 {
@@ -33,6 +35,9 @@ static void declare(void)
     doomed = read_setting(HANDOVER_DOOMED);
     given = read_setting(HANDOVER_GIVEN);
     grown = read_setting(HANDOVER_GROWN);
+    sent = read_setting(HANDOVER_SENT);
+    word = BRIDGE_COMPONENT("handover:Word", word_t, BRIDGE_DELETE,
+        BRIDGE_MESSAGE);
     handover_wait(num, read_setting(HANDOVER_HEARD));
 }
 
@@ -49,12 +54,19 @@ BRIDGE_EXPORT(init) int init(void)
         handover_give(id, pack, i % 4);
         handover_say("made", id, i + 1);
     }
+#ifdef HANDOVER_SECOND
+    id = bridge_spawn();
+    bridge_attach(id, BRIDGE_DECLARE_TAG("handover:Mark", BRIDGE_DELETE,
+        BRIDGE_SPARSE_SET), BRIDGE_ZEROED);
+    handover_say("mark", id, 0);
+#endif
     return (0);
 }
 
 /*
 ** Clones the entities, whose first index is a setting. Then 2 bits of undone
-** for each copy tell if it loses its items, or is destroyed.
+** for each copy tell if it loses its items, or is destroyed. A part of the
+** copies is cloned again: these copies are void.
 */
 BRIDGE_EXPORT(reload) int reload(void)
 {
@@ -67,10 +79,15 @@ BRIDGE_EXPORT(reload) int reload(void)
     if (fails == HANDOVER_EARLY)
         return (5);
     declare();
-    out = handover_clone(first, count);
+    out = handover_clone(1ull << 32 | first, count, "copy");
+    if (read_setting(HANDOVER_AGAIN))
+        (void)handover_clone(acc_get_own_64(out),
+            read_setting(HANDOVER_AGAIN), "void");
     for (uint32_t i = 0; i < count; i++) {
-        if ((undone >> 2 * i & 3) == 1)
+        if ((undone >> 2 * i & 3) == 1) {
             bridge_detach(acc_get_own_64(out + 8 * i), pack);
+            handover_say("less", acc_get_own_64(out + 8 * i), 0);
+        }
         if ((undone >> 2 * i & 3) != 2)
             continue;
         bridge_destroy(acc_get_own_64(out + 8 * i));
@@ -87,6 +104,8 @@ BRIDGE_EXPORT(shutdown) int shutdown(void)
 {
     uint64_t id = 0;
 
+    for (uint32_t i = 0; i < sent; i++)
+        HANDOVER_SEND(word, i + 1, 0);
     for (uint32_t i = 0; i < grown; i++) {
         id = bridge_spawn();
         BRIDGE_ATTACH(id, num, ((num_t){ 100 + i }));
@@ -98,7 +117,7 @@ BRIDGE_EXPORT(shutdown) int shutdown(void)
         if (!(doomed >> i & 1))
             continue;
         bridge_destroy(id - i);
-        handover_say("gone", id - i, 0);
+        handover_say("kill", id - i, 0);
     }
     return (0);
 }

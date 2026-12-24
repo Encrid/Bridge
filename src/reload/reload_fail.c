@@ -68,7 +68,7 @@ int reload_fail(reloading_t *r)
     (void)schedule_build(w, r->err.text, sizeof(r->err.text));
     if ((!r->side_by_side) & !cut) {
         w->layout_moved = 1;
-        block_apply(w, true);
+        block_barrier(w);
     }
     return (1);
 }

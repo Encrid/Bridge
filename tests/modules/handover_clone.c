@@ -19,18 +19,17 @@ void handover_give(uint64_t id, uint32_t slot, uint32_t count)
     BRIDGE_ATTACH(id, slot, p);
 }
 
-/* Each entity of the first generation, from index first. */
-uint32_t handover_clone(uint32_t first, uint32_t count)
+uint32_t handover_clone(uint64_t first, uint32_t count, const char *word)
 {
     uint64_t from[16];
     const uint32_t out = bridge_take_scratch(8 * count);
 
     for (uint32_t i = 0; i < count; i++)
-        from[i] = 1ull << 32 | (first + i);
+        from[i] = first + i;
     (void)bridge_clone(BRIDGE_STATE(bridge_clone_t, count,
         bridge_put(from, 8 * count), out));
     for (uint32_t i = 0; i < count; i++)
-        handover_say("copy", acc_get_own_64(out + 8 * i), first + i);
+        handover_say(word, acc_get_own_64(out + 8 * i), (uint32_t)first + i);
     return (out);
 }
 
@@ -68,13 +67,15 @@ void handover_clash(uint32_t slot)
     BRIDGE_ADD_SYSTEM("two", "update", &term, 1, nullptr, 0, nullptr, 0);
 }
 
-/* The first entity that it hears of is the first of those that it clones. */
+/* The bits from 8 up are how often it hears before it clones. */
 BRIDGE_EXPORT(heard) int heard(void)
 {
     const uint32_t count = waits;
 
-    waits = 0;
-    if (count && bridge_get_trigger_count(observer))
-        (void)handover_clone(1, count);
+    if (!count || !bridge_get_trigger_count(observer))
+        return (0);
+    waits = count > 0xff ? count - 0x100 : 0;
+    if (count <= 0xff)
+        (void)handover_clone(1ull << 32 | 1, count, "copy");
     return (0);
 }

@@ -1020,6 +1020,8 @@ A single module without `BACKEND_SIDE_BY_SIDE` reloads alone: Bridge shuts its o
 
 The old and the new instance take entity ids and bytes of the persistent arena from one supply.
 Each id and each byte goes to one instance only.
+The changes of the `shutdown` of the old instance apply before those of the `reload` of the new one.
+An id that the new instance took is held until then, so the old instance cannot change it.
 
 The result is 0 if every new instance runs. Else the result is 1, and nothing of the list changes. The free ids stay too.
 An id that a refused `reload` spawned names no entity, and the old instance can spawn the same id. Do not keep it.
@@ -1039,6 +1041,7 @@ If a new config states fewer `spawns`, the module keeps that many ready ids. Bri
 When a reload fails, Bridge calls `shutdown` of each new instance whose `reload` gave 0, before it destroys that instance.
 With `BACKEND_SIDE_BY_SIDE`, a reload that fails keeps the old instance running, as it was.
 Without it, a single reload that fails stops the module, and keeps what it declared. A later reload brings it back.
+What the `shutdown` of its old instance changed stays. A barrier follows, so the observers of the other modules hear those changes.
 
 ## bridge_list_modules
 

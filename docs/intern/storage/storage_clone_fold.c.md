@@ -5,15 +5,9 @@ This file folds a clone change, and runs the pass that places the copies.
 ## The fold
 
 `fold_run` hands each clone change to `storage_fold_clone`, in the order of the queue.
-Each new id begins as a changed entity, with the bit `CLONED`.
+Each new id begins as a changed entity, with the bit `CLONED`. A block holds only live ids, so each new id is alive.
 Its work set gets each type that its source carries, but those of `get_uncopied`: `docs/intern/storage/storage_husk.h.md`. With observers, its attached set gets them too.
 A dead source gives nothing, so the copy stays empty.
-
-A new id can be dead, and then its pair gives nothing.
-In a reload, the queue of the new instance waits while the changes of the `shutdown` of the old one apply.
-That apply also makes the new ids live, so a `destroy` of such an id in the `shutdown` kills it before its copy exists.
-In a group, a change of another new instance can do the same, when its queue applies first.
-The entry of a dead entity names no table, so a read of its set would be outside the array of the sets.
 
 ## The pass
 

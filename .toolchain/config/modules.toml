@@ -852,6 +852,7 @@ sources = ["tests/modules/cloner.c"]
 [[modules]]
 name = "handover"
 sources = ["tests/modules/handover.c", "tests/modules/handover_clone.c", "tests/binding/offsets_*.c"]
+variants = [{ name = "handover-second", defines = ["HANDOVER_SECOND"] }]
 
 [[modules]]
 name = "handover-adder"

@@ -77,4 +77,4 @@ It writes nothing if the ranges do not fit in the span region.
 | `block_write_header` | Writes the header at offset 0 of the private memory of a module: where its regions begin, and how many of each thing there are. Gives 1 when the entity index is outside the block. |
 | `write_caps` | Writes `abi` and `size`, and lays `kept`, the capability table and the arena bounds into the header. |
 | `write_owned` | Writes the owned ranges of the shared arena after the capability table. |
-| `block_hand_out` | Ends the hold on the ids that each module of the work list handed out, and on those that it took from its `lender`. |
+| `block_hand_out` | Ends the hold on the ids that each module of the work list handed out. It also ends the hold on those that it took from its `lender`, from `lent` on. |

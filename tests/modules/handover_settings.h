@@ -8,6 +8,7 @@
 
 /* The place of each setting of the module handover, by its name. */
 enum handover_setting {
+    HANDOVER_AGAIN,
     HANDOVER_COUNT,
     HANDOVER_DOOMED,
     HANDOVER_FAILS,
@@ -15,6 +16,7 @@ enum handover_setting {
     HANDOVER_GIVEN,
     HANDOVER_GROWN,
     HANDOVER_HEARD,
+    HANDOVER_SENT,
     HANDOVER_UNDONE,
     HANDOVER_SETTINGS
 };
