@@ -3,6 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bridge_claim.h"
 #include "storage_change.h"
 #include "storage_clone.h"
 #include "storage_husk.h"
@@ -30,6 +31,7 @@ void storage_fold_clone(storage_t *r, const uint8_t *pairs, uint32_t count)
 
     for (uint32_t i = 0; i < count; i++) {
         memcpy(pair, pairs + 16u * i, 16);
+        BRIDGE_CLAIM(!r->index[(uint32_t)pair[1]].table);
         begin_entity(r, (uint32_t)pair[1]);
         r->folded[(uint32_t)pair[1]] |= CLONED;
         if (is_alive(r, pair[0]))
