@@ -26,8 +26,8 @@ Then two old fields never meet in one new field, and a struct that held both kee
 
 A field is of the type that it was if both of these are true:
 
-- It is of the same kind.
-- Where it names a declared type, it names a type of that name: the type, what a reload made of it, or an old description.
+- It is of the same kind, and so is each item of a list.
+- Where it names a declared type, it named a type of that name: the type, what a reload made of it, or an old description.
 
 At a reload, a type that a field holds changes only with the module that declares both types: `docs/intern/abi/abi_replace.c.md`.
 That type is declared first, and its own relay refuses a field of another type in it.

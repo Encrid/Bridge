@@ -108,6 +108,9 @@ int abi_relay_cells(relaying_t *l, const relay_at_t *at,
 
 int abi_relay(module_t *m, declared_type_t *was, enum bridge_kind kind,
     const schema_t *is);
+int abi_check_integer(module_t *m, const char *what, const schema_t *was,
+    const schema_t *is);
+
 int abi_check_constants(module_t *m, const char *what,
     const declared_type_t *was, const schema_t *is);
 int abi_check_held(relaying_t *l, const char *path,

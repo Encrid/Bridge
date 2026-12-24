@@ -43,6 +43,18 @@ void relay_spoil_was(relay_trial_t *x, [[maybe_unused]] rules_rng_t *r)
         snprintf(x->old.c.f[at].name, sizeof(x->old.c.f[at].name), "gr");
 }
 
+/* The list of the old pl:L had items of another type. */
+void relay_spoil_list(relay_trial_t *x, rules_rng_t *r)
+{
+    const relay_field_t *is = &x->now.l;
+    relay_field_t *was = &x->old.l;
+
+    x->on_list = true;
+    while (was->what == is->what && (was->what != RELAY_PRIM
+        || was->prim == is->prim))
+        relay_make_list(was, r);
+}
+
 void relay_shuffle(relay_field_t *f, uint32_t n, rules_rng_t *r)
 {
     relay_field_t keep;

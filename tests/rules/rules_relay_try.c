@@ -51,6 +51,18 @@ static void describe_struct(relay_olds_t *o, const relay_types_t *t,
     describe(o, name, BRIDGE_STRUCT, text);
 }
 
+static void describe_list(relay_olds_t *o, const relay_types_t *t)
+{
+    char text[PLAN_LINE];
+    relay_laid_t l;
+
+    relay_lay_list(t, &l);
+    relay_write_list(&t->l, text, sizeof(text));
+    o->size = l.size;
+    o->align = l.align;
+    describe(o, "pl:L", BRIDGE_STRUCT, text);
+}
+
 /* The old descriptions of trial x: the type it relays comes first. */
 static void describe_olds(const relay_trial_t *x, relay_olds_t *o)
 {
@@ -63,10 +75,12 @@ static void describe_olds(const relay_trial_t *x, relay_olds_t *o)
         describe(o, "pl:T", BRIDGE_STRUCT, "{ int32_t a; }");
         return;
     }
-    if (!x->on_enum) {
+    if (x->on_list)
+        describe_list(o, &x->old);
+    else if (!x->on_enum)
         describe_struct(o, &x->old, &x->old.c, "pl:C");
+    if (!x->on_enum)
         describe_struct(o, &x->old, &x->old.n, "pl:N");
-    }
     o->size = RELAY_PRIMS[x->old.e.base].size;
     o->align = o->size;
     relay_write_enum(&x->old.e, text, sizeof(text));

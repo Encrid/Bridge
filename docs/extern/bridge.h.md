@@ -2146,6 +2146,7 @@ The reason is a refusal of a reload that the change of layout meets: `docs/exter
 - `the value has <bytes> bytes, and '<component>' had <bytes>`
 - `a room of <bytes> bytes holds no value of '<component>': it has <bytes>`
 - `field '<path>' of type '<type>' is an integer of <bytes> bytes here and was one of <bytes>: every value kept of it would be read as another`
+- `field '<path>' of type '<type>' is of the integer <integer> here and was of <integer>: every value kept of it would be read as another`
 - `field '<path>' of type '<type>' has no constant '<name>' here, which it had: a value kept of it would mean nothing`
 - `field '<path>' of type '<type>': its constant '<name>' is <number> here and was <number>, and every value kept of it would mean something else`
 - `field '<path>' of type '<type>' has no old description here, and a relay reads no value of it without its old width and constants`

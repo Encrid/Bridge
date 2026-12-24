@@ -77,6 +77,10 @@ void relay_carry_field(relay_trial_t *x, uint32_t i, const relay_laid_t *was,
     if (k >= 0 && is_other_type(f, &x->now.c.f[k]))
         snprintf(x->refusal, RELAY_TEXT, "field '%s' is of another type "
             "than it was", path);
+    if (k >= 0 && f->what == RELAY_ENUM && x->old.e.base != x->now.e.base)
+        snprintf(x->refusal, RELAY_TEXT, "field '%s' of type 'pl:E' is of "
+            "the integer %s here and was of %s", path,
+            RELAY_PRIMS[x->now.e.base].name, RELAY_PRIMS[x->old.e.base].name);
     if (k < 0 || f->count > x->now.c.f[k].count)
         relay_add_lost(x, path);
     if (k >= 0 && f->what == RELAY_NESTED)

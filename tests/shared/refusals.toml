@@ -18,7 +18,7 @@ why = "no world is there yet, and bridge_set_order has its own trials"
 [[group]]
 doc = "docs/extern/bridge.h.md"
 heading = "A relay refused"
-count = 20
+count = 21
 trial = "relay-none"
 
 [[group]]
@@ -78,7 +78,7 @@ trial = "act-describe"
 [[group]]
 doc = "docs/extern/bridge_abi.h.md"
 heading = "At a reload"
-count = 13
+count = 14
 trial = "again-status"
 
 [[group]]

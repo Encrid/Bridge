@@ -35,8 +35,10 @@ static int check_type(relaying_t *l, const relay_at_t *at,
     bool cut = BRIDGE_CUT(relay_field_type);
     bool list = (old->kind == SCHEMA_LIST) & !BRIDGE_CUT(abi_relay_items);
     enum schema_kind kind = list ? old->item : old->kind;
+    bool gone = !holds & !BRIDGE_CUT(relay_items_gone);
 
-    if ((old->kind != new->kind || (held && strcmp(holds->name, held->name))
+    if ((old->kind != new->kind
+        || (held && (gone || strcmp(holds->name, held->name)))
         || (list && old->item != new->item)) & !cut)
         return (abi_refuse(l->m, "field '%s' is of another type than it was, "
             "and bytes of one type are not a value of another", at->path));

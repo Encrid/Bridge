@@ -44,14 +44,9 @@ int abi_check_constants(module_t *m, const char *what,
     const declared_type_t *was, const schema_t *is)
 {
     uint32_t i = 0;
-    bool wide = BRIDGE_CUT(relay_enum_widen);
-    bool fixed = BRIDGE_CUT(relay_enum_gain);
 
-    if (((was->s.size != is->size) & !wide) | (fixed
-        & (was->s.constant_count != is->constant_count)))
-        return (abi_refuse(m, "%s is an integer of %u bytes here and was one "
-            "of %u: every value kept of it would be read as another", what,
-            is->size, was->s.size));
+    if (abi_check_integer(m, what, &was->s, is))
+        return (1);
     while (i < was->s.constant_count) {
         if (check_constant(m, what, is, &was->s.constants[i]))
             return (1);
