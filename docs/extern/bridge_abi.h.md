@@ -789,6 +789,7 @@ A tick counts the levels of systems, the barriers and the toggles that the host 
 
 - A system that ran gives the number to each column that a term of `BRIDGE_WRITE` names, in each table of its spans. It does so also when it wrote no value.
 - A write term of `BRIDGE_TARGET_AND`, or of a table in a walk of a sparse set, writes tables that are in no span. The system gives the number to its column in each table.
+- The own changes of an exclusive system can leave its terms no table. Each write term then gives the number to its column in each table.
 - An attach marks the column that receives its value. A detach and a destroy give no number.
 - A row that moves gives the column where it arrives the larger of the two numbers.
 - A table of a sparse set has the column of its component, which an attach and a write term mark too.
