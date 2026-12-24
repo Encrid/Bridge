@@ -56,6 +56,8 @@ static bool put_rows(refused_t *x, uint32_t rows, const char *const *names,
 ** Makes the rows of the trial reload-apart. Without a:Row, the rows of the
 ** third table go to the first one, which grows and leaves its block. Then
 ** those of the last table go to the second one, which grows into that block.
+** The 8 rows more give each of the 2 tables its longer block now, so the
+** first one has another block behind it, and cannot grow where it is.
 */
 bool refused_fill(refused_t *x)
 {
@@ -64,7 +66,8 @@ bool refused_fill(refused_t *x)
         { "a:Lit", "a:Row" } };
 
     return (!bridge_spawn(x->s.h.w, A_ID, x->own, 4)
-        && put_rows(x, 104, SETS[0], 2) && put_rows(x, 240, SETS[1], 1)
+        && put_rows(x, 104, SETS[0], 2) && put_rows(x, 8, SETS[0], 2)
+        && put_rows(x, 160, SETS[1], 1) && put_rows(x, 8, SETS[1], 1)
         && put_rows(x, 96, SETS[2], 3) && put_rows(x, 96, SETS[3], 2));
 }
 
