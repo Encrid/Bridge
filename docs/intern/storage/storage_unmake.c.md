@@ -15,7 +15,8 @@ No other table is so between two barriers, since `forget_all` puts each table wi
 Storage gives the ids back as they were. So the next table gets the same id as with no refused reload:
 
 1. The ids from `high` up go, and `table_high` is `high` again.
-2. The ids that came from the list of the free ids go back in their old order, which `table_next` still holds.
+Storage gives the ids back as they were, in 3 steps. So the next table gets the same id as in a world without that reload.
+
 3. A new table can have the id of an empty table that `make_table` freed at `[budget] tables`. Storage frees that table last.
 
 In the third case, the empty table does not come back: `docs/extern/bridge.h.md`, *The empty tables*.
