@@ -68,6 +68,7 @@ bool storage_fold_moves(const convert_t *c)
     if (!is_short(r))
         return (true);
     storage_unmake_tables(r, high, first);
-    forget_all(r);
+    forget_changed(r);
+    forget_sets(r);
     return (false);
 }

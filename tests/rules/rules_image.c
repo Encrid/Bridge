@@ -24,21 +24,6 @@ rules_bytes_t rules_take(bridge_world_t *w, int64_t since)
     return (b);
 }
 
-bool rules_same(rules_bytes_t a, rules_bytes_t b, rules_try_t *t,
-    const char *what)
-{
-    int64_t i = 0;
-
-    if (a.len > 0 && a.len == b.len && !memcmp(a.at, b.at, (size_t)a.len))
-        return (true);
-    while (i < a.len && i < b.len && a.at[i] == b.at[i])
-        i++;
-    snprintf(t->why, sizeof(t->why), "%s: the images differ at byte %lld, "
-        "of %lld and %lld bytes", what, (long long)i, (long long)a.len,
-        (long long)b.len);
-    return (false);
-}
-
 uint64_t rules_section(rules_bytes_t b, uint32_t id, uint64_t *at)
 {
     uint64_t pos = b.len >= 16 && b.at && b.at[12] == 2 ? 56 : 40;
@@ -58,6 +43,43 @@ uint64_t rules_section(rules_bytes_t b, uint32_t id, uint64_t *at)
         pos += 16 + len + (8u - len % 8u) % 8u;
     }
     return (0);
+}
+
+/* Gives the section of the byte at, and its place in the section. */
+static uint32_t find_section(rules_bytes_t b, uint64_t *at)
+{
+    uint64_t pos;
+    uint64_t len;
+    uint32_t id = 0;
+
+    while (id < 11) {
+        len = rules_section(b, id, &pos);
+        if (*at >= pos && *at < pos + 16 + len + 8) {
+            *at -= pos;
+            return (id + 1);
+        }
+        id++;
+    }
+    return (0);
+}
+
+bool rules_same(rules_bytes_t a, rules_bytes_t b, rules_try_t *t,
+    const char *what)
+{
+    int64_t i = 0;
+    uint64_t in;
+    uint32_t id;
+
+    if (a.len > 0 && a.len == b.len && !memcmp(a.at, b.at, (size_t)a.len))
+        return (true);
+    while (i < a.len && i < b.len && a.at[i] == b.at[i])
+        i++;
+    in = (uint64_t)i;
+    id = find_section(a, &in);
+    snprintf(t->why, sizeof(t->why), "%s: the images differ at byte %lld, "
+        "of %lld and %lld bytes, in section %u at %llu", what, (long long)i,
+        (long long)a.len, (long long)b.len, id, (unsigned long long)in);
+    return (false);
 }
 
 uint32_t rules_count_sections(rules_bytes_t b)
