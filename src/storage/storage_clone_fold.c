@@ -27,9 +27,12 @@ static void take_set(storage_t *r, uint64_t from, uint32_t to)
 void storage_fold_clone(storage_t *r, const uint8_t *pairs, uint32_t count)
 {
     uint64_t pair[2];
+    bool cut = BRIDGE_CUT(clone_gone);
 
     for (uint32_t i = 0; i < count; i++) {
         memcpy(pair, pairs + 16u * i, 16);
+        if ((!is_alive(r, pair[1])) & !cut)
+            continue;
         begin_entity(r, (uint32_t)pair[1]);
         r->folded[(uint32_t)pair[1]] |= CLONED;
         if (is_alive(r, pair[0]))
