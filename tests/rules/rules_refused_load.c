@@ -109,7 +109,7 @@ static bool try_group(refused_t *x)
     lose(&a[0], LOST);
     if (kind == GROUP_SPLIT) {
         state_split(&a[0], SPLIT_ID, "sliced-fill");
-        a[0].cfg.loss_count = 0;
+        a[0].cfg.loss_count = BRIDGE_NONE;
     }
     return (bridge_reload(x->s.h.w, a, kind == GROUP_NONE ? 0 : 2));
 }

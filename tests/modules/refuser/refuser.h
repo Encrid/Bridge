@@ -22,7 +22,7 @@
         #define ROW_FIELDS { int32_t x; uint32_t n; }
     #endif
     #ifdef REFUSER_WIDE
-        #define WIDE_FIELDS { int32_t x; uint32_t n[1 << 20]; }
+        #define WIDE_FIELDS { int32_t x; uint32_t n[1048576]; }
     #else
         #define WIDE_FIELDS ROW_FIELDS
     #endif
