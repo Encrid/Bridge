@@ -329,7 +329,8 @@ On another backend, the call returns, and the invocation fails when it ends.
 
 A refused call changes nothing. In a system or an observer, what the invocation did before that call stays.
 Thus the barrier applies the changes that it queued before, and the module keeps the ids and the bytes that it took.
-In `init` and `reload`, nothing stays: `docs/extern/bridge.h.md`, *bridge_load*.
+In `init`, nothing stays: `docs/extern/bridge.h.md`, *bridge_load*.
+In `reload`, only what it wrote over the bytes of the old instance stays: `docs/extern/bridge.h.md`, *bridge_reload*.
 
 ### The size of a struct
 
@@ -1355,6 +1356,7 @@ A slot of `find` holds the type, as a slot of `declare` does. The type stays in 
 
 A system of `BRIDGE_RUN_SPLIT` in more than one slice cannot call `find`, as for `alloc`.
 When its last declarer unloads, its `on_unload` applies to its entities, and the type stays, empty, until each finder unloads.
+A finder can attach the type after that. When the last finder unloads, each entity loses the type, as with `BRIDGE_STRIP`.
 A reload of a declarer that changes the layout of the type is refused while another module holds it: *At a reload*.
 
 `find` runs at any time. In `init` and `reload`, it gives the slot of a new type at once.
