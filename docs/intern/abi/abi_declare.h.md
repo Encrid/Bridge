@@ -90,6 +90,7 @@ These files check the type, make it, and lay it out again at a reload.
 | `abi_check_constants` | `src/abi/abi_relay.c` | Refuses an enum or a bitmask whose width or constants changed, with the name that the refusal gives it: `docs/intern/abi/abi_relay.c.md`, *Functions*. 1 with a refusal. |
 | `abi_check_stated` | `src/abi/abi_stated.c` | Checks what a declaration states: `docs/intern/abi/abi_stated.c.md`, *Functions*. |
 | `abi_check_policy` | `src/abi/abi_policy.c` | Checks the grant, the policy and the storage layout of a declaration: `docs/intern/abi/abi_policy.c.md`, *Functions*. 1 with a refusal. |
+| `abi_hold_declared` | `src/abi/abi_policy.c` | Makes the module a declarer of a type that it has a slot of: `docs/intern/abi/abi_policy.c.md`, *Functions*. |
 | `abi_check_on_destroy` | `src/abi/abi_on_destroy.c` | Checks the `on_destroy` that a declaration states: `docs/intern/abi/abi_on_destroy.c.md`, *Functions*. 1 with a refusal. |
 | `abi_check_same_on_destroy` | `src/abi/abi_on_destroy.c` | Checks that a declaration agrees with the `on_destroy` of its type: `docs/intern/abi/abi_on_destroy.c.md`, *Functions*. 1 with a refusal. |
 | `abi_check_on_clone` | `src/abi/abi_on_clone.c` | Checks the `on_clone` that a declaration states: `docs/intern/abi/abi_on_clone.c.md`, *Functions*. 1 with a refusal. |

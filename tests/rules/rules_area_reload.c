@@ -9,7 +9,8 @@
 static const rules_entry_t RULES[] = {
     { "relay", rules_relay },
     { "reload", rules_reload },
-    { "declare", rules_declare }
+    { "declare", rules_declare },
+    { "found", rules_found }
 };
 
 uint32_t rules_area_reload(const rules_entry_t **rules)
