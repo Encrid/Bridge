@@ -56,6 +56,19 @@ static void read_table(storage_t *r, image_in_t *in, uint32_t t,
         storage_restore_set(r, in, t, &tab);
 }
 
+static void read_sets(storage_t *r, image_in_t *in)
+{
+    uint32_t stamp;
+
+    for (uint32_t id = 0; r->stamps && id < r->type_room; id++) {
+        if (!r->types[id] || r->types[id]->kept != BRIDGE_SPARSE_SET)
+            continue;
+        stamp = image_u32(in);
+        if (in->write)
+            *get_stamp(r, 0, id) = stamp;
+    }
+}
+
 void storage_restore_tables(storage_t *r, image_in_t *in)
 {
     uint32_t high = image_u32(in);
@@ -67,6 +80,7 @@ void storage_restore_tables(storage_t *r, image_in_t *in)
         && head < high && keep_head < high && keep_tail < high,
         "its tables are more than [budget] tables"))
         return;
+    read_sets(r, in);
     for (uint32_t t = 1; t < high && !in->why; t++)
         read_table(r, in, t, high);
     if (!in->write)
