@@ -11,7 +11,7 @@
 #include "storage_marks.h"
 #include "storage_sets.h"
 #include "storage_space_marks.h"
-#include "storage_stamp.h"
+#include "storage_row_stamp.h"
 #include "storage_walk.h"
 
 static bool has_moved(const storage_t *r, uint32_t t, const row_mark_t *old)
@@ -21,7 +21,7 @@ static bool has_moved(const storage_t *r, uint32_t t, const row_mark_t *old)
 
     if ((old->rows != r->tables[t].rows) & !BRIDGE_CUT(storage_marks_rows))
         return (true);
-    if (is_since(r->row_stamps[t], r->marked))
+    if (is_since(*get_row_stamp(r, t), r->marked))
         return (true);
     while (id < r->type_room) {
         if (is_since(*get_stamp(r, t, id), r->marked))

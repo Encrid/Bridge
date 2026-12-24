@@ -25,6 +25,13 @@ static void put_stamps(const storage_t *r, uint32_t t, image_out_t *o)
     }
 }
 
+static void put_sets(const storage_t *r, image_out_t *o)
+{
+    for (uint32_t id = 0; r->stamps && id < r->type_room; id++)
+        if (r->types[id] && r->types[id]->kept == BRIDGE_SPARSE_SET)
+            image_put_u32(o, *get_stamp(r, 0, id));
+}
+
 static void put_table(const storage_t *r, uint32_t t, image_out_t *o)
 {
     const table_t *tab = &r->tables[t];
@@ -52,6 +59,7 @@ void storage_image_tables(const storage_t *r, image_out_t *o)
     image_put_u32(o, r->table_free);
     image_put_u32(o, r->keep_head);
     image_put_u32(o, r->keep_tail);
+    put_sets(r, o);
     for (uint32_t t = 1; t < r->table_high; t++)
         put_table(r, t, o);
 }

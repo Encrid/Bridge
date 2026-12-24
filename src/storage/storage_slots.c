@@ -7,6 +7,7 @@
 
 #include "storage_list.h"
 #include "storage_set.h"
+#include "storage_stamp.h"
 
 uint32_t storage_count_free_sets(const storage_t *r)
 {
@@ -68,4 +69,5 @@ void storage_undeclare(storage_t *r, storage_type_t *type)
         storage_drop_messages(r, type);
     storage_forget_fields(r, type);
     r->types[type->id] = nullptr;
+    stamp_column(r, 0, type->id, 0);
 }
