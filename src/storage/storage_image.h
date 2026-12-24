@@ -91,7 +91,7 @@ bool storage_image_share_part(const storage_t *r, const range_t *range,
     uint32_t use, image_out_t *o);
 bool storage_image_parted(const storage_t *r, const image_out_t *o);
 bool storage_image_cell_part(const storage_t *r, uint32_t slot,
-    uint32_t holders, image_out_t *o);
+    image_out_t *o);
 
 void storage_image_cells(const storage_t *r, image_out_t *o);
 

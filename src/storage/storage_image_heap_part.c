@@ -20,7 +20,7 @@ static bool is_heap_parted(const storage_t *r, const image_out_t *o,
     uint64_t part = 8;
     uint64_t whole = 0;
 
-    if (!o->delta || !c || is_since(c->born, o->since))
+    if (!o->delta || is_since(c->born, o->since))
         return (false);
     for (uint32_t i = 0; i <= c->count; i++) {
         whole += i < c->count ? 24ull + c->blocks[i].len : 0;
