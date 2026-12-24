@@ -55,6 +55,28 @@ void planned_add_system(const test_api_t *api, planned_line_t *l)
     planned.system_count++;
 }
 
+/* x <phase> <type> <drops> <answer>: the next system, which runs alone. */
+void planned_add_alone(const test_api_t *api, planned_line_t *l)
+{
+    uint32_t k = planned.system_count % PLANNED_MOST;
+    char name[2] = { 's', (char)('a' + k) };
+    bridge_term_t term = { 0, BRIDGE_READ, BRIDGE_AND, 0 };
+    bridge_system_statement_t st = { .struct_size = sizeof(st),
+        .name_len = 2, .term_count = 1, .idle = BRIDGE_IDLE_SKIP,
+        .run = BRIDGE_RUN_EXCLUSIVE };
+    const char *phase;
+
+    st.phase_len = planned_read_word(l, &phase);
+    term.slot = planned.types[planned_read_number(l) % PLANNED_MOST];
+    planned.drops[k] = planned_read_number(l);
+    planned.answers[k] = planned_read_number(l);
+    st.terms = test_put(api, &term, sizeof(term));
+    st.name = test_put(api, name, 2);
+    st.phase = test_put(api, phase, st.phase_len);
+    planned.systems[k] = api->add_system(api, test_put(api, &st, sizeof(st)));
+    planned.system_count++;
+}
+
 /*
 ** o <events> <terms> <before> <changes> <attach>: the observer oa, ob, ...
 ** in order. It attaches the type of attach to each entity that enters it.

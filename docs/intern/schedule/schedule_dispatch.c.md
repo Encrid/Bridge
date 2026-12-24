@@ -71,4 +71,4 @@ When `validate` is off, it makes no check, and the cost is one test.
 | `after_call` | Times the run when `profile` is on, checks the columns when `validate` is on, then clears the header. |
 | `write_call` | Writes in the header which system runs, its row of access, and how many slices it has when the module splits. |
 | `run_system` | Writes which system runs in the header, and calls it between the two steps of the trace when a host listens. Then `after_call` ends the run. |
-| `schedule_run_job` | What a thread runs: the due systems of one job, in the order the module registered them. |
+| `schedule_run_job` | What a thread runs: the due systems of one job, in the order the module registered them. The main job notes in `called` which ones are due, for the count after the level. A worker notes nothing. |

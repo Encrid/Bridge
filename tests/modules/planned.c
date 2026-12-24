@@ -8,8 +8,8 @@
 planned_t planned;
 
 /*
-** Follows one line of the plan: t declares a type, s registers a system and
-** o registers an observer. tests/rules/rules_plan.h tells each line.
+** Follows one line of the plan: t declares a type, s and x register a
+** system, and o an observer. tests/rules/rules_plan.h tells each line.
 */
 static void follow_line(const test_api_t *api, const char *at, uint32_t len)
 {
@@ -21,6 +21,8 @@ static void follow_line(const test_api_t *api, const char *at, uint32_t len)
         planned_declare(api, &l);
     else if (at[0] == 's')
         planned_add_system(api, &l);
+    else if (at[0] == 'x')
+        planned_add_alone(api, &l);
     else if (at[0] == 'o')
         planned_observe(api, &l);
 }

@@ -70,5 +70,6 @@ bool rules_order(rules_try_t *t);
 bool rules_own(rules_try_t *t);
 bool rules_pairs(rules_try_t *t);
 bool rules_phase(rules_try_t *t);
+bool rules_called(rules_try_t *t);
 
 #endif

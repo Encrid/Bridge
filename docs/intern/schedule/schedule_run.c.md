@@ -9,8 +9,9 @@ This file runs a phase: a level at a time, one job for each module, and then it 
 
 1. `schedule_hand_job` hands each job of the level: `docs/intern/schedule/schedule_jobs.c.md`, *A run of the jobs*.
 2. `schedule_run_batch` runs the handed jobs at the same time with `pool_run`, and returns when all of them returned.
-3. Then `account_job` notes the module of each handed job on the work list. It counts each due system of the job, and notes each one that gave `BRIDGE_END` or `BRIDGE_AGAIN`.
-   It counts again the toggles that each due system writes. A system of a later level then reads an exact count.
+3. Then `account_job` notes the module of each handed job on the work list. It counts each system that the job called, and each one that gave `BRIDGE_END` or `BRIDGE_AGAIN`.
+   It counts again the toggles that each of them writes. A system of a later level then reads an exact count.
+   An exclusive system can destroy its rows in its call, so `called` tells what to count.
 4. Last, `bridge_say_clock` writes the record of a clock of the host that went back: `docs/intern/bridge/bridge_clock.c.md`.
 
 An exclusive system is alone in its level: `schedule_find_conflict` makes it conflict with all.
@@ -37,7 +38,7 @@ The first system of a module that reaches `max_failures` goes in `reached` of th
 | Function | Result |
 | --- | --- |
 | `count_failure(w, s)` | Counts what the run of one system came to. If it failed, it writes a record, unless the record falls in the gap of the system: `docs/intern/say/say_gap.c.md`. |
-| `account_job(w, job)` | Notes the module of a job on the work list: `docs/intern/block/block_work.c.md`. Calls `count_failure`, `storage_count_written`, `storage_mark_written` and `schedule_note_asks` for each due system of the job, and notes its run. |
+| `account_job(w, job)` | Notes the module of a job on the work list: `docs/intern/block/block_work.c.md`. Calls `count_failure`, `storage_count_written`, `storage_mark_written` and `schedule_note_asks` for each system that the job called, and notes its run. |
 | `run_jobs(pass, first)` | Runs the jobs of a phase from the job `first`, a level at a time, with a barrier around the level of an exclusive system. |
 | `schedule_run_batch(pass)` | Runs the handed jobs of a level at once, or one at a time when `validate` is on, then counts them. Adds 1 to `ticks`: `docs/intern/storage/storage_stamp.c.md`. |
 | `schedule_run(w, phase)` | Runs the jobs of one phase, or the jobs of the triggered observers at the barrier. |
