@@ -76,7 +76,7 @@ void model_change(model_t *m, uint32_t e, const uint32_t *w)
         x->has &= ~bit;
         m->attached[e] &= ~bit;
         if (!x->has && x->state == MODEL_HUSK)
-            x->state = MODEL_DEAD;
+            model_drop(m, e);
     } else if (x->has & bit) {
         v->room = w[3] > room ? w[3] : room;
         v->count = v->count < w[3] ? v->count : w[3];
