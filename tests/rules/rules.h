@@ -136,6 +136,5 @@ void rules_unguard(rules_bytes_t b);
 bool rules_delta(rules_try_t *t);
 bool rules_size(rules_try_t *t);
 bool rules_determinism(rules_try_t *t);
-bool rules_refusal(rules_try_t *t);
 
 #endif

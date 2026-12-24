@@ -77,8 +77,28 @@ static uint8_t *find_share(uint8_t *space)
     return (p + 8u + 8u * v[0] + 8u);
 }
 
+/*
+** States parts of references to a world with none: 1 entry of 0, no run and
+** no page. The section grows from 16 bytes to 24.
+*/
+static int64_t add_refs(uint8_t *at, int64_t len)
+{
+    static const uint32_t PARTS[6] = { 1, 0, 0, 1, 0, 0 };
+    uint8_t *refs = find_section(at, 7);
+    uint64_t more = sizeof(PARTS);
+    uint64_t all = (uint64_t)len + 8u;
+
+    memmove(refs + 24, refs + 16, (size_t)(at + len - (refs + 16)));
+    memcpy(refs, PARTS, sizeof(PARTS));
+    memcpy(refs - 8, &more, 8);
+    memcpy(at + 24, &all, 8);
+    return ((int64_t)all);
+}
+
 static int64_t forge(const char *arg, uint8_t *at, int64_t len)
 {
+    if (!strcmp(arg, "no-refs"))
+        return (add_refs(at, len));
     uint8_t *pages = find_section(at, 3);
     uint8_t *rows = find_section(at, 5);
     uint32_t v[6];
@@ -181,6 +201,8 @@ static const struct {
     { "ref-gap", "the delta leaves out a reference that its image does not "
         "hold" },
     { "ref-form", "the references of the delta are neither whole nor in "
+        "parts" },
+    { "no-refs", "the references of the delta are neither whole nor in "
         "parts" },
     { "part-sum", "the tables of the delta hold more rows than its index" },
     { "share-head", "a share of the delta differs from its image" },

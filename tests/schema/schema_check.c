@@ -17,6 +17,7 @@ static const struct {
     { "Flags", { BRIDGE_BITMASK, 4, 4, nullptr } },
     { "Huge", { BRIDGE_STRUCT, 4096, 8, nullptr } },
     { "Empty", { BRIDGE_STRUCT, 0, 4, nullptr } },
+    { "Crooked", { BRIDGE_STRUCT, 4, 0, nullptr } },
     { "Odd", { BRIDGE_STRUCT, 6, 3, nullptr } },
     { "Wide", { BRIDGE_STRUCT, 16, 16, nullptr } },
     { "Ragged", { BRIDGE_STRUCT, 6, 4, nullptr } }

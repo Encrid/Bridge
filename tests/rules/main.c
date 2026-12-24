@@ -13,7 +13,7 @@
 
 static const rules_entry_t RULES[] = {
     { "delta", rules_delta }, { "size", rules_size },
-    { "determinism", rules_determinism }, { "refusal", rules_refusal }
+    { "determinism", rules_determinism }
 };
 
 typedef struct {
