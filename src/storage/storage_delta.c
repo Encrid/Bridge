@@ -80,7 +80,7 @@ static int apply_delta(storage_t *r, const void *at, uint64_t len,
         check_modules(r, &d);
     if (!d.why)
         full = take_merged(r, &d, &size);
-    if (full && !d.why && storage_delta_target(r, &d, full, size))
+    if (full && storage_delta_target(r, &d, full, size))
         refused = storage_apply_image(r, full, size, why);
     else
         (void)snprintf(why, 256, "%s", d.why);

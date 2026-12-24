@@ -36,14 +36,13 @@ static void move_queue(image_in_t *in, image_out_t *o)
 static uint32_t put_head(delta_merge_t *m, uint32_t *count)
 {
     const uint8_t *h = delta_at(m->d, m->d->pos, 32);
-    const uint8_t *g = delta_at(m->b, m->b->pos, 32);
     uint32_t flags = 0;
 
-    if (!h || !g)
+    if (!h)
         return (0);
     memcpy(&flags, h, 4);
     memcpy(&count[0], h + 24, 4);
-    memcpy(&count[1], g + 24, 4);
+    memcpy(&count[1], m->b->at + m->b->pos + 24, 4);
     image_put_u32(m->o, flags & ~2u);
     image_put(m->o, h + 4, 28);
     m->d->pos += 32;
@@ -57,7 +56,7 @@ static void merge_module(delta_merge_t *m)
     bool part = put_head(m, n) & 2u;
     const uint8_t *tail = part ? image_take(m->d, 8) : nullptr;
 
-    if (m->d->why || m->b->why)
+    if (m->d->why)
         return;
     n[2] = n[0];
     if (tail) {

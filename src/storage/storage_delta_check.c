@@ -3,6 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bridge_cut.h"
 #include "storage_delta.h"
 
 bool storage_delta_follows(const storage_t *r, image_in_t *d,
@@ -31,6 +32,7 @@ bool storage_delta_target(storage_t *r, image_in_t *d, const uint8_t *full,
 
     memcpy(&r->delta_sum, d->at + IMAGE_HEAD + 8, 8);
     image_put(&sum, full + IMAGE_HEAD, len - IMAGE_HEAD);
-    return (image_check(d, sum.hash == r->delta_sum, "the join differs from "
+    return (image_check(d, (sum.hash == r->delta_sum)
+        | BRIDGE_CUT(storage_delta_target), "the join differs from "
         "the state that the delta states"));
 }

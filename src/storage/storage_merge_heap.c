@@ -28,7 +28,7 @@ uint32_t storage_pass_blocks(image_in_t *in, image_out_t *o, uint32_t n)
 
 static void pass_base(delta_merge_t *m, uint32_t below, bool keep)
 {
-    while (m->left && !m->b->why && delta_peek(m->b) < below) {
+    while (m->left && delta_peek(m->b) < below) {
         m->rows += storage_pass_blocks(m->b, keep ? m->o : nullptr, 1)
             * keep;
         m->left--;
@@ -37,12 +37,11 @@ static void pass_base(delta_merge_t *m, uint32_t below, bool keep)
 
 static void put_block(delta_merge_t *m, const uint32_t *v)
 {
-    bool match = m->left && delta_peek(m->b) == v[1] && !m->b->why;
-    const uint8_t *at = match ? delta_at(m->b, m->b->pos + 4, 4) : nullptr;
+    bool match = m->left && delta_peek(m->b) == v[1];
     uint32_t len = 0;
 
-    if (at)
-        memcpy(&len, at, 4);
+    if (match)
+        memcpy(&len, m->b->at + m->b->pos + 4, 4);
     if (!image_check(m->d, v[6] || (match && len == v[2]), "an entry of "
         "the heap of the delta holds no bytes, and the image holds no "
         "block of its place and length"))

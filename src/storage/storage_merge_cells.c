@@ -20,15 +20,9 @@ static void merge_slot(delta_merge_t *m, uint32_t size, bool toggle,
     uint32_t part = image_u32(m->d);
 
     m->runs = image_u32(m->d);
-    if (!image_check(m->d, part < 2u && (part || !m->runs) && (!part
-        || base), "a part of the cells of the delta is not 0 or 1, holds "
-        "runs when whole, or has no cells in the image"))
+    if (!image_check(m->d, part == 1u, "a part of the cells of the delta "
+        "is not 1"))
         return;
-    if (!part) {
-        delta_copy(m->d, m->o, get_bits_bytes(holders[1], toggle)
-            + mark_align((uint64_t)size * holders[1]));
-        return;
-    }
     m->was = holders[0];
     m->rows = holders[1];
     if (toggle)
@@ -38,15 +32,14 @@ static void merge_slot(delta_merge_t *m, uint32_t size, bool toggle,
 
 static void merge_single(delta_merge_t *m, uint32_t size)
 {
-    const uint8_t *was = delta_at(m->b, m->b->pos, 8);
     const uint8_t *set = delta_at(m->d, m->d->pos, 8);
     uint32_t v[2] = {};
 
-    if (!was || !set) {
+    if (!set) {
         (void)image_refuse(m->d, "a singleton of the delta is cut short");
         return;
     }
-    memcpy(&v[0], was, 4);
+    memcpy(&v[0], m->b->at + m->b->pos, 4);
     memcpy(&v[1], set, 4);
     (void)image_take(m->b, 8u + (v[0] ? mark_align(size) : 0));
     delta_copy(m->d, m->o, 8u + (v[1] ? mark_align(size) : 0));
