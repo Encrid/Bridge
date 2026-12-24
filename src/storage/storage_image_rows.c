@@ -61,11 +61,7 @@ static void put_whole(const storage_t *r, uint32_t t, image_out_t *o)
 
 static bool is_part(const storage_t *r, uint32_t t, const image_out_t *o)
 {
-    const row_mark_t *mark = o->delta && r->row_marks ? r->row_marks[t]
-        : nullptr;
-
-    return (mark && mark->rows == r->tables[t].rows
-        && !is_since(mark->born, o->since));
+    return (o->delta && !is_since(r->row_marks[t]->born, o->since));
 }
 
 void storage_image_rows(const storage_t *r, image_out_t *o)

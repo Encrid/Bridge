@@ -19,6 +19,7 @@ Then the compare reads no cell of the column. Each cell keeps its copy and its t
 Such a row takes the cell of the table, and the new tick. In place, a column with no stamp and no such row is not walked.
 
 `last` takes the new tick when one row took it, and else keeps the old `last`.
+With no old mark, each row takes the new tick, and a marked table has 1 row or more.
 
 ## Functions
 

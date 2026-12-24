@@ -45,7 +45,7 @@ static void put_run(const storage_t *r, const range_t *range,
 
 bool storage_image_shares_parted(const storage_t *r, const image_out_t *o)
 {
-    return (o->delta && r->share_mark
+    return (o->delta
         && !is_since(r->share_mark->born, o->since));
 }
 
