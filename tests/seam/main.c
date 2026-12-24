@@ -2222,6 +2222,8 @@ static const host_case_t TEST_CASES[] = {
         test_copier, "copier", test_set_noting },
     { "clone-then-attach-in-one-frame-keeps-the-attach",
         test_copier, "copier", test_set_noting },
+    { "clone-of-an-id-past-the-index-is-an-empty-entity",
+        test_copier, "copier", test_set_noting },
     { "clone-of-a-dead-or-new-source-is-an-empty-entity",
         test_copier, "copier", test_set_noting },
     { "clone-heard-as-enter-and-attach",
