@@ -15,5 +15,6 @@ bool kept_fail(rules_try_t *t, const char *format, ...);
 
 bool rules_clone(rules_try_t *t);
 bool rules_memory(rules_try_t *t);
+bool rules_systems(rules_try_t *t);
 
 #endif

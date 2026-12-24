@@ -3,19 +3,26 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bridge_cut.h"
 #include "storage.h"
 #include "storage_list.h"
 #include "storage_read.h"
+
+static const char *const SYSTEM_TEXTS[2] = {
+    "a system breaks a rule of the systems",
+    "a system matches more tables than [budget] tables"
+};
 
 static void read_matched(storage_t *r, image_in_t *in, storage_terms_t *s)
 {
     uint32_t count = image_u32(in);
     uint32_t flags = image_u32(in);
+    bool cut = BRIDGE_CUT(storage_match_told);
     uint32_t t;
 
-    if (!image_check(in, count <= r->table_room + 1u && !(flags & ~2u)
-        && (!in->write || s || !count), "a system matches more tables "
-        "than [budget] tables"))
+    if (!image_check(in, count <= r->table_room + 1u, SYSTEM_TEXTS[1])
+        || !image_check(in, !(flags & ~2u) && (!in->write || s || !count),
+            SYSTEM_TEXTS[cut]))
         return;
     for (uint32_t i = 0; i < count && !in->why; i++) {
         t = image_u32(in);
@@ -36,8 +43,8 @@ static void read_system(storage_t *r, image_in_t *in, bridge_system_t *s)
     uint32_t seen = image_u32(in);
     uint64_t failures = image_u64(in);
 
-    if (!image_check(in, flags <= 3u && failures <= INT64_MAX, "a system "
-        "breaks a rule of the systems"))
+    if (!image_check(in, flags <= 3u && failures <= INT64_MAX,
+        SYSTEM_TEXTS[0]))
         return;
     read_matched(r, in, in->write ? s->matched : nullptr);
     if (!in->write)
