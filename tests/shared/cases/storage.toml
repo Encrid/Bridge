@@ -2,10 +2,10 @@ code = ["include/**", "src/abi/**", "src/backend/**", "src/bits.h", "src/block/*
 
 [[case]]
 name = "stack-a-call-of-24-MiB-returns-on-a-worker-of-32-MiB"
-process = "command"
+process = "signal"
 run = ["{out}/storage{exe}", "deep", "33554432"]
 claims = { status = 0, matches = ["a call of 6144 frames of 4096 bytes gave [0-9]+ on a worker.*alive"] }
-false = { run = ["{out}/storage{exe}", "deep", "8388608"] }
+false = { run = ["{out}/storage{exe}", "deep", "8388608"], crash = true }
 
 [[case]]
 name = "storage"
