@@ -106,16 +106,18 @@ static uint64_t pass_table(const spots_t *s, uint64_t at, uint32_t words)
 /* A record of a table has no length, so only the right set width ends well. */
 static uint32_t find_tables(spots_t *s)
 {
+    const uint32_t mark = get(s, 0);
+    const uint64_t head = mark >> 31 ? 4ull + 4ull * (UINT32_MAX - mark) : 0;
     uint64_t at;
 
     for (uint32_t words = 1; words <= 4; words++) {
-        at = 16;
+        at = head + 16;
         s->count = 0;
         while (at + 36 <= s->len) {
             add_spot(s, at, 0);
             at = pass_table(s, at, words);
         }
-        if (at == s->len && s->count + 1u == get(s, 0))
+        if (at == s->len && s->count + 1u == get(s, head))
             return (words);
     }
     s->count = 0;

@@ -4,8 +4,10 @@ This file writes the tables, the section 4 of an image: `docs/intern/storage/sto
 
 ## The section
 
-It starts with `table_high`, `table_free`, `keep_head` and `keep_tail`. With `track_changes`, a stamp for each sparse set follows, by the id of its type: `docs/intern/storage/storage_row_stamp.h.md`.
-Then come the tables 1 to `table_high`, each in 8 numbers.
+With `track_changes` and a sparse set, it starts with a mark, `IMAGE_SETS` less the count of the sets. A stamp for each set follows, by the id of its type: `docs/intern/storage/storage_row_stamp.h.md`.
+An older build put no such stamp. Its section starts with `table_high`, which is never so large as the mark. So the read refuses that image, and never takes a stamp from other bytes.
+
+Then it holds `table_high`, `table_free`, `keep_head` and `keep_tail`. Then come the tables 1 to `table_high`, each in 8 numbers.
 
 | Number | Content |
 | --- | --- |
@@ -23,6 +25,6 @@ An apply derives the columns, the hash of the sets and the index of each set fro
 | --- | --- |
 | `get_flags` | The flags of a table. |
 | `put_stamps` | Puts the stamp of each type of a table. |
-| `put_sets` | Puts the stamp of each sparse set. |
+| `put_sets` | Puts the mark and the stamp of each sparse set. |
 | `put_table` | Puts one table. |
 | `storage_image_tables` | Puts the section 4. |
