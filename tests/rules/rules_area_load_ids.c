@@ -4,6 +4,7 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include <stdlib.h>
+#include <string.h>
 
 #include "rules_area_load.h"
 
@@ -13,14 +14,18 @@
 ** it wrote in the arena show in no later load. After a refused reload and 1 frame,
 ** the image is that of a twin that ran the frame alone. It holds with and
 ** without a range, and with and without workers that hold ids of their own.
-** A refused bridge_spawn_in leaves the image as it was too.
-** In a group, the first module starts and the second one fails.
+** A refused bridge_spawn or bridge_spawn_in leaves the image as it was too.
+** In a group, the first module starts and the second one fails. The flag
+** names 1 kind of trial.
 ** The module fails after its workers are made, as it states a loss of no name.
 */
 
-constexpr uint32_t IDS_LOADS = 4;
-constexpr uint32_t IDS_GROUPS = 8;
-constexpr uint32_t IDS_TRIALS = 12;
+constexpr uint32_t IDS_EACH = 4;
+
+enum { IDS_LOAD, IDS_RELOAD, IDS_GROUP, IDS_SPAWN, IDS_KINDS };
+
+static const char *const KINDS[IDS_KINDS] = { "load", "reload", "group",
+    "spawn" };
 
 static const char SPLIT_ID[] = "sliced:sliced@0.1.0";
 static const char OTHER_ID[] = "sliced:other@0.1.0";
@@ -64,7 +69,7 @@ static bool open_ids(ral_ids_t *s, uint32_t trial, uint64_t draw,
     s->h.cfg.order_count = 4;
     s->h.cfg.ranges = trial & 1 ? &s->range : nullptr;
     s->h.cfg.range_count = trial & 1;
-    s->count = trial < IDS_GROUPS ? 1 : 2;
+    s->count = trial / IDS_EACH == IDS_GROUP ? 2 : 1;
     state_ids(&s->a[0], SPLIT_ID, trial, &r);
     state_ids(&s->a[1], OTHER_ID, trial, &r);
     if (!ral_create(&s->h, t))
@@ -97,14 +102,40 @@ static bool refuse_spawn(ral_ids_t *s, rules_try_t *t)
     return (!t->why[0]);
 }
 
+/*
+** The module holds all its ids but 1, and asks for 1 more than it can get.
+** With a range, the host first takes each id of it that is free.
+*/
+static bool refuse_module_spawn(ral_ids_t *s, rules_try_t *t)
+{
+    static uint64_t ids[256];
+    uint32_t most = (uint32_t)s->a[0].cfg.spawns;
+    uint32_t asked = s->h.cfg.range_count ? most : most + 1;
+    rules_bytes_t was;
+    rules_bytes_t now;
+
+    if (bridge_spawn(s->h.w, SPLIT_ID, ids, 1))
+        return (ral_why(t, "no spawn: %s", ral_last_error()));
+    for (int took = 0; s->h.cfg.range_count && !took;)
+        took = bridge_spawn_in(s->h.w, 0, ids, 1);
+    was = rules_take(s->h.w, -1);
+    if (!bridge_spawn(s->h.w, SPLIT_ID, ids, asked))
+        (void)ral_why(t, "the module gave %u ids", asked);
+    now = rules_take(s->h.w, -1);
+    (void)rules_same(was, now, t, "after a refused spawn of a module");
+    free(was.at);
+    free(now.at);
+    return (!t->why[0]);
+}
+
 /* The module fills bytes of its arena, and then states a loss of no name. */
 static void state_refused(bridge_artifact_t *a, const char *id,
     const bridge_artifact_t *from)
 {
     ral_state(a, id, "sliced-fill");
     a->cfg.split = from->cfg.split;
-    a->cfg.spawns = from->cfg.spawns;
-    a->cfg.persistent = from->cfg.persistent;
+    a->cfg.spawns = from->cfg.spawns + 16;
+    a->cfg.persistent = from->cfg.persistent + 64;
     a->cfg.reloadable = BRIDGE_TRUE;
     a->cfg.hot_reload = BRIDGE_TRUE;
     a->cfg.losses = NO_LOSS;
@@ -176,24 +207,36 @@ static bool load_after(ral_ids_t *s, ral_ids_t *twin, rules_try_t *t)
     return (same_twin(s, twin, t, "after a refused load and a good one"));
 }
 
+static bool run_kind(ral_ids_t *s, uint32_t kind, rules_try_t *t)
+{
+    if (kind == IDS_LOAD)
+        return (load_after(&s[0], &s[1], t));
+    if (kind == IDS_SPAWN)
+        return (refuse_module_spawn(&s[0], t));
+    return (refuse_reload(&s[0], &s[1], t));
+}
+
 bool rules_ids(rules_try_t *t)
 {
-    static const char *const KINDS[3] = { "loads", "reloads", "groups" };
     uint64_t draw = t->seed * 0x9e3779b97f4a7c15ull ^ 0x1d5ull;
     static ral_ids_t s[2];
-    uint32_t seen[3] = {};
+    uint32_t seen[IDS_KINDS] = {};
+    uint32_t kind;
     bool ok = true;
 
-    for (uint32_t trial = 0; ok && trial < IDS_TRIALS; trial++) {
+    for (uint32_t trial = 0; ok && trial < IDS_KINDS * IDS_EACH; trial++) {
+        kind = trial / IDS_EACH;
+        seen[kind] += t->flag && strcmp(t->flag, KINDS[kind]);
+        if (t->flag && strcmp(t->flag, KINDS[kind]))
+            continue;
         ok = open_ids(&s[0], trial, draw + trial, t)
             && open_ids(&s[1], trial, draw + trial, t)
-            && (trial < IDS_LOADS ? load_after(&s[0], &s[1], t)
-            : refuse_reload(&s[0], &s[1], t));
-        seen[trial / IDS_LOADS] += ok;
+            && run_kind(s, kind, t);
+        seen[kind] += ok;
         ral_close(&s[0].h);
         ral_close(&s[1].h);
     }
     if (ok)
-        ral_reach("ids", t, KINDS, seen, 3);
+        ral_reach("ids", t, KINDS, seen, IDS_KINDS);
     return (!t->why[0]);
 }

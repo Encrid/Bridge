@@ -11,6 +11,7 @@
     #include "bits.h"
     #include "storage_bytes.h"
     #include "storage_layout.h"
+    #include "storage_listed.h"
     #include "storage_named.h"
     #include "storage_reach.h"
     #include "storage_table.h"
