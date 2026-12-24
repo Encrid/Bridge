@@ -45,6 +45,15 @@ static bool open_world(plan_world_t *w, relay_trial_t *x, rules_try_t *t,
     return (false);
 }
 
+/* No room for the losses, 1 byte too few, exactly enough, or more. */
+static uint32_t draw_lost_room(const relay_trial_t *x, rules_rng_t *r)
+{
+    const uint32_t len = (uint32_t)strlen(x->lost);
+    const uint32_t rooms[4] = { 0, len, len + 1, RELAY_TEXT };
+
+    return (rooms[rules_below(r, 4)]);
+}
+
 /*
 ** Runs 3 trials of each kind. The flag lie claims a refusal of each gained
 ** constant, so that the rule must fail.
@@ -61,10 +70,13 @@ static bool run_trials(plan_world_t *w, relay_trial_t *x, rules_try_t *t,
         relay_spoil(x, &r);
         for (uint32_t k = 0; k < RELAY_ROOM; k++)
             x->in[k] = (uint8_t)(1 + rules_below(&r, 255));
+        if (x->on_list)
+            memcpy(x->in, &x->head, sizeof(x->head));
         relay_expect(x);
         if (lie && !x->kind)
             snprintf(x->refusal, RELAY_TEXT, "a lie");
-        ok = relay_try(w, x, t);
+        x->lost_room = draw_lost_room(x, &r);
+        ok = relay_try(w, x, t) && relay_try_bent(w, x, t, &r);
         reached[x->kind] += ok;
     }
     return (ok);

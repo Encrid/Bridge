@@ -37,6 +37,7 @@ void inputs_note_text(const char *text);
 int64_t inputs_relay(bridge_world_t *w, const bridge_relay_t *r);
 int inputs_apply(bridge_world_t *w, const void *at, uint64_t len);
 int inputs_seed(bridge_world_t *w, const void *at, uint64_t len);
+[[nodiscard]] int inputs_run_phase(bridge_world_t *w, const char *phase);
 [[nodiscard]] int inputs_order(bridge_world_t *w, const bridge_order_t *pairs,
     uint32_t count);
 
@@ -52,6 +53,7 @@ int inputs_seed(bridge_world_t *w, const void *at, uint64_t len);
         #define bridge_relay inputs_relay
         #define bridge_apply_image inputs_apply
         #define bridge_seed_image inputs_seed
+        #define bridge_run_phase inputs_run_phase
         #define bridge_set_order inputs_order
     #endif
 

@@ -1,0 +1,163 @@
+/*
+** Copyright (C) 2026 Enkrid
+**
+** Under the GNU Affero General Public License, version 3 only: see license.
+*/
+#include <stdarg.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "rules_answers.h"
+
+static uint64_t now = 1;
+
+uint64_t answers_clock([[maybe_unused]] void *ud)
+{
+    return (now);
+}
+
+uint64_t answers_now(void)
+{
+    return (now);
+}
+
+void answers_advance(uint64_t nanos)
+{
+    now += nanos;
+}
+
+static void say(answers_model_t *x, const char *format, ...)
+{
+    va_list args;
+
+    va_start(args, format);
+    vsnprintf(x->said[x->said_count++ % ANSWERS_SAID], PLAN_LINE, format,
+        args);
+    va_end(args);
+}
+
+static const char *kind_of(const answers_agent_t *a)
+{
+    return (a->observer ? "observer" : "system");
+}
+
+static const char *name_of(const answers_agent_t *a)
+{
+    static char name[3];
+
+    name[0] = a->observer ? 'o' : 's';
+    name[1] = (char)('a' + a->place);
+    return (name);
+}
+
+/* A failure in the gap after the last record is held, and told later. */
+static void say_failed(answers_model_t *x, answers_agent_t *a,
+    const char *why)
+{
+    char held[64] = "";
+
+    x->failed++;
+    if (x->gap != BRIDGE_NONE && a->said
+        && now - a->said_at < (uint64_t)x->gap * 1'000'000u) {
+        a->held++;
+        return;
+    }
+    if (a->held)
+        snprintf(held, sizeof(held), ". Held back since the last of these "
+            "lines: %u", a->held);
+    say(x, "%s '%s' failed: %s%s", kind_of(a), name_of(a), why, held);
+    a->said = true;
+    a->said_at = now;
+    a->held = 0;
+}
+
+/* 1 run: tests/modules/planned_answer.c tells what each number does. */
+static void run_one(answers_model_t *x, answers_module_t *m,
+    answers_agent_t *a)
+{
+    static const char *const WHY[7] = { nullptr, "it answered 3", nullptr,
+        "it answered 2147483646", "detach names slot 77, which it never "
+        "declared", "trapped: the module asked for it", "it answered -5" };
+    const uint32_t what = a->what[a->run++ % a->turns];
+
+    a->calls++;
+    if (what && what != 2 && (what != 3 || a->observer)) {
+        a->failures++;
+        if (m->most > 0 && a->failures >= m->most && !m->reached)
+            m->reached = a;
+        say_failed(x, a, WHY[what]);
+        return;
+    }
+    a->failures -= a->failures > 0;
+    if (what == 3)
+        say(x, "system '%s' asks for its phase again", name_of(a));
+    if (what == 2)
+        say(x, "%s '%s' asks for the end of the run", kind_of(a),
+            name_of(a));
+    x->again = x->again || what == 3;
+    x->end = x->end || what == 2;
+}
+
+/* Each count that is still held is told when its module goes. */
+void answers_flush(answers_model_t *x, answers_module_t *m)
+{
+    for (uint32_t i = 0; i < m->count; i++) {
+        if (m->a[i].held)
+            say(x, "%s '%s' failed. Held back since the last of these "
+                "lines: %u", kind_of(&m->a[i]), name_of(&m->a[i]),
+                m->a[i].held);
+        m->a[i].held = 0;
+    }
+}
+
+/* A barrier stops each module with a system that got to the most. */
+static void settle(answers_model_t *x)
+{
+    for (uint32_t i = 0; i < ANSWERS_MODULES; i++) {
+        answers_module_t *m = &x->m[x->order[i]];
+
+        if (!m->reached || m->stopped)
+            continue;
+        m->stopped = true;
+        answers_flush(x, m);
+        say(x, "module '%s' is stopped: its %s '%s' reached its "
+            "max_system_failures of %lld", ANSWERS_ID[x->order[i]],
+            kind_of(m->reached), name_of(m->reached), (long long)m->most);
+        if (m->fails && !x->world_stopped)
+            say(x, "the world has stopped: module '%s' was stopped and its "
+                "on_error is fail", ANSWERS_ID[x->order[i]]);
+        x->world_stopped = x->world_stopped || m->fails;
+    }
+}
+
+void answers_run(answers_model_t *x, uint32_t phase)
+{
+    for (uint32_t i = 0; i < ANSWERS_MODULES; i++) {
+        answers_module_t *m = &x->m[x->order[i]];
+
+        for (uint32_t k = 0; !m->stopped && k < m->count; k++)
+            if (!m->a[k].observer && m->a[k].phase == phase)
+                run_one(x, m, &m->a[k]);
+    }
+    settle(x);
+}
+
+/* The observers of module m hear an attach of the host at its barrier. */
+void answers_hear(answers_model_t *x, uint32_t m)
+{
+    for (uint32_t k = 0; k < x->m[m].count; k++)
+        if (x->m[m].a[k].observer)
+            run_one(x, &x->m[m], &x->m[m].a[k]);
+    settle(x);
+}
+
+/* What the call of a phase gives. An end waits while a phase runs again. */
+int answers_result(answers_model_t *x)
+{
+    const bool again = x->again;
+    const bool end = x->end;
+
+    x->again = false;
+    x->end = again && end;
+    return (again ? 3 : end ? 2 : 0);
+}

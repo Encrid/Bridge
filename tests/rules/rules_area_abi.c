@@ -6,12 +6,13 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "rules_abi.h"
+#include "rules_word.h"
 
 constexpr uint32_t ABI_KINDS = 64;
 
 static const rules_entry_t RULES_ABI[] = {
-    { "abi-fault", rules_abi_fault }
+    { "abi-fault", rules_abi_fault },
+    { "word", rules_word }
 };
 
 static uint64_t abi_counts[ABI_KINDS][2];
@@ -70,7 +71,7 @@ bool rules_abi_fault(rules_try_t *t)
     const abi_fault_t *f;
     uint32_t n = abi_faults(&f);
     uint32_t picked = 0;
-    bool ok = !abi_open(&x);
+    bool ok = !abi_open(&x, false);
 
     if (t->seed == t->first)
         memset(abi_counts, 0, sizeof(abi_counts));

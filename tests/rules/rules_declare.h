@@ -14,13 +14,16 @@
 ** trial holds no fault, or 1 fault of the table of faults.
 */
 constexpr uint32_t DECLARE_FAULTS = 6;
-constexpr uint32_t DECLARE_FIELDS = 8;
+constexpr uint32_t DECLARE_FIELDS = 10;
 
 enum declare_what : uint8_t {
     DECLARE_PRIM,
     DECLARE_NESTED,
     DECLARE_ENUM,
     DECLARE_BITS,
+    DECLARE_LIST,
+    DECLARE_TEXT,
+    DECLARE_REF,
     DECLARE_UNKNOWN
 };
 

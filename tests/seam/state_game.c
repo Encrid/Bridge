@@ -29,16 +29,6 @@ void test_load_guarded(host_t *h, const char *identity, const char *file)
     host_load(h, &a);
 }
 
-void test_load_plain(host_t *h, const char *identity, const char *path,
-    int64_t spawns)
-{
-    bridge_artifact_t a;
-
-    host_state_plain(&a, identity, path);
-    a.cfg.spawns = spawns;
-    host_load(h, &a);
-}
-
 void test_state_game_reader(bridge_artifact_t *a)
 {
     test_state_guarded(a, "view:reader@0.1.0", "reader");

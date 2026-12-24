@@ -17,6 +17,14 @@ static void get_laid(const declare_trial_t *x, const declare_field_t *f,
     if (f->what == DECLARE_ENUM || f->what == DECLARE_BITS)
         *size = f->what == DECLARE_ENUM ? x->e.size : x->b.size;
     *align = *size;
+    if (f->what == DECLARE_LIST) {
+        *align = *size > 4 ? *size : 4;
+        *size = (8 + f->count * *size + *align - 1) / *align * *align;
+    }
+    if (f->what == DECLARE_TEXT || f->what == DECLARE_REF)
+        *size = 8;
+    if (f->what == DECLARE_TEXT || f->what == DECLARE_REF)
+        *align = f->what == DECLARE_TEXT ? 4 : 8;
     if (f->what != DECLARE_NESTED)
         return;
     declare_lay(x, &x->n, &n);
@@ -37,25 +45,43 @@ void declare_lay(const declare_trial_t *x, const declare_struct_t *s,
         get_laid(x, &s->f[i], &size, &align);
         at = (at + align - 1) / align * align;
         l->at[i] = at;
-        at += size * s->f[i].count;
+        at += size * (s->f[i].what == DECLARE_LIST ? 1 : s->f[i].count);
         l->align = align > l->align ? align : l->align;
     }
     l->size = (at + l->align - 1) / l->align * l->align;
 }
 
+/* The name that a field of x has in its descriptor. */
+static void name_type(const declare_trial_t *x, const declare_field_t *f,
+    char *type, size_t room)
+{
+    static const char *const LETTERS[4] = { "", "N", "E", "B" };
+    static const char *const REFS[3] = { "bridge_ref_keep_t",
+        "bridge_ref_clear_t", "bridge_ref_cascade_t" };
+
+    if (f->what == DECLARE_PRIM || f->what == DECLARE_LIST)
+        snprintf(type, room, "%s", RELAY_PRIMS[f->prim].name);
+    else if (f->what == DECLARE_TEXT)
+        snprintf(type, room, "bridge_text_t");
+    else if (f->what == DECLARE_REF)
+        snprintf(type, room, "%s", REFS[f->prim]);
+    else if (f->what == DECLARE_UNKNOWN)
+        snprintf(type, room, "Zq");
+    else
+        snprintf(type, room, "%s%u", LETTERS[f->what], x->id);
+}
+
 static size_t write_field(const declare_trial_t *x, const declare_field_t *f,
     char *out, size_t room)
 {
-    static const char *const LETTERS[DECLARE_UNKNOWN + 1] = { "", "N", "E",
-        "B", "Zq" };
-    char type[16];
+    char type[24];
     int said;
 
-    snprintf(type, sizeof(type), "%s%u", LETTERS[f->what], x->id);
-    if (f->what == DECLARE_PRIM || f->what == DECLARE_UNKNOWN)
-        snprintf(type, sizeof(type), "%s", f->what ? "Zq"
-            : RELAY_PRIMS[f->prim].name);
-    if (f->count > 1)
+    name_type(x, f, type, sizeof(type));
+    if (f->what == DECLARE_LIST)
+        said = snprintf(out, room, "struct { bridge_items_t head; %s "
+            "items[%u]; } %s; ", type, f->count, f->name);
+    else if (f->count > 1)
         said = snprintf(out, room, "%s %s[%u]; ", type, f->name, f->count);
     else
         said = snprintf(out, room, "%s %s; ", type, f->name);

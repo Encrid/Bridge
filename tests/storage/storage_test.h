@@ -265,6 +265,8 @@ enum storage_test_end storage_test_block_offset(storage_test_t *t);
 enum storage_test_end storage_test_index_outside(storage_test_t *t);
 enum storage_test_end storage_test_give_two_singles(storage_test_t *t);
 enum storage_test_end storage_test_fill_list(storage_test_t *t);
+uint64_t storage_test_level(schedule_phase_t *p);
+enum storage_test_end storage_test_grow(storage_test_t *t);
 enum storage_test_end storage_test_count_levels(storage_test_t *t);
 enum storage_test_end storage_test_count_ranges(storage_test_t *t);
 enum storage_test_end storage_test_change(storage_test_t *t);

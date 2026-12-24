@@ -81,14 +81,6 @@ void test_walk_sparse(host_t *h)
     host_close(h);
 }
 
-void test_state_bad_term(host_t *h)
-{
-    if (host_open(h))
-        return;
-    test_load_module(h, "game:badterm@0.1.0", h->arg);
-    host_close(h);
-}
-
 void test_undo_load(host_t *h)
 {
     if (host_open(h))

@@ -8,14 +8,16 @@
 
     #include "rules.h"
 
-constexpr uint32_t ABI_STEPS = 12;
+constexpr uint32_t ABI_STEPS = 16;
 constexpr uint32_t ABI_WORDS = 16;
-constexpr uint32_t ABI_BLOBS = 16;
+constexpr uint32_t ABI_BLOBS = 32;
 constexpr uint32_t ABI_BYTES = 64;
-constexpr uint32_t ABI_SCRATCH = 4096;
+constexpr uint32_t ABI_SCRATCH = 16384;
 constexpr uint32_t ABI_SCRATCH_AT = 152;
 constexpr uint32_t ABI_BLOB = 0x7FFF0000u;
 constexpr uint32_t ABI_LAST_ID = 0x7FFE0000u;
+constexpr uint32_t ABI_LAST_HIGH = 0x7FFD0000u;
+constexpr uint32_t ABI_LAST_AT = 0x7FFC0000u;
 constexpr uint32_t ABI_SETTINGS = ABI_STEPS + ABI_BLOBS;
 constexpr int64_t ABI_RAW = -1;
 
@@ -29,7 +31,16 @@ enum abi_entry : uint32_t {
     ABI_CHECK,
     ABI_RAW_DECLARE,
     ABI_RAW_ADD_SYSTEM,
-    ABI_RAW_OBSERVE
+    ABI_RAW_OBSERVE,
+    ABI_DESTROY,
+    ABI_DETACH,
+    ABI_SEND,
+    ABI_QUEUED,
+    ABI_CLONE,
+    ABI_RESIZE,
+    ABI_HOLDERS,
+    ABI_DESCRIBE,
+    ABI_FIND
 };
 
 enum abi_where : uint32_t {
@@ -53,6 +64,7 @@ typedef struct {
     uint32_t systems;
     int64_t persistent;
     int64_t spawns;
+    int64_t changes;
     enum abi_where where;
     const char *ran;
     bool kept;
@@ -121,6 +133,7 @@ void abi_base(abi_plan_t *p, rules_rng_t *r);
 
 abi_decl_t abi_pos(const char *name);
 abi_decl_t abi_tag(const char *name);
+abi_decl_t abi_kinds(void);
 abi_sub_t abi_sub(const char *name, uint32_t events, uint32_t slot);
 int64_t abi_outside(rules_rng_t *r, uint32_t place, uint32_t len);
 void abi_name(abi_plan_t *p, rules_rng_t *r, const char *ns,
@@ -210,7 +223,7 @@ void abi_make_spawn_none(abi_plan_t *p, rules_rng_t *r, uint32_t place,
 void abi_make_storage_message(abi_plan_t *p, rules_rng_t *r, uint32_t place,
     bool bad);
 
-int abi_open(abi_world_t *x);
+int abi_open(abi_world_t *x, bool bare);
 void abi_close(abi_world_t *x);
 void abi_forget(abi_world_t *x);
 int abi_load(abi_world_t *x, const abi_plan_t *p, const char *identity);

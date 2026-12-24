@@ -17,7 +17,52 @@ typedef struct {
     bool loaded[USAGE_MODULES];
     uint32_t alive;
     uint32_t gaps;
+    bridge_budget_t last;
 } usage_t;
+
+/* 1 key: its use, its high-water now and before, and its budget. */
+typedef struct {
+    const char *name;
+    uint64_t used;
+    uint64_t most;
+    uint64_t last;
+    uint64_t budget;
+    bool rises;
+} usage_key_t;
+
+#define USAGE_KEY(name, rises) { #name, (uint64_t)used->name, \
+    (uint64_t)most->name, (uint64_t)u->last.name, (uint64_t)budget->name, \
+    rises }
+
+/*
+** The use is at most the high-water, which is at most the budget. It never
+** falls for a key that has a mark, and is the use now for each other key.
+*/
+static bool judge_keys(usage_t *u, const bridge_budget_t *used,
+    const bridge_budget_t *most, rules_try_t *t)
+{
+    const bridge_budget_t *budget = &u->w.h.cfg.budget;
+    const usage_key_t keys[12] = { USAGE_KEY(entities, true),
+        USAGE_KEY(tables, true), USAGE_KEY(persistent, true),
+        USAGE_KEY(columns, true), USAGE_KEY(heap, true),
+        USAGE_KEY(messages, true), USAGE_KEY(types, false),
+        USAGE_KEY(systems, false), USAGE_KEY(modules, false),
+        USAGE_KEY(terms, false), USAGE_KEY(sparse_sets, false),
+        USAGE_KEY(direct_indexed, false) };
+
+    for (uint32_t i = 0; i < 12; i++) {
+        const usage_key_t *k = &keys[i];
+
+        if (k->used > k->most || (k->most && k->most > k->budget)
+            || (k->rises ? k->most < k->last : k->most != k->used))
+            return (kept_fail(t, "%s uses %llu of %llu, with a most of %llu "
+                "that was %llu", k->name, (unsigned long long)k->used,
+                (unsigned long long)k->budget, (unsigned long long)k->most,
+                (unsigned long long)k->last));
+    }
+    u->last = *most;
+    return (true);
+}
 
 /* The rows of the modules sum to the world, with the entities alive. */
 static bool judge(usage_t *u, rules_try_t *t)
@@ -35,8 +80,13 @@ static bool judge(usage_t *u, rules_try_t *t)
         persistent += rows[i].persistent;
         systems += rows[i].systems + rows[i].observers;
         entities += rows[i].entities;
+        if (rows[i].spans_peak > rows[i].spans)
+            return (kept_fail(t, "%s had %u bytes of spans, of %u",
+                rows[i].identity, rows[i].spans_peak, rows[i].spans));
     }
     u->gaps += most.persistent > used.persistent;
+    if (!judge_keys(u, &used, &most, t))
+        return (false);
     if (used.persistent == persistent && used.systems == systems
         && used.entities == entities)
         return (true);

@@ -44,7 +44,6 @@ static uint32_t below(rng_t *g, uint32_t n)
     x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9ull;
     x = (x ^ (x >> 27)) * 0x94d049bb133111ebull;
     x = (x ^ (x >> 31)) % n;
-    g->inputs = (g->inputs ^ x) * 0x100000001b3ull;
     return ((uint32_t)x);
 }
 
@@ -89,11 +88,29 @@ static void draw(pool_play_t *y, rng_t *g)
         draw_meeting(y, g);
 }
 
+/* The digest holds what the pool and its jobs take, and not the draws. */
+static void note(rng_t *g, uint32_t x)
+{
+    g->inputs = (g->inputs ^ x) * 0x100000001b3ull;
+}
+
+static void note_play(const pool_play_t *y, rng_t *g)
+{
+    note(g, y->workers);
+    note(g, y->count);
+    note(g, y->rounds);
+    for (uint32_t i = 0; i < y->count; i++) {
+        note(g, y->jobs[i].spins);
+        note(g, y->jobs[i].pinned + 2u * y->jobs[i].meets);
+    }
+}
+
 static bool try_play(pool_play_t *y, rng_t *g)
 {
     bool ok = true;
 
     draw(y, g);
+    note_play(y, g);
     for (uint32_t i = 0; i < y->count; i++) {
         y->jobs[i].met = os_event_create();
         ok = ok && y->jobs[i].met;
@@ -122,6 +139,8 @@ static bool try_refused(const pool_play_t *y, rng_t *g)
     const bool want = at > makes[call] || y->wrong == WRONG_REFUSED;
     pool_t *p;
 
+    note(g, call);
+    note(g, at);
     sweep_refuse(CALLS[call], at);
     p = pool_create(y->workers, y->count, POOL_TEST_STACK);
     sweep_refuse(CALLS[call], 0);
@@ -139,7 +158,7 @@ static bool run_seed(uint64_t seed, pool_wrong_t wrong, bool quiet,
     uint64_t *drawn)
 {
     pool_play_t y = { .seed = seed, .wrong = wrong, .quiet = quiet };
-    rng_t g = { .state = seed * 0x2545f4914f6cdd1dull };
+    rng_t g = { seed * 0x2545f4914f6cdd1dull, 0xcbf29ce484222325ull };
     const bool ok = try_play(&y, &g) && try_refused(&y, &g);
 
     *drawn = g.inputs;

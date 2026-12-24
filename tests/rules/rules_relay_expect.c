@@ -16,9 +16,10 @@ void relay_add_lost(relay_trial_t *x, const char *path)
         : "", path);
 }
 
-static void say_constants(relay_trial_t *x, const relay_enum_t *was,
-    const relay_enum_t *is)
+static void say_constants(relay_trial_t *x, const char *what)
 {
+    const relay_enum_t *was = &x->old.e;
+    const relay_enum_t *is = &x->now.e;
     uint32_t k;
 
     for (uint32_t i = 0; i < was->n && !x->refusal[0]; i++) {
@@ -26,32 +27,35 @@ static void say_constants(relay_trial_t *x, const relay_enum_t *was,
         while (k < is->n && strcmp(is->names[k], was->names[i]))
             k++;
         if (k == is->n)
-            snprintf(x->refusal, RELAY_TEXT, "type 'pl:E' has no constant "
-                "'%s' here", was->names[i]);
+            snprintf(x->refusal, RELAY_TEXT, "%s has no constant '%s' here",
+                what, was->names[i]);
         else if (is->values[k] != was->values[i])
-            snprintf(x->refusal, RELAY_TEXT, "type 'pl:E': its constant '%s' "
-                "is %d here and was %d", was->names[i], is->values[k],
+            snprintf(x->refusal, RELAY_TEXT, "%s: its constant '%s' is %d "
+                "here and was %d", what, was->names[i], is->values[k],
                 was->values[i]);
     }
 }
 
-/* The rule of an enum: the same integer, and each old constant kept. */
-static void expect_enum(relay_trial_t *x, const relay_enum_t *was,
-    const relay_enum_t *is)
+/*
+** The rule of pl:E, alone or in a field: an old description of the same
+** integer, with each old constant kept.
+*/
+void relay_check_enum(relay_trial_t *x, const char *what)
 {
-    uint32_t old = RELAY_PRIMS[was->base].size;
+    const relay_prim_t *was = &RELAY_PRIMS[x->old.e.base];
+    const relay_prim_t *is = &RELAY_PRIMS[x->now.e.base];
 
-    x->size = RELAY_PRIMS[is->base].size;
-    if (old != x->size)
-        snprintf(x->refusal, RELAY_TEXT, "type 'pl:E' is an integer of %u "
-            "bytes here and was one of %u", x->size, old);
-    else if (was->base != is->base)
-        snprintf(x->refusal, RELAY_TEXT, "type 'pl:E' is of the integer %s "
-            "here and was of %s", RELAY_PRIMS[is->base].name,
-            RELAY_PRIMS[was->base].name);
+    if (x->undescribed)
+        snprintf(x->refusal, RELAY_TEXT, "%s has no old description here",
+            what);
+    else if (was->size != is->size)
+        snprintf(x->refusal, RELAY_TEXT, "%s is an integer of %u bytes here "
+            "and was one of %u", what, is->size, was->size);
+    else if (was != is)
+        snprintf(x->refusal, RELAY_TEXT, "%s is of the integer %s here and "
+            "was of %s", what, is->name, was->name);
     else
-        say_constants(x, was, is);
-    memcpy(x->want, x->in, x->size);
+        say_constants(x, what);
 }
 
 /* What bridge_relay gives for trial x: a refusal, or a value and losses. */
@@ -67,13 +71,14 @@ void relay_expect(relay_trial_t *x)
         snprintf(x->refusal, RELAY_TEXT, "type 'pl:T' is a tag here and "
             "was a struct");
     if (x->on_list)
-        snprintf(x->refusal, RELAY_TEXT, "field 'pl:L.items' is of another "
-            "type than it was");
-    if (x->tag || x->on_list || x->on_enum) {
-        if (x->on_enum)
-            expect_enum(x, &x->old.e, &x->now.e);
-        return;
+        relay_carry_list(x);
+    if (x->on_enum) {
+        x->size = RELAY_PRIMS[x->now.e.base].size;
+        relay_check_enum(x, "type 'pl:E'");
+        memcpy(x->want, x->in, x->size);
     }
+    if (x->tag || x->on_list || x->on_enum)
+        return;
     relay_lay(&x->old, &x->old.c, &was);
     relay_lay(&x->now, &x->now.c, &is);
     x->size = is.size;

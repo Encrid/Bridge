@@ -52,13 +52,17 @@ static void make_nested(declare_struct_t *n, rules_rng_t *r)
     set_field(&n->f[1], "x1", DECLARE_PRIM, (uint8_t)rules_below(r, 10));
 }
 
-/* pl:C starts with a byte, then a field of each kind, in a random order. */
+/*
+** pl:C has a field of each kind, in a random order. It starts with a byte in
+** 3 of 4 seeds, so the field after it needs padding.
+*/
 static void make_component(declare_struct_t *c, rules_rng_t *r)
 {
     declare_field_t keep;
+    uint32_t first;
     uint32_t k;
 
-    c->n = 6;
+    c->n = 9;
     set_field(&c->f[0], "f0", DECLARE_PRIM, 1);
     set_field(&c->f[1], "n", DECLARE_NESTED, 0);
     set_field(&c->f[2], "e", DECLARE_ENUM, 0);
@@ -66,8 +70,13 @@ static void make_component(declare_struct_t *c, rules_rng_t *r)
     set_field(&c->f[4], "g", DECLARE_PRIM, (uint8_t)rules_below(r, 10));
     set_field(&c->f[5], "a", DECLARE_PRIM, (uint8_t)rules_below(r, 10));
     c->f[5].count = (uint8_t)(2 + rules_below(r, 3));
-    for (uint32_t i = 5; i > 1; i--) {
-        k = 1 + rules_below(r, i);
+    set_field(&c->f[6], "l", DECLARE_LIST, (uint8_t)rules_below(r, 10));
+    c->f[6].count = (uint8_t)(1 + rules_below(r, 4));
+    set_field(&c->f[7], "t", DECLARE_TEXT, 0);
+    set_field(&c->f[8], "r", DECLARE_REF, (uint8_t)rules_below(r, 3));
+    first = rules_below(r, 4) ? 1 : 0;
+    for (uint32_t i = 8; i > first; i--) {
+        k = first + rules_below(r, i + 1 - first);
         keep = c->f[i];
         c->f[i] = c->f[k];
         c->f[k] = keep;

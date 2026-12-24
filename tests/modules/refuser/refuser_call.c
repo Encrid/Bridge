@@ -92,6 +92,13 @@ static void call_clone(const test_api_t *api, const refuser_t *p)
     (void)api->clone(api, TEST_STATE(api, bridge_clone_t, count, at, out));
 }
 
+static void clone_foreign(const test_api_t *api, const refuser_t *p)
+{
+    const uint32_t at = test_put(api, &p->foreign, sizeof(p->foreign));
+
+    (void)api->clone(api, TEST_STATE(api, bridge_clone_t, 1, at, at));
+}
+
 /* Makes the call, and gives what init or act gives after it. */
 int refuser_call(const test_api_t *api, refuser_t *p)
 {
@@ -103,6 +110,8 @@ int refuser_call(const test_api_t *api, refuser_t *p)
         api->destroy(api, p->foreign);
     if (p->call == REFUSER_LATER_ATTACH && p->refuse)
         TEST_ATTACH(api, p->foreign, p->slot[REFUSER_ROW], row);
+    if (p->call == REFUSER_LATER_CLONE && p->refuse)
+        clone_foreign(api, p);
     if (p->call == REFUSER_NONE || p->call >= REFUSER_LATER_DESTROY)
         return (0);
     if (!p->refuse || p->call == REFUSER_STATUS)
