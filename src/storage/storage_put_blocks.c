@@ -6,7 +6,7 @@
 #include <string.h>
 
 #include "bridge_cut.h"
-#include "storage_layout.h"
+#include "storage_reach.h"
 #include "storage_saved.h"
 #include "storage_view.h"
 
@@ -28,8 +28,6 @@ static const uint8_t *put_block(storage_t *r, const uint8_t *at)
     at = take(get_columns(r, block.t), at, 4u * (size_t)r->type_room);
     at = take(r->w->shared + tab->block, at, block.len);
     (void)take(get_who(r, tab), at, who * !BRIDGE_CUT(put_who));
-    if (tab->set)
-        reseat_set(r, block.t);
     return (at + who);
 }
 
