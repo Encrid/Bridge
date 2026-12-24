@@ -46,6 +46,7 @@ static void state_text(bridge_artifact_t *a)
         .kind = BRIDGE_STRING, .v = { .s = text } };
 
     memset(text, 'x', sizeof(text) - 1);
+    a->cfg.scratch = 1 << 18;
     a->cfg.config = "t:One";
     a->cfg.settings = &name;
     a->cfg.setting_count = 1;
