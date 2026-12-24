@@ -62,7 +62,7 @@ static void release_type(bridge_world_t *w, declared_type_t *c,
         c->declarers--;
     if (c->declarers)
         return;
-    if (policy) {
+    if (policy && !(found && c->users)) {
         storage_drop(w->storage, c->type, policy);
         storage_mend_refs(w->storage);
         storage_free_empty(w->storage);
@@ -88,7 +88,7 @@ void module_release_types(bridge_world_t *w, module_t *m, bool by_policy)
     while (i) {
         i--;
         if (by_policy)
-            policy = m->policy[i];
+            policy = m->policy[i] ? m->policy[i] : BRIDGE_STRIP;
         release_type(w, m->declared[i], policy, !m->policy[i]);
     }
     m->declared_count = 0;
