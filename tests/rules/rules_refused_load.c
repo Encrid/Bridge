@@ -74,7 +74,7 @@ static bool try_load(refused_t *x)
     if (kind == LOAD_SPANS)
         a.cfg.spans = 64;
     if (kind == LOAD_ENTITIES)
-        a.cfg.spawns = 4096;
+        a.cfg.spawns = 8192;
     if (kind == LOAD_RANGE)
         refused_state(&a, "few:few@0.1.0", "refuser-few", &bad);
     if (kind == LOAD_SPLIT || kind == LOAD_COPY)

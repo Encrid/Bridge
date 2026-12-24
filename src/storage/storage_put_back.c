@@ -36,7 +36,8 @@ static void put_tables(storage_t *r, const storage_saved_t *s)
         r->tables[t] = s->tables[t];
         if (!gone)
             continue;
-        if (s->tables[t].named & !BRIDGE_CUT(put_name))
+        r->tables[t].named &= !BRIDGE_CUT(put_name);
+        if (r->tables[t].named)
             name_table(r, t);
         list_table(r, t);
     }

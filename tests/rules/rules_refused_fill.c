@@ -65,7 +65,7 @@ bool refused_fill(refused_t *x)
 
     return (!bridge_spawn(x->s.h.w, A_ID, x->own, 4)
         && put_rows(x, 104, SETS[0], 2) && put_rows(x, 96, SETS[1], 1)
-        && put_rows(x, 32, SETS[2], 3) && put_rows(x, 96, SETS[3], 2));
+        && put_rows(x, 96, SETS[2], 3) && put_rows(x, 96, SETS[3], 2));
 }
 
 uint32_t refused_count_rows(refused_t *x)

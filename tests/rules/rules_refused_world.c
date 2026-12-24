@@ -59,7 +59,7 @@ static void set(host_t *h)
     h->cfg.threads = 4;
     h->cfg.ranges = RANGES;
     h->cfg.range_count = 4;
-    h->cfg.budget.entities = 4096;
+    h->cfg.budget.entities = 8192;
     h->cfg.budget.tables = REFUSED_TABLES;
     h->cfg.budget.modules = 16;
     h->cfg.budget.persistent = 1 << 16;
