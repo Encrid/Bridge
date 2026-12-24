@@ -80,7 +80,8 @@ static bool try_reload(refused_t *x)
         ? "refuser-lean" : "refuser-a", &bad);
     a.cfg.persistent = kind == AGAIN_LESS ? 4096 : kind == AGAIN_SHARE
         ? 1 << 16 : 12288;
-    a.cfg.hot_reload = kind == AGAIN_OFF ? BRIDGE_FALSE : BRIDGE_TRUE;
+    if (kind == AGAIN_OFF)
+        a.cfg.identity = REFUSED_ME;
     if (kind == AGAIN_LOSS)
         lose(&a, GONE);
     if (kind == AGAIN_SPLIT)

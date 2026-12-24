@@ -5,7 +5,6 @@
 */
 #include <stdlib.h>
 
-#include "storage_forget.h"
 #include "storage_list.h"
 #include "storage_set.h"
 
@@ -52,7 +51,6 @@ void storage_undeclare(storage_t *r, storage_type_t *type)
 {
     bridge_world_t *w = r->w;
 
-    free_kept(r, true);
     r->apart -= type->kept != BRIDGE_TABLE && type->kept != BRIDGE_TOGGLE;
     r->tags -= !type->size;
     if (type->kept == BRIDGE_TABLE || type->kept == BRIDGE_TOGGLE)

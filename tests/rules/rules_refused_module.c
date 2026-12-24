@@ -8,6 +8,10 @@
 
 static const char A_ID[] = "a:a@0.1.0";
 static const char T_ID[] = "t:t@0.1.0";
+static const char FEW_ID[] = "few:few@0.1.0";
+
+/* An id of the range of few that its spawn did not hand out yet. */
+constexpr uint64_t HELD = 1ull << 32 | 3003;
 
 /* The call in the init of a load, after good work of each kind. */
 static bool try_init(refused_t *x)
@@ -30,22 +34,27 @@ static bool try_reload(refused_t *x)
     return (bridge_reload(x->s.h.w, &a, 1));
 }
 
-/* The call in a system, and in the twin the same act with a failure. */
+/*
+** The call in a system, and in the twin the same act with a failure. The
+** good barrier of a second frame takes the failure from the count again.
+*/
 static bool try_act(refused_t *x)
 {
-    const uint64_t foreign = x->k->arg == REFUSER_LATER_DESTROY
-        ? x->s.ids[2] : 1ull << 32 | 4000;
+    const bool held = x->k->arg == REFUSER_LATER_ATTACH;
+    const char *identity = held ? FEW_ID : T_ID;
     const refused_given_t given = { x->k->arg, REFUSER_ACT, 7, x->refuse,
-        foreign };
+        held ? HELD : x->s.ids[2] };
     bridge_artifact_t a;
     bool ran;
 
-    refused_state(&a, T_ID, "refuser", &given);
+    refused_state(&a, identity, held ? "refuser-few" : "refuser", &given);
+    a.cfg.spawns = 3;
     ran = !bridge_load(x->s.h.w, &a);
     if (ran) {
         rules_frame(&x->s);
+        rules_frame(&x->s);
         x->side = rules_take(x->s.h.w, -1);
-        ran = !bridge_unload(x->s.h.w, T_ID);
+        ran = !bridge_unload(x->s.h.w, identity);
     }
     rules_find_types(&x->s);
     return (ran);
