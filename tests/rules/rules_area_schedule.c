@@ -12,7 +12,8 @@ static const rules_entry_t RULES[] = {
     { "own", rules_own },
     { "order", rules_order },
     { "pairs", rules_pairs },
-    { "phase", rules_phase }
+    { "phase", rules_phase },
+    { "called", rules_called }
 };
 
 uint32_t rules_area_schedule(const rules_entry_t **rules)

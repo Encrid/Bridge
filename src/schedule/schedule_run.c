@@ -27,9 +27,13 @@ static void count_failure(bridge_world_t *w, bridge_system_t *s)
 
 static void account_job(bridge_world_t *w, const schedule_job_t *job)
 {
+    bool now = BRIDGE_CUT(account_called);
+    bool due;
+
     block_note_work(w, job->m);
     for (uint32_t i = 0; !job->m->main && i < job->count; i++) {
-        if (!schedule_is_due(job->list[i]))
+        due = schedule_is_due(job->list[i]);
+        if (!job->list[i]->called | (now & !due))
             continue;
         if (job->list[i]->slices)
             schedule_fold_slices(job->list[i]);

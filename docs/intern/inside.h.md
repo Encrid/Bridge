@@ -118,6 +118,7 @@ A system and an observer are a query and a function either way, so one record se
 | `pinned` | Whether the system stated `BRIDGE_RUN_PINNED`: its job runs on the thread of the caller. |
 | `filters` | Whether a term of the system is `BRIDGE_CHANGED`, so its query slot is filtered before each run. |
 | `ran` | Whether the system ran once since it was made. |
+| `called` | Whether the last job of the system called it. |
 | `seen` | `ticks` of the world at its last run: `docs/intern/storage/storage_stamp.c.md`, *The match*. |
 | `pending`, `pending_count`, `pending_room` | Who triggered it since the last barrier, how many, and the room of the list. |
 | `removed`, `removed_size` | The record of removed values of each pending trigger, and the bytes of one: `docs/intern/abi/abi_removed.c.md`. |
