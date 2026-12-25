@@ -25,7 +25,7 @@ constexpr uint32_t AGING_ENTITIES = 9;
 constexpr uint32_t AGING_ALL = 128;
 constexpr uint32_t AGING_HELD = 32;
 constexpr uint32_t AGING_REFS = 4;
-constexpr uint32_t AGING_SHARE = 1000;
+constexpr uint32_t AGING_SHARE = 1064;
 constexpr uint32_t AGING_ROUNDS = 64;
 constexpr uint32_t AGING_LAGS = 3;
 constexpr uint32_t AGING_STEP = 1u << 26;
@@ -113,7 +113,7 @@ static bool open_world(aging_t *s, uint32_t tick, rules_try_t *t)
     plan_add(&p, "t 1 1 16 4 pa:T4 { uint32_t v; uint32_t w; bridge_text_t "
         "name; }");
     plan_add(&p, "t 1 1 8 8 pa:T5 { bridge_ref_clear_t to; }");
-    plan_add(&p, "m %u", AGING_SHARE);
+    plan_add(&p, "m %u 1", AGING_SHARE);
     s->w = (plan_world_t){ .wide = true, .set = set_full };
     (void)cut_ticks(s->step);
     if (plan_open(&s->w) || plan_load(&s->w, &p, &m))

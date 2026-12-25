@@ -25,6 +25,7 @@ constexpr uint32_t MODEL_TABLES = 256;
 constexpr uint32_t MODEL_EDITS = 10;
 constexpr uint32_t MODEL_SYSTEMS = 3;
 constexpr uint32_t MODEL_MORE = 66;
+constexpr uint32_t MODEL_PLANNED = 96;
 
 enum model_state : uint32_t {
     MODEL_DEAD,

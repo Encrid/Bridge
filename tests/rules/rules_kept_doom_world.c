@@ -15,6 +15,7 @@ static const enum bridge_storage KEPTS[3] = { BRIDGE_TABLE,
 static void lay_table(host_t *h, [[maybe_unused]] void *ud)
 {
     h->cfg.budget.tables = 1;
+    h->cfg.budget.sparse_sets = BRIDGE_NONE;
 }
 
 static bool open_one(plan_world_t *w, const uint32_t *kept, rules_try_t *t)

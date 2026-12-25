@@ -1,0 +1,226 @@
+/*
+** Copyright (C) 2026 Enkrid
+**
+** Under the GNU Affero General Public License, version 3 only: see license.
+*/
+#include <stdio.h>
+#include <string.h>
+
+#include "rules_kept.h"
+
+constexpr uint32_t PLACED_ENTITIES = 170;
+constexpr uint32_t PLACED_RANGES = 3;
+constexpr uint32_t PLACED_STEPS = 60;
+constexpr uint32_t PLACED_LIST = 12;
+constexpr uint32_t PLACED_LAST = UINT32_MAX;
+
+static const char ME[] = "pa:one@0.1.0";
+
+/* The generation that each index has now, and the range that it lies in. */
+typedef struct {
+    plan_world_t w;
+    bridge_range_t g[PLACED_RANGES];
+    uint32_t spawns;
+    uint32_t born[PLACED_ENTITIES];
+    uint32_t range[PLACED_ENTITIES];
+    bool alive[PLACED_ENTITIES];
+} placed_t;
+
+static void set_ranges(host_t *h, void *ud)
+{
+    const placed_t *s = ud;
+
+    h->cfg.budget.entities = PLACED_ENTITIES;
+    h->cfg.ranges = s->g;
+    h->cfg.range_count = PLACED_RANGES;
+}
+
+/* Ranges that touch or not, in any order, and a module that none names. */
+static bool open_world(placed_t *s, rules_rng_t *r, rules_try_t *t)
+{
+    const uint32_t turn = rules_below(r, PLACED_RANGES);
+    uint32_t next = 1 + rules_below(r, 24);
+    plan_module_t m = { .identity = ME, .file = "planned" };
+    plan_t p = {};
+
+    *s = (placed_t){ .w = { .set = set_ranges, .wide = true },
+        .spawns = 1 + rules_below(r, PLACED_LIST) };
+    s->w.ud = s;
+    m.spawns = s->spawns;
+    for (uint32_t i = 0; i < PLACED_ENTITIES; i++)
+        s->born[i] = 1;
+    for (uint32_t i = 0; i < PLACED_RANGES; i++) {
+        const uint32_t k = (turn + i) % PLACED_RANGES;
+
+        s->g[k] = (bridge_range_t){ nullptr, next, 1 + rules_below(r, 36) };
+        for (uint32_t n = 0; n < s->g[k].count; n++)
+            s->range[next++] = k + 1;
+        next += rules_below(r, 2) * rules_below(r, 9);
+    }
+    return ((!plan_open(&s->w) && !plan_load(&s->w, &p, &m))
+        || kept_fail(t, "no world: %s", plan_heard.error));
+}
+
+/* The free indices of range k, or of the common space with 0. */
+static uint32_t count_free(const placed_t *s, uint32_t k)
+{
+    uint32_t n = 0;
+
+    for (uint32_t i = 1; i < PLACED_ENTITIES; i++)
+        n += s->range[i] == k && !s->alive[i];
+    return (n);
+}
+
+static bool answers(int got, const char *want, rules_try_t *t)
+{
+    return ((!got == !want[0] && !strcmp(plan_heard.error, want))
+        || kept_fail(t, "a spawn gives %d and says '%s', and the model says "
+            "'%s'", got, plan_heard.error, want));
+}
+
+/* The lowest free indices, each with the generation that it has. */
+static bool try_in(placed_t *s, rules_rng_t *r, rules_try_t *t)
+{
+    const uint32_t k = rules_below(r, PLACED_RANGES);
+    const uint32_t room = count_free(s, k + 1);
+    const uint32_t count = rules_below(r, 3) ? rules_below(r, PLACED_LIST)
+        : room + rules_below(r, 2);
+    uint64_t ids[PLACED_ENTITIES] = {};
+    char want[PLAN_LINE] = "";
+    uint32_t n = 0;
+
+    if (count > room)
+        snprintf(want, sizeof(want), "the host spawns nothing: range %u has "
+            "%u free ids, and %u are asked", k, room, count);
+    if (!answers(bridge_spawn_in(s->w.h.w, k, ids, count), want, t))
+        return (false);
+    for (uint32_t i = 1; !want[0] && n < count; i++) {
+        if (s->range[i] != k + 1 || s->alive[i])
+            continue;
+        if (ids[n++] != ((uint64_t)s->born[i] << 32 | i))
+            return (kept_fail(t, "range %u gives the id %llx for the index "
+                "%u", k, (unsigned long long)ids[n - 1], i));
+        s->alive[i] = true;
+    }
+    return (true);
+}
+
+/* Why the id i of a list names no place, or nothing. */
+static const char *find_why(const placed_t *s, const uint64_t *ids,
+    uint32_t i)
+{
+    const uint32_t index = (uint32_t)ids[i];
+    const uint32_t born = (uint32_t)(ids[i] >> 32);
+
+    if (index >= PLACED_ENTITIES || !s->range[index])
+        return ("is in no range");
+    if (!born || born == PLACED_LAST)
+        return ("has the generation 0 or 4294967295");
+    for (uint32_t k = 0; k < i; k++)
+        if ((uint32_t)ids[k] == index)
+            return ("is not free");
+    return (s->alive[index] ? "is not free" : nullptr);
+}
+
+/* The host names each id: all of the list, or none. */
+static bool try_at(placed_t *s, rules_rng_t *r, rules_try_t *t)
+{
+    const uint32_t odd = rules_below(r, 6);
+    const uint32_t count = rules_below(r, 5);
+    const uint32_t border[4] = { 0, 1, PLACED_LAST - 1, PLACED_LAST };
+    const char *why = nullptr;
+    char want[PLAN_LINE] = "";
+    uint64_t ids[4];
+    uint32_t i;
+
+    for (i = 0; i < count; i++) {
+        uint32_t at = rules_below(r, PLACED_ENTITIES);
+
+        while (i != odd && (!s->range[at] || s->alive[at]) && at)
+            at--;
+        ids[i] = (uint64_t)(i == odd || rules_below(r, 2) ? border[i == odd
+            ? rules_below(r, 4) : 1 + rules_below(r, 2)] : s->born[at]) << 32
+            | (at ? at : PLACED_ENTITIES);
+    }
+    for (i = 0; !why && i < count; i++)
+        why = find_why(s, ids, i);
+    if (why)
+        snprintf(want, sizeof(want), "the host spawns nothing: id %u of the "
+            "list, at the index %u, %s", i - 1, (uint32_t)ids[i - 1], why);
+    if (!answers(bridge_spawn_at(s->w.h.w, ids, count), want, t))
+        return (false);
+    for (i = 0; !why && i < count; i++) {
+        s->alive[(uint32_t)ids[i]] = true;
+        s->born[(uint32_t)ids[i]] = (uint32_t)(ids[i] >> 32);
+    }
+    return (true);
+}
+
+/* A module takes from the common space, no more at once than its spawns. */
+static bool try_spawn(placed_t *s, rules_rng_t *r, rules_try_t *t)
+{
+    const uint32_t count = rules_below(r, s->spawns + 2);
+    const bool fits = count <= s->spawns && count <= count_free(s, 0);
+    uint64_t ids[PLACED_LIST + 1] = {};
+    const int got = bridge_spawn(s->w.h.w, ME, ids, count);
+    uint32_t index;
+
+    if (!got != fits)
+        return (kept_fail(t, "a spawn of %u of %u gives %d, and %u are free: "
+            "%s", count, s->spawns, got, count_free(s, 0), plan_heard.error));
+    for (uint32_t i = 0; fits && i < count; i++) {
+        index = (uint32_t)ids[i];
+        if (index >= PLACED_ENTITIES || s->range[index] || s->alive[index]
+            || ids[i] >> 32 != s->born[index])
+            return (kept_fail(t, "a module gets the id %llx",
+                (unsigned long long)ids[i]));
+        s->alive[index] = true;
+    }
+    return (true);
+}
+
+/* A destroy of some, or of all, gives each index its next generation. */
+static bool try_destroy(placed_t *s, uint32_t of, rules_rng_t *r,
+    rules_try_t *t)
+{
+    bridge_edit_t e[PLACED_ENTITIES];
+    uint32_t n = 0;
+
+    for (uint32_t i = 1; i < PLACED_ENTITIES; i++) {
+        if (!s->alive[i] || rules_below(r, of))
+            continue;
+        e[n++] = (bridge_edit_t){ BRIDGE_EDIT_DESTROY, 0,
+            (uint64_t)s->born[i] << 32 | i, nullptr };
+        s->alive[i] = false;
+        s->born[i] = s->born[i] == PLACED_LAST - 1 ? 1 : s->born[i] + 1;
+    }
+    return (!bridge_write(s->w.h.w, ME, e, n) || kept_fail(t, "a destroy of "
+        "%u entities changes nothing with one: %s", n, plan_heard.error));
+}
+
+/*
+** The host places entities in the ranges, a module takes its own from the
+** rest, and each index is free, held or alive, as the docs state it:
+** docs/extern/bridge.h.md, *bridge_range_t* and from *bridge_spawn* on.
+*/
+bool rules_placed(rules_try_t *t)
+{
+    rules_rng_t r = { t->seed ^ 0xb5470917d2f7a3c1ull };
+    static placed_t s;
+    bool ok = true;
+
+    for (uint32_t i = 0; ok && i < 4; i++) {
+        ok = open_world(&s, &r, t);
+        for (uint32_t k = 0; ok && k < PLACED_STEPS; k++) {
+            const uint32_t op = rules_below(&r, 8);
+
+            plan_forget();
+            ok = op < 2 ? try_in(&s, &r, t) : op < 4 ? try_at(&s, &r, t)
+                : op < 7 ? try_spawn(&s, &r, t) : try_destroy(&s, 4, &r, t);
+        }
+        plan_forget();
+        ok = ok && try_destroy(&s, 1, &r, t);
+        plan_close(&s.w);
+    }
+    return (ok);
+}

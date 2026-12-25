@@ -16,7 +16,8 @@
 **   and 128 times a layout of tests/modules/played.h.
 ** - s <phase> <terms> <before> <changes>: the system sa, sb, ... in order,
 **   which says "ran" with the rows that its query walks, at its place, and
-**   "strange memory" if the row of its access is not as its terms. With a
+**   "strange memory" if the row of its access is not as its terms, or an
+**   entry of the index names no place. With a
 **   target term, it says the count of its ids, and the sum of their indices.
 ** - o <events> <terms> <before> <changes> <attach>: the observer oa, ob,
 **   ... in order, which says "told <k>" for each trigger, "removed <k>"

@@ -29,14 +29,14 @@ enum played_call : uint32_t {
 };
 
 constexpr uint32_t PLAYED_WORDS = 4;
-constexpr uint32_t PLAYED_MADE = 256;
+constexpr uint32_t PLAYED_MADE = 320;
 constexpr uint32_t PLAYED_SIZE = 32;
 constexpr uint32_t PLAYED_ITEMS = 32;
 constexpr uint32_t PLAYED_LAYOUTS = 8;
-constexpr uint32_t PLAYED_OLD = 200;
-constexpr uint32_t PLAYED_PAST = 201;
-constexpr uint32_t PLAYED_NEXT = 210;
-constexpr uint32_t PLAYED_BACK = 220;
+constexpr uint32_t PLAYED_OLD = 1000;
+constexpr uint32_t PLAYED_PAST = 1001;
+constexpr uint32_t PLAYED_NEXT = 1010;
+constexpr uint32_t PLAYED_BACK = 1020;
 
 enum played_ref : uint8_t {
     PLAYED_KEEP = 1,
@@ -102,17 +102,22 @@ static inline void played_items(uint8_t *out, const played_layout_t *l,
         out[i] = (uint8_t)played_mix(seed, 100 + i);
 }
 
-/* The value of a seed, with an empty list. The seed 0 gives zeros. */
+/*
+** The value of a seed, with an empty list. The seed 0 gives zeros. A reference
+** often names what the one before it names, or one of the first entities.
+*/
 static inline void played_fill(uint8_t *out, const played_layout_t *l,
     uint32_t seed, const uint64_t *made, uint32_t count)
 {
-    uint32_t pick;
+    uint32_t pick = 0;
 
     memset(out, 0, PLAYED_SIZE);
     for (uint32_t i = 0; seed && i < 3 && l->plain[i]; i++)
         out[l->plain[i] - 1] = (uint8_t)played_mix(seed, i);
     for (uint32_t i = 0; seed && i < 3 && l->ref[i]; i++) {
-        pick = played_mix(seed, 20 + i) % (count + count / 2 + 1);
+        if (!i || played_mix(seed, 30 + i) % 3)
+            pick = played_mix(seed, 20 + i) % (played_mix(seed, 40 + i) % 2
+                ? count + count / 2 + 1 : 4);
         if (pick < count)
             memcpy(out + l->ref_at[i], &made[pick], sizeof(*made));
     }
