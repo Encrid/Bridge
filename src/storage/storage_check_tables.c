@@ -3,6 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bridge_cut.h"
 #include "storage.h"
 #include "storage_read.h"
 #include "storage_table.h"
@@ -72,6 +73,11 @@ static bool is_named_fit(const storage_t *r)
 
 bool storage_check_tables(const storage_t *r, image_in_t *in)
 {
+    bool over = r->table_count > r->w->tables;
+
+    if (!image_check(in, !over | BRIDGE_CUT(tables_over), "its tables are "
+        "more than [budget] tables"))
+        return (false);
     return (image_check(in, is_free_fit(r) && is_keep_fit(r), "the free "
         "or kept tables do not form one list") && image_check(in,
         is_named_fit(r), "two tables hold one set, or a system does not "

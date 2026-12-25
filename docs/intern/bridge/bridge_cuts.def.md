@@ -63,6 +63,7 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `ids_age` | The ticks of the ids that a module got do not move. |
 | `publish_end` | A barrier writes the cells of a module past its spans, when the types that it found need more. |
 | `publish_packed` | A module stops when its lists do not fit after a place that its spans left. |
+| `tables_over` | An image with more tables than `[budget] tables` is taken. |
 | `spawn_work` | A spawn of the host counts as work of its module only when it refills the reserve. |
 | `value_message` | An entity has a value of a message type, if it carries the first direct-indexed type. |
 | `convert_off` | A toggle that gets another layout turns each row on. |
