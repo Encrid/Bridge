@@ -548,7 +548,37 @@ static bool spoil_two_sets(rules_bytes_t *b, const spoil_marks_t *m)
     return (true);
 }
 
+/* A table that is gone has room for rows. */
+static bool spoil_dead_room(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    static uint64_t spots[SPOIL_SPOTS];
+    uint64_t len;
+    uint32_t *tables = spoil_body(*b, SPOIL_TABLES, &len);
+    uint32_t count = 0;
+
+    (void)m;
+    (void)spoil_tables((uint8_t *)tables, len, spots, &count);
+    for (uint32_t i = 0; i < count; i++) {
+        if (tables[spots[i] / 4u] & 1u)
+            continue;
+        tables[spots[i] / 4u + 2u] = 64;
+        return (true);
+    }
+    return (false);
+}
+
+static bool spoil_messages(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+
+    (void)m;
+    spoil_body(*b, SPOIL_MESSAGES, &len)[0] = NONE - 7u;
+    return (true);
+}
+
 static const spoil_fact_t FACTS[] = {
+    { spoil_dead_room, "a table breaks a rule of the tables" },
+    { spoil_messages, "its messages are more than [budget] messages" },
     { spoil_unborn, "an entity of the index is not where its table" },
     { spoil_spent, "an entity of the index is not where its table" },
     { spoil_free_head, "the free entities do not form one list" },

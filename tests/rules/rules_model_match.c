@@ -33,6 +33,17 @@ bool model_judge_cells(const model_t *m, uint32_t k, rules_try_t *t)
     return (true);
 }
 
+/* The last term comes first, so terms come after the group of BRIDGE_OR. */
+static void turn_query(model_query_t *q)
+{
+    const model_query_t was = *q;
+
+    for (uint32_t i = 0; i < q->count; i++) {
+        q->type[i] = was.type[q->count - 1u - i];
+        q->oper[i] = was.oper[q->count - 1u - i];
+    }
+}
+
 /*
 ** Draws a query that a match takes. A group of BRIDGE_OR has 2 types of a
 ** table, a type of no table and no set is optional, and a message has no
@@ -63,6 +74,8 @@ uint32_t model_draw_query(const model_t *m, rules_rng_t *r,
         q->type[q->count] = group + i;
         q->oper[q->count] = BRIDGE_OR;
     }
+    if (rules_below(r, 2))
+        turn_query(q);
     return (q->count);
 }
 

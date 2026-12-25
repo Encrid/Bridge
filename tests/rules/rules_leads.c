@@ -17,7 +17,7 @@ constexpr uint32_t LEADS_TYPES = 4;
 constexpr uint32_t LEADS_TABLE = 3;
 constexpr uint32_t LEADS_SYSTEMS = 3;
 constexpr uint32_t LEADS_IDS = 6;
-constexpr uint32_t LEADS_FRAMES = 12;
+constexpr uint32_t LEADS_FRAMES = 40;
 
 static const char ME[] = "pa:one@0.1.0";
 static const char *const NAMES[LEADS_TYPES] = { "pa:T0", "pa:T1", "pa:T2",
@@ -27,11 +27,22 @@ typedef struct {
     plan_world_t w;
     uint32_t term[LEADS_SYSTEMS][LEADS_TYPES];
     uint32_t terms[LEADS_SYSTEMS];
+    bool skips[LEADS_SYSTEMS];
+    uint32_t keeps;
+    uint32_t skipped;
     uint64_t ids[LEADS_IDS];
     uint32_t has[LEADS_IDS];
     uint32_t ties;
     uint32_t tables;
 } leads_t;
+
+/* An empty table goes at once in some worlds, so a set has no table. */
+static void set_leads(host_t *h, void *ud)
+{
+    const leads_t *s = ud;
+
+    h->cfg.table_keep = s->keeps;
+}
 
 /* The terms of a system are 2 or more types, in any order. */
 static void draw(leads_t *s, plan_t *p, rules_rng_t *r)
@@ -53,27 +64,38 @@ static void draw(leads_t *s, plan_t *p, rules_rng_t *r)
             at += snprintf(text + at, sizeof(text) - (size_t)at, "%s%u.1.%u",
                 n ? "," : "", s->term[i][n], BRIDGE_AND);
         }
+        s->skips[i] = rules_below(r, 2);
+        plan_add(p, "n %u", s->skips[i]);
         plan_add(p, "s update %s - -", text);
     }
 }
 
-/* Gives a type to an entity, or takes it. */
+/*
+** Gives a type to an entity, or takes it. Each fourth call takes 1 type from
+** all of them, so the set that leads goes.
+*/
 static bool edit(leads_t *s, rules_rng_t *r, uint32_t count)
 {
+    const uint32_t gone = rules_below(r, 4 * LEADS_TYPES);
     static const uint32_t zero;
     bridge_edit_t e[LEADS_IDS * LEADS_TYPES];
+    uint32_t n = 0;
 
+    count = gone < LEADS_TYPES ? LEADS_IDS : count;
     for (uint32_t i = 0; i < count; i++) {
-        const uint32_t at = rules_below(r, LEADS_IDS);
-        const uint32_t k = rules_below(r, LEADS_TYPES);
+        const uint32_t at = gone < LEADS_TYPES ? i : rules_below(r, LEADS_IDS);
+        const uint32_t k = gone < LEADS_TYPES ? gone
+            : rules_below(r, LEADS_TYPES);
         const bool had = s->has[at] >> k & 1;
 
-        e[i] = (bridge_edit_t){ had ? BRIDGE_EDIT_DETACH : BRIDGE_EDIT_ATTACH,
+        if (gone < LEADS_TYPES && !had)
+            continue;
+        e[n++] = (bridge_edit_t){ had ? BRIDGE_EDIT_DETACH : BRIDGE_EDIT_ATTACH,
             plan_find_type(s->w.h.w, NAMES[k]), s->ids[at], had ? nullptr
             : &zero };
         s->has[at] ^= 1u << k;
     }
-    return (!bridge_write(s->w.h.w, ME, e, count));
+    return (!bridge_write(s->w.h.w, ME, e, n));
 }
 
 static uint32_t count_type(const leads_t *s, uint32_t k)
@@ -126,7 +148,11 @@ static bool judge(leads_t *s, uint32_t i, rules_try_t *t)
     const plan_record_t *ran = find_said(i, "ran");
     const plan_record_t *led = find_said(i, "led");
 
-    if (!ran || ran->arg[0] != rows)
+    if (s->skips[i] && !rows && !ran) {
+        s->skipped++;
+        return (true);
+    }
+    if (!ran || ran->arg[0] != rows || (s->skips[i] && !rows))
         return (kept_fail(t, "system %u walks %d rows, and the model %u of "
             "%s", i, ran ? (int)ran->arg[0] : -1, rows, NAMES[lead]));
     if (lead == LEADS_TABLE || !rows)
@@ -142,12 +168,14 @@ bool rules_leads(rules_try_t *t)
     static leads_t s;
     static uint32_t ties;
     static uint32_t tables;
+    static uint32_t skipped;
     const plan_module_t m = { .identity = ME, .file = "planned" };
     rules_rng_t r = { t->seed ^ 0x510e527fade682d1ull };
     plan_t p = {};
     bool ok;
 
-    s = (leads_t){ .w = { .wide = true } };
+    s = (leads_t){ .w = { .set = set_leads, .ud = &s, .wide = true },
+        .keeps = 1 + rules_below(&r, 2) };
     draw(&s, &p, &r);
     ok = (!plan_open(&s.w) && !plan_load(&s.w, &p, &m)
         && !bridge_spawn(s.w.h.w, ME, s.ids, LEADS_IDS) && edit(&s, &r,
@@ -162,6 +190,7 @@ bool rules_leads(rules_try_t *t)
     }
     plan_close(&s.w);
     rules_need("a tie of 2 sets with rows", ties += s.ties);
+    rules_need("a system with no row is skipped", skipped += s.skipped);
     rules_need("a walk of tables beside a set", tables += s.tables);
     return (ok);
 }

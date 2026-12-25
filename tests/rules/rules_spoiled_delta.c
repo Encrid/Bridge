@@ -202,6 +202,38 @@ static bool forge_block(forged_t *f)
     return (false);
 }
 
+/* The pad of an entry of the heap is not 0. */
+static bool forge_entry_pad(forged_t *f)
+{
+    uint32_t *flag = find_flag(f);
+    uint32_t *at = flag + 4;
+
+    if (flag[0] != 1 || !flag[2])
+        return (false);
+    at[7] = 1;
+    return (true);
+}
+
+/* A length of a block that is no whole count of steps. */
+static bool forge_step(forged_t *f)
+{
+    uint32_t *flag = find_flag(f);
+
+    if (flag[0] != 1 || !flag[2] || flag[4 + 1] == UINT32_MAX)
+        return (false);
+    flag[4 + 2] += 1;
+    return (true);
+}
+
+/* A section after the modules has the number of the next one. */
+static bool forge_section(forged_t *f)
+{
+    uint64_t len;
+
+    (spoil_body(*f->b, SPOIL_CELLS, &len) - 4)[0]++;
+    return (true);
+}
+
 static const struct {
     bool (*forge)(forged_t *f);
     const char *text;
@@ -213,6 +245,9 @@ static const struct {
     { forge_rows, "the join differs from the state that the delta states" },
     { forge_most, "the tables of the delta are more than [budget] columns" },
     { forge_flag, "the head of the heap of the delta is not 0 or 1" },
+    { forge_entry_pad, "an entry of the heap of the delta is out of its order" },
+    { forge_step, "an entry of the heap of the delta is out of its order" },
+    { forge_section, "a section is out of its order" },
     { forge_block, "an entry of the heap of the delta holds no bytes" },
 };
 
