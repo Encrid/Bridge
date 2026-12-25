@@ -13,7 +13,7 @@ static const bridge_system_t *system_of(const bridge_world_t *w,
     const bridge_system_t *found = nullptr;
 
     for (uint32_t i = 0; i < w->system_count; i++)
-        if (w->systems[i]->named == named)
+        if (w->systems[i]->named == named && !w->systems[i]->parked)
             found = w->systems[i];
     return (found);
 }

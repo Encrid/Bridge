@@ -202,28 +202,6 @@ bool levels_judge(const levels_state_t *s, levels_refusal_t *no)
 }
 
 /*
-** A known fault, to go with its repair in src/schedule/schedule_cross.c: a
-** reload refuses a pair of a new system and an old one that leaves, if they
-** run in 2 phases. Seed 149 finds it.
-*/
-bool levels_is_known(const levels_state_t *next, uint32_t which,
-    const levels_module_t *was)
-{
-    levels_state_t both = *next;
-    levels_module_t *m = &both.m[which];
-    levels_at_t all[LEVELS_NAMES];
-    levels_refusal_t no = {};
-    uint32_t n = list(next, all);
-    const bool now = find_crossing(all, n, &next->pairs, &no);
-
-    for (uint32_t i = 0; i < was->count; i++)
-        if (phase_of(all, n, was->s[i].name) == UINT32_MAX)
-            m->s[m->count++] = was->s[i];
-    n = list(&both, all);
-    return (!now && find_crossing(all, n, &both.pairs, &no));
-}
-
-/*
 ** The names of the systems of a phase as they run on 1 thread: by the
 ** longest chain before each, then by the list of the systems.
 */
