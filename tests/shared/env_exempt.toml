@@ -47,6 +47,10 @@ name = "GITHUB_REPOSITORY"
 why = "the agreement check reads the repository on GitHub Actions; no test runs it"
 
 [[read]]
+name = "GIT_EDITOR"
+why = "commits.py reads it to know if git opens no editor; no test reads it"
+
+[[read]]
 name = "GITHUB_TOKEN"
 why = "the agreement check reads its token on GitHub Actions; no test runs it"
 
