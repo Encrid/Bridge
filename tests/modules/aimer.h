@@ -24,6 +24,7 @@ extern uint32_t aimer_queries[3];
 extern uint32_t aimer_ended;
 
 void aimer_flip(uint64_t id);
+bool aimer_press(uint64_t id);
 void aimer_add_end(void);
 
 #endif

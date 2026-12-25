@@ -11,6 +11,11 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `abi_relay_items` | A list relays as one run of bytes, with no check of its items. |
 | `abi_relay_nested` | A refusal in a struct inside a struct does not stop the relay. |
 | `abi_relay_undescribed` | A relay carries a field with no old description of its type. |
+| `relay_name_walk` | A lookup of an old description by its name walks each of them. |
+| `relay_levels` | The read of old descriptions goes on past the deepest level. |
+| `relay_height` | Descriptions that hold one another too deep are taken, if the read met the inner ones first. |
+| `relay_old_renames` | The renames of an old description are read. |
+| `schema_name_twice` | A type can have 2 fields or 2 constants of one name. |
 | `clock_flush` | `bridge_flush_clock` takes no count of `clock_back`, so the end of a world does not tell it. |
 | `storage_clone_stray` | The barrier reads the state of the source of a clone, also when its index is past the entity index. |
 | `storage_delete_lists` | A delete at an unload does not free the lists of the other types of each carrier. |
@@ -44,6 +49,9 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `usage_gaps` | `bridge_usage` counts the gaps that unloaded modules left in the persistent arena. |
 | `usage_ids` | `bridge_module_usage` counts the ids that a spawn took, and not the ids of the workers. |
 | `changes_apart` | The rows of a sparse set stamp its table, and not its type. |
+| `stamps_age` | No barrier and no level moves the old stamps, so a stamp can be older than 2^32 ticks. |
+| `stamps_unwalked` | A system that filters and writes marks also the tables that its filter left out. |
+| `systems_age` | The last run of a system that is off is not moved, so it can be older than 2^32 ticks. |
 | `written_apart` | A write term marks and counts only the tables of the spans, also when it writes another table. |
 | `image_sets_mark` | An apply reads the stamps of the sparse sets with no check of their mark. |
 | `image_shape` | An apply takes an image whose shape is not the one of the world. |

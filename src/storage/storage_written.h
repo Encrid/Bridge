@@ -23,10 +23,11 @@ static inline bool is_apart(const storage_t *r, const bridge_system_t *s,
 {
     const storage_terms_t *q = s->matched;
     const enum bridge_storage kept = term->touches->type->kept;
-    bool gone = s->exclusive;
 
+    if (s->applied & !BRIDGE_CUT(written_gone))
+        return (true);
     if (!q->matched)
-        return (gone & !BRIDGE_CUT(written_gone));
+        return (false);
     return ((term->stated == BRIDGE_TARGET_AND || r->tables[q->list[0]].set)
         && (kept == BRIDGE_TABLE || kept == BRIDGE_TOGGLE));
 }

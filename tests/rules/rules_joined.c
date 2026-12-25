@@ -151,6 +151,19 @@ static bool raise(joined_t *s, uint32_t tick, rules_try_t *t)
     return (ok || kept_fail(t, "no tick %u: %s", tick, plan_heard.error));
 }
 
+/* Takes the tick there, and runs each multiple of 2^29 between as a world. */
+static bool pass(joined_t *s, uint32_t tick, rules_try_t *t)
+{
+    uint32_t last = (uint32_t)bridge_read_tick(s->w.h.w) | 0x1fffffffu;
+    bool ok = true;
+
+    while (ok && last < tick) {
+        ok = raise(s, last, t) && !bridge_run_phase(s->w.h.w, "update");
+        last += 1u << 29;
+    }
+    return (ok && raise(s, tick, t));
+}
+
 /* Writes each type, and in 1 of 2 seeds takes the tick near its end. */
 static bool age(joined_t *s, rules_rng_t *r, rules_try_t *t)
 {
@@ -163,7 +176,7 @@ static bool age(joined_t *s, rules_rng_t *r, rules_try_t *t)
         if (!write(s, r, true, &changed)
             || bridge_run_phase(s->w.h.w, "update"))
             return (kept_fail(t, "no write: %s", plan_heard.error));
-        if (s->aged && !raise(s, ticks[i], t))
+        if (s->aged && !pass(s, ticks[i], t))
             return (false);
     }
     return (true);

@@ -116,7 +116,8 @@ static bool copy(const changes_t *s, rules_try_t *t)
 /*
 ** bridge_read_changes lists a sparse set when a value or a row of it
 ** changed, also with its last row, and a table when its rows changed. So it
-** does in a world that took the image: docs/extern/bridge.h.md.
+** does in a world that took the image, and at each age of the world:
+** docs/extern/bridge.h.md.
 */
 bool rules_changes(rules_try_t *t)
 {
@@ -127,7 +128,7 @@ bool rules_changes(rules_try_t *t)
     s = (changes_t){};
     ok = open_world(&s, t);
     for (uint32_t i = 0; ok && i < 96; i++)
-        ok = step(&s, &r, t);
+        ok = (rules_below(&r, 6) || kept_age(&s.w, &r, t)) && step(&s, &r, t);
     ok = ok && copy(&s, t);
     if (ok && !s.emptied)
         ok = kept_fail(t, "no sparse set lost its last row");

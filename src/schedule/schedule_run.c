@@ -61,7 +61,7 @@ void schedule_run_batch(schedule_pass_t *pass)
     bridge_say_clock(w);
     pass->count = 0;
     pass->slices = 0;
-    w->ticks++;
+    storage_tick(w->storage);
 }
 
 static void run_jobs(schedule_pass_t *pass, uint32_t first)

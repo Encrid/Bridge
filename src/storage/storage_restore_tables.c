@@ -15,7 +15,7 @@ static void clear_table(storage_t *r, uint32_t t)
     memset(r->columns + (size_t)t * r->type_room, 0, 4u * r->type_room);
     forget_marks(r, t);
     if (r->row_stamps)
-        r->row_stamps[t] = 0;
+        r->row_stamps[t] = get_old_stamp(r);
 }
 
 static bool is_table_fit(const table_t *tab, uint32_t flags, uint32_t next,

@@ -586,6 +586,7 @@ A config that Bridge refuses before the module exists stops nothing: `on_error` 
 A stopped world refuses `bridge_run_phase`, and each load, unload and reload of a module other than the one that stopped it.
 A load or a reload of that module that succeeds lets the world run again.
 An unload of that module lets the world run again, without it.
+If another module of `BRIDGE_FAIL` stopped in the meantime, the world stays stopped for that one, with a record that names it.
 `bridge_list_modules` and `bridge_destroy` work on a stopped world.
 
 ## bridge_module_config_t
@@ -956,7 +957,9 @@ A host that ignores the result can lose a world that stays.
 7. Bridge writes the settings into the component that `config` names.
 8. A barrier applies what `init` queued, and writes the spans of the module.
 
-The result is 0 if the module is loaded, its `init` gave 0, and the world can run it. Else the result is 1, with a record.
+The result is 0 if the module is loaded. Else the result is 1, with a record, and the module is not in the world.
+
+An observer that hears the last barrier can stop the world. The result is 0 then, with the record of the stop, and the next call of the world is refused.
 From the sink, the result is 1, with no record.
 A config that is refused before the module exists stops nothing. A failure after that, also of its settings, stops the world if `on_error` is `BRIDGE_FAIL`.
 
@@ -1024,7 +1027,7 @@ Each id and each byte goes to one instance only.
 The changes of the `shutdown` of the old instance apply before those of the `reload` of the new one.
 An id that the new instance took is held until then, so the old instance cannot change it.
 
-The result is 0 if every new instance runs. Else the result is 1, and nothing of the list changes. The free ids stay too.
+The result is 0 if every new instance is in place, also if the last barrier stops the world. Else the result is 1, and nothing of the list changes. The free ids stay too.
 An id that a refused `reload` spawned names no entity, and the old instance can spawn the same id. Do not keep it.
 What a refused `reload` wrote over bytes that the old instance had allocated stays written, as the two share them.
 
@@ -1892,6 +1895,11 @@ A save keeps the description of each type it wrote, as `bridge_describe` gave it
 A type with no old description here is read in its layout of now. So a save passes each such type whose layout it cannot vouch for.
 A field of an enum or a bitmask with no old description is refused: the integer or the constants of its type could have changed.
 
+A host can read the descriptions from a file that it cannot trust, so `bridge_relay` trusts none of their bytes.
+Descriptions that hold one another more than 64 deep are refused.
+The work of a relay grows as the bytes of the descriptions and of the value do, and not as their square.
+Bridge does not read the old names that an old description states.
+
 ## bridge_relay
 
 `bridge_relay` writes the value of `bytes` into `out`, in the layout that the type has now, with `w` the world and `r` what it reads.
@@ -2007,7 +2015,7 @@ A string for a component goes in its edit instead, since the field owns its byte
 | `BRIDGE_EDIT_TOGGLE` | Turns the row of a toggle on or off, by `value`. The entity must hold the type once the barrier of the call has run. |
 | `BRIDGE_EDIT_SEND` | Sends a message of the type, with `value`, as `send` does. The id is 0. |
 
-An attach of a toggle turns its row on, so a host that restores a row that was off attaches, then toggles off.
+An attach that adds a toggle gives a row that is on, and an attach to an entity that carries it keeps the bit. So a host that restores a row that was off attaches, then toggles off.
 Bridge sets the bits of the toggle edits after the barrier of the call, and counts each column again, so the count stays right.
 
 ## bridge_edit_t
@@ -2279,6 +2287,7 @@ The reason is a refusal of a reload that the change of layout meets: `docs/exter
 - `description <index> is not one that bridge_describe wrote`
 - `no type '<component>' is in the world`
 - `type '<component>' holds itself`
+- `the descriptions hold one another more than 64 deep`
 - `type '<component>' is <bytes> bytes aligned to <align>, and its descriptor makes it <bytes> aligned to <align>`
 - `the value has <bytes> bytes, and '<component>' had <bytes>`
 - `a room of <bytes> bytes holds no value of '<component>': it has <bytes>`

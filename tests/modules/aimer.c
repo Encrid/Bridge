@@ -70,18 +70,18 @@ void aimer_flip(uint64_t id)
     BRIDGE_LOG(BRIDGE_LOG_INFO, "flip", (uint32_t)id, table);
 }
 
-/* Adds 1 to the pad of an entity, if it has one, and names it. */
-static void press(uint64_t id)
+/* Adds 1 to the pad of an entity, if it has one. */
+bool aimer_press(uint64_t id)
 {
     const uint64_t at = bridge_get_location(id);
     const uint32_t table = bridge_get_entity_table(at);
     const uint32_t row = bridge_get_entity_row(at);
 
     if (!table || !bridge_has_column(aimer_slot[PAD], table))
-        return;
+        return (false);
     BRIDGE_SET(lit_t, n, aimer_slot[PAD], table, row, 1 + BRIDGE_GET(lit_t,
         n, aimer_slot[PAD], table, row));
-    BRIDGE_LOG(BRIDGE_LOG_INFO, "press", (uint32_t)id, table);
+    return (true);
 }
 
 BRIDGE_EXPORT(aim) int aim(void)
@@ -107,7 +107,9 @@ BRIDGE_EXPORT(near) int near(void)
         for (uint32_t r = 0; r < bridge_get_rows(span); r++) {
             id = bridge_get_entity(bridge_get_span_table(span), r);
             aimer_flip(id);
-            press(id);
+            if (aimer_press(id))
+                BRIDGE_LOG(BRIDGE_LOG_INFO, "press", (uint32_t)id,
+                    bridge_get_entity_table(bridge_get_location(id)));
         }
     }
     return (0);

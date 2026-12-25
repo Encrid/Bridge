@@ -11,7 +11,9 @@ A shared system, an observer and a lifecycle call keep their changes for the bar
 
 In an exclusive system, it applies the queue of the module at once: `docs/intern/block/block_apply.c.md`.
 The system runs alone on the calling thread, so no other call reads the storage during the apply.
+It notes in `applied` of the system that its rows can have moved: `docs/intern/storage/storage_written.h.md`.
 It first notes the module on the work list, since the apply walks only that list.
+
 When `validate` is on, it first checks the writes of the system against the last baseline. It finds the system in `systems` by its slot, since `running` is read-only: `docs/intern/schedule/schedule_validate.c.md`. The apply then sets a new one.
 
 No observer runs during the apply, so the call never enters a module.

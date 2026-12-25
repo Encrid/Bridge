@@ -10,6 +10,8 @@ static const rules_entry_t RULES[] = {
     { "retyped", rules_retyped },
     { "spoiled", rules_spoiled },
     { "stray", rules_stray },
+    { "strayed", rules_strayed },
+    { "filtered", rules_filtered },
     { "shape", rules_shape },
     { "swept", rules_swept },
     { "joined", rules_joined },

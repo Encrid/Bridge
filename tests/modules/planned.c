@@ -22,7 +22,7 @@ static void set_policy([[maybe_unused]] const test_api_t *api,
 /* tests/rules/rules_plan.h tells each line. */
 static const planned_letter_t LETTERS[] = { { 't', planned_declare },
     { 'f', planned_find }, { 'p', set_policy }, { 's', planned_add_system },
-    { 'x', planned_add_alone }, { 'o', planned_observe },
+    { 'x', planned_add_alone }, { 'v', planned_add_filter }, { 'o', planned_observe },
     { 'a', planned_add_actor }, { 'c', planned_add_calls },
     { 'r', planned_add_answers }, { 'i', planned_add_ids },
     { 'q', planned_state_raw }, { 'k', planned_add_kind },

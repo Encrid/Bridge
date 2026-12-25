@@ -140,6 +140,7 @@ typedef struct bridge_system {
     int observer;
     bool skips_idle;
     bool exclusive;
+    bool applied;
     bool pinned;
     bool filters;
     bool ran;

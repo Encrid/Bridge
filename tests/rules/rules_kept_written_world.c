@@ -11,6 +11,9 @@ static const char ME[] = "aimer:aimer@0.1.0";
 static const char *const TYPES[4] = { "aimer:Link", "aimer:Lit",
     "aimer:Near", "aimer:Pad" };
 
+/* How often a pad left the walk of the system that wrote it. */
+static uint32_t moves;
+
 static bool open_one(plan_world_t *w)
 {
     bridge_artifact_t a;
@@ -30,6 +33,18 @@ bool written_open(written_t *s, rules_try_t *t)
     for (uint32_t k = 0; k < 4; k++)
         s->types[k] = plan_find_type(s->w.h.w, TYPES[k]);
     return (true);
+}
+
+/* A table whose last row went after the write has no column to list. */
+static bool is_gone(bridge_world_t *w, uint32_t table)
+{
+    static bridge_table_row_t rows[64];
+    const int n = bridge_list_tables(w, rows, 64);
+    int i = 0;
+
+    while (i < n && rows[i].table != table)
+        i++;
+    return (i == n);
 }
 
 /*
@@ -55,9 +70,10 @@ bool written_judge(written_t *s, uint32_t since, rules_try_t *t)
         while (at < n && (list[at].table != k[i].arg[1]
             || list[at].type != type))
             at++;
+        moves += !strcmp(k[i].system, "move");
         s->flips[k[i].text[0] == 'p' ? 2 : strstr(k[i].system, "near")
             != nullptr]++;
-        if (at >= n)
+        if (at >= n && !is_gone(s->w.h.w, k[i].arg[1]))
             return (kept_fail(t, "'%s' says %s for table %u, and the changes "
                 "do not list it", k[i].system, k[i].text, k[i].arg[1]));
     }
@@ -91,14 +107,17 @@ static bool judge_near(written_t *s, rules_try_t *t)
 /*
 ** The first 1 to 3 entities alone keep a link, each to one of the others, and
 ** each of the others has the toggle.
-** The system end then writes each target, and destroys its whole walk.
+** 2 of the others have a pad: the system move writes 1 of them, and detaches
+** its toggle. The system end then writes each target, and destroys its whole
+** walk.
 */
 bool written_end(written_t *s, rules_rng_t *r, rules_try_t *t)
 {
     const uint32_t count = 1 + rules_below(r, 3);
-    bridge_edit_t e[2 * LINKED];
+    bridge_edit_t e[2 * LINKED + 2];
     uint32_t since;
     int64_t base;
+    bool ok;
 
     if (!judge_near(s, t))
         return (false);
@@ -109,7 +128,10 @@ bool written_end(written_t *s, rules_rng_t *r, rules_try_t *t)
         e[LINKED + i] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, s->types[1],
             s->ids[count + i % (LINKED - count)], nullptr };
     }
-    if (bridge_write(s->w.h.w, ME, e, 2 * LINKED))
+    for (uint32_t i = 0; i < 2; i++)
+        e[2 * LINKED + i] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, s->types[3],
+            s->ids[count + i], s->ids };
+    if (bridge_write(s->w.h.w, ME, e, 2 * LINKED + 2))
         return (kept_fail(t, "no links: %s", plan_heard.error));
     base = bridge_read_tick(s->w.h.w);
     since = (uint32_t)base;
@@ -118,7 +140,9 @@ bool written_end(written_t *s, rules_rng_t *r, rules_try_t *t)
     plan_forget();
     if (bridge_run_phase(s->w.h.w, "present"))
         return (kept_fail(t, "no end: %s", plan_heard.error));
-    return (written_judge(s, since, t) && kept_carry(&s->w, &s->peer, base, t)
+    ok = written_judge(s, since, t);
+    rules_need("a pad that leaves the walk after its write", moves);
+    return (ok && kept_carry(&s->w, &s->peer, base, t)
         && (!bridge_spawn(s->w.h.w, ME, s->ids, count) || kept_fail(t,
         "no entities: %s", plan_heard.error)));
 }
