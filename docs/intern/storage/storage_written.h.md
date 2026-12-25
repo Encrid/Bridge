@@ -13,7 +13,7 @@ Two terms write a table that is in no span:
 
 For these the walk gives each live table that carries the component. The module wrote some of them, and Bridge cannot tell which.
 A system whose terms match no table writes nothing, so its walk is empty.
-An exclusive system is not so: its own changes can free the last table of its walk, after it wrote. So the walk of its terms is then the same as that of a target term, for each layout. It can mark more than the system wrote, and never less.
+An exclusive system can write a row and then move it off its walk with a change of its own. So once a change applied in its call, the walk of its terms is the same as that of a target term, for each layout. It can mark more than the system wrote, and never less.
 
 A sparse set has 1 table, and a direct-indexed type has no table. The caller finds these by the type, so they walk the spans.
 

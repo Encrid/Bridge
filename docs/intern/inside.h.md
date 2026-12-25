@@ -115,6 +115,7 @@ A system and an observer are a query and a function either way, so one record se
 | `observer` | Whether it is an observer. |
 | `skips_idle` | Whether the system stated `BRIDGE_IDLE_SKIP`: it runs only when its tables hold a row. |
 | `exclusive` | Whether the system stated `BRIDGE_RUN_EXCLUSIVE`: it runs alone, between two barriers. |
+| `applied` | Whether a change of an exclusive system applied in its last call: `docs/intern/storage/storage_written.h.md`. |
 | `pinned` | Whether the system stated `BRIDGE_RUN_PINNED`: its job runs on the thread of the caller. |
 | `filters` | Whether a term of the system is `BRIDGE_CHANGED`, so its query slot is filtered before each run. |
 | `ran` | Whether the system ran once since it was made. |

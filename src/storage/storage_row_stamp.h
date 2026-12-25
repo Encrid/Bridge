@@ -30,4 +30,12 @@ static inline void stamp_rows(storage_t *r, uint32_t t)
     *at[BRIDGE_CUT(changes_apart)] = r->w->ticks;
 }
 
+static inline void begin_stamps(const storage_t *r)
+{
+    for (uint32_t t = 0; r->row_stamps && t <= r->table_room; t++)
+        r->row_stamps[t] = get_old_stamp(r);
+    for (uint32_t id = 0; r->stamps && id < r->type_room; id++)
+        *get_stamp(r, 0, id) = get_old_stamp(r);
+}
+
 #endif

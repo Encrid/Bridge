@@ -52,6 +52,7 @@ typedef struct {
     uint32_t type_count;
     uint32_t systems[PLANNED_MOST];
     uint32_t drops[PLANNED_MOST];
+    uint32_t adds[PLANNED_MOST];
     uint32_t answers[PLANNED_MOST];
     uint32_t system_count;
     uint32_t policy;
@@ -88,6 +89,7 @@ int planned_end(const test_api_t *api, uint32_t how);
 void planned_declare_raw(const test_api_t *api, planned_line_t *l);
 void planned_find(const test_api_t *api, planned_line_t *l);
 void planned_add_alone(const test_api_t *api, planned_line_t *l);
+void planned_add_filter(const test_api_t *api, planned_line_t *l);
 void planned_add_system(const test_api_t *api, planned_line_t *l);
 void planned_observe(const test_api_t *api, planned_line_t *l);
 void planned_add_actor(const test_api_t *api, planned_line_t *l);

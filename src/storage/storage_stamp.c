@@ -15,16 +15,18 @@ static bool has_changed(uint32_t number, const bridge_system_t *s,
 {
     uint32_t age = now - s->seen;
 
-    if (!s->ran || age >= 2147483648u)
+    if (!s->ran || age > STAMP_AGE)
         return (true);
     return (now - number < age);
 }
 
-static bool table_changed(const storage_t *r, const bridge_system_t *s,
+static bool is_walked(const storage_t *r, const bridge_system_t *s,
     uint32_t t)
 {
     uint32_t now = r->w->ticks;
 
+    if (!s->filters)
+        return (true);
     for (uint32_t k = 0; k < s->terms; k++) {
         if (s->term[k].filters && has_changed(*get_stamp(r, t,
             s->term[k].touches->type->id), s, now))
@@ -42,7 +44,7 @@ void storage_filter_spans(const storage_t *r, const bridge_system_t *s)
 
     for (uint32_t i = 0; i < q->matched; i++) {
         t = q->list[i];
-        if (!table_changed(r, s, t))
+        if (!is_walked(r, s, t))
             continue;
         memcpy(m->priv + s->span_at + 4u * slot.spans, &t, sizeof(t));
         slot.spans++;
@@ -51,24 +53,32 @@ void storage_filter_spans(const storage_t *r, const bridge_system_t *s)
         sizeof(slot));
 }
 
+static void mark_tables(storage_t *r, const bridge_system_t *s, uint32_t k)
+{
+    const storage_type_t *type = s->term[k].touches->type;
+    written_t walk = walk_written(r, s, k);
+    uint32_t t = next_written(r, &walk);
+    bool every = BRIDGE_CUT(stamps_unwalked);
+
+    while (t) {
+        if ((walk.apart || is_walked(r, s, t)) | every)
+            stamp_type(r, t, type, r->w->ticks);
+        t = next_written(r, &walk);
+    }
+}
+
 void storage_mark_written(storage_t *r, const bridge_system_t *s)
 {
-    const storage_terms_t *q = s->matched;
-    uint32_t number = r->w->ticks;
     const storage_type_t *type;
-    written_t walk;
 
-    for (uint32_t k = 0; r->stamps && q && k < s->terms; k++) {
+    for (uint32_t k = 0; r->stamps && s->matched && k < s->terms; k++) {
         if (!s->term[k].writes)
             continue;
         type = s->term[k].touches->type;
         if (type->kept == BRIDGE_DIRECT_INDEXED)
             stamp_cells(r, type->id, 0);
         if (type->list_count)
-            stamp_items(r, type->id, number);
-        walk = walk_written(r, s, k);
-        for (uint32_t t = next_written(r, &walk); t;
-            t = next_written(r, &walk))
-            stamp_type(r, t, type, number);
+            stamp_items(r, type->id, r->w->ticks);
+        mark_tables(r, s, k);
     }
 }

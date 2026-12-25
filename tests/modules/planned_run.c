@@ -28,8 +28,8 @@ static int finish(const test_api_t *api, uint32_t k)
     return (ANSWERS[planned.answers[k] % 4]);
 }
 
-/* Says "ran" with the rows that the query of system k walks, then ends. */
-static int say_rows(const test_api_t *api, uint32_t k)
+/* Says "ran" with the rows and the tables that the query of system k walks. */
+static const bridge_query_t *say_query(const test_api_t *api, uint32_t k)
 {
     const bridge_query_t *q = test_get_query(api, planned.systems[k]);
     uint32_t rows = 0;
@@ -37,6 +37,23 @@ static int say_rows(const test_api_t *api, uint32_t k)
     for (uint32_t i = 0; i < q->spans; i++)
         rows += test_get_rows(api, test_get_span(api, q, i, 0));
     planned_say(api, "ran", rows, q->spans);
+    return (q);
+}
+
+/* A system that adds a type gives it to its first entity, and says it. */
+static int say_rows(const test_api_t *api, uint32_t k)
+{
+    const bridge_query_t *q = say_query(api, k);
+    uint64_t id;
+
+    if (planned.adds[k] && q->spans) {
+        memcpy(&id, api->shared_base + get_blocks(api)[test_get_span(api, q,
+            0, 1)[0]], sizeof(id));
+        api->attach(api, id, planned.types[planned.adds[k] - 1],
+            planned_put_value(api, planned.adds[k] - 1, 1));
+        planned_say(api, "gave", (uint32_t)(id >> 32), (uint32_t)id);
+        (void)say_query(api, k);
+    }
     return (finish(api, k));
 }
 

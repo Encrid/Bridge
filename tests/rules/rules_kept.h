@@ -56,8 +56,11 @@ bool written_end(written_t *s, rules_rng_t *r, rules_try_t *t);
 
 bool kept_carry(plan_world_t *w, plan_world_t *peer, int64_t since,
     rules_try_t *t);
+bool kept_age(plan_world_t *w, rules_rng_t *r, rules_try_t *t);
 bool kept_fail(rules_try_t *t, const char *format, ...);
 
+bool rules_filtered(rules_try_t *t);
+bool rules_strayed(rules_try_t *t);
 bool rules_clone(rules_try_t *t);
 bool rules_remains(rules_try_t *t);
 bool rules_guest(rules_try_t *t);
