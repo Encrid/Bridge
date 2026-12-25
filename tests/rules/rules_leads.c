@@ -1,0 +1,167 @@
+/*
+** Copyright (C) 2026 Enkrid
+**
+** Under the GNU Affero General Public License, version 3 only: see license.
+*/
+#include <stdio.h>
+#include <string.h>
+
+#include "rules_kept.h"
+
+/*
+** A system whose terms are sparse sets walks the smallest one, chosen again
+** at each barrier, and the earliest term wins a tie. A term of a table makes
+** the walk one of tables: docs/extern/bridge_abi.h.md, *bridge_term_t*.
+*/
+constexpr uint32_t LEADS_TYPES = 4;
+constexpr uint32_t LEADS_TABLE = 3;
+constexpr uint32_t LEADS_SYSTEMS = 3;
+constexpr uint32_t LEADS_IDS = 6;
+constexpr uint32_t LEADS_FRAMES = 12;
+
+static const char ME[] = "pa:one@0.1.0";
+static const char *const NAMES[LEADS_TYPES] = { "pa:T0", "pa:T1", "pa:T2",
+    "pa:T3" };
+
+typedef struct {
+    plan_world_t w;
+    uint32_t term[LEADS_SYSTEMS][LEADS_TYPES];
+    uint32_t terms[LEADS_SYSTEMS];
+    uint64_t ids[LEADS_IDS];
+    uint32_t has[LEADS_IDS];
+    uint32_t ties;
+    uint32_t tables;
+} leads_t;
+
+/* The terms of a system are 2 or more types, in any order. */
+static void draw(leads_t *s, plan_t *p, rules_rng_t *r)
+{
+    char text[40];
+
+    for (uint32_t k = 0; k < LEADS_TYPES; k++)
+        plan_add(p, "t 1 %u 4 4 %s { uint32_t v; }", k == LEADS_TABLE
+            ? BRIDGE_TABLE : BRIDGE_SPARSE_SET, NAMES[k]);
+    plan_add(p, "l 1");
+    for (uint32_t i = 0; i < LEADS_SYSTEMS; i++) {
+        const uint32_t from = rules_below(r, LEADS_TYPES);
+        const uint32_t step = 1 + 2 * rules_below(r, 2);
+        int at = 0;
+
+        s->terms[i] = 2 + rules_below(r, 2);
+        for (uint32_t n = 0; n < s->terms[i]; n++) {
+            s->term[i][n] = (from + n * step) % LEADS_TYPES;
+            at += snprintf(text + at, sizeof(text) - (size_t)at, "%s%u.1.%u",
+                n ? "," : "", s->term[i][n], BRIDGE_AND);
+        }
+        plan_add(p, "s update %s - -", text);
+    }
+}
+
+/* Gives a type to an entity, or takes it. */
+static bool edit(leads_t *s, rules_rng_t *r, uint32_t count)
+{
+    static const uint32_t zero;
+    bridge_edit_t e[LEADS_IDS * LEADS_TYPES];
+
+    for (uint32_t i = 0; i < count; i++) {
+        const uint32_t at = rules_below(r, LEADS_IDS);
+        const uint32_t k = rules_below(r, LEADS_TYPES);
+        const bool had = s->has[at] >> k & 1;
+
+        e[i] = (bridge_edit_t){ had ? BRIDGE_EDIT_DETACH : BRIDGE_EDIT_ATTACH,
+            plan_find_type(s->w.h.w, NAMES[k]), s->ids[at], had ? nullptr
+            : &zero };
+        s->has[at] ^= 1u << k;
+    }
+    return (!bridge_write(s->w.h.w, ME, e, count));
+}
+
+static uint32_t count_type(const leads_t *s, uint32_t k)
+{
+    uint32_t n = 0;
+
+    for (uint32_t i = 0; i < LEADS_IDS; i++)
+        n += s->has[i] >> k & 1;
+    return (n);
+}
+
+/* The type of the set that leads system i, or LEADS_TABLE for tables. */
+static uint32_t find_lead(leads_t *s, uint32_t i)
+{
+    uint32_t best = s->term[i][0];
+    bool tie = false;
+
+    for (uint32_t n = 0; n < s->terms[i]; n++) {
+        const uint32_t k = s->term[i][n];
+
+        if (k == LEADS_TABLE || best == LEADS_TABLE) {
+            best = LEADS_TABLE;
+            continue;
+        }
+        tie = tie || (n && count_type(s, k) == count_type(s, best));
+        if (count_type(s, k) < count_type(s, best))
+            best = k;
+    }
+    s->ties += tie && best != LEADS_TABLE && count_type(s, best);
+    s->tables += best == LEADS_TABLE;
+    return (best);
+}
+
+static const plan_record_t *find_said(uint32_t i, const char *text)
+{
+    const char name[] = { 's', (char)('a' + i), '\0' };
+
+    for (uint32_t k = 0; k < plan_heard.count && k < PLAN_HEARD; k++)
+        if (!strcmp(plan_heard.r[k].text, text)
+            && strstr(plan_heard.r[k].system, name))
+            return (&plan_heard.r[k]);
+    return (nullptr);
+}
+
+/* The one span of a set has a column of the lead, and of no other type. */
+static bool judge(leads_t *s, uint32_t i, rules_try_t *t)
+{
+    const uint32_t lead = find_lead(s, i);
+    const uint32_t rows = count_type(s, lead);
+    const plan_record_t *ran = find_said(i, "ran");
+    const plan_record_t *led = find_said(i, "led");
+
+    if (!ran || ran->arg[0] != rows)
+        return (kept_fail(t, "system %u walks %d rows, and the model %u of "
+            "%s", i, ran ? (int)ran->arg[0] : -1, rows, NAMES[lead]));
+    if (lead == LEADS_TABLE || !rows)
+        return (true);
+    return ((ran->arg[1] == 1 && led && led->arg[0] == 1u << lead)
+        || kept_fail(t, "system %u walks %u tables, the first with the types "
+        "%x, and the model walks %s", i, ran->arg[1], led ? led->arg[0] : 0,
+        NAMES[lead]));
+}
+
+bool rules_leads(rules_try_t *t)
+{
+    static leads_t s;
+    static uint32_t ties;
+    static uint32_t tables;
+    const plan_module_t m = { .identity = ME, .file = "planned" };
+    rules_rng_t r = { t->seed ^ 0x510e527fade682d1ull };
+    plan_t p = {};
+    bool ok;
+
+    s = (leads_t){ .w = { .wide = true } };
+    draw(&s, &p, &r);
+    ok = (!plan_open(&s.w) && !plan_load(&s.w, &p, &m)
+        && !bridge_spawn(s.w.h.w, ME, s.ids, LEADS_IDS) && edit(&s, &r,
+        LEADS_IDS * 2)) || kept_fail(t, "no world: %s", plan_heard.error);
+    for (uint32_t f = 0; ok && f < LEADS_FRAMES; f++) {
+        plan_forget();
+        ok = (edit(&s, &r, 1 + rules_below(&r, 3))
+            && !bridge_run_phase(s.w.h.w, "update")) || kept_fail(t,
+            "no phase: %s", plan_heard.error);
+        for (uint32_t i = 0; ok && i < LEADS_SYSTEMS; i++)
+            ok = judge(&s, i, t);
+    }
+    plan_close(&s.w);
+    rules_need("a tie of 2 sets with rows", ties += s.ties);
+    rules_need("a walk of tables beside a set", tables += s.tables);
+    return (ok);
+}

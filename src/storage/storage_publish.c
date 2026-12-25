@@ -5,6 +5,7 @@
 */
 #include <string.h>
 
+#include "bridge_cut.h"
 #include "storage_publish.h"
 
 static int write_list(publish_t *p, uint32_t q)
@@ -37,6 +38,17 @@ int storage_publish_lists(publish_t *p)
     return (0);
 }
 
+static int write_all(publish_t *p)
+{
+    if (!storage_publish_spans(p) && !storage_publish_lists(p))
+        return (0);
+    if (BRIDGE_CUT(publish_packed))
+        return (1);
+    p->again = true;
+    p->full = nullptr;
+    return (storage_publish_spans(p) || storage_publish_lists(p));
+}
+
 int storage_publish(storage_t *r, module_t *m, const char **list)
 {
     publish_t p = { .r = r, .m = m, .end = (uint64_t)m->spans + m->spans_len };
@@ -52,7 +64,7 @@ int storage_publish(storage_t *r, module_t *m, const char **list)
         return (1);
     storage_publish_cells(&p);
     storage_publish_access(&p);
-    if (storage_publish_spans(&p) || storage_publish_lists(&p)) {
+    if (write_all(&p)) {
         *list = p.full;
         return (1);
     }
@@ -79,9 +91,4 @@ void storage_end_publish(storage_t *r)
     for (t = 1; t < r->table_high; t++)
         if (r->tables[t].live)
             storage_count_table(r, t);
-}
-
-uint32_t storage_count_tables(storage_t *r)
-{
-    return (r->table_room + 1);
 }

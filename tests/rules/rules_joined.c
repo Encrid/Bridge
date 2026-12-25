@@ -35,6 +35,7 @@ typedef struct {
     uint32_t has[JOINED_MODULES];
     uint64_t ids[JOINED_ENTITIES];
     bool aged;
+    bool strange;
 } joined_t;
 
 /*
@@ -50,6 +51,9 @@ static bool load(joined_t *s, uint32_t which, uint32_t types)
         .reload = s->has[which] != 0 };
     plan_t p = {};
 
+    for (uint32_t k = 0; s->strange && k < 3; k++)
+        plan_add(&p, "t 1 %u 4 4 %.2s:S%u { uint32_t v; }", STORAGES[k],
+            ID[which], k);
     for (uint32_t k = 0; k < JOINED_TYPES; k++)
         if (types >> k & 1)
             plan_add(&p, "t 1 %u %u 4 %.2s:N%u { uint32_t v%s; }",
@@ -247,6 +251,42 @@ static bool join(joined_t *a, joined_t *b, bool seeds, rules_try_t *t)
 }
 
 /*
+** A peer whose modules state types that the seed does not know loads too:
+** such a type can take the id of a seeded one, which then has another id.
+*/
+static bool load_strange(const joined_t *a, rules_try_t *t)
+{
+    static joined_t s;
+    rules_bytes_t image = rules_take(a->w.h.w, -1);
+    uint64_t seen[4] = {};
+    char name[16];
+    uint32_t id;
+    bool ok;
+
+    s = (joined_t){ .w = { .wide = true, .roomy = true }, .strange = true };
+    ok = !plan_open(&s.w) && !bridge_seed_image(s.w.h.w, image.at,
+        (uint64_t)image.len);
+    free(image.at);
+    for (uint32_t i = 0; ok && i < JOINED_MODULES; i++)
+        ok = load(&s, i, a->has[i]);
+    for (uint32_t i = 0; ok && i < JOINED_MODULES * 7; i++) {
+        snprintf(name, sizeof(name), "%.2s:%c%u", ID[i / 7], i % 7 < 3 ? 'S'
+            : 'N', i % 7 < 3 ? i % 7 : i % 7 - 3);
+        id = plan_find_type(s.w.h.w, name);
+        if (id == UINT32_MAX)
+            continue;
+        ok = id < 256 && !(seen[id / 64] >> id % 64 & 1);
+        seen[id / 64 % 4] |= 1ull << id % 64;
+    }
+    ok = ok && !bridge_run_phase(s.w.h.w, "update");
+    if (!ok)
+        (void)kept_fail(t, "a peer with more types does not work: %s",
+            plan_heard.error);
+    plan_close(&s.w);
+    return (ok);
+}
+
+/*
 ** The columns that changed are those that the host wrote, with those that
 ** an attach moved. A round with no write changes none. The
 ** direct-indexed N2 comes at each call, so it does not count.
@@ -327,7 +367,7 @@ bool rules_joined(rules_try_t *t)
         r.state = draw + 1;
         ok = open_server(&s[i], draw, t) && age(&s[i], &r, t);
     }
-    ok = ok && join(&s[0], &s[1], seeds, t) && follow(s, &r, t);
+    ok = ok && load_strange(&s[0], t) && join(&s[0], &s[1], seeds, t) && follow(s, &r, t);
     for (uint32_t i = 0; i < 3; i++)
         plan_close(&s[i].w);
     printf("joined: seed %llu: the last tick is %s\n",

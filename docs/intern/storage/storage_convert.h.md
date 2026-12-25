@@ -26,10 +26,11 @@ What a move does to the values:
 | --- | --- |
 | Any layout, to a layout that is not a singleton | Each entity that carries the component keeps its value. As a toggle, each row is on. |
 | Any layout, to a singleton | With no carrier, the singleton has no value. With one carrier, its value becomes the value of the singleton. |
+| A toggle, to a type that is also a toggle | A row that is off stays off. |
 | A toggle, to another layout | A row that is off moves as the others do, with its value. |
 
-`src/abi/abi_moved.c` refuses the moves that storage does not do, before storage gets them.
-It refuses a move from a singleton, and a move to a singleton from more than one carrier.
+`src/abi/abi_move.c` refuses the moves that storage does not do, before storage gets them.
+`docs/intern/abi/abi_move.c.md` lists them.
 It also refuses a move out of a toggle with rows that are off, unless the reload accepts that loss.
 
 ## Functions

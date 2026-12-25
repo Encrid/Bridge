@@ -56,3 +56,8 @@ void storage_undeclare(storage_t *r, storage_type_t *type)
     r->types[type->id] = nullptr;
     stamp_column(r, 0, type->id, get_old_stamp(r));
 }
+
+uint32_t storage_count_tables(storage_t *r)
+{
+    return (r->table_room + 1);
+}

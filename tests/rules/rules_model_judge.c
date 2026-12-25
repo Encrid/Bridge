@@ -46,6 +46,10 @@ static bool judge_value(const model_t *m, uint32_t e, uint32_t k,
     const int is = bridge_read_value(m->w.h.w, m->made[e], m->types[k].type,
         (bridge_buffer_t){ got, sizeof(got) });
 
+    if (l->size && bridge_read_value(m->w.h.w, m->made[e], m->types[k].type,
+        (bridge_buffer_t){ got, l->size - 1u }) != -1)
+        return (kept_fail(t, "entity %u, type %u: a read with too few bytes "
+            "is taken", e, k));
     if (is != want)
         return (kept_fail(t, "entity %u, type %u: the read gives %d, and the "
             "model %d", e, k, is, want));

@@ -17,7 +17,7 @@ void abi_hear(void *ctx, uint64_t id, enum bridge_event event,
 
     if (n > s->pending_room || s->off)
         return;
-    if (n && s->pending[n - 1].id == id) {
+    if (n && s->pending[n - 1].id == id && !BRIDGE_CUT(told_apart)) {
         s->pending[n - 1].events |= event;
         abi_keep_removed(s, n - 1, olds, false);
         return;

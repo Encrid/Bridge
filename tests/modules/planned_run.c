@@ -28,6 +28,19 @@ static int finish(const test_api_t *api, uint32_t k)
     return (ANSWERS[planned.answers[k] % 4]);
 }
 
+/* The types of the plan that have a column in a table, as bits. */
+static uint32_t get_held(const test_api_t *api, uint32_t table)
+{
+    const uint32_t *bases = get_column_bases(api);
+    const uint32_t types = test_get_header(api)->types;
+    uint32_t held = 0;
+
+    for (uint32_t k = 0; k < 4; k++)
+        held |= (uint32_t)(bases[table * types + planned.types[k]] != 0)
+            << k;
+    return (held);
+}
+
 /* Says "ran" with the rows and the tables that the query of system k walks. */
 static const bridge_query_t *say_query(const test_api_t *api, uint32_t k)
 {
@@ -37,6 +50,9 @@ static const bridge_query_t *say_query(const test_api_t *api, uint32_t k)
     for (uint32_t i = 0; i < q->spans; i++)
         rows += test_get_rows(api, test_get_span(api, q, i, 0));
     planned_say(api, "ran", rows, q->spans);
+    if (planned.leads && q->spans)
+        planned_say(api, "led", get_held(api, test_get_span(api, q, 0,
+            0)[0]), 0);
     return (q);
 }
 

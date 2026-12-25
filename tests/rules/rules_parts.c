@@ -29,6 +29,7 @@ static const rules_part_t PARTS[] = {
     { "statements", "found", 3 },
     { "retype", "reload", 3 },
     { "retype", "relay", 8 },
+    { "retype", "moved", 8 },
     { "retype", "relisted", 300 },
     { "world", "world", 8 },
     { "world", "called", 204 },
@@ -46,6 +47,10 @@ static const rules_part_t PARTS[] = {
     { "world", "filtered", 16 },
     { "world", "aging", 4 },
     { "world", "leaves", 4 },
+    { "world", "posts", 8 },
+    { "world", "leads", 4 },
+    { "world", "orphans", 4 },
+    { "world", "outgrown", 4 },
     { "world", "written", 4 },
     { "world", "heard", 8 },
     { "world", "heir", 4 },
@@ -93,7 +98,7 @@ static const rules_part_t PARTS[] = {
     { "spoiled", "systems", 4 },
     { "shape", "shape", 15 },
     { "stray", "strayed", 8 },
-    { "cuts", "cuts", 224 }
+    { "cuts", "cuts", 228 }
 };
 
 uint32_t rules_list_parts(const rules_part_t **parts)
