@@ -30,6 +30,7 @@ static const rules_part_t PARTS[] = {
     { "retype", "reload", 3 },
     { "retype", "relay", 8 },
     { "retype", "moved", 8 },
+    { "retype", "swaps", 8 },
     { "retype", "relisted", 300 },
     { "world", "world", 8 },
     { "world", "called", 204 },
@@ -103,7 +104,7 @@ static const rules_part_t PARTS[] = {
     { "shape", "shape", 15 },
     { "stray", "strayed", 8 },
     { "cuts", "cuts", 237 },
-    { "guarded", "guarded", 93 }
+    { "guarded", "guarded", 94 }
 };
 
 uint32_t rules_list_parts(const rules_part_t **parts)

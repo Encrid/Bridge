@@ -22,7 +22,7 @@
         room_one(r, r->changed[i]);
         i++;
     }
-    storage_room_refs(r, 0);
+    storage_room_refs(r, false);
 }
 
 static inline void tell_all(storage_t *r)

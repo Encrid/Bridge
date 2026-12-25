@@ -14,6 +14,11 @@ For each changed entity that no other step dropped, it counts the fields of its 
 A destroyed entity counts 0 after. An entity that would need more fields than are free is dropped, with `SHORT_REFS`.
 Each module with a change of it then fails at that barrier, as for `columns`: `docs/intern/storage/storage_settle_say.h.md`.
 
+A barrier counts the entities in the order of the changed list, 1 time.
+A move is taken whole or refused whole, so it counts in 2 steps.
+The first step counts each entity that gives fields back, and the second one each entity that takes more.
+Then the order of the types does not matter. The move fits if the fields that all entities have after it fit in `references`.
+
 ## The doom
 
 `storage_doom` runs after the barrier, while some holder is doomed.
@@ -30,6 +35,6 @@ As at any destroy, a kept component leaves a husk.
 | --- | --- |
 | `storage_make_refs` | Makes the index, or nothing with no budget. False when the memory runs out. |
 | `storage_drop_refs` | Frees the index, and the lists of fields of each type that is left: references and lists. |
-| `storage_room_refs` | Drops each changed entity whose fields of clear and cascade do not fit. It starts at place `first` of the changed list, and ends with those before it. |
+| `storage_room_refs` | Drops each changed entity whose fields of clear and cascade do not fit. With `moves`, it counts those that give fields back first. |
 | `fold_doomed` | Folds each doomed holder as a destroy. A holder is doomed only while it lives. |
 | `storage_doom` | Destroys the doomed holders, round by round, until none is left. |

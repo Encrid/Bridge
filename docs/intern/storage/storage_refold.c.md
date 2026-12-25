@@ -12,7 +12,7 @@ A singleton is on index 0, which is no entity, so the new type goes there, with 
 So for each move to a singleton that has a carrier, storage folds index 0 first.
 Then the singleton has its place before its value comes.
 
-Only the count of the references takes index 0 last. The carrier gives its references back first, so a move never needs more of them than it keeps.
+The count of the references does not depend on this order: `docs/intern/storage/storage_refs.c.md`, *Room*.
 
 ## The room of a move
 
