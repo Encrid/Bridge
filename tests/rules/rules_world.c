@@ -46,6 +46,7 @@ static int load(rules_world_t *s)
     a.cfg.persistent = 256;
     a.cfg.spans = 1 << 16;
     a.cfg.changes = 4096;
+    a.cfg.max_system_failures = BRIDGE_NO_LIMIT;
     if (bridge_load(s->h.w, &a))
         return (1);
     host_state_guarded(&a, QUEUED, "queued");

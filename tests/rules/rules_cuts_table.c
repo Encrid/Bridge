@@ -196,6 +196,8 @@ static const cuts_entry_t CUTS[] = {
     { "storage_seed_refs", "heir --seeds 4" },
     { "storage_seed_room", "heir --seeds 4" },
     { "storage_touch_kept", "full --seeds 4" },
+    { "storage_unkeep_early", "full --seeds 2" },
+    { "storage_keep_block", "churn --seeds 2" },
     { "abi_clone_in_turn", "clone --seeds 6" },
     { "storage_match_told", "systems --seeds 4" },
     { "range_ties", "ranges --seeds 4" },

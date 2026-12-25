@@ -77,7 +77,10 @@ static bool change(rules_world_t *s, const uint64_t *ids, uint32_t n,
     return (!bridge_write(s->h.w, ME, e, n));
 }
 
-/* Takes a type from each entity, so its sparse set has an empty table. */
+/*
+** Takes a type from each entity, so its sparse set has an empty table. The
+** list of the tables leaves out an entity that has only that type.
+*/
 static void take_away(rules_world_t *s, uint32_t type)
 {
     static bridge_table_row_t rows[MOST];
@@ -85,6 +88,9 @@ static void take_away(rules_world_t *s, uint32_t type)
     const int tables = bridge_list_tables(s->h.w, rows, MOST);
     uint32_t n = 0;
 
+    for (uint32_t i = 0; i < s->count && n < MOST; i++)
+        e[n++] = (bridge_edit_t){ BRIDGE_EDIT_DETACH, type, s->ids[i],
+            nullptr };
     for (int t = 0; t < tables; t++)
         for (uint32_t i = 0; i < rows[t].rows && n < 4 * MOST; i++)
             e[n++] = (bridge_edit_t){ BRIDGE_EDIT_DETACH, type,
@@ -135,12 +141,14 @@ static uint32_t count_type(const rules_world_t *s, const uint64_t *ids,
 }
 
 /*
-** Leaves an empty table of a type, fills the columns with another type, then
-** gives the first type to entities. The columns can hold 1 row more or none.
+** Leaves an empty table of a type, fills the columns with another type, or
+** with each other one, then gives the first type to entities. The columns can
+** hold 1 row more or none.
 */
 static bool turn(rules_world_t *s, uint32_t kind, uint32_t other,
     rules_try_t *t)
 {
+    const uint32_t with = keeps % 2 ? KINDS : 1;
     uint64_t ids[2 * MOST + 4];
 
     if (bridge_spawn(s->h.w, ME, ids, 2 * MOST + 4)) {
@@ -152,7 +160,10 @@ static bool turn(rules_world_t *s, uint32_t kind, uint32_t other,
     (void)change(s, ids + 2ull * MOST, 4, RULES_TYPES);
     if (kind == RULES_NEAR)
         take_away(s, s->types[kind]);
-    (void)change(s, ids + MOST, MOST, other);
+    for (uint32_t i = 0; i < with; i++)
+        if (KIND[(other + i) % KINDS] != kind)
+            (void)change(s, ids + MOST, MOST - 8 * i, KIND[(other + i)
+                % KINDS]);
     (void)change(s, ids, MOST, kind);
     seen_full += !count_type(s, ids, kind);
     return (counts_tables(s, t, "after a write with full columns")
@@ -175,11 +186,11 @@ bool rules_full(rules_try_t *t)
         least = find_least(1);
     inputs_start();
     for (uint32_t i = 0; ok && i < WORLDS; i++) {
-        keeps = 4 + rules_below(&r, 4);
+        keeps = 7 + rules_below(&r, 4);
         if (!open_with(&s, 1, least + 16u * rules_below(&r, 48)))
             continue;
-        ok = turn(&s, KIND[i % KINDS], KIND[(i + 1u + i / KINDS
-            % (KINDS - 1u)) % KINDS], t);
+        ok = turn(&s, KIND[i % KINDS], (i + 1u + i / KINDS % (KINDS - 1u))
+            % KINDS, t);
         if (ok) {
             (void)bridge_unload(s.h.w, ME);
             rules_frame(&s);
