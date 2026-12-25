@@ -15,10 +15,17 @@
 ** other one passes multiples of 2^29 while its marks exist. So the deltas of
 ** the old one hold the rows of the young one, and no other. Only the test
 ** build moves the tick far enough for marks that are older than 2^31 ticks:
-** there each step is 2^26 ticks, and else 1.
+** there each step is 2^26 ticks, and else 1. The last page of the index, the
+** last reference, the last block of the heap and the last chunk of the arena are
+** in use, and keep what the start gave them.
 */
-constexpr uint32_t AGING_TYPES = 4;
+constexpr uint32_t AGING_TYPES = 6;
+constexpr uint32_t AGING_PLAIN = 4;
 constexpr uint32_t AGING_ENTITIES = 9;
+constexpr uint32_t AGING_ALL = 128;
+constexpr uint32_t AGING_HELD = 32;
+constexpr uint32_t AGING_REFS = 4;
+constexpr uint32_t AGING_SHARE = 1000;
 constexpr uint32_t AGING_ROUNDS = 64;
 constexpr uint32_t AGING_LAGS = 3;
 constexpr uint32_t AGING_STEP = 1u << 26;
@@ -31,52 +38,121 @@ typedef struct {
     plan_world_t w;
     uint32_t step;
     uint32_t types[AGING_TYPES];
-    uint64_t ids[AGING_ENTITIES];
+    uint64_t ids[AGING_ALL - AGING_HELD];
     int64_t takes[AGING_ROUNDS + 1];
 } aging_t;
 
+static void set_full(host_t *h, [[maybe_unused]] void *ud)
+{
+    h->cfg.budget.entities = AGING_ALL;
+    h->cfg.budget.references = AGING_REFS;
+    h->cfg.budget.persistent = AGING_SHARE;
+}
+
+static void state_share(bridge_module_config_t *c, [[maybe_unused]] void *ud)
+{
+    c->persistent = AGING_SHARE;
+}
+
+/* The value of a type: a number, then a string or a reference to an entity. */
+typedef struct {
+    alignas(8) uint32_t v[2];
+    bridge_text_t name;
+    char text[8];
+} aging_value_t;
+
+static bridge_edit_t make_edit(const aging_t *s, uint32_t type, uint32_t e,
+    uint32_t number, aging_value_t *v)
+{
+    *v = (aging_value_t){ .v = { number }, .text = "abcdefg" };
+    memcpy(v->text, &number, sizeof(number));
+    v->name = (bridge_text_t){ offsetof(aging_value_t, text), 8 };
+    if (type == AGING_PLAIN + 1)
+        memcpy(v->v, &s->ids[number % AGING_ENTITIES], 8);
+    return ((bridge_edit_t){ BRIDGE_EDIT_ATTACH, s->types[type], s->ids[e],
+        v });
+}
+
+/*
+** The world holds as many entities as it can. The first ones get each type,
+** and 40 of the last ones go.
+*/
+static bool fill(aging_t *s)
+{
+    constexpr uint32_t MADE = AGING_ALL - AGING_HELD;
+    aging_value_t v[AGING_ENTITIES * AGING_TYPES];
+    bridge_edit_t e[AGING_ENTITIES * AGING_TYPES];
+    uint32_t n = 0;
+    bool ok = true;
+
+    for (uint32_t i = 0; ok && i < MADE; i += AGING_HELD)
+        ok = !bridge_spawn(s->w.h.w, ME, s->ids + i, AGING_HELD)
+            && !bridge_run_phase(s->w.h.w, "update");
+    for (uint32_t i = 0; i < AGING_ENTITIES * AGING_TYPES; i++)
+        if (i % AGING_TYPES <= AGING_PLAIN || i / AGING_TYPES < AGING_REFS) {
+            e[n] = make_edit(s, i % AGING_TYPES, i / AGING_TYPES, i, &v[n]);
+            n++;
+        }
+    ok = ok && !bridge_write(s->w.h.w, ME, e, n);
+    for (n = 0; n < 40; n++)
+        e[n] = (bridge_edit_t){ BRIDGE_EDIT_DESTROY, 0, s->ids[MADE - 1 - n],
+            nullptr };
+    return (ok && !bridge_write(s->w.h.w, ME, e, n));
+}
+
 static bool open_world(aging_t *s, uint32_t tick, rules_try_t *t)
 {
-    static const uint32_t STORAGES[AGING_TYPES] = { 1, 1, 2, 4 };
-    const plan_module_t m = { .identity = ME, .file = "planned" };
+    static const uint32_t STORAGES[AGING_PLAIN] = { 1, 1, 2, 4 };
+    const plan_module_t m = { .identity = ME, .file = "planned",
+        .spawns = AGING_HELD, .state = state_share };
     char name[16];
     plan_t p = {};
 
-    for (uint32_t k = 0; k < AGING_TYPES; k++)
+    for (uint32_t k = 0; k < AGING_PLAIN; k++)
         plan_add(&p, "t 1 %u 4 4 pa:T%u { uint32_t v; }", STORAGES[k], k);
-    s->w = (plan_world_t){ .wide = true };
+    plan_add(&p, "t 1 1 16 4 pa:T4 { uint32_t v; uint32_t w; bridge_text_t "
+        "name; }");
+    plan_add(&p, "t 1 1 8 8 pa:T5 { bridge_ref_clear_t to; }");
+    plan_add(&p, "m %u", AGING_SHARE);
+    s->w = (plan_world_t){ .wide = true, .set = set_full };
     (void)cut_ticks(s->step);
-    if (plan_open(&s->w) || plan_load(&s->w, &p, &m)
-        || bridge_spawn(s->w.h.w, ME, s->ids, AGING_ENTITIES))
+    if (plan_open(&s->w) || plan_load(&s->w, &p, &m))
         return (kept_fail(t, "no world: %s", plan_heard.error));
     for (uint32_t k = 0; k < AGING_TYPES; k++) {
         (void)snprintf(name, sizeof(name), "pa:T%u", k);
         s->types[k] = plan_find_type(s->w.h.w, name);
     }
+    if (!fill(s))
+        return (kept_fail(t, "no full world: %s", plan_heard.error));
     if (tick && !kept_pass(&s->w, tick, t))
         return (false);
     return (!bridge_run_phase(s->w.h.w, "update") || kept_fail(t,
         "no first phase: %s", plan_heard.error));
 }
 
-/* 0 to 2 edits of a small part of the entities, and at times a spawn. */
+/*
+** 0 to 2 edits of a small part of the entities, and at times a spawn. The
+** strings and the references change in the first 3 entities only.
+*/
 static bool play(aging_t *s, uint64_t draw)
 {
     rules_rng_t r = { draw };
     bridge_edit_t e[2];
-    uint32_t values[2];
+    aging_value_t values[2];
     uint64_t id;
     const uint32_t n = rules_below(&r, 3);
     bool ok = rules_below(&r, 4) || !bridge_spawn(s->w.h.w, ME, &id, 1);
 
     for (uint32_t i = 0; i < n; i++) {
-        const uint32_t e_at = rules_below(&r, 6) ? rules_below(&r, 3)
-            : rules_below(&r, AGING_ENTITIES);
+        const uint32_t k = rules_below(&r, AGING_TYPES);
+        const uint32_t e_at = k >= AGING_PLAIN || rules_below(&r, 6)
+            ? rules_below(&r, 3) : rules_below(&r, AGING_ENTITIES);
 
-        values[i] = (uint32_t)rules_next(&r);
-        e[i] = (bridge_edit_t){ rules_below(&r, 3) ? BRIDGE_EDIT_ATTACH
-            : BRIDGE_EDIT_DETACH, s->types[rules_below(&r, AGING_TYPES)],
-            s->ids[e_at], &values[i] };
+        e[i] = make_edit(s, k, e_at, (uint32_t)rules_next(&r), &values[i]);
+        if (!rules_below(&r, 3)) {
+            e[i].kind = BRIDGE_EDIT_DETACH;
+            e[i].value = nullptr;
+        }
     }
     return (ok && (!n || !bridge_write(s->w.h.w, ME, e, n))
         && !bridge_run_phase(s->w.h.w, "update"));

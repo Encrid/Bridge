@@ -101,6 +101,7 @@ typedef struct {
     uint32_t watcher_count;
     model_query_t systems[MODEL_SYSTEMS];
     uint32_t system_count;
+    bool skips[MODEL_SYSTEMS];
     bool alone[MODEL_ACTORS];
     model_call_t calls[MODEL_FRAMES][MODEL_ACTORS][MODEL_CALLS];
     uint32_t planned;
@@ -121,6 +122,7 @@ typedef struct {
     uint32_t met[PLAYED_MADE];
     uint32_t met_count;
     uint32_t cascaded;
+    uint32_t dark;
     model_said_t held[MODEL_TOLD];
     uint32_t held_count;
     model_said_t sent[MODEL_TOLD];

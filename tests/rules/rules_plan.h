@@ -59,6 +59,9 @@
 **   tests/modules/planned_call_raw.c.
 ** - z <token> <first> <last> <index> <generation>: how init or reload, and
 **   shutdown end: tests/modules/planned_end.c.
+** - n <skips>: the systems of the letter s after it are skipped while they
+**   are idle, or not.
+** - m <bytes>: takes the bytes of the share, and writes 1 in each.
 ** A list is "-", or numbers that a comma parts. A term is
 ** <type>.<access>.<operator>. A type, a system and an observer are each
 ** named by their place in the plan.

@@ -14,7 +14,8 @@
 ** it whose items lie in the row or in a block. A reload then changes 1 thing
 ** of the component. It is refused if a list or a string would go or change,
 ** and the rows are as they were. Else each row keeps its number, its items
-** and its string: docs/extern/bridge_schema.h.md.
+** and its string: docs/extern/bridge_schema.h.md. The unload after it leaves
+** no block in the heap.
 */
 constexpr uint32_t RELISTED_TRIES = 8;
 constexpr uint32_t RELISTED_IDS = 3;
@@ -254,6 +255,7 @@ static int load(plan_world_t *w, const relisted_bag_t *b, bool reload)
 
 static bool run_trial(plan_world_t *w, relisted_t *x, rules_try_t *t)
 {
+    bridge_budget_t now = {};
     int refused;
 
     if (load(w, &x->old, false) || !put(w, x))
@@ -269,8 +271,11 @@ static bool run_trial(plan_world_t *w, relisted_t *x, rules_try_t *t)
             refused, plan_heard.error, x->refusal));
     if (!judge_rows(w, x, refused ? &x->old : &x->now, t))
         return (false);
-    return (!bridge_unload(w->h.w, RELISTED_ME) || kept_fail(t,
-        "the unload: %s", plan_heard.error));
+    if (bridge_unload(w->h.w, RELISTED_ME))
+        return (kept_fail(t, "the unload: %s", plan_heard.error));
+    bridge_usage(w->h.w, &now, nullptr);
+    return (!now.heap || kept_fail(t, "'%s' to '%s': the heap ends at %lld "
+        "after the unload", x->old.desc, x->now.desc, (long long)now.heap));
 }
 
 /* The flag lossy claims that a reload may lose or change a list. */

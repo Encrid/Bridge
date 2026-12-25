@@ -57,6 +57,7 @@ typedef struct {
     uint32_t system_count;
     uint32_t policy;
     bool leads;
+    bool skips;
     uint32_t watchers[PLANNED_WATCHERS];
     uint32_t attach[PLANNED_WATCHERS];
     uint32_t hears[PLANNED_WATCHERS];

@@ -10,7 +10,9 @@
 
 /*
 ** A module goes, and with it its types, one at a time from the last. A module
-** that stays found these types, and its observers hear each step.
+** that stays found these types, and its observers hear each step. The module
+** has a singleton too, which has a value in 1 of 2 worlds. No table with no row
+** is left, and the budget has the room that each step needs.
 */
 constexpr uint32_t LEAVES_TYPES = 3;
 constexpr uint32_t LEAVES_ENTITIES = 6;
@@ -20,8 +22,8 @@ constexpr uint32_t LEAVES_OWN = 1;
 
 static const char GOES[] = "pa:one@0.1.0";
 static const char STAYS[] = "pb:two@0.1.0";
-static const char *const NAMES[LEAVES_TYPES + 1] = { "pb:X", "pa:T0",
-    "pa:T1", "pa:T2" };
+static const char *const NAMES[LEAVES_TYPES + 2] = { "pb:X", "pa:T0",
+    "pa:T1", "pa:T2", "pa:One" };
 
 /* A term has a type of NAMES, and says if the entity has it or has it not. */
 typedef struct {
@@ -37,6 +39,8 @@ typedef struct {
     uint64_t ids[LEAVES_ENTITIES];
     uint32_t has[LEAVES_ENTITIES];
     uint32_t values[LEAVES_ENTITIES][LEAVES_TYPES + 1];
+    bool lone;
+    uint32_t keeps;
 } leaves_t;
 
 /* What an observer hears of 1 entity at 1 step. */
@@ -68,13 +72,22 @@ static void draw(leaves_t *s, rules_rng_t *r)
     }
     for (uint32_t e = 0; e < LEAVES_ENTITIES; e++)
         s->has[e] = rules_below(r, 16);
+    s->lone = rules_below(r, 2);
+    s->keeps = 1 + rules_below(r, 3);
+}
+
+static void set_keeps(host_t *h, void *ud)
+{
+    const leaves_t *s = ud;
+
+    h->cfg.table_keep = s->keeps;
 }
 
 static bool load_both(leaves_t *s, rules_rng_t *r)
 {
     const plan_module_t goes = { .identity = GOES, .file = "planned" };
     const plan_module_t stays = { .identity = STAYS, .file = "planned-two",
-        .grants = &NAMES[LEAVES_OWN], .grant_count = LEAVES_TYPES };
+        .grants = &NAMES[LEAVES_OWN], .grant_count = LEAVES_TYPES + 1 };
     plan_t p = {};
     plan_t q = {};
     char terms[32];
@@ -84,8 +97,11 @@ static bool load_both(leaves_t *s, rules_rng_t *r)
         plan_add(&p, "t 1 %u 4 4 %s { uint32_t v; }", 1 + rules_below(r, 2),
             NAMES[k + LEAVES_OWN]);
     }
+    plan_add(&p, "p %u", s->policy[0]);
+    plan_add(&p, "t 1 %u 4 4 pa:One { uint32_t v; }",
+        (uint32_t)BRIDGE_SINGLETON);
     plan_add(&q, "t 1 1 4 4 pb:X { uint32_t v; }");
-    for (uint32_t k = 0; k < LEAVES_TYPES; k++)
+    for (uint32_t k = 0; k <= LEAVES_TYPES; k++)
         plan_add(&q, "f %s 4", NAMES[k + LEAVES_OWN]);
     for (uint32_t i = 0; i < LEAVES_WATCHERS; i++) {
         terms[0] = 0;
@@ -95,13 +111,14 @@ static bool load_both(leaves_t *s, rules_rng_t *r)
                 s->k[i].no[n] ? 2u : 1u);
         plan_add(&q, "o 7 %s - - -", terms);
     }
+    plan_add(&q, "o 7 %u.1.1 - - -", LEAVES_TYPES + LEAVES_OWN);
     return (!plan_open(&s->w) && !plan_load(&s->w, &p, &goes)
         && !plan_load(&s->w, &q, &stays));
 }
 
 static bool fill(leaves_t *s, rules_rng_t *r)
 {
-    bridge_edit_t e[LEAVES_ENTITIES * (LEAVES_TYPES + 1)];
+    bridge_edit_t e[LEAVES_ENTITIES * (LEAVES_TYPES + 1) + 1];
     uint32_t n = 0;
 
     if (bridge_spawn(s->w.h.w, STAYS, s->ids, LEAVES_ENTITIES))
@@ -115,6 +132,9 @@ static bool fill(leaves_t *s, rules_rng_t *r)
             e[n++] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, plan_find_type(
                 s->w.h.w, NAMES[k]), s->ids[i / (LEAVES_TYPES + 1)], value };
     }
+    if (s->lone)
+        e[n++] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, plan_find_type(s->w.h.w,
+            NAMES[LEAVES_TYPES + LEAVES_OWN]), 0, &s->values[0][0] };
     return (!n || !bridge_write(s->w.h.w, STAYS, e, n));
 }
 
@@ -244,6 +264,31 @@ static bool judge(const leaves_t *s, uint32_t i, uint32_t twice[2],
         "of entity %u at step %u", i, o.step[step][0].e, step));
 }
 
+/* The observer of the singleton hears it leave, if it had a value. */
+static bool judge_rest(const leaves_t *s, rules_try_t *t)
+{
+    static bridge_table_row_t rows[64];
+    const int n = bridge_list_tables(s->w.h.w, rows, 64);
+    leaves_said_t one;
+    uint32_t at = 0;
+    uint32_t told = 0;
+
+    while (read_said(s, LEAVES_WATCHERS, &at, &one)) {
+        told++;
+        if (one.events != BRIDGE_ON_LEAVE || one.value != s->values[0][0])
+            told = UINT32_MAX - 64;
+    }
+    if (told != s->lone)
+        return (kept_fail(t, "the observer of the singleton hears %u leaves, "
+            "and the model says %u", told, s->lone));
+    for (int i = 0; i < n && i < 64; i++)
+        if (!rows[i].rows)
+            return (kept_fail(t, "the table %u has no row, and it is left",
+                rows[i].table));
+    return (!plan_heard.error[0] || kept_fail(t, "the unload says \"%s\"",
+        plan_heard.error));
+}
+
 /*
 ** An unload removes the types of a module one at a time, and an observer
 ** hears each entity one time for each step that changes its match:
@@ -257,7 +302,7 @@ bool rules_leaves(rules_try_t *t)
     bool ok = true;
 
     for (uint32_t i = 0; ok && i < 16; i++) {
-        s = (leaves_t){ .w = { .wide = true } };
+        s = (leaves_t){ .w = { .wide = true, .set = set_keeps, .ud = &s } };
         draw(&s, &r);
         ok = (load_both(&s, &r) && fill(&s, &r)) || kept_fail(t,
             "no world: %s", plan_heard.error);
@@ -266,6 +311,7 @@ bool rules_leaves(rules_try_t *t)
             "no unload: %s", plan_heard.error));
         for (uint32_t k = 0; ok && k < LEAVES_WATCHERS; k++)
             ok = judge(&s, k, twice, t);
+        ok = ok && judge_rest(&s, t);
         plan_close(&s.w);
     }
     rules_need("an entity that an observer hears 2 times", twice[0]);

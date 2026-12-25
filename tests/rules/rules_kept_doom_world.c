@@ -21,7 +21,8 @@ static bool open_one(plan_world_t *w, const uint32_t *kept, rules_try_t *t)
 {
     static const char DESC[] = "{ bridge_ref_clear_t a; "
         "bridge_ref_cascade_t b; }";
-    const plan_module_t m = { .identity = doom_module, .file = "planned" };
+    const plan_module_t m = { .identity = doom_module, .file = "planned",
+        .spawns = DOOM_ENTITIES };
     plan_t p = {};
 
     plan_add(&p, "t 1 %u 16 8 pa:T0 %s", kept[0], DESC);

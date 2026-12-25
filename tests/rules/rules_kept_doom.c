@@ -68,11 +68,14 @@ static bool try_world(doom_t *s, rules_rng_t *r, rules_try_t *t)
     int64_t since;
     uint32_t e;
 
-    if (!doom_open(s, r, t) || !fill(s, r))
-        return (kept_fail(t, "no values: %s", plan_heard.error));
-    since = bridge_read_tick(s->w.h.w);
-    if (!kept_carry(&s->w, &s->peer, -1, t))
+    if (!doom_open(s, r, t) || !kept_carry(&s->w, &s->peer, -1, t))
         return (false);
+    since = bridge_read_tick(s->w.h.w);
+    if (!fill(s, r))
+        return (kept_fail(t, "no values: %s", plan_heard.error));
+    if (!kept_carry(&s->w, &s->peer, since, t))
+        return (false);
+    since = bridge_read_tick(s->w.h.w);
     for (uint32_t i = 0; i < count; i++) {
         e = rules_below(r, DOOM_ENTITIES);
         edits[i] = (bridge_edit_t){ BRIDGE_EDIT_DESTROY, 0, s->ids[e],
@@ -94,7 +97,8 @@ static bool try_world(doom_t *s, rules_rng_t *r, rules_try_t *t)
 ** living entity names a dead one in a field of cascade, and a husk stays.
 ** A field of clear that names a dead entity becomes 0, but the removed value
 ** of an observer has the name: docs/extern/bridge_abi.h.md, *References* and
-** *Removed values*. A peer that takes the delta of the barrier is the same.
+** *Removed values*. A peer that takes the delta of the barrier is the same, as
+** is one that takes the delta in which each reference is new.
 ** An entity whose husk finds no table stays, with its fields of clear at 0.
 */
 bool rules_doom(rules_try_t *t)
