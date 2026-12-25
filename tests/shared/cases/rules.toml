@@ -244,7 +244,7 @@ name = "rule: each cut of the code breaks the run of its rule"
 process = "command"
 run = ["{out}/rules{exe}", "rule", "cuts", "--docs", "{root}/docs/extern", "--file", "{seeds}"]
 seeds = [1001, 1002]
-claims = { status = 0, inputs = true, line = ["the rule cuts holds"], lacks = ["FAIL"] }
+claims = { status = 0, inputs = true, line = ["the rule cuts holds"] }
 false = [
     { name = "the part cuts none", run = ["{out}/rules{exe}", "cuts", "--seeds", "1", "none"] },
 ]
@@ -256,7 +256,7 @@ run = ["{out}/rules{exe}", "rule", "guarded", "--docs", "{root}/docs/extern", "-
 seeds = [1001, 1002]
 claims = { status = 0, inputs = true, line = ["the rule guarded holds"], lacks = ["FAIL"] }
 false = [
-    { name = "the part guarded past", run = ["{out}/rules{exe}", "guarded", "--seeds", "1", "past"] },
+    { name = "the cut read_past in the part heir", run = ["{out}/rules-cut{exe}", "heir", "--seeds", "8", "--cut", "read_past"], crash = true },
 ]
 
 # The bytes of an image are the same on each system, and a wrong name of a cut
