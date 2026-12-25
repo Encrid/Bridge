@@ -129,6 +129,7 @@ void rules_draw_constants(schema_draft_t *d)
     rules_put(d, "}");
     if (!d->fields)
         rules_say(d, "has no constant");
+    rules_check_twice(d);
 }
 
 static schema_want_t *find_field(schema_draft_t *d, const char *name)

@@ -3,6 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -32,50 +33,6 @@ static int read_name(relay_olds_t *o, uint32_t i)
     return (0);
 }
 
-static bool find_old(void *ctx, const char *bare, schema_named_t *named)
-{
-    const relay_finding_t *f = ctx;
-    relay_olds_t *o = f->o;
-    size_t ns = (size_t)(strchr(f->name, ':') - f->name);
-    declaring_t g = { .m = o->m };
-    const declared_type_t *c = nullptr;
-
-    for (uint32_t i = 0; i < o->count && !c; i++)
-        if (!strncmp(o->olds[i].name, f->name, ns + 1)
-            && !strcmp(o->olds[i].name + ns + 1, bare))
-            c = abi_read_old(o, i) ? nullptr : &o->olds[i];
-    if (c)
-        *named = (schema_named_t){ c->kind, c->size, c->align, (void *)c };
-    if (c || o->m->refused)
-        return (c != nullptr);
-    memcpy(g.name, f->name, ns);
-    return (abi_find_type(&g, bare, named));
-}
-
-int abi_read_old(relay_olds_t *o, uint32_t i)
-{
-    declared_type_t *c = &o->olds[i];
-    relay_finding_t f = { o, c->name };
-    char why[200];
-    schema_source_t source = { c->kind, c->desc, find_old, &f, why,
-        sizeof(why) };
-
-    if (o->state[i])
-        return (o->state[i] == 1 ? abi_refuse(o->m, "type '%s' holds "
-            "itself", c->name) : 0);
-    o->state[i] = 1;
-    c->s.align = c->align;
-    if (c->kind != BRIDGE_TAG && schema_parse(&source, &c->s))
-        return (abi_refuse(o->m, "type '%s': its descriptor %s", c->name,
-            why));
-    o->state[i] = 2;
-    if (c->s.size == c->size && c->s.align == c->align)
-        return (0);
-    return (abi_refuse(o->m, "type '%s' is %u bytes aligned to %u, and its "
-        "descriptor makes it %u aligned to %u", c->name, c->size, c->align,
-        c->s.size, c->s.align));
-}
-
 int abi_read_olds(relay_olds_t *o)
 {
     uint32_t i = 0;
@@ -84,6 +41,7 @@ int abi_read_olds(relay_olds_t *o)
         i++;
     if (i < o->count)
         return (1);
+    abi_sort_olds(o);
     for (i = 0; i < o->count; i++)
         if (abi_read_old(o, i))
             return (1);

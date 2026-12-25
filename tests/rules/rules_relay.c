@@ -100,6 +100,7 @@ static bool say_reach(const rules_try_t *t, const uint32_t *reached)
 ** bridge_relay carries each value of an old layout by the rule of
 ** docs/extern/bridge.h.md, bridge_relay, and docs/extern/bridge_schema.h.md:
 ** a refusal with its text, or the bytes and the losses that the rule gives.
+** The work grows as the save does.
 */
 bool rules_relay(rules_try_t *t)
 {
@@ -107,7 +108,8 @@ bool rules_relay(rules_try_t *t)
     static plan_world_t w;
     rules_rng_t r = { t->seed ^ 0x9e3779b97f4a7c15ull };
     uint32_t reached[RELAY_KINDS] = {};
-    bool ok = open_world(&w, &x, t, &r) && run_trials(&w, &x, t, reached);
+    bool ok = open_world(&w, &x, t, &r) && run_trials(&w, &x, t, reached)
+        && relay_try_large(&w, &x, t, &r);
 
     plan_close(&w);
     if (!say_reach(t, reached) && ok)

@@ -60,6 +60,7 @@ a bitmask    integer { name = value , ... }
 - Each value fits in the integer of its type.
 - A value is a number in decimal, in hexadecimal after `0x`, or in octal after `0`. A value below zero starts with `-`.
 - A name starts with a letter or `_`, and holds letters, digits and `_`: 63 characters at most.
+- No two fields of a struct have one name, and no two constants of an enum or a bitmask.
 - An array has one length, and the length is a number.
 - A rename names a field of the struct, then each name that field had before.
 - An old name is no field of the struct now, and it is the old name of one field only.
@@ -159,6 +160,7 @@ The reason gives the word at which the reading stopped, or `the end of it` where
 - `is more bytes than can be counted, with the padding at its end: a struct holds at most 4294967287 bytes`
 - `is more bytes than can be counted, at field '<field>': a list holds at most 2147483647 bytes`
 - `has no field`
+- `names '<name>' twice`
 - `renames '<word>', which is no field`
 - `says '<word>' where its old names begin`
 - `says '<word>' where an old name belongs`

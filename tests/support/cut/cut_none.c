@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "bridge_cut_test.h"
 #include "cut.h"
 
 #define CUT_NAME(program) #program
@@ -20,6 +21,11 @@ const char *cut_self(const char *set)
     if (set)
         self = set;
     return (self);
+}
+
+uint64_t cut_work(void)
+{
+    return (0);
 }
 
 /*

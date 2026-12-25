@@ -91,4 +91,6 @@ A field with what it takes in a row, before the reader places it.
 | `schema_set_list` | Reads a list field: `docs/intern/schema/schema_list.c.md`, *Functions*. |
 | `schema_parse_struct` | Reads a struct: `docs/intern/schema/schema_struct.c.md`, *Functions*. |
 | `schema_parse_constants` | Reads an enum or a bitmask: `docs/intern/schema/schema_constants.c.md`, *Functions*. |
-| `schema_parse_was` | Reads the renames of a struct: `docs/intern/schema/schema_was.c.md`, *Functions*. |
+| `schema_check_names` | Refuses two names that are equal: `docs/intern/schema/schema_close.c.md`, *Functions*. |
+| `schema_close_struct` | Ends a struct: `docs/intern/schema/schema_close.c.md`, *Functions*. |
+| `schema_parse_was` | Reads the renames of a struct: `docs/intern/schema/schema_renames.c.md`, *Functions*. |

@@ -109,6 +109,20 @@ void rules_check_name(schema_draft_t *d, const char *name,
         rules_say(d, format, word);
 }
 
+/* The first name in the order of the bytes that 2 items have is refused. */
+void rules_check_twice(schema_draft_t *d)
+{
+    const char *twice = nullptr;
+
+    for (uint32_t i = 0; i < d->fields; i++)
+        for (uint32_t k = 0; k < i; k++)
+            if (!strcmp(d->f[i].name, d->f[k].name)
+                && (!twice || strcmp(d->f[i].name, twice) < 0))
+                twice = d->f[i].name;
+    if (twice)
+        rules_say(d, "names '%s' twice", twice);
+}
+
 void rules_check_type(schema_draft_t *d, const schema_type_row_t *t,
     const char *field)
 {

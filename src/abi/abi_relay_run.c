@@ -25,14 +25,17 @@ bool abi_accepts(module_t *m, const char *name, uint32_t rows)
 
 void abi_add_run(relaying_t *l, uint32_t from, uint32_t to, uint32_t len)
 {
-    size_t room = (l->run_count + 1) * sizeof(*l->runs);
-    storage_run_t *runs = realloc(l->runs, room);
+    uint32_t room = l->run_room ? 2 * l->run_room : 8;
+    storage_run_t *runs = l->runs;
 
-    if (!runs) {
-        l->short_of = true;
-        return;
+    if (l->run_count == l->run_room) {
+        runs = realloc(l->runs, (size_t)room * sizeof(*runs));
+        l->short_of |= !runs;
+        if (!runs)
+            return;
+        l->run_room = room;
+        l->runs = runs;
     }
-    l->runs = runs;
     l->runs[l->run_count] = (storage_run_t){ from, to, len };
     l->run_count++;
 }
