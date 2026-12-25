@@ -7,7 +7,7 @@ A system stamps each table of its list, also an empty one, so these stamps are n
 A table with rows is never freed by a move, so the copy has these rows of the empty tables alone.
 
 A move also stamps the rows of each table that it changes, before it knows that it has room.
-So the copy has `row_stamps`, and the row 0 of `stamps` with the rows of the sparse sets: `docs/intern/storage/storage_row_stamp.h.md`.
+So the copy has `row_stamps`. Of the sparse sets, a move that is refused stamps only the new type, and that type goes: `docs/intern/storage/storage_row_stamp.h.md`.
 
 ## Functions
 

@@ -5,6 +5,7 @@
 */
 #include <string.h>
 
+#include "bridge_claim.h"
 #include "bridge_cut.h"
 #include "storage_publish.h"
 
@@ -60,8 +61,7 @@ int storage_publish(storage_t *r, module_t *m, const char **list)
     p.all = r->w->layout_moved;
     p.again = p.all;
     lay_private(&p, tables, slots);
-    if (p.at > p.end)
-        return (1);
+    BRIDGE_CLAIM(p.at <= p.end);
     storage_publish_cells(&p);
     storage_publish_access(&p);
     if (write_all(&p)) {

@@ -15,8 +15,8 @@ The table of a sparse set that exists does not come through here. It leaves its 
 At `[budget] tables`, `make_table` first frees the oldest empty table of an archetype, then makes the new one.
 `make_table` gives 0 for a table of an archetype past `[budget] tables` when no empty table waits.
 
-Live tables stay below `table_room`, `[budget] tables` and one for each sparse set. `take_table_id` guards it: a table id past `table_room` is refused, and `make_table` leaves the table closed.
-A new table is live, with no row and no column yet.
+Live tables stay below `table_room`, `[budget] tables` and one for each sparse set. `take_table_id` claims it in the test build: `docs/intern/bridge/bridge_claim.h.md`.
+A new table is live, with no row and no column yet. The columns of each table that is not live are 0.
 Storage puts it in `dirty`, in the hash, and in the lists of the systems: `docs/intern/storage/storage_named.h.md` and `docs/intern/storage/storage_listed.h.md`.
 
 ## A table given back
@@ -34,7 +34,7 @@ So `open_table` sets `layout_moved` when it takes an id that is still touched, a
 | Function | Result |
 | --- | --- |
 | `close_table` | Makes a table no table: not live, with no row, no room, no block and no sparse set. |
-| `take_table_id` | Gives a table id that nobody has: one given back, or the next one never used. Gives 0 if `table_high` is past `table_room`. |
+| `take_table_id` | Gives a table id that nobody has: one given back, or the next one never used. |
 | `open_table` | Makes table `t` the live table of a set, with no row and no column. Writes its set, and puts it in the hash and in the lists. |
 | `make_table` | Gives the table of a set, made if there is none. Gives 0 if there is no room for it. |
 | `free_table` | Gives back a table whose last row left. |

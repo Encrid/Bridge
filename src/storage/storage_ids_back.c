@@ -34,7 +34,6 @@ static void give_block(storage_t *r, module_t *m)
         m->id_count--;
         give_index(r, m, m->ids[m->id_count]);
     }
-    m->id_next = 0;
     if (m->range && m->id_mark.high)
         r->w->ranges[m->range - 1].low = m->id_mark.low;
 }
