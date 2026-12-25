@@ -3,6 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include <stdatomic.h>
 #include <stdlib.h>
 
 #include "pool.h"
@@ -51,7 +52,7 @@ void pool_destroy(pool_t *p)
 
     if (!p)
         return;
-    p->quit = 1;
+    atomic_store_explicit(&p->quit, true, memory_order_release);
     while (i < p->worker_count) {
         os_event_set(p->workers[i].wake);
         os_thread_join(p->workers[i].thread);
