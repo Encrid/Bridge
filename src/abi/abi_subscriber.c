@@ -32,7 +32,7 @@ static int read_stated(subscribing_t *g)
     const char *name = get_scratch(m, g->name_at, g->name_len);
     uint64_t terms_len = (uint64_t)g->count * sizeof(bridge_term_t);
 
-    g->terms = get_scratch(m, g->terms_at, terms_len);
+    g->terms = g->count ? get_scratch(m, g->terms_at, terms_len) : "";
     g->changes = get_slots(m, g->changes_at, g->change_count);
     if (abi_check_name(m, g->what, name, g->name_len) || !name || !g->terms
         || !g->changes)
