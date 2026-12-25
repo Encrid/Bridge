@@ -134,36 +134,6 @@ static bool write(joined_t *s, rules_rng_t *r, bool all, uint32_t *changed)
     return (!n || !bridge_write(s->w.h.w, ID[JOINED_MODULES - 1], e, n));
 }
 
-/* Puts another tick in an image: the header and the section of the world. */
-static bool raise(joined_t *s, uint32_t tick, rules_try_t *t)
-{
-    rules_bytes_t b = rules_take(s->w.h.w, -1);
-    uint64_t at;
-    bool ok = rules_section(b, 1, &at) >= 8 && at;
-
-    if (ok) {
-        memcpy(b.at + 16, &tick, 4);
-        memcpy(b.at + at + 20, &tick, 4);
-        ok = !bridge_apply_image(s->w.h.w, b.at, (uint64_t)b.len)
-            && bridge_read_tick(s->w.h.w) == tick;
-    }
-    free(b.at);
-    return (ok || kept_fail(t, "no tick %u: %s", tick, plan_heard.error));
-}
-
-/* Takes the tick there, and runs each multiple of 2^29 between as a world. */
-static bool pass(joined_t *s, uint32_t tick, rules_try_t *t)
-{
-    uint32_t last = (uint32_t)bridge_read_tick(s->w.h.w) | 0x1fffffffu;
-    bool ok = true;
-
-    while (ok && last < tick) {
-        ok = raise(s, last, t) && !bridge_run_phase(s->w.h.w, "update");
-        last += 1u << 29;
-    }
-    return (ok && raise(s, tick, t));
-}
-
 /* Writes each type, and in 1 of 2 seeds takes the tick near its end. */
 static bool age(joined_t *s, rules_rng_t *r, rules_try_t *t)
 {
@@ -176,7 +146,7 @@ static bool age(joined_t *s, rules_rng_t *r, rules_try_t *t)
         if (!write(s, r, true, &changed)
             || bridge_run_phase(s->w.h.w, "update"))
             return (kept_fail(t, "no write: %s", plan_heard.error));
-        if (s->aged && !pass(s, ticks[i], t))
+        if (s->aged && !kept_pass(&s->w, ticks[i], t))
             return (false);
     }
     return (true);
