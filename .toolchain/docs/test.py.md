@@ -65,6 +65,7 @@
 | `culprit(world, shows, flipped)` | Gives the row of `flipped` whose false input alone makes `shows` true for the result of its world. It first runs the world with no false row, and gives `SELF` if `shows` is true there. Else it gives nothing if no 1 row does it: *The masks of a table*. |
 | `losing(at)` | Gives the test of `culprit` for a world in which the row `at` fails. |
 | `carrying(line)` | Gives the test of `culprit` for a world whose refusals outside each answer hold `line`. |
+| `copies_of(case, copies)` | Gives 1 for a case with `alone = true`, and else `copies`. |
 | `masked(config, values, outputs, group, where, case, copies, counted, failing)` | Runs the worlds of a table with `--break`, and gives the verdict of each row and the output of the first world that failed. |
 | `lost_of(rows, row, guilty, flipped, world)` | Gives the verdict of the true row of `row`, a number and a verdict, that lost its answer or refused. It keeps the row `guilty` of the world if its false input alone does it. Else it calls `culprit`. With `SELF`, it gives the verdict of the row in the world with no false row. |
 | `with_killed(found, shown, kept)` | Gives the verdicts of a table and the output to show. If a world has no result, each row that did not fail for its own reason gets that verdict. |
@@ -495,6 +496,9 @@ Each case takes the locks of the uses of its group: *The uses*. Thus 2 lanes tha
 Thus the output of a run with many workers has the same lines in the same order as a run with 1 worker.
 With `--workers 1`, the cases run one after the other.
 
+A case takes 1 seat for each of its copies, in the `Seats` of `shared.py`. There are as many seats as workers. A case starts when 1 seat is free, also if it needs more.
+Thus about as many programs run at the same time as there are workers: at most `copies` - 1 more. The copies of 1 case still run together.
+
 Each case also waits for room, in a `Room` of `shared.py`.
 It starts only when `free_memory` gives at least `[test] memory_floor`, or when no other case of the run runs. Thus the workers never take the last memory of the machine, also when another run holds it. A case still starts alone, so a run always ends.
 With no measure of the memory, on a system that none of these 3 reads covers, a case does not wait.
@@ -503,7 +507,7 @@ A case can share a thing of the machine that no use names, for example the clipb
 
 ## The times
 
-`test` measures the time of each case, from its start to its verdict, with the wait for a use and for room left out. A table is 1 case.
+`test` measures the time of each case, from its start to its verdict, with the wait for a seat, a use and room left out. A table is 1 case.
 After the line of each group, it writes `<group>: its cases took <seconds> s`, the sum of the times of its cases. With many workers, this sum can be more than the time that the group took.
 After the last group, it writes:
 
