@@ -5,6 +5,7 @@
 */
 #include <string.h>
 
+#include "cut.h"
 #include "storage_test.h"
 #include "rows.h"
 
@@ -68,6 +69,8 @@ static const storage_test_room_t THREE_OF_EACH = { BACKENDS + 1, 1, 1,
     32'768, 64 << 20, 3, 3, false };
 static const storage_test_room_t ONE_OF_EACH = { BACKENDS + 1, 1, 1, 32'768,
     64 << 20, 1, 1, false };
+static const storage_test_room_t TRACKED = { BACKENDS + 1, 1, 1, 32'768,
+    64 << 20, BRIDGE_NONE, BRIDGE_NONE, false, .tracked = true };
 static const storage_test_room_t OWN_PLAIN = { BACKENDS + 1, 1, 1, 32'768,
     64 << 20, BRIDGE_NONE, BRIDGE_NONE, false, true };
 static const storage_test_room_t OWN_FOUR_THREADS = { BACKENDS + 1, 1, 4,
@@ -101,6 +104,10 @@ static const storage_test_case_t CASES[] = {
     { "nomemoryimage", storage_test_image_live, &OWN_SMALL },
     { "nomemoryimagegrow", storage_test_image_live, &OWN_SMALL },
     { "nomemorydelta", storage_test_delta_live, &OWN_SMALL },
+    { "wrap", storage_test_wrap, &OWN_SMALL },
+    { "wrapnow", storage_test_wrap, &OWN_SMALL },
+    { "wraplate", storage_test_wrap, &OWN_SMALL },
+    { "wraprows", storage_test_wrap_rows, &OWN_SMALL },
     { "forgegood", storage_test_forge, &OWN_SMALL },
     { "forgemark", storage_test_forge, &OWN_SMALL },
     { "forgeowner", storage_test_forge, &OWN_SMALL },
@@ -137,6 +144,7 @@ static const storage_test_case_t CASES[] = {
     { "manymove", storage_test_move_many, &PLAIN },
     { "manygrow", storage_test_grow_many, &PLAIN },
     { "generation", storage_test_wrap_generation, &PLAIN },
+    { "resizefreed", storage_test_resize_freed, &TRACKED },
     { "deep", storage_test_go_deep, &FOUR_THREADS },
     { "pool", storage_test_run_pool, &FOUR_THREADS },
     { "both", storage_test_build_both, &PLAIN },
@@ -147,9 +155,11 @@ static const storage_test_case_t CASES[] = {
     { "keepunload", storage_test_keep_unload, &PLAIN },
     { "keepblock", storage_test_keep_block, &PLAIN },
     { "keepreload", storage_test_keep_reload, &PLAIN },
+    { "keepnoreload", storage_test_keep_reload, &PLAIN },
     { "keepwalk", storage_test_keep_walk, &PLAIN },
     { "keepfilled", storage_test_keep_walk, &PLAIN },
     { "keepset", storage_test_keep_set, &SPARSE },
+    { "keepsetfull", storage_test_keep_set_full, &SPARSE },
     { "keeptwo", storage_test_keep_two, &PLAIN },
     { "spansone", storage_test_publish_one, &PLAIN },
     { "hashroom", storage_test_size_hash, &ONE_TABLE },
@@ -225,6 +235,7 @@ static const storage_test_case_t CASES[] = {
     { "sparsehusk", storage_test_drop_sparse, &SPARSE },
     { "stress", storage_test_stress, &FOUR_THREADS },
     { "stress1", storage_test_stress, &PLAIN },
+    { "stress1short", storage_test_stress, &PLAIN },
     { "weigh", storage_test_weigh, &ONE_OF_EACH },
     { "baseline", storage_test_take_baseline, &PLAIN },
     { "measure", storage_test_measure, &PLAIN }
@@ -269,7 +280,7 @@ static void make_bridge(storage_test_t *t, const storage_test_room_t *room)
         .ranges = room->ranged ? &RANGE : nullptr,
         .range_count = room->ranged,
         .stack = 1 << 20, .table_growth = 150, .table_hash_fill = 50,
-        .table_retry = 50, .table_keep = 1 };
+        .table_retry = 50, .table_keep = 1, .failure_gap = BRIDGE_NONE };
 
     t->cfg = cfg;
     if (room->asks_columns && t->more)
@@ -326,8 +337,24 @@ static int run(int argc, char **argv)
     return (end == STORAGE_TEST_FAILED);
 }
 
+/*
+** The last 2 words "cut <name>" run the case with 1 cut of the test build of
+** Bridge: docs/intern/bridge/bridge_cut.c.md.
+*/
+static int run_cut(int argc, char **argv)
+{
+    int picked = -1;
+
+    if (argc > 3 && !strcmp(argv[argc - 2], "cut")) {
+        picked = cut_pick(argc, argv, argv[argc - 1]);
+        argc -= 2;
+    }
+    return (picked < 0 ? run(argc, argv) : picked);
+}
+
 int main(int argc, char **argv)
 {
     setvbuf(stdout, nullptr, _IONBF, 0);
-    return (argc > 1 ? run(argc, argv) : rows_run(run));
+    (void)cut_self(argv[0]);
+    return (argc > 1 ? run_cut(argc, argv) : rows_run(run_cut));
 }

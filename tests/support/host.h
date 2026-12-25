@@ -41,6 +41,8 @@ typedef struct {
 
 void host_init(host_t *h, int argc, char **argv);
 
+const char *host_get_delta(void);
+
 int host_run(host_t *h, const host_case_t *cases, size_t count);
 
 [[nodiscard]] int host_open(host_t *h);

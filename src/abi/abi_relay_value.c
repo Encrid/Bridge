@@ -9,6 +9,7 @@
 #include "abi_declare.h"
 #include "abi_describe.h"
 #include "abi_relay_host.h"
+#include "bridge_cut.h"
 
 static int check_value(relay_olds_t *o, const bridge_relay_t *r,
     const declared_type_t *c)
@@ -36,8 +37,9 @@ static void apply_runs(const relaying_t *l, const bridge_relay_t *r,
 {
     uint8_t *out = r->out.at;
     const uint8_t *in = r->bytes;
+    bool cut = BRIDGE_CUT(relay_added_zero);
 
-    memset(out, 0, c->size);
+    memset(out, 0, (size_t)c->size * !cut);
     for (uint32_t i = 0; i < l->run_count; i++)
         memcpy(out + l->runs[i].to, in + l->runs[i].from, l->runs[i].len);
 }
@@ -69,7 +71,7 @@ int64_t abi_relay_value(relay_olds_t *o, const bridge_relay_t *r)
 {
     declared_type_t *was = &o->olds[0];
     const declared_type_t *c = abi_find_listed(o->m->w, was->name);
-    relaying_t l = { .m = o->m, .rows = 1 };
+    relaying_t l = { .m = o->m, .rows = 1, .bytes = r->bytes };
     int refused = check_value(o, r, c);
 
     if (!refused && (was->kind != BRIDGE_STRUCT || c->kind != BRIDGE_STRUCT))

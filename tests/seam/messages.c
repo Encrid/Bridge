@@ -43,8 +43,22 @@ static void say_odd_reads(host_t *h)
         bridge_read_messages(h->w, hit, nullptr, 0),
         bridge_read_messages(h->w, test_find_type(h, "post:Mark"), one, 8),
         bridge_read_messages(h->w, 999, one, 8));
-    printf("a message read as a value: %d\n", bridge_read_value(h->w, 1,
-        hit, (bridge_buffer_t){ one, 8 }));
+}
+
+static void send_with_a_skip(host_t *h, bridge_edit_t send)
+{
+    uint64_t gone = 0;
+    bridge_edit_t list[2] = { send };
+
+    printf("spawned %d\n", bridge_spawn(h->w, POST, &gone, 1));
+    list[1] = (bridge_edit_t){ BRIDGE_EDIT_DESTROY, 0, gone, nullptr };
+    printf("gone %d\n", bridge_write(h->w, POST, &list[1], 1));
+    list[1] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, test_find_type(h,
+        "post:Mark"), gone, nullptr };
+    if (!strcmp(h->arg, "host-skip-two"))
+        list[0] = list[1];
+    printf("host send with a skip: %d\n", bridge_write(h->w, POST, list,
+        2));
 }
 
 static void send_from_host(host_t *h)
@@ -62,6 +76,10 @@ static void send_from_host(host_t *h)
     if (!strcmp(h->arg, "post-big"))
         e = (bridge_edit_t){ BRIDGE_EDIT_SEND, test_find_type(h, "post:Big"),
             0, big };
+    if (!strncmp(h->arg, "host-skip", 9)) {
+        send_with_a_skip(h, e);
+        return;
+    }
     printf("host send: %d\n", bridge_write(h->w, POST, &e, 1));
     say_read(h, "after the host send");
 }

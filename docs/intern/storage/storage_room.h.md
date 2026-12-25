@@ -42,9 +42,12 @@ Storage takes room for the entities in the order of their first change, which is
 So the first entities asked are the ones placed, and the same ones on each run.
 
 An entity left as it was is a failure of each module that asked a change of it, each for its own changes.
-`write_value` of `src/storage/storage_write.h` counts them, and `say_unapplied` of `src/storage/storage_settle.h` says them.
+`write_value` of `src/storage/storage_write.h` counts them, and `say_unapplied` of `src/storage/storage_settle_say.h` says them.
 The barrier then counts against the budget of the module: `docs/intern/schedule/schedule.h.md`, *The failure budget*.
 Two modules that changed one entity both hear of it, since both lost what they asked.
+
+An entity takes room in its table first, then in each sparse set.
+If one of them has no room, the entity gives back each room that it took. A later entity of the barrier can then take it.
 
 Nothing comes from outside the column region.
 Storage takes no column from the operating system, and it does not stop the world for a shortage.
@@ -57,5 +60,5 @@ It names who asked, and nothing has begun when it finds the shortage, so nothing
 | `get_retry` | Gives the rows of the next ask, after an ask of `rows` did not fit: `table_retry` percent of them, in 64 bits. Below 100 percent, each ask is smaller, so the asks end at 0. |
 | `size_table` | Finds room in table `t` for all the rows it gains at this barrier, or for as many as the column region holds. Sets `incoming` to that number. |
 | `make_room` | Takes room for one more row that table `t` gains. The first time, it sizes the table. Gives false if no room is left. |
-| `room_joins` | For the entity at `index`, takes room in each sparse set that it joins. Gives false at the first set with no room. |
-| `room_one` | Takes room for the entity at `index` where it is to be, or leaves it as it was for want of columns. An entity that gets no new row needs no room. Most of what a barrier sees is an attach to an entity that has the component already. |
+| `room_joins` | For the entity at `index`, takes room in each sparse set that it joins. If a set has no room, gives back the room that it took in the sets before it. Then gives false. |
+| `room_one` | Takes room for the entity at `index` where it is to be, or leaves it as it was for want of columns. It then gives back the room of its table. An entity that gets no new row needs no room. Most of what a barrier sees is an attach to an entity that has the component already. |

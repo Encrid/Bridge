@@ -21,8 +21,14 @@
 BRIDGE_SCHEMA_STRUCT_TYPE(bag_t, BAG_FIELDS);
 BRIDGE_SCHEMA_STRUCT_DESC(bag_t, BAG_FIELDS);
 
-#if defined(BAG_NESTED)
+#if defined(BAG_NESTED) && defined(BAG_REF)
+    #define INNER_FIELDS { bridge_ref_clear_t who; }
+#elif defined(BAG_NESTED) && defined(BAG_PLAIN)
+    #define INNER_FIELDS { uint64_t who; }
+#elif defined(BAG_NESTED)
     #define INNER_FIELDS { bridge_text_t word; }
+#endif
+#if defined(BAG_NESTED)
     #define DEEP_FIELDS { BRIDGE_LIST(inner_t, 1) inner; }
 
 BRIDGE_SCHEMA_STRUCT_TYPE(inner_t, INNER_FIELDS);
@@ -103,6 +109,9 @@ static void grow(void)
     room = 1u << 20;
 #endif
     bridge_resize(BRIDGE_STATE(bridge_resize_t, slot, ids[0], field, room));
+#if defined(BAG_ALONE)
+    return;
+#endif
     if (bridge_clone(BRIDGE_STATE(bridge_clone_t, 1, from, out)) == 1)
         ids[2] = acc_get_own_64(out);
 }
@@ -112,6 +121,10 @@ BRIDGE_EXPORT(fill) int fill(void)
     bag_t b = { { { 0, 3 }, {} }, {} };
 
     frame++;
+#if defined(BAG_ALONE)
+    if (frame > 2)
+        return (0);
+#endif
     if (frame == 1)
         make();
     if (frame == 2)
@@ -121,7 +134,8 @@ BRIDGE_EXPORT(fill) int fill(void)
         BRIDGE_ATTACH(ids[1], slot, b);
     }
     if (frame == 4) {
-        bridge_detach(ids[2], slot);
+        if (ids[2])
+            bridge_detach(ids[2], slot);
         bridge_destroy(ids[0]);
     }
     if (frame == 5) {

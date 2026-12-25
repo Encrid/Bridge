@@ -49,7 +49,8 @@ static bool is_list_fit(const storage_t *r, const storage_terms_t *s)
 
     for (uint32_t k = 0; k < s->matched; k++) {
         t = s->list[k];
-        if (t >= r->table_high || s->pos[t] != k + 1u)
+        if (t >= r->table_high || s->pos[t] != k + 1u
+            || (k && s->list[k - 1] >= t))
             return (false);
     }
     for (t = 1; t < r->table_high; t++)

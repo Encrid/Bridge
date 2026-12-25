@@ -16,6 +16,8 @@ static void put_direct(const storage_t *r, const storage_type_t *type,
 {
     const uint64_t *given = r->given + (size_t)type->slot * r->bit_words;
 
+    if (storage_image_cell_part(r, 2u * type->id, o))
+        return;
     storage_image_bits(o, given, 0, r->high);
     put_padded(o, r->w->shared + type->cells + COLUMN,
         (uint64_t)type->size * r->high);
@@ -26,10 +28,12 @@ static void put_lists(const storage_t *r, const storage_type_t *type,
 {
     const bridge_list_record_t *record = (const void *)(r->w->shared
         + type->list_record);
-    uint64_t holders = type->kept == BRIDGE_SINGLETON ? 1 : r->high;
+    uint32_t holders = type->kept == BRIDGE_SINGLETON ? 1 : r->high;
 
+    if (storage_image_cell_part(r, 2u * type->id + 1u, o))
+        return;
     put_padded(o, r->w->shared + record->cells,
-        holders * type->list_count * sizeof(bridge_list_cell_t));
+        (uint64_t)holders * type->list_count * sizeof(bridge_list_cell_t));
 }
 
 static void put_type(const storage_t *r, const storage_type_t *type,
@@ -51,6 +55,10 @@ static void put_type(const storage_t *r, const storage_type_t *type,
 
 void storage_image_cells(const storage_t *r, image_out_t *o)
 {
+    if (o->delta) {
+        image_put_u32(o, storage_image_parted(r, o));
+        image_put_u32(o, 0);
+    }
     for (uint32_t id = 0; id < r->type_room; id++)
         if (r->types[id])
             put_type(r, r->types[id], o);

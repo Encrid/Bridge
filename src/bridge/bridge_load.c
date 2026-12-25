@@ -5,6 +5,7 @@
 */
 #include <stdlib.h>
 
+#include "bridge_cut.h"
 #include "module.h"
 
 static int take_share(bridge_world_t *w, module_t *m)
@@ -32,20 +33,22 @@ static int take_share(bridge_world_t *w, module_t *m)
 }
 
 static int fail_load(bridge_world_t *w, module_t *m, backend_err_t *err,
-    bool config)
+    bool settings)
 {
+    bool cut = settings & BRIDGE_CUT(settings_stop);
+    bool skip = !BRIDGE_CUT(skip_init);
+
     if (m->priv)
         block_drain(w, m);
     say_error(w, "module '%s' did not load: %s", m->identity, err->text);
-    if (!config && m->on_error == BRIDGE_FAIL)
+    if (((m->on_error == BRIDGE_FAIL) | !skip) & !cut)
         bridge_stop(w, m->identity, "failed");
     module_drop_systems(w, m);
     module_shut_down_new(w, m);
-    storage_release(w->storage, m->ids, m->id_count);
-    m->id_count = 0;
-    m->id_next = 0;
+    storage_give_ids(w->storage, m);
     module_give_share(w, m->owned, m->own_count);
     m->own_count = 0;
+    m->declared_count *= (uint32_t)!BRIDGE_CUT(fail_release);
     module_release_types(w, m, false);
     w->layout_moved = 1;
     module_discard(w, m);
@@ -58,8 +61,12 @@ static int start_loaded(const module_check_t *k, module_t *m,
 {
     bridge_world_t *w = k->w;
     module_start_t st = { k->a, k->demands, "init" };
+    int short_ids;
 
-    if (block_refill(w, m) && m->range)
+    storage_mark_ids(w->storage, m);
+    short_ids = block_refill(w, m);
+    m->ids_log.tick = w->ticks;
+    if (short_ids && m->range)
         return (module_fail(err, "its spawns of %lld do not fit in the free "
             "ids of [ranges] range %u", (long long)k->cfg->spawns,
             w->ranges[m->range - 1].slot));

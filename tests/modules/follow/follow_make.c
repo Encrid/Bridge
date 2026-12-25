@@ -34,6 +34,9 @@ static void make_all(void)
     mark(P2, RICH);
     mark(P3, PLAYER);
     mark(N2, MARK);
+#ifdef MARKED
+    mark(P1, MARK);
+#endif
     own(I1, ITEM, follow_ids[P1]);
     own(I2, ITEM, follow_ids[P2]);
     own(I3, ITEM, follow_ids[N1]);

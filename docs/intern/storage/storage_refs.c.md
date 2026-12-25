@@ -2,7 +2,6 @@
 
 This file makes and frees the index of references, counts its room at a barrier, and destroys the doomed holders.
 
-
 ## The make
 
 With `[budget] references` at `BRIDGE_NONE`, nothing of the index exists, and each step of the index tests `refs` and returns.
@@ -13,13 +12,16 @@ Else the pool, both heads of each index, and the list of the doomed come at `sto
 `storage_room_refs` runs after the room of the tables, in `reserve_all`.
 For each changed entity that no other step dropped, it counts the fields of its set before and after the fold.
 A destroyed entity counts 0 after. An entity that would need more fields than are free is dropped, with `SHORT_REFS`.
-Each module with a change of it then fails at that barrier, as for `columns`: `docs/intern/storage/storage_settle.h.md`.
+Each module with a change of it then fails at that barrier, as for `columns`: `docs/intern/storage/storage_settle_say.h.md`.
 
 ## The doom
 
 `storage_doom` runs after the barrier, while some holder is doomed.
 Each round folds the doomed as destroys, then reserves, tells the observers, marks the blocks of what goes, places, and settles the index.
-A holder that a round destroys can doom its own holders, so the next round takes them. The chain ends, since each round destroys at least one entity.
+A round takes each holder that the cascades reach: `docs/intern/storage/storage_ref_close.c.md`.
+
+The chain ends: a holder of a round goes, becomes a husk, which nothing dooms, or stays for want of room for its husk. That last one is doomed again only when another entity of the round went.
+So the rounds are at most as many as the entities.
 As at any destroy, a kept component leaves a husk.
 
 ## Functions

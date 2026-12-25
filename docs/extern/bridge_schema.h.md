@@ -66,6 +66,9 @@ a bitmask    integer { name = value , ... }
 
 The descriptor is the text after the preprocessor replaces each macro in it.
 Thus a macro can give the length of an array, and the descriptor holds its number.
+A `constexpr` or `const` name is no macro, so the preprocessor does not replace it, and the descriptor refuses it.
+For such a length, write the number in the field, and tie it to the name with `static_assert`.
+
 The code can get the length from the field: `sizeof` of the field divided by `sizeof` of one item.
 A pointer, `size_t` and `intptr_t` are not in the set. They have 4 bytes in a module of wasm32, and 8 bytes in a native module.
 Each type of the set has one size and one alignment on each target.
@@ -91,6 +94,10 @@ The compiler never sees `was`, so the renames change no layout.
 A reload and `bridge_relay` read them alike: a value of an old layout carries its `y` into `height`.
 An old name holds only for a layout with no field of the new name. There, the field of the new name keeps its own values.
 Keep the old names as long as an old layout can still come back, in a save or in a frame of the net.
+
+Bridge never matches a field by its offset and its type when the names differ.
+That guess would take a removed field, and a new field at its place, as a rename.
+The renames live in the descriptor, not in the config of a load, since each declarer of the type would repeat them.
 
 Bridge lays a struct out as C does. Each field is at the next multiple of its alignment.
 The size of the struct is a multiple of its largest alignment.
@@ -140,11 +147,17 @@ The reason gives the word at which the reading stopped, or `the end of it` where
 - `counts up to a constant before '<word>' that the integer it is cannot hold`
 - `has no constant`
 - `says '<word>', which is neither a type a field can be nor one its namespace has declared`
+- `says '<word>', a type of 0 bytes, at field '<field>'`
+- `says '<word>', a type whose alignment <number> is no power of 2 from 1 to 8, at field '<field>'`
+- `says '<word>', a type of <bytes> bytes, which is no multiple of its alignment <number>, at field '<field>'`
 - `says '<word>' where a field's name belongs`
-- `gives '<word>' as the length of an array`
-- `says '<word>' where an array's length ends`
+- `gives '<word>' as the length of field '<field>', where a number from 1 belongs`, followed by `: a constexpr name is no macro` when the word is a name
+- `says '<word>' where the length of field '<field>' ends`
 - `says '<word>' where a field ends`
-- `is more bytes than can be counted, at '<word>'`
+- `is more bytes than can be counted, at field '<field>' of '<word>' items: a struct holds at most 4294967287 bytes`
+- `is more bytes than can be counted, at field '<field>': a struct holds at most 4294967287 bytes`
+- `is more bytes than can be counted, with the padding at its end: a struct holds at most 4294967287 bytes`
+- `is more bytes than can be counted, at field '<field>': a list holds at most 2147483647 bytes`
 - `has no field`
 - `renames '<word>', which is no field`
 - `says '<word>' where its old names begin`
@@ -156,7 +169,8 @@ The reason gives the word at which the reading stopped, or `the end of it` where
 - `says '<word>' where a list goes on: struct { bridge_items_t head; T items[N]; }`
 - `says '<word>' as the type of the items of a list, which is none of its types`
 - `says '<word>' as the type of the items of a list, which holds no string, list or reference`
-- `gives '<word>' as the room of a list`
+- `gives '<word>' as the room of field '<field>', where a number from 1 belongs`, with the same hint for a name
+- `gives '<word>' as the room of field '<field>', and a list holds at most 16777216 items`
 - `says '<word>' after a list, which is no array`
 
 `declare` writes this reason when the declaration and the descriptor do not agree:

@@ -46,14 +46,14 @@ enum fold : uint32_t {
 }
 
 [[gnu::always_inline]] static inline enum fold fold_change(storage_t *r,
-    module_t *m, const change_t *ch)
+    module_t *m, const change_t *ch, uint32_t at)
 {
     uint32_t index = (uint32_t)ch->id;
     uint32_t type = ch->op == CHANGE_DESTROY ? 0 : ch->c->type->id;
     enum fold verdict = foldable(r, ch);
 
     m->unhanded += verdict == FOLD_UNHANDED;
-    m->skipped += ch->op != CHANGE_SEND
+    m->skipped += ch->op != CHANGE_SEND && at >= m->list_from
         && (verdict == FOLD_SKIP || verdict == FOLD_HUSK);
     if (verdict != FOLD_APPLY)
         return (verdict);
@@ -87,7 +87,7 @@ static inline void skip_change(module_t *m, uint32_t at)
         if (ch.op == CHANGE_CLONE)
             storage_fold_clone(r, m->queue + at + sizeof(ch), ch.size / 16);
         else if (ch.op != CHANGE_RESIZE
-            && fold_change(r, m, &ch) == FOLD_HUSK)
+            && fold_change(r, m, &ch, at) == FOLD_HUSK)
             skip_change(m, at);
         at += BRIDGE_CHANGE_BYTES(ch.size);
     }

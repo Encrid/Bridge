@@ -9,16 +9,40 @@
     #include "bridge_abi.h"
     #include "vec2.h"
 
-    #define TEAM_VALUES { \
-        RED, \
-        GREEN, \
-        BLUE = 7 \
-    }
-    #define FLAGS_VALUES { \
-        SOLID = 1, \
-        HIDDEN = 0x8000 \
-    }
-    #ifdef WIDE
+    #ifdef TURNED
+        #define TEAM_VALUES { \
+            RED, \
+            GREEN, \
+            BLUE = 9 \
+        }
+        #define FLAGS_VALUES { \
+            SOLID = 1, \
+            HIDDEN = 0x4000 \
+        }
+    #else
+        #define TEAM_VALUES { \
+            RED, \
+            GREEN, \
+            BLUE = 7 \
+        }
+        #define FLAGS_VALUES { \
+            SOLID = 1, \
+            HIDDEN = 0x8000 \
+        }
+    #endif
+    #if defined(TURNED)
+        #define BODY_FIELDS { \
+            double mass; \
+            bool alive; \
+            bridge_text_t label; \
+            uint8_t one[1]; \
+            int64_t big; \
+            flags_t flags; \
+            team_t team; \
+            vec2_t path[3]; \
+            vec2_t at; \
+        }
+    #elif defined(WIDE)
         #define BODY_FIELDS { \
             vec2_t at; \
             vec2_t path[3]; \

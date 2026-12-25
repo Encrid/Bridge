@@ -13,6 +13,11 @@ Each `_now` function does the work of its public function, once the call has the
 | Function | Source | Result |
 | --- | --- | --- |
 | `bridge_take_keys` | `src/bridge/bridge_keys.c` | Refuses and keeps the keys of a deployment: `docs/intern/bridge/bridge_keys.c.md`, *Functions*. |
+| `bridge_take_gap` | `src/bridge/bridge_gap.c` | Refuses and keeps `failure_gap`: `docs/intern/bridge/bridge_gap.c.md`. |
+| `bridge_take_clock` | `src/bridge/bridge_clock.c` | Refuses and keeps the clock of the host: `docs/intern/bridge/bridge_clock.c.md`. |
+| `bridge_now` | `src/bridge/bridge_clock.c` | Gives the time of the world, in nanoseconds: `docs/intern/bridge/bridge_clock.c.md`. |
+| `bridge_say_clock` | `src/bridge/bridge_clock.c` | Writes how many reads of the clock of the host went back: `docs/intern/bridge/bridge_clock.c.md`. |
+| `bridge_flush_clock` | `src/bridge/bridge_clock.c` | Tells a held count of a clock that went back: `docs/intern/bridge/bridge_clock.c.md`. |
 | `bridge_open_backends` | `src/bridge/bridge_backends.c` | Opens and starts the backends: `docs/intern/bridge/bridge_backends.c.md`, *Functions*. |
 | `bridge_open_backend` | `src/bridge/bridge_backend.c` | Opens and starts one backend: `docs/intern/bridge/bridge_backend.c.md`, *Functions*. |
 | `bridge_find_phase` | `src/bridge/bridge_phases.c` | Finds a phase by its name: `docs/intern/bridge/bridge_phases.c.md`, *Functions*. |

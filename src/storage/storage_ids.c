@@ -61,27 +61,3 @@ bool storage_is_alive(storage_t *r, uint64_t id)
 {
     return (is_alive(r, id));
 }
-
-uint32_t storage_give_single(storage_t *r, storage_type_t *type,
-    const void *bytes, uint32_t size)
-{
-    list_at_t at = { r, type->cells, owner_of(0, type) };
-    uint64_t *set = r->scratch;
-    uint64_t *attached = r->masked;
-
-    get_carried(r, 0, r->before);
-    set_single(r, type, true);
-    memcpy(r->w->shared + type->cells, bytes, size);
-    if (storage_put_lists(&at, type, bytes)) {
-        storage_doom_lists(r, 0, type);
-        heap_settle(&r->w->heap);
-        set_single(r, type, false);
-        return (1);
-    }
-    set_copy(r, set, r->before);
-    set_put(set, type->id);
-    set_clear(r, attached);
-    set_put(attached, type->id);
-    tell_observers(r, &(seen_t){ 0, r->before, set, attached });
-    return (0);
-}

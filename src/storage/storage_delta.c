@@ -6,8 +6,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#include "bridge_cut.h"
 #include "storage.h"
 #include "storage_delta.h"
+#include "storage_marks.h"
 
 static uint64_t merge(const storage_t *r, image_in_t *d, const uint8_t *was,
     uint8_t *full)
@@ -51,6 +53,20 @@ static uint8_t *take_merged(storage_t *r, image_in_t *d, uint64_t *len)
     return (full);
 }
 
+static void check_modules(const storage_t *r, image_in_t *d)
+{
+    image_in_t in = *d;
+    uint64_t body = 0;
+
+    in.section = 1;
+    if (image_head(&in, &body)) {
+        in.end = in.pos + body;
+        storage_read_modules(r->w, &in);
+    }
+    if (in.why)
+        (void)image_refuse(d, in.why);
+}
+
 static int apply_delta(storage_t *r, const void *at, uint64_t len,
     char *why)
 {
@@ -58,8 +74,11 @@ static int apply_delta(storage_t *r, const void *at, uint64_t len,
     uint8_t *full = nullptr;
     uint64_t size = 0;
     int refused = 1;
+    bool cut = BRIDGE_CUT(storage_delta_modules);
 
-    if (!storage_check_head(&d, IMAGE_DELTA))
+    if ((!storage_check_head(&d, IMAGE_DELTA)) & !cut)
+        check_modules(r, &d);
+    if (!d.why)
         full = take_merged(r, &d, &size);
     if (full && storage_delta_target(r, &d, full, size))
         refused = storage_apply_image(r, full, size, why);
@@ -73,10 +92,15 @@ static int apply_delta(storage_t *r, const void *at, uint64_t len,
 int storage_apply_any(storage_t *r, const void *at, uint64_t len, char *why)
 {
     uint32_t kind = 0;
+    int refused;
 
     if (len >= 16)
         memcpy(&kind, (const uint8_t *)at + 12, 4);
     if (kind == IMAGE_DELTA)
-        return (apply_delta(r, at, len, why));
-    return (storage_apply_image(r, at, len, why));
+        refused = apply_delta(r, at, len, why);
+    else
+        refused = storage_apply_image(r, at, len, why);
+    if (!refused)
+        storage_drop_row_marks(r);
+    return (refused);
 }

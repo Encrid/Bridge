@@ -87,8 +87,10 @@ static inline bool grow_table(storage_t *r, uint32_t t, uint32_t room)
     table_t old = *tab;
     uint64_t len;
     uint8_t *block = room > old.room ? take_longer(r, t, &room, &len) : nullptr;
+    bool fits = block || room <= old.room;
 
-    storage_unkeep_table(r, t);
+    if (fits | BRIDGE_CUT(storage_unkeep_early))
+        storage_unkeep_table(r, t);
     if (room <= old.room || !block)
         return (room <= old.room);
     tab->block = (uint32_t)(block - r->w->shared);

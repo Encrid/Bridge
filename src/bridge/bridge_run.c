@@ -5,6 +5,7 @@
 */
 #include <string.h>
 
+#include "bridge_cut.h"
 #include "bridge_inside.h"
 #include "say.h"
 
@@ -44,12 +45,15 @@ int bridge_list_modules_now(bridge_world_t *w, bridge_module_info_t *out,
     int max)
 {
     const module_t *m = w->modules;
+    bool running = BRIDGE_CUT(list_running);
+    bool stopped = BRIDGE_CUT(list_stopped);
     int count = 0;
 
     while (m) {
         if (out && count < max) {
             out[count].identity = m->identity;
-            out[count].state = m->stopped ? BRIDGE_STOPPED : BRIDGE_RUNNING;
+            out[count].state = ((m->stopped & !stopped) | running)
+                ? BRIDGE_STOPPED : BRIDGE_RUNNING;
             out[count].split = m->split;
         }
         count++;

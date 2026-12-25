@@ -50,17 +50,18 @@ static inline void free_kept(storage_t *r, bool all)
 static inline void forget_all(storage_t *r)
 {
     const table_t *tab;
-    uint32_t i = 0;
 
     forget_changed(r);
     forget_sets(r);
-    while (i < r->dirty_count) {
+    for (uint32_t i = 0; i < r->dirty_count; i++) {
         tab = &r->tables[r->dirty[i]];
-        if (tab->live && !tab->rows) {
-            storage_unkeep_table(r, r->dirty[i]);
+        if (!tab->live || tab->rows)
+            continue;
+        storage_unkeep_table(r, r->dirty[i]);
+        if (tab->named)
             keep_table(r, r->dirty[i]);
-        }
-        i++;
+        else
+            free_table(r, r->dirty[i]);
     }
     free_kept(r, false);
 }

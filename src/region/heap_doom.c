@@ -16,6 +16,7 @@ void heap_doom(heap_t *h, uint32_t at)
 
     h->blocks[i].type |= HEAP_DYING;
     h->dying++;
+    h->edits++;
 }
 
 void heap_settle(heap_t *h)
@@ -32,11 +33,13 @@ void heap_settle(heap_t *h)
     }
     if (h->dying)
         h->count = kept;
+    h->edits += h->dying != 0;
     h->dying = 0;
 }
 
 void heap_doom_type(heap_t *h, uint32_t type)
 {
+    h->edits++;
     for (uint32_t i = 0; i < h->count; i++) {
         if (h->blocks[i].type == type) {
             h->blocks[i].type |= HEAP_DYING;
@@ -47,6 +50,7 @@ void heap_doom_type(heap_t *h, uint32_t type)
 
 void heap_rekey(heap_t *h, uint32_t from, uint32_t to)
 {
+    h->edits++;
     for (uint32_t i = 0; i < h->count; i++) {
         if (h->blocks[i].type == from)
             h->blocks[i].type = to;

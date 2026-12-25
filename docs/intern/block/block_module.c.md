@@ -12,6 +12,8 @@ They are real entities with nothing on them, which no query matches, and they co
 `block_refill` keeps the ids that the module did not use, and moves them to the front of the block.
 Storage then gives fresh ids for the rest.
 A module that used no id since the last barrier has no id to move, so a quiet barrier costs little.
+Each refill that adds ids logs the tick and the count: `docs/intern/storage/storage_id_log.c.md`.
+A refill that gives ids back cuts the back of the window, so it sets `ids_log.tick` instead.
 
 `block_refill` keeps at most `spawns` ids, and gives the others back to storage.
 A reload that states fewer `spawns` than before leaves more ids than that: `docs/intern/reload/reload_record.c.md`, *The ids*.
@@ -75,4 +77,4 @@ It writes nothing if the ranges do not fit in the span region.
 | `block_write_header` | Writes the header at offset 0 of the private memory of a module: where its regions begin, and how many of each thing there are. Gives 1 when the entity index is outside the block. |
 | `write_caps` | Writes `abi` and `size`, and lays `kept`, the capability table and the arena bounds into the header. |
 | `write_owned` | Writes the owned ranges of the shared arena after the capability table. |
-| `block_hand_out` | Ends the hold on the ids that each module of the work list handed out, and on those that it took from its `lender`. |
+| `block_hand_out` | Ends the hold on the ids that each module of the work list handed out. It also ends the hold on those that it took from its `lender`, from `lent` on. |

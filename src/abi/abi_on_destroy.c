@@ -4,6 +4,7 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include "abi_declare.h"
+#include "bridge_cut.h"
 
 static const char *const ON_DESTROY_NAMES[] = {
     "",
@@ -14,12 +15,18 @@ static const char *const ON_DESTROY_NAMES[] = {
 int abi_check_on_destroy(const declaring_t *g)
 {
     const bridge_declaration_t *d = &g->d;
+    bool unset = BRIDGE_CUT(abi_on_destroy_unset);
+    bool kept = BRIDGE_CUT(abi_singleton_keep);
+    bool strict = BRIDGE_CUT(abi_singleton_remove);
 
-    if (d->on_destroy < BRIDGE_ON_DESTROY_REMOVE
-        || d->on_destroy > BRIDGE_ON_DESTROY_KEEP)
+    if ((d->on_destroy < BRIDGE_ON_DESTROY_REMOVE) & !unset)
         return (abi_refuse(g->m, "type '%s': on_destroy is unset", g->name));
-    if (d->storage == BRIDGE_SINGLETON
-        && d->on_destroy != BRIDGE_ON_DESTROY_REMOVE)
+    if (d->on_destroy > BRIDGE_ON_DESTROY_KEEP)
+        return (abi_refuse(g->m, "type '%s': on_destroy is %u, which is no "
+            "value of enum bridge_on_destroy", g->name,
+            (unsigned)d->on_destroy));
+    if ((d->storage == BRIDGE_SINGLETON
+        && ((d->on_destroy != BRIDGE_ON_DESTROY_REMOVE) | strict)) & !kept)
         return (abi_refuse(g->m, "type '%s' is a singleton, and a singleton "
             "states BRIDGE_ON_DESTROY_REMOVE", g->name));
     return (0);

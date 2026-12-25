@@ -5,9 +5,9 @@
 */
 #include "storage_image.h"
 #include "storage_bytes.h"
+#include "storage_marks.h"
 #include "storage_reach.h"
 #include "storage_sets.h"
-#include "storage_stamp.h"
 #include "storage_view.h"
 #include "storage_walk.h"
 
@@ -28,40 +28,40 @@ static void put_column(const storage_t *r, uint32_t t, uint32_t id,
     image_put_zero(o, (8u - (uint64_t)type->size * tab->rows % 8u) % 8u);
 }
 
-static uint32_t count_columns(const storage_t *r, uint32_t t, uint32_t since,
-    bool part)
+static uint32_t count_columns(const storage_t *r, uint32_t t)
 {
     walk_t walk = walk_set(get_set(r, t));
     uint32_t id = walk_next(r, &walk);
     uint32_t count = 0;
 
     while (id < r->type_room) {
-        count += !part || is_since(*get_stamp(r, t, id), since);
+        count++;
         id = walk_next(r, &walk);
     }
     return (count);
 }
 
-static void put_rows(const storage_t *r, uint32_t t, image_out_t *o,
-    bool part)
+static void put_whole(const storage_t *r, uint32_t t, image_out_t *o)
 {
     walk_t walk = walk_set(get_set(r, t));
     uint32_t id = walk_next(r, &walk);
 
     image_put_u32(o, t);
     image_put_u32(o, r->tables[t].rows);
-    image_put_u32(o, count_columns(r, t, o->since, part));
-    image_put_u32(o, part);
-    if (!part)
-        image_put(o, get_who(r, &r->tables[t]), 8ull * r->tables[t].rows);
+    image_put_u32(o, count_columns(r, t));
+    image_put_u32(o, 0);
+    image_put(o, get_who(r, &r->tables[t]), 8ull * r->tables[t].rows);
     while (id < r->type_room) {
-        if (!part || is_since(*get_stamp(r, t, id), o->since)) {
-            image_put_u32(o, id);
-            image_put_u32(o, 0);
-            put_column(r, t, id, o);
-        }
+        image_put_u32(o, id);
+        image_put_u32(o, 0);
+        put_column(r, t, id, o);
         id = walk_next(r, &walk);
     }
+}
+
+static bool is_part(const storage_t *r, uint32_t t, const image_out_t *o)
+{
+    return (o->delta && !is_since(r->row_marks[t]->born, o->since));
 }
 
 void storage_image_rows(const storage_t *r, image_out_t *o)
@@ -72,8 +72,12 @@ void storage_image_rows(const storage_t *r, image_out_t *o)
         count += r->tables[t].live && r->tables[t].rows;
     image_put_u32(o, count);
     image_put_u32(o, 0);
-    for (uint32_t t = 1; t < r->table_high; t++)
-        if (r->tables[t].live && r->tables[t].rows)
-            put_rows(r, t, o, o->delta
-                && !is_since(r->row_stamps[t], o->since));
+    for (uint32_t t = 1; t < r->table_high; t++) {
+        if (!r->tables[t].live || !r->tables[t].rows)
+            continue;
+        if (is_part(r, t, o))
+            storage_image_part(r, t, o);
+        else
+            put_whole(r, t, o);
+    }
 }

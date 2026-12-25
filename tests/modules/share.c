@@ -4,7 +4,7 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include "test_offsets.h"
-#include "share.h"
+#include "share_types.h"
 
 #ifdef HOLD
 typedef shared_t Shared;

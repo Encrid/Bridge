@@ -3,8 +3,10 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bridge_cut.h"
 #include "storage_drop.h"
 #include "storage_forget.h"
+#include "storage_list.h"
 #include "storage_set.h"
 #include "storage_sets.h"
 
@@ -33,6 +35,8 @@ static void say_deleted(storage_t *r, const storage_type_t *type,
 {
     say_t about = { nullptr, nullptr, BRIDGE_WARN };
 
+    if (!count)
+        return;
     say_about(r->w, &about, "'%s' is deleted, and %u entities lose only it: "
         "[budget] tables of %u or [budget] columns of %u bytes has no room "
         "for their husks", get_name(r, type), count, r->w->tables,
@@ -46,7 +50,7 @@ static void drop_tables(storage_t *r, const storage_type_t *type,
     uint32_t t = 1;
 
     while (t < r->table_high) {
-        if (r->tables[t].live && set_has(get_set(r, t), type->id))
+        if (r->tables[t].rows && set_has(get_set(r, t), type->id))
             apart += storage_drop_table(r, t, type, policy);
         t++;
     }
@@ -57,17 +61,17 @@ static void drop_tables(storage_t *r, const storage_type_t *type,
 void storage_drop(storage_t *r, storage_type_t *type,
     enum bridge_on_unload policy)
 {
-    uint32_t left;
+    bool deletes = !BRIDGE_CUT(unload_delete);
+    bool strips = !BRIDGE_CUT(unload_strip);
 
     free_kept(r, true);
     if (type->kept == BRIDGE_SINGLETON) {
         storage_drop_single(r, type);
         return;
     }
-    if (policy == BRIDGE_DELETE) {
-        left = storage_delete_carriers(r, type);
-        if (left)
-            say_deleted(r, type, left);
+    if (((policy == BRIDGE_DELETE) & deletes)
+        | ((policy == BRIDGE_STRIP) & !strips)) {
+        say_deleted(r, type, storage_delete_carriers(r, type));
         policy = BRIDGE_STRIP;
     }
     if (type->kept == BRIDGE_SPARSE_SET)
@@ -76,4 +80,5 @@ void storage_drop(storage_t *r, storage_type_t *type,
         storage_drop_cells(r, type, policy);
     else
         drop_tables(r, type, policy);
+    storage_doom_type(r, type);
 }

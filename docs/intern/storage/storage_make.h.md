@@ -9,12 +9,15 @@ A set that holds the type of a sparse set is the table of that set.
 Storage has room for the table of each sparse set beside `[budget] tables`, so it never refuses one of those.
 
 A found table that waits empty leaves its list at once, before a row goes in: `docs/intern/storage/storage_keep.h.md`.
+`make_table` puts it in `dirty` too. If the columns then have no room for the row, `forget_all` finds it there and keeps it again.
+
+The table of a sparse set that exists does not come through here. It leaves its list only when it has a block: `docs/intern/storage/storage_grow.h.md`.
 At `[budget] tables`, `make_table` first frees the oldest empty table of an archetype, then makes the new one.
 `make_table` gives 0 for a table of an archetype past `[budget] tables` when no empty table waits.
 
 Live tables stay below `table_room`, `[budget] tables` and one for each sparse set. `take_table_id` guards it: a table id past `table_room` is refused, and `make_table` leaves the table closed.
 A new table is live, with no row and no column yet.
-Storage puts it in `dirty`, in the hash, and in the lists of the systems: `docs/intern/storage/storage_named.h.md`.
+Storage puts it in `dirty`, in the hash, and in the lists of the systems: `docs/intern/storage/storage_named.h.md` and `docs/intern/storage/storage_listed.h.md`.
 
 ## A table given back
 

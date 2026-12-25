@@ -11,6 +11,18 @@
 [[nodiscard]] int bridge_take_keys(bridge_world_t *w,
     const bridge_config_t *cfg);
 
+[[nodiscard]] int bridge_take_gap(bridge_world_t *w,
+    const bridge_config_t *cfg);
+
+[[nodiscard]] int bridge_take_clock(bridge_world_t *w,
+    const bridge_config_t *cfg);
+
+uint64_t bridge_now(bridge_world_t *w);
+
+void bridge_say_clock(bridge_world_t *w);
+
+void bridge_flush_clock(bridge_world_t *w);
+
 [[nodiscard]] int bridge_open_backends(bridge_world_t *w,
     const bridge_config_t *cfg);
 
@@ -53,6 +65,8 @@ int bridge_send_edit(module_t *m, const bridge_edit_t *e, uint64_t slot);
     const bridge_edit_t *edits, uint32_t count);
 
 [[nodiscard]] int bridge_say_skipped(bridge_world_t *w, module_t *m);
+
+void bridge_give_turns(bridge_world_t *w, uint32_t turns, uint32_t barriers);
 
 [[nodiscard]] int bridge_load_now(bridge_world_t *w,
     const bridge_artifact_t *a);

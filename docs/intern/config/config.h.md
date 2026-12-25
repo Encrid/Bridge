@@ -36,6 +36,7 @@ The fields of `config_seed_t`:
 | `config_seed` | `src/config/config.c` | Checks the settings, and writes them: `docs/intern/config/config.c.md`, *Functions*. `err` says which setting or name was refused. |
 | `config_refuse` | `src/config/config_say.c` | Says why the settings are refused: `docs/intern/config/config_say.c.md`, *Functions*. |
 | `config_say_misfit` | `src/config/config_say.c` | Refuses a setting of the wrong kind: `docs/intern/config/config_say.c.md`, *Functions*. |
+| `config_say_short` | `src/config/config_say.c` | Refuses settings that the budget has no room for: `docs/intern/config/config_say.c.md`, *Functions*. |
 | `config_place_text` | `src/config/config_room.c` | Counts the room of the settings text: `docs/intern/config/config_room.c.md`, *Functions*. |
 | `config_seed_setting` | `src/config/config_field.c` | Writes one setting: `docs/intern/config/config_field.c.md`, *Functions*. |
 | `config_find_field` | `src/config/config_field.c` | Finds the field of a key: `docs/intern/config/config_field.c.md`, *Functions*. |

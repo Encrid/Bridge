@@ -25,7 +25,7 @@ enum copier_type : uint32_t {
 };
 
 enum copier_name : uint32_t {
-    T, W1, W2, X, D, S, C, C1, C2, CD, CS, CC, CX, NAMES
+    T, W1, W2, X, D, S, C, C1, C2, CD, CS, CC, CX, CF, NAMES
 };
 
 extern uint32_t copier_slot[TYPES];

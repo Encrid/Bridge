@@ -3,9 +3,13 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "region.h"
+#include "region_rules.h"
+#include "rows.h"
 #include "sweep.h"
 
 typedef struct {
@@ -17,7 +21,6 @@ static const step_t STEPS[] = { { "room", 1 }, { "give", 2 }, { "bump", 1 },
     { "take", 1 }, { "grow", 3 }, { "most", 0 } };
 
 constexpr size_t STEP_COUNT = sizeof(STEPS) / sizeof(*STEPS);
-constexpr int MOST_WORDS = 40;
 
 static void print_state(const region_t *r)
 {
@@ -90,27 +93,21 @@ static void run_row(char **words, int count)
     free(r.gaps);
 }
 
+static int run(int count, char **words)
+{
+    assert(words != nullptr);
+    if (count > 1 && !strcmp(words[1], "model"))
+        region_rules(words + 1, count - 1);
+    else if (count > 4 && !strcmp(words[1], "refuse")) {
+        sweep_refuse(words[2], (unsigned)strtoul(words[3], nullptr, 10));
+        run_row(words + 4, count - 4);
+        sweep_refuse(words[2], 0);
+    } else
+        run_row(words + 1, count - 1);
+    return (0);
+}
+
 int main(void)
 {
-    char line[512];
-    char *words[MOST_WORDS];
-    char *word;
-    int count;
-
-    while (fgets(line, sizeof(line), stdin)) {
-        count = 0;
-        word = strtok(line, " \r\n");
-        while (word && count < MOST_WORDS) {
-            words[count++] = word;
-            word = strtok(nullptr, " \r\n");
-        }
-        if (count > 3 && !strcmp(words[0], "refuse")) {
-            sweep_refuse(words[1], (unsigned)strtoul(words[2], nullptr, 10));
-            run_row(words + 3, count - 3);
-            sweep_refuse(words[1], 0);
-        } else
-            run_row(words, count);
-        printf("\n");
-    }
-    return (0);
+    return (rows_run(run));
 }

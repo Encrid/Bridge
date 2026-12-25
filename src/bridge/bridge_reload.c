@@ -45,6 +45,7 @@ void reload_swap(reloading_t *r)
     module_t *n = r->n;
 
     old->lender = n;
+    old->lent = n->id_next;
     if (r->side_by_side)
         module_shut_down(w, old);
     module_drop_systems(w, old);

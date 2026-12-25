@@ -5,10 +5,13 @@
 */
 #include "bits.h"
 #include "block.h"
+#include "bridge_cut.h"
 
 static int is_beyond(bridge_world_t *w, const char *key, uint64_t value)
 {
-    if (value <= UINT32_MAX)
+    bool reaches = BRIDGE_CUT(beyond_32);
+
+    if ((value <= UINT32_MAX) | reaches)
         return (0);
     say_error(w, "[budget] %s of %llu is more than an offset of 32 bits can "
         "reach", key, (unsigned long long)value);

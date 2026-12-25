@@ -44,6 +44,9 @@ static void say_group(void)
         (uint32_t)bridge_is_alive(copier_ids[CC]) * 10
         + bridge_get_entity_table(bridge_get_location(copier_ids[CC])),
         (uint32_t)bridge_is_alive(copier_ids[CX]));
+    BRIDGE_LOG(BRIDGE_LOG_INFO, "cf alive table",
+        (uint32_t)bridge_is_alive(copier_ids[CF]),
+        bridge_get_entity_table(bridge_get_location(copier_ids[CF])));
     BRIDGE_LOG(BRIDGE_LOG_INFO, "c holders", copier_frame,
         bridge_holders(BRIDGE_STATE(bridge_holders_t, copier_slot[WHEEL],
         copier_ids[C], out, 16)));

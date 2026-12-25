@@ -9,7 +9,7 @@ The count of the id ranges must equal the count of the world.
 Each `low` must be from the word of `first` up to the word after the last id of its range.
 A lower `low` lets `storage_take_ranged` take the spare ids of another range.
 
-The index must hold at most `entities` entries, and its free head must be below `high`.
+The index must hold its entry 0, and at most `entities` entries, and its free head must be below `high`.
 The entries themselves are checked after the write: `docs/intern/storage/storage_check_index.c.md`.
 The pass that writes sets each entry and each bit past `high` to zero.
 

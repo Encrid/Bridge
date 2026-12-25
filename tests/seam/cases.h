@@ -154,8 +154,7 @@ void test_set_counting(host_t *h);
 void test_set_noting(host_t *h);
 
 void test_stale_cell(host_t *h);
-
-void test_apply_split(host_t *h);
+void test_dead_writes(host_t *h);
 
 void test_load_named(host_t *h);
 void test_load_short(host_t *h);
@@ -296,6 +295,7 @@ void test_walk_optional(host_t *h);
 void test_pick_sparse(host_t *h);
 
 void test_hear_singleton_twice(host_t *h);
+void test_read_singleton(host_t *h);
 
 void test_call_with_nulls(host_t *h);
 
@@ -325,9 +325,9 @@ void test_keep_two_shares(host_t *h);
 
 void test_keep_for_another(host_t *h);
 void test_keep_text_refused(host_t *h);
+void test_keep_text_heap(host_t *h);
 
 void test_seed_failed_load(host_t *h);
-void test_config_refused_under_fail(host_t *h);
 
 void test_hand_keys(host_t *h);
 
@@ -366,6 +366,10 @@ void test_reach_budget(host_t *h);
 void test_stop_by_failing(host_t *h);
 void test_give_up(host_t *h);
 void test_forgive(host_t *h);
+void test_gap_failures(host_t *h);
+void test_gap_barred(host_t *h);
+void test_gap_platform(host_t *h);
+void test_gap_clock_back(host_t *h);
 void test_fail_unlimited(host_t *h);
 void test_run_ender(host_t *h);
 void test_run_changed(host_t *h);
@@ -374,13 +378,18 @@ void test_switch(host_t *h);
 void test_switch_set(host_t *h, const char *name, bool on);
 void test_switch_on(host_t *h, const char *name);
 void test_switch_calls(host_t *h, const char *name);
-void test_switch_past(host_t *h);
+void test_switch_past(host_t *h, uint32_t back);
 void test_run_either(host_t *h);
 void test_run_pair(host_t *h);
 void test_run_idler(host_t *h);
 void test_run_traced(host_t *h);
 void test_trace_at_once(host_t *h);
+void test_trace_meet(host_t *h);
+unsigned test_trace_most(void);
 void test_trace_barriers(host_t *h);
+void test_trace_seams(host_t *h);
+void test_trace_passes(host_t *h);
+void test_trace_threads(host_t *h);
 void test_run_alone(host_t *h);
 void test_split_header(host_t *h);
 void test_run_sliced(host_t *h);
@@ -499,8 +508,18 @@ void test_say_match_sparse(host_t *h);
 void test_say_match_mixed(host_t *h);
 void test_say_match_room(host_t *h);
 void test_say_match_refused(host_t *h);
+void test_say_match_access(host_t *h);
+void test_say_match_toggle(host_t *h);
+void test_set_reading(host_t *h);
+void test_read_in_sink(host_t *h);
+void test_set_where(host_t *h);
+void test_switch_sliced(host_t *h);
+void test_trace_sliced(host_t *h);
+void test_reload_sliced(host_t *h);
 void test_say_bounds(host_t *h);
 void test_say_emptied(host_t *h);
+void test_say_kept(host_t *h);
+void test_set_kept(host_t *h);
 void test_say_write(host_t *h);
 void test_say_refused(host_t *h);
 void test_say_systems(host_t *h);
@@ -509,6 +528,8 @@ void test_say_systems_kinds(host_t *h);
 void test_say_relay(host_t *h);
 void test_say_relay_sized(host_t *h);
 void test_say_relay_text(host_t *h);
+void test_relay_held(host_t *h);
+void test_relay_list(host_t *h);
 void test_say_found(host_t *h);
 void test_say_found_late(host_t *h);
 void test_say_found_twice(host_t *h);
@@ -516,6 +537,7 @@ void test_say_found_reload(host_t *h);
 void test_say_found_pending(host_t *h);
 void test_say_toggle(host_t *h);
 void test_say_value(host_t *h);
+void test_say_value_call(host_t *h);
 void test_say_spawn_more(host_t *h);
 
 void test_ranges(host_t *h);
@@ -533,10 +555,13 @@ void test_follow(host_t *h);
 void test_copier(host_t *h);
 
 void test_hold_lists(host_t *h);
+void test_resize_changes(host_t *h);
 void test_hold_post(host_t *h);
+void test_read_post_value(host_t *h);
 void test_hold_leave(host_t *h);
 void test_hold_template(host_t *h);
 void test_hold_place(host_t *h);
+void test_place_rule(host_t *h);
 void test_hold_chat(host_t *h);
 void test_relay_frozen(host_t *h);
 void test_say_rooms(host_t *h);
@@ -544,6 +569,7 @@ void test_hold_sack(host_t *h);
 void test_say_toggle_none(host_t *h);
 void test_say_skip(host_t *h);
 void test_say_skip_list(host_t *h);
+void test_say_skip_heard(host_t *h);
 void test_write_husk(host_t *h);
 void test_say_relay_bad(host_t *h);
 void test_shown_sink(host_t *h);
@@ -553,17 +579,43 @@ void test_take_stopped(host_t *h);
 uint8_t *test_take_whole(bridge_world_t *w, int64_t *len);
 void test_fill_image(host_t *h, int spawns);
 uint8_t *test_take_delta(bridge_world_t *w, uint32_t since, int64_t *len);
-bridge_world_t *test_join_drift(host_t *h, uint32_t *since, bool join);
+bridge_world_t *test_join_drift(host_t *h, uint32_t *since, bool join,
+    const char *file);
 void test_chain_delta(host_t *h);
 void test_forge_delta(host_t *h);
+void test_forge_table(host_t *h);
+void test_delta_join(host_t *h);
+void test_split_join(host_t *h);
+void test_row_delta(host_t *h);
+void test_cell_delta(host_t *h);
+
+void test_module_delta(host_t *h);
+
+void test_ref_delta(host_t *h);
+bool test_same_image(bridge_world_t *a, bridge_world_t *b);
+int test_move_one(host_t *h, bridge_world_t *server);
+void test_load_idle(host_t *h);
+
+void test_set_idle(host_t *h);
+
+void test_spawn_last(host_t *h);
+void test_refs_rule(host_t *h);
+int64_t test_section_len(const uint8_t *at, int64_t len, uint32_t head,
+    uint32_t k);
+bridge_table_row_t test_find_table(bridge_world_t *w, uint32_t type,
+    int count);
+void test_apply_own(bridge_world_t *w);
 
 void test_stale_delta(host_t *h);
 void test_sweep_delta(host_t *h);
 void test_untracked_delta(host_t *h);
 void test_apply_image(host_t *h);
+void test_spoil_names(const char *arg, uint8_t *at);
 void test_step_image(host_t *h);
 void test_queue_image(host_t *h);
 void test_peak_image(host_t *h);
+void test_empty_queue(uint8_t *at, int64_t *len);
+void test_empty_messages(uint8_t *at, int64_t *len);
 void test_flip_image(host_t *h);
 void test_set_quiet(host_t *h);
 void test_join_image(host_t *h);

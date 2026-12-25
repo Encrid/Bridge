@@ -26,6 +26,12 @@ constexpr uint8_t MARKS_OBS_ACCESS = BRIDGE_READ;
 constexpr uint8_t MARKS_OBS_ACCESS = BRIDGE_WRITE;
     #endif
 
+    #if defined(MARKS_T_READ)
+constexpr uint8_t MARKS_T_ACCESS = BRIDGE_READ;
+    #else
+constexpr uint8_t MARKS_T_ACCESS = BRIDGE_WRITE;
+    #endif
+
     #if defined(MARKS_STRAY_WRITE)
 constexpr uint8_t MARKS_STRAY_ACCESS = BRIDGE_WRITE;
     #else
@@ -48,6 +54,9 @@ void marks_add_write(void);
 void marks_add_idle(void);
 void marks_add_rows(void);
 void marks_add_raw(void);
+void marks_add_level(void);
+void marks_flip(uint32_t q);
+void marks_walk(uint32_t q);
 void marks_add_kept(void);
 void marks_add_order(void);
 void marks_add_now(void);

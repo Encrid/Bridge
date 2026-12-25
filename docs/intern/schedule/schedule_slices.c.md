@@ -21,6 +21,8 @@ After the batch, `schedule_fold_slices` merges each slice into the system, from 
 The system failed if a slice failed, with the reason of the first such slice. One failure counts for the system.
 It ended, or asked again, if a slice did. The calls and the time of the slices add up.
 
+Thus the profile counts each slice as a call. The trace gives a begin and an end for each slice, with the name of the system.
+
 ## Functions
 
 | Function | Result |

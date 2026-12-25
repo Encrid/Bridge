@@ -33,6 +33,7 @@ typedef struct {
     uint32_t room;
     uint32_t dying;
     uint32_t base;
+    uint32_t edits;
 } heap_t;
 
 [[nodiscard]] bool heap_make(heap_t *h, uint32_t base, uint32_t len);
@@ -48,6 +49,8 @@ uint32_t heap_room(const heap_t *h, uint32_t at);
 void heap_doom(heap_t *h, uint32_t at);
 
 void heap_settle(heap_t *h);
+
+void heap_give_back(heap_t *h, uint32_t at);
 
 void heap_doom_type(heap_t *h, uint32_t type);
 

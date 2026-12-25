@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "abi_declare.h"
+#include "bridge_cut.h"
 
 static int parse_descriptor(declaring_t *g)
 {
@@ -33,8 +34,10 @@ static int parse_descriptor(declaring_t *g)
 int abi_check_size(declaring_t *g, uint32_t size, uint32_t align)
 {
     const bridge_declaration_t *d = &g->d;
+    bool any_size = BRIDGE_CUT(decl_size);
+    bool any_align = BRIDGE_CUT(decl_align);
 
-    if (size == d->size && align == d->align)
+    if (((size == d->size) | any_size) & ((align == d->align) | any_align))
         return (0);
     return (abi_refuse(g->m, "type '%s' is %u bytes aligned to %u in the "
         "module and %u aligned to %u by its descriptor", g->name, d->size,
@@ -55,11 +58,12 @@ static int check_room(declaring_t *g)
     declared_type_t *was = g->was;
     enum bridge_storage kept = g->d.storage;
     bool changed = was && !abi_is_same_layout(was, g);
+    uint32_t early = BRIDGE_CUT(budget_types);
 
     changed = changed || (was && abi_names_superseded(was));
     if (changed && abi_relay(m, was, g->d.kind, &g->s))
         return (1);
-    if (w->type_count >= w->max_types)
+    if (w->type_count + early >= w->max_types)
         return (abi_refuse(m, "type '%s' is one more than [budget] types of "
             "%u", g->name, w->max_types));
     if (kept == BRIDGE_SPARSE_SET && !storage_count_free_sets(w->storage))
