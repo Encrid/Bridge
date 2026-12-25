@@ -29,17 +29,6 @@ int storage_test_load_timed(bridge_world_t *w, uint32_t i)
     return (bridge_load(w, &a));
 }
 
-module_t *storage_test_find_timed(const bridge_world_t *w, uint32_t i)
-{
-    char identity[32];
-    const char *name = storage_test_name_timed(identity, sizeof(identity), i);
-    module_t *m = w->modules;
-
-    while (m && strcmp(m->identity, name))
-        m = m->next;
-    return (m);
-}
-
 int storage_test_make_timed(storage_test_t *t, uint32_t modules,
     uint32_t threads)
 {
