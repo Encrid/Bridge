@@ -16,7 +16,9 @@ Storage writes into the span region of the private memory of the module, from `s
 6. The ids of each system with a target term: `docs/intern/storage/storage_targets.c.md`.
 7. The records of the lists of the observers.
 
-Items 1 to 4 fit, since `check_spans` checked them at the load, and their counts do not change. `storage_publish` guards it: if items 1 to 4 pass `spans_len`, it gives 1.
+At a load, `check_spans` checks that items 1 to 4 fit. The count of the types can grow after it: a `find` in a phase adds a type at the next barrier.
+So `storage_publish` tests them again. If items 1 to 4 pass `spans_len`, it writes nothing and gives 1.
+
 A place that moved spans left is no room for the lists. If they do not fit, storage packs the spans, then writes the lists after them.
 Thus a module stops only for what it reads now, and not for what it read before.
 

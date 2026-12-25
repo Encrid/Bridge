@@ -106,6 +106,7 @@ false = [
     { name = "the cut columns_unapplied in the part columns", run = ["{out}/rules{exe}", "columns", "--seeds", "2", "--cut", "columns_unapplied"] },
     { name = "the cut cells_message in the part cells", run = ["{out}/rules{exe}", "cells", "--seeds", "12", "--cut", "cells_message"] },
     { name = "the cut changes_apart in the part changes", run = ["{out}/rules{exe}", "changes", "--seeds", "4", "--cut", "changes_apart"] },
+    { name = "the cut publish_end in the part tight", run = ["{out}/rules-cut{exe}", "tight", "--seeds", "4", "--cut", "publish_end"], crash = true },
     { name = "the cut systems_age in the part filtered", run = ["{out}/rules{exe}", "filtered", "--seeds", "8", "--cut", "systems_age"] },
     { name = "the cut marks_drop in the part aging", run = ["{out}/rules{exe}", "aging", "--seeds", "4", "--cut", "marks_drop"] },
     { name = "the cut leave_values in the part leaves", run = ["{out}/rules{exe}", "leaves", "--seeds", "4", "--cut", "leave_values"] },

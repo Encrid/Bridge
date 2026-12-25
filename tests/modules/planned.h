@@ -59,6 +59,9 @@ typedef struct {
     uint32_t policy;
     uint32_t leads;
     uint32_t skips;
+    uint32_t sought;
+    uint32_t stem_len;
+    char stem[24];
     uint32_t share[2];
     bool follows;
     bool lists[PLANNED_MOST];
@@ -97,6 +100,8 @@ void planned_tell_end(const test_api_t *api);
 int planned_end(const test_api_t *api, uint32_t how);
 void planned_declare_raw(const test_api_t *api, planned_line_t *l);
 void planned_find(const test_api_t *api, planned_line_t *l);
+void planned_set_seek(const test_api_t *api, planned_line_t *l);
+void planned_seek(const test_api_t *api);
 void planned_add_alone(const test_api_t *api, planned_line_t *l);
 void planned_add_filter(const test_api_t *api, planned_line_t *l);
 void planned_add_system(const test_api_t *api, planned_line_t *l);

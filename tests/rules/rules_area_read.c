@@ -18,6 +18,7 @@ static const rules_entry_t KEPT[] = {
     { "ranges", rules_ranges },
     { "placed", rules_placed },
     { "emptied", rules_emptied },
+    { "tight", rules_tight },
     { "losses", rules_losses },
     { "workers", rules_workers },
     { "usage", rules_usage },

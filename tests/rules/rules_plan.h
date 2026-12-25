@@ -34,6 +34,8 @@
 ** - p <on_unload>: the policy of the types that the next lines declare.
 ** - f <name> <size>: finds a type, as api->find does. With a size that is
 **   not 0, it has a place in the plan as one of the letter t.
+** - g <count> <stem>: the system sa finds the types <stem>0, <stem>1, ... at
+**   each run, and says "found" with how many gave a slot.
 ** - l 1: each system of the letter s says "led" too, with the first 4
 **   types that have a column in its first span, as bits. With l 2, it says
 **   "carried" with the count of the entities that have the first type.
