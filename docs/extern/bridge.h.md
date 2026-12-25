@@ -2246,6 +2246,7 @@ The bytes of an image or of a joined delta can be damaged:
 - `a row of a sparse set holds no live entity, or two rows hold one entity`
 - `a direct-indexed cell is given to no live entity`
 - `a row holds an id outside the entity index`
+- `its tables are more than [budget] tables`
 - `the free or kept tables do not form one list`
 - `two tables hold one set, or a system does not list the tables it matches`
 - `two places of the shared memory overlap`

@@ -73,6 +73,7 @@ bool rules_outgrown(rules_try_t *t);
 bool rules_moved(rules_try_t *t);
 bool rules_swaps(rules_try_t *t);
 bool rules_tight(rules_try_t *t);
+bool rules_crowded(rules_try_t *t);
 bool rules_strayed(rules_try_t *t);
 bool rules_clone(rules_try_t *t);
 bool rules_remains(rules_try_t *t);

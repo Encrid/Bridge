@@ -4,6 +4,8 @@ This file checks the tables and the matched lists, for `docs/intern/storage/stor
 
 ## The checks
 
+The tables that are no table of a sparse set are at most `[budget] tables`. A sparse set then always finds a free id for its own table: `docs/intern/storage/storage_make.h.md`.
+
 The free tables form one list, and the kept tables form one list with links both ways.
 The walk of the free list stops after the count of free tables, so a loop in it ends.
 The walk of the keep list needs no such stop: each table points back to the one before it, so a loop breaks that rule.
