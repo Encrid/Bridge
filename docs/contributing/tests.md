@@ -203,6 +203,7 @@ rows = [
 ]
 ```
 
+- `false` can be a list of faults, so 1 rule stays 1 case or 1 row: `.toolchain/docs/test.py.md`, *A list of faults*.
 - A row has a name, its input `in`, its claims, and its false input `false`. A row needs each one.
 - `test` writes the input of each row on one line of the standard input of the command, in the order of the table. Thus an input is one line.
 - `test` reads the answers while it writes the inputs. Thus a table can be longer than a pipe holds.
