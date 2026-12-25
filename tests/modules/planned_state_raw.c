@@ -9,7 +9,7 @@
 ** b <events> <name> <phase> <terms> <changes> <count> <before> <count>: a
 ** system, or an observer if events is not 0. Its terms read the first types
 ** of the plan. The slots of changes and of before go over as they are, with
-** their counts.
+** their counts. A list of no item lies at the address 0.
 */
 void planned_state_lists(const test_api_t *api, planned_line_t *l)
 {
@@ -34,9 +34,9 @@ void planned_state_lists(const test_api_t *api, planned_line_t *l)
     s.change_count = planned_read_number(l);
     (void)planned_read_list(l, raw[1], PLANNED_MOST);
     s.before_count = planned_read_number(l);
-    s.terms = test_put(api, terms, sizeof(terms));
-    s.changes = test_put(api, raw[0], sizeof(raw[0]));
-    s.before = test_put(api, raw[1], sizeof(raw[1]));
+    s.terms = s.term_count ? test_put(api, terms, sizeof(terms)) : 0;
+    s.changes = s.change_count ? test_put(api, raw[0], sizeof(raw[0])) : 0;
+    s.before = s.before_count ? test_put(api, raw[1], sizeof(raw[1])) : 0;
     if (!events) {
         (void)api->add_system(api, test_put(api, &s, sizeof(s)));
         return;
@@ -56,7 +56,7 @@ void planned_state_lists(const test_api_t *api, planned_line_t *l)
 ** q <events> <idle> <run> <count> <terms>: the system sa of the phase
 ** update, or the observer oa if events is not 0. Each term is 4 numbers, a
 ** slot, an access, an operator and a field, which go over as they are. A
-** list with no term still has a place.
+** list with no term lies at the address 0.
 */
 void planned_state_raw(const test_api_t *api, planned_line_t *l)
 {
@@ -77,7 +77,7 @@ void planned_state_raw(const test_api_t *api, planned_line_t *l)
         terms[i] = (bridge_term_t){ raw[4 * i], (enum bridge_access)raw[4 * i
             + 1], (enum bridge_oper)raw[4 * i + 2],
             (uint16_t)raw[4 * i + 3] };
-    s.terms = test_put(api, terms, sizeof(terms));
+    s.terms = count ? test_put(api, terms, sizeof(terms)) : 0;
     s.term_count = count;
     if (events) {
         o.terms = s.terms;
