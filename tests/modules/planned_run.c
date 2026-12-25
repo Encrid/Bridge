@@ -72,8 +72,10 @@ static const bridge_query_t *say_query(const test_api_t *api, uint32_t k)
     const bridge_query_t *q = test_get_query(api, planned.systems[k]);
     uint32_t rows = 0;
 
-    if (!k)
+    if (!k) {
         planned_write_share(api);
+        planned_seek(api);
+    }
     if (!planned_see(api, k))
         planned_say(api, "strange memory", k, 0);
     if (planned.lists[k])
