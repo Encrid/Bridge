@@ -107,7 +107,6 @@ static bool try_load(plan_world_t *w, levels_state_t *s, uint32_t which,
         "planned-two", "planned-three" };
     plan_module_t m = { .identity = LEVELS_ID[which], .file = FILES[which],
         .grants = TYPES, .grant_count = which ? LEVELS_TYPES : 0 };
-    const levels_module_t was = s->m[which];
     levels_state_t next;
     levels_refusal_t no = {};
     plan_t plan;
@@ -119,8 +118,6 @@ static bool try_load(plan_world_t *w, levels_state_t *s, uint32_t which,
     next.stopped[which] = false;
     next.order[next.loaded++] = which;
     levels_draw_module(&next.m[which], which, r);
-    if (levels_is_known(&next, which, &was))
-        return (true);
     leave(s, which);
     s->stopped[which] = m.reload;
     levels_plan(&next.m[which], &plan);
