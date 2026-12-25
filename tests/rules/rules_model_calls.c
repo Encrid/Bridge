@@ -46,6 +46,7 @@ bool model_draw_call(model_t *m, rules_rng_t *r, uint32_t *w)
     uint32_t more;
 
     w[0] = m->planned < 6 ? (uint32_t)PLAYED_SPAWN : kind;
+    w[0] = m->resizes ? (uint32_t)PLAYED_RESIZE : w[0];
     w[1] = w[0] == PLAYED_SPAWN ? 0 : draw_turn(m, r);
     if (w[0] == PLAYED_DESTROY && !rules_below(r, 4))
         w[1] = PLAYED_NEXT + rules_below(r, 8);
@@ -82,6 +83,31 @@ static void write_line(model_t *m, uint32_t f, uint32_t a)
     plan_add(&m->plan, "%s", line);
 }
 
+static bool has_list(const model_t *m)
+{
+    for (uint32_t k = 0; k < m->type_count; k++)
+        if (m->types[k].storage != BRIDGE_MESSAGE && m->types[k].l->list)
+            return (true);
+    return (false);
+}
+
+/*
+** Draws the calls of each frame. The last one only resizes lists, so no other
+** call tells that a table changed.
+*/
+static void draw_frames(model_t *m, rules_rng_t *r)
+{
+    for (uint32_t i = 0; i < MODEL_FRAMES * MODEL_ACTORS; i++) {
+        m->resizes = i / MODEL_ACTORS + 1 == MODEL_FRAMES && has_list(m);
+        for (uint32_t c = 0; c < MODEL_CALLS; c++)
+            while (!model_draw_call(m, r, m->calls[i / MODEL_ACTORS]
+                [i % MODEL_ACTORS][c].w))
+                continue;
+        write_line(m, i / MODEL_ACTORS, i % MODEL_ACTORS);
+    }
+    m->resizes = false;
+}
+
 /* Draws the actors, and what each calls at each frame, in run order. */
 void model_draw_calls(model_t *m, rules_rng_t *r)
 {
@@ -95,11 +121,5 @@ void model_draw_calls(model_t *m, rules_rng_t *r)
         plan_add(&m->plan, "a %u %s", m->alone[a] ? BRIDGE_RUN_EXCLUSIVE
             : BRIDGE_RUN_SHARED, all);
     }
-    for (uint32_t i = 0; i < MODEL_FRAMES * MODEL_ACTORS; i++) {
-        for (uint32_t c = 0; c < MODEL_CALLS; c++)
-            while (!model_draw_call(m, r, m->calls[i / MODEL_ACTORS]
-                [i % MODEL_ACTORS][c].w))
-                continue;
-        write_line(m, i / MODEL_ACTORS, i % MODEL_ACTORS);
-    }
+    draw_frames(m, r);
 }

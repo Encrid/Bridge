@@ -113,7 +113,7 @@ static void follow_frame(model_t *m, uint32_t f)
 static bool judge_host(model_t *m, rules_rng_t *r, rules_try_t *t)
 {
     bool ok = model_judge(m, t) && model_judge_sent(m, true, t)
-        && model_judge_tables(m, t);
+        && model_judge_tables(m, t) && kept_usage(&m->w.h, &m->most, t);
 
     for (uint32_t k = 0; ok && k < m->type_count; k++)
         if (m->types[k].storage != BRIDGE_TABLE
@@ -168,7 +168,8 @@ static bool try_step(model_t *m, bool writes, rules_rng_t *r, rules_try_t *t)
             return (kept_fail(t, "the phase failed: %s", plan_heard.error));
         take_ids(m);
         follow_frame(m, m->frame);
-        if (!model_judge_sent(m, false, t))
+        if (!model_judge_sent(m, false, t)
+            || !kept_usage(&m->w.h, &m->most, t))
             return (false);
         if (bridge_run_phase(m->w.h.w, "present"))
             return (kept_fail(t, "no present: %s", plan_heard.error));

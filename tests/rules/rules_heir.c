@@ -12,8 +12,10 @@
 
 constexpr uint32_t TURNS = 12;
 constexpr uint32_t IDS = 12;
+constexpr uint32_t FIRST = 120;
+constexpr uint32_t PAGE = 64;
 constexpr uint32_t TYPES = 6;
-constexpr uint32_t REFS = 10;
+constexpr uint32_t REFS = 11;
 constexpr uint32_t OWN = 4;
 constexpr uint32_t TIE = 5;
 
@@ -57,6 +59,7 @@ static int load_owner(rules_world_t *s, rules_rng_t *r,
     more[set == SET_LONG ? LONG : rules_below(r, 33)] = '\0';
     host_state_guarded(&a, OWNER, "heir-owner");
     a.cfg.changes = 1 << 14;
+    a.cfg.max_system_failures = 1 << 20;
     a.cfg.scratch = 1 << 18;
     if (set) {
         a.cfg.config = "heir:Own";
@@ -67,27 +70,36 @@ static int load_owner(rules_world_t *s, rules_rng_t *r,
     return (bridge_load(s->h.w, &a));
 }
 
+/*
+** The entities that change lie at the end of the index, in its last page. In
+** 1 seed of 2 that page is full.
+*/
 static bool open_world(rules_world_t *s, rules_rng_t *r)
 {
+    uint64_t first[FIRST];
+    const uint32_t count = r->state & 1 ? FIRST : 2 * PAGE - 1 - IDS;
     bridge_artifact_t a;
 
     host_init(&s->h, 0, nullptr);
     s->h.sink = rules_hear;
     s->h.cfg.backend_count = 1;
-    s->h.cfg.budget.entities = 256;
+    s->h.cfg.budget.entities = 4 * PAGE - 1;
     s->h.cfg.budget.sparse_sets = 1;
     s->h.cfg.budget.direct_indexed = 1;
     s->h.cfg.budget.references = REFS;
     s->h.cfg.budget.heap = HEAP;
+    s->h.cfg.track_changes = BRIDGE_TRUE;
     s->h.w = bridge_create(&s->h.cfg, s->h.sink, nullptr);
     if (!s->h.w || load_owner(s, r, SET_NONE))
         return (false);
     host_state_guarded(&a, HEIR, "heir");
-    a.cfg.spawns = 128;
+    a.cfg.spawns = 3 * PAGE;
     a.cfg.changes = 1 << 14;
+    a.cfg.max_system_failures = 1 << 20;
     a.cfg.read = FOUND;
     a.cfg.read_count = 4;
-    if (bridge_load(s->h.w, &a) || bridge_spawn(s->h.w, HEIR, s->ids, IDS))
+    if (bridge_load(s->h.w, &a) || bridge_spawn(s->h.w, HEIR, first, count)
+        || bridge_spawn(s->h.w, HEIR, s->ids, IDS))
         return (false);
     host_run_frames_unsaid(s->h.w, 1);
     return (true);
@@ -164,13 +176,40 @@ static uint32_t count_named(const rules_world_t *s)
     return (n);
 }
 
+/*
+** A delta holds only what changed: docs/extern/bridge.h.md,
+** *bridge_take_delta*. After an apply with no change, that is no page of the
+** index, and no run and no page of the references.
+*/
+static bool is_still(const rules_world_t *s, rules_try_t *t)
+{
+    const uint32_t tick = (uint32_t)bridge_read_tick(s->h.w);
+    const rules_bytes_t b = rules_take(s->h.w, tick);
+    uint32_t head[6] = {};
+    uint32_t index[4] = {};
+    uint64_t at = 0;
+
+    if (b.at && rules_section(b, SPOIL_REFS, &at))
+        memcpy(head, b.at + at + 16, sizeof(head));
+    if (b.at && rules_section(b, 2, &at))
+        memcpy(index, b.at + at + 16, sizeof(index));
+    free(b.at);
+    if (b.at && head[3] == 1 && !head[4] && !head[5] && !index[2]
+        && !index[3])
+        return (true);
+    snprintf(t->why, sizeof(t->why), "a delta with no change holds %u runs "
+        "and %u pages of references, and %u pages of the index", head[4],
+        head[5], index[2]);
+    return (false);
+}
+
 /* The world takes its own image, and a singleton has 1 entry for a name. */
 static bool holds(rules_world_t *s, rules_try_t *t, const char *when)
 {
     rules_bytes_t b[2] = { rules_take(s->h.w, -1) };
     const uint32_t entries = b[0].at ? count_entries(b[0]) : 0;
     const uint32_t named = count_named(s);
-    bool ok = rules_join(s, b[0], t);
+    bool ok = rules_join(s, b[0], t) && is_still(s, t);
 
     b[1] = rules_take(s->h.w, -1);
     ok = ok && rules_same(b[0], b[1], t, "after its own image");
@@ -231,7 +270,7 @@ static bool comes_back(rules_world_t *s, rules_rng_t *r, rules_try_t *t)
     if (fits && !rules_below(r, 3) && !refuse_long(s, r, was, t))
         return (false);
     got = load_owner(s, r, SET_SHORT);
-    told = strstr(rules_last_say(), "and [budget] references of 10 "
+    told = strstr(rules_last_say(), "and [budget] references of 11 "
         "has no room for the references that it holds");
     taken += fits;
     short_of += !fits;
@@ -269,6 +308,55 @@ static bool turn(rules_world_t *s, rules_rng_t *r, rules_try_t *t)
     return (holds(s, t, "after the barrier"));
 }
 
+/* The image, then a delta since its tick, give the state of the delta. */
+static bool goes_on(rules_world_t *s, rules_rng_t *r, rules_bytes_t was,
+    uint32_t since, rules_try_t *t)
+{
+    rules_bytes_t now;
+    rules_bytes_t d;
+    rules_bytes_t is;
+    bool ok;
+
+    for (uint32_t i = 0; i < 4; i++)
+        edit(s, r, OWNER, rules_below(r, OWN + 1u));
+    host_run_frames_unsaid(s->h.w, 1);
+    now = rules_take(s->h.w, -1);
+    d = rules_take(s->h.w, since);
+    ok = rules_join(s, was, t) && rules_join(s, d, t);
+    is = rules_take(s->h.w, -1);
+    ok = ok && rules_same(now, is, t, "after the delta of a world that went "
+        "back");
+    free(now.at);
+    free(d.at);
+    free(is.at);
+    return (ok);
+}
+
+/*
+** The world goes back to an image that is older than its last changes. Those
+** took more pages of the index than the image has.
+*/
+static bool goes_back(rules_world_t *s, rules_rng_t *r, rules_try_t *t)
+{
+    const rules_bytes_t was = rules_take(s->h.w, -1);
+    const uint32_t since = (uint32_t)bridge_read_tick(s->h.w);
+    uint64_t more[PAGE];
+    bool ok;
+
+    if (bridge_spawn(s->h.w, HEIR, more, PAGE)) {
+        snprintf(t->why, sizeof(t->why), "no spawn: %s", rules_last_say());
+        free(was.at);
+        return (false);
+    }
+    for (uint32_t i = 0; i < 24; i++)
+        edit(s, r, OWNER, rules_below(r, OWN + 1u));
+    host_run_frames_unsaid(s->h.w, 1);
+    ok = rules_join(s, was, t) && is_still(s, t)
+        && goes_on(s, r, was, since, t);
+    free(was.at);
+    return (ok);
+}
+
 /*
 ** A type can outlive the module that declares it, and so can the value of a
 ** singleton. The unload takes each value of the type with its lists and its
@@ -288,6 +376,7 @@ bool rules_heir(rules_try_t *t)
         snprintf(t->why, sizeof(t->why), "no world: %s", rules_last_say());
     for (uint32_t i = 0; ok && i < TURNS; i++)
         ok = turn(&s, &r, t);
+    ok = ok && goes_back(&s, &r, t);
     if (s.h.w)
         rules_close(&s, t);
     rules_need("settings with no room for their text", long_texts);

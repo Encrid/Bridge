@@ -5,6 +5,7 @@
 */
 #include <stdio.h>
 #include <stdlib.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "rules_kept.h"
@@ -253,12 +254,57 @@ static int load(plan_world_t *w, const relisted_bag_t *b, bool reload)
     return (plan_load(w, &p, &m));
 }
 
+/* Each block is one of the type that the rows have now, or an apply fails. */
+static bool retake(const plan_world_t *w, rules_try_t *t)
+{
+    const rules_bytes_t b = rules_take(w->h.w, -1);
+    const bool ok = b.len > 0 && !bridge_apply_image(w->h.w, b.at,
+        (uint64_t)b.len);
+
+    free(b.at);
+    return (ok || kept_fail(t, "after a reload, the world does not take its "
+        "own image: %s", plan_heard.error));
+}
+
+/* An entity comes with a row of pa:P and goes, so its table is empty. */
+static bool leave_empty(const plan_world_t *w)
+{
+    static const uint32_t zero;
+    bridge_edit_t e = { BRIDGE_EDIT_ATTACH, plan_find_type(w->h.w, "pa:P"),
+        0, &zero };
+
+    if (bridge_spawn(w->h.w, RELISTED_ME, &e.id, 1)
+        || bridge_write(w->h.w, RELISTED_ME, &e, 1))
+        return (false);
+    e = (bridge_edit_t){ BRIDGE_EDIT_DESTROY, 0, e.id, nullptr };
+    return (!bridge_write(w->h.w, RELISTED_ME, &e, 1));
+}
+
+/*
+** A reload that removes a type frees each empty table, and a refused one
+** frees none: docs/extern/bridge.h.md, *The empty tables*.
+*/
+static bool judge_empty(const plan_world_t *w, const relisted_t *x,
+    rules_try_t *t)
+{
+    bridge_table_row_t rows[8];
+    const int n = bridge_list_tables(w->h.w, rows, 8);
+    int empty = 0;
+
+    for (int i = 0; i < n && i < 8; i++)
+        empty += !rows[i].rows;
+    if (x->change == C_SAME || x->change == C_ORDER)
+        return (true);
+    return (empty == (x->change != C_ADD) || kept_fail(t, "'%s' to '%s': %d "
+        "empty tables after the reload", x->old.desc, x->now.desc, empty));
+}
+
 static bool run_trial(plan_world_t *w, relisted_t *x, rules_try_t *t)
 {
     bridge_budget_t now = {};
     int refused;
 
-    if (load(w, &x->old, false) || !put(w, x))
+    if (load(w, &x->old, false) || !put(w, x) || !leave_empty(w))
         return (kept_fail(t, "'%s': no rows: %s", x->old.desc,
             plan_heard.error));
     if (!judge_rows(w, x, &x->old, t))
@@ -269,13 +315,20 @@ static bool run_trial(plan_world_t *w, relisted_t *x, rules_try_t *t)
         return (kept_fail(t, "'%s' to '%s': the reload gives %d and says "
             "'%s', and the rule says '%s'", x->old.desc, x->now.desc,
             refused, plan_heard.error, x->refusal));
-    if (!judge_rows(w, x, refused ? &x->old : &x->now, t))
+    if (!judge_rows(w, x, refused ? &x->old : &x->now, t) || !judge_empty(w, x, t)
+        || !retake(w, t))
         return (false);
     if (bridge_unload(w->h.w, RELISTED_ME))
         return (kept_fail(t, "the unload: %s", plan_heard.error));
     bridge_usage(w->h.w, &now, nullptr);
     return (!now.heap || kept_fail(t, "'%s' to '%s': the heap ends at %lld "
         "after the unload", x->old.desc, x->now.desc, (long long)now.heap));
+}
+
+static void keep_empty(host_t *h, void *ud)
+{
+    (void)ud;
+    h->cfg.table_keep = 1000;
 }
 
 /* The flag lossy claims that a reload may lose or change a list. */
@@ -286,7 +339,7 @@ bool rules_relisted(rules_try_t *t)
     rules_rng_t r = { t->seed * 0x9e3779b97f4a7c15ull + 101 };
     bool ok;
 
-    w = (plan_world_t){ .wide = true };
+    w = (plan_world_t){ .set = keep_empty, .wide = true };
     ok = !plan_open(&w) || kept_fail(t, "no world: %s", plan_heard.error);
     for (uint32_t i = 0; ok && i < RELISTED_TRIES; i++) {
         draw(&x, &r);

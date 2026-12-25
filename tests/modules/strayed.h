@@ -30,6 +30,7 @@ enum strayed_access : uint32_t {
 constexpr uint32_t STRAYED_SYSTEMS = 3;
 constexpr uint32_t STRAYED_ENTITIES = 6;
 constexpr uint32_t STRAYED_BYTES = 12;
+constexpr uint32_t STRAYED_TEXT = 16;
 
 typedef struct {
     bool made;
@@ -65,6 +66,16 @@ static inline strayed_poke_t strayed_poke(uint32_t seed, uint32_t run,
         .entity = (x >> 5) % STRAYED_ENTITIES,
         .byte = x >> 12 & 1 ? STRAYED_BYTES - 1 : 0,
         .mask = (uint8_t)(1u + (x >> 16) % 255) });
+}
+
+/* The change of a text by a run of the first system: a byte of the heap. */
+static inline strayed_poke_t strayed_poke_text(uint32_t seed, uint32_t run)
+{
+    const uint32_t x = strayed_draw(seed, run, 100);
+
+    return ((strayed_poke_t){ .made = x % 4 == 0,
+        .entity = (x >> 5) % STRAYED_ENTITIES,
+        .byte = (x >> 12) % STRAYED_TEXT, .mask = 1 });
 }
 
 /* An odd entity has no toggle, so the rows of the types are of 2 tables. */

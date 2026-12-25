@@ -136,6 +136,8 @@ typedef struct {
     uint32_t strays_most;
     uint32_t barred;
     uint32_t reached[PLAYED_CALLS + 1];
+    bridge_budget_t most;
+    bool resizes;
 } model_t;
 
 bool model_open(model_t *m, rules_rng_t *r, rules_try_t *t);
