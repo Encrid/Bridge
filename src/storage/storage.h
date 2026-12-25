@@ -158,7 +158,7 @@ void storage_drop_refs(storage_t *r);
 void storage_set_refs(storage_t *r, storage_type_t *type,
     const storage_refs_t *refs);
 
-void storage_room_refs(storage_t *r);
+void storage_room_refs(storage_t *r, uint32_t first);
 
 void storage_settle_refs(storage_t *r);
 

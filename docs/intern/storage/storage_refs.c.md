@@ -30,6 +30,6 @@ As at any destroy, a kept component leaves a husk.
 | --- | --- |
 | `storage_make_refs` | Makes the index, or nothing with no budget. False when the memory runs out. |
 | `storage_drop_refs` | Frees the index, and the lists of fields of each type that is left: references and lists. |
-| `storage_room_refs` | Drops each changed entity whose fields of clear and cascade do not fit. |
+| `storage_room_refs` | Drops each changed entity whose fields of clear and cascade do not fit. It starts at place `first` of the changed list, and ends with those before it. |
 | `fold_doomed` | Folds each doomed holder as a destroy. A holder is doomed only while it lives. |
 | `storage_doom` | Destroys the doomed holders, round by round, until none is left. |

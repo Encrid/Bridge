@@ -71,10 +71,10 @@ int reload_refuse_move(reloading_t *r, enum storage_moved moved,
             "carry across the values of what it keeps another way, %u of "
             "its components", count));
     return (module_fail(&r->err, "what it keeps another way, %u of its "
-        "components, could not be moved: [budget] tables of %u or [budget] "
-        "columns of %u bytes has no room for the rows where they are to go, "
-        "while they are still where they were", count, w->tables,
-        w->columns_len));
+        "components, could not be moved: [budget] tables of %u, [budget] "
+        "columns of %u bytes or [budget] references of %u has no room for "
+        "the rows where they are to go, while they are still where they were",
+        count, w->tables, w->columns_len, w->references));
 }
 
 int reload_move_rows(reloading_t *r)

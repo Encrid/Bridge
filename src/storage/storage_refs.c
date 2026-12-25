@@ -45,7 +45,7 @@ void storage_drop_refs(storage_t *r)
     free(r->doomed);
 }
 
-void storage_room_refs(storage_t *r)
+void storage_room_refs(storage_t *r, uint32_t first)
 {
     uint32_t index;
     uint32_t before;
@@ -53,7 +53,7 @@ void storage_room_refs(storage_t *r)
     uint32_t room = r->w->references - r->ref_used;
 
     for (uint32_t i = 0; r->refs && i < r->changed_count; i++) {
-        index = r->changed[i];
+        index = r->changed[first + i < r->changed_count ? first + i : 0];
         if (r->folded[index] & DROPPED)
             continue;
         get_carried(r, index, r->scratch);
