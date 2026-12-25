@@ -48,6 +48,18 @@ bool model_is_value(const model_t *m, uint32_t e, uint32_t k, const void *at)
     return (true);
 }
 
+/*
+** A kept table has no columns: the bits are the first 8 bytes of the shared
+** memory, which stay 0, and the values are at BRIDGE_EMPTY_COLUMN from them.
+*/
+static bool is_empty(const bridge_column_t *c)
+{
+    const uint8_t *at = (const uint8_t *)c->bits;
+
+    return (!at || (!c->bits[0]
+        && (!c->base || at + BRIDGE_EMPTY_COLUMN == c->base)));
+}
+
 static bool judge_column(const model_t *m, const bridge_table_row_t *row,
     uint32_t k, rules_try_t *t)
 {
@@ -61,6 +73,9 @@ static bool judge_column(const model_t *m, const bridge_table_row_t *row,
         != (c.stride != 0))
         return (kept_fail(t, "table %u: the column of type %u has %u rows "
             "of %u bytes", row->table, k, c.rows, c.stride));
+    if (!row->rows && !is_empty(&c))
+        return (kept_fail(t, "table %u: the column of type %u is not the "
+            "empty one", row->table, k));
     for (uint32_t i = 0; i < row->rows; i++) {
         e = model_get_turn(m, row->ids[i]);
         if ((c.stride && !model_is_value(m, e, k, (const uint8_t *)c.base
@@ -85,7 +100,7 @@ static bool judge_rows(const model_t *m, const bridge_table_row_t *row,
             return (kept_fail(t, "table %u of the types %x: row %u is entity "
                 "%u", row->table, set, i, e));
     }
-    for (uint32_t k = 0; ok && row->rows && k < m->type_count; k++)
+    for (uint32_t k = 0; ok && k < m->type_count; k++)
         ok = !(set >> k & 1) || judge_column(m, row, k, t);
     return (ok);
 }

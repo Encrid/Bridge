@@ -140,6 +140,19 @@ static void forget(model_t *m)
     }
 }
 
+/* The peer took the delta of the step, so it holds each value too. */
+static bool judge_peer(model_t *m, rules_try_t *t)
+{
+    const plan_world_t w = m->w;
+    bool ok;
+
+    m->w = m->peer;
+    ok = model_judge(m, t);
+    m->w = w;
+    return (ok || (printf("world: seed %llu: it is the peer\n",
+        (unsigned long long)t->seed), false));
+}
+
 /* Runs the actors, or writes edits of the host, and judges the world. */
 static bool try_step(model_t *m, bool writes, rules_rng_t *r, rules_try_t *t)
 {
@@ -162,7 +175,7 @@ static bool try_step(model_t *m, bool writes, rules_rng_t *r, rules_try_t *t)
     }
     return (model_judge_said(m, t) && (writes || model_judge_systems(m, t))
         && judge_host(m, r, t)
-        && kept_carry(&m->w, &m->peer, since, t));
+        && kept_carry(&m->w, &m->peer, since, t) && judge_peer(m, t));
 }
 
 /*

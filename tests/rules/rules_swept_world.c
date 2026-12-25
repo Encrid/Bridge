@@ -46,7 +46,8 @@ const char *const SWEPT_NAMES[SWEPT_CALLS] = { "bridge_create",
     "bridge_load", "bridge_reload", "bridge_reload of 2", "bridge_set_order",
     "bridge_apply_image", "bridge_apply_image of a delta",
     "bridge_seed_image", "bridge_spawn_at", "bridge_write",
-    "bridge_take_image", "bridge_relay", "bridge_unload" };
+    "bridge_take_image", "bridge_relay", "bridge_unload",
+    "the first bridge_take_image" };
 
 /*
 ** The first module has a type of each storage, with a reference, a list and
@@ -212,6 +213,8 @@ bool swept_open(swept_t *s, const swept_t *peer, rules_try_t *t)
         s->tick = bridge_read_tick(w);
         ok = ok && name_all(s);
     }
+    if (ok && s->call == SWEPT_TAKE_FIRST)
+        ok = name_all(s);
     return (ok || fail(s, "no world", t));
 }
 
@@ -261,6 +264,19 @@ static int take(const swept_t *s)
     }
     snprintf(plan_heard.error, sizeof(plan_heard.error), "2 deltas differ");
     return (1);
+}
+
+/* The first take makes each mark, and a delta that follows it reads them. */
+static int take_first(const swept_t *s)
+{
+    static uint8_t room[1 << 21];
+    bridge_world_t *w = s->w.h.w;
+    const int64_t tick = bridge_read_tick(w);
+
+    if (bridge_take_image(w, (bridge_buffer_t){ room, sizeof(room) }) < 0)
+        return (1);
+    return (bridge_take_delta(w, (uint32_t)tick, (bridge_buffer_t){ room,
+        sizeof(room) }) < 0);
 }
 
 /* Only a group of each declarer changes a layout. */
@@ -314,6 +330,8 @@ int swept_do(swept_t *s)
             return (write(s));
         case SWEPT_TAKE:
             return (take(s));
+        case SWEPT_TAKE_FIRST:
+            return (take_first(s));
         case SWEPT_RELAY:
             return (relay(s));
         default:

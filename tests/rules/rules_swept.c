@@ -61,7 +61,9 @@ static bool says_memory(void)
 
 /*
 ** Refuses call at. In 1 trial of 2 the call runs again with all its memory
-** at once, in the others the world is judged first.
+** at once, in the others the world is judged first. The libraries of a module
+** share their globals. So after a refused reload, the module that stays has
+** the plan of the refused one, and what it says of its terms is no claim.
 */
 static bool refuse(const swept_t *peer, const char *call, unsigned at,
     const rules_bytes_t *want, bool *end, rules_try_t *t)
@@ -88,6 +90,8 @@ static bool refuse(const swept_t *peer, const char *call, unsigned at,
             SWEPT_NAMES[s.call], call, at, plan_heard.error);
     }
     ok = ok && judge(&s, call, at, !refused, want[!refused], t);
+    if (refused && s.call >= SWEPT_RELOAD && s.call <= SWEPT_RELOAD_BOTH)
+        plan_heard.strange = 0;
     plan_close(&s.w);
     return (ok);
 }

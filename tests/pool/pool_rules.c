@@ -17,9 +17,10 @@
 ** after the last end. The jobs of the caller run on it, in the order of the
 ** batch and before it takes another one. With no worker or 1 job, all do.
 ** Then a call of the create is refused: it gives a pool only if the create
-** makes fewer calls. The words twice, free, short and refused each break the
-** play or the model. A run with no word also tries each, and counts those
-** that a seed refutes.
+** makes fewer calls. A run wakes a worker for each other job at most, and a
+** worker with no job sleeps. The words twice, free, short, refused and awake
+** each break the play or the model. A run with no word also tries each, and
+** counts those that a seed refutes.
 */
 
 typedef struct {
@@ -28,11 +29,11 @@ typedef struct {
 } rng_t;
 
 static const char *const WORDS[WRONGS] = { "", "twice", "free", "short",
-    "refused" };
+    "refused", "awake" };
 
 constexpr uint64_t SEEDS = 64;
 
-static uint32_t reached[4];
+static uint32_t reached[5];
 static uint64_t inputs[SEEDS];
 
 static uint32_t below(rng_t *g, uint32_t n)
@@ -79,6 +80,7 @@ static void draw(pool_play_t *y, rng_t *g)
     y->count = below(g, 3) ? below(g, RULES_JOBS + 1)
         : below(g, y->workers + 2);
     y->rounds = 1 + below(g, 4);
+    y->idle = y->seed % 8 == 1 || !below(g, 8);
     for (uint32_t i = 0; i < y->count; i++) {
         y->jobs[i].play = y;
         y->jobs[i].pinned = below(g, 4) < pinned;
@@ -122,6 +124,7 @@ static bool try_play(pool_play_t *y, rng_t *g)
     reached[0] += y->meeting > 1;
     reached[1] += y->meeting > 1 && y->meeting == y->workers + 1;
     reached[3] += y->meeting > 1 && y->count <= y->workers;
+    reached[4] += y->idle && y->count > 1 && y->workers >= y->count;
     reached[2] += !y->workers || y->count < 2;
     for (uint32_t i = 0; i < y->count; i++)
         os_event_free(y->jobs[i].met);
@@ -214,6 +217,7 @@ void pool_rules(char **words, int count)
     printf("model: reached a meeting %u\n", reached[0]);
     printf("model: reached a meeting of all threads %u\n", reached[1]);
     printf("model: reached a meeting with threads to spare %u\n", reached[3]);
+    printf("model: reached a wait with workers to spare %u\n", reached[4]);
     printf("model: reached the caller alone %u\n", reached[2]);
     printf("model: seeds %llu to %llu: %llu passed, %u failed\n",
         (unsigned long long)from, (unsigned long long)(from + seeds - 1),

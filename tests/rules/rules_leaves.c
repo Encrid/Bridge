@@ -12,13 +12,17 @@
 ** A module goes, and with it its types, one at a time from the last. A module
 ** that stays found these types, and its observers hear each step. The module
 ** has a singleton too, which has a value in 1 of 2 worlds. No table with no row
-** is left, and the budget has the room that each step needs.
+** is left, and the budget has the room that each step needs. The entities that
+** stay keep the values of the types that stay, also after new entities took
+** the memory that the unload left.
 */
 constexpr uint32_t LEAVES_TYPES = 3;
 constexpr uint32_t LEAVES_ENTITIES = 6;
 constexpr uint32_t LEAVES_WATCHERS = 2;
 constexpr uint32_t LEAVES_TERMS = 3;
 constexpr uint32_t LEAVES_OWN = 1;
+constexpr uint32_t LEAVES_ALL = 2 * LEAVES_ENTITIES;
+constexpr uint32_t LEAVES_WORDS = 5;
 
 static const char GOES[] = "pa:one@0.1.0";
 static const char STAYS[] = "pb:two@0.1.0";
@@ -32,6 +36,17 @@ typedef struct {
     uint32_t terms;
 } leaves_watcher_t;
 
+/* A toggle of the module that stays: no observer has a term on it. */
+typedef struct {
+    uint64_t id;
+    uint32_t x;
+    uint32_t bag[LEAVES_WORDS];
+    bool has_x;
+    bool has_bag;
+    bool on;
+    bool dead;
+} leaves_kept_t;
+
 typedef struct {
     plan_world_t w;
     uint32_t policy[LEAVES_TYPES];
@@ -41,6 +56,7 @@ typedef struct {
     uint32_t values[LEAVES_ENTITIES][LEAVES_TYPES + 1];
     bool lone;
     uint32_t keeps;
+    leaves_kept_t rest[LEAVES_ALL];
 } leaves_t;
 
 /* What an observer hears of 1 entity at 1 step. */
@@ -94,7 +110,7 @@ static bool load_both(leaves_t *s, rules_rng_t *r)
 
     for (uint32_t k = 0; k < LEAVES_TYPES; k++) {
         plan_add(&p, "p %u", s->policy[k]);
-        plan_add(&p, "t 1 %u 4 4 %s { uint32_t v; }", 1 + rules_below(r, 2),
+        plan_add(&p, "t 1 %u 4 4 %s { uint32_t v; }", 1 + rules_below(r, 3),
             NAMES[k + LEAVES_OWN]);
     }
     plan_add(&p, "p %u", s->policy[0]);
@@ -103,6 +119,8 @@ static bool load_both(leaves_t *s, rules_rng_t *r)
     plan_add(&q, "t 1 1 4 4 pb:X { uint32_t v; }");
     for (uint32_t k = 0; k <= LEAVES_TYPES; k++)
         plan_add(&q, "f %s 4", NAMES[k + LEAVES_OWN]);
+    plan_add(&q, "t 1 %u 20 4 pb:Bag { uint32_t v[5]; }",
+        (uint32_t)BRIDGE_TOGGLE);
     for (uint32_t i = 0; i < LEAVES_WATCHERS; i++) {
         terms[0] = 0;
         for (uint32_t n = 0; n < s->k[i].terms; n++)
@@ -136,6 +154,91 @@ static bool fill(leaves_t *s, rules_rng_t *r)
         e[n++] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, plan_find_type(s->w.h.w,
             NAMES[LEAVES_TYPES + LEAVES_OWN]), 0, &s->values[0][0] };
     return (!n || !bridge_write(s->w.h.w, STAYS, e, n));
+}
+
+/* Gives the type pb:Bag to the entities from a place, and turns some off. */
+static bool fill_bags(leaves_t *s, uint32_t from, rules_rng_t *r)
+{
+    const uint32_t bag = plan_find_type(s->w.h.w, "pb:Bag");
+    const uint32_t x = plan_find_type(s->w.h.w, NAMES[0]);
+    static const uint32_t OFF = 0;
+    bridge_edit_t e[3 * LEAVES_ENTITIES];
+    leaves_kept_t *k;
+    uint32_t n = 0;
+
+    for (uint32_t i = 0; i < LEAVES_ENTITIES; i++) {
+        k = &s->rest[from + i];
+        k->id = s->ids[i];
+        k->has_bag = rules_below(r, 3);
+        k->on = rules_below(r, 2);
+        for (uint32_t w = 0; w < LEAVES_WORDS; w++)
+            k->bag[w] = 1 + rules_below(r, 1000);
+        if (k->has_bag)
+            e[n++] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, bag, k->id, k->bag };
+        if (k->has_bag && !k->on)
+            e[n++] = (bridge_edit_t){ BRIDGE_EDIT_TOGGLE, bag, k->id, &OFF };
+        k->has_x = from ? rules_below(r, 2) : s->has[i] & 1;
+        k->x = from ? k->bag[0] + 7 : s->values[i][0];
+        if (from && k->has_x)
+            e[n++] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, x, k->id, &k->x };
+    }
+    return (!n || !bridge_write(s->w.h.w, STAYS, e, n));
+}
+
+static bool judge_kept(const leaves_t *s, uint32_t count, rules_try_t *t)
+{
+    const uint32_t bag = plan_find_type(s->w.h.w, "pb:Bag");
+    const uint32_t x = plan_find_type(s->w.h.w, NAMES[0]);
+    const leaves_kept_t *k;
+    uint32_t got[LEAVES_WORDS];
+    bool ok = true;
+
+    for (uint32_t i = 0; ok && i < count; i++) {
+        k = &s->rest[i];
+        ok = bridge_read_value(s->w.h.w, k->id, x, (bridge_buffer_t){ got, 4 })
+            == (k->dead ? BRIDGE_READ_DEAD : k->has_x)
+            && (k->dead || !k->has_x || got[0] == k->x)
+            && bridge_read_value(s->w.h.w, k->id, bag, (bridge_buffer_t){ got,
+            sizeof(got) }) == (k->dead ? BRIDGE_READ_DEAD : !k->has_bag ? 0
+            : k->on ? 1 : BRIDGE_READ_OFF) && (k->dead || !k->has_bag
+            || !memcmp(got, k->bag, sizeof(got)));
+        if (!ok)
+            return (kept_fail(t, "entity %u of %u does not keep its values",
+                i, count));
+    }
+    return (true);
+}
+
+/* An entity dies by the policy of a type that it has, in the order of these. */
+static void end_kept(leaves_t *s)
+{
+    leaves_kept_t *k;
+    uint32_t has;
+
+    for (uint32_t i = 0; i < LEAVES_ENTITIES; i++) {
+        k = &s->rest[i];
+        has = s->has[i];
+        for (uint32_t n = LEAVES_TYPES; n; n--) {
+            if (!(has >> n & 1))
+                continue;
+            has &= ~(1u << n);
+            k->dead = k->dead || s->policy[n - 1] == BRIDGE_DELETE
+                || (s->policy[n - 1] == BRIDGE_SWEEP && !has && !k->has_bag);
+        }
+    }
+}
+
+/* New entities come after the unload, and each value stays as it was. */
+static bool judge_after(leaves_t *s, rules_rng_t *r, rules_try_t *t)
+{
+    end_kept(s);
+    if (!judge_kept(s, LEAVES_ENTITIES, t))
+        return (false);
+    if (bridge_spawn(s->w.h.w, STAYS, s->ids, LEAVES_ENTITIES)
+        || !fill_bags(s, LEAVES_ENTITIES, r))
+        return (kept_fail(t, "no write after the unload: %s",
+            plan_heard.error));
+    return (judge_kept(s, LEAVES_ALL, t));
 }
 
 static bool is_matched(const leaves_watcher_t *k, uint32_t has)
@@ -304,14 +407,14 @@ bool rules_leaves(rules_try_t *t)
     for (uint32_t i = 0; ok && i < 16; i++) {
         s = (leaves_t){ .w = { .wide = true, .set = set_keeps, .ud = &s } };
         draw(&s, &r);
-        ok = (load_both(&s, &r) && fill(&s, &r)) || kept_fail(t,
+        ok = (load_both(&s, &r) && fill(&s, &r) && fill_bags(&s, 0, &r)) || kept_fail(t,
             "no world: %s", plan_heard.error);
         plan_forget();
         ok = ok && (!bridge_unload(s.w.h.w, GOES) || kept_fail(t,
             "no unload: %s", plan_heard.error));
         for (uint32_t k = 0; ok && k < LEAVES_WATCHERS; k++)
             ok = judge(&s, k, twice, t);
-        ok = ok && judge_rest(&s, t);
+        ok = ok && judge_rest(&s, t) && judge_after(&s, &r, t);
         plan_close(&s.w);
     }
     rules_need("an entity that an observer hears 2 times", twice[0]);

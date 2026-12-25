@@ -10,5 +10,5 @@ run = ["{out}/pool{exe}"]
 sweep = ["calloc", "os_event_create", "os_thread_start"]
 claims = { status = 0 }
 rows = [
-    { name = "pool_run-and-pool_create-hold-to-the-model-of-the-jobs", in = "model --seeds 1000", claims = { inputs = true, line = ["model: seeds 1 to 1000: 1000 passed, 0 failed", "model: false models that fail: 4 of 4"], matches = ["(?m)^model: reached a meeting [1-9][0-9]*$", "(?m)^model: reached the caller alone [1-9][0-9]*$", "(?m)^model: reached a meeting of all threads [1-9][0-9]*$", "(?m)^model: reached a meeting with threads to spare [1-9][0-9]*$"], lacks = ["FAIL"] }, false = "model --seeds 1000 twice" },
+    { name = "pool_run-and-pool_create-hold-to-the-model-of-the-jobs", in = "model --seeds 1000", claims = { inputs = true, line = ["model: seeds 1 to 1000: 1000 passed, 0 failed", "model: false models that fail: 5 of 5"], matches = ["(?m)^model: reached a meeting [1-9][0-9]*$", "(?m)^model: reached the caller alone [1-9][0-9]*$", "(?m)^model: reached a meeting of all threads [1-9][0-9]*$", "(?m)^model: reached a meeting with threads to spare [1-9][0-9]*$", "(?m)^model: reached a wait with workers to spare [1-9][0-9]*$"], lacks = ["FAIL"] }, false = "model --seeds 1000 twice" },
 ]
