@@ -28,6 +28,7 @@ static inline void keep_table(storage_t *r, uint32_t t)
     }
     tab->room = 0;
     tab->block = 0;
+    tab->block_len = 0;
     tab->kept = true;
     tab->emptied = r->w->barriers;
     tab->keep_prev = r->keep_tail;

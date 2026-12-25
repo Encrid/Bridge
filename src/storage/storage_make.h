@@ -8,7 +8,6 @@
 
     #include <string.h>
 
-    #include "bridge_claim.h"
     #include "storage_keep.h"
     #include "storage_listed.h"
     #include "storage_named.h"
@@ -34,7 +33,8 @@ static inline uint32_t take_table_id(storage_t *r)
         r->table_free = r->table_next[t];
         return (t);
     }
-    BRIDGE_CLAIM(r->table_high <= r->table_room);
+    if (r->table_high > r->table_room)
+        return (0);
     r->table_high++;
     return (r->table_high - 1);
 }
@@ -51,6 +51,7 @@ static inline void open_table(storage_t *r, uint32_t t, uint32_t slot,
         r->table_count++;
     }
     memcpy(r->sets + (size_t)t * r->words, set, 8u * r->words);
+    memset(get_columns(r, t), 0, 4u * r->type_room);
     forget_marks(r, t);
     name_table(r, t);
     list_table(r, t);
@@ -97,7 +98,8 @@ static inline uint32_t make_table(storage_t *r, const uint64_t *set)
     if (slot == r->set_room && r->table_count >= r->w->tables)
         return (0);
     t = take_table_id(r);
-    open_table(r, t, slot, set);
+    if (t)
+        open_table(r, t, slot, set);
     return (t);
 }
 

@@ -16,7 +16,7 @@ Storage writes into the span region of the private memory of the module, from `s
 6. The ids of each system with a target term: `docs/intern/storage/storage_targets.c.md`.
 7. The records of the lists of the observers.
 
-Items 1 to 4 fit, since `check_spans` checked them at the load, and their counts do not change. `storage_publish` claims it in the test build: `docs/intern/bridge/bridge_claim.h.md`.
+Items 1 to 4 fit, since `check_spans` checked them at the load, and their counts do not change. `storage_publish` guards it: if items 1 to 4 pass `spans_len`, it gives 1.
 A place that moved spans left is no room for the lists. If they do not fit, storage packs the spans, then writes the lists after them.
 Thus a module stops only for what it reads now, and not for what it read before.
 
@@ -37,5 +37,5 @@ The records of the lists follow the spans, so storage also writes the lists when
 | `write_list` | Writes the list of observer `q`: its messages with `storage_write_messages`, else its triggers with `storage_write_triggers`. Gives 1 if it does not fit. |
 | `storage_publish_lists` | Writes the lists of ids of the systems first, then the list of each observer of a module, when the rule above asks for it. Gives 1, with the observer in `full`, if a list does not fit. |
 | `write_all` | Writes the spans and the lists. If they do not fit, writes them all again from the start. Gives 1 if they do not fit then. |
-| `storage_publish` | Writes what a module reads: its `column_base`, its rows of access, its spans, its lists of ids and the lists of its observers. Gives 1 if they do not fit; `list` is the system or observer with no room, or null for the spans. |
+| `storage_publish` | Writes what a module reads: its `column_base`, its rows of access, its spans, its lists of ids and the lists of its observers. Gives 1 if they do not fit; `list` is the system or observer with no room, or null for the cells and the spans. |
 | `storage_end_publish` | Copies the rows and the block of each touched table into the table directory, once, and notes whether it holds a row. Then it forgets which tables were touched, and counts the toggles of each live table. |

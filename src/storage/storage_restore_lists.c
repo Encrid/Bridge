@@ -32,6 +32,7 @@ void storage_restore_lists(storage_t *r, image_in_t *in,
         + type->list_count * sizeof(bridge_list_field_t);
 
     image_get(in, cells, len);
+    image_pad(in, (8u - len % 8u) % 8u);
     if (in->write)
         memset(cells + len, 0, (size_t)(all * type->list_count
             * sizeof(bridge_list_cell_t) - len));
