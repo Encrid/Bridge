@@ -185,6 +185,37 @@ static bool try_spawn(placed_t *s, rules_rng_t *r, rules_try_t *t)
     return (true);
 }
 
+/* Each second world has no index left that was never taken. */
+static bool fill_world(placed_t *s, rules_rng_t *r, rules_try_t *t)
+{
+    bool ok = true;
+
+    for (uint32_t i = 0; ok && i < 4 * PLACED_ENTITIES
+        && count_free(s, 0); i++)
+        ok = try_spawn(s, r, t);
+    return (ok);
+}
+
+/* The usage counts each entity that is alive, and what the module holds. */
+static bool judge_usage(const placed_t *s, uint64_t *first, rules_try_t *t)
+{
+    bridge_module_usage_row_t row = {};
+    bridge_budget_t used = {};
+    uint64_t alive = 0;
+
+    for (uint32_t i = 1; i < PLACED_ENTITIES; i++)
+        alive += s->alive[i];
+    if (bridge_usage(s->w.h.w, &used, nullptr)
+        || bridge_module_usage(s->w.h.w, &row, 1) != 1)
+        return (kept_fail(t, "no usage: %s", plan_heard.error));
+    if (!*first)
+        *first = used.entities - row.entities - alive;
+    return (used.entities == *first + row.entities + alive || kept_fail(t,
+        "the usage is %llu entities, with %llu of the module and %llu alive",
+        (unsigned long long)used.entities, (unsigned long long)row.entities,
+        (unsigned long long)alive));
+}
+
 /* A destroy of some, or of all, gives each index its next generation. */
 static bool try_destroy(placed_t *s, uint32_t of, rules_rng_t *r,
     rules_try_t *t)
@@ -290,7 +321,10 @@ bool rules_placed(rules_try_t *t)
     bool ok = true;
 
     for (uint32_t i = 0; ok && i < 4; i++) {
-        ok = open_world(&s, &r, t);
+        uint64_t first = 0;
+
+        ok = open_world(&s, &r, t) && judge_usage(&s, &first, t)
+            && (i % 2 || fill_world(&s, &r, t));
         for (uint32_t k = 0; ok && k < PLACED_STEPS; k++) {
             const uint32_t op = rules_below(&r, 9);
 
@@ -298,6 +332,7 @@ bool rules_placed(rules_try_t *t)
             ok = op < 2 ? try_in(&s, &r, t) : op < 4 ? try_at(&s, &r, t)
                 : op < 7 ? try_spawn(&s, &r, t) : op < 8
                 ? try_destroy(&s, 4, &r, t) : try_image(&s, &r, t);
+            ok = ok && judge_usage(&s, &first, t);
         }
         plan_forget();
         ok = ok && try_destroy(&s, 1, &r, t);
