@@ -10,11 +10,18 @@
 
 static const char ME[] = "pa:one@0.1.0";
 
+static void set_threads(host_t *h, [[maybe_unused]] void *ud)
+{
+    h->cfg.threads = 4;
+}
+
+/* The slices of 1 of 2 modules share a batch with its exclusive systems. */
 static bool open_one(model_t *m, plan_world_t *w)
 {
     const plan_module_t me = { .identity = ME, .file = "planned",
-        .failures = BRIDGE_NO_LIMIT };
+        .failures = BRIDGE_NO_LIMIT, .split = m->type_count % 2 ? 4 : 1 };
 
+    w->set = set_threads;
     w->wide = true;
     w->roomy = true;
     return (!plan_open(w) && !plan_load(w, &m->plan, &me));
@@ -187,7 +194,6 @@ bool rules_model(rules_try_t *t)
 {
     static model_t m;
     rules_rng_t r = { t->seed ^ 0xd6e8feb86659fd93ull };
-    uint32_t known = 0;
     uint32_t early = 0;
     bool ok = true;
 
@@ -197,12 +203,11 @@ bool rules_model(rules_try_t *t)
             ok = try_step(&m, false, &r, t) && try_step(&m, true, &r, t);
         if (!ok)
             show(&m, i, t);
-        known += m.known;
         early += m.reached[PLAYED_CALLS];
         plan_close(&m.w);
         plan_close(&m.peer);
     }
-    printf("world: seed %llu: %u early destroys, %u known faults\n",
-        (unsigned long long)t->seed, early, known);
+    printf("world: seed %llu: %u early destroys\n",
+        (unsigned long long)t->seed, early);
     return (ok);
 }
