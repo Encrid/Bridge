@@ -14,10 +14,13 @@ constexpr uint32_t ANSWERS_STEPS = 40;
 const char *const ANSWERS_ID[ANSWERS_MODULES] = { "pa:one@0.1.0",
     "pb:two@0.1.0" };
 
+static const char THIRD[] = "pc:three@0.1.0";
+static const char *const FAR[1] = { "pc:U" };
+
 static const char *const PHASES[2] = { "update", "present" };
 
 /* A module with 1 to 3 systems and 0 to 2 observers of its own type. */
-static void draw_module(answers_module_t *m, rules_rng_t *r)
+static void draw_module(answers_module_t *m, bool third, rules_rng_t *r)
 {
     const uint32_t systems = 1 + rules_below(r, ANSWERS_SYSTEMS);
     const uint32_t rest = 1 + rules_below(r, 4);
@@ -35,6 +38,7 @@ static void draw_module(answers_module_t *m, rules_rng_t *r)
             .turns = 1 + rules_below(r, ANSWERS_TURNS) };
         for (uint32_t k = 0; k < a->turns; k++)
             a->what[k] = rules_below(r, 5) < rest ? 0 : rules_below(r, 7);
+        a->far = third && a->observer && rules_below(r, 2);
     }
 }
 
@@ -49,19 +53,24 @@ static void make_twin(answers_module_t *m)
     m->a[0].what[0] = 1;
 }
 
-static void write_plan(const answers_module_t *m, uint32_t which, plan_t *p)
+static void write_plan(const answers_module_t *m, uint32_t which, bool third,
+    plan_t *p)
 {
     char list[48];
     int at;
 
     p->count = 0;
     plan_add(p, "t 129 1 4 4 %s:T0 { uint32_t v; }", which ? "pb" : "pa");
+    if (third)
+        plan_add(p, "f pc:U 4");
     if (m->attaches)
         plan_add(p, "c 6 1 0,0,0,0,2,1,0,0");
     for (uint32_t i = 0; i < m->count; i++) {
         const answers_agent_t *a = &m->a[i];
 
-        if (a->observer)
+        if (a->far)
+            plan_add(p, "o %u 1.1.1 - - -", (uint32_t)BRIDGE_ON_LEAVE);
+        else if (a->observer)
             plan_add(p, "o %u 0.1.1 - - -", (uint32_t)BRIDGE_ON_ATTACH);
         else
             plan_add(p, "s %s 0.1.1 - -", PHASES[a->phase]);
@@ -136,7 +145,7 @@ static bool load(plan_world_t *w, answers_model_t *x, uint32_t which,
 {
     static const char *const FILES[2] = { "planned", "planned-two" };
     plan_module_t m = { .identity = ANSWERS_ID[which], .file = FILES[which],
-        .reload = again };
+        .grants = FAR, .grant_count = 1, .reload = again };
     plan_t p;
 
     if (again) {
@@ -146,11 +155,11 @@ static bool load(plan_world_t *w, answers_model_t *x, uint32_t which,
         x->order[1] = which;
     }
     x->m[which] = (answers_module_t){};
-    draw_module(&x->m[which], r);
+    draw_module(&x->m[which], x->third, r);
     if (x->twins && !again)
         make_twin(&x->m[which]);
     x->m[which].attaches = again && rules_below(r, 2);
-    write_plan(&x->m[which], which, &p);
+    write_plan(&x->m[which], which, x->third, &p);
     m.failures = x->m[which].most;
     m.fails = x->m[which].fails;
     if (plan_load(w, &p, &m))
@@ -198,6 +207,33 @@ static bool attach(plan_world_t *w, answers_model_t *x, uint32_t which,
     return (true);
 }
 
+/* The third module comes first, with 1 entity of its type. */
+static bool load_third(plan_world_t *w, answers_model_t *x, rules_try_t *t)
+{
+    static const uint32_t zero;
+    const plan_module_t m = { .identity = THIRD, .file = "planned-three" };
+    bridge_edit_t e = { .kind = BRIDGE_EDIT_ATTACH, .value = &zero };
+    plan_t p = {};
+
+    x->third = true;
+    plan_add(&p, "t 1 1 4 4 pc:U { uint32_t v; }");
+    if (plan_load(w, &p, &m))
+        return (kept_fail(t, "no third module: %s", plan_heard.error));
+    e.type = plan_find_type(w->h.w, "pc:U");
+    return ((!bridge_spawn(w->h.w, THIRD, &e.id, 1)
+        && !bridge_write(w->h.w, THIRD, &e, 1)) || kept_fail(t,
+            "no entity: %s", plan_heard.error));
+}
+
+/* The last barrier of an unload can stop the world, and the module is gone. */
+static bool unload_third(plan_world_t *w, answers_model_t *x, rules_try_t *t)
+{
+    answers_hear_gone(x);
+    x->gone_late += x->world_stopped;
+    return (!bridge_unload(w->h.w, THIRD) || kept_fail(t, "no unload: %s",
+        plan_heard.error));
+}
+
 /* Time goes on by 0, or to the end of the gap, or to just before it. */
 static void pass_time(const answers_model_t *x, rules_rng_t *r)
 {
@@ -206,6 +242,25 @@ static void pass_time(const answers_model_t *x, rules_rng_t *r)
     const uint64_t by[4] = { 0, gap, gap - 1, 1 };
 
     answers_advance(by[rules_below(r, 4)]);
+}
+
+/*
+** The host learns of a stop at the call that made it, from the record that
+** judge_said holds, and at the next run of a phase, which gives 1 with the
+** same text.
+*/
+static bool ask_stop(plan_world_t *w, answers_model_t *x, rules_try_t *t)
+{
+    int got;
+
+    if (!x->world_stopped)
+        return (true);
+    plan_forget();
+    x->said_count = 0;
+    answers_refuse(x);
+    got = bridge_run_phase(w->h.w, PHASES[x->holder]);
+    return ((got == 1 || kept_fail(t, "a phase of a stopped world gives %d",
+        got)) && judge_said(x, t));
 }
 
 static bool step(plan_world_t *w, answers_model_t *x, rules_rng_t *r,
@@ -223,6 +278,8 @@ static bool step(plan_world_t *w, answers_model_t *x, rules_rng_t *r,
     if (x->world_stopped)
         ok = what < 6 ? refuse(w, x, what / 2, t) : load(w, x, x->holder,
             true, r, t);
+    else if (x->third && rules_below(r, 8) == 0)
+        ok = unload_third(w, x, t);
     else if (what == 0)
         ok = load(w, x, phase, true, r, t);
     else if (what < 4)
@@ -234,7 +291,8 @@ static bool step(plan_world_t *w, answers_model_t *x, rules_rng_t *r,
         ok = got == want || kept_fail(t, "the phase gives %d, and the model "
             "%d: %s", got, want, plan_heard.error);
     }
-    return (ok && judge_said(x, t) && judge_calls(w, x, t));
+    return (ok && judge_said(x, t) && ask_stop(w, x, t)
+        && judge_calls(w, x, t));
 }
 
 /* The end of the world tells each count that is still held, 1 time. */
@@ -264,8 +322,9 @@ static bool leave(plan_world_t *w, answers_model_t *x, rules_try_t *t)
     if (bridge_unload(w->h.w, ANSWERS_ID[which]))
         return (kept_fail(t, "no unload: %s", plan_heard.error));
     x->m[which] = (answers_module_t){};
-    return (judge_said(x, t) && (bridge_run_phase(w->h.w, "update") == 1)
-        == x->world_stopped);
+    return (judge_said(x, t) && ask_stop(w, x, t) && (x->world_stopped
+        || bridge_run_phase(w->h.w, "update") != 1 || kept_fail(t,
+            "the world does not run again: %s", plan_heard.error)));
 }
 
 /*
@@ -279,6 +338,7 @@ bool rules_answers(rules_try_t *t)
     static plan_world_t w;
     static uint32_t again;
     static uint32_t late;
+    static uint32_t gone;
     rules_rng_t r = { t->seed ^ 0x5be0cd19137e2179ull };
     bool ok;
 
@@ -287,7 +347,7 @@ bool rules_answers(rules_try_t *t)
     x.twins = rules_below(&r, 4) == 0;
     w = (plan_world_t){ .clock = answers_clock, .gap = x.gap,
         .profile = rules_below(&r, 2) != 0 };
-    ok = !plan_open(&w) && load(&w, &x, 0, false, &r, t)
+    ok = !plan_open(&w) && load_third(&w, &x, t) && load(&w, &x, 0, false, &r, t)
         && load(&w, &x, 1, false, &r, t);
     for (uint32_t i = 0; ok && i < ANSWERS_STEPS; i++)
         ok = step(&w, &x, &r, t);
@@ -295,6 +355,8 @@ bool rules_answers(rules_try_t *t)
         x.held_again);
     rules_need("a reload whose last barrier stops the world", late +=
         x.stopped_late);
+    rules_need("an unload whose last barrier stops the world", gone +=
+        x.gone_late);
     ok = ok && leave(&w, &x, t);
     plan_forget();
     plan_close(&w);

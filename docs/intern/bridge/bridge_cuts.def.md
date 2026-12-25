@@ -52,6 +52,11 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `stamps_age` | No barrier and no level moves the old stamps, so a stamp can be older than 2^32 ticks. |
 | `stamps_unwalked` | A system that filters and writes marks also the tables that its filter left out. |
 | `systems_age` | The last run of a system that is off is not moved, so it can be older than 2^32 ticks. |
+| `marks_age` | The ticks of the marks do not move, so a mark older than 2^31 ticks reads as a change. |
+| `marks_drop` | The marks go at each multiple of 2^29 ticks, so the next delta holds each row. |
+| `ids_age` | The ticks of the ids that a module got do not move. |
+| `stop_unsaid` | A world stops with no record. |
+| `stop_unrefused` | A stopped world takes each call. |
 | `written_apart` | A write term marks and counts only the tables of the spans, also when it writes another table. |
 | `image_sets_mark` | An apply reads the stamps of the sparse sets with no check of their mark. |
 | `image_shape` | An apply takes an image whose shape is not the one of the world. |

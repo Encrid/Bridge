@@ -6,6 +6,7 @@
 #include <stdatomic.h>
 #include <string.h>
 
+#include "bridge_cut.h"
 #include "bridge_inside.h"
 #include "say.h"
 
@@ -49,9 +50,11 @@ int bridge_check_entry(bridge_world_t *w)
 
 int bridge_check_call(bridge_world_t *w, const char *repairing)
 {
+    bool taken = BRIDGE_CUT(stop_unrefused);
+
     if (bridge_check_entry(w))
         return (1);
-    if (!w->stopped_by || is_repair(w, repairing))
+    if ((!w->stopped_by | taken) || is_repair(w, repairing))
         return (0);
     say_error(w, "the world has stopped: %s", w->stopped_by);
     return (1);

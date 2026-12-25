@@ -19,9 +19,13 @@ constexpr uint32_t ANSWERS_SYSTEMS = 3;
 constexpr uint32_t ANSWERS_TURNS = 12;
 constexpr uint32_t ANSWERS_SAID = 64;
 
-/* A system of a phase, or an observer. */
+/*
+** A system of a phase, or an observer. A far observer hears the entity of a
+** third module leave its type, as that module goes.
+*/
 typedef struct {
     bool observer;
+    bool far;
     uint32_t place;
     uint32_t phase;
     uint32_t what[ANSWERS_TURNS];
@@ -54,6 +58,8 @@ typedef struct {
     uint32_t holder;
     uint32_t held_again;
     bool twins;
+    bool third;
+    uint32_t gone_late;
     uint32_t stopped_late;
     char said[ANSWERS_SAID][PLAN_LINE];
     uint32_t said_count;
@@ -68,6 +74,7 @@ void answers_advance(uint64_t nanos);
 
 void answers_run(answers_model_t *x, uint32_t phase);
 void answers_hear(answers_model_t *x, uint32_t m);
+void answers_hear_gone(answers_model_t *x);
 int answers_result(answers_model_t *x);
 void answers_refuse(answers_model_t *x);
 void answers_repair(answers_model_t *x, uint32_t m, const char *what);
