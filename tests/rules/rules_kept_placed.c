@@ -4,6 +4,7 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "rules_kept.h"
@@ -12,6 +13,8 @@ constexpr uint32_t PLACED_ENTITIES = 170;
 constexpr uint32_t PLACED_RANGES = 3;
 constexpr uint32_t PLACED_STEPS = 60;
 constexpr uint32_t PLACED_LIST = 12;
+constexpr uint32_t PLACED_REFS = 6;
+constexpr uint32_t PLACED_INDEX = 2;
 constexpr uint32_t PLACED_LAST = UINT32_MAX;
 
 static const char ME[] = "pa:one@0.1.0";
@@ -31,6 +34,7 @@ static void set_ranges(host_t *h, void *ud)
     const placed_t *s = ud;
 
     h->cfg.budget.entities = PLACED_ENTITIES;
+    h->cfg.budget.references = BRIDGE_NONE;
     h->cfg.ranges = s->g;
     h->cfg.range_count = PLACED_RANGES;
 }
@@ -60,6 +64,8 @@ static bool open_world(placed_t *s, rules_rng_t *r, rules_try_t *t)
     return ((!plan_open(&s->w) && !plan_load(&s->w, &p, &m))
         || kept_fail(t, "no world: %s", plan_heard.error));
 }
+
+static uint32_t ended;
 
 /* The free indices of range k, or of the common space with 0. */
 static uint32_t count_free(const placed_t *s, uint32_t k)
@@ -198,6 +204,80 @@ static bool try_destroy(placed_t *s, uint32_t of, rules_rng_t *r,
         "%u entities changes nothing with one: %s", n, plan_heard.error));
 }
 
+/* The bytes of the index of so many entities, before the bits of them. */
+static uint64_t count_bytes(uint32_t high)
+{
+    return (8 + (12ull * high + 7) / 8 * 8);
+}
+
+/*
+** An image whose index ends 1 entity too soon, where a free one of a range
+** was, or nothing if the index does not end so.
+*/
+static rules_bytes_t make_short(const placed_t *s, rules_bytes_t b)
+{
+    uint64_t at = 0;
+    uint64_t len[2] = { rules_section(b, PLACED_INDEX, &at), 0 };
+    uint8_t *body = b.at + at + 16;
+    rules_bytes_t bad = {};
+    uint32_t high;
+    uint64_t bits;
+
+    memcpy(&high, body, 4);
+    high--;
+    if (!s->range[high] || s->alive[high] || high % 64 == 0)
+        return (bad);
+    bad = (rules_bytes_t){ calloc(1, (size_t)b.len), b.len };
+    if (!bad.at)
+        return (bad);
+    len[1] = count_bytes(high) + len[0] - count_bytes(high + 1);
+    bad.len -= (int64_t)(len[0] - len[1]);
+    memcpy(bad.at, b.at, (size_t)(at + 16 + 8 + 12ull * high));
+    memcpy(bad.at + at + 16, &high, 4);
+    memcpy(bad.at + at + 8, &len[1], 8);
+    memcpy(bad.at + 24, &bad.len, 8);
+    memcpy(bad.at + at + 16 + count_bytes(high), body + count_bytes(high + 1),
+        (size_t)(b.at + b.len - body - count_bytes(high + 1)));
+    memcpy(&bits, bad.at + at + 16 + count_bytes(high) + high / 64 * 8, 8);
+    bits &= (1ull << high % 64) - 1;
+    memcpy(bad.at + at + 16 + count_bytes(high) + high / 64 * 8, &bits, 8);
+    return (bad);
+}
+
+/*
+** The world takes its own image. It has no references, so their section is 4
+** words of 0, and no other word is taken.
+*/
+static bool try_image(placed_t *s, rules_rng_t *r, rules_try_t *t)
+{
+    rules_bytes_t b = rules_take(s->w.h.w, -1);
+    const uint32_t word = rules_below(r, 4);
+    rules_bytes_t bad;
+    uint64_t at = 0;
+    bool ok = b.len > 0 && rules_section(b, PLACED_REFS, &at) == 16;
+
+    if (!ok)
+        (void)kept_fail(t, "the references of the image are not 16 bytes");
+    if (ok) {
+        b.at[at + 16 + 4 * word] = 1;
+        ok = bridge_apply_image(s->w.h.w, b.at, (uint64_t)b.len)
+            || kept_fail(t, "a world with no references takes word %u",
+                word);
+        b.at[at + 16 + 4 * word] = 0;
+        bad = make_short(s, b);
+        ended += bad.at != nullptr;
+        ok = ok && (!bad.at || bridge_apply_image(s->w.h.w, bad.at,
+            (uint64_t)bad.len) || kept_fail(t, "the world takes an index "
+            "that ends in a range"));
+        free(bad.at);
+        ok = ok && (!bridge_apply_image(s->w.h.w, b.at, (uint64_t)b.len)
+            || kept_fail(t, "the world does not take its own image: %s",
+                plan_heard.error));
+    }
+    free(b.at);
+    return (ok);
+}
+
 /*
 ** The host places entities in the ranges, a module takes its own from the
 ** rest, and each index is free, held or alive, as the docs state it:
@@ -212,15 +292,17 @@ bool rules_placed(rules_try_t *t)
     for (uint32_t i = 0; ok && i < 4; i++) {
         ok = open_world(&s, &r, t);
         for (uint32_t k = 0; ok && k < PLACED_STEPS; k++) {
-            const uint32_t op = rules_below(&r, 8);
+            const uint32_t op = rules_below(&r, 9);
 
             plan_forget();
             ok = op < 2 ? try_in(&s, &r, t) : op < 4 ? try_at(&s, &r, t)
-                : op < 7 ? try_spawn(&s, &r, t) : try_destroy(&s, 4, &r, t);
+                : op < 7 ? try_spawn(&s, &r, t) : op < 8
+                ? try_destroy(&s, 4, &r, t) : try_image(&s, &r, t);
         }
         plan_forget();
         ok = ok && try_destroy(&s, 1, &r, t);
         plan_close(&s.w);
     }
+    rules_need("an image whose index ends in a range", ended);
     return (ok);
 }

@@ -3,6 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bridge_cut.h"
 #include "storage.h"
 #include "storage_read.h"
 
@@ -62,9 +63,12 @@ void storage_restore_index(storage_t *r, image_in_t *in)
 {
     uint32_t high = image_u32(in);
     uint32_t head = image_u32(in);
+    uint32_t n = r->w->range_count * !BRIDGE_CUT(restore_range_end);
 
     if (!image_check(in, high && high <= r->w->entities && head < high,
-        "its entity index is empty or longer than [budget] entities"))
+        "its entity index is empty or longer than [budget] entities")
+        || !image_check(in, !n || high >= r->w->ranges[n - 1].end,
+        "its entity index ends before the last id range"))
         return;
     in->high = high;
     image_get(in, r->index, 12ull * high);

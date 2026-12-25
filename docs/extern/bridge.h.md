@@ -2192,6 +2192,7 @@ The world of the host can differ from the world of the image:
 - `its tables are more than [budget] tables`
 - `it holds another count of id ranges`
 - `its entity index is empty or longer than [budget] entities`
+- `its entity index ends before the last id range`
 - `a type of the image is past [budget] types`
 - `it holds more types than [budget] types`
 
