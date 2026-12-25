@@ -128,7 +128,6 @@ typedef struct {
     uint32_t strays;
     uint32_t strays_most;
     uint32_t barred;
-    uint32_t known;
     uint32_t reached[PLAYED_CALLS + 1];
 } model_t;
 

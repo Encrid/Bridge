@@ -36,7 +36,7 @@ static void copy_word(storage_t *r, uint64_t from, uint32_t to,
     const clone_group_t *g)
 {
     uint32_t w = g->word;
-    uint64_t bits = get_work(r, to)[w];
+    uint64_t bits = get_work(r, to)[w] & ~get_uncopied(r)[w];
     const storage_type_t *type;
 
     while (bits) {
