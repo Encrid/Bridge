@@ -12,7 +12,10 @@
 
 constexpr int CUTS_WORDS = 12;
 
-/* Runs the words with the cut in the test build of Bridge: 1 is a fault. */
+/*
+** Runs the words with the cut in the test build of Bridge: 1 is a fault, and
+** CUT_CRASHED a crash.
+*/
 static int run_cut(const char *words, const char *cut)
 {
     char text[128];
@@ -36,7 +39,9 @@ static int run_cut(const char *words, const char *cut)
 /*
 ** Seed n is cut n of the table, and a seed past the last starts again at the
 ** first. The rule of the run finds a fault with the cut, and none in the same
-** build with no cut. With the flag none, no run has a cut.
+** build with no cut. A crash is no fault that a rule found: it makes the seed
+** fail with the name of the cut, and the next seeds run. With the flag none, no
+** run has a cut.
 */
 bool rules_cuts(rules_try_t *t)
 {
@@ -46,6 +51,7 @@ bool rules_cuts(rules_try_t *t)
     const uint32_t count = cuts_list(&cuts);
     const cuts_entry_t *c = &cuts[t->seed ? (t->seed - 1) % count : 0];
     const bool none = t->flag && !strcmp(t->flag, "none");
+    int got;
 
     inputs_note_text(c->cut);
     if ((!good || strcmp(good, c->words)) && run_cut(c->words, "none")) {
@@ -56,9 +62,10 @@ bool rules_cuts(rules_try_t *t)
     good = c->words;
     last += t->seed == count;
     rules_need("the last cut of the table", last);
-    if (run_cut(c->words, none ? "none" : c->cut))
+    got = run_cut(c->words, none ? "none" : c->cut);
+    if (got == 1)
         return (true);
-    snprintf(t->why, sizeof(t->why), "%s does not notice the cut %s",
-        c->words, c->cut);
+    snprintf(t->why, sizeof(t->why), "%s %s the cut %s", c->words, got
+        ? "crashes with" : "does not notice", c->cut);
     return (false);
 }
