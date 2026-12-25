@@ -1600,6 +1600,7 @@ A table that the image of `since` may not hold comes whole.
 
 Of the index, it holds only the pages of 64 entries with a change. It holds the cells, the heap and the shares only where they changed.
 For a tick that is more than 2^30 ticks back, a delta can hold more rows. It is good then too.
+A delta that starts more than 2^31 ticks back is refused where a world takes it, since a tick is a count of 32 bits.
 
 To find the rows, Bridge keeps marks: the tables as they were at the last take, with a tick for each row.
 Each take brings them up to date, and compares only the tables with a new stamp of `track_changes`.
