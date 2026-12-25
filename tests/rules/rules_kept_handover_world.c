@@ -11,30 +11,40 @@
 static const char *const KEYS[HANDOVER_SETTINGS] = { "again", "count",
     "doomed", "fails", "first", "given", "grown", "heard", "sent", "undone" };
 
-int handover_load(handover_t *s, bool reload)
+static void state(const handover_t *s, bool second, bridge_setting_t *given,
+    bridge_artifact_t *a)
 {
-    bridge_setting_t given[HANDOVER_SETTINGS];
-    bridge_artifact_t a;
-
     for (uint32_t i = 0; i < HANDOVER_SETTINGS; i++)
         given[i] = (bridge_setting_t){ KEYS[i], BRIDGE_INT, {},
             { .i = s->given[i] } };
     if (s->plain) {
-        host_state_plain(&a, "handover:handover@0.1.0", nullptr);
-        host_name_module(&a, s->missing ? "missing" : "handover");
+        host_state_plain(a, "handover:handover@0.1.0", nullptr);
+        host_name_module(a, s->missing ? "missing" : "handover");
     } else {
-        host_state_guarded(&a, s->second ? "handover:second@0.1.0"
-            : "handover:handover@0.1.0", s->second ? "handover-second"
+        host_state_guarded(a, second ? "handover:second@0.1.0"
+            : "handover:handover@0.1.0", second ? "handover-second"
             : "handover");
     }
-    a.cfg.on_error = s->fatal ? BRIDGE_FAIL : BRIDGE_SKIP;
-    a.cfg.reloadable = BRIDGE_TRUE;
-    a.cfg.hot_reload = BRIDGE_TRUE;
-    a.cfg.spawns = HANDOVER_SPAWNS;
-    a.cfg.settings = given;
-    a.cfg.setting_count = HANDOVER_SETTINGS;
-    return (reload ? bridge_reload(s->w.h.w, &a, 1)
-        : bridge_load(s->w.h.w, &a));
+    a->cfg.on_error = s->fatal ? BRIDGE_FAIL : BRIDGE_SKIP;
+    a->cfg.reloadable = BRIDGE_TRUE;
+    a->cfg.hot_reload = BRIDGE_TRUE;
+    a->cfg.spawns = HANDOVER_SPAWNS;
+    a->cfg.settings = given;
+    a->cfg.setting_count = HANDOVER_SETTINGS;
+}
+
+int handover_load(handover_t *s, bool reload)
+{
+    bridge_setting_t given[2][HANDOVER_SETTINGS];
+    bridge_artifact_t a[2];
+
+    state(s, s->second, given[0], &a[0]);
+    if (s->paired)
+        state(s, true, given[1], &a[1]);
+    if (reload)
+        return (bridge_reload(s->w.h.w, a, 1 + s->paired));
+    return (bridge_load(s->w.h.w, &a[0]) || (s->paired
+        && bridge_load(s->w.h.w, &a[1])));
 }
 
 /*

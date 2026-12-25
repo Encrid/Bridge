@@ -39,7 +39,8 @@ If not, it is refused as a type whose descriptor lays it out another way: `docs/
 3. It changed if its descriptor or kind is new, or if `abi_names_superseded` gives true: `docs/intern/abi/abi_moved.c.md`, *Functions*.
 4. If it did not change and has the same storage layout, it is the type declared.
 5. Else refuse it, unless this is a reload of its one declarer that may replace it.
-6. If it may, the declaration makes a new type, and keeps the old one in `was`.
+6. Refuse it if a system of the new instance uses the type that it found: `docs/intern/abi/abi_found.c.md`.
+7. If it may, the declaration makes a new type, and keeps the old one in `was`.
 
 The new type takes the rows of the old one if the reload holds.
 The runs that an earlier reload that failed worked out for the old type are not this reload's, so they are freed.

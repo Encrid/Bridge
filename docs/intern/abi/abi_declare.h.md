@@ -40,6 +40,7 @@ These files check the type, make it, and lay it out again at a reload.
 | `m` | The module that reloads. |
 | `rows` | How many rows hold a value of the type that changes. |
 | `runs`, `run_count` | The runs of bytes carried over. |
+| `run_room` | How many runs `runs` has room for. It doubles, so many runs take no copy for each. |
 | `lost`, `lost_len` | By name, what goes and this reload does not accept. |
 | `short_of` | There was no memory for a run. |
 | `live` | The rows are in storage, so a list field must stay as it was: `docs/intern/abi/abi_relay_lists.c.md`. False for `bridge_relay`. |
@@ -99,6 +100,8 @@ These files check the type, make it, and lay it out again at a reload.
 | `abi_read_layout` | `src/abi/abi_layout.c` | Reads and checks the descriptor: `docs/intern/abi/abi_layout.c.md`, *Functions*. |
 | `abi_check_message` | `src/abi/abi_message.c` | Checks a message type: `docs/intern/abi/abi_message.c.md`, *Functions*. |
 | `abi_check_size` | `src/abi/abi_layout.c` | Checks the stated size and alignment: `docs/intern/abi/abi_layout.c.md`, *Functions*. 1 with a refusal. |
+| `abi_check_found` | `src/abi/abi_found.c` | Refuses a type that a system of the module found in another layout: `docs/intern/abi/abi_found.c.md`. |
+| `abi_take_found` | `src/abi/abi_found.c` | Gives the slot of a found type to the type that takes its place. |
 | `abi_replace_type` | `src/abi/abi_replace.c` | Decides what becomes of an earlier type: `docs/intern/abi/abi_replace.c.md`, *Functions*. |
 | `abi_make_type` | `src/abi/abi_make.c` | Makes a declared type: `docs/intern/abi/abi_make.c.md`, *Functions*. |
 | `abi_say_unmade` | `src/abi/abi_unmade.c` | Refuses a type that was not made: `docs/intern/abi/abi_unmade.c.md`, *Functions*. |

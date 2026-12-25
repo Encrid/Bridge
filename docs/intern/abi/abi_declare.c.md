@@ -33,7 +33,7 @@ If it may, storage records it: that gives the module a stake in an entity that c
 The type counts one more declarer, and the world notes in `layout_moved` that a declaration changed.
 
 A module can declare a type that it found first: `docs/intern/abi/abi_find.c.md`, *The slot*.
-It keeps the slot, whose policy was 0. The type then counts a declarer more and a user less, so an unload treats it as a type that the module only declared.
+It keeps the slot, whose policy was 0. If the declaration makes a new type, the slot goes to it: `docs/intern/abi/abi_found.c.md`. The type then counts a declarer more and a user less, so an unload treats it as a type that the module only declared.
 
 ## Functions
 

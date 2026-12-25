@@ -88,7 +88,7 @@ int abi_replace_type(declaring_t *g)
         return (1);
     if ((!changed && c->storage == g->d.storage) & !moves)
         return (abi_check_size(g, c->size, c->align));
-    if (changed ? replace_changed(g) : replace_moved(g))
+    if ((changed ? replace_changed(g) : replace_moved(g)) || abi_check_found(g))
         return (1);
     g->was = c;
     g->c = nullptr;
