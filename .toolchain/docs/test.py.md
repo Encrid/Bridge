@@ -44,6 +44,10 @@
 | `held(hold, values)` | Gives the text of a hold in `C23_FAIL`, or the empty text with no hold: *The hold*. |
 | `hold_checked(hold, name, path, calls, values)` | Stops if the hold of the case `name` of the file `path` has a fault: *The hold*. |
 | `made_false(case)` | Gives the false variant of a case. |
+| `listed(use, name, path)` | Gives the list of faults of a case, or stops the run: *A list of faults*. |
+| `faulted(case, path)` | Gives 1 case for each fault of the list `false` of a case, or the case. |
+| `rows_faulted(case, path)` | Gives the case with 1 row for each fault of the list `false` of a row. |
+| `loaded(root, path, broken)` | Gives the cases of a file. With `--break`, each fault of a list is a case or a row of its own. |
 | `flipped_of(broken, at)` | Tells if the row `at` gets its false input. `broken` is a set of rows in a world of `masked`, else true or false for each row. |
 | `typed_rows(use, broken, order, values)` | Gives the text that `test` writes to the command of a table. It is the input of each row of `order`, each on one line. A row that `flipped_of` names gets its false input. |
 | `meant_of(use, broken, order, values)` | Gives the texts of `refused` of the false variant of a case, or of each row with its false input, with the variables replaced: *Refusals*. |
@@ -232,6 +236,18 @@ On Windows, `renamed` uses the POSIX semantics, so a put also replaces a file th
 
 `made_false` makes the false variant: the keys of `false` replace the keys of the case.
 For `files` and for `folders`, each path of `false` replaces only that path.
+
+### A list of faults
+
+`false` of a case can be a list of tables. Each table is 1 fault: a `name`, the keys that it changes, and `systems` if only some systems have it.
+`false` of a row can be a list of inputs. Each input is 1 fault.
+
+A true run takes the case or the row 1 time. `--break` takes it 1 time for each fault, and each fault must break the claims.
+The name of such a run is `<name>, by the fault <fault>`, so the report names the fault that breaks nothing.
+
+An empty list, a fault with no name or with no change, and 2 faults with 1 name stop the run:
+`<path>: the case <name> states a list of faults, and each fault is a table with a name of its own and a change`, or
+`<path>: the row <name> states a list of faults, and each fault is an input of its own`.
 
 ## The hold
 
