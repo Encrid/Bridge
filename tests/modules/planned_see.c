@@ -83,3 +83,21 @@ bool planned_see(const test_api_t *api, uint32_t k)
             return (false);
     return (sees_index(api));
 }
+
+/*
+** The entities whose table has a column of the first type of the plan. Both
+** the index of the entities and the bases of the columns can be old here.
+*/
+uint32_t planned_count_carriers(const test_api_t *api)
+{
+    const bridge_header_t *h = test_get_header(api);
+    const bridge_entity_t *e = (const void *)(api->shared_base
+        + h->entity_index);
+    const uint32_t *bases = get_column_bases(api);
+    uint32_t count = 0;
+
+    for (uint32_t i = 0; i < h->entities; i++)
+        count += e[i].table && bases[e[i].table * h->types
+            + planned.types[0]];
+    return (count);
+}

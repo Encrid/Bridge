@@ -87,3 +87,4 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `resize_gaps` | A resize leaves the room after the items that it keeps as the heap had it. |
 | `move_refs_first` | A move counts the references of the singletons first, before the carriers give theirs back. |
 | `read_past` | A delta reads the stamp of 1 reference past the last one. |
+| `handed_freed` | The cells of a table that was given back still say that it carries its types. |

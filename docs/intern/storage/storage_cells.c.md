@@ -10,6 +10,8 @@ The cells of a row are in the order the module declared the types.
 A cell holds what `get_handed` gives for the column: its offset from the shared base, 0 for no column, `BRIDGE_CARRIED`, or `BRIDGE_EMPTY_COLUMN`.
 A kept table gave its block back, so storage holds 0 for each of its columns. Its cells hold `BRIDGE_EMPTY_COLUMN`, since the table still carries the types. A tag that is not toggled holds `BRIDGE_CARRIED`.
 
+A table that was given back carries no type, so each of its cells is 0. Its id can go to a set that this module declares nothing of, and no barrier then writes them.
+
 After `column_base`, `kept` has a cell for each type that the module declared.
 It tells where the module reaches a component that no table keeps:
 
