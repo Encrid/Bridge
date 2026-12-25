@@ -19,6 +19,8 @@
 ** its first call ended well, and while its entities hold their values. A
 ** change of a shutdown applies, but for an instance that is dropped. A phase
 ** follows only some spawns of the host, so a barrier alone hands the id out.
+** The module that the host spawns as has a system in some worlds only. In the
+** others, the spawn is all that it does.
 */
 constexpr uint32_t LIVES_STEPS = 20;
 constexpr uint32_t LIVES_LINES = 8;
@@ -202,15 +204,21 @@ static bool stop(lives_t *s, uint32_t step, rules_try_t *t)
         "the change of the shutdown is lost", step));
 }
 
-static bool open_world(lives_t *s, rules_try_t *t)
+static bool open_world(lives_t *s, rules_rng_t *r, rules_try_t *t)
 {
+    static uint32_t seen[2];
     const plan_module_t other = { .identity = LIVES_OTHER,
-        .file = "planned-two" };
+        .file = "planned-two", .spawns = rules_below(r, 2) ? 1 : 64 };
     plan_t p = {};
 
     s->w = (plan_world_t){ .wide = true };
     plan_add(&p, "t 1 1 4 4 pb:T { uint32_t v; }");
-    plan_add(&p, "s update 0.1.1 - -");
+    if (rules_below(r, 3) == 0)
+        plan_add(&p, "s update 0.1.1 - -");
+    else
+        seen[other.spawns == 1]++;
+    rules_need("an idle module with ids for each spawn", seen[0]);
+    rules_need("an idle module with 1 id between 2 barriers", seen[1]);
     if (plan_open(&s->w) || plan_load(&s->w, &p, &other))
         return (kept_fail(t, "no world: %s", plan_heard.error));
     return (true);
@@ -223,7 +231,7 @@ bool rules_lives(rules_try_t *t)
     bool ok;
 
     memset(&s, 0, sizeof(s));
-    ok = open_world(&s, t);
+    ok = open_world(&s, &r, t);
     for (uint32_t i = 0; ok && i < LIVES_STEPS; i++) {
         s.count = 0;
         ok = s.is != IS_GONE && rules_below(&r, 4) == 0 ? stop(&s, i, t)

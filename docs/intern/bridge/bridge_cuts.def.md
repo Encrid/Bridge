@@ -62,6 +62,7 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `marks_drop` | The marks go at each multiple of 2^29 ticks, so the next delta holds each row. |
 | `ids_age` | The ticks of the ids that a module got do not move. |
 | `publish_packed` | A module stops when its lists do not fit after a place that its spans left. |
+| `spawn_work` | A spawn of the host counts as work of its module only when it refills the reserve. |
 | `value_message` | An entity has a value of a message type, if it carries the first direct-indexed type. |
 | `convert_off` | A toggle that gets another layout turns each row on. |
 | `abi_move_message` | A reload moves a carried type to a message, and its values go with no word. |

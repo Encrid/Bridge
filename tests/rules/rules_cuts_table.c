@@ -121,6 +121,7 @@ static const cuts_entry_t CUTS[] = {
     { "failed_ids", "refused --seeds 1 reload-split" },
     { "failed_ids", "refused --seeds 1 reload-group-split" },
     { "range_low", "refused --seeds 1 spawn_in-many" },
+    { "spawn_work", "lives --seeds 8" },
     { "spawn_short", "refused --seeds 1 spawn-many" },
     { "list_order", "delta --seeds 8" },
     { "seed_kept", "refused --seeds 1 seed-cut" },
