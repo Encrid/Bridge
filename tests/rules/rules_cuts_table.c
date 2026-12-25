@@ -213,6 +213,7 @@ static const cuts_entry_t CUTS[] = {
     { "storage_merge_sets", "moved --seeds 8" },
     { "storage_merge_most", "spoiled --seeds 4" },
     { "storage_aim_led", "match --seeds 12" },
+    { "storage_toggle_again", "world --seeds 8" },
     { "leave_values", "leaves --seeds 4" },
     { "observer_told", "leaves --seeds 4" },
     { "relay_name_zero", "relay --seeds 3" },

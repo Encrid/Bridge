@@ -498,6 +498,7 @@ With a write term, that is the end of the level. With no write term, it is the n
 | An entity that each query skips unless it names the filter, as `Disabled` of Bevy | A filter that holds by default gives a meaning to an absence: Explicit. A module does the same with a tag type and a term of `BRIDGE_NOT`. | A project must hide an entity from modules that never name its tag, such as mods built before it. |
 
 An attach gives a toggle that is on. An attach of a toggle that the entity carries writes the value, and keeps the bit.
+After a `detach` in the same barrier, the entity does not carry it, so the toggle is on.
 `attach` and `detach` give and take a singleton with the id 0. A system writes a field of a singleton where it is, with a term of `BRIDGE_WRITE`.
 
 The cells of a direct-indexed component take its size for each entity of `entities`, from `columns`, at `declare`.

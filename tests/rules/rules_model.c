@@ -4,6 +4,7 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "rules_model.h"
@@ -37,7 +38,7 @@ bool model_open(model_t *m, rules_rng_t *r, rules_try_t *t)
 {
     char name[8] = "pa:T0";
 
-    *m = (model_t){ .count = 1, .named = 1 };
+    *m = (model_t){ .count = 1, .named = 1, .spared = 1 };
     m->now[0].state = MODEL_ALIVE;
     model_draw_types(m, r);
     model_draw_watchers(m, r);
@@ -164,6 +165,94 @@ static bool try_step(model_t *m, bool writes, rules_rng_t *r, rules_try_t *t)
         && kept_carry(&m->w, &m->peer, since, t));
 }
 
+/*
+** The host spawns entities, more than the world holds ready, and writes edits
+** of the last ones, and of all.
+*/
+static bool write_more(model_t *m, rules_rng_t *r, rules_try_t *t)
+{
+    uint64_t ids[MODEL_MORE];
+    bool ok = true;
+
+    for (uint32_t i = 0; ok && i < 2 * MODEL_MORE; i++) {
+        if (i % MODEL_MORE == 0 && bridge_spawn(m->w.h.w, ME, ids,
+            MODEL_MORE))
+            return (kept_fail(t, "no spawn: %s", plan_heard.error));
+        m->made[m->count] = ids[i % MODEL_MORE];
+        model_spawn(m);
+    }
+    for (uint32_t i = 0; ok && i < 3 * MODEL_FRAMES; i++) {
+        m->spared = i % 3 ? m->count - (i % 3 == 1 ? MODEL_MORE : 6) : 1;
+        ok = try_step(m, true, r, t);
+    }
+    return (ok);
+}
+
+/* Each entity past the index of the image is dead. */
+static bool judge_dead(model_t *m, const model_t *later, rules_bytes_t image,
+    rules_try_t *t)
+{
+    bridge_edit_t e = { .kind = BRIDGE_EDIT_DESTROY };
+    uint32_t dead = 0;
+    uint32_t high;
+    uint64_t at;
+
+    (void)rules_section(image, 2, &at);
+    memcpy(&high, image.at + at + 16, 4);
+    for (uint32_t i = m->count; i < later->count; i++) {
+        e.id = later->made[i];
+        if ((uint32_t)e.id < high)
+            continue;
+        dead++;
+        if (bridge_write(m->w.h.w, ME, &e, 1) != BRIDGE_WRITE_SKIPPED)
+            return (kept_fail(t, "an entity past the image is alive"));
+    }
+    m->past += dead;
+    return (true);
+}
+
+static bool return_to(model_t *m, const model_t *later, rules_bytes_t image,
+    rules_try_t *t)
+{
+    for (uint32_t i = 0; i < 2; i++) {
+        if (bridge_apply_image(m->w.h.w, image.at, (uint64_t)image.len))
+            return (kept_fail(t, "no way back: %s", plan_heard.error));
+        if (!i && !judge_dead(m, later, image, t))
+            return (false);
+    }
+    return (true);
+}
+
+/*
+** The world takes its own image again after more writes, and the same writes
+** make the same world of it, though more entities lived in between.
+*/
+static bool go_back(model_t *m, rules_rng_t *r, rules_try_t *t)
+{
+    static model_t was;
+    static model_t later;
+    const rules_rng_t draws = *r;
+    rules_bytes_t image = rules_take(m->w.h.w, -1);
+    rules_bytes_t last[2] = {};
+    bool ok = true;
+
+    was = *m;
+    for (uint32_t i = 0; ok && i < 2; i++) {
+        *r = draws;
+        *m = was;
+        ok = (!i || return_to(m, &later, image, t)) && write_more(m, r, t);
+        later = *m;
+        was.past = m->past;
+        was.again = m->again;
+        last[i] = rules_take(m->w.h.w, -1);
+    }
+    ok = ok && rules_same(last[0], last[1], t, "the same writes again");
+    free(image.at);
+    free(last[0].at);
+    free(last[1].at);
+    return (ok);
+}
+
 /* Prints the plan of a world that fails, for the reader. */
 static void show(const model_t *m, uint32_t world, const rules_try_t *t)
 {
@@ -200,6 +289,8 @@ bool rules_model(rules_try_t *t)
     static model_t m;
     rules_rng_t r = { t->seed ^ 0xd6e8feb86659fd93ull };
     static uint32_t dark;
+    static uint32_t past;
+    static uint32_t again;
     uint32_t early = 0;
     bool ok = true;
 
@@ -207,15 +298,20 @@ bool rules_model(rules_try_t *t)
         ok = model_open(&m, &r, t);
         for (m.frame = 0; ok && m.frame < MODEL_FRAMES; m.frame++)
             ok = try_step(&m, false, &r, t) && try_step(&m, true, &r, t);
+        ok = ok && go_back(&m, &r, t);
         if (!ok)
             show(&m, i, t);
         early += m.reached[PLAYED_CALLS];
         dark += m.dark;
+        past += m.past;
+        again += m.again;
         plan_close(&m.w);
         plan_close(&m.peer);
     }
     printf("world: seed %llu: %u early destroys\n",
         (unsigned long long)t->seed, early);
     rules_need("a clone of a toggle that is off", dark);
+    rules_need("an entity past the index of an image", past);
+    rules_need("a toggle that is off and comes back in 1 barrier", again);
     return (ok);
 }
