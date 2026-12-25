@@ -105,6 +105,7 @@ false = [
     { name = "the cut columns_unapplied in the part columns", run = ["{out}/rules{exe}", "columns", "--seeds", "2", "--cut", "columns_unapplied"] },
     { name = "the cut cells_message in the part cells", run = ["{out}/rules{exe}", "cells", "--seeds", "12", "--cut", "cells_message"] },
     { name = "the cut changes_apart in the part changes", run = ["{out}/rules{exe}", "changes", "--seeds", "4", "--cut", "changes_apart"] },
+    { name = "the cut systems_age in the part filtered", run = ["{out}/rules{exe}", "filtered", "--seeds", "8", "--cut", "systems_age"] },
     { name = "the cut written_apart in the part written", run = ["{out}/rules{exe}", "written", "--seeds", "4", "--cut", "written_apart"] },
     { name = "the cut clone_refilled in the part heard", run = ["{out}/rules{exe}", "heard", "--seeds", "8", "--cut", "clone_refilled"] },
     { name = "the cut storage_drop_lists in the part heir", run = ["{out}/rules{exe}", "heir", "--seeds", "4", "--cut", "storage_drop_lists"] },
@@ -223,6 +224,16 @@ seeds = [1001, 1002]
 claims = { status = 0, inputs = true, line = ["the rule shape holds"], lacks = ["FAIL"] }
 false = [
     { name = "the part shape same", run = ["{out}/rules{exe}", "shape", "--seeds", "15", "same"] },
+]
+
+[[case]]
+name = "rule: a write in place with no write term is told with the name of its system, and no other write is"
+process = "command"
+run = ["{out}/rules{exe}", "rule", "stray", "--docs", "{root}/docs/extern", "--file", "{seeds}"]
+seeds = [1001, 1002]
+claims = { status = 0, inputs = true, line = ["the rule stray holds"], lacks = ["FAIL"] }
+false = [
+    { name = "the part strayed granted", run = ["{out}/rules{exe}", "strayed", "--seeds", "1", "granted"] },
 ]
 
 [[case]]

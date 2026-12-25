@@ -837,6 +837,9 @@ sources = ["tests/modules/heir.c"]
 variants = [{ name = "heir-owner", defines = ["OWNER"] }]
 
 [[modules]]
+name = "strayed"
+
+[[modules]]
 name = "finds_row"
 sources = ["tests/modules/finds_row.c"]
 
