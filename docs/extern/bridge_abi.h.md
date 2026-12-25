@@ -760,6 +760,7 @@ A system walks the rows of tables, or the entries of one sparse set.
 - Else, when the first term of a sparse set that selects is of `BRIDGE_CHANGED`, it leads: its set is the one span.
 - Else the smallest set of the terms of `BRIDGE_AND` leads, chosen again at each barrier. The earliest term wins a tie.
 - Each other term of a sparse set is a test of each row, by its kept cell: not 0 for `BRIDGE_AND`, 0 for `BRIDGE_NOT`.
+- When a set leads, a `BRIDGE_NOT` of a table or a toggle is a test of each row too. `column_base` answers it for the table of the entity.
 - Only the term that leads can be a term of `BRIDGE_CHANGED` of a sparse set.
 - A singleton or a direct-indexed component has terms of `BRIDGE_OPTIONAL` only. The load refuses each other term of them, also of `BRIDGE_CHANGED`: *A term*.
 
@@ -840,7 +841,8 @@ A target term of a singleton never passes `BRIDGE_TARGET_AND`, since a singleton
 A system with a target term walks no span. At each barrier, Bridge lists the ids that pass each term, 8 bytes each:
 
 - the tables of the walk, or the smallest set that leads;
-- each other term of a sparse set, by its kept cell;
+- each other term of a sparse set;
+- in a walk of a set, the absence of a table type or a toggle;
 - each target term.
 
 Its query slot then holds how many ids there are in `spans`, and where they begin in `at`. The list is good until the next barrier.

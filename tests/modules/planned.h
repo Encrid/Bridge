@@ -58,6 +58,8 @@ typedef struct {
     uint32_t policy;
     bool leads;
     bool skips;
+    bool follows;
+    bool lists[PLANNED_MOST];
     uint32_t watchers[PLANNED_WATCHERS];
     uint32_t attach[PLANNED_WATCHERS];
     uint32_t hears[PLANNED_WATCHERS];

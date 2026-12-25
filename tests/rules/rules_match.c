@@ -77,5 +77,5 @@ bool rules_match(rules_try_t *t)
         (unsigned long long)t->seed, s.excluded);
     if (ok && !s.excluded)
         snprintf(t->why, sizeof(t->why), "no And term kept an entity out");
-    return (ok && s.excluded);
+    return (ok && s.excluded && rules_match_aim(&r, t));
 }
