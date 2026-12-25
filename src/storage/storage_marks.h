@@ -25,7 +25,6 @@ typedef struct row_mark {
     uint32_t rows;
     uint32_t count;
     uint32_t born;
-    uint32_t last;
     uint64_t *set;
     uint64_t *who;
     uint32_t *ticks;

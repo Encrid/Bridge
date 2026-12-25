@@ -15,7 +15,6 @@ The source is a `mark_source_t`: `docs/intern/storage/storage_mark_cells.h.md`.
 | `rows` | The rows of the table at the last refresh. |
 | `count` | The count of its columns with bytes: a type with a size, or a toggle. A tag has no column of marks. |
 | `born` | The tick before the refresh that first held the table with these types. |
-| `last` | The last tick that a row of `ticks` took. |
 | `set` | A copy of the set of the table, `words` words. |
 | `who` | A copy of the ids of its rows. |
 | `ticks` | For each row, the tick before the refresh at which its id last differed from the copy. |

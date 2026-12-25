@@ -29,4 +29,4 @@ With no old mark, each row takes the new tick, and a marked table has 1 row or m
 | `mark_who` | Gives the tick of each id of a row, and copies the ids. True when one row took the new tick. |
 | `get_source` | Gives the source of a column of table `t`. |
 | `mark_column` | Gives the cell and the tick of each row of a column, and its `last`. |
-| `storage_compare_marks` | Gives `born`, `last` and each tick of the new mark of table `t`. |
+| `storage_compare_marks` | Gives `born` and each tick of the new mark of table `t`. |
