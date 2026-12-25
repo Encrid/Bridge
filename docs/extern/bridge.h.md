@@ -1677,6 +1677,8 @@ A host that runs a frame between two takes never meets this rule.
 The reason tells the first check that failed. When a type of the world differs from the image, the reason is one of these:
 
 - `type '<type>' is at id <id> in the image and at id <id> in this world`
+- `type '<type>' is <bytes> bytes in the image and <bytes> bytes in this world`
+- `type '<type>' has other fields or another storage in the image`
 - `type '<type>' of the image is not in this world`
 
 With `track_changes` and a sparse set, an image of a build before v0.19.0 has this reason:
