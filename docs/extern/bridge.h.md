@@ -1933,6 +1933,7 @@ Bridge writes it, ended by a zero, only when `lost` has room for it with that ze
 
 The result is -1 for a null `r`, or for a call that cannot read: *Reading the world*.
 It is -1 too, with a record, for a value that cannot carry: *A relay refused*.
+A value holds no bit of a toggle, so `bridge_relay` tells nothing of a row that is off. A host keeps that bit beside the value: *bridge_edit_kind*.
 `bridge_relay` changes nothing in the world, so a host can call it for each value before the first write.
 
 ## Writing the world

@@ -11,7 +11,7 @@
 
 static const char ME[] = "pa:one@0.1.0";
 
-/* T0 and T1 are in tables. T2 and T3 are sparse sets. */
+/* T0 and T1 are in tables. T2 and T3 are sparse sets. M is a message. */
 static bool open_world(changes_t *s, rules_try_t *t)
 {
     const plan_module_t m = { .identity = ME, .file = "planned" };
@@ -20,9 +20,11 @@ static bool open_world(changes_t *s, rules_try_t *t)
 
     for (uint32_t k = 0; k < CHANGES_TYPES; k++)
         plan_add(&p, "t 1 %u 4 4 pa:T%u { uint32_t v; }", 1 + k / 2, k);
+    plan_add(&p, "t 1 %u 4 4 pa:M { uint32_t v; }", (uint32_t)BRIDGE_MESSAGE);
     s->w.wide = true;
     if (plan_open(&s->w) || plan_load(&s->w, &p, &m))
         return (kept_fail(t, "no world: %s", plan_heard.error));
+    s->message = plan_find_type(s->w.h.w, "pa:M");
     for (uint32_t k = 0; k < CHANGES_TYPES; k++) {
         (void)snprintf(name, sizeof(name), "pa:T%u", k);
         s->types[k] = plan_find_type(s->w.h.w, name);

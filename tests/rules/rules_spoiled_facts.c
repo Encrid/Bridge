@@ -191,28 +191,50 @@ static bool spoil_kept(rules_bytes_t *b, const spoil_marks_t *m)
     return (false);
 }
 
+static uint32_t *find_heap(rules_bytes_t b)
+{
+    uint64_t len;
+    uint32_t *space = body(b, SPOIL_SPACE, &len);
+    uint64_t at = 0;
+
+    for (uint32_t i = 0; i < 3; i++)
+        at += 2u + 2ull * space[at] + 2u * (i == 1);
+    return (space + at);
+}
+
 /* Takes the mark of a dying block away, so no list and no barrier has it. */
 static bool spoil_block(rules_bytes_t *b, const spoil_marks_t *m)
 {
-    uint64_t len;
-    uint32_t *space = body(*b, SPOIL_SPACE, &len);
-    uint64_t at = 0;
-    uint32_t *head;
+    uint32_t *head = find_heap(*b);
+    uint32_t *block = head + 2;
 
     (void)m;
-    for (uint32_t i = 0; i < 3; i++)
-        at += 2u + 2ull * space[at] + 2u * (i == 1);
-    head = space + at;
-    at += 2;
     for (uint32_t i = 0; i < head[0]; i++) {
-        if (space[at + 4] & DYING) {
-            space[at + 4] &= ~DYING;
+        if (block[4] & DYING) {
+            block[4] &= ~DYING;
             head[1]--;
             return (true);
         }
-        at += 6u + space[at + 1] / 4u;
+        block += 6u + block[1] / 4u;
     }
     return (false);
+}
+
+static bool spoil_blocks(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    (void)m;
+    find_heap(*b)[0] = NONE;
+    return (true);
+}
+
+/* A section gets the number of the next one. */
+static bool spoil_order(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+
+    (void)m;
+    body(*b, SPOIL_SPACE, &len)[-4]++;
+    return (true);
 }
 
 static bool spoil_used(rules_bytes_t *b, const spoil_marks_t *m)
@@ -360,6 +382,45 @@ static bool spoil_rows(rules_bytes_t *b, const spoil_marks_t *m)
     return (true);
 }
 
+/* A kept table names another one before it. */
+static bool spoil_keep(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    static uint64_t spots[SPOIL_SPOTS];
+    uint64_t len;
+    uint32_t *tables = body(*b, SPOIL_TABLES, &len);
+    uint32_t count = 0;
+    uint32_t *p;
+
+    (void)m;
+    (void)spoil_tables((uint8_t *)tables, len, spots, &count);
+    for (uint32_t i = 0; i < count; i++) {
+        p = tables + spots[i] / 4u;
+        if (!(p[0] & 4u))
+            continue;
+        p[5] = p[5] ? 0 : i + 1u;
+        return (true);
+    }
+    return (false);
+}
+
+/* The section ends in the set of the last table that has one. */
+static bool spoil_set_end(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    static uint64_t spots[SPOIL_SPOTS];
+    uint64_t len;
+    uint32_t *tables = body(*b, SPOIL_TABLES, &len);
+    uint32_t count = 0;
+
+    (void)m;
+    (void)spoil_tables((uint8_t *)tables, len, spots, &count);
+    while (count && !(tables[spots[count - 1u] / 4u] & 1u))
+        count--;
+    if (!count)
+        return (false);
+    end_section(b, tables, len, (spots[count - 1u] / 4u + RECORD) / 2u * 2u);
+    return (true);
+}
+
 static bool spoil_change_type(rules_bytes_t *b, const spoil_marks_t *m)
 {
     uint64_t len;
@@ -410,6 +471,10 @@ static const struct {
     { spoil_prev, "the references do not form their lists" },
     { spoil_holder, "the references do not form their lists" },
     { spoil_rows, "the rows leave out a table with rows" },
+    { spoil_blocks, "its heap has more blocks than the heap holds" },
+    { spoil_order, "a section is out of its order" },
+    { spoil_keep, "the free or kept tables do not form one list" },
+    { spoil_set_end, "it ends inside the section" },
     { spoil_change_type, "a queued change breaks a rule of its op" },
     { spoil_items_none, "a queued change holds a value outside its" },
     { spoil_items_low, "a queued change holds a value outside its" },

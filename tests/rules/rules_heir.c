@@ -25,30 +25,43 @@ static const char *const FOUND[4] = { "heir:Row", "heir:Near", "heir:Cell",
     "heir:World" };
 
 typedef struct {
-    alignas(8) uint8_t bytes[24 + 40];
+    alignas(8) uint8_t bytes[32 + 40];
 } value_t;
 
 static uint32_t taken;
 static uint32_t short_of;
+static uint32_t long_texts;
 
-/* Gives the owner settings, which are the value of heir:Own, or none. */
-static int load_owner(rules_world_t *s, rules_rng_t *r, bool set)
+/* A text of this length is longer than the heap. */
+constexpr uint32_t HEAP = 1 << 16;
+constexpr uint32_t LONG = HEAP + 8;
+
+/* The settings that the owner has: they are the value of heir:Own. */
+enum heir_settings { SET_NONE, SET_SHORT, SET_LONG };
+
+static int load_owner(rules_world_t *s, rules_rng_t *r,
+    enum heir_settings set)
 {
     static char text[33];
-    const bridge_setting_t settings[2] = {
+    static char more[LONG + 1];
+    const bridge_setting_t settings[3] = {
         { .key = "text", .kind = BRIDGE_STRING, .v = { .s = text } },
+        { .key = "more", .kind = BRIDGE_STRING, .v = { .s = more } },
         { .key = "n", .kind = BRIDGE_INT, .v = { .i = 7 } }
     };
     bridge_artifact_t a;
 
     memset(text, 0, sizeof(text));
     memset(text, 'x', rules_below(r, 33));
+    memset(more, 'y', LONG);
+    more[set == SET_LONG ? LONG : rules_below(r, 33)] = '\0';
     host_state_guarded(&a, OWNER, "heir-owner");
     a.cfg.changes = 1 << 14;
+    a.cfg.scratch = 1 << 18;
     if (set) {
         a.cfg.config = "heir:Own";
         a.cfg.settings = settings;
-        a.cfg.setting_count = 2;
+        a.cfg.setting_count = 3;
     }
     rules_forget();
     return (bridge_load(s->h.w, &a));
@@ -65,9 +78,9 @@ static bool open_world(rules_world_t *s, rules_rng_t *r)
     s->h.cfg.budget.sparse_sets = 1;
     s->h.cfg.budget.direct_indexed = 1;
     s->h.cfg.budget.references = REFS;
-    s->h.cfg.budget.heap = 1 << 16;
+    s->h.cfg.budget.heap = HEAP;
     s->h.w = bridge_create(&s->h.cfg, s->h.sink, nullptr);
-    if (!s->h.w || load_owner(s, r, false))
+    if (!s->h.w || load_owner(s, r, SET_NONE))
         return (false);
     host_state_guarded(&a, HEIR, "heir");
     a.cfg.spawns = 128;
@@ -92,7 +105,7 @@ static void edit(rules_world_t *s, rules_rng_t *r, const char *who,
 {
     const uint32_t at = rules_below(r, IDS);
     const uint32_t len = 1 + rules_below(r, 40);
-    const uint32_t text[2] = { 24, len };
+    const uint32_t text[2] = { 32, len };
     const uint64_t to = rules_below(r, 4) ? s->ids[rules_below(r, IDS)] : 0;
     bridge_edit_t e = { BRIDGE_EDIT_ATTACH, 0, k == 3 || k == OWN ? 0
         : s->ids[at], nullptr };
@@ -102,7 +115,7 @@ static void edit(rules_world_t *s, rules_rng_t *r, const char *who,
         return;
     memcpy(v.bytes, text, 8);
     memcpy(v.bytes + 8, &to, 8);
-    memset(v.bytes + 24, 'a' + (int)k, len);
+    memset(v.bytes + 32, 'a' + (int)k, len);
     e.value = v.bytes;
     if (!rules_below(r, 5)) {
         e.kind = BRIDGE_EDIT_DETACH;
@@ -174,10 +187,31 @@ static bool holds(rules_world_t *s, rules_try_t *t, const char *when)
     return (ok);
 }
 
+/* A long text finds no room after the short one, and the world is as before. */
+static bool refuse_long(rules_world_t *s, rules_rng_t *r, rules_bytes_t was,
+    rules_try_t *t)
+{
+    const int got = load_owner(s, r, SET_LONG);
+    const bool told = strstr(rules_last_say(), "bytes of text, and [budget] "
+        "heap of 65536 bytes has no room for them");
+    rules_bytes_t now = rules_take(s->h.w, -1);
+    const bool same = rules_same(was, now, t, "after settings with a text "
+        "that has no room");
+
+    free(now.at);
+    long_texts++;
+    if (got && told)
+        return (same);
+    snprintf(t->why, sizeof(t->why), "the load with a long text gave %d: "
+        "%.300s", got, rules_last_say());
+    return (false);
+}
+
 /*
 ** The owner comes back with settings. They need the references of heir:Own
 ** when it has no value. A world with no room for them refuses the load, and
 ** its image stays the same. After a refusal it comes back with no settings.
+** So does a world whose heap has no room for the second text of them.
 */
 static bool comes_back(rules_world_t *s, rules_rng_t *r, rules_try_t *t)
 {
@@ -194,7 +228,9 @@ static bool comes_back(rules_world_t *s, rules_rng_t *r, rules_try_t *t)
 
     (void)bridge_usage(s->h.w, &used, nullptr);
     fits = set || used.references < REFS;
-    got = load_owner(s, r, true);
+    if (fits && !rules_below(r, 3) && !refuse_long(s, r, was, t))
+        return (false);
+    got = load_owner(s, r, SET_SHORT);
     told = strstr(rules_last_say(), "and [budget] references of 10 "
         "has no room for the references that it holds");
     taken += fits;
@@ -205,7 +241,7 @@ static bool comes_back(rules_world_t *s, rules_rng_t *r, rules_try_t *t)
     free(now.at);
     if (!same)
         return (false);
-    if (got && !fits && load_owner(s, r, false))
+    if (got && !fits && load_owner(s, r, SET_NONE))
         got = 2;
     if (!got == fits && got != 2 && (fits || told))
         return (holds(s, t, "after the settings"));
@@ -254,6 +290,7 @@ bool rules_heir(rules_try_t *t)
         ok = turn(&s, &r, t);
     if (s.h.w)
         rules_close(&s, t);
+    rules_need("settings with no room for their text", long_texts);
     rules_need("settings that are taken", taken);
     rules_need("settings with no room for their references", short_of);
     return (ok);

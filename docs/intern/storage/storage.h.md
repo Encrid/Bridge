@@ -241,7 +241,7 @@ How `storage_convert` ended.
 | `storage_seed_image` | Keeps the ids of the types of an image for the declares to come: `docs/intern/storage/storage_seed.c.md`. |
 | `storage_read_value` | A copy of a component of an entity, with its state: `docs/intern/storage/storage_host_value.c.md`, *Functions*. |
 | `storage_match` | The entities that a query of the host matches: `docs/intern/storage/storage_match.c.md`, *Functions*. |
-| `storage_count_tables` | Counts the table ids: `docs/intern/storage/storage_publish.c.md`, *Functions*. |
+| `storage_count_tables` | Counts the table ids: `docs/intern/storage/storage_slots.c.md`, *Functions*. |
 | `storage_usage` | Tells the live and the peak entities and tables: `docs/intern/storage/storage_usage.c.md`, *Functions*. |
 | `storage_is_reshaped` | Tells if the columns of a table moved: `docs/intern/storage/storage_usage.c.md`, *Functions*. |
 | `storage_count_carriers` | Counts the entities that carry a type: `docs/intern/storage/storage_carriers.c.md`, *Functions*. |

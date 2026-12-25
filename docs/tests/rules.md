@@ -27,8 +27,8 @@ Each fault of the list `false` runs 1 part, with a cut of the test build or with
 | `stated` | A config of the host is taken, or its first fault is told and there is no world. | `create`, `deployed`, `backed`, `ranges`, `bounds`, `budget`, `reach` |
 | `descriptor` | The descriptor of a type gives the layout that C gives, or it is refused. | `declare` |
 | `statements` | A wrong word of a call of a module is refused, and its twin with no fault is taken. | `abi-fault`, `word`, `named`, `stated`, `terms`, `found` |
-| `retype` | A type that changes keeps each value that fits its new layout. | `reload`, `relay`, `relisted` |
-| `world` | After each barrier, the world, its lists and its records are those of a model of the calls. | `world`, `called`, `stray`, `doom`, `clone`, `tell`, `match`, `alloc`, `room`, `full`, `columns`, `cells`, `changes`, `filtered`, `aging`, `leaves`, `written`, `heard`, `heir`, `unload-held`, `unload-policy` |
+| `retype` | A type that changes keeps each value that fits its new layout. | `reload`, `relay`, `relisted`, `moved` |
+| `world` | After each barrier, the world, its lists and its records are those of a model of the calls. | `world`, `called`, `stray`, `doom`, `clone`, `tell`, `match`, `alloc`, `room`, `full`, `columns`, `cells`, `changes`, `filtered`, `aging`, `leaves`, `written`, `heard`, `heir`, `posts`, `leads`, `outgrown`, `orphans`, `unload-held`, `unload-policy` |
 | `modules` | A module that loads, reloads, fails or goes leaves the modules, the ids and the memory of the model. | `load`, `lives`, `destroy`, `revive`, `refail`, `reclone`, `churn`, `share`, `workers`, `usage`, `listed` |
 | `order` | The systems run in the order of the pairs, of the accesses and of the registration. | `levels`, `order`, `own`, `pairs` |
 | `phase` | A phase runs each system 1 time, and its answers give the records and the counts of the model. | `answers`, `phase`, `turns`, `slices`, `fail`, `gone`, `chain`, `losses`, `log`, `ring`, `mapped` |

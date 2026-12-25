@@ -57,6 +57,8 @@ bool changes_judge(const changes_t *s, uint32_t since,
     const int n = bridge_read_changes(s->w.h.w, since, list, CHANGES_SEEN);
 
     changes_show(s, &now);
+    if (has_item(list, n, 0, s->message))
+        return (kept_fail(t, "a message is in the list"));
     for (uint32_t k = 2; k < CHANGES_TYPES; k++)
         if (has_item(list, n, 0, s->types[k]) != s->changed[k])
             return (kept_fail(t, "the sparse set T%u %s, and the list says "

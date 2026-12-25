@@ -75,7 +75,7 @@ static plan_module_t make_module(uint32_t which, bool reload)
 {
     return ((plan_module_t){ .identity = ID[which], .file = FILES[which],
         .grants = GRANTS, .grant_count = which ? TYPES : 0,
-        .split = 1 + (which == 1), .guarded = true, .reload = reload });
+        .split = 1 + (which > 0), .guarded = true, .reload = reload });
 }
 
 static bool load(plan_world_t *w, uint32_t which, uint32_t version,

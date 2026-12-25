@@ -16,6 +16,5 @@ This file reads for the host one component of an entity, in each storage layout.
 
 | Function | Result |
 | --- | --- |
-| `is_off` | Whether the toggle of the row of an entity is off. False for a type that is no toggle. |
 | `find_value` | 1 for a held type, and 0 for a type that the live entity does not hold. `BRIDGE_READ_DEAD` for a dead id. -1 for an id that the type cannot hold. |
 | `storage_read_value` | Copies the value, and gives 1, `BRIDGE_READ_OFF`, 0, `BRIDGE_READ_DEAD` or -1 as *The steps* tells. |

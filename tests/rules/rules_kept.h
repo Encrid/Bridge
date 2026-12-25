@@ -13,7 +13,7 @@ constexpr uint64_t KEPT_FIRST = 1ull << 32;
 
 /*
 ** A world of the rule changes: 8 entities, the types T0 and T1 in tables,
-** and the sparse sets T2 and T3.
+** the sparse sets T2 and T3, and a message that no list may name.
 */
 constexpr uint32_t CHANGES_ENTITIES = 8;
 constexpr uint32_t CHANGES_TYPES = 4;
@@ -30,6 +30,7 @@ typedef struct {
     uint64_t ids[CHANGES_ENTITIES];
     bool has[CHANGES_ENTITIES][CHANGES_TYPES];
     uint32_t types[CHANGES_TYPES];
+    uint32_t message;
     bool changed[CHANGES_TYPES];
     uint32_t emptied;
     uint32_t edits;
@@ -63,6 +64,11 @@ bool kept_fail(rules_try_t *t, const char *format, ...);
 bool rules_filtered(rules_try_t *t);
 bool rules_aging(rules_try_t *t);
 bool rules_leaves(rules_try_t *t);
+bool rules_posts(rules_try_t *t);
+bool rules_leads(rules_try_t *t);
+bool rules_orphans(rules_try_t *t);
+bool rules_outgrown(rules_try_t *t);
+bool rules_moved(rules_try_t *t);
 bool rules_strayed(rules_try_t *t);
 bool rules_clone(rules_try_t *t);
 bool rules_remains(rules_try_t *t);

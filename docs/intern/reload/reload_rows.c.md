@@ -5,7 +5,7 @@ This file moves the rows of each type that a reload made in the place of another
 ## All the rows or none
 
 A reload makes a new type for a component whose component layout or storage layout changes.
-`docs/intern/abi/abi_moved.c.md`, *A move to another storage layout*, and `docs/intern/abi/abi_relay.c.md`, *What each change does*, tell when.
+`docs/intern/abi/abi_move.c.md`, *A move to another storage layout*, and `docs/intern/abi/abi_relay.c.md`, *What each change does*, tell when.
 The new type takes all the rows of the type that it replaces, or none of them.
 The move comes after the `reload` of the new instance has returned, and after the schedule is built again.
 `src/storage/storage_convert.c` first gets each table and each row that the new types need, while each value is still where it was.

@@ -250,7 +250,9 @@ false = [
 ]
 
 # The bytes of an image are the same on each system, and a wrong name of a cut
-# has its own text.
+# has its own text. A new hash needs 2 proofs first. The image of the last
+# release differs from the new one only in the bytes that the change means. The
+# old image applies to the new Bridge, with the same world after it.
 [[case]]
 name = "rules-exact"
 run = ["{out}/rules{exe}"]

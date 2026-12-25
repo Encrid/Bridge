@@ -6,16 +6,16 @@
 #include "test_module.h"
 
 /*
-** The owner declares 4 types, 1 for each storage, and each has a list and a
-** reference. The heir finds them, so they stay in the world when the owner
+** The owner declares 4 types, 1 for each storage, and each has 2 lists and
+** a reference. The heir finds them, so they stay in the world when the owner
 ** goes. Both declare the settings of the owner, so that value stays too. Only
 ** the heir declares heir:Tie, which takes references of the budget.
 */
 constexpr uint32_t FOUND = 4;
-constexpr uint32_t BYTES = 24;
+constexpr uint32_t BYTES = 32;
 
 static const char DESC[] = "{ bridge_text_t text; bridge_ref_clear_t who; "
-    "int32_t n; }";
+    "int32_t n; bridge_text_t more; }";
 
 static uint32_t declare(const test_api_t *api, const char *name,
     enum bridge_storage storage)

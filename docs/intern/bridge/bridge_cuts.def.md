@@ -55,6 +55,10 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `marks_age` | The ticks of the marks do not move, so a mark older than 2^31 ticks reads as a change. |
 | `marks_drop` | The marks go at each multiple of 2^29 ticks, so the next delta holds each row. |
 | `ids_age` | The ticks of the ids that a module got do not move. |
+| `publish_packed` | A module stops when its lists do not fit after a place that its spans left. |
+| `convert_off` | A toggle that gets another layout turns each row on. |
+| `abi_move_message` | A reload moves a carried type to a message, and its values go with no word. |
+| `told_apart` | Two triggers of one entity in a row stay 2 triggers. |
 | `stop_unsaid` | A world stops with no record. |
 | `stop_unrefused` | A stopped world takes each call. |
 | `written_apart` | A write term marks and counts only the tables of the spans, also when it writes another table. |

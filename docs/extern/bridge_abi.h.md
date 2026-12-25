@@ -1541,6 +1541,7 @@ Bridge matches the fields by their names, and by the old names that the descript
 | Fields in another order | Each field goes to its new offset. |
 | An array made longer | It keeps its values, and the rest is zero. |
 | A field removed | A loss: its values go. |
+| A toggle with another layout | A row that is off stays off. |
 | An array made shorter | A loss: its end goes. |
 | A field renamed, its descriptor stating the old name | It keeps its values. |
 | A field renamed, no old name stated | A field removed, which is a loss, and a field added. |
@@ -1563,6 +1564,8 @@ A reload can also move a component to another storage layout:
 | A table, a sparse set, direct-indexed or a toggle, to one of the others | Each entity keeps its value. In a toggle, each row is on. |
 | Any, to a singleton | With no entity, the singleton has no value. With one, it has its value. With more, the reload fails. |
 | A singleton, to any other | The reload fails: no entity can carry the value. |
+| Any, to a message | With no entity, the type becomes a message. With one or more, the reload fails, since no entity carries a message. |
+| A message, to any other | No entity carries the component, and a singleton has no value. The messages of the type go. |
 | A toggle, to any other | Bridge carries a row that is off as the others. That is a loss, named by the component alone. |
 
 A reload that states another `on_destroy` for a type fails, also for the one declarer: *bridge_on_destroy*.
@@ -1570,6 +1573,7 @@ So does one that states another `on_clone`: *bridge_on_clone*.
 
 No observer hears a move, since no entity gains or loses a component.
 While the rows move, the type counts two times against `types`, and needs room in two places. Without the room, the reload fails.
+To make a message of a component that entities carry, detach it from each entity first, or declare the message under a new name.
 For a change that no rule covers, declare a component of a new name, and copy the values with a system.
 Then do not declare the old component any more.
 
@@ -1680,6 +1684,7 @@ An ask can also fail for want of memory, with the reason that `declare` writes f
 - `type '<type>' has another component layout here, and <count> rows would lose <names>. A reload that accepts that states each among its losses`
 - `type '<type>' is a singleton, and is not moved to <layout>: there is no entity to carry it`
 - `type '<type>' is carried by <count> entities, and is not moved to a singleton: nothing says which of them has its value`
+- `type '<type>' is carried by <count> entities, and is not moved to a message: no entity carries a message`
 - `type '<type>' is a toggle that is off for <count> rows, and as <layout> they are carried like the rest. That is a loss this reload does not accept: '<type>'`
 - `out of memory: there was none to work out how '<type>' is laid out again`
 - `field '<path>' is a list or a string, and a reload keeps each one that a type had`

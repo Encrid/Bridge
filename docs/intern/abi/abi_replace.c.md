@@ -25,7 +25,7 @@ If the reloading module alone declares the component, Bridge lays it out again: 
 
 A module reads a component by code that is compiled for one storage layout, so every declarer states the same storage layout.
 A declaration that states another storage layout is refused, naming both layouts and the other declarers.
-At a reload of the one module that declares it, it is a move: `docs/intern/abi/abi_moved.c.md`, *A move to another storage layout*.
+At a reload of the one module that declares it, it is a move: `docs/intern/abi/abi_move.c.md`, *A move to another storage layout*.
 
 A declaration of a type that is there already, with the same layout, states the same size and alignment as the type.
 If not, it is refused as a type whose descriptor lays it out another way: `docs/intern/abi/abi_layout.c.md`.
