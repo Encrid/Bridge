@@ -6,7 +6,8 @@
 #include "planned.h"
 
 /*
-** Puts the terms of a list of triples: type, access, operator. Keeps how
+** Puts the terms of a list of triples: type, access, operator, which holds the
+** field of a target term too, times 16. Keeps if there is one, and how
 ** many bytes a removed value of them has. A list with no term has a place.
 */
 static uint32_t put_terms(const test_api_t *api, planned_line_t *l,
@@ -17,10 +18,12 @@ static uint32_t put_terms(const test_api_t *api, planned_line_t *l,
     const uint32_t n = planned_read_list(l, raw, 3 * 8) / 3;
 
     planned.term_size = 0;
+    planned.follows = false;
     for (uint32_t i = 0; i < n; i++) {
         terms[i] = (bridge_term_t){ planned.types[raw[3 * i] % PLANNED_MOST],
             (enum bridge_access)raw[3 * i + 1],
-            (enum bridge_oper)raw[3 * i + 2], 0 };
+            (enum bridge_oper)(raw[3 * i + 2] % 16), raw[3 * i + 2] / 16 };
+        planned.follows |= terms[i].oper >= BRIDGE_TARGET_AND;
         if (terms[i].oper != BRIDGE_NOT)
             planned.term_size += planned.sizes[raw[3 * i] % PLANNED_MOST];
     }
@@ -57,6 +60,7 @@ void planned_add_system(const test_api_t *api, planned_line_t *l)
     st.phase = test_put(api, phase, st.phase_len);
     st.idle = planned.skips ? BRIDGE_IDLE_SKIP : BRIDGE_IDLE_RUN;
     st.run = BRIDGE_RUN_SHARED;
+    planned.lists[planned.system_count % PLANNED_MOST] = planned.follows;
     planned.systems[planned.system_count % PLANNED_MOST] = api->add_system(
         api, test_put(api, &st, sizeof(st)));
     planned.system_count++;

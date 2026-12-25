@@ -15,7 +15,8 @@
 **   keep at a destroy, 16 to skip a clone, 32 times the place of on_unload,
 **   and 128 times a layout of tests/modules/played.h.
 ** - s <phase> <terms> <before> <changes>: the system sa, sb, ... in order,
-**   which says "ran" with the rows that its query walks, at its place.
+**   which says "ran" with the rows that its query walks, at its place. With a
+**   target term, it says the count of its ids, and the sum of their indices.
 ** - o <events> <terms> <before> <changes> <attach>: the observer oa, ob,
 **   ... in order, which says "told <k>" for each trigger, "removed <k>"
 **   with the mask and the first 4 bytes of a removed value, and attaches
@@ -63,8 +64,9 @@
 **   are idle, or not.
 ** - m <bytes>: takes the bytes of the share, and writes 1 in each.
 ** A list is "-", or numbers that a comma parts. A term is
-** <type>.<access>.<operator>. A type, a system and an observer are each
-** named by their place in the plan.
+** <type>.<access>.<operator>, and a target term adds 16 times its field to its
+** operator. A type, a system and an observer are each named by their place in
+** the plan.
 */
 constexpr uint32_t PLAN_LINES = 32;
 constexpr uint32_t PLAN_LINE = 320;

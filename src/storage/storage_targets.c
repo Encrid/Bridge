@@ -5,6 +5,7 @@
 */
 #include <string.h>
 
+#include "bridge_cut.h"
 #include "storage_publish.h"
 #include "storage_ref.h"
 
@@ -12,7 +13,7 @@ static bool follows_to(const row_test_t *x, uint32_t i)
 {
     const system_term_t *term = &x->sys->term[i];
     const storage_type_t *holder = x->r->types[x->s->type[term->follows]];
-    uint32_t to = get_value(x->r, x->index, holder);
+    uint32_t to = get_value(x->r, (uint32_t)x->id, holder);
     uint64_t id = *ref_field(x->r, to, holder->ref_at[term->field]);
 
     return (storage_has_type(x->r, id, x->r->types[x->s->type[i]]));
@@ -29,8 +30,9 @@ static bool passes(const row_test_t *x)
         type = x->r->types[x->s->type[i]];
         if (oper >= BRIDGE_TARGET_AND)
             hit = follows_to(x, i);
-        else if (type->kept == BRIDGE_SPARSE_SET && oper != BRIDGE_OPTIONAL)
-            hit = get_where(x->r, type->slot)[x->index] != 0;
+        else if ((x->led || type->kept == BRIDGE_SPARSE_SET)
+            && oper != BRIDGE_OPTIONAL)
+            hit = storage_has_type(x->r, x->id, type);
         else
             continue;
         if (hit != (oper == BRIDGE_AND || oper == BRIDGE_TARGET_AND))
@@ -45,9 +47,10 @@ static int list_table(publish_t *p, row_test_t *x, uint32_t t,
     const table_t *tab = &p->r->tables[t];
     uint64_t id;
 
+    x->led = tab->set && !BRIDGE_CUT(storage_aim_led);
     for (uint32_t row = 0; row < tab->rows; row++) {
         id = get_who(p->r, tab)[row];
-        x->index = (uint32_t)id;
+        x->id = id;
         if (!passes(x))
             continue;
         if (p->at + 8u > p->end)
@@ -63,7 +66,7 @@ static int list_query(publish_t *p, bridge_system_t *sys, uint32_t q)
 {
     storage_terms_t *s = sys->matched;
     bridge_query_t *slot = (bridge_query_t *)(p->m->priv + p->m->spans) + q;
-    row_test_t x = { p->r, sys, s, 0 };
+    row_test_t x = { p->r, sys, s, 0, false };
     uint32_t lead = s->picks ? storage_pick_lead(p->r, s) : 0;
     const uint32_t *list = s->picks ? &lead : s->list;
     uint32_t tables = s->picks ? lead != 0 : s->matched;

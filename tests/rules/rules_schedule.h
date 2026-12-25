@@ -49,6 +49,7 @@ bool schedule_attach(plan_world_t *w, const uint64_t *ids, uint32_t count,
 
 void match_plan(match_world_t *s, plan_t *p, rules_rng_t *r);
 bool match_carry(plan_world_t *w, match_world_t *s, rules_rng_t *r);
+bool rules_match_aim(rules_rng_t *r, rules_try_t *t);
 
 typedef struct {
     enum bridge_edit_kind kind;

@@ -41,12 +41,29 @@ static uint32_t get_held(const test_api_t *api, uint32_t table)
     return (held);
 }
 
+/* Says "ran" with the ids that a query with a target term lists. */
+static const bridge_query_t *say_ids(const test_api_t *api,
+    const bridge_query_t *q)
+{
+    uint32_t sum = 0;
+    uint64_t id;
+
+    for (uint32_t i = 0; i < q->spans; i++) {
+        memcpy(&id, api->private_base + q->at + 8ull * i, sizeof(id));
+        sum += (uint32_t)id;
+    }
+    planned_say(api, "ran", q->spans, sum);
+    return (q);
+}
+
 /* Says "ran" with the rows and the tables that the query of system k walks. */
 static const bridge_query_t *say_query(const test_api_t *api, uint32_t k)
 {
     const bridge_query_t *q = test_get_query(api, planned.systems[k]);
     uint32_t rows = 0;
 
+    if (planned.lists[k])
+        return (say_ids(api, q));
     for (uint32_t i = 0; i < q->spans; i++)
         rows += test_get_rows(api, test_get_span(api, q, i, 0));
     planned_say(api, "ran", rows, q->spans);
