@@ -53,5 +53,5 @@ bool rules_determinism(rules_try_t *t)
     }
     free(now[0].at);
     free(now[1].at);
-    return (ok);
+    return (rules_took_all(t, ok, false));
 }

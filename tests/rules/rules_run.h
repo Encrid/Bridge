@@ -1,0 +1,44 @@
+/*
+** Copyright (C) 2026 Enkrid
+**
+** Under the GNU Affero General Public License, version 3 only: see license.
+*/
+#ifndef TEST_RULES_RUN_H
+    #define TEST_RULES_RUN_H
+
+    #include "rules.h"
+
+/*
+** A rule is 1 case, and has 1 part or more: docs/contributing/tests.md. A
+** part has fixed seeds, 1 to its count, so each run reaches each branch that
+** its generator can reach. The seeds of the file of test come after them.
+*/
+typedef struct {
+    const char *rule;
+    const char *part;
+    uint32_t seeds;
+} rules_part_t;
+
+typedef struct {
+    uint64_t from;
+    uint64_t seeds;
+    const char *flag;
+    const char *cut;
+    const char *file;
+    const char *docs;
+    uint32_t sizes;
+    bool first;
+    bool half;
+} rules_plan_t;
+
+constexpr uint32_t RULES_FILE = 100000;
+
+uint32_t rules_list_parts(const rules_part_t **parts);
+const rules_part_t *rules_find_part(const char *name);
+rules_rule_fn_t rules_find(const char *name);
+
+[[nodiscard]] uint32_t rules_read_seeds(const char *path, uint64_t *seeds);
+bool rules_run_part(const char *name, rules_rule_fn_t run,
+    const rules_plan_t *p, const uint64_t *more, uint32_t count);
+
+#endif

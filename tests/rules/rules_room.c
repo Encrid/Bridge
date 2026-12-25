@@ -160,7 +160,7 @@ bool rules_room(rules_try_t *t)
         ok = run_trial(&s, &r, t);
         plan_close(&s.w);
     }
-    printf("room: %u entities placed, and %u left for want of room\n",
-        placed, left);
+    rules_need("an entity that is placed", placed);
+    rules_need("an entity that is left for want of room", left);
     return (ok);
 }

@@ -10,6 +10,11 @@
 
 static const char WORLD_OK[] = "test:ok@0.1.0";
 
+static const char *const WAYS[4] = { "a world with no sink",
+    "a module with no backend", "a module with no identity",
+    "a module that loads" };
+static uint32_t reached[4];
+
 static bool try_sinkless(world_run_t *a)
 {
     bridge_world_t *w = bridge_create(&a->h.cfg, nullptr, nullptr);
@@ -87,8 +92,7 @@ bool rules_create(rules_try_t *t)
     ok = ok && try_named(&a) && try_loaded(&a);
     if (a.h.w)
         (void)bridge_destroy(a.h.w);
-    printf("create: seed %llu: sinkless %u, backend %u, identity %u, "
-        "loaded %u\n", (unsigned long long)t->seed, a.reached[0],
-        a.reached[1], a.reached[2], a.reached[3]);
+    for (uint32_t k = 0; k < 4; k++)
+        rules_need(WAYS[k], reached[k] += a.reached[k]);
     return (ok);
 }

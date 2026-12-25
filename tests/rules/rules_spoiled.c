@@ -396,9 +396,12 @@ bool rules_spoiled(rules_try_t *t)
     refused_close(&x);
     for (uint32_t i = 0; i < 4; i++)
         free(b[i].at);
-    printf("spoiled: images refused %u and taken %u, deltas refused %u and "
-        "taken %u, worlds used %u, facts %d of %u\n", seen.images[0],
-        seen.images[1], seen.deltas[0], seen.deltas[1], seen.used,
-        __builtin_popcount(seen.facts), SPOIL_FACTS);
+    rules_need("an image that is refused", seen.images[0]);
+    rules_need("an image that is taken", seen.images[1]);
+    rules_need("a delta that is refused", seen.deltas[0]);
+    rules_need("a delta that is taken", seen.deltas[1]);
+    rules_need("a world that is used after a spoiled image", seen.used);
+    rules_need("each fact of an image", __builtin_popcount(seen.facts)
+        == SPOIL_FACTS);
     return (ok);
 }

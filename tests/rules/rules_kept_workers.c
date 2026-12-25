@@ -15,6 +15,8 @@ typedef struct {
     bool ranged;
 } workers_t;
 
+static uint32_t shut;
+
 static bool open_world(plan_world_t *w, const workers_t *k)
 {
     static bridge_range_t range;
@@ -55,12 +57,19 @@ static bool judge_reload(plan_world_t *w, const bridge_artifact_t *a,
 static bool judge(plan_world_t *w, const workers_t *k, rules_try_t *t)
 {
     const uint32_t want = k->split * k->spawns;
-    const char *where = k->ranged ? "do not fit in the free ids of [ranges]"
-        : "do not fit under [budget] entities";
     bridge_budget_t used = {};
     bridge_artifact_t a;
+    char where[160];
     int got;
 
+    if (k->ranged)
+        snprintf(where, sizeof(where), "its spawns of %u for each of its %u "
+            "slices do not fit in the free ids of [ranges] range 0",
+            k->spawns, k->split);
+    else
+        snprintf(where, sizeof(where), "its spawns of %u for each of its %u "
+            "slices do not fit under [budget] entities of %u", k->spawns,
+            k->split, k->room + 1);
     host_state_guarded(&a, "sliced:sliced@0.1.0", "sliced-none");
     a.cfg.split = (uint8_t)k->split;
     a.cfg.spawns = k->spawns;
@@ -70,8 +79,8 @@ static bool judge(plan_world_t *w, const workers_t *k, rules_try_t *t)
     (void)bridge_usage(w->h.w, &used, nullptr);
     if (want <= k->room ? !got && used.entities == want : got == 1
         && !used.entities && strstr(plan_heard.error, where)) {
-        if (got)
-            printf("workers: %s\n", plan_heard.error);
+        shut += got != 0;
+        rules_need("workers: a load with no room for its slices", shut);
         return (got || judge_reload(w, &a, want, t));
     }
     return (kept_fail(t, "%u slices of %u spawns in %u ids%s: the load gave "

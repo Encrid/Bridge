@@ -34,13 +34,14 @@ static int run_cut(const char *words, const char *cut)
 }
 
 /*
-** Seed n is cut n of the table. The rule of the run finds a fault with the
-** cut, and none in the same build with no cut. With the flag none, no run
-** has a cut.
+** Seed n is cut n of the table, and a seed past the last starts again at the
+** first. The rule of the run finds a fault with the cut, and none in the same
+** build with no cut. With the flag none, no run has a cut.
 */
 bool rules_cuts(rules_try_t *t)
 {
     static const char *good;
+    static uint32_t last;
     const cuts_entry_t *cuts;
     const uint32_t count = cuts_list(&cuts);
     const cuts_entry_t *c = &cuts[t->seed ? (t->seed - 1) % count : 0];
@@ -53,9 +54,11 @@ bool rules_cuts(rules_try_t *t)
         return (false);
     }
     good = c->words;
-    if (t->seed <= count && run_cut(c->words, none ? "none" : c->cut))
+    last += t->seed == count;
+    rules_need("the last cut of the table", last);
+    if (run_cut(c->words, none ? "none" : c->cut))
         return (true);
     snprintf(t->why, sizeof(t->why), "%s does not notice the cut %s",
-        c->words, t->seed > count ? "past the last one" : c->cut);
+        c->words, c->cut);
     return (false);
 }
