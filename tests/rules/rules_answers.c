@@ -23,9 +23,9 @@ static void draw_module(answers_module_t *m, rules_rng_t *r)
     const uint32_t rest = 1 + rules_below(r, 4);
 
     m->count = systems + rules_below(r, 3);
-    m->most = rules_below(r, 4) ? 1 + (int64_t)rules_below(r, 6)
+    m->most = rules_below(r, 4) ? 1 + (int64_t)rules_below(r, 3)
         : BRIDGE_NO_LIMIT;
-    m->fails = rules_below(r, 4) == 0;
+    m->fails = rules_below(r, 2);
     for (uint32_t i = 0; i < m->count; i++) {
         answers_agent_t *a = &m->a[i];
 
@@ -38,13 +38,26 @@ static void draw_module(answers_module_t *m, rules_rng_t *r)
     }
 }
 
+/* The first system of each module fails at once, and that stops the world. */
+static void make_twin(answers_module_t *m)
+{
+    m->count = 1;
+    m->most = 1;
+    m->fails = true;
+    m->a[0].phase = 0;
+    memset(m->a[0].what, 0, sizeof(m->a[0].what));
+    m->a[0].what[0] = 1;
+}
+
 static void write_plan(const answers_module_t *m, uint32_t which, plan_t *p)
 {
     char list[48];
     int at;
 
     p->count = 0;
-    plan_add(p, "t 1 1 4 4 %s:T0 { uint32_t v; }", which ? "pb" : "pa");
+    plan_add(p, "t 129 1 4 4 %s:T0 { uint32_t v; }", which ? "pb" : "pa");
+    if (m->attaches)
+        plan_add(p, "c 6 1 0,0,0,0,2,1,0,0");
     for (uint32_t i = 0; i < m->count; i++) {
         const answers_agent_t *a = &m->a[i];
 
@@ -62,12 +75,12 @@ static void write_plan(const answers_module_t *m, uint32_t which, plan_t *p)
 
 static bool is_judged(const plan_record_t *k)
 {
-    static const char *const STARTS[4] = { "system '", "observer '",
-        "the world has stopped: ", "module '" };
+    static const char *const STARTS[5] = { "system '", "observer '",
+        "the world has stopped: ", "the world runs again: ", "module '" };
 
-    for (uint32_t i = 0; i < 4; i++)
+    for (uint32_t i = 0; i < 5; i++)
         if (!strncmp(k->text, STARTS[i], strlen(STARTS[i])))
-            return (i < 3 || strstr(k->text, " is stopped: "));
+            return (i < 4 || strstr(k->text, " is stopped: "));
     return (false);
 }
 
@@ -114,9 +127,9 @@ static bool judge_calls(const plan_world_t *w, const answers_model_t *x,
 }
 
 /*
-** A reload does not tell the counts that are still held, against *Failures*:
-** reload_swap drops the systems first. When src/bridge/bridge_reload.c
-** repairs that, answers_flush comes here.
+** A reload tells the counts that are still held, then lets a world run that
+** the module stopped. Its last barrier runs the observers of what its init
+** attached: one that stops the world then does not undo the reload.
 */
 static bool load(plan_world_t *w, answers_model_t *x, uint32_t which,
     bool again, rules_rng_t *r, rules_try_t *t)
@@ -127,16 +140,45 @@ static bool load(plan_world_t *w, answers_model_t *x, uint32_t which,
     plan_t p;
 
     if (again) {
+        answers_flush(x, &x->m[which]);
+        answers_repair(x, which, "is back");
         x->order[0] = !which;
         x->order[1] = which;
     }
     x->m[which] = (answers_module_t){};
     draw_module(&x->m[which], r);
+    if (x->twins && !again)
+        make_twin(&x->m[which]);
+    x->m[which].attaches = again && rules_below(r, 2);
     write_plan(&x->m[which], which, &p);
     m.failures = x->m[which].most;
     m.fails = x->m[which].fails;
-    return (!plan_load(w, &p, &m) || kept_fail(t, "no load of %s: %s",
-        ANSWERS_ID[which], plan_heard.error));
+    if (plan_load(w, &p, &m))
+        return (kept_fail(t, "no load of %s: %s", ANSWERS_ID[which],
+            plan_heard.error));
+    if (x->m[which].attaches)
+        answers_hear(x, which);
+    x->stopped_late += x->m[which].attaches && x->world_stopped;
+    return (true);
+}
+
+/* A stopped world refuses a phase, and each call for another module. */
+static bool refuse(plan_world_t *w, answers_model_t *x, uint32_t which,
+    rules_try_t *t)
+{
+    plan_module_t m = { .identity = ANSWERS_ID[!x->holder],
+        .file = x->holder ? "planned" : "planned-two", .reload = true };
+    const plan_t p = {};
+    int got;
+
+    if (which == 0)
+        got = bridge_run_phase(w->h.w, "update");
+    else if (which == 1)
+        got = plan_load(w, &p, &m);
+    else
+        got = bridge_unload(w->h.w, m.identity);
+    answers_refuse(x);
+    return (got == 1 || kept_fail(t, "the stopped world gives %d", got));
 }
 
 /* The host attaches the type of a module to a new entity. */
@@ -178,7 +220,10 @@ static bool step(plan_world_t *w, answers_model_t *x, rules_rng_t *r,
     plan_forget();
     x->said_count = 0;
     pass_time(x, r);
-    if (what == 0)
+    if (x->world_stopped)
+        ok = what < 6 ? refuse(w, x, what / 2, t) : load(w, x, x->holder,
+            true, r, t);
+    else if (what == 0)
         ok = load(w, x, phase, true, r, t);
     else if (what < 4)
         ok = attach(w, x, phase, t);
@@ -205,6 +250,24 @@ static bool judge_end(answers_model_t *x, rules_try_t *t)
     return (true);
 }
 
+/* An unload of the module that stopped the world lets it run without it. */
+static bool leave(plan_world_t *w, answers_model_t *x, rules_try_t *t)
+{
+    const uint32_t which = x->holder;
+
+    if (!x->world_stopped)
+        return (true);
+    plan_forget();
+    x->said_count = 0;
+    answers_repair(x, which, "is unloaded, and it goes on without it");
+    answers_flush(x, &x->m[which]);
+    if (bridge_unload(w->h.w, ANSWERS_ID[which]))
+        return (kept_fail(t, "no unload: %s", plan_heard.error));
+    x->m[which] = (answers_module_t){};
+    return (judge_said(x, t) && (bridge_run_phase(w->h.w, "update") == 1)
+        == x->world_stopped);
+}
+
 /*
 ** The answers of the systems and the observers make records, counts, a stop
 ** and the answer of the phase: docs/extern/bridge.h.md, *Failures* and
@@ -214,20 +277,25 @@ bool rules_answers(rules_try_t *t)
 {
     static answers_model_t x;
     static plan_world_t w;
+    static uint32_t again;
+    static uint32_t late;
     rules_rng_t r = { t->seed ^ 0x5be0cd19137e2179ull };
     bool ok;
 
     x = (answers_model_t){ .order = { 0, 1 }, .gap = rules_below(&r, 3)
         ? 1 + (int64_t)rules_below(&r, 50) : BRIDGE_NONE };
+    x.twins = rules_below(&r, 4) == 0;
     w = (plan_world_t){ .clock = answers_clock, .gap = x.gap,
         .profile = rules_below(&r, 2) != 0 };
     ok = !plan_open(&w) && load(&w, &x, 0, false, &r, t)
         && load(&w, &x, 1, false, &r, t);
-    for (uint32_t i = 0; ok && i < ANSWERS_STEPS && !x.world_stopped; i++)
+    for (uint32_t i = 0; ok && i < ANSWERS_STEPS; i++)
         ok = step(&w, &x, &r, t);
-    if (ok && x.world_stopped)
-        ok = bridge_run_phase(w.h.w, "update") == 1
-            || kept_fail(t, "a phase runs in a world that stopped");
+    rules_need("a world that stops again for the other module", again +=
+        x.held_again);
+    rules_need("a reload whose last barrier stops the world", late +=
+        x.stopped_late);
+    ok = ok && leave(&w, &x, t);
     plan_forget();
     plan_close(&w);
     printf("answers: seed %llu: %u failures, %s\n",

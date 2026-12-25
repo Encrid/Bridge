@@ -86,5 +86,5 @@ int bridge_reload_now(bridge_world_t *w, const bridge_artifact_t *a)
     reload_swap(&r);
     bridge_resume(w, r.n);
     block_barrier(w);
-    return (w->stopped_by ? 1 : 0);
+    return (0);
 }

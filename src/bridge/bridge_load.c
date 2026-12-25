@@ -111,5 +111,5 @@ int bridge_load_now(bridge_world_t *w, const bridge_artifact_t *a)
     if (refused)
         return (fail_load(w, m, &err, refused == 2));
     commit_load(w, m);
-    return (w->stopped_by ? 1 : 0);
+    return (0);
 }

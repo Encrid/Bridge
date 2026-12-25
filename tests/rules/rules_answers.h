@@ -40,6 +40,7 @@ typedef struct {
     int64_t most;
     bool fails;
     bool stopped;
+    bool attaches;
     const answers_agent_t *reached;
 } answers_module_t;
 
@@ -50,6 +51,10 @@ typedef struct {
     bool end;
     bool again;
     bool world_stopped;
+    uint32_t holder;
+    uint32_t held_again;
+    bool twins;
+    uint32_t stopped_late;
     char said[ANSWERS_SAID][PLAN_LINE];
     uint32_t said_count;
     uint32_t failed;
@@ -64,6 +69,8 @@ void answers_advance(uint64_t nanos);
 void answers_run(answers_model_t *x, uint32_t phase);
 void answers_hear(answers_model_t *x, uint32_t m);
 int answers_result(answers_model_t *x);
+void answers_refuse(answers_model_t *x);
+void answers_repair(answers_model_t *x, uint32_t m, const char *what);
 void answers_flush(answers_model_t *x, answers_module_t *m);
 
 bool rules_answers(rules_try_t *t);

@@ -110,24 +110,54 @@ void answers_flush(answers_model_t *x, answers_module_t *m)
     }
 }
 
-/* A barrier stops each module with a system that got to the most. */
+/*
+** A barrier stops each module with a system that got to the most, in the
+** order of the loads: a reload keeps the place of its module.
+*/
 static void settle(answers_model_t *x)
 {
     for (uint32_t i = 0; i < ANSWERS_MODULES; i++) {
-        answers_module_t *m = &x->m[x->order[i]];
+        answers_module_t *m = &x->m[i];
 
         if (!m->reached || m->stopped)
             continue;
         m->stopped = true;
         answers_flush(x, m);
         say(x, "module '%s' is stopped: its %s '%s' reached its "
-            "max_system_failures of %lld", ANSWERS_ID[x->order[i]],
+            "max_system_failures of %lld", ANSWERS_ID[i],
             kind_of(m->reached), name_of(m->reached), (long long)m->most);
-        if (m->fails && !x->world_stopped)
-            say(x, "the world has stopped: module '%s' was stopped and its "
-                "on_error is fail", ANSWERS_ID[x->order[i]]);
-        x->world_stopped = x->world_stopped || m->fails;
+        if (!m->fails || x->world_stopped)
+            continue;
+        x->world_stopped = true;
+        x->holder = i;
+        answers_refuse(x);
     }
+}
+
+/* What each call says that a stopped world refuses, and the stop itself. */
+void answers_refuse(answers_model_t *x)
+{
+    say(x, "the world has stopped: module '%s' was stopped and its on_error "
+        "is fail", ANSWERS_ID[x->holder]);
+}
+
+/*
+** The module that stopped the world is back, or gone. The world runs, unless
+** the other module stopped for good in the meantime.
+*/
+void answers_repair(answers_model_t *x, uint32_t m, const char *what)
+{
+    const answers_module_t *other = &x->m[!m];
+
+    if (!x->world_stopped)
+        return;
+    x->world_stopped = other->stopped && other->fails;
+    x->holder = !m;
+    x->held_again += x->world_stopped;
+    if (x->world_stopped)
+        answers_refuse(x);
+    else
+        say(x, "the world runs again: module '%s' %s", ANSWERS_ID[m], what);
 }
 
 void answers_run(answers_model_t *x, uint32_t phase)
