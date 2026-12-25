@@ -46,5 +46,5 @@ Each `_now` function does the work of its public function, once the call has the
 | `bridge_usage_now` | `src/bridge/bridge_usage.c` | The work of `bridge_usage`: `docs/intern/bridge/bridge_usage.c.md`, *Functions*. |
 | `bridge_module_usage_now` | `src/bridge/bridge_module_usage.c` | The work of `bridge_module_usage`: `docs/intern/bridge/bridge_module_usage.c.md`, *Functions*. |
 | `bridge_stop` | `src/bridge/bridge_stop.c` | Stops the world: `docs/intern/bridge/bridge_stop.c.md`, *Functions*. `what` tells what became of the module. |
-| `bridge_resume` | `src/bridge/bridge_stop.c` | Lets the world run again: `docs/intern/bridge/bridge_stop.c.md`, *Functions*. |
-| `bridge_give_up` | `src/bridge/bridge_stop.c` | Lets the world run without the module: `docs/intern/bridge/bridge_stop.c.md`, *A stopped world*. |
+| `bridge_resume` | `src/bridge/bridge_resume.c` | Lets the world run again: `docs/intern/bridge/bridge_resume.c.md`, *Functions*. |
+| `bridge_give_up` | `src/bridge/bridge_resume.c` | Lets the world run without the module: `docs/intern/bridge/bridge_resume.c.md`, *The way back*. |

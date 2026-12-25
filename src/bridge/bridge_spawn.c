@@ -39,7 +39,11 @@ static uint32_t get_reach(const bridge_world_t *w, const module_t *m,
 
 static void refill_short(bridge_world_t *w, module_t *m, uint32_t count)
 {
-    if (m->id_count - m->id_next >= count)
+    bool enough = m->id_count - m->id_next >= count;
+
+    if (count && !(enough & BRIDGE_CUT(spawn_work)))
+        block_note_work(w, m);
+    if (enough)
         return;
     storage_hand_out(w->storage, m->ids, m->id_next);
     block_refill(w, m);

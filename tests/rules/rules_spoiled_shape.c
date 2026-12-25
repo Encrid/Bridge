@@ -3,6 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include <stdlib.h>
 #include <string.h>
 
 #include "rules_spoiled.h"
@@ -318,6 +319,40 @@ bool spoil_queued_items(uint8_t *at, uint64_t len, bridge_items_t items)
             return (true);
         }
     return (false);
+}
+
+/* The list of a queued attach starts 4 bytes later, and is empty. */
+bool spoil_queued_step(uint8_t *at, uint64_t len)
+{
+    const spots_t s = { .at = at, .len = len };
+    uint8_t *was = calloc(1, (size_t)len + 1u);
+    bool done = was;
+
+    if (was)
+        memcpy(was, at, (size_t)len);
+    done = done && spoil_queued_items(at, len, (bridge_items_t){});
+    for (uint64_t i = 0; done && i < len; i += 8)
+        if (memcmp(was + i, at + i, 8)) {
+            memcpy(at + i, was + i, 4);
+            set(&s, i, get(&s, i) + 4u);
+        }
+    free(was);
+    return (done);
+}
+
+/* A queued attach names no entity, or a singleton names one. */
+bool spoil_queued_id(uint8_t *at, uint64_t len)
+{
+    static spots_t s;
+    uint32_t k;
+
+    s = (spots_t){ .at = at, .len = len };
+    k = find_attach(&s);
+    if (k == s.count)
+        return (false);
+    set(&s, s.spot[k], !get(&s, s.spot[k]));
+    set(&s, s.spot[k] + 4, 0);
+    return (true);
 }
 
 /* Spoils the value of a change. For a clone it is the id that it makes. */

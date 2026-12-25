@@ -42,7 +42,7 @@ void pool_work(void *arg)
     pool_worker_t *w = arg;
 
     os_event_wait(w->wake, OS_FOREVER);
-    while (!w->p->quit) {
+    while (!atomic_load_explicit(&w->p->quit, memory_order_acquire)) {
         pool_run_taken(w->p);
         os_event_wait(w->wake, OS_FOREVER);
     }

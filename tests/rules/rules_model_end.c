@@ -54,24 +54,6 @@ static bool follow(model_t *m, uint32_t e, bool clears)
 }
 
 /*
-** A known fault, to go with its repair in src/storage/storage_clone.c: a
-** toggle that a clone skips takes the bit of the source, if an attach gives
-** it to the copy in the same barrier.
-*/
-static void take_known(model_t *m, uint32_t e)
-{
-    const model_entity_t *from = &m->was[m->source[e]];
-
-    for (uint32_t k = 0; from->state == MODEL_ALIVE && k < m->type_count; k++)
-        if (m->types[k].storage == BRIDGE_TOGGLE && from->has >> k & 1
-            && (m->types[k].skip || m->types[k].keep)
-            && m->now[e].has >> k & 1 && !from->v[k].on) {
-            m->now[e].v[k].on = false;
-            m->known++;
-        }
-}
-
-/*
 ** Ends a barrier. Each living entity whose field of cascade names nothing
 ** goes, in turn. Then each field of clear that names nothing is 0.
 */
@@ -79,9 +61,6 @@ void model_end(model_t *m)
 {
     bool more = true;
 
-    for (uint32_t e = 1; e < m->count; e++)
-        if (m->source[e])
-            take_known(m, e);
     m->cascaded = m->met_count;
     memcpy(m->mid, m->now, sizeof(m->mid));
     while (more) {

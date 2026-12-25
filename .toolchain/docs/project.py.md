@@ -14,8 +14,7 @@ Do not change `project.py` or the files of `.toolchain`.
 The tools use the zig in `../zig/<version>`, beside the folder of `project.py`, first.
 It lies outside the project: zig names the files of its own folder by the working folder when that folder holds them.
 Thus a build run from another folder, as a test case does, would compile the C runtime of the target again.
-If that zig is not there, the tools use the zig on the path.
-The tools stop if the version of zig is not the pinned version.
+The tools use no zig of the path. If the pinned zig is not there, they stop: run `fetch`.
 
 ## Commands
 
@@ -43,19 +42,18 @@ If the command is not in the table, `project.py` stops with the message
 
 ## The environment of the tools
 
-`project.py` gives each tool the environment of the machine with 5 changes. So no build and no case writes to a folder of the user:
+`shared.py` sets 5 variables when a tool imports it: `.toolchain/docs/shared.py.md`. So no build and no case writes to a folder of the user, also when a tool runs alone:
 
 - `ZIG_GLOBAL_CACHE_DIR` and `ZIG_LOCAL_CACHE_DIR` are `global` and `local` in `[build] cache` of `.toolchain/toolchain.toml`, unless the settings of the machine give the global cache;
 - `TMP`, `TEMP` and `TMPDIR` are `tmp` in `[build] folder`, in the folder of `project.py`.
 
 Each child of a tool gets them too, such as zig and the commands of the cases.
 
-`shared.py` sets the same 5 variables when a tool imports it: `.toolchain/docs/shared.py.md`. Thus a tool that runs alone keeps out of the folders of the user too.
+`project.py` itself changes no variable.
 
 `clean` and `distclean` keep the environment of the machine, as they remove the folder `build`.
 They do not remove a global cache of zig outside the tree.
 `fetch` puts zig in `../zig/<version>` beside the clone. So the shared toolchain is in a folder that the user chose, not in a folder of the user.
-The case `tests/shared/child_env.py` proves it with the grandchildren of zig and of Python. Its false rows keep the folders of the user.
 
 ## The settings of one machine
 
@@ -75,7 +73,7 @@ On Windows and macOS, `shared.py` compares the paths without case, as the usual 
 
 A folder outside the project is the purpose of the key, so it is allowed.
 `build.py` makes the folder when a build needs it. `check` and `layout` do not make it.
-`project.py` and the tools read the file with that same function. So they take and refuse the same values.
+The tools read the file with that same function. So they take and refuse the same values.
 
 ```toml
 [build]
@@ -104,7 +102,7 @@ A tool stops with one of these messages, after the path of the file from the roo
 
 When Python cannot find the home folder, a tool stops with no path of a file: `the home folder of the user is not known (<error>): set HOME, or USERPROFILE on Windows`.
 
-The case `tests/shared/child_env.py` proves it through `project.py`, through a tool alone, and through `prepared` of `build.py`. Its rows also prove each refusal, the line of `.gitignore` and the walk with no git. Each false row cuts what it proves.
+The case `tests/shared/child_env.py` proves it through `prepared` of `build.py`, and its false row cuts that line. The rules of the toolchain itself prove the rest.
 
 ## Options
 

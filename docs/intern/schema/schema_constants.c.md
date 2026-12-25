@@ -12,7 +12,7 @@ A comma may follow the last constant.
 
 The reader takes the room of the constants once, as it takes the room of the fields: `docs/intern/schema/schema_struct.c.md`, *Limits*.
 It counts each `,` of the text, and one more, since each constant before the last ends with a `,`.
-The reader does not refuse two constants of one name.
+`docs/intern/schema/schema_close.c.md` tells how it refuses two constants of one name.
 
 ## Functions
 

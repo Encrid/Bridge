@@ -13,7 +13,7 @@ INCLUDE = re.compile(rb'^[ \t]*(?:#|%:)[ \t]*include(?:_next)?\b[ \t]*(?:([<"])(
 EMBED = re.compile(rb'^[ \t]*(?:#|%:)[ \t]*embed\b[ \t]*(?:([<"])([^>"\n]+)[>"])?', re.M)
 SPLICE = re.compile(rb'\\\r?\n')
 PROBED = re.compile(rb'\b__has_(include(?:_next)?|embed)[ \t]*\([ \t]*(?:([<"])([^>"\n]+)[>"])?')
-COMMENT = re.compile(rb'("(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\')|/\*.*?\*/|//[^\n]*', re.S)
+COMMENT = re.compile(rb'("(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|\b[0-9](?:\'?[\w.])*)|/\*.*?\*/|//[^\n]*', re.S)
 LITERAL = re.compile(rb'"[^"\n]+"|<[^>\n]+>')
 DEFINED = re.compile(rb'^[ \t]*(?:#|%:)[ \t]*define[ \t]+([A-Za-z_][A-Za-z0-9_]*)\b[ \t]*(.*?)[ \t\r]*$', re.M)
 WORD = re.compile(rb'[A-Za-z_][A-Za-z0-9_]*')
@@ -234,12 +234,17 @@ def names_kept(lib):
             if path.is_file():
                 words.update(WORD.findall(path.read_bytes()))
     names = b'\n' + b'\n'.join(sorted(words)) + b'\n'
-    with tempfile.NamedTemporaryFile('wb', dir=lib.parent, suffix='.part', delete=False) as out:
-        out.write(names)
+    part = None
     try:
-        os.replace(out.name, kept)
-    except PermissionError:
-        os.unlink(out.name)
+        with tempfile.NamedTemporaryFile('wb', dir=lib.parent, suffix='.part', delete=False) as out:
+            part = out.name
+            out.write(names)
+        os.replace(part, kept)
+    except OSError:
+        if part:
+            with contextlib.suppress(OSError):
+                os.unlink(part)
+        return names
     for old in lib.parent.glob('mc23t-names-*.txt'):
         if old != kept:
             with contextlib.suppress(OSError):

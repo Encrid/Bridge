@@ -511,7 +511,7 @@ def views(config, parts):
 
 
 def joined(args):
-    config = shared.config(args.root)
+    config = shared.config_of(args.root)
     target = args.target or shared.this_target(config['targets']) or die('no target runs here: name one')
     build = Path(shared.variables(config, args, target, '')['build'])
     for part in args.part or []:
@@ -531,27 +531,27 @@ def joined(args):
         print(archive.as_posix())
 
 
-def caches_of(config, root):
+def caches_of(config, root, given=None):
     root, found = Path(os.path.abspath(root)), {}
-    for name, path in shared.caches(shared.HERE, config['build']['cache']).items():
+    for name, path in shared.caches(shared.HERE, config['build']['cache'], given).items():
         path = Path(os.path.abspath(path))
         found[name] = str(path.relative_to(root) if path.is_relative_to(root) else path)
     return found
 
 
 def prepared(args, here=False):
-    config = shared.config(args.root, getattr(args, 'toolchain', False))
+    config = shared.config_of(args.root, getattr(args, 'toolchain', False))
     home = shared.this_target(config['targets'])
     target = args.target or home or die('no target runs on %s %s: name one' % (platform.system(), platform.machine()))
     if target not in config['targets']:
         die('no target %s; the targets: %s' % (target, ' '.join(config['targets'])))
     if here and target != home:
         die('%s does not run here: build it, and test it where it runs' % target)
-    os.environ.update(caches_of(config, args.root))
     given = shared.local(shared.HERE)
+    os.environ.update(caches_of(config, args.root, given))
     if given:
         shared.cache_made(given)
-    zig = fetch.zig_found(config['zig']) or die('zig %s is neither fetched nor on the path' % config['zig']['version'])
+    zig = fetch.zig_found(config['zig']) or die('zig %s is not fetched: run fetch' % config['zig']['version'])
     values = shared.variables(config, args, target, zig)
     owned(config)
     values['paths'] = path_defines(config)

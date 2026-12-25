@@ -34,7 +34,8 @@ static bool check(handover_t *s, const char *when, rules_try_t *t)
 ** beside it. Then the `shutdown` of the old one destroys a part of the ids
 ** before its own, and gives a part of them a list. That changes no id of the
 ** new instance, which makes its copies at the barrier: *bridge_reload* in
-** docs/extern/bridge.h.md.
+** docs/extern/bridge.h.md. In 1 of 2 seeds a group of 2 modules does so, and
+** each `shutdown` can name the ids of the other module too.
 */
 bool rules_reclone(rules_try_t *t)
 {
@@ -50,6 +51,7 @@ bool rules_reclone(rules_try_t *t)
     s.given[HANDOVER_AGAIN] = rules_below(&r,
         (uint32_t)s.given[HANDOVER_COUNT] + 1);
     s.given[HANDOVER_UNDONE] = rules_next(&r) & rules_next(&r) & 0xffffff;
+    s.paired = t->seed % 2 == 0;
     ok = ok && load(&s, false, t) && load(&s, true, t)
         && check(&s, "the reload", t) && check(&s, "the next phase", t);
     plan_close(&s.w);

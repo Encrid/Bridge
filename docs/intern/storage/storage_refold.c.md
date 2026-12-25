@@ -12,6 +12,8 @@ A singleton is on index 0, which is no entity, so the new type goes there, with 
 So for each move to a singleton that has a carrier, storage folds index 0 first.
 Then the singleton has its place before its value comes.
 
+The count of the references does not depend on this order: `docs/intern/storage/storage_refs.c.md`, *Room*.
+
 ## The room of a move
 
 After the fold, `find_room` finds a table and room for each changed entity, with the steps of a barrier.

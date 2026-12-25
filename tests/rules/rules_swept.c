@@ -1,0 +1,131 @@
+/*
+** Copyright (C) 2026 Enkrid
+**
+** Under the GNU Affero General Public License, version 3 only: see license.
+*/
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "rules_swept.h"
+
+static const char *const SYSTEM[6] = { "malloc", "calloc", "realloc",
+    "os_reserve", "os_event_create", "os_thread_start" };
+
+constexpr unsigned MOST = 4000;
+
+static uint32_t refusals;
+
+/* The image of a world that made the call as many times as did, and ran. */
+static bool twin(const swept_t *peer, bool did, rules_bytes_t *b,
+    rules_try_t *t)
+{
+    static swept_t s;
+    bool ok = swept_open(&s, peer, t);
+
+    if (ok && did && swept_do(&s))
+        ok = kept_fail(t, "%s is refused with all its memory: %s",
+            SWEPT_NAMES[s.call], plan_heard.error);
+    ok = ok && swept_after(&s, did, t);
+    if (ok && s.w.h.w)
+        *b = rules_take(s.w.h.w, -1);
+    plan_close(&s.w);
+    return (ok);
+}
+
+/* A refused call names the memory, and the world is as its twin. */
+static bool judge(swept_t *s, const char *call, unsigned at, bool did,
+    rules_bytes_t want, rules_try_t *t)
+{
+    char what[96];
+    rules_bytes_t is = {};
+    bool ok;
+
+    snprintf(what, sizeof(what), "after %s with %s %u refused, %s",
+        SWEPT_NAMES[s->call], call, at, did ? "which works later"
+        : "which is refused");
+    if (!swept_after(s, did, t))
+        return (false);
+    if (s->w.h.w)
+        is = rules_take(s->w.h.w, -1);
+    ok = !want.at || rules_same(want, is, t, what);
+    free(is.at);
+    return (ok);
+}
+
+static bool says_memory(void)
+{
+    return (plan_said("memory") || plan_said("the operating system would "
+        "not") || plan_said("thread"));
+}
+
+/*
+** Refuses call at. In 1 trial of 2 the call runs again with all its memory
+** at once, in the others the world is judged first. The libraries of a module
+** share their globals. So after a refused reload, the module that stays has
+** the plan of the refused one, and what it says of its terms is no claim.
+*/
+static bool refuse(const swept_t *peer, const char *call, unsigned at,
+    const rules_bytes_t *want, bool *end, rules_try_t *t)
+{
+    static swept_t s;
+    const bool again = at % 2 != 0;
+    bool ok = swept_open(&s, peer, t);
+    int refused;
+
+    if (!ok)
+        return (false);
+    kept_refuse(call, at);
+    refused = swept_do(&s);
+    *end = !kept_is_refused();
+    kept_refuse(call, 0);
+    refusals += refused != 0;
+    if (!refused && !*end)
+        ok = kept_fail(t, "%s works with %s %u refused, and does not tell it",
+            SWEPT_NAMES[s.call], call, at);
+    if (refused && (*end || !says_memory()))
+        ok = kept_fail(t, "%s with %s %u %s is refused: %s",
+            SWEPT_NAMES[s.call], call, at, *end ? "allowed" : "refused",
+            plan_heard.error);
+    if (ok && refused && again) {
+        refused = swept_do(&s);
+        ok = !refused || kept_fail(t, "%s is refused again after %s %u: %s",
+            SWEPT_NAMES[s.call], call, at, plan_heard.error);
+    }
+    ok = ok && judge(&s, call, at, !refused, want[!refused], t);
+    if (refused && s.call >= SWEPT_RELOAD && s.call <= SWEPT_RELOAD_BOTH)
+        plan_heard.strange = 0;
+    plan_close(&s.w);
+    return (ok);
+}
+
+/* The seed names a pair: 1 call of the host, and 1 function. */
+bool rules_swept(rules_try_t *t)
+{
+    static swept_t peer;
+    const uint64_t pair = t->seed % (6 * SWEPT_CALLS);
+    const char *call = SYSTEM[pair / SWEPT_CALLS];
+    const bool lies = t->flag && !strcmp(t->flag, "twice");
+    rules_bytes_t want[2] = {};
+    bool end = false;
+    unsigned at = 0;
+    bool ok;
+
+    peer = (swept_t){ .call = (enum swept_call)(pair % SWEPT_CALLS),
+        .draw = t->seed * 0x9e3779b97f4a7c15ull };
+    refusals = 0;
+    ok = swept_peer(&peer, t) && twin(&peer, lies, &want[0], t)
+        && twin(&peer, true, &want[1], t);
+    while (ok && !end && ++at < MOST)
+        ok = refuse(&peer, call, at, want, &end, t);
+    if (ok && at == MOST)
+        ok = kept_fail(t, "%s makes no end of %s", SWEPT_NAMES[peer.call],
+            call);
+    printf("swept: seed %llu: %s, %s: %u calls, %u refusals\n",
+        (unsigned long long)t->seed, SWEPT_NAMES[peer.call], call,
+        at ? at - 1 : 0, refusals);
+    free(want[0].at);
+    free(want[1].at);
+    swept_drop(&peer);
+    return (ok);
+}

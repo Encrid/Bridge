@@ -84,7 +84,6 @@ void storage_compare_marks(const storage_t *r, row_mark_t *now,
     now->born = p.old ? p.old->born : p.tick;
     if (p.old != now || is_since(*get_row_stamp(r, t), r->marked))
         moved = mark_who(&p, get_who(r, &r->tables[t]));
-    now->last = moved ? p.tick : p.old->last;
     for (uint32_t i = 0; i < now->count; i++) {
         c = &now->columns[i];
         p.stamped = is_since(*get_stamp(r, t, c->id), r->marked);

@@ -33,19 +33,6 @@ void test_spend_work(host_t *h)
     host_close(h);
 }
 
-void test_spawn_to_ceiling(host_t *h)
-{
-    bridge_artifact_t a;
-
-    if (host_open(h))
-        return;
-    test_state_module(&a, "test:flood@0.1.0", "flood");
-    a.cfg.spawns = strtol(h->arg, nullptr, 10);
-    host_load(h, &a);
-    host_run_frames(h, 2);
-    host_close(h);
-}
-
 void test_fill_ring(host_t *h)
 {
     bridge_artifact_t a;

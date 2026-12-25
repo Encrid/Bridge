@@ -6,7 +6,7 @@ import fnmatch
 import re
 
 import prose
-from shared import arguments, config, report
+from shared import arguments, config_of, report
 
 CITATION = re.compile(r'`[^`\n]*\.md`(?:,\s*\*[^*\n]+\*)?')
 PUNCTUATION = re.compile(r'[^a-z0-9]')
@@ -110,7 +110,7 @@ def scopes(documents):
 
 def main():
     root = arguments().root
-    settings = config(root)
+    settings = config_of(root)
     documents = prose.documents(root)
     listed = exceptions(settings)
     faults = []

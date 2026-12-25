@@ -141,11 +141,26 @@ static bool takes_own(refused_t *x, uint32_t steps, rules_try_t *t)
     return (!t->why[0]);
 }
 
+/*
+** The systems run right after the refused call, before a write. With validate,
+** none of them wrote a column that it did not declare.
+*/
+static bool runs_on(refused_t *x, rules_try_t *t)
+{
+    refused_forget(x);
+    rules_frame(&x->s);
+    if (strstr(x->heard, "that it did not declare to write"))
+        snprintf(t->why, sizeof(t->why), "the frame after %s: %.300s",
+            x->k ? x->k->name : "a step", x->heard);
+    return (!t->why[0]);
+}
+
 /* Runs each step and each trial, and keeps the image after each of them. */
 static bool run_world(refused_plan_t *p, bool refuses, rules_try_t *t)
 {
     static refused_t x;
-    bool ok = refused_open(&x, t->seed, t->seed % 4 == 2
+    rules_rng_t r = { t->seed * 0x9e3779b97f4a7c15ull };
+    bool ok = refused_open(&x, t->seed, rules_below(&r, 4) == 2
         ? REFUSED_BARE : REFUSED_PLAIN);
 
     if (!ok)
@@ -166,6 +181,7 @@ static bool run_world(refused_plan_t *p, bool refuses, rules_try_t *t)
             ok = refuse(&x, t);
         else if (x.k && x.k->kind == REFUSED_BOTH)
             (void)x.k->run(&x);
+        ok = ok && runs_on(&x, t);
         refused_after(&x);
         rules_frame(&x.s);
         p->image[i] = rules_take(x.s.h.w, -1);

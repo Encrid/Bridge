@@ -586,7 +586,18 @@ A config that Bridge refuses before the module exists stops nothing: `on_error` 
 A stopped world refuses `bridge_run_phase`, and each load, unload and reload of a module other than the one that stopped it.
 A load or a reload of that module that succeeds lets the world run again.
 An unload of that module lets the world run again, without it.
+If another module of `BRIDGE_FAIL` stopped in the meantime, the world stays stopped for that one, with a record that names it.
 `bridge_list_modules` and `bridge_destroy` work on a stopped world.
+
+### How a host learns of a stop
+
+The result of a call tells what the call did. It does not tell that the last barrier of the call stopped the world.
+A host learns of the stop in two ways:
+
+- During that call, the sink gets the record `the world has stopped: <reason>`: *A stopped world*.
+- The next `bridge_run_phase` gives 1, with a record of the same text.
+
+A module of `BRIDGE_SKIP` that Bridge stopped shows as `BRIDGE_STOPPED` too, so `bridge_list_modules` does not tell a stop of the world.
 
 ## bridge_module_config_t
 
@@ -685,12 +696,15 @@ The next record of that failure ends with `. Held back since the last of these l
 A record of a barrier fault tells a number of changes. A record held back adds its number to a sum of the gap.
 The next record then tells `<number>, and <sum> more in <count> records held back`.
 Bridge tells each count that is still held when the module stops, is unloaded or is reloaded, and when the world is destroyed.
-That record ends with `. Held back since the last of these lines: <count>`, or with `: <sum> in <count> records held back since the last of these lines`.
+That record gives no reason, only `system '<system>' failed` or `observer '<observer>' failed`.
+It ends with `. Held back since the last of these lines: <count>`, or with `: <sum> in <count> records held back since the last of these lines`.
 
 Bridge refuses 0, and each value below 0 other than `BRIDGE_NONE`.
 The gap changes only the records: each failure counts as before.
 
 When a count gets to `max_system_failures`, Bridge stops the module at the next barrier.
+An image can put a count at the limit, if the module of its world had a higher one. The next failure then stops the module.
+
 A stopped module runs no system and no observer, and its components stay. A reload brings it back, and an unload removes it.
 The barrier that stops the module gives its log lines to the sink of the host after the record of the stop.
 These include the lines that a system or an observer wrote before it failed. A full log ring drops lines, and a record counts them: *Running out*.
@@ -955,7 +969,9 @@ A host that ignores the result can lose a world that stays.
 7. Bridge writes the settings into the component that `config` names.
 8. A barrier applies what `init` queued, and writes the spans of the module.
 
-The result is 0 if the module is loaded, its `init` gave 0, and the world can run it. Else the result is 1, with a record.
+The result is 0 if the module is loaded. Else the result is 1, with a record, and the module is not in the world.
+
+An observer that hears the last barrier can stop the world, and the result is 0 then: *How a host learns of a stop*.
 From the sink, the result is 1, with no record.
 A config that is refused before the module exists stops nothing. A failure after that, also of its settings, stops the world if `on_error` is `BRIDGE_FAIL`.
 
@@ -989,6 +1005,7 @@ Step 3 removes each component of `BRIDGE_ON_DESTROY_KEEP` that no other loaded m
 Thus `shutdown` releases what the module keeps in them: `docs/extern/bridge_abi.h.md`, *bridge_on_destroy*.
 
 The result is 0 if the module was loaded. Else the result is 1, with a record.
+An observer of another module can stop the world at the last barrier. The result is 0 then too: *How a host learns of a stop*.
 From the sink, the result is 1, with no record.
 `docs/extern/bridge_abi.h.md`, *bridge_on_unload* tells which components stay, and what becomes of the entities of a component that goes.
 
@@ -1023,12 +1040,14 @@ Each id and each byte goes to one instance only.
 The changes of the `shutdown` of the old instance apply before those of the `reload` of the new one.
 An id that the new instance took is held until then, so the old instance cannot change it.
 
-The result is 0 if every new instance runs. Else the result is 1, and nothing of the list changes. The free ids stay too.
+The result is 0 if every new instance is in place. A stop at the last barrier does not change it: *How a host learns of a stop*.
+
+Else the result is 1, and nothing of the list changes. The free ids stay too.
 An id that a refused `reload` spawned names no entity, and the old instance can spawn the same id. Do not keep it.
 What a refused `reload` wrote over bytes that the old instance had allocated stays written, as the two share them.
 
 The next barrier publishes the spans of the old instances again, so `bridge_checksum` can differ until then.
-A refused rebuild records `no module of the group is reloaded: <reason>`. A list of no module is refused.
+A refused rebuild records `no module of the group is reloaded: <reason>`. For a list of no module, the reason is `the group is empty`.
 From the sink, the result is 1, with no record.
 
 A reload keeps the components, their rows and the entities. Bridge does not write the settings again.
@@ -1220,6 +1239,7 @@ An exclusive system runs alone in step 1, with steps 2 to 5 right before it and 
 In its call, each change applies at once, and its observers run at the barrier after it: `docs/extern/bridge_abi.h.md`, *An apply*.
 
 The result is 0 if the phase ran. A system that failed is a record, and does not change the result.
+A barrier of the phase that stops the world does not change it either: *How a host learns of a stop*.
 
 The result is 2 if the phase ran and a system or an observer gave `BRIDGE_END`: `docs/extern/bridge_abi.h.md`, *BRIDGE_END*.
 The result is 3 if the phase ran and a system gave `BRIDGE_AGAIN`: `docs/extern/bridge_abi.h.md`, *BRIDGE_AGAIN*.
@@ -1516,6 +1536,7 @@ Then it lists each table by id. A table whose rows changed comes with `BRIDGE_CH
 A spawn, a move, a destroy and a detach change the rows of a table. After a destroy, the last row takes the place of the gone row.
 A table that lost its last row since is listed with its rows, so a tool knows that it is gone.
 The ticks compare as the change ticks do, so the list holds across the wrap of 32 bits.
+It can name more than what changed if `since` is more than 1073741824 ticks old.
 
 The result is how many items there are, and Bridge writes as many as fit in `max`. So a host with too small a room calls again.
 The result is -1 while `track_changes` is off, or if the call cannot read.
@@ -1576,12 +1597,18 @@ The result is -1 too if the call cannot read, or after the world stopped.
 A delta holds only the rows that changed since `since`, of each table and of each column.
 So its bytes grow with the changed rows, not with the rows of a table.
 A table that the image of `since` may not hold comes whole.
+
 Of the index, it holds only the pages of 64 entries with a change. It holds the cells, the heap and the shares only where they changed.
+For a tick that is more than 2^30 ticks back, a delta can hold more rows. It is good then too.
+A delta that starts more than 2^31 ticks back is refused where a world takes it, since a tick is a count of 32 bits.
 
 To find the rows, Bridge keeps marks: the tables as they were at the last take, with a tick for each row.
 Each take brings them up to date, and compares only the tables with a new stamp of `track_changes`.
-So a delta never holds a write that no term of a system allowed.
+So a delta after a take holds no write to a row or to a cell that no term of a system allowed.
 The marks take about the memory of the tables once more. They exist only after the first take, and an apply of an image drops them.
+
+A delta can hold a write that no term allowed in 2 cases. A singleton has no mark, so each delta holds its value.
+After an apply of an older image, the stamps of later ticks stay until the world is past them.
 
 A host takes a delta since the tick of an image or a delta that it took.
 Bridge keeps no state of a peer. The net part of the host picks `since`, such as the last tick that a peer acked, as the ghost snapshots of Unity Netcode do.
@@ -1664,6 +1691,8 @@ For a delta, the reason can also be one of these:
 - `the join differs from the state that the delta states`
 - `a column of the delta names no type`
 - `there is no memory for the image of the delta`
+
+*An image refused* gives each other reason.
 
 ## bridge_seed_image
 
@@ -1889,6 +1918,11 @@ A save keeps the description of each type it wrote, as `bridge_describe` gave it
 A type with no old description here is read in its layout of now. So a save passes each such type whose layout it cannot vouch for.
 A field of an enum or a bitmask with no old description is refused: the integer or the constants of its type could have changed.
 
+A host can read the descriptions from a file that it cannot trust, so `bridge_relay` trusts none of their bytes.
+Descriptions that hold one another more than 64 deep are refused.
+The work of a relay grows as the bytes of the descriptions and of the value do, and not as their square.
+Bridge does not read the old names that an old description states.
+
 ## bridge_relay
 
 `bridge_relay` writes the value of `bytes` into `out`, in the layout that the type has now, with `w` the world and `r` what it reads.
@@ -1905,6 +1939,7 @@ Bridge writes it, ended by a zero, only when `lost` has room for it with that ze
 
 The result is -1 for a null `r`, or for a call that cannot read: *Reading the world*.
 It is -1 too, with a record, for a value that cannot carry: *A relay refused*.
+A value holds no bit of a toggle, so `bridge_relay` tells nothing of a row that is off. A host keeps that bit beside the value: *bridge_edit_kind*.
 `bridge_relay` changes nothing in the world, so a host can call it for each value before the first write.
 
 ## Writing the world
@@ -2004,7 +2039,7 @@ A string for a component goes in its edit instead, since the field owns its byte
 | `BRIDGE_EDIT_TOGGLE` | Turns the row of a toggle on or off, by `value`. The entity must hold the type once the barrier of the call has run. |
 | `BRIDGE_EDIT_SEND` | Sends a message of the type, with `value`, as `send` does. The id is 0. |
 
-An attach of a toggle turns its row on, so a host that restores a row that was off attaches, then toggles off.
+An attach that adds a toggle gives a row that is on, and an attach to an entity that carries it keeps the bit. So a host that restores a row that was off attaches, then toggles off.
 Bridge sets the bits of the toggle edits after the barrier of the call, and counts each column again, so the count stays right.
 
 ## bridge_edit_t
@@ -2064,6 +2099,7 @@ A `count` of 0 queues nothing and still runs the barrier, then gives 0. The barr
 Bridge gives each message to the sink in a record.
 In a quote, a word in angle brackets is a part that changes. `<module>` is the identity of a module.
 `<reason>` is one of the texts that follow the quote, or a text that a backend wrote.
+Bridge cuts a reason after 255 bytes, and a text of its own after 511 bytes.
 Each record of Bridge has the level `BRIDGE_ERR`, unless its group tells another level.
 
 ### The deployment
@@ -2139,6 +2175,129 @@ A function writes one of these records when it refuses the call, and gives 1:
 The reason of `the world has stopped` is in *A stopped world*.
 A call from another thread while a call of the world runs gives 1 and writes no record: *The library*.
 
+### An image refused
+
+`bridge_apply_image` and `bridge_seed_image` write this reason after `the image is refused:` or `the seed is refused:`.
+The world of the host can differ from the world of the image:
+
+- `its budget, its knobs or its phases differ from this world`
+- `the cells of a type are outside [budget] columns`
+- `it holds another count of sections`
+- `its modules differ from the modules of this world`
+- `its types differ from the types of this world`
+- `it holds another count of types`
+- `it names a system that this world does not have`
+- `it holds another count of systems`
+- `it leaves out a system of this world`
+- `its references are more than [budget] references`
+- `a table block is outside [budget] columns`
+- `a system matches more tables than [budget] tables`
+- `its messages are more than [budget] messages`
+- `its tables are more than [budget] tables`
+- `it holds another count of id ranges`
+- `its entity index is empty or longer than [budget] entities`
+- `its entity index ends before the last id range`
+- `a type of the image is past [budget] types`
+- `it holds more types than [budget] types`
+
+The bytes of a delta can be damaged:
+
+- `it ends inside the section`
+- `a pad byte is not 0`
+- `a section holds bytes past its content`
+- `bytes follow its last section`
+- `a part of the cells of the delta is not 1`
+- `a singleton of the delta is cut short`
+- `the head of the cells of the delta is not 0 or 1, then 0`
+- `an entry of the heap of the delta holds no bytes, and the image holds no block of its place and length`
+- `an entry of the heap of the delta is out of its order, or its length or its flag is wrong`
+- `the head of the heap of the delta is not its count, then 0`
+- `the heap of the delta and its image join to another count of blocks than the delta states`
+- `the delta leaves out a page that its image does not hold`
+- `a page of the delta is out of its order or past its index`
+- `the delta holds more pages than its entity index`
+- `the index of the delta is neither whole nor in pages`
+- `a module of the delta keeps ids that its image does not hold`
+- `a part of the delta differs from the table of its image`
+- `a column of the delta is not a column of its table`
+- `a run of references of the delta is out of its order or past its pool`
+- `the delta leaves out a reference that its image does not hold`
+- `a page of the references of the delta is out of its order or past its index`
+- `the references of the delta are neither whole nor in parts`
+- `a table of the delta is out of its order`
+- `a table of the delta is neither whole nor a part`
+- `the tables of the delta hold more rows than its index`
+- `the tables of the delta are more than [budget] columns`
+- `a run of the delta is out of its order or past the rows of its table`
+- `a run of a share of the delta is empty, out of its order, or past its use`
+- `a share of the delta differs from its image`
+- `a range of a share of the delta is not in its image, or its runs are not followed by 0`
+- `the head of the heap of the delta is not 0 or 1, then 0`
+- `the head of the shares of the delta is not 0 or 1, then 0`
+
+The bytes of an image or of a joined delta can be damaged:
+
+- `an entity of the index is not where its table holds it`
+- `the free entities do not form one list, or a row of a table has no entity`
+- `a list of a value names no block of its own in the heap`
+- `a block of the heap belongs to no list`
+- `a spawn block or a clone holds an id that its module does not hold`
+- `the references do not form their lists`
+- `its count of references differs from the fields of its entities`
+- `a row of a sparse set holds no live entity, or two rows hold one entity`
+- `a direct-indexed cell is given to no live entity`
+- `a row holds an id outside the entity index`
+- `its tables are more than [budget] tables`
+- `the free or kept tables do not form one list`
+- `two tables hold one set, or a system does not list the tables it matches`
+- `two places of the shared memory overlap`
+- `a bit is set past its count`
+- `a section is out of its order`
+- `a section reaches past the end of the image`
+- `a queue is longer than its room`
+- `a queued change breaks a rule of its op`
+- `a queued change holds a value outside its rules`
+- `a spawn block holds an id outside the entities`
+- `it is shorter than its header`
+- `it is not an image of Bridge`
+- `it has another version`
+- `it is another kind of image`
+- `its length differs from the length it states`
+- `a flag is neither 0 nor 1`
+- `a module breaks a rule of the modules`
+- `a mark of a queue is out of its order`
+- `a mark of a queue is not at the start of a change`
+- `a reference points outside its pool`
+- `a list of references starts outside its pool`
+- `a column is not a type of its table`
+- `a table of the rows differs from its table`
+- `the rows leave out a table with rows`
+- `a table holds a type that no table can hold`
+- `a share is outside the persistent arena`
+- `the use of a share is outside the share`
+- `a share has more ranges than the image holds`
+- `a gap of free space breaks the order of the gaps`
+- `its free space has more gaps than the region holds`
+- `a block of the heap is outside the heap or out of order`
+- `its heap has more blocks than the heap holds`
+- `its count of doomed blocks differs from its blocks`
+- `its shares of the arena count other ranges`
+- `a system breaks a rule of the systems`
+- `a system matches a table outside the tables`
+- `a message breaks a rule of the messages`
+- `a table breaks a rule of the tables`
+- `an id range takes from outside its range`
+- `its header holds other ticks than its world`
+
+The host can be out of memory:
+
+- `there is no memory for the check of the world`
+- `there is no memory for a copy of the world`
+- `there is no memory for the marks of a queue`
+- `there is no memory for the ranges of a share`
+- `there is no memory for the gaps of its free space`
+- `there is no memory for the seed`
+
 ### A relay refused
 
 `bridge_relay` writes this record when the value cannot carry to the layout of now:
@@ -2155,6 +2314,7 @@ The reason is a refusal of a reload that the change of layout meets: `docs/exter
 - `description <index> is not one that bridge_describe wrote`
 - `no type '<component>' is in the world`
 - `type '<component>' holds itself`
+- `the descriptions hold one another more than 64 deep`
 - `type '<component>' is <bytes> bytes aligned to <align>, and its descriptor makes it <bytes> aligned to <align>`
 - `the value has <bytes> bytes, and '<component>' had <bytes>`
 - `a room of <bytes> bytes holds no value of '<component>': it has <bytes>`
@@ -2352,7 +2512,7 @@ The reason is one of these:
 
 The reason is a reason of `did not load`, or one of these:
 
-- `what it keeps another way, <count> of its components, could not be moved: [budget] tables of <count> or [budget] columns of <bytes> bytes has no room for the rows where they are to go, while they are still where they were`
+- `what it keeps another way, <count> of its components, could not be moved: [budget] tables of <count>, [budget] columns of <bytes> bytes or [budget] references of <count> has no room for the rows where they are to go, while they are still where they were`
 - `out of memory: there was none to carry across the values of what it keeps another way, <count> of its components`
 
 `bridge_reload` writes this record, at the level `BRIDGE_WARN`, for each loss that the reload made:

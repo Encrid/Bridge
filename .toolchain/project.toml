@@ -3,6 +3,8 @@ name = "Bridge"
 targets = ["x86_64-windows-gnu", "x86_64-linux-gnu", "aarch64-macos", "aarch64-linux-gnu", "aarch64-windows-gnu"]
 
 [test]
+no_reason = 1414
+no_inputs = 50
 refusal = '^Traceback \(most recent call last\):|ERROR: AddressSanitizer|ERROR: LeakSanitizer|runtime error:|Assertion failed:|Assertion .+ failed\.'
 cases = "tests/shared/cases"
 timeout = 120
@@ -10,3 +12,9 @@ copies = 6
 tables = true
 writers = ["abi_refuse", "module_refuse", "reload_refuse", "say_error", "say_about", "module_fail", "config_refuse", "schema_refuse", "snprintf", "printf"]
 
+[commits]
+added_verbs = ["break", "clamp", "cut", "decide", "design", "destroy", "end", "excuse", "export", "flush", "fold",
+    "forge", "group", "grow", "hash", "hold", "install", "key", "lay", "leave", "lend", "let", "log", "look",
+    "match", "order", "part", "port", "profile", "put", "quote", "reach", "relay", "reload", "renumber", "reset",
+    "reword", "scan", "seed", "select", "send", "share", "ship", "shorten", "shut", "spoil", "stage", "stamp",
+    "sweep", "time", "walk"]

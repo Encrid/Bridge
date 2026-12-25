@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "bridge_work.h"
 #include "schema_reader.h"
 
 static bool is_name_char(char c)
@@ -38,6 +39,7 @@ void schema_read_next(schema_reader_t *r)
     size_t n = 0;
     const char *at = r->at;
 
+    BRIDGE_WORK();
     r->cut = false;
     while (*at == ' ' || *at == '\t' || *at == '\n' || *at == '\r')
         at++;

@@ -1,0 +1,161 @@
+/*
+** Copyright (C) 2026 Enkrid
+**
+** Under the GNU Affero General Public License, version 3 only: see license.
+*/
+#include <stdio.h>
+
+#include "rules_levels.h"
+
+const char *const LEVELS_ID[LEVELS_MODULES] = { "pa:one@0.1.0",
+    "pb:two@0.1.0", "pc:three@0.1.0" };
+
+/*
+** The full name of a system: the first 4 names of a module are systems, and
+** the others are observers. The last name of all is never loaded.
+*/
+const char *levels_name(uint32_t name)
+{
+    static const char *const MODULES[LEVELS_MODULES] = { "pa:one", "pb:two",
+        "pc:three" };
+    static char out[LEVELS_NAMES][24];
+    const uint32_t i = name % LEVELS_OWN;
+
+    if (name == LEVELS_NAMES - 1)
+        return ("pd:none:sa");
+    snprintf(out[name], sizeof(out[name]), "%s:%c%c",
+        MODULES[name / LEVELS_OWN], i < 4 ? 's' : 'o',
+        (char)('a' + (i < 4 ? i : i - 4)));
+    return (out[name]);
+}
+
+static void draw_terms(levels_system_t *s, rules_rng_t *r)
+{
+    static const enum bridge_oper OPERS[4] = { BRIDGE_AND, BRIDGE_AND,
+        BRIDGE_OPTIONAL, BRIDGE_NOT };
+    const bool hears = s->phase == LEVELS_PHASES - 1;
+
+    s->terms = 1 + rules_below(r, LEVELS_TERMS);
+    for (uint32_t i = 0; i < s->terms; i++) {
+        s->type[i] = rules_below(r, LEVELS_TYPES);
+        while (i && s->type[i] == s->type[0])
+            s->type[i] = rules_below(r, LEVELS_TYPES);
+        s->access[i] = 1 + (rules_below(r, 4) == 0);
+        s->oper[i] = i ? OPERS[rules_below(r, hears ? 3 : 4)] : BRIDGE_AND;
+    }
+    if (!s->alone && rules_below(r, 4) == 0)
+        s->changes = 1u << rules_below(r, LEVELS_TYPES);
+}
+
+/*
+** A module states each system before most of the later ones of its phase.
+** One that runs alone is no system of before, since the plan has none.
+*/
+void levels_draw_module(levels_module_t *m, uint32_t which, rules_rng_t *r)
+{
+    const uint32_t systems = 1 + rules_below(r, 4);
+    const uint32_t count = systems + rules_below(r, LEVELS_OWN - 3);
+
+    *m = (levels_module_t){ .count = count };
+    for (uint32_t i = 0; i < count; i++) {
+        levels_system_t *s = &m->s[i];
+
+        s->name = which * LEVELS_OWN + (i < systems ? i : 4 + i - systems);
+        s->phase = i < systems ? (s->name + (rules_below(r, 8) == 0)) % 2
+            : LEVELS_PHASES - 1;
+        s->alone = i < systems && rules_below(r, 8) == 0;
+        draw_terms(s, r);
+        if (s->alone) {
+            s->terms = 1;
+            s->access[0] = BRIDGE_READ;
+        }
+        for (uint32_t j = 0; j < i && !s->alone; j++)
+            if (m->s[j].phase == s->phase && rules_below(r, 8))
+                s->before |= 1u << j;
+    }
+}
+
+/*
+** Pairs of a random order of the names, so they make no cycle: each name
+** and the next one of its phase, or some of them. 1 of 6 sets has a pair
+** the other way, and 1 of 12 a pair of 2 phases.
+*/
+void levels_draw_pairs(levels_pairs_t *p, const levels_state_t *s,
+    rules_rng_t *r)
+{
+    const bool all = rules_below(r, 3) != 0;
+    const bool turns = rules_below(r, 6) == 0;
+    const bool crosses = rules_below(r, 12) == 0;
+    uint32_t last[LEVELS_PHASES] = { UINT32_MAX, UINT32_MAX, UINT32_MAX };
+    uint32_t rank[LEVELS_NAMES] = {};
+    uint32_t phase;
+    uint32_t k;
+
+    p->count = 0;
+    for (uint32_t i = 0; i < LEVELS_NAMES; i++) {
+        k = rules_below(r, i + 1);
+        rank[i] = rank[k];
+        rank[k] = i;
+    }
+    for (uint32_t i = 0; i < LEVELS_NAMES; i++) {
+        phase = rank[i] % LEVELS_OWN < 4 ? rank[i] % 2 : LEVELS_PHASES - 1;
+        for (uint32_t m = 0; m < LEVELS_MODULES; m++)
+            for (uint32_t j = 0; j < s->m[m].count; j++)
+                if (s->m[m].s[j].name == rank[i] && !(crosses && !(i % 5)))
+                    phase = s->m[m].s[j].phase;
+        if (last[phase] != UINT32_MAX && (all || rules_below(r, 2))) {
+            const bool turned = turns && rules_below(r, 8) == 0;
+
+            p->pair[p->count][turned] = last[phase];
+            p->pair[p->count++][!turned] = rank[i];
+        }
+        last[phase] = rank[i];
+    }
+}
+
+static int put_list(char *out, size_t room, uint32_t mask, uint32_t from)
+{
+    int at = 0;
+
+    for (uint32_t i = from; i < 32; i++)
+        if (mask >> i & 1)
+            at += snprintf(out + at, room - (size_t)at, "%s%u",
+                at ? "," : "", i - from);
+    return (at ? at : snprintf(out, room, "-"));
+}
+
+/* The lines of a module: its types, then its systems in their order. */
+void levels_plan(const levels_module_t *m, plan_t *p)
+{
+    static const char *const PHASES[2] = { "update", "present" };
+    char terms[48];
+    char before[24];
+    char changes[24];
+    uint32_t systems = 0;
+    int at;
+
+    p->count = 0;
+    for (uint32_t k = 0; k < LEVELS_TYPES; k++)
+        plan_add(p, "t 1 1 4 4 pa:T%u { uint32_t v; }", k);
+    for (uint32_t i = 0; i < m->count; i++) {
+        const levels_system_t *s = &m->s[i];
+
+        at = 0;
+        for (uint32_t k = 0; k < s->terms; k++)
+            at += snprintf(terms + at, sizeof(terms) - (size_t)at,
+                "%s%u.%u.%u", k ? "," : "", s->type[k], s->access[k],
+                (uint32_t)s->oper[k]);
+        systems += s->phase < LEVELS_PHASES - 1;
+        (void)put_list(before, sizeof(before), s->before, s->phase
+            < LEVELS_PHASES - 1 ? 0 : systems);
+        (void)put_list(changes, sizeof(changes), s->changes, 0);
+        if (s->phase == LEVELS_PHASES - 1)
+            plan_add(p, "o %u %s %s %s -", (uint32_t)BRIDGE_ON_ATTACH, terms,
+                before, changes);
+        else if (s->alone)
+            plan_add(p, "x %s %u 0 0", PHASES[s->phase], s->type[0]);
+        else
+            plan_add(p, "s %s %s %s %s", PHASES[s->phase], terms, before,
+                changes);
+    }
+}

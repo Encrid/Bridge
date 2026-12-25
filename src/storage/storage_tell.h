@@ -95,8 +95,8 @@ static inline void tell_observers(const storage_t *r, const seen_t *seen)
         owed = get_owed(r, o, seen);
         leaves = owed & BRIDGE_ON_LEAVE;
         for (uint32_t k = 0; leaves && k < o->count; k++)
-            r->olds[k] = get_value(r, (uint32_t)seen->id,
-                r->types[o->type[k]]);
+            r->olds[k] = set_has(seen->before, o->type[k]) ? get_value(r,
+                (uint32_t)seen->id, r->types[o->type[k]]) : 0;
         if ((owed != 0) & !deaf)
             o->heard(o->ctx, seen->id, (enum bridge_event)owed,
                 ((leaves != 0) & !blank) ? r->olds : nullptr);

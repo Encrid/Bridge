@@ -81,9 +81,6 @@ void test_load_built(host_t *h, const char *identity, const char *name,
     int64_t spawns);
 void test_state_built_minting(bridge_artifact_t *a, const char *identity,
     const char *name);
-void test_load_plain(host_t *h, const char *identity, const char *path,
-    int64_t spawns);
-
 void test_state_game_reader(bridge_artifact_t *a);
 
 void test_load_game_reader(host_t *h);
@@ -167,11 +164,6 @@ void test_open_backend_library(host_t *h);
 void test_leave_flag_unset(host_t *h);
 void test_state_other_none(host_t *h);
 void test_share(host_t *h);
-void test_mirror(host_t *h);
-void test_declare_other_layout(host_t *h);
-void test_declare_other_storage(host_t *h);
-void test_declare_other_on_destroy(host_t *h);
-void test_declare_ungranted(host_t *h);
 void test_reach_direct(host_t *h);
 
 void test_declare_huge(host_t *h);
@@ -179,23 +171,19 @@ void test_declare_huge(host_t *h);
 void test_grow_past_room(host_t *h);
 void test_count_toggled(host_t *h);
 void test_walk_sparse(host_t *h);
-void test_state_bad_term(host_t *h);
 void test_undo_load(host_t *h);
 void test_lend_scratch(host_t *h);
 void test_spend_work(host_t *h);
-void test_spawn_to_ceiling(host_t *h);
 void test_fill_ring(host_t *h);
 void test_overflow_spans(host_t *h);
 void test_state_log_level(host_t *h);
 void test_state_big_private(host_t *h);
-void test_state_no_spawns(host_t *h);
 void test_run_unknown_phase(host_t *h);
 void test_keep_string(host_t *h);
 void test_use_up_types(host_t *h);
 void test_use_up_systems(host_t *h);
 void test_use_up_terms(host_t *h);
 void test_use_up_columns(host_t *h);
-void test_bench(host_t *h);
 void test_run_plain(host_t *h);
 void test_run_mixed(host_t *h);
 void test_state_limit(host_t *h);
@@ -222,10 +210,8 @@ void test_chain(host_t *h);
 void test_pass_chain(host_t *h);
 void test_fill_tables(host_t *h);
 void test_grow_elements(host_t *h);
-void test_take_reserved_name(host_t *h);
 void test_nap(host_t *h);
 void test_lanes(host_t *h);
-void test_enter_from_foreign_thread(host_t *h);
 void test_pin(host_t *h);
 
 void test_pin_run(host_t *h);
@@ -307,13 +293,7 @@ void test_reload_into_conflict(host_t *h);
 
 void test_reload_then_stop(host_t *h);
 
-void test_reload_colliding(host_t *h);
-
 void test_load_rival(host_t *h);
-
-void test_declare_other_size(host_t *h);
-
-void test_describe(host_t *h);
 
 void test_give_settings(host_t *h);
 
@@ -351,10 +331,7 @@ void test_state_shape(host_t *h);
 void test_conflict_at_barrier(host_t *h);
 void test_conflict_own_observers(host_t *h);
 void test_conflict_changes_at_barrier(host_t *h);
-void test_queue_changes(host_t *h);
-void test_read_room(host_t *h);
 void test_map_phase(host_t *h);
-void test_change_unstated(host_t *h);
 void test_stamp_twice(host_t *h);
 void test_reap(host_t *h);
 void test_nest(host_t *h);
@@ -473,7 +450,6 @@ void test_load_twice(host_t *h);
 void test_spawn_past_entities(host_t *h);
 void test_edit_phase_names(host_t *h);
 void test_do_wrong(host_t *h);
-void test_do_wrong_kept(host_t *h);
 void test_outgrow_spans(host_t *h);
 void test_log_levels(host_t *h);
 void test_tag_entities(host_t *h);

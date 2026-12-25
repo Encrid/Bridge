@@ -68,7 +68,8 @@ static int load(plan_world_t *w, const failing_one_t *x, uint32_t which,
 {
     const plan_module_t m = { .identity = IDENTITIES[which],
         .file = FILES[peer][which], .grants = TYPES,
-        .grant_count = which ? FAILING_TYPES : 0, .failures = x->failures,
+        .grant_count = which ? FAILING_TYPES : 0,
+        .failures = peer ? 1 : x->failures,
         .reload = again, .guarded = x->guarded };
 
     return (plan_load(w, plan, &m));
@@ -106,7 +107,11 @@ static bool try_idle(failing_t *s, rules_try_t *t)
     return (true);
 }
 
-/* A new world of the same modules takes the image, and gives the same. */
+/*
+** A new world of the same modules takes the image, and gives the same. Its
+** modules stop at 1 failure, so the image can state more failures than they
+** may have. It then runs, and says why it stops one.
+*/
 static bool judge(failing_t *s, rules_try_t *t)
 {
     plan_world_t peer;
@@ -123,6 +128,8 @@ static bool judge(failing_t *s, rules_try_t *t)
     if (ok && (bridge_checksum(s->w.h.w, &sums[0])
         || bridge_checksum(peer.h.w, &sums[1]) || sums[0] != sums[1]))
         ok = kept_fail(t, "the checksums differ: %s", plan_heard.error);
+    if (ok)
+        (void)bridge_run_phase(peer.h.w, "update");
     plan_close(&peer);
     return (ok);
 }

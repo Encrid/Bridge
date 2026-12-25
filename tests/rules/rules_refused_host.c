@@ -4,6 +4,7 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include <stdlib.h>
+#include <string.h>
 
 #include "rules_refused.h"
 
@@ -79,6 +80,25 @@ static bool try_image(refused_t *x)
     return (got > 0);
 }
 
+/* States more types in the first section: the names of modules lie first. */
+static void add_types(rules_bytes_t b)
+{
+    const uint32_t many = UINT32_MAX;
+    uint64_t at = 0;
+    uint32_t count;
+    uint32_t len;
+
+    (void)rules_section(b, 0, &at);
+    at += 16;
+    memcpy(&count, b.at + at, 4);
+    at += 4;
+    for (uint32_t i = 0; i < count; i++) {
+        memcpy(&len, b.at + at, 4);
+        at += 8 + (len + 3ull) / 4 * 4;
+    }
+    memcpy(b.at + at, &many, 4);
+}
+
 /* A cut image after a good one, then the types of a load in a new world. */
 static bool try_seed(refused_t *x)
 {
@@ -89,8 +109,10 @@ static bool try_seed(refused_t *x)
 
     h.w = bridge_create(&h.cfg, x->s.h.sink, nullptr);
     if (h.w && !bridge_seed_image(h.w, b.at, (uint64_t)b.len)) {
-        refused = x->refuse
-            && bridge_seed_image(h.w, b.at, (uint64_t)b.len - 8) > 0;
+        if (x->k->arg)
+            add_types(b);
+        refused = x->refuse && bridge_seed_image(h.w, b.at, (uint64_t)b.len
+            - (x->k->arg ? 0 : 8)) > 0;
         refused_state(&a, A_ID, "refuser-a", &(refused_given_t){});
         if (!bridge_load(h.w, &a))
             x->side = rules_take(h.w, -1);
@@ -182,6 +204,8 @@ static const refused_trial_t HOST[] = {
         try_seed_late, 0, 0 },
     { "seed-cut", "bridge_seed_image", "the seed is refused", try_seed, 0,
         REFUSED_BOTH },
+    { "seed-types", "bridge_seed_image", "it holds more types than",
+        try_seed, 1, REFUSED_BOTH },
     { "spawn-list", "bridge_spawn", "it gives no list", try_spawn, FEW_NONE,
         0 },
     { "spawn-many", "bridge_spawn", "and 9 are asked", try_spawn, FEW_MANY,

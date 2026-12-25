@@ -11,7 +11,7 @@
 
 static const char ME[] = "pa:one@0.1.0";
 
-/* T0 and T1 are in tables. T2 and T3 are sparse sets. */
+/* T0 and T1 are in tables. T2 and T3 are sparse sets. M is a message. */
 static bool open_world(changes_t *s, rules_try_t *t)
 {
     const plan_module_t m = { .identity = ME, .file = "planned" };
@@ -20,9 +20,11 @@ static bool open_world(changes_t *s, rules_try_t *t)
 
     for (uint32_t k = 0; k < CHANGES_TYPES; k++)
         plan_add(&p, "t 1 %u 4 4 pa:T%u { uint32_t v; }", 1 + k / 2, k);
+    plan_add(&p, "t 1 %u 4 4 pa:M { uint32_t v; }", (uint32_t)BRIDGE_MESSAGE);
     s->w.wide = true;
     if (plan_open(&s->w) || plan_load(&s->w, &p, &m))
         return (kept_fail(t, "no world: %s", plan_heard.error));
+    s->message = plan_find_type(s->w.h.w, "pa:M");
     for (uint32_t k = 0; k < CHANGES_TYPES; k++) {
         (void)snprintf(name, sizeof(name), "pa:T%u", k);
         s->types[k] = plan_find_type(s->w.h.w, name);
@@ -116,18 +118,21 @@ static bool copy(const changes_t *s, rules_try_t *t)
 /*
 ** bridge_read_changes lists a sparse set when a value or a row of it
 ** changed, also with its last row, and a table when its rows changed. So it
-** does in a world that took the image: docs/extern/bridge.h.md.
+** does in a world that took the image, and at each age of the world. Before
+** the first write, it lists nothing since the tick of the new world:
+** docs/extern/bridge.h.md.
 */
 bool rules_changes(rules_try_t *t)
 {
     static changes_t s;
+    static const changes_shown_t none;
     rules_rng_t r = { t->seed ^ 0x4be98134a5976fd3ull };
     bool ok;
 
     s = (changes_t){};
-    ok = open_world(&s, t);
+    ok = open_world(&s, t) && changes_judge(&s, 0, &none, t);
     for (uint32_t i = 0; ok && i < 96; i++)
-        ok = step(&s, &r, t);
+        ok = (rules_below(&r, 6) || kept_age(&s.w, &r, t)) && step(&s, &r, t);
     ok = ok && copy(&s, t);
     if (ok && !s.emptied)
         ok = kept_fail(t, "no sparse set lost its last row");

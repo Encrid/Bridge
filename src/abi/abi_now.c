@@ -16,6 +16,7 @@ int abi_apply_now(module_t *m, int refused)
         return (refused);
     if (m->w->validate)
         schedule_validate_system(m->systems[run->slot]);
+    m->systems[run->slot]->applied = true;
     block_note_work(m->w, m);
     block_apply(m->w, false);
     if (run->filters)

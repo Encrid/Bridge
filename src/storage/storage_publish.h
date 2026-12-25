@@ -35,7 +35,8 @@ typedef struct {
     const storage_t *r;
     const bridge_system_t *sys;
     const storage_terms_t *s;
-    uint32_t index;
+    uint64_t id;
+    bool led;
 } row_test_t;
 
 static inline uint32_t get_access_bytes(const module_t *m)

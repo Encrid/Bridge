@@ -16,7 +16,7 @@ It reads the line ends of Windows and of Linux.
 | `retired(text, words)` | Gives a fault for each retired word of `words` in `text`. |
 | `refused(args, settings)` | Gives each name of the files of `[check] refuse`, with the file as the configuration writes it. |
 | `called(text, names)` | Gives a fault for each call of a refused name in `text`. |
-| `case_files(root, settings)` | Gives each file `.toml` of `ours` in the folder of `[test] cases`: *The case files*. |
+| `case_files(root, settings)` | Gives each file `.toml` of `ours` in the folder of `[test] cases` and in `.toolchain/tests/cases`: *The case files*. |
 | `unparsed(text)` | Gives the fault of a text that `tomllib` does not read, with its line. |
 | `main()` | Runs the check. |
 
@@ -74,8 +74,8 @@ The message is `<path>:<line>: a comment`.
 
 ## The case files
 
-`text.py` also reads each file `.toml` of the folder of `[test] cases`, `tests/cases` by default, with `tomllib`.
-It takes the files of `ours` with the tests, so it skips a file that git ignores. The other checks do not read this folder.
+`text.py` also reads each file `.toml` of the folder of `[test] cases`, `tests/cases` by default, and of `.toolchain/tests/cases`, with `tomllib`.
+It takes the files of `ours` with no folder left out, so it skips a file that git ignores. The other checks do not read `.toolchain/tests/cases`.
 If `[test] cases` names a folder outside the project, `text.py` stops: `[test] cases names <folder>, which is outside the project`.
 
 A case file that `tomllib` does not read, for example with a key 2 times in one table, makes `test` stop. Thus `check` finds it first.

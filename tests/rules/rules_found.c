@@ -12,10 +12,12 @@
 
 constexpr uint32_t FOUND_TYPES = 4;
 constexpr uint32_t FOUND_IDS = 6;
-constexpr uint32_t FOUND_IMAGES = 4;
+constexpr uint32_t FOUND_IMAGES = 5;
+constexpr uint32_t FOUND_OTHERS = 8;
 
 static const char FIRST[] = "pa:one@0.1.0";
 static const char SECOND[] = "pb:two@0.1.0";
+static const char THIRD[] = "pc:three@0.1.0";
 static const char *const GRANTS[FOUND_TYPES] = { "pa:T0", "pa:T1", "pa:T2",
     "pa:T3" };
 
@@ -44,15 +46,17 @@ static void draw(found_trial_t *x, rules_rng_t *r)
 
 /*
 ** Loads module m, which declares each type, those of the mask first. So the
-** order of its slots is the same if it finds the types of the mask before.
+** order of its slots is the same if it finds the types of the mask before. A
+** reload gives each type another layout, and 2 of them another storage. It
+** has a system, which destroys the entities that it walks.
 */
 static bool load(plan_world_t *w, const found_trial_t *x, uint32_t m,
-    bool finds)
+    bool finds, bool again)
 {
     plan_t p = {};
     plan_module_t s = { .identity = m ? SECOND : FIRST, .file = m
         ? "planned-two" : "planned", .grants = GRANTS,
-        .grant_count = m ? FOUND_TYPES : 0 };
+        .grant_count = m ? FOUND_TYPES : 0, .reload = again };
     uint32_t k;
 
     for (k = 0; k < FOUND_TYPES; k++)
@@ -63,9 +67,47 @@ static bool load(plan_world_t *w, const found_trial_t *x, uint32_t m,
         if ((x->found >> k & 1) == i / FOUND_TYPES)
             continue;
         plan_add(&p, "p %u", x->policy[m][k]);
-        plan_add(&p, "t 1 1 4 4 pa:T%u { uint32_t v; }", k);
+        plan_add(&p, again ? "t 1 %u 8 4 pa:T%u { uint32_t v; uint32_t w; }"
+            : "t 1 %u 4 4 pa:T%u { uint32_t v; }", 1 + again * k / 2, k);
     }
+    if (again)
+        plan_add(&p, "n 2");
+    if (again)
+        plan_add(&p, "s update 0.1.%u - -", BRIDGE_OPTIONAL);
     return (!plan_load(w, &p, &s));
+}
+
+/*
+** The types of a third module take the places of the types that are gone, and
+** the module that found one has no right to an entity that carries them.
+*/
+static bool take_places(plan_world_t *w)
+{
+    static const uint32_t zero;
+    const plan_module_t s = { .identity = THIRD, .file = "planned-three" };
+    bridge_edit_t e[FOUND_OTHERS];
+    uint64_t ids[FOUND_OTHERS];
+    uint32_t k = FOUND_OTHERS;
+    char name[16];
+    plan_t p = {};
+
+    for (uint32_t i = 0; i < FOUND_OTHERS; i++)
+        plan_add(&p, "t 1 1 4 4 pc:T%u { uint32_t v; }", i);
+    if (plan_load(w, &p, &s) || bridge_spawn(w->h.w, THIRD, ids,
+        FOUND_OTHERS))
+        return (false);
+    for (uint32_t i = 0; i < FOUND_OTHERS; i++) {
+        (void)snprintf(name, sizeof(name), "pc:T%u", i);
+        e[i] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, plan_find_type(w->h.w,
+            name), ids[i], &zero };
+    }
+    if (bridge_write(w->h.w, THIRD, e, k)
+        || bridge_run_phase(w->h.w, "update") || !plan_heard.count)
+        return (false);
+    while (k && bridge_read_value(w->h.w, e[k - 1].id, e[k - 1].type,
+        (bridge_buffer_t){}) == 1)
+        k--;
+    return (!k);
 }
 
 static bool carry(plan_world_t *w, const found_trial_t *x)
@@ -92,9 +134,9 @@ static bool run_world(const found_trial_t *x, bool finds,
     static plan_world_t w;
     bool ok;
 
-    w = (plan_world_t){};
-    ok = !plan_open(&w) && load(&w, x, 0, false)
-        && load(&w, x, 1, finds);
+    w = (plan_world_t){ .wide = true };
+    ok = !plan_open(&w) && load(&w, x, 0, false, false)
+        && load(&w, x, 1, finds, false);
     if (ok)
         image[0] = rules_take(w.h.w, -1);
     ok = ok && carry(&w, x);
@@ -103,9 +145,13 @@ static bool run_world(const found_trial_t *x, bool finds,
     ok = ok && !bridge_unload(w.h.w, x->second_goes ? SECOND : FIRST);
     if (ok)
         image[2] = rules_take(w.h.w, -1);
-    ok = ok && !bridge_unload(w.h.w, x->second_goes ? FIRST : SECOND);
+    ok = ok && load(&w, x, !x->second_goes, finds, true);
     if (ok)
         image[3] = rules_take(w.h.w, -1);
+    ok = ok && take_places(&w) && !bridge_unload(w.h.w, x->second_goes
+        ? FIRST : SECOND);
+    if (ok)
+        image[4] = rules_take(w.h.w, -1);
     plan_close(&w);
     return (ok);
 }
@@ -113,7 +159,8 @@ static bool run_world(const found_trial_t *x, bool finds,
 static bool run_trial(const found_trial_t *x, rules_try_t *t)
 {
     static const char *const WHEN[FOUND_IMAGES] = { "after the loads",
-        "after the write", "after the first unload", "after both unloads" };
+        "after the write", "after the first unload", "after the reload",
+        "after both unloads" };
     rules_bytes_t image[2][FOUND_IMAGES] = {};
     bool ok = run_world(x, false, image[0]) && run_world(x, true, image[1]);
 
@@ -129,11 +176,86 @@ static bool run_trial(const found_trial_t *x, rules_try_t *t)
     return (ok);
 }
 
+/* A system that found the type of the old instance makes the reload fail. */
+static bool try_used(rules_rng_t *r, rules_try_t *t)
+{
+    static plan_world_t w;
+    static const char *const USES[5] = { "q 0 1 1 1 0,1,1,0",
+        "q 0 1 1 1 0,1,2,0", "b 0 sa update 0 0 1 - 0",
+        "q 0 1 1 2 1,1,1,0,0,1,1,0", "b 0 sa update 0 1,0 2 - 0" };
+    const plan_module_t old = { .identity = FIRST, .file = "planned" };
+    const plan_module_t new = { .identity = FIRST, .file = "planned",
+        .reload = true };
+    plan_t p = {};
+    bool ok;
+
+    w = (plan_world_t){};
+    plan_add(&p, "t 1 1 4 4 pa:T0 { uint32_t v; }");
+    ok = !plan_open(&w) && !plan_load(&w, &p, &old);
+    p = (plan_t){};
+    plan_add(&p, "f pa:T0");
+    plan_add(&p, "t 1 1 4 4 pa:T1 { uint32_t v; }");
+    plan_add(&p, "%s", USES[rules_below(r, 5)]);
+    plan_add(&p, "t 1 1 8 4 pa:T0 { uint32_t v; uint32_t w; }");
+    ok = ok && plan_load(&w, &p, &new) && plan_said("type 'pa:T0' is "
+        "declared another way than 'sa' found it");
+    if (!ok)
+        snprintf(t->why, sizeof(t->why), "a system uses the old type: %s",
+            plan_heard.error);
+    plan_close(&w);
+    return (ok);
+}
+
+/*
+** The second module declares the type too. Or it has a type with a field of it,
+** and the first one goes. Then a reload or a load of the first one that states
+** another storage layout is refused. The refusal names the second module only
+** if it declares the type.
+*/
+static bool try_storage(rules_rng_t *r, bool stays, rules_try_t *t)
+{
+    static plan_world_t w;
+    static const char *const IS[3] = { "a sparse set", "a toggle",
+        "direct-indexed" };
+    const uint32_t to = rules_below(r, 3);
+    const plan_module_t one = { .identity = FIRST, .file = "planned" };
+    const plan_module_t two = { .identity = SECOND, .file = "planned-two",
+        .grants = GRANTS, .grant_count = 2 };
+    const plan_module_t new = { .identity = FIRST, .file = "planned",
+        .reload = stays };
+    char text[160];
+    plan_t p = {};
+    bool ok;
+
+    w = (plan_world_t){ .wide = true };
+    plan_add(&p, "t 1 1 4 4 pa:T0 { uint32_t v; }");
+    ok = !plan_open(&w) && !plan_load(&w, &p, &one);
+    if (!stays) {
+        p = (plan_t){};
+        plan_add(&p, "t 1 1 4 4 pa:T1 { T0 v; }");
+    }
+    ok = ok && !plan_load(&w, &p, &two)
+        && (stays || !bridge_unload(w.h.w, FIRST));
+    plan_forget();
+    p = (plan_t){};
+    plan_add(&p, "t 1 %u 4 4 pa:T0 { uint32_t v; }", BRIDGE_SPARSE_SET + to);
+    (void)snprintf(text, sizeof(text), "type 'pa:T0' is stated as %s here, "
+        "and it was declared as a table%s", IS[to], stays ? ". It is also "
+        "declared by 'pb:two@0.1.0'" : "");
+    ok = ok && plan_load(&w, &p, &new) && plan_said(text)
+        && (stays || !plan_said("It is also declared by"));
+    if (!ok)
+        snprintf(t->why, sizeof(t->why), "no refusal \"%s\": %s", text,
+            plan_heard.error);
+    plan_close(&w);
+    return (ok);
+}
+
 /*
 ** A type that a module found and then declares is a type that it declares:
 ** docs/extern/bridge_abi.h.md, find. So a world whose module finds its types
 ** first is equal to its twin, whose module only declares them, after each
-** load, write and unload.
+** load, write, reload and unload.
 */
 bool rules_found(rules_try_t *t)
 {
@@ -143,7 +265,8 @@ bool rules_found(rules_try_t *t)
 
     for (uint32_t i = 0; ok && i < 6; i++) {
         draw(&x, &r);
-        ok = run_trial(&x, t);
+        ok = run_trial(&x, t) && try_used(&r, t) 
+            && try_storage(&r, true, t) && try_storage(&r, false, t);
     }
     return (ok);
 }

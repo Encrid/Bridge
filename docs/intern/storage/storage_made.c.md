@@ -13,6 +13,9 @@ What each budget sizes is in `docs/intern/storage/storage_create.h.md`, *What bo
 | `storage_make_apart` | For each slot of a sparse set: its type, its table and its index `where`. For each direct-indexed slot: its type and its bits `given`. |
 | `storage_make_terms` | The types and their records. The records of terms, with their lists and their terms. The lists of systems and of observers. |
 
+`begin_stamps` gives the first stamps, those of what never changed: `get_old_stamp` of `docs/intern/storage/storage_since.h.md`.
+So a world that took an image gives the same stamps as the world that made it. The columns of another table get it when the table opens.
+
 There is a table id for each archetype there may be, and one for each sparse set.
 A part for which the budget asks no room still gets one place, so that `calloc` gets a size above 0.
 The lists of types, of sparse sets, of direct-indexed types and of records of terms each have one more place than there may be.

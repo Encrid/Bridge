@@ -13,9 +13,9 @@ If that finds no room, it gives `STORAGE_NO_ROOM`, and nothing changed.
 
 Otherwise, for each changed entity, in the order of the fold:
 
-1. `take_values` copies into `was` the value of each moved type that the entity has.
+1. `take_values` copies into `was` the value of each moved type that the entity has. For a toggle, it notes if the row is off.
 2. `place_one` places the entity.
-3. `write_values` writes each value it had as its new type, where the entity now has that type. It carries the cells of its lists: `docs/intern/storage/storage_convert_lists.c.md`.
+3. `write_values` writes each value it had as its new type, where the entity now has that type. It carries the cells of its lists: `docs/intern/storage/storage_convert_lists.c.md`. It turns a toggle off again if its row was off.
 
 A new value is zero, except for the runs of the move, which `write_runs` copies.
 Last, each block of the heap that an old type owned passes to its new type, with `heap_rekey`.
@@ -34,7 +34,7 @@ So a conversion that has no memory changes nothing, and any number of moves fits
 
 | Function | Result |
 | --- | --- |
-| `take_values` | Copies the value of each moved type that the entity at `index` has, one after the other. Writes into `had` where each was, or 0 for a type it does not have. |
+| `take_values` | Copies the value of each moved type that the entity at `index` has, one after the other. Writes into `had` `HAD_ON`, `HAD_OFF` for a toggle whose row is off, or 0 for a type it does not have. |
 | `write_runs` | Writes the value of one moved type as its new type. It copies the runs of bytes of the old value `was` into the new value at `to`. |
 | `write_values` | Writes each value that the placed entity had of a moved type, as the type it became. |
 | `convert_all` | Places each changed entity once, with its values carried across. Then gives the blocks of each old type to its new type, settles the references, forgets the fold and frees the empty tables. |

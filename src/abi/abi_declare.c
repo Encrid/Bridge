@@ -64,17 +64,19 @@ static uint32_t take_slot(const declaring_t *g)
     module_t *m = g->m;
     declared_type_t *c = g->c;
     uint32_t i = 0;
-    bool cut = BRIDGE_CUT(declare_found);
 
-    while (i < m->declared_count && m->declared[i] != c)
+    while (i < m->declared_count && m->declared[i] != c
+        && (!g->was || m->declared[i] != g->was))
         i++;
+    if (i < m->declared_count && m->declared[i] != c)
+        abi_take_found(g, i);
     if (i == m->declared_count) {
         m->declared[i] = c;
         m->may_write[i] = abi_is_writable(m, c);
         storage_let_use(m->w->storage, m, c->type, m->may_write[i]);
         m->declared_count++;
         abi_hold_declared(g, i);
-    } else if (!m->policy[i] & !cut) {
+    } else if (!m->policy[i] & !BRIDGE_CUT(declare_found)) {
         c->users--;
         abi_hold_declared(g, i);
     }

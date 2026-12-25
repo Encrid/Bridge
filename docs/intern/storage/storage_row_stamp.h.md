@@ -15,4 +15,5 @@ The stamps are null while `track_changes` is off, and `stamp_rows` then does not
 | Function | Result |
 | --- | --- |
 | `get_row_stamp` | Where the stamp of the rows of table `t` is. |
+| `begin_stamps` | Gives the rows of each table, and the columns of table 0, the stamp of what never changed. |
 | `stamp_rows` | Gives the rows of table `t` the tick of the world. |

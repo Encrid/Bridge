@@ -9,6 +9,7 @@
 static const rules_entry_t RULES[] = {
     { "relay", rules_relay },
     { "reload", rules_reload },
+    { "relisted", rules_relisted },
     { "declare", rules_declare },
     { "found", rules_found }
 };

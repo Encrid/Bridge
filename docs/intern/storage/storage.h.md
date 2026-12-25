@@ -210,8 +210,9 @@ How `storage_convert` ended.
 | `storage_validate_scan` | Reports to the caller every type with a changed column: `docs/intern/storage/storage_validate.c.md`, *Functions*. |
 | `storage_validate_baseline` | Takes the columns as the baseline of the next check: `docs/intern/storage/storage_validate.c.md`, *Functions*. |
 | `storage_validate_cells` | Checks the blocks out of the tables for `validate`: `docs/intern/storage/storage_validate_cells.c.md`, *Functions*. |
-| `storage_make_writable` | Makes the set `writable` of a module: `docs/intern/storage/storage_slots.c.md`, *Functions*. |
-| `storage_let_use` | Records what a module declares, and what it may write: `docs/intern/storage/storage_slots.c.md`, *Functions*. |
+| `storage_make_writable` | Makes the set `writable` of a module: `docs/intern/storage/storage_uses.c.md`, *Functions*. |
+| `storage_let_use` | Records what a module declares, and what it may write: `docs/intern/storage/storage_uses.c.md`, *Functions*. |
+| `storage_end_use` | Forgets that a module declares a type: `docs/intern/storage/storage_uses.c.md`, *Functions*. |
 | `storage_let_keep` | Records whether a destroy keeps a type, and whether a clone copies it: `docs/intern/storage/storage_husk.c.md`, *Functions*. |
 | `storage_reserve` | Sets ids aside for a module: `docs/intern/storage/storage_ids.c.md`, *Functions*. |
 | `storage_hold_runs` | Sizes the heap of the runs: `docs/intern/storage/storage_hold.c.md`, *Functions*. |
@@ -223,6 +224,7 @@ How `storage_convert` ended.
 | `storage_count_table` | Writes the count of the rows on of each toggle of a table: `docs/intern/storage/storage_toggle.c.md`. |
 | `storage_count_written` | Writes the count of each toggle that a system writes, in each table of its spans: `docs/intern/storage/storage_toggle.c.md`. |
 | `storage_mark_written` | Marks each column that a system writes, in each table of its spans: `docs/intern/storage/storage_stamp.c.md`. |
+| `storage_tick` | Adds 1 to `ticks` of the world: `docs/intern/storage/storage_age.c.md`. |
 | `storage_filter_spans` | Writes in the query slot of a system the tables whose filtered columns changed: `docs/intern/storage/storage_stamp.c.md`. |
 | `storage_set_toggle` | Sets the bit of a toggle row for a write of the host, and counts its column: `docs/intern/storage/storage_toggle.c.md`. |
 | `storage_list_tables` | The tables that the host sees: `docs/intern/storage/storage_host.c.md`, *Functions*. |
@@ -239,7 +241,7 @@ How `storage_convert` ended.
 | `storage_seed_image` | Keeps the ids of the types of an image for the declares to come: `docs/intern/storage/storage_seed.c.md`. |
 | `storage_read_value` | A copy of a component of an entity, with its state: `docs/intern/storage/storage_host_value.c.md`, *Functions*. |
 | `storage_match` | The entities that a query of the host matches: `docs/intern/storage/storage_match.c.md`, *Functions*. |
-| `storage_count_tables` | Counts the table ids: `docs/intern/storage/storage_publish.c.md`, *Functions*. |
+| `storage_count_tables` | Counts the table ids: `docs/intern/storage/storage_slots.c.md`, *Functions*. |
 | `storage_usage` | Tells the live and the peak entities and tables: `docs/intern/storage/storage_usage.c.md`, *Functions*. |
 | `storage_is_reshaped` | Tells if the columns of a table moved: `docs/intern/storage/storage_usage.c.md`, *Functions*. |
 | `storage_count_carriers` | Counts the entities that carry a type: `docs/intern/storage/storage_carriers.c.md`, *Functions*. |

@@ -36,5 +36,6 @@ bool reload_hold(reload_world_t *s, rules_try_t *t, rules_rng_t *r);
 bool reload_state_loss(reload_world_t *s, rules_try_t *t, rules_rng_t *r);
 
 bool rules_reload(rules_try_t *t);
+bool rules_relisted(rules_try_t *t);
 
 #endif

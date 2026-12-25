@@ -3,7 +3,7 @@
 # Under the GNU Affero General Public License, version 3 only: see license.
 import re
 
-from shared import arguments, config, document, ours, report
+from shared import arguments, config_of, document, ours, report
 
 
 def named(name, text):
@@ -37,7 +37,7 @@ def spans(root, doc):
 
 def main():
     root = arguments().root
-    makes = config(root).get('check', {}).get('makes', {})
+    makes = config_of(root).get('check', {}).get('makes', {})
     headers = [path for path in sorted(ours(root)) if path.startswith('include/') and path.endswith('.h')]
     found = []
     for path in headers:

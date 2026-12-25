@@ -54,10 +54,6 @@ name = "undefined"
 sources = ["tests/modules/undefined.c", "tests/modules/idle.c"]
 
 [[modules]]
-name = "insist"
-sources = ["tests/modules/insist.c", "tests/modules/idle.c"]
-
-[[modules]]
 name = "crowd"
 sources = ["tests/modules/crowd.c", "tests/modules/idle.c"]
 
@@ -812,6 +808,7 @@ variants = [{ name = "sliced-pin-shared", defines = ["BRIDGE_ROWS_CHECKED", "SLI
 [[modules]]
 name = "scripted"
 sources = ["tests/modules/scripted/*.c"]
+variants = [{ name = "scripted-insists", defines = ["SCRIPTED_INSISTS"] }]
 
 [[modules]]
 name = "refuser"
@@ -835,6 +832,9 @@ variants = [{ name = "shapes-1", defines = ["TURN=1"] }, { name = "shapes-2", de
 name = "heir"
 sources = ["tests/modules/heir.c"]
 variants = [{ name = "heir-owner", defines = ["OWNER"] }]
+
+[[modules]]
+name = "strayed"
 
 [[modules]]
 name = "finds_row"

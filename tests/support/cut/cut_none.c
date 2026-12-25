@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "bridge_cut_test.h"
 #include "cut.h"
 
 #define CUT_NAME(program) #program
@@ -22,13 +23,25 @@ const char *cut_self(const char *set)
     return (self);
 }
 
+uint64_t cut_work(void)
+{
+    return (0);
+}
+
+/* Sets how far a barrier moves the tick. Gives whether this build can. */
+bool cut_ticks(uint32_t step)
+{
+    (void)step;
+    return (false);
+}
+
 /*
 ** Runs the line, and gives 1 if the program found a fault. system gives the
 ** exit code itself on Windows, and 256 times it on POSIX. Each other status
-** is a crash, or a run of no rule. It says a line that [test] refusal of
-** project.toml names, so that no false row can fail by it.
+** is a crash, or a run of no rule, and gives CUT_CRASHED. It says a line that
+** [test] refusal of project.toml names, so that no false row can fail by it.
 */
-static int run_line(const char *line)
+static int run_line(const char *line, const char *cut)
 {
     int status;
 
@@ -36,10 +49,11 @@ static int run_line(const char *line)
     status = system(line);
     if (!status)
         return (0);
-    if (status != 1 && status != 256)
-        printf("Assertion failed: the program of the cut ended with %d\n",
-            status);
-    return (1);
+    if (status == 1 || status == 256)
+        return (1);
+    printf("Assertion failed: the program of the cut %s ended with %d\n",
+        cut, status);
+    return (CUT_CRASHED);
 }
 
 /*
@@ -60,12 +74,11 @@ int cut_pick(int count, char **words, const char *cut)
     at = snprintf(line, sizeof(line), "\"%.*s%s\"", (int)folder, self,
         &CUT_TEXT(TEST_CUT_PROGRAM)[1]);
 
-    (void)cut;
     for (int i = 1; i < count && at < (int)sizeof(line); i++)
         at += snprintf(line + at, sizeof(line) - (size_t)at, " %s", words[i]);
     if (at >= (int)sizeof(line)) {
         printf("cut: the words of the run are too long\n");
         return (1);
     }
-    return (run_line(line));
+    return (run_line(line, cut));
 }

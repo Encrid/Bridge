@@ -3,12 +3,30 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "rules_kept.h"
 #include "rules_spoiled.h"
 
 static const rules_entry_t RULES[] = {
     { "retyped", rules_retyped },
     { "spoiled", rules_spoiled },
     { "stray", rules_stray },
+    { "strayed", rules_strayed },
+    { "filtered", rules_filtered },
+    { "aging", rules_aging },
+    { "leaves", rules_leaves },
+    { "posts", rules_posts },
+    { "gaps", rules_gaps },
+    { "leads", rules_leads },
+    { "given", rules_given },
+    { "orphans", rules_orphans },
+    { "outgrown", rules_outgrown },
+    { "moved", rules_moved },
+    { "swaps", rules_swaps },
+    { "crowded", rules_crowded },
+    { "halted", rules_halted },
+    { "shape", rules_shape },
+    { "swept", rules_swept },
+    { "joined", rules_joined },
     { "full", rules_full },
     { "heir", rules_heir },
     { "room", rules_room }

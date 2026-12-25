@@ -41,30 +41,6 @@ void bridge_stop(bridge_world_t *w, const char *identity, const char *what)
         identity);
     w->stopped_by = w->stopped_why;
     w->stopped_stem = w->stopped_name;
-    say_error(w, "the world has stopped: %s", w->stopped_why);
-}
-
-void bridge_resume(bridge_world_t *w, const module_t *m)
-{
-    say_t about = { m, nullptr, BRIDGE_NOTICE };
-
-    if (!w->stopped_stem)
-        return;
-    w->stopped_by = nullptr;
-    w->stopped_stem = nullptr;
-    say_about(w, &about, "the world runs again: module '%s' is back",
-        m->identity);
-}
-
-void bridge_give_up(bridge_world_t *w, const module_t *m)
-{
-    say_t about = { m, nullptr, BRIDGE_NOTICE };
-    bool kept = BRIDGE_CUT(give_up);
-
-    if (!w->stopped_stem | kept)
-        return;
-    w->stopped_by = nullptr;
-    w->stopped_stem = nullptr;
-    say_about(w, &about, "the world runs again: module '%s' is unloaded, "
-        "and it goes on without it", m->identity);
+    if (!BRIDGE_CUT(stop_unsaid))
+        say_error(w, "the world has stopped: %s", w->stopped_why);
 }

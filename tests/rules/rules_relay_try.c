@@ -8,15 +8,6 @@
 
 #include "rules_relay.h"
 
-typedef struct {
-    alignas(8) uint8_t room[3][1024];
-    bridge_buffer_t was[3];
-    uint32_t count;
-    uint32_t len;
-    uint32_t size;
-    uint32_t align;
-} relay_olds_t;
-
 /* Adds an old description, as bridge_describe writes one. */
 static void describe(relay_olds_t *o, const char *name, enum bridge_kind kind,
     const char *desc)
@@ -64,7 +55,7 @@ static void describe_list(relay_olds_t *o, const relay_types_t *t)
 }
 
 /* The old descriptions of trial x: the type it relays comes first. */
-static void describe_olds(const relay_trial_t *x, relay_olds_t *o)
+void relay_describe_olds(const relay_trial_t *x, relay_olds_t *o)
 {
     char text[PLAN_LINE];
 
@@ -81,10 +72,38 @@ static void describe_olds(const relay_trial_t *x, relay_olds_t *o)
         describe_struct(o, &x->old, &x->old.c, "pl:C");
     if (!x->on_enum)
         describe_struct(o, &x->old, &x->old.n, "pl:N");
+    if (x->undescribed)
+        return;
     o->size = RELAY_PRIMS[x->old.e.base].size;
     o->align = o->size;
     relay_write_enum(&x->old.e, text, sizeof(text));
     describe(o, "pl:E", BRIDGE_ENUM, text);
+}
+
+/* A relay writes its value alone, and a refused one writes no byte. */
+static bool writes_past(const relay_trial_t *x)
+{
+    uint32_t at = x->refusal[0] ? 0 : x->size;
+
+    while (at < RELAY_ROOM && x->out[at] == 0xa5)
+        at++;
+    return (at < RELAY_ROOM);
+}
+
+/* The text of the losses is written only where it fits with its zero. */
+static bool keeps_lost(const relay_trial_t *x, const char *lost)
+{
+    const size_t len = strlen(x->lost);
+    size_t at = 0;
+
+    if (!x->refusal[0] && x->lost_room > len) {
+        if (strcmp(lost, x->lost))
+            return (false);
+        at = len + 1;
+    }
+    while (at < RELAY_TEXT && lost[at] == '#')
+        at++;
+    return (at == RELAY_TEXT);
 }
 
 static bool judge(relay_trial_t *x, int64_t got, const char *lost,
@@ -92,36 +111,50 @@ static bool judge(relay_trial_t *x, int64_t got, const char *lost,
 {
     const char *kind = RELAY_KIND_NAMES[x->kind];
 
-    if (x->refusal[0] && got == -1)
-        printf("relay: %s\n", plan_heard.error);
     if (x->refusal[0] && (got != -1 || !plan_said(x->refusal)))
         snprintf(t->why, sizeof(t->why), "%s: the relay gave %lld and said "
             "'%s', and the rule refuses it with '%s'", kind, (long long)got,
             plan_heard.error, x->refusal);
-    else if (!x->refusal[0] && (got != (int64_t)strlen(x->lost)
-        || strcmp(lost, x->lost)))
-        snprintf(t->why, sizeof(t->why), "%s: the relay gave %lld, lost "
-            "[%s] (%s), and the rule loses [%s]", kind, (long long)got, lost,
-            plan_heard.error, x->lost);
+    else if (!x->refusal[0] && got != (int64_t)strlen(x->lost))
+        snprintf(t->why, sizeof(t->why), "%s: the relay gave %lld (%s), and "
+            "the rule loses [%s]", kind, (long long)got, plan_heard.error,
+            x->lost);
+    else if (!keeps_lost(x, lost))
+        snprintf(t->why, sizeof(t->why), "%s: a room of %u bytes for the "
+            "losses holds [%.100s], and the rule loses [%s]", kind,
+            x->lost_room, lost, x->lost);
     else if (!x->refusal[0] && memcmp(x->out, x->want, x->size))
         snprintf(t->why, sizeof(t->why), "%s: the relay gave other bytes "
             "than the rule carries", kind);
+    else if (writes_past(x))
+        snprintf(t->why, sizeof(t->why), "%s: the relay wrote a byte that is "
+            "not of its value", kind);
     return (!t->why[0]);
+}
+
+/* Makes the call with a room for the losses, and judges the result. */
+bool relay_call(plan_world_t *w, relay_trial_t *x, bridge_relay_t *q,
+    rules_try_t *t)
+{
+    char lost[RELAY_TEXT + 1];
+
+    memset(lost, '#', RELAY_TEXT);
+    lost[RELAY_TEXT] = '\0';
+    if (x->lost_room)
+        q->lost = (bridge_buffer_t){ lost, x->lost_room };
+    memset(x->out, 0xa5, RELAY_ROOM);
+    plan_forget();
+    return (judge(x, bridge_relay(w->h.w, q), lost, t));
 }
 
 /* Relays the value of trial x, and judges the result by the rule. */
 bool relay_try(plan_world_t *w, relay_trial_t *x, rules_try_t *t)
 {
     static relay_olds_t o;
-    char lost[RELAY_TEXT] = "";
     bridge_relay_t q;
-    int64_t got;
 
-    describe_olds(x, &o);
+    relay_describe_olds(x, &o);
     q = (bridge_relay_t){ o.was, o.count, o.len, x->in, { x->out,
-        RELAY_ROOM }, { lost, sizeof(lost) } };
-    memset(x->out, 0xa5, RELAY_ROOM);
-    plan_forget();
-    got = bridge_relay(w->h.w, &q);
-    return (judge(x, got, lost, t));
+        RELAY_ROOM }, {} };
+    return (relay_call(w, x, &q, t));
 }

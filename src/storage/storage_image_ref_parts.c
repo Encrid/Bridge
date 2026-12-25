@@ -3,17 +3,19 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bridge_cut.h"
 #include "storage_image.h"
 #include "storage_page.h"
 
 static uint64_t count_runs(const storage_t *r, uint32_t since,
     uint32_t *runs)
 {
+    uint32_t end = r->ref_high + BRIDGE_CUT(read_past);
     uint64_t len = 0;
     bool was = false;
     bool now;
 
-    for (uint32_t i = 1; i < r->ref_high; i++) {
+    for (uint32_t i = 1; i < end; i++) {
         now = is_since(r->ref_stamps[i], since);
         *runs += now && !was;
         len += now ? 32u + 8u * !was : 0u;

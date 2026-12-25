@@ -9,7 +9,7 @@ import tomllib
 
 import build
 import fetch
-from shared import arguments, config, die, files, header, located, ours, report
+from shared import arguments, config_of, die, files, header, located, ours, report
 
 DEFINED = {ast.FunctionDef: 'function', ast.AsyncFunctionDef: 'function', ast.ClassDef: 'class'}
 PLACE = re.compile(r' \(at line (\d+), column \d+\)$')
@@ -89,12 +89,13 @@ def called(text, names):
 
 
 def case_files(root, settings):
-    folder = settings.get('test', {}).get('cases', 'tests/cases')
-    where = (root / folder).resolve()
-    if not where.is_relative_to(root.resolve()):
-        die('[test] cases names %s, which is outside the project' % folder)
-    prefix = where.relative_to(root.resolve()).as_posix() + '/'
-    return sorted(path for path in ours(root, tests=True) if path.endswith('.toml') and path.startswith(prefix))
+    prefixes = []
+    for folder in (settings.get('test', {}).get('cases', 'tests/cases'), '.toolchain/tests/cases'):
+        where = (root / folder).resolve()
+        if not where.is_relative_to(root.resolve()):
+            die('[test] cases names %s, which is outside the project' % folder)
+        prefixes.append(where.relative_to(root.resolve()).as_posix() + '/')
+    return sorted(path for path in ours(root, ()) if path.endswith('.toml') and path.startswith(tuple(prefixes)))
 
 
 def unparsed(text):
@@ -110,11 +111,11 @@ def unparsed(text):
 def main():
     args = arguments()
     root = args.root
-    settings = config(root)
+    settings = config_of(root)
     paths = ours(root)
     unicode = set(files(root, settings.get('check', {}).get('unicode', [])))
     words = settings.get('check', {}).get('retired', {})
-    worded = [path for path in ours(root, tests=True) if not path.startswith('.toolchain/')]
+    worded = [path for path in ours(root, ('.toolchain/tests/',)) if not path.startswith('.toolchain/')]
     names = refused(args, settings)
     code = [path for path in paths if path.startswith(('src/', 'include/')) and path.endswith(('.c', '.h'))]
     legal = notice()

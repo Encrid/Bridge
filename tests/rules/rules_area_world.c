@@ -7,12 +7,25 @@
 #include <stdio.h>
 
 #include "rules_area_world.h"
+#include "rules_cuts.h"
+#include "rules_filled.h"
+#include "rules_kept.h"
 
 static const rules_entry_t WORLD_RULES[] = {
     { "settings", rules_settings },
+    { "filled", rules_filled },
     { "log", rules_log },
     { "create", rules_create },
-    { "slices", rules_slices }
+    { "deployed", rules_deployed },
+    { "entered", rules_entered },
+    { "backed", rules_backed },
+    { "mapped", rules_mapped },
+    { "listed", rules_listed },
+    { "stated", rules_stated },
+    { "slices", rules_slices },
+    { "cuts", rules_cuts },
+    { "guarded", rules_guarded },
+    { "fenced", rules_fenced }
 };
 
 uint32_t rules_area_world(const rules_entry_t **rules)

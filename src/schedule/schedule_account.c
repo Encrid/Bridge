@@ -47,7 +47,7 @@ static void settle_module(bridge_world_t *w, module_t *m)
     const bridge_system_t *s = m->reached;
     const char *fault = m->fault_now;
     bool unlimited = BRIDGE_CUT(no_limit);
-    bool fail = !BRIDGE_CUT(fail_stops_world);
+    bool told = fault || BRIDGE_CUT(stop_no_fault);
 
     if (fault)
         m->failures++;
@@ -57,12 +57,12 @@ static void settle_module(bridge_world_t *w, module_t *m)
     m->fault_now = nullptr;
     m->reached = nullptr;
     if (m->stopped | ((m->max_failures <= 0) & !unlimited)
-        | (!s & (m->failures < m->max_failures)))
+        | (!s & (!told | (m->failures < m->max_failures))))
         return;
     m->stopped = !BRIDGE_CUT(stop_module);
     say_flush_module(w, m);
     say_stopped(w, m, s, fault);
-    if ((m->on_error == BRIDGE_FAIL) & fail)
+    if ((m->on_error == BRIDGE_FAIL) & !BRIDGE_CUT(fail_stops_world))
         bridge_stop(w, m->identity, "was stopped");
 }
 

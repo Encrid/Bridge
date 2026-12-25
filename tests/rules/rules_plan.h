@@ -15,17 +15,30 @@
 **   keep at a destroy, 16 to skip a clone, 32 times the place of on_unload,
 **   and 128 times a layout of tests/modules/played.h.
 ** - s <phase> <terms> <before> <changes>: the system sa, sb, ... in order,
-**   which says "ran" with the rows that its query walks, at its place.
+**   which says "ran" with the rows that its query walks, at its place, and
+**   "strange memory" if the row of its access is not as its terms, or an
+**   entry of the index names no place. With a
+**   target term, it says the count of its ids, and the sum of their indices.
 ** - o <events> <terms> <before> <changes> <attach>: the observer oa, ob,
 **   ... in order, which says "told <k>" for each trigger, "removed <k>"
 **   with the mask and the first 4 bytes of a removed value, and attaches
-**   the type of attach, zero, to each entity that entered it.
+**   the type of attach, zero, to each entity that entered it. For the event
+**   of a message, attach is the type of the message.
 ** - x <phase> <type> <drops> <answer>: a system in order, exclusive, and
 **   skipped with no row of its type. It says "ran" with its rows, destroys
 **   them if drops is 1, and answers 0, a failure of 3 (1), BRIDGE_END (2) or
 **   BRIDGE_AGAIN (3).
+** - v <phase> <type> <before> <add>: a system in order, exclusive, that
+**   filters its type by BRIDGE_CHANGED. It says "ran" with its rows, gives the
+**   type add to its first entity, says "gave" with it, and says "ran" again.
 ** - p <on_unload>: the policy of the types that the next lines declare.
-** - f <name>: finds a type, as api->find does.
+** - f <name> <size>: finds a type, as api->find does. With a size that is
+**   not 0, it has a place in the plan as one of the letter t.
+** - g <count> <stem>: the system sa finds the types <stem>0, <stem>1, ... at
+**   each run, and says "found" with how many gave a slot.
+** - l 1: each system of the letter s says "led" too, with the first 4
+**   types that have a column in its first span, as bits. With l 2, it says
+**   "carried" with the count of the entities that have the first type.
 ** - a <run> <changes>: the actor ca or cb, a system of the phase update of a
 **   kind of enum bridge_run. It runs after the actor before it.
 ** - c <actor> <run> <calls>: what an actor calls at a run of it, from 1, 4
@@ -36,9 +49,31 @@
 **   planned_answer of tests/modules/planned_answer.c.
 ** - i <ids>: the generation and the index of each entity of before, which
 **   the calls of the plan name by their turns, before those that they make.
+** - q <events> <idle> <run> <count> <terms>: a system, or an observer, with
+**   terms of 4 numbers that go over as they are:
+**   tests/modules/planned_state_raw.c.
+** - b <events> <name> <phase> <terms> <changes> <count> <before> <count>: a
+**   system, or an observer, with lists of slots that go over as they are:
+**   tests/modules/planned_state_raw.c.
+** - k <phase> <run> <type> <before>: a system in order that reads its type,
+**   of a kind of enum bridge_run. It says "ran" as the system of the letter s.
+** - d <kind> <on_unload> <storage> <on_destroy> <on_clone> <size> <align>
+**   <zero> <name> <descriptor>: a type whose numbers go over as they are.
+**   The byte of the name before the place zero is 0, if that is not 0. The
+**   name "-" is an empty one.
+** - e <entry> <delta> <stated> <slot> <id> <at> <len> <at 2> <len 2>
+**   <extra> <name>: 1 call of an entry, with places that can be wrong:
+**   tests/modules/planned_call_raw.c. The first run of ca makes them again.
+** - z <token> <first> <last> <index> <generation>: how init or reload, and
+**   shutdown end: tests/modules/planned_end.c.
+** - n <skips>: the systems of the letter s after it are skipped while they
+**   are idle, 1, or not, 0, or destroy what they walk, 2.
+** - m <bytes> <writes>: takes the bytes of the share, and writes 1 in each. If
+**   writes is 1, the system sa writes 4 to 7 of them at each run.
 ** A list is "-", or numbers that a comma parts. A term is
-** <type>.<access>.<operator>. A type, a system and an observer are each
-** named by their place in the plan.
+** <type>.<access>.<operator>, and a target term adds 16 times its field to its
+** operator. A type, a system and an observer are each named by their place in
+** the plan.
 */
 constexpr uint32_t PLAN_LINES = 32;
 constexpr uint32_t PLAN_LINE = 320;
@@ -59,6 +94,7 @@ typedef struct {
     plan_record_t r[PLAN_HEARD];
     uint32_t count;
     char error[PLAN_LINE];
+    uint32_t strange;
 } plan_heard_t;
 
 typedef struct {
@@ -66,16 +102,32 @@ typedef struct {
     uint32_t count;
 } plan_t;
 
+/*
+** A module with settings of its own has the setting "plan" among them. One
+** that fails stops the world as it stops. The function state changes its
+** config as the last step.
+*/
 typedef struct {
     const char *identity;
     const char *file;
     const char *const *grants;
     uint32_t grant_count;
+    const char *const *reads;
+    uint32_t read_count;
     const char *const *losses;
     uint32_t loss_count;
     int64_t failures;
+    uint8_t split;
+    bool pinned;
+    int64_t spawns;
+    const char *config;
+    const bridge_setting_t *settings;
+    uint32_t setting_count;
+    bool fails;
     bool reload;
     bool guarded;
+    void (*state)(bridge_module_config_t *cfg, void *ud);
+    void *ud;
 } plan_module_t;
 
 /*
@@ -92,6 +144,9 @@ typedef struct {
     uint32_t passes;
     uint64_t columns;
     int64_t sets;
+    bridge_clock_fn_t clock;
+    int64_t gap;
+    bool profile;
     bool wide;
     bool roomy;
     bool untracked;
@@ -99,8 +154,18 @@ typedef struct {
 
 extern plan_heard_t plan_heard;
 
+/* An artifact with the plan in its settings, which name each other. */
+typedef struct {
+    bridge_value_t items[PLAN_LINES];
+    bridge_setting_list_t list;
+    bridge_setting_t s;
+    bridge_artifact_t a;
+} plan_stated_t;
+
 int plan_open(plan_world_t *p);
 void plan_close(plan_world_t *p);
+void plan_state(plan_stated_t *s, const plan_world_t *p, const plan_t *plan,
+    const plan_module_t *m);
 int plan_load(plan_world_t *p, const plan_t *plan, const plan_module_t *m);
 uint32_t plan_find_type(bridge_world_t *w, const char *name);
 

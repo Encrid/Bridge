@@ -64,12 +64,19 @@ uint32_t planned_read_word(planned_line_t *l, const char **word)
     return (len);
 }
 
-/* f <name> */
+/* f <name> <size> */
 void planned_find(const test_api_t *api, planned_line_t *l)
 {
+    const uint32_t k = planned.type_count % PLANNED_MOST;
     const char *name;
-    uint32_t len = planned_read_word(l, &name);
-
-    (void)api->find(api, TEST_STATE(api, bridge_lookup_t,
+    const uint32_t len = planned_read_word(l, &name);
+    const uint32_t size = planned_read_number(l);
+    const uint32_t slot = api->find(api, TEST_STATE(api, bridge_lookup_t,
         test_put(api, name, len), len, UINT32_MAX, 0, 0));
+
+    if (!size)
+        return;
+    planned.sizes[k] = size;
+    planned.types[k] = slot;
+    planned.type_count++;
 }

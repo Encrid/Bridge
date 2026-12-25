@@ -48,7 +48,10 @@ static void give_plan(abi_given_t *g, const abi_plan_t *p)
     }
 }
 
-/* Loads the module scripted, which runs the steps of the plan. */
+/*
+** Loads the module scripted, which runs the steps of the plan. One that insists
+** goes on after a refused call.
+*/
 int abi_load(abi_world_t *x, const abi_plan_t *p, const char *identity)
 {
     static abi_given_t g;
@@ -56,10 +59,12 @@ int abi_load(abi_world_t *x, const abi_plan_t *p, const char *identity)
 
     give_plan(&g, p);
     host_state_plain(&a, identity, nullptr);
-    host_name_module(&a, "scripted");
+    host_name_module(&a, p->insists ? "scripted-insists" : "scripted");
     a.cfg.scratch = ABI_SCRATCH;
     a.cfg.persistent = p->persistent;
     a.cfg.spawns = p->spawns;
+    if (p->changes)
+        a.cfg.changes = p->changes;
     a.cfg.read = p->writes ? nullptr : ABI_THING;
     a.cfg.read_count = p->writes ? 0 : 1;
     a.cfg.write = p->writes ? ABI_THING : nullptr;

@@ -30,6 +30,7 @@
 | `crash_of(run)` | Gives the verdict `crashed: the program <name> ended with <status>` for the command or its helper, or nothing. Only a claim of the same `status` states a crash. For the command of a false variant, `crash = true` states it, and then an end with no crash gives `states a crash, and the program <name> ended with <status>`. |
 | `end_claimed(claims, code)` | Tells if the case claims how its command ends, and the claim is true. |
 | `no_result(claims, code, reached, rows, order)` | Gives the verdict of a table whose command a signal or a kill ended, or nothing: *A table*. `reached` is the count of the lines `row <n>:`. |
+| `unended(claims)` | Gives the claims with no `status` and no `status_not`. |
 | `answers_of(said, code)` | Cuts the output of a table at the lines `row <n>:` and `row <n> done`. It gives the text outside each answer, the answers, and the numbers of the lines `row <n>:`. An answer with no end, and each answer after it, goes to the text outside. With `abnormal`, so does the last answer. |
 | `source_of(item, outputs, values)` | Gives the file of an artifact, or a file of the project. |
 | `placed(use, outputs, values)` | Fills the `folders` of a case with `put`, and then writes its `files`. It removes a file first, so that it never writes into a linked file. It gives the stamp of each file that it linked. |
@@ -43,11 +44,17 @@
 | `held(hold, values)` | Gives the text of a hold in `C23_FAIL`, or the empty text with no hold: *The hold*. |
 | `hold_checked(hold, name, path, calls, values)` | Stops if the hold of the case `name` of the file `path` has a fault: *The hold*. |
 | `made_false(case)` | Gives the false variant of a case. |
+| `listed(use, name, path)` | Gives the list of faults of a case, or stops the run: *A list of faults*. |
+| `faulted(case, path)` | Gives 1 case for each fault of the list `false` of a case, or the case. |
+| `rows_faulted(case, path)` | Gives the case with 1 row for each fault of the list `false` of a row. |
+| `loaded(root, path, broken)` | Gives the cases of a file. With `--break`, each fault of a list is a case or a row of its own. |
 | `flipped_of(broken, at)` | Tells if the row `at` gets its false input. `broken` is a set of rows in a world of `masked`, else true or false for each row. |
 | `typed_rows(use, broken, order, values)` | Gives the text that `test` writes to the command of a table. It is the input of each row of `order`, each on one line. A row that `flipped_of` names gets its false input. |
 | `meant_of(use, broken, order, values)` | Gives the texts of `refused` of the false variant of a case, or of each row with its false input, with the variables replaced: *Refusals*. |
 | `tried(config, values, outputs, where, case, broken, counted, failing, part, order)` | Runs one case. With `order`, the case is a table, and the command gets the inputs of its rows in that order. With `counted`, it sets the variable `C23_LEAKS` of the case. `failing` gives the variables and the artifacts of the run `fail`, or `None`. `part` is the part of the case, or `False`. |
 | `graded(held, broken)` | Gives the verdict of claims that hold or not. With `broken`, the claims must fail. |
+| `digests_differ(said, seeds)` | Tells if the output has a line `inputs: `, and each such line holds only digests, with 2 that differ. With `seeds`, the path of the file of the seeds, it also holds 1 digest for each seed. |
+| `varied(held, broken, claims, said, seeds)` | Gives the verdict of `graded`. If a claim states `inputs`, claims that hold also need `digests_differ`, but not in a run that must fail. |
 | `judged(config, group, broken, run)` | Gives the verdict of one run of a case. A run that `stopped` names fails. If a kill ended the command, not its helper, and the case does not claim that end, the verdict is `has no result: the command ended with <status>`, also with `--break`. A crash that the case does not state gives the verdict of `crash_of`. A refusal that no claim names fails it: *Refusals*. |
 | `stopped(config, run)` | Gives why a run of a table fails as a whole: it wrote into the build output, or it did not end in time. Else it gives nothing. |
 | `answered(config, group, broken, run, rows, order)` | Gives the verdict of each row of a table from one run, as *A table* tells, and the refusals outside each answer. |
@@ -58,6 +65,7 @@
 | `culprit(world, shows, flipped)` | Gives the row of `flipped` whose false input alone makes `shows` true for the result of its world. It first runs the world with no false row, and gives `SELF` if `shows` is true there. Else it gives nothing if no 1 row does it: *The masks of a table*. |
 | `losing(at)` | Gives the test of `culprit` for a world in which the row `at` fails. |
 | `carrying(line)` | Gives the test of `culprit` for a world whose refusals outside each answer hold `line`. |
+| `copies_of(case, copies)` | Gives 1 for a case with `alone = true`, and else `copies`. |
 | `masked(config, values, outputs, group, where, case, copies, counted, failing)` | Runs the worlds of a table with `--break`, and gives the verdict of each row and the output of the first world that failed. |
 | `lost_of(rows, row, guilty, flipped, world)` | Gives the verdict of the true row of `row`, a number and a verdict, that lost its answer or refused. It keeps the row `guilty` of the world if its false input alone does it. Else it calls `culprit`. With `SELF`, it gives the verdict of the row in the world with no false row. |
 | `with_killed(found, shown, kept)` | Gives the verdicts of a table and the output to show. If a world has no result, each row that did not fail for its own reason gets that verdict. |
@@ -230,6 +238,18 @@ On Windows, `renamed` uses the POSIX semantics, so a put also replaces a file th
 `made_false` makes the false variant: the keys of `false` replace the keys of the case.
 For `files` and for `folders`, each path of `false` replaces only that path.
 
+### A list of faults
+
+`false` of a case can be a list of tables. Each table is 1 fault: a `name`, the keys that it changes, and `systems` if only some systems have it.
+`false` of a row can be a list of inputs. Each input is 1 fault.
+
+A true run takes the case or the row 1 time. `--break` takes it 1 time for each fault, and each fault must break the claims.
+The name of such a run is `<name>, by the fault <fault>`, so the report names the fault that breaks nothing.
+
+An empty list, a fault with no name or with no change, and 2 faults with 1 name stop the run:
+`<path>: the case <name> states a list of faults, and each fault is a table with a name of its own and a change`, or
+`<path>: the row <name> states a list of faults, and each fault is an input of its own`.
+
 ## The hold
 
 The key `hold` of a case is a table with exactly 5 keys:
@@ -283,9 +303,13 @@ For the claim `output`, `claimed` adds that line end, and compares the answer wi
 | The numbers of the lines `row <n>:` are not 1, 2, 3 and on. | `is in a run whose answers are not row 1: to row <n>: in order` | fails |
 | A signal or a kill ended the command, and the case does not claim that status. | `has no result: the command ended with <status> at row <n> of <rows>, <name>` | 1 verdict for the table |
 | A claim of the case is false. | `is in a run that differs` | fails |
+| The command crashed after its last answer. | `crashed: the program <name> ended with <status>` | fails |
+| The command crashed before its last answer, and it is the first row with no answer. | `has no answer: crashed: the program <name> ended with <status>` | fails |
 | The command gave no answer to the row, and it is the first such row. | `has no answer: the command ended at this row` | fails |
 | The command gave no answer to the row. | `has no answer` | fails |
 | The command answered the row. | The verdict of its claims on its answer, as *Verdicts* tells. | as for a case |
+
+A crash before the last answer makes the claim of the status false by itself. `answered` then leaves out that claim, so each row with an answer keeps its own verdict.
 
 A signal or a kill is a status of `abnormal`, or 129, 130, 137 or 143, as a shell gives. The end says nothing about the claims of the rows.
 Thus `test` writes 1 line with the name of the table, and counts that line as 1 case that fails. A row that fails for its own reason, in a different copy or world, has a line too. The line names the last row that the command reached. Before the first row, it ends with `before row 1`.
@@ -472,6 +496,9 @@ Each case takes the locks of the uses of its group: *The uses*. Thus 2 lanes tha
 Thus the output of a run with many workers has the same lines in the same order as a run with 1 worker.
 With `--workers 1`, the cases run one after the other.
 
+A case takes 1 seat for each of its copies, in the `Seats` of `shared.py`. There are as many seats as workers. A case starts when 1 seat is free, also if it needs more.
+Thus about as many programs run at the same time as there are workers: at most `copies` - 1 more. The copies of 1 case still run together.
+
 Each case also waits for room, in a `Room` of `shared.py`.
 It starts only when `free_memory` gives at least `[test] memory_floor`, or when no other case of the run runs. Thus the workers never take the last memory of the machine, also when another run holds it. A case still starts alone, so a run always ends.
 With no measure of the memory, on a system that none of these 3 reads covers, a case does not wait.
@@ -480,7 +507,7 @@ A case can share a thing of the machine that no use names, for example the clipb
 
 ## The times
 
-`test` measures the time of each case, from its start to its verdict, with the wait for a use and for room left out. A table is 1 case.
+`test` measures the time of each case, from its start to its verdict, with the wait for a seat, a use and room left out. A table is 1 case.
 After the line of each group, it writes `<group>: its cases took <seconds> s`, the sum of the times of its cases. With many workers, this sum can be more than the time that the group took.
 After the last group, it writes:
 
@@ -499,8 +526,8 @@ A group of the whole with no `code` has each use.
 The rule of a tested file is the rule of `tests` of `scope.py`: `.toolchain/docs/scope.py.md`, *The code of a group*.
 
 Before each case, `test` takes the lock of each use of its group, in the order of the names. It gives them back after the case. `locks.py` holds the locks: `.toolchain/docs/locks.py.md`.
-Thus the runs of 2 worktrees of 1 clone go on at the same time. Only the cases of the groups that share a use take turns.
-The runs of 2 clones share the locks only through `MC23T_LOCKS`: `.toolchain/docs/locks.py.md`.
+Thus the runs of 2 worktrees go on at the same time. Only the cases of the groups that share a use take turns.
+All runs of the machine share the locks: `.toolchain/docs/locks.py.md`.
 
 While a group waits, `test` writes `<group>: waits for the use <name>, which another run holds`.
 

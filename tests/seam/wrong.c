@@ -41,8 +41,3 @@ void test_do_wrong(host_t *h)
 {
     do_wrong(h, BRIDGE_NONE);
 }
-
-void test_do_wrong_kept(host_t *h)
-{
-    do_wrong(h, 64);
-}

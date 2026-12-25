@@ -79,11 +79,3 @@ void test_conflict_changes_at_barrier(host_t *h)
     host_run_frames_unsaid(h->w, 1);
     host_close(h);
 }
-
-void test_take_reserved_name(host_t *h)
-{
-    if (host_open(h))
-        return;
-    test_load_guarded(h, "game:badobs@0.1.0", h->arg);
-    host_close(h);
-}

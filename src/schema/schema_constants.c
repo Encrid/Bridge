@@ -107,5 +107,5 @@ int schema_parse_constants(schema_reader_t *r, bool bits)
         return (1);
     if (!r->out->constant_count)
         return (schema_refuse(r, "has no constant"));
-    return (0);
+    return (schema_check_names(r));
 }

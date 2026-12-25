@@ -17,13 +17,13 @@ void model_draw_types(model_t *m, rules_rng_t *r)
     m->type_count = 3 + rules_below(r, MODEL_TYPES - 2);
     for (uint32_t i = 0; i < m->type_count; i++) {
         k = &m->types[i];
-        k->storage = i < 2 ? BRIDGE_TABLE : (enum bridge_storage)(1
-            + rules_below(r, 6));
+        k->storage = i < 2 ? BRIDGE_TABLE : i < 3 ? BRIDGE_TOGGLE
+            : (enum bridge_storage)(1 + rules_below(r, 6));
         do
             layout = rules_below(r, PLAYED_LAYOUTS);
         while (!(FITS[k->storage] >> layout & 1));
         k->l = &PLAYED[layout];
-        k->keep = k->storage < BRIDGE_SINGLETON && !rules_below(r, 5);
+        k->keep = k->storage < BRIDGE_SINGLETON && !rules_below(r, 2);
         k->skip = !rules_below(r, 5);
         plan_add(&m->plan, "t %u %u %u %u pa:T%u %s", (k->l->size
             ? BRIDGE_STRUCT : BRIDGE_TAG) + 8u * k->keep + 16u * k->skip

@@ -44,6 +44,7 @@ typedef struct {
     uint32_t rows;
     storage_run_t *runs;
     uint32_t run_count;
+    uint32_t run_room;
     char lost[240];
     size_t lost_len;
     bool short_of;
@@ -135,6 +136,10 @@ int abi_read_layout(declaring_t *g);
 int abi_check_refs(declaring_t *g);
 
 int abi_check_size(declaring_t *g, uint32_t size, uint32_t align);
+
+[[nodiscard]] int abi_check_found(const declaring_t *g);
+
+void abi_take_found(const declaring_t *g, uint32_t i);
 
 int abi_replace_type(declaring_t *g);
 

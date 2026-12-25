@@ -173,6 +173,7 @@ bool rules_full(rules_try_t *t)
 
     if (!least)
         least = find_least(1);
+    inputs_start();
     for (uint32_t i = 0; ok && i < WORLDS; i++) {
         keeps = 4 + rules_below(&r, 4);
         if (!open_with(&s, 1, least + 16u * rules_below(&r, 48)))
@@ -186,6 +187,6 @@ bool rules_full(rules_try_t *t)
         }
         rules_close(&s, t);
     }
-    printf("full: %u writes found no room for a row\n", seen_full);
+    rules_need("a write with no room for a row", seen_full);
     return (ok);
 }

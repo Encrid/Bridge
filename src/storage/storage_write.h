@@ -10,6 +10,7 @@
     #include "storage_list.h"
     #include "storage_stamp.h"
     #include "storage_tell.h"
+    #include "storage_toggled.h"
     #include "storage_value.h"
 
 [[gnu::always_inline]] static inline bool is_written(const storage_t *r,
@@ -18,7 +19,7 @@
     uint32_t index = (uint32_t)ch->id;
     uint8_t folded = index < r->high ? r->folded[index] : 0;
 
-    if (ch->op != CHANGE_ATTACH || !(folded & TOUCHED))
+    if (!(folded & TOUCHED))
         return (false);
     if (folded & (DESTROYED | DROPPED))
         return (false);
@@ -47,7 +48,10 @@
     if (ch->op == CHANGE_SKIPPED || ch->op == CHANGE_CLONE)
         return;
     (void)count_dropped(r, m, ch->id);
-    if (is_written(r, ch))
+    if (ch->op == CHANGE_DETACH && ch->c->type->kept == BRIDGE_TOGGLE
+        && is_written(r, ch))
+        turn_on(r, index, ch->c->type);
+    if (ch->op == CHANGE_ATTACH && is_written(r, ch))
         to = get_value(r, index, ch->c->type);
     if (!to)
         return;

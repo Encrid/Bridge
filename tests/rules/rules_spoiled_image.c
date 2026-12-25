@@ -1,0 +1,624 @@
+/*
+** Copyright (C) 2026 Enkrid
+**
+** Under the GNU Affero General Public License, version 3 only: see license.
+*/
+#include <string.h>
+
+#include "rules_spoiled.h"
+
+/*
+** Wrong facts of an image, 1 for each count that the world holds it against.
+** Each keeps all the other counts right, so only 1 check can find it.
+*/
+constexpr uint32_t NONE = UINT32_MAX;
+constexpr uint32_t STEP = 16;
+constexpr uint32_t DYING = 1u << 31;
+
+/* A held entity gets a generation that no id can have. */
+static bool spoil_generation(rules_bytes_t *b, uint32_t generation)
+{
+    uint64_t len;
+    uint32_t *index = spoil_body(*b, 2, &len);
+
+    for (uint32_t e = 1; e < index[0]; e++) {
+        uint32_t *p = index + 2 + 3ull * e;
+
+        if (!p[0] && p[1] == NONE) {
+            p[2] = generation;
+            return (true);
+        }
+    }
+    return (false);
+}
+
+static bool spoil_unborn(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    (void)m;
+    return (spoil_generation(b, 0));
+}
+
+static bool spoil_spent(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    (void)m;
+    return (spoil_generation(b, NONE));
+}
+
+/* The list of the free entities begins at an entity that is not free. */
+static bool spoil_free_head(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    uint32_t *index = spoil_body(*b, 2, &len);
+
+    (void)m;
+    for (uint32_t e = 1; e < index[0]; e++) {
+        if (index[2 + 3ull * e] != NONE) {
+            index[1] = e;
+            return (true);
+        }
+    }
+    return (false);
+}
+
+/* The first free entity names an entity outside the index, or itself. */
+static bool spoil_free_next(rules_bytes_t *b, uint32_t next)
+{
+    uint64_t len;
+    uint32_t *index = spoil_body(*b, 2, &len);
+
+    if (index[1])
+        index[3 + 3ull * index[1]] = next ? next : index[1];
+    return (index[1] != 0);
+}
+
+static bool spoil_free_out(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    (void)m;
+    return (spoil_free_next(b, NONE - 1u));
+}
+
+static bool spoil_free_loop(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    (void)m;
+    return (spoil_free_next(b, 0));
+}
+
+/* A bit after the last entity of the index is set. */
+static bool spoil_past(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    uint32_t *index = spoil_body(*b, 2, &len);
+
+    (void)m;
+    if (index[0] % 64u)
+        index[len / 4u - 1u] |= 1u << 31;
+    return (index[0] % 64u != 0);
+}
+
+/*
+** Moves the last blocks of the heap by a step, from the last one that a list
+** has. The heap holds them well, and the cells of the lists miss them.
+*/
+static bool spoil_moved(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    spoil_heap_t h = spoil_heap(*b);
+    uint32_t *block = h.block;
+    uint32_t *from = nullptr;
+
+    (void)m;
+    for (uint32_t i = 0; i < h.count; i++) {
+        if (!(block[4] & DYING))
+            from = block;
+        block += 6u + block[1] / 4u;
+    }
+    if (!from)
+        return (false);
+    for (uint32_t i = 0; i < h.gaps; i++)
+        h.gap[2ull * i] += h.gap[2ull * i] >= from[0] - h.base ? STEP : 0;
+    while (from < block) {
+        from[0] += STEP;
+        from += 6u + from[1] / 4u;
+    }
+    *h.used += STEP;
+    return (true);
+}
+
+/* A block of a list has another owner. */
+static bool spoil_owner(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    spoil_heap_t h = spoil_heap(*b);
+    uint32_t *block = h.block;
+
+    (void)m;
+    for (uint32_t i = 0; i < h.count; i++) {
+        if (!(block[4] & DYING)) {
+            block[3]++;
+            return (true);
+        }
+        block += 6u + block[1] / 4u;
+    }
+    return (false);
+}
+
+/*
+** The last free entry of the references goes away, and the list of the free
+** ones ends in an entry that a holder has.
+*/
+static bool spoil_free(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    uint32_t *refs = spoil_body(*b, SPOIL_REFS, &len);
+    uint32_t *entry = refs + 4 - 8;
+    uint32_t *at = refs + 1;
+    uint32_t used = 1;
+
+    (void)m;
+    while (used < refs[0] && (entry[8ull * used + 3] == NONE
+        || entry[8ull * used + 6]))
+        used++;
+    if (used >= refs[0] || !refs[1])
+        return (false);
+    while (entry[8ull * *at + 6])
+        at = entry + 8ull * *at + 6;
+    *at = used;
+    return (true);
+}
+
+/* A free entry of the references is in no list. */
+static bool spoil_lost(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    uint32_t *refs = spoil_body(*b, SPOIL_REFS, &len);
+
+    (void)m;
+    if (!refs[1])
+        return (false);
+    refs[1] = refs[4 - 8 + 8ull * refs[1] + 6];
+    return (true);
+}
+
+/* An entity that has 1 reference to it is in no list of the targets. */
+static bool spoil_target(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    const uint32_t high = spoil_body(*b, 2, &len)[0];
+    uint32_t *refs = spoil_body(*b, SPOIL_REFS, &len);
+    const uint32_t *entry = refs + 4 - 8;
+    uint32_t *heads = refs + 4 + 8ull * (refs[0] - 1u);
+
+    (void)m;
+    for (uint32_t e = 1; refs[0] && e < high; e++)
+        if (heads[e] && !entry[8ull * heads[e] + 4]) {
+            heads[e] = 0;
+            return (true);
+        }
+    return (false);
+}
+
+/* An entry names the first one after the pool. */
+static bool spoil_next(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    uint32_t *refs = spoil_body(*b, SPOIL_REFS, &len);
+
+    (void)m;
+    if (refs[0] < 2)
+        return (false);
+    refs[4 + 4] = refs[0];
+    return (true);
+}
+
+/* The entry before it is the first one after the pool. */
+static bool spoil_before(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    uint32_t *refs = spoil_body(*b, SPOIL_REFS, &len);
+
+    (void)m;
+    if (refs[0] < 2)
+        return (false);
+    refs[4 + 5] = refs[0];
+    return (true);
+}
+
+/* The list of the free entries goes on into 1 that a holder has. */
+static bool spoil_free_more(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    uint32_t *refs = spoil_body(*b, SPOIL_REFS, &len);
+    uint32_t *entry = refs + 4 - 8;
+    uint32_t *at = refs + 1;
+    uint32_t used = 1;
+
+    (void)m;
+    while (used < refs[0] && (entry[8ull * used + 3] == NONE
+        || entry[8ull * used + 6]))
+        used++;
+    while (*at)
+        at = entry + 8ull * *at + 6;
+    if (used < refs[0])
+        *at = used;
+    return (used < refs[0]);
+}
+
+/* A gap of the free space reaches into the place after it. */
+static bool spoil_gap(rules_bytes_t *b, uint32_t region)
+{
+    uint64_t len;
+    uint32_t *space = spoil_body(*b, SPOIL_SPACE, &len);
+    const uint32_t count = spoil_region(&space, region)[0];
+
+    if (count)
+        space[3] += STEP;
+    return (count != 0);
+}
+
+static bool spoil_gap_columns(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    (void)m;
+    return (spoil_gap(b, 0));
+}
+
+static bool spoil_gap_arena(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    (void)m;
+    return (spoil_gap(b, 1));
+}
+
+static bool spoil_gap_heap(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    (void)m;
+    return (spoil_gap(b, 2));
+}
+
+/* The free space uses more than its region has. */
+static bool spoil_region_used(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+
+    (void)m;
+    spoil_body(*b, SPOIL_SPACE, &len)[1] = NONE;
+    return (true);
+}
+
+/* The cells of shown:Cell are in the block of a table. */
+static bool spoil_cells_place(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    const uint32_t *p = spoil_find_table(*b, 1u, 1u);
+
+    if (!p || m->given == UINT64_MAX)
+        return (false);
+    spoil_body(*b, SPOIL_CELLS, &len)[m->given - 2u] = p[3];
+    return (true);
+}
+
+/* These cells are before the columns, or not at a step of them. */
+static bool spoil_cells_low(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+
+    if (m->given == UINT64_MAX)
+        return (false);
+    spoil_body(*b, SPOIL_CELLS, &len)[m->given - 2u] = STEP;
+    return (true);
+}
+
+static bool spoil_cells_step(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+
+    if (m->given == UINT64_MAX)
+        return (false);
+    spoil_body(*b, SPOIL_CELLS, &len)[m->given - 2u] += STEP / 2u;
+    return (true);
+}
+
+/* A system does not list the last of 2 tables that it matches. */
+static bool spoil_unlisted(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    uint32_t *at = spoil_body(*b, SPOIL_SYSTEMS, &len);
+    const uint32_t *end = at + len / 4u;
+
+    (void)m;
+    while (at < end && (!at[4] || at[4] % 2u))
+        at += 6u + (at[4] + 1u) / 2u * 2u;
+    if (at >= end)
+        return (false);
+    at[4]--;
+    at[6 + at[4]] = 0;
+    return (true);
+}
+
+/* A kept table has no name, so no edit can find it again. */
+static bool spoil_unnamed(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint32_t *p = spoil_find_table(*b, 4u, 0);
+
+    (void)m;
+    if (p)
+        p[0] &= ~2u;
+    return (p != nullptr);
+}
+
+/* A table holds a direct-indexed type too. */
+static bool spoil_set_type(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint32_t *p = spoil_find_table(*b, 1u, 1u);
+    spoil_kinds_t k;
+
+    (void)m;
+    spoil_read_kinds(*b, &k);
+    for (uint32_t id = 0; p && id < SPOIL_IDS; id++)
+        if (k.kept[id] == BRIDGE_DIRECT_INDEXED) {
+            p[9u + id / 32u] |= 1u << id % 32u;
+            return (true);
+        }
+    return (false);
+}
+
+/* The order names a system 2 times, and leaves another one out. */
+static bool spoil_named(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    spoil_kinds_t k;
+    uint32_t *a;
+    uint32_t *c;
+
+    (void)m;
+    spoil_read_kinds(*b, &k);
+    a = k.systems + 1;
+    for (uint32_t i = 0; i + 1u < k.systems[0]; i++) {
+        c = a + 1u + (a[0] + 3u) / 4u;
+        for (uint32_t j = i + 1u; j < k.systems[0]; j++) {
+            if (c[0] == a[0]) {
+                memcpy(c + 1, a + 1, a[0]);
+                return (true);
+            }
+            c += 1u + (c[0] + 3u) / 4u;
+        }
+        a += 1u + (a[0] + 3u) / 4u;
+    }
+    return (false);
+}
+
+/* The first module states more failures, or more ids, than it can have. */
+static bool spoil_failures(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+
+    (void)m;
+    spoil_body(*b, SPOIL_CHANGES, &len)[5] = 1u << 31;
+    return (true);
+}
+
+static bool spoil_ids_next(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    uint32_t *module = spoil_body(*b, SPOIL_CHANGES, &len);
+
+    (void)m;
+    module[7] = module[6] + 1u;
+    return (true);
+}
+
+/* A queued attach of a component names no entity. */
+static bool spoil_change_id(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    uint8_t *changes = (uint8_t *)spoil_body(*b, SPOIL_CHANGES, &len);
+
+    (void)m;
+    return (spoil_queued_id(changes, len));
+}
+
+/* A list has its place between 2 steps of 8 bytes. */
+static bool spoil_items_step(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    uint8_t *changes = (uint8_t *)spoil_body(*b, SPOIL_CHANGES, &len);
+
+    (void)m;
+    return (spoil_queued_step(changes, len));
+}
+
+/* A share takes from a range after its last one. */
+static bool spoil_share(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    spoil_heap_t h = spoil_heap(*b);
+    uint32_t *share = h.block;
+
+    (void)m;
+    for (uint32_t i = 0; i < h.count; i++)
+        share += 6u + share[1] / 4u;
+    share[1] = share[0] + 1u;
+    return (true);
+}
+
+/* The index states more entities than a world can have. */
+static bool spoil_high(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+
+    (void)m;
+    spoil_body(*b, 2, &len)[0] = 1u << 30;
+    return (true);
+}
+
+static bool spoil_flags(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint32_t *p = spoil_find_table(*b, 1u, 0);
+
+    (void)m;
+    if (p)
+        p[0] |= 8u;
+    return (p != nullptr);
+}
+
+/* The first table with rows has more of them, or more types, than fit. */
+static bool spoil_rows(rules_bytes_t *b, uint32_t word)
+{
+    uint64_t len;
+    uint32_t *rows = spoil_body(*b, 4, &len);
+
+    rows[2u + word] = 1u << 30;
+    return (rows[0] != 0);
+}
+
+static bool spoil_rows_most(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    (void)m;
+    return (spoil_rows(b, 1));
+}
+
+static bool spoil_rows_types(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    (void)m;
+    return (spoil_rows(b, 2));
+}
+
+/* The first range of a share is before the arena. */
+static bool spoil_share_low(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    const uint32_t *end = spoil_body(*b, SPOIL_SPACE, &len) + len / 4u;
+    spoil_heap_t h = spoil_heap(*b);
+    uint32_t *share = h.block;
+
+    (void)m;
+    for (uint32_t i = 0; i < h.count; i++)
+        share += 6u + share[1] / 4u;
+    while (share + 6 <= end && !share[0])
+        share += 4;
+    if (share + 6 > end)
+        return (false);
+    share[4] = STEP;
+    return (true);
+}
+
+/* A system lists the table. */
+static bool is_listed(rules_bytes_t b, uint32_t t)
+{
+    uint64_t len;
+    const uint32_t *at = spoil_body(b, SPOIL_SYSTEMS, &len);
+    const uint32_t *end = at + len / 4u;
+
+    while (at < end) {
+        for (uint32_t k = 0; k < at[4]; k++)
+            if (at[6 + k] == t)
+                return (true);
+        at += 6u + (at[4] + 1u) / 2u * 2u;
+    }
+    return (false);
+}
+
+/*
+** An empty table with 1 type gets the type of a sparse set, and the name of
+** the table of it. No system walks the empty one, so only the check of the
+** sets shows that a set has 2 tables.
+*/
+static bool spoil_two_sets(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    static uint64_t spots[SPOIL_SPOTS];
+    uint64_t len;
+    uint32_t *tables = spoil_body(*b, SPOIL_TABLES, &len);
+    uint32_t *empty = nullptr;
+    uint32_t *sparse = nullptr;
+    uint32_t count = 0;
+    spoil_kinds_t k;
+
+    (void)m;
+    spoil_read_kinds(*b, &k);
+    (void)spoil_tables((uint8_t *)tables, len, spots, &count);
+    for (uint32_t i = 0; i < count; i++) {
+        uint32_t *p = tables + spots[i] / 4u;
+        const uint64_t set = p[10] * (1ull << 32) + p[9];
+
+        if (!(p[0] & 1u) || !set || (set & (set - 1u)))
+            continue;
+        if (!p[1] && !is_listed(*b, i + 1u))
+            empty = p;
+        if (p[1] && k.kept[__builtin_ctzll(set)] == BRIDGE_SPARSE_SET)
+            sparse = p;
+    }
+    if (!empty || !sparse)
+        return (false);
+    memcpy(empty + 9, sparse + 9, 8);
+    sparse[0] &= ~2u;
+    return (true);
+}
+
+/* A table that is gone has room for rows. */
+static bool spoil_dead_room(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    static uint64_t spots[SPOIL_SPOTS];
+    uint64_t len;
+    uint32_t *tables = spoil_body(*b, SPOIL_TABLES, &len);
+    uint32_t count = 0;
+
+    (void)m;
+    (void)spoil_tables((uint8_t *)tables, len, spots, &count);
+    for (uint32_t i = 0; i < count; i++) {
+        if (tables[spots[i] / 4u] & 1u)
+            continue;
+        tables[spots[i] / 4u + 2u] = 64;
+        return (true);
+    }
+    return (false);
+}
+
+static bool spoil_messages(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+
+    (void)m;
+    spoil_body(*b, SPOIL_MESSAGES, &len)[0] = NONE - 7u;
+    return (true);
+}
+
+static const spoil_fact_t FACTS[] = {
+    { spoil_dead_room, "a table breaks a rule of the tables" },
+    { spoil_messages, "its messages are more than [budget] messages" },
+    { spoil_unborn, "an entity of the index is not where its table" },
+    { spoil_spent, "an entity of the index is not where its table" },
+    { spoil_free_head, "the free entities do not form one list" },
+    { spoil_free_out, "the free entities do not form one list" },
+    { spoil_free_loop, "the free entities do not form one list" },
+    { spoil_past, "a bit is set past its count" },
+    { spoil_moved, "a list of a value names no block of its own" },
+    { spoil_owner, "a list of a value names no block of its own" },
+    { spoil_free, "the references do not form their lists" },
+    { spoil_lost, "the references do not form their lists" },
+    { spoil_target, "the references do not form their lists" },
+    { spoil_next, "a reference points outside its pool" },
+    { spoil_gap_columns, "two places of the shared memory overlap" },
+    { spoil_gap_arena, "two places of the shared memory overlap" },
+    { spoil_gap_heap, "two places of the shared memory overlap" },
+    { spoil_region_used, "its free space has more gaps than the region" },
+    { spoil_cells_place, "two places of the shared memory overlap" },
+    { spoil_cells_low, "the cells of a type are outside" },
+    { spoil_cells_step, "the cells of a type are outside" },
+    { spoil_unlisted, "two tables hold one set, or a system does not" },
+    { spoil_unnamed, "a table breaks a rule of the tables" },
+    { spoil_set_type, "a table holds a type that no table can hold" },
+    { spoil_named, "it leaves out a system of this world" },
+    { spoil_failures, "a module breaks a rule of the modules" },
+    { spoil_ids_next, "a module breaks a rule of the modules" },
+    { spoil_change_id, "a queued change breaks a rule of its op" },
+    { spoil_items_step, "a queued change holds a value outside its" },
+    { spoil_share, "a share has more ranges than the image holds" },
+    { spoil_before, "a reference points outside its pool" },
+    { spoil_free_more, "the references do not form their lists" },
+    { spoil_high, "its entity index is empty or longer than" },
+    { spoil_flags, "a table breaks a rule of the tables" },
+    { spoil_rows_most, "a table of the rows differs from its table" },
+    { spoil_rows_types, "a table of the rows differs from its table" },
+    { spoil_share_low, "a share is outside the persistent arena" },
+    { spoil_two_sets, "a row of a sparse set holds no live entity" },
+};
+
+uint32_t spoil_image_facts(const spoil_fact_t **facts)
+{
+    *facts = FACTS;
+    return (sizeof(FACTS) / sizeof(*FACTS));
+}

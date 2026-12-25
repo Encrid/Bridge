@@ -6,12 +6,13 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "rules_abi.h"
+#include "rules_word.h"
 
 constexpr uint32_t ABI_KINDS = 64;
 
 static const rules_entry_t RULES_ABI[] = {
-    { "abi-fault", rules_abi_fault }
+    { "abi-fault", rules_abi_fault },
+    { "word", rules_word }
 };
 
 static uint64_t abi_counts[ABI_KINDS][2];
@@ -49,14 +50,13 @@ static bool run_fault(abi_world_t *x, const abi_fault_t *f, uint32_t k,
     return (ok);
 }
 
-/* Says how many faults and twins of each fault that ran held their rule. */
+/* Each fault is refused, and each twin loads. */
 static void say_reach(const abi_fault_t *f, uint32_t n, const char *flag)
 {
     for (uint32_t k = 0; k < n && k < ABI_KINDS; k++)
         if (!flag || !strcmp(flag, f[k].name))
-            printf("abi-fault: %s: %llu refused and %llu twins loaded, in %u "
-                "places\n", f[k].name, (unsigned long long)abi_counts[k][0],
-                (unsigned long long)abi_counts[k][1], f[k].places);
+            rules_need(f[k].name, abi_counts[k][0] < abi_counts[k][1]
+                ? abi_counts[k][0] : abi_counts[k][1]);
 }
 
 /*
@@ -70,7 +70,7 @@ bool rules_abi_fault(rules_try_t *t)
     const abi_fault_t *f;
     uint32_t n = abi_faults(&f);
     uint32_t picked = 0;
-    bool ok = !abi_open(&x);
+    bool ok = !abi_open(&x, false);
 
     if (t->seed == t->first)
         memset(abi_counts, 0, sizeof(abi_counts));

@@ -48,6 +48,18 @@ bool model_is_value(const model_t *m, uint32_t e, uint32_t k, const void *at)
     return (true);
 }
 
+/*
+** A kept table has no columns: the bits are the first 8 bytes of the shared
+** memory, which stay 0, and the values are at BRIDGE_EMPTY_COLUMN from them.
+*/
+static bool is_empty(const bridge_column_t *c)
+{
+    const uint8_t *at = (const uint8_t *)c->bits;
+
+    return (!at || (!c->bits[0]
+        && (!c->base || at + BRIDGE_EMPTY_COLUMN == c->base)));
+}
+
 static bool judge_column(const model_t *m, const bridge_table_row_t *row,
     uint32_t k, rules_try_t *t)
 {
@@ -61,6 +73,9 @@ static bool judge_column(const model_t *m, const bridge_table_row_t *row,
         != (c.stride != 0))
         return (kept_fail(t, "table %u: the column of type %u has %u rows "
             "of %u bytes", row->table, k, c.rows, c.stride));
+    if (!row->rows && !is_empty(&c))
+        return (kept_fail(t, "table %u: the column of type %u is not the "
+            "empty one", row->table, k));
     for (uint32_t i = 0; i < row->rows; i++) {
         e = model_get_turn(m, row->ids[i]);
         if ((c.stride && !model_is_value(m, e, k, (const uint8_t *)c.base
@@ -85,19 +100,27 @@ static bool judge_rows(const model_t *m, const bridge_table_row_t *row,
             return (kept_fail(t, "table %u of the types %x: row %u is entity "
                 "%u", row->table, set, i, e));
     }
-    for (uint32_t k = 0; ok && row->rows && k < m->type_count; k++)
+    for (uint32_t k = 0; ok && k < m->type_count; k++)
         ok = !(set >> k & 1) || judge_column(m, row, k, t);
     return (ok);
 }
 
-/* The set of a table, as the places of its types in the plan. */
+/*
+** The set of a table, as the places of its types in the plan. With less room,
+** or none, the count stays the same and nothing lies past the room.
+*/
 static uint32_t read_set(const model_t *m, uint32_t table)
 {
     uint32_t types[2 * MODEL_TYPES];
     const int n = bridge_table_types(m->w.h.w, table, types,
         2 * MODEL_TYPES);
+    const uint32_t mark = UINT32_MAX - 1;
+    uint32_t few[2] = { mark, mark };
     uint32_t set = 0;
 
+    if (bridge_table_types(m->w.h.w, table, few, 1) != n || few[1] != mark
+        || bridge_table_types(m->w.h.w, table, nullptr, 1) != n)
+        return (UINT32_MAX);
     for (int i = 0; i < n && i < (int)(2 * MODEL_TYPES); i++)
         for (uint32_t k = 0; k < m->type_count; k++)
             set |= (uint32_t)(m->types[k].type == types[i]) << k;

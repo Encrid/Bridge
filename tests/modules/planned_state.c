@@ -6,26 +6,30 @@
 #include "planned.h"
 
 /*
-** Puts the terms of a list of triples: type, access, operator. Keeps how
-** many bytes a removed value of them has.
+** Puts the terms of a list of triples: type, access, operator, which holds the
+** field of a target term too, times 16. Keeps if there is one, and how
+** many bytes a removed value of them has. A list with no term has a place.
 */
 static uint32_t put_terms(const test_api_t *api, planned_line_t *l,
     uint32_t *count)
 {
     uint32_t raw[3 * 8];
-    bridge_term_t terms[8];
-    uint32_t n = planned_read_list(l, raw, 3 * 8) / 3;
+    bridge_term_t terms[8] = {};
+    const uint32_t n = planned_read_list(l, raw, 3 * 8) / 3;
 
     planned.term_size = 0;
+    planned.follows = false;
     for (uint32_t i = 0; i < n; i++) {
         terms[i] = (bridge_term_t){ planned.types[raw[3 * i] % PLANNED_MOST],
             (enum bridge_access)raw[3 * i + 1],
-            (enum bridge_oper)raw[3 * i + 2], 0 };
+            (enum bridge_oper)(raw[3 * i + 2] % 16), raw[3 * i + 2] / 16 };
+        planned.follows |= terms[i].oper >= BRIDGE_TARGET_AND;
         if (terms[i].oper != BRIDGE_NOT)
             planned.term_size += planned.sizes[raw[3 * i] % PLANNED_MOST];
     }
     *count = n;
-    return (n ? test_put(api, terms, n * (uint32_t)sizeof(*terms)) : 0);
+    memcpy(planned.stated, terms, sizeof(terms));
+    return (test_put(api, terms, (n ? n : 1) * (uint32_t)sizeof(*terms)));
 }
 
 /* Puts the slots that a list of places in from names. */
@@ -39,6 +43,15 @@ static uint32_t put_slots(const test_api_t *api, planned_line_t *l,
         raw[i] = from[raw[i] % PLANNED_MOST];
     *count = n;
     return (n ? test_put(api, raw, n * (uint32_t)sizeof(*raw)) : 0);
+}
+
+/* Keeps what system k states, for what it says and sees when it runs. */
+static void keep_statement(uint32_t k, uint32_t terms)
+{
+    planned.lists[k] = planned.follows;
+    planned.drops[k] = planned.skips > 1;
+    planned.asked_count[k] = terms;
+    memcpy(planned.asked[k], planned.stated, sizeof(planned.stated));
 }
 
 /* s <phase> <terms> <before> <changes>: the system sa, sb, ... in order. */
@@ -55,11 +68,35 @@ void planned_add_system(const test_api_t *api, planned_line_t *l)
     st.name = test_put(api, name, 2);
     st.name_len = 2;
     st.phase = test_put(api, phase, st.phase_len);
-    st.idle = BRIDGE_IDLE_RUN;
+    st.idle = planned.skips == 1 ? BRIDGE_IDLE_SKIP : BRIDGE_IDLE_RUN;
     st.run = BRIDGE_RUN_SHARED;
+    keep_statement(planned.system_count % PLANNED_MOST, st.term_count);
     planned.systems[planned.system_count % PLANNED_MOST] = api->add_system(
         api, test_put(api, &st, sizeof(st)));
     planned.system_count++;
+}
+
+/*
+** k <phase> <run> <type> <before>: the next system, with a kind of enum
+** bridge_run.
+*/
+void planned_add_kind(const test_api_t *api, planned_line_t *l)
+{
+    const uint32_t k = planned.system_count++ % PLANNED_MOST;
+    char name[2] = { 's', (char)('a' + k) };
+    bridge_term_t term = { 0, BRIDGE_READ, BRIDGE_AND, 0 };
+    bridge_system_statement_t st = { .struct_size = sizeof(st),
+        .name_len = 2, .term_count = 1, .idle = BRIDGE_IDLE_RUN };
+    const char *phase;
+
+    st.phase_len = planned_read_word(l, &phase);
+    st.run = (enum bridge_run)planned_read_number(l);
+    term.slot = planned.types[planned_read_number(l) % PLANNED_MOST];
+    st.before = put_slots(api, l, planned.systems, &st.before_count);
+    st.terms = test_put(api, &term, sizeof(term));
+    st.name = test_put(api, name, 2);
+    st.phase = test_put(api, phase, st.phase_len);
+    planned.systems[k] = api->add_system(api, test_put(api, &st, sizeof(st)));
 }
 
 /* x <phase> <type> <drops> <answer>: the next system, which runs alone. */
@@ -82,6 +119,34 @@ void planned_add_alone(const test_api_t *api, planned_line_t *l)
     st.phase = test_put(api, phase, st.phase_len);
     planned.systems[k] = api->add_system(api, test_put(api, &st, sizeof(st)));
     planned.system_count++;
+}
+
+/*
+** v <phase> <type> <before> <add>: the next system, which runs alone and
+** filters its type.
+*/
+void planned_add_filter(const test_api_t *api, planned_line_t *l)
+{
+    const uint32_t k = planned.system_count++ % PLANNED_MOST;
+    char name[2] = { 's', (char)('a' + k) };
+    bridge_term_t term = { 0, BRIDGE_READ, BRIDGE_CHANGED, 0 };
+    bridge_system_statement_t st = { .struct_size = sizeof(st),
+        .name_len = 2, .term_count = 1, .idle = BRIDGE_IDLE_RUN,
+        .run = BRIDGE_RUN_EXCLUSIVE };
+    const char *phase;
+    uint32_t add;
+
+    st.phase_len = planned_read_word(l, &phase);
+    term.slot = planned.types[planned_read_number(l) % PLANNED_MOST];
+    st.before = put_slots(api, l, planned.systems, &st.before_count);
+    add = planned_read_number(l) % PLANNED_MOST;
+    planned.adds[k] = add + 1;
+    st.changes = test_put(api, &planned.types[add], sizeof(uint32_t));
+    st.change_count = 1;
+    st.terms = test_put(api, &term, sizeof(term));
+    st.name = test_put(api, name, 2);
+    st.phase = test_put(api, phase, st.phase_len);
+    planned.systems[k] = api->add_system(api, test_put(api, &st, sizeof(st)));
 }
 
 /*

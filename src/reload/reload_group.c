@@ -108,5 +108,5 @@ int bridge_reload_group_now(bridge_world_t *w,
     reload_commit_group(w, reloads, count);
     free(reloads);
     block_barrier(w);
-    return (w->stopped_by ? 1 : 0);
+    return (0);
 }

@@ -45,27 +45,28 @@ void storage_drop_refs(storage_t *r)
     free(r->doomed);
 }
 
-void storage_room_refs(storage_t *r)
+void storage_room_refs(storage_t *r, bool moves)
 {
+    uint32_t count = r->refs ? r->changed_count : 0;
     uint32_t index;
     uint32_t before;
     uint32_t after;
-    uint32_t room = r->w->references - r->ref_used;
 
-    for (uint32_t i = 0; r->refs && i < r->changed_count; i++) {
-        index = r->changed[i];
-        if (r->folded[index] & DROPPED)
-            continue;
+    r->ref_free_after = r->w->references - r->ref_used;
+    for (uint32_t i = moves ? 0 : count; i < 2 * count; i++) {
+        index = r->changed[i % count];
         get_carried(r, index, r->scratch);
         before = count_refs(r, r->scratch);
         after = r->folded[index] & DESTROYED ? 0
             : count_refs(r, get_work(r, index));
-        if (after > before && after - before > room)
+        if (r->folded[index] & DROPPED || (moves && (i < count)
+            == (after > before)))
+            continue;
+        if (after > before && after - before > r->ref_free_after)
             r->folded[index] |= DROPPED | SHORT_REFS;
         else
-            room = room + before - after;
+            r->ref_free_after += before - after;
     }
-    r->ref_free_after = room;
 }
 
 static void fold_doomed(storage_t *r)

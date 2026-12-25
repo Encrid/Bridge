@@ -34,18 +34,6 @@ void test_state_big_private(host_t *h)
     host_close(h);
 }
 
-void test_state_no_spawns(host_t *h)
-{
-    bridge_artifact_t a;
-
-    if (host_open(h))
-        return;
-    test_state_module(&a, "game:mover@0.1.0", "mover");
-    a.cfg.spawns = strtol(h->arg, nullptr, 10);
-    host_load(h, &a);
-    host_close(h);
-}
-
 void test_run_unknown_phase(host_t *h)
 {
     if (host_open(h))

@@ -13,7 +13,7 @@ constexpr uint64_t KEPT_FIRST = 1ull << 32;
 
 /*
 ** A world of the rule changes: 8 entities, the types T0 and T1 in tables,
-** and the sparse sets T2 and T3.
+** the sparse sets T2 and T3, and a message that no list may name.
 */
 constexpr uint32_t CHANGES_ENTITIES = 8;
 constexpr uint32_t CHANGES_TYPES = 4;
@@ -30,6 +30,7 @@ typedef struct {
     uint64_t ids[CHANGES_ENTITIES];
     bool has[CHANGES_ENTITIES][CHANGES_TYPES];
     uint32_t types[CHANGES_TYPES];
+    uint32_t message;
     bool changed[CHANGES_TYPES];
     uint32_t emptied;
     uint32_t edits;
@@ -56,20 +57,60 @@ bool written_end(written_t *s, rules_rng_t *r, rules_try_t *t);
 
 bool kept_carry(plan_world_t *w, plan_world_t *peer, int64_t since,
     rules_try_t *t);
+bool kept_age(plan_world_t *w, rules_rng_t *r, rules_try_t *t);
+bool kept_pass(plan_world_t *w, uint32_t tick, rules_try_t *t);
 bool kept_fail(rules_try_t *t, const char *format, ...);
 
+bool rules_filtered(rules_try_t *t);
+bool rules_aging(rules_try_t *t);
+bool rules_leaves(rules_try_t *t);
+bool rules_posts(rules_try_t *t);
+bool rules_gaps(rules_try_t *t);
+bool rules_leads(rules_try_t *t);
+bool rules_given(rules_try_t *t);
+bool rules_orphans(rules_try_t *t);
+bool rules_outgrown(rules_try_t *t);
+bool rules_moved(rules_try_t *t);
+bool rules_swaps(rules_try_t *t);
+bool rules_tight(rules_try_t *t);
+bool rules_crowded(rules_try_t *t);
+bool rules_halted(rules_try_t *t);
+bool rules_strayed(rules_try_t *t);
 bool rules_clone(rules_try_t *t);
 bool rules_remains(rules_try_t *t);
 bool rules_guest(rules_try_t *t);
 bool rules_memory(rules_try_t *t);
+bool rules_still(rules_try_t *t);
 bool rules_systems(rules_try_t *t);
 bool rules_ranges(rules_try_t *t);
+bool rules_placed(rules_try_t *t);
+bool rules_emptied(rules_try_t *t);
 bool rules_losses(rules_try_t *t);
 bool rules_workers(rules_try_t *t);
 bool rules_usage(rules_try_t *t);
+
+/* The use, its most, and the most of the last call, by the rule of usage. */
+bool kept_usage(const host_t *h, bridge_budget_t *last, rules_try_t *t);
 bool rules_changes(rules_try_t *t);
 bool rules_written(rules_try_t *t);
 bool rules_older(rules_try_t *t);
 bool rules_doom(rules_try_t *t);
+bool rules_shape(rules_try_t *t);
+bool rules_deployed(rules_try_t *t);
+bool rules_turns(rules_try_t *t);
+bool rules_joined(rules_try_t *t);
+bool rules_named(rules_try_t *t);
+bool rules_entered(rules_try_t *t);
+bool rules_called(rules_try_t *t);
+bool rules_lives(rules_try_t *t);
+bool rules_swept(rules_try_t *t);
+bool rules_backed(rules_try_t *t);
+bool rules_mapped(rules_try_t *t);
+bool rules_listed(rules_try_t *t);
+bool rules_stated(rules_try_t *t);
+
+void kept_refuse(const char *call, unsigned at);
+void kept_refuse_all(void);
+bool kept_is_refused(void);
 
 #endif

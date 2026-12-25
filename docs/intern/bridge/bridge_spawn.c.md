@@ -22,12 +22,16 @@ It does what the barrier does for those ids: storage ends the hold on the ids sp
 So a refused call hands out no id and takes none from storage: the image and the checksum stay the same. `abi_spawn` cannot refuse one of the ids.
 A host thus spawns any number of ids over several calls, `spawns` at most in one call.
 
+A barrier hands out the ids of the modules that did work: `docs/intern/block/block_work.c.md`.
+A spawn of the host calls nothing of the module, so `refill_short` notes the work, also when it has nothing to refill.
+Else another module could not destroy the entity until the first one did something.
+
 ## Functions
 
 | Function | Result |
 | --- | --- |
 | `bridge_find_writer` | The running module of an identity, or null with a record. |
 | `get_reach` | Gives how many ids the module could give now: what it holds if that is `count` or more, else what a refill would give. |
-| `refill_short` | Hands out the spawned ids and refills the reserve of the module, when it holds fewer than `count`. Marks the log of the ids, so a delta of this tick holds the whole block: `docs/intern/storage/storage_id_log.c.md`. |
+| `refill_short` | Notes the work of a spawn. Hands out the spawned ids and refills the reserve of the module, when it holds fewer than `count`. Marks the log of the ids, so a delta of this tick holds the whole block: `docs/intern/storage/storage_id_log.c.md`. |
 | `spawn_now` | Takes `count` ids, or none with a record. |
 | `bridge_spawn` | Claims the world and calls `spawn_now`. 1 when it cannot claim it. |

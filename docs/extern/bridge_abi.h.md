@@ -498,6 +498,7 @@ With a write term, that is the end of the level. With no write term, it is the n
 | An entity that each query skips unless it names the filter, as `Disabled` of Bevy | A filter that holds by default gives a meaning to an absence: Explicit. A module does the same with a tag type and a term of `BRIDGE_NOT`. | A project must hide an entity from modules that never name its tag, such as mods built before it. |
 
 An attach gives a toggle that is on. An attach of a toggle that the entity carries writes the value, and keeps the bit.
+After a `detach` in the same barrier, the entity does not carry it, so the toggle is on.
 `attach` and `detach` give and take a singleton with the id 0. A system writes a field of a singleton where it is, with a term of `BRIDGE_WRITE`.
 
 The cells of a direct-indexed component take its size for each entity of `entities`, from `columns`, at `declare`.
@@ -572,6 +573,7 @@ Choose `BRIDGE_IDLE_RUN` where the system does more than walk, for example spawn
 Zero in `run` is unset, and `add_system` refuses it, as each value that is not an item.
 Each other system of the phase then needs an order against it, as for a conflict.
 So the exclusive system runs by itself, and these orders place it in the phase.
+It runs on the thread that called Bridge, since the apply of a change can write a record.
 
 A barrier runs right before an exclusive system, and another right after it.
 So it reads each change of the systems before it, and the systems after it read its changes.
@@ -636,7 +638,7 @@ It turns no asked type into a slot: *find*. A fault that it finds counts at the 
 
 Each slot of `before` is a slot that `add_system` gave to an earlier system of the module, in the same phase: *Conflicts*.
 `before` holds at most as many slots as the module has earlier systems. A slot can come two times.
-If `before_count` is 0, Bridge does not read `before`.
+If the count of a list is 0, Bridge does not read the address of the list.
 
 `init`, `shutdown` and `reload` are reserved names. Each system and observer of a module has a different name.
 The name of a system or of an observer has no `@` and no `:`, so that its full name has one meaning: `docs/extern/bridge.h.md`, *bridge_order_t*.
@@ -666,7 +668,7 @@ It gets `at`: where a `bridge_observer_statement_t` is, in the scratch arena. It
 An observer has no phase: it runs at the barrier that applied its trigger, after the barrier wrote the spans.
 Each slot of `before` is a slot that `observe` gave to an earlier observer of the module: *Conflicts*.
 `before` holds at most as many slots as the module has earlier observers. A slot can come two times.
-If `before_count` is 0, Bridge does not read `before`.
+If the count of a list is 0, Bridge does not read the address of the list.
 `enum bridge_event` tells what a barrier made of an entity, against the terms of the observer:
 
 | Item | The entity |
@@ -684,6 +686,9 @@ A detach of what is not there, and a change of a dead id, raise nothing.
 
 A cascade takes its entities after the barrier applied the changes: *References*. So an entity that the barrier changes and a cascade then destroys can come two times in the list.
 The first trigger has the events of the change. The second has `BRIDGE_ON_LEAVE`, if the entity matched the terms after the change. This holds too for an entity that the same phase made.
+
+An unload removes the components of a module one at a time. So an entity with 2 of them can come one time for each, with the events of that step.
+Two triggers of one entity with no other between them are one trigger, with the events of both.
 
 `observers` of the header is where the observer slots begin: a `bridge_list_t` for each slot.
 
@@ -711,7 +716,8 @@ A trigger of `BRIDGE_ON_LEAVE` carries the value of each term, as the entity hel
 So an observer reads what a detach or a destroy took, for example to release what the value names.
 
 At `removed` lie a mask, then the values. The mask has a bit for each term, in 64-bit words: one word for each 64 terms.
-A set bit tells that the entity had a value of that term.
+A set bit tells that the entity had a value of that term. The bit of a term of `BRIDGE_NOT` is 0.
+
 Each term follows, in order, from a multiple of 8, with the bytes of its type.
 Bytes of a term with no value are zero. A tag, and a term of `BRIDGE_NOT` or `BRIDGE_TARGET_NOT`, take no bytes.
 
@@ -755,6 +761,7 @@ A system walks the rows of tables, or the entries of one sparse set.
 - Else, when the first term of a sparse set that selects is of `BRIDGE_CHANGED`, it leads: its set is the one span.
 - Else the smallest set of the terms of `BRIDGE_AND` leads, chosen again at each barrier. The earliest term wins a tie.
 - Each other term of a sparse set is a test of each row, by its kept cell: not 0 for `BRIDGE_AND`, 0 for `BRIDGE_NOT`.
+- When a set leads, a `BRIDGE_NOT` of a table or a toggle is a test of each row too. `column_base` answers it for the table of the entity.
 - Only the term that leads can be a term of `BRIDGE_CHANGED` of a sparse set.
 - A singleton or a direct-indexed component has terms of `BRIDGE_OPTIONAL` only. The load refuses each other term of them, also of `BRIDGE_CHANGED`: *A term*.
 
@@ -794,7 +801,7 @@ A tick counts the levels of systems, the barriers and the toggles that the host 
 
 - A system that ran gives the number to each column that a term of `BRIDGE_WRITE` names, in each table of its spans. It does so also when it wrote no value.
 - A write term of `BRIDGE_TARGET_AND`, or of a table in a walk of a sparse set, writes tables that are in no span. The system gives the number to its column in each table.
-- The own changes of an exclusive system can leave its terms no table. Each write term then gives the number to its column in each table.
+- A change of an exclusive system can move a row that it wrote to a table off its walk. After such a change, each write term gives the number to its column in each table.
 - An attach marks the column that receives its value. A detach and a destroy give no number.
 - A row that moves gives the column where it arrives the larger of the two numbers.
 - A table of a sparse set has the column of its component, which an attach and a write term mark too.
@@ -803,7 +810,7 @@ Just before such a system runs, Bridge writes in its query slot only the tables 
 Thus each such system sees each change once, at its first run after the change, in any order of the systems.
 A system that runs after a writer in its phase sees the writes of this run. One that runs before the writer sees them later.
 
-At the first run, and after a reload, the slot holds each table that the terms match. They are fewer or the same, so `at` does not move.
+At the first run, after a reload, and after more than 1073741824 ticks with no run, the slot holds each table that the terms match. They are fewer or the same, so `at` does not move.
 Like `Changed` of Bevy, the next run of a system skips what it wrote. Each other such system sees it once.
 
 In an exclusive system, an apply in the call gives the tick of the call, and Bridge filters the slot again. The system sees the change in that call.
@@ -835,7 +842,8 @@ A target term of a singleton never passes `BRIDGE_TARGET_AND`, since a singleton
 A system with a target term walks no span. At each barrier, Bridge lists the ids that pass each term, 8 bytes each:
 
 - the tables of the walk, or the smallest set that leads;
-- each other term of a sparse set, by its kept cell;
+- each other term of a sparse set;
+- in a walk of a set, the absence of a table type or a toggle;
 - each target term.
 
 Its query slot then holds how many ids there are in `spans`, and where they begin in `at`. The list is good until the next barrier.
@@ -1373,6 +1381,9 @@ The next barrier turns each asked type into a slot, and lays the span region out
 A slot never appears in a call: the span region keeps the layout of the last barrier, also after an apply.
 A second ask of a type before the barrier asks for nothing more, so the type gets one slot.
 
+An image does not hold which types a module found. So after an apply, the first `find` in a phase can give `BRIDGE_NO_SLOT` here and the slot in the other world.
+In a module that runs on peers, call `find` in `init` and not in a phase. This comes from reading the code, and no test has shown it yet.
+
 ## queued
 
 `queued` copies the changes that the module queued since the last barrier: each `attach`, `detach`, `destroy`, `clone`, `resize` and `send`, in order.
@@ -1536,6 +1547,7 @@ Bridge matches the fields by their names, and by the old names that the descript
 | Fields in another order | Each field goes to its new offset. |
 | An array made longer | It keeps its values, and the rest is zero. |
 | A field removed | A loss: its values go. |
+| A toggle with another layout | A row that is off stays off. |
 | An array made shorter | A loss: its end goes. |
 | A field renamed, its descriptor stating the old name | It keeps its values. |
 | A field renamed, no old name stated | A field removed, which is a loss, and a field added. |
@@ -1558,6 +1570,8 @@ A reload can also move a component to another storage layout:
 | A table, a sparse set, direct-indexed or a toggle, to one of the others | Each entity keeps its value. In a toggle, each row is on. |
 | Any, to a singleton | With no entity, the singleton has no value. With one, it has its value. With more, the reload fails. |
 | A singleton, to any other | The reload fails: no entity can carry the value. |
+| Any, to a message | With no entity, the type becomes a message. With one or more, the reload fails, since no entity carries a message. |
+| A message, to any other | No entity carries the component, and a singleton has no value. The messages of the type go. |
 | A toggle, to any other | Bridge carries a row that is off as the others. That is a loss, named by the component alone. |
 
 A reload that states another `on_destroy` for a type fails, also for the one declarer: *bridge_on_destroy*.
@@ -1565,6 +1579,7 @@ So does one that states another `on_clone`: *bridge_on_clone*.
 
 No observer hears a move, since no entity gains or loses a component.
 While the rows move, the type counts two times against `types`, and needs room in two places. Without the room, the reload fails.
+To make a message of a component that entities carry, detach it from each entity first, or declare the message under a new name.
 For a change that no rule covers, declare a component of a new name, and copy the values with a system.
 Then do not declare the old component any more.
 
@@ -1664,6 +1679,7 @@ An ask can also fail for want of memory, with the reason that `declare` writes f
 
 `declare` writes one of these reasons at a reload, when a type cannot change as the new instance states it:
 
+- `type '<type>' is declared another way than '<system>' found it`
 - `type '<type>' has another component layout here, and '<component>', which module '<module>' declares, has a field of it`
 - `type '<type>' is <kind> here and was <kind>: a reload does not change what kind of type one is`
 - `type '<type>' is an integer of <bytes> bytes here and was one of <bytes>: every value kept of it would be read as another`
@@ -1674,6 +1690,7 @@ An ask can also fail for want of memory, with the reason that `declare` writes f
 - `type '<type>' has another component layout here, and <count> rows would lose <names>. A reload that accepts that states each among its losses`
 - `type '<type>' is a singleton, and is not moved to <layout>: there is no entity to carry it`
 - `type '<type>' is carried by <count> entities, and is not moved to a singleton: nothing says which of them has its value`
+- `type '<type>' is carried by <count> entities, and is not moved to a message: no entity carries a message`
 - `type '<type>' is a toggle that is off for <count> rows, and as <layout> they are carried like the rest. That is a loss this reload does not accept: '<type>'`
 - `out of memory: there was none to work out how '<type>' is laid out again`
 - `field '<path>' is a list or a string, and a reload keeps each one that a type had`
@@ -1825,7 +1842,9 @@ A barrier writes this record, of the level `BRIDGE_WARN`, for each module with e
 - `module '<module>' changes nothing with <count> of its edits: their entity is dead, or a husk that they cannot change`
 
 When the module stops while its gap holds such records back, one more record comes.
-Its text is the text above with no `<count> of`, and the sum that the gap held back ends it: `docs/extern/bridge.h.md`, *Failures*.
+The sum that the gap held back ends it: `docs/extern/bridge.h.md`, *Failures*. Its text gives no count:
+
+- `module '<module>' changes nothing with its edits: their entity is dead, or a husk that they cannot change`
 
 ### The log line
 

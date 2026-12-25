@@ -35,7 +35,7 @@ def removed(folder, kept):
 
 def main():
     args = arguments(everything='--all')
-    config = shared.config(args.root)
+    config = shared.config_of(args.root)
     target = args.target or shared.this_target(config['targets']) or die('no target runs here: name one')
     values = shared.variables(config, args, target, '')
     build = Path(values['build'])
@@ -44,7 +44,8 @@ def main():
     if args.everything:
         scrub(build)
     else:
-        kept = {shared.zig_folder(config['zig'])}
+        zig = shared.zig_folder(config['zig']).resolve()
+        kept = {zig, zig.with_name(zig.name + '.lock')}
         kept |= {located(source['into'], values).resolve() for source in config.get('source', [])}
         removed(build, kept)
     print('cleaned %s' % build.as_posix())

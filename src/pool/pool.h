@@ -31,7 +31,7 @@ struct pool {
     pool_worker_t *workers;
     uint32_t worker_count;
     os_event_t *done;
-    int quit;
+    _Atomic bool quit;
     pool_batch_t run;
     uint32_t *order;
     _Atomic uint64_t claim;

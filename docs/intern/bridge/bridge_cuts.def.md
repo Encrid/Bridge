@@ -11,10 +11,21 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `abi_relay_items` | A list relays as one run of bytes, with no check of its items. |
 | `abi_relay_nested` | A refusal in a struct inside a struct does not stop the relay. |
 | `abi_relay_undescribed` | A relay carries a field with no old description of its type. |
+| `relay_name_walk` | A lookup of an old description by its name walks each of them. |
+| `relay_levels` | The read of old descriptions goes on past the deepest level. |
+| `relay_height` | Descriptions that hold one another too deep are taken, if the read met the inner ones first. |
+| `relay_old_renames` | The renames of an old description are read. |
+| `schema_name_twice` | A type can have 2 fields or 2 constants of one name. |
 | `clock_flush` | `bridge_flush_clock` takes no count of `clock_back`, so the end of a world does not tell it. |
 | `storage_clone_stray` | The barrier reads the state of the source of a clone, also when its index is past the entity index. |
 | `storage_delete_lists` | A delete at an unload does not free the lists of the other types of each carrier. |
 | `storage_delta_modules` | `apply_delta` does not check the modules before the join of the sections. |
+| `storage_merge_sets` | The join has room for the ids of 1 table only, and refuses a true delta. |
+| `storage_aim_led` | A target query that a set leads does not test its terms of tables. |
+| `storage_toggle_again` | A toggle that a barrier takes and gives again keeps its bit. |
+| `restore_range_end` | An image whose index ends inside an id range is taken. |
+| `storage_merge_most` | The join gets memory for tables that no budget has room for. |
+| `stop_no_fault` | A count that an image put at the limit stops the module with no fault, and the record has no reason. |
 | `storage_delta_target` | A join that differs from the state that its delta states is taken. |
 | `storage_drop_lists` | An unload that takes a type from its carriers does not free the lists of that type. |
 | `storage_image_zero` | A place of an image that takes more than 8 zero bytes gets a byte of 1 in each 8 of them but the last. |
@@ -44,6 +55,25 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `usage_gaps` | `bridge_usage` counts the gaps that unloaded modules left in the persistent arena. |
 | `usage_ids` | `bridge_module_usage` counts the ids that a spawn took, and not the ids of the workers. |
 | `changes_apart` | The rows of a sparse set stamp its table, and not its type. |
+| `stamps_age` | No barrier and no level moves the old stamps, so a stamp can be older than 2^32 ticks. |
+| `stamps_unwalked` | A system that filters and writes marks also the tables that its filter left out. |
+| `systems_age` | The last run of a system that is off is not moved, so it can be older than 2^32 ticks. |
+| `marks_age` | The ticks of the marks do not move, so a mark older than 2^31 ticks reads as a change. |
+| `marks_drop` | The marks go at each multiple of 2^29 ticks, so the next delta holds each row. |
+| `ids_age` | The ticks of the ids that a module got do not move. |
+| `publish_end` | A barrier writes the cells of a module past its spans, when the types that it found need more. |
+| `publish_packed` | A module stops when its lists do not fit after a place that its spans left. |
+| `tables_over` | An image with more tables than `[budget] tables` is taken. |
+| `stopped_work` | A stopped module that had triggers has work at each barrier, and a peer that took its image does not know it. |
+| `held_work` | A module that has ids to give back, and no other work, leaves the work list. |
+| `stamp_of_set` | A new type keeps the stamp that its id had, so the images of 2 equal worlds differ. |
+| `spawn_work` | A spawn of the host counts as work of its module only when it refills the reserve. |
+| `value_message` | An entity has a value of a message type, if it carries the first direct-indexed type. |
+| `convert_off` | A toggle that gets another layout turns each row on. |
+| `abi_move_message` | A reload moves a carried type to a message, and its values go with no word. |
+| `told_apart` | Two triggers of one entity in a row stay 2 triggers. |
+| `stop_unsaid` | A world stops with no record. |
+| `stop_unrefused` | A stopped world takes each call. |
 | `written_apart` | A write term marks and counts only the tables of the spans, also when it writes another table. |
 | `image_sets_mark` | An apply reads the stamps of the sparse sets with no check of their mark. |
 | `image_shape` | An apply takes an image whose shape is not the one of the world. |
@@ -62,3 +92,6 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `queue_gaps` | An attach with lists leaves the bytes between its value and its items as the queue had them. |
 | `list_gaps` | A list that takes a block leaves the bytes after its last item as the heap had them. |
 | `resize_gaps` | A resize leaves the room after the items that it keeps as the heap had it. |
+| `move_refs_first` | A move counts the references in the order of its entities, so one can lack those that a later one gives back. |
+| `read_past` | A delta reads the stamp of 1 reference past the last one. |
+| `handed_freed` | The cells of a table that was given back still say that it carries its types. |

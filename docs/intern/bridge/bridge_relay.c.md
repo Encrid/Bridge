@@ -14,6 +14,6 @@ Its reason, when it refuses, becomes the record of the call.
 
 | Function | Result |
 | --- | --- |
-| `take_room` | Takes a declared type and a state for each description. |
+| `take_room` | Takes a declared type, a state and a name for each description. |
 | `relay_now` | Reads the descriptions and relays the value, with a record when refused. |
 | `bridge_relay` | Claims the world and calls `relay_now`. -1 when it cannot claim it, or for a null `r`. |

@@ -7,6 +7,7 @@
     #define TEST_RULES_H
 
     #include "host.h"
+    #include "rules_inputs.h"
 
 constexpr uint32_t RULES_SMALL = 50;
 constexpr uint32_t RULES_LARGE = 50000;
@@ -92,6 +93,8 @@ typedef struct {
     rules_rule_fn_t run;
 } rules_entry_t;
 
+void rules_need(const char *what, uint64_t count);
+
 typedef uint32_t (*rules_area_fn_t)(const rules_entry_t **rules);
 
 uint32_t rules_area_image(const rules_entry_t **rules);
@@ -114,6 +117,7 @@ int rules_open_with(rules_world_t *s, uint64_t seed, uint32_t count,
     void (*set)(host_t *h));
 void rules_find_types(rules_world_t *s);
 void rules_close(rules_world_t *s, rules_try_t *t);
+bool rules_took_all(rules_try_t *t, bool ok, bool lists);
 void rules_frame(rules_world_t *s);
 bool rules_join(rules_world_t *s, rules_bytes_t image, rules_try_t *t);
 void rules_advance(rules_world_t *s, rules_rng_t *r, int frames);

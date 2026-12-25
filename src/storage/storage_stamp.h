@@ -20,8 +20,8 @@ static inline void forget_marks(storage_t *r, uint32_t t)
 {
     if (r->col_hash)
         memset(r->col_hash + (size_t)t * r->type_room, 0, 8u * r->type_room);
-    if (r->stamps)
-        memset(r->stamps + (size_t)t * r->type_room, 0, 4u * r->type_room);
+    for (uint32_t id = 0; r->stamps && id < r->type_room; id++)
+        *get_stamp(r, t, id) = get_old_stamp(r);
 }
 
 static inline void stamp_column(storage_t *r, uint32_t t, uint32_t id,

@@ -17,6 +17,24 @@ static const char *const ROOMS[3] = { "the gaps of its free space",
 
 static uint32_t reached[3];
 
+/* The turns of the refusals are counted in this file: sweep.h. */
+void kept_refuse(const char *call, unsigned at)
+{
+    sweep_refuse(call, at);
+}
+
+/* Refuses the next call of each function that gives a block or a thread. */
+void kept_refuse_all(void)
+{
+    sweep_plan("malloc=1 calloc=1 realloc=1 os_reserve=1 os_event_create=1 "
+        "os_thread_start=1");
+}
+
+bool kept_is_refused(void)
+{
+    return (sweep_is_refused());
+}
+
 static void state(bridge_artifact_t *a, const char *name, int64_t share)
 {
     static char identity[2][40];

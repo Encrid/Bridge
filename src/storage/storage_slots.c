@@ -33,21 +33,6 @@ uint32_t storage_count_free_direct(const storage_t *r)
     return (n);
 }
 
-bool storage_make_writable(storage_t *r, module_t *m)
-{
-    if (!m->writable)
-        m->writable = calloc(2 * (size_t)r->words, sizeof(*m->writable));
-    return (m->writable != nullptr);
-}
-
-void storage_let_use(const storage_t *r, module_t *m,
-    const storage_type_t *type, bool write)
-{
-    set_put(m->writable + r->words, type->id);
-    if (write)
-        set_put(m->writable, type->id);
-}
-
 void storage_undeclare(storage_t *r, storage_type_t *type)
 {
     bridge_world_t *w = r->w;
@@ -69,5 +54,10 @@ void storage_undeclare(storage_t *r, storage_type_t *type)
         storage_drop_messages(r, type);
     storage_forget_fields(r, type);
     r->types[type->id] = nullptr;
-    stamp_column(r, 0, type->id, 0);
+    stamp_column(r, 0, type->id, get_old_stamp(r));
+}
+
+uint32_t storage_count_tables(storage_t *r)
+{
+    return (r->table_room + 1);
 }

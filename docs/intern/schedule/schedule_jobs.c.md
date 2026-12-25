@@ -30,6 +30,7 @@ It also sets `failed`, `ended` and `again` of the system to 0.
 | `place` | The ordinal. |
 
 An observer ran at the last barrier, before anything since, and the kind 0 of its turn says so.
+An exclusive system runs on the calling thread, as a pinned one: its apply can give the sink a record.
 The barrier applies the queues in the order of the turns: `docs/intern/storage/storage_runs.h.md`, *The order of the queues*.
 
 ## Functions

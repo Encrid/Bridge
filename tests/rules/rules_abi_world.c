@@ -24,8 +24,8 @@ static void hear(void *ud, const bridge_record_t *r)
 }
 
 /*
-** The anchor declares the types plan:Shared0 to 2 and other:Thing, so that
-** a plan can declare them again.
+** The anchor declares the types plan:Shared0 to 2, plan:Kinds and
+** other:Thing, so that a plan can declare them again.
 */
 static int load_anchor(abi_world_t *x)
 {
@@ -41,10 +41,16 @@ static int load_anchor(abi_world_t *x)
         (void)abi_declare_plan(&p, &d, 0);
     }
     (void)abi_thing(&p);
+    d = abi_kinds();
+    (void)abi_declare_plan(&p, &d, 0);
     return (abi_load(x, &p, "plan:anchor@0.1.0"));
 }
 
-int abi_open(abi_world_t *x)
+/*
+** A bare world has no messages, no heap, no references and no stamps, and
+** 16 entities.
+*/
+int abi_open(abi_world_t *x, bool bare)
 {
     *x = (abi_world_t){};
     host_init(&x->h, 0, nullptr);
@@ -52,6 +58,13 @@ int abi_open(abi_world_t *x)
     x->h.cfg.budget.sparse_sets = 2;
     x->h.cfg.budget.direct_indexed = 2;
     x->h.cfg.budget.persistent = 1 << 16;
+    x->h.cfg.budget.references = bare ? BRIDGE_NONE : 64;
+    x->h.cfg.track_changes = bare ? BRIDGE_FALSE : BRIDGE_TRUE;
+    if (bare) {
+        x->h.cfg.budget.heap = BRIDGE_NONE;
+        x->h.cfg.budget.messages = BRIDGE_NONE;
+        x->h.cfg.budget.entities = 16;
+    }
     x->h.w = bridge_create(&x->h.cfg, hear, x);
     if (!x->h.w || load_anchor(x))
         return (1);

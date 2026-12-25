@@ -19,12 +19,67 @@ static void set_policy([[maybe_unused]] const test_api_t *api,
     planned.policy = planned_read_number(l);
 }
 
+/*
+** l 1: each system says "led" with the types of its first span. l 2: it says
+** "carried" with the entities of the first type.
+*/
+static void set_leads([[maybe_unused]] const test_api_t *api,
+    planned_line_t *l)
+{
+    planned.leads = planned_read_number(l);
+}
+
+/* n 1: each system of the letter s after it is skipped while it is idle. */
+static void set_skips([[maybe_unused]] const test_api_t *api,
+    planned_line_t *l)
+{
+    planned.skips = planned_read_number(l);
+}
+
+/*
+** m <bytes> <writes>: takes the bytes of the share, and writes 1 in each. The
+** system sa writes some of them at each run, if writes is not 0.
+*/
+static void take_share(const test_api_t *api, planned_line_t *l)
+{
+    const uint32_t len = planned_read_number(l);
+    const uint32_t at = api->alloc(api, len);
+
+    if (at)
+        memset(api->shared_base + at, 1, len);
+    planned.share[0] = at;
+    planned.share[1] = planned_read_number(l) ? len : 0;
+}
+
+/*
+** Writes a number in the first bytes of the share, and 0 to 3 bytes more
+** at places that it gives. The last number gives the next one.
+*/
+void planned_write_share(const test_api_t *api)
+{
+    uint8_t *to = api->shared_base + planned.share[0];
+    uint32_t v;
+
+    if (!planned.share[0] || !planned.share[1])
+        return;
+    memcpy(&v, to, sizeof(v));
+    v = v * 1'664'525u + 1'013'904'223u;
+    memcpy(to, &v, sizeof(v));
+    for (uint32_t i = 0; i < v >> 30; i++)
+        to[4 + (v >> 7 * i & 0xffffu) % (planned.share[1] - 4)]++;
+}
+
 /* tests/rules/rules_plan.h tells each line. */
 static const planned_letter_t LETTERS[] = { { 't', planned_declare },
-    { 'f', planned_find }, { 'p', set_policy }, { 's', planned_add_system },
-    { 'x', planned_add_alone }, { 'o', planned_observe },
+    { 'f', planned_find }, { 'l', set_leads }, { 'p', set_policy }, { 's', planned_add_system },
+    { 'x', planned_add_alone }, { 'v', planned_add_filter }, { 'o', planned_observe },
     { 'a', planned_add_actor }, { 'c', planned_add_calls },
-    { 'r', planned_add_answers }, { 'i', planned_add_ids } };
+    { 'r', planned_add_answers }, { 'i', planned_add_ids },
+    { 'q', planned_state_raw }, { 'k', planned_add_kind },
+    { 'd', planned_declare_raw },
+    { 'b', planned_state_lists }, { 'e', planned_call_raw },
+    { 'z', planned_set_ends }, { 'm', take_share },
+    { 'n', set_skips }, { 'g', planned_set_seek } };
 
 static void follow_line(const test_api_t *api, const char *at, uint32_t len)
 {
@@ -63,19 +118,30 @@ static void follow_plan(const test_api_t *api)
     }
 }
 
+static int start(const test_api_t *api)
+{
+    int answer;
+
+    follow_plan(api);
+    answer = planned_act(api, PLANNED_STARTS);
+    return (planned_end(api, planned.first) | answer);
+}
+
 TEST(init)
 {
-    follow_plan(api);
-    return (planned_act(api, PLANNED_STARTS));
+    return (start(api));
 }
 
 TEST(reload)
 {
-    follow_plan(api);
-    return (planned_act(api, PLANNED_STARTS));
+    return (start(api));
 }
 
 TEST(shutdown)
 {
-    return (planned_act(api, PLANNED_ENDS));
+    int answer;
+
+    planned_tell_end(api);
+    answer = planned_act(api, PLANNED_ENDS);
+    return (planned_end(api, planned.last) | answer);
 }

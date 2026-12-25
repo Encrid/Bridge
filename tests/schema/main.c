@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "rows.h"
+#include "schema_rules.h"
 #include "schema_test.h"
 
 static int run(int argc, char **argv)
@@ -14,6 +15,10 @@ static int run(int argc, char **argv)
     const char *first = argc > 2 ? "{ float x; double y; }" : nullptr;
     int failed;
 
+    if (argc > 1 && !strcmp(argv[1], "model")) {
+        schema_rules(argv + 1, argc - 1);
+        return (0);
+    }
     if (argc > 2 && schema_is_probe(argv[1])) {
         failed = schema_run_probe(argv[1], argv[2]);
         printf("alive\n");

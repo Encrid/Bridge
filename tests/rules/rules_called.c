@@ -3,102 +3,527 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
 
-#include "rules_schedule.h"
+#include "rules_kept.h"
 
-constexpr uint32_t CALLED_KINDS = 5;
+/*
+** A module makes a random row of entry calls in its init, and each of them
+** can have a range outside the scratch arena, a statement of another size,
+** a slot, an id or a list that the entry refuses. The model lists the faults
+** of each call, by *The changes* and *Messages* of
+** docs/extern/bridge_abi.h.md. A row with no fault loads, and each call
+** gives what the model says. Else the load is refused by a reason of the
+** first call that has a fault, whatever the later calls do. A row that loads
+** runs again in a phase, where each call gives the same.
+*/
+constexpr uint32_t CALLED_TRIES = 24;
+constexpr uint32_t CALLED_MOST = 8;
+constexpr uint32_t CALLED_FAULTS = 8;
+constexpr uint32_t CALLED_TYPES = 7;
+constexpr uint32_t CALLED_NO_SLOT = 6;
+constexpr uint32_t CALLED_HEAP = 1 << 16;
+constexpr char CALLED_ME[] = "pa:one@0.1.0";
 
-static const char *const KINDS[CALLED_KINDS] = { "clean", "failed", "ended",
-    "asked-again", "destroyed-its-rows" };
+/* The lists of tests/modules/planned_call_raw.c. */
+enum called_place : uint32_t { AT_GOOD, AT_ODD, AT_BELOW, AT_ACROSS, AT_FAR,
+    AT_END, AT_ZEROED };
+enum called_entry : uint32_t { C_DESCRIBE, C_FIND, C_QUEUED, C_HOLDERS,
+    C_CLONE, C_RESIZE, C_SEND, C_ATTACH, C_DETACH, C_DESTROY, C_ENTRIES };
+
+static const char *const ENTRIES[C_ENTRIES] = { "describe", "find", "queued",
+    "holders", "clone", "resize", "send", "attach", "detach", "destroy" };
+
+/* The types in the byte order of their names, and the slot of each one. */
+typedef struct {
+    const char *name;
+    const char *desc;
+    uint32_t slot;
+    uint32_t size;
+    enum bridge_storage storage;
+} called_type_t;
+
+static const called_type_t TYPES[CALLED_TYPES] = {
+    { "pa:List", "{ struct { bridge_items_t head; uint32_t items[2]; } a; }",
+        0, 16, BRIDGE_TABLE },
+    { "pa:Msg", "{ uint32_t v; }", 1, 4, BRIDGE_MESSAGE },
+    { "pa:One", "{ uint32_t v; }", 2, 4, BRIDGE_SINGLETON },
+    { "pa:Pos", "{ uint32_t v; }", 3, 4, BRIDGE_TABLE },
+    { "pa:Tag", "", 4, 0, BRIDGE_TABLE },
+    { "pb:Seen", "{ uint32_t v; }", 5, 4, BRIDGE_TABLE },
+    { "pb:Shut", "{ uint32_t v; }", CALLED_NO_SLOT, 4, BRIDGE_TABLE }
+};
 
 typedef struct {
-    uint32_t rows;
-    uint32_t drops;
-    uint32_t answer;
-} called_trial_t;
+    uint32_t entry;
+    uint32_t delta;
+    uint32_t stated;
+    uint32_t slot;
+    uint32_t id;
+    uint32_t at[2];
+    uint32_t len[2];
+    uint32_t extra;
+    char name[160];
+    char says[CALLED_FAULTS][200];
+    uint32_t count;
+    uint32_t gives;
+    uint32_t wrote;
+    uint32_t bytes;
+} called_t;
 
-static bool open_trial(plan_world_t *w, const called_trial_t *x)
+typedef struct {
+    plan_world_t w;
+    called_t c[CALLED_MOST];
+    uint32_t count;
+    bool references;
+    uint32_t sizes[CALLED_TYPES];
+} called_world_t;
+
+static void lay_budget(host_t *h, void *ud)
 {
-    plan_t p = {};
-    plan_module_t m = { .identity = "pa:one@0.1.0", .file = "planned" };
-    uint64_t ids[TELL_ENTITIES];
+    const called_world_t *s = ud;
 
-    *w = (plan_world_t){};
-    schedule_add_types(&p, "pa", 1);
-    plan_add(&p, "x update 0 %u %u", x->drops, x->answer);
-    return (!plan_open(w) && !plan_load(w, &p, &m)
-        && !bridge_spawn(w->h.w, m.identity, ids, TELL_ENTITIES)
-        && (!x->rows || schedule_attach(w, ids, x->rows, 0)));
+    h->cfg.budget.references = s->references ? 64 : BRIDGE_NONE;
+    h->cfg.budget.messages = 1 << 16;
 }
 
-/*
-** The phase gives 2 for an end and 3 for a system that asks again, and a
-** failure is said 1 time. A system with no row is not called.
-*/
-static bool judge(const called_trial_t *x, int got, rules_try_t *t)
+static void say(called_t *c, const char *format, ...)
 {
-    const uint32_t answer = x->rows ? x->answer : 0;
-    const int want = answer > 1 ? (int)answer : 0;
-    uint32_t ran = plan_count_said("ran", "pa:one");
-    bool failed = plan_said("answered 3");
+    va_list args;
 
-    if (ran == (x->rows != 0) && got == want && failed == (answer == 1))
-        return (true);
-    snprintf(t->why, sizeof(t->why), "%u rows, destroyed %u, answer %u: ran "
-        "%u times, the phase gave %d and a failure was said %d times, and "
-        "the rule says %d, %d and %d", x->rows, x->drops, x->answer, ran, got,
-        failed, x->rows != 0, want, answer == 1);
-    return (false);
+    if (c->count == CALLED_FAULTS)
+        return;
+    va_start(args, format);
+    vsnprintf(c->says[c->count++], sizeof(c->says[0]), format, args);
+    va_end(args);
 }
 
-static bool run_trial(const called_trial_t *x, uint32_t *reached,
+static uint32_t draw_place(rules_rng_t *r, bool *end)
+{
+    uint32_t place = rules_below(r, 24);
+
+    if (place > AT_END)
+        return (AT_GOOD);
+    if (place == AT_END && *end)
+        return (AT_GOOD);
+    *end = *end || place == AT_END;
+    return (place);
+}
+
+/* A name with a ~ has a zero byte there, and so is the name of no type. */
+static void draw_name(called_t *c, rules_rng_t *r)
+{
+    const uint32_t which = rules_below(r, 12);
+    const uint32_t len = which == 8 ? 127 : 128 + rules_below(r, 20);
+
+    snprintf(c->name, sizeof(c->name), "-");
+    if (which < CALLED_TYPES)
+        snprintf(c->name, sizeof(c->name), "%s", TYPES[which].name);
+    else if (which == 7)
+        snprintf(c->name, sizeof(c->name), "pa:Po");
+    else if (which == 10)
+        snprintf(c->name, sizeof(c->name), "%s~x",
+            TYPES[rules_below(r, CALLED_TYPES)].name);
+    else if (which < 10) {
+        memset(c->name, 'n', len);
+        c->name[len] = '\0';
+    }
+}
+
+static uint32_t get_name_len(const called_t *c)
+{
+    return (strcmp(c->name, "-") ? (uint32_t)strlen(c->name) : 0);
+}
+
+/* The lengths that the entry reads at each of its places. */
+static void draw_lengths(called_t *c, rules_rng_t *r)
+{
+    const uint32_t size = c->slot < CALLED_NO_SLOT ? TYPES[c->slot].size : 4;
+
+    if (c->entry == C_DESCRIBE)
+        c->len[1] = rules_below(r, 3) ? 8 * rules_below(r, 40) : 1024;
+    if (c->entry == C_QUEUED)
+        c->len[0] = rules_below(r, 3) ? 1024 : 8 * rules_below(r, 6);
+    if (c->entry == C_HOLDERS)
+        c->len[1] = 8 * rules_below(r, 4);
+    if (c->entry == C_CLONE) {
+        c->extra = rules_below(r, 10) ? 1 + rules_below(r, 4) : 0;
+        c->len[0] = c->len[1] = 8 * c->extra;
+    }
+    if (c->entry == C_RESIZE) {
+        c->len[0] = rules_below(r, 6) ? 0 : 4 * rules_below(r, 5);
+        c->extra = rules_below(r, 6) ? rules_below(r, 5) : CALLED_HEAP / 4
+            + rules_below(r, 2);
+    }
+    if (c->entry != C_SEND && c->entry != C_ATTACH)
+        return;
+    c->len[0] = size;
+    if (rules_below(r, 4) == 0 || (!size && rules_below(r, 8)))
+        c->at[0] = AT_ZEROED;
+    if (c->entry == C_SEND || c->slot || c->at[0] == AT_ZEROED)
+        return;
+    c->extra = rules_below(r, 5);
+    c->len[1] = 4 * c->extra;
+    if (rules_below(r, 3) == 0 && c->len[1])
+        c->at[1] = AT_ZEROED;
+}
+
+static void draw(called_t *c, rules_rng_t *r)
+{
+    bool end = false;
+
+    *c = (called_t){ .entry = rules_below(r, C_ENTRIES) };
+    c->delta = rules_below(r, 20) ? 0 : rules_below(r, 2) ? 4
+        : UINT32_MAX - 3;
+    c->stated = draw_place(r, &end);
+    c->at[0] = draw_place(r, &end);
+    c->at[1] = draw_place(r, &end);
+    c->slot = rules_below(r, 24) ? rules_below(r, CALLED_NO_SLOT)
+        : CALLED_NO_SLOT + rules_below(r, 90);
+    if (c->entry == C_SEND && rules_below(r, 8))
+        c->slot = 1;
+    if (c->entry == C_RESIZE && rules_below(r, 8))
+        c->slot = 0;
+    c->id = rules_below(r, 10) ? 1 + rules_below(r, 2) : 0;
+    if (c->slot == 2 && rules_below(r, 6))
+        c->id = 0;
+    c->extra = rules_below(r, CALLED_TYPES + 2);
+    draw_name(c, r);
+    draw_lengths(c, r);
+}
+
+/* A range of 0 bytes at the end of the arena lies in it. */
+static bool is_outside(uint32_t place)
+{
+    return (place == AT_BELOW || place == AT_ACROSS || place == AT_FAR);
+}
+
+static void judge_stated(called_t *c, uint32_t size)
+{
+    if (is_outside(c->stated))
+        say(c, "%s: what it states lies outside the scratch arena",
+            ENTRIES[c->entry]);
+    if (c->delta)
+        say(c, "%s: its statement has %u bytes, and this Bridge reads %u",
+            ENTRIES[c->entry], size + c->delta, size);
+}
+
+/* The faults of the slot, the grant and the id, as each change has them. */
+static void judge_slot(called_t *c)
+{
+    const char *entry = ENTRIES[c->entry];
+    const called_type_t *t = &TYPES[c->slot < CALLED_NO_SLOT ? c->slot : 0];
+
+    if (c->slot >= CALLED_NO_SLOT) {
+        say(c, "%s names slot %u, which it never declared", entry, c->slot);
+        return;
+    }
+    if (c->slot == 5)
+        say(c, "it may not %s '%s': no grant says so", entry, t->name);
+    if (c->entry == C_SEND)
+        return;
+    if (t->storage == BRIDGE_MESSAGE)
+        say(c, "%s: '%s' is a message, which no entity carries", entry,
+            t->name);
+    if (t->storage == BRIDGE_SINGLETON && c->id)
+        say(c, "%s: '%s' is a singleton, and its id is 0", entry, t->name);
+    if (t->storage != BRIDGE_SINGLETON && !c->id)
+        say(c, "%s: the id 0 is no entity, and '%s' is not a singleton",
+            entry, t->name);
+}
+
+static void judge_value(called_t *c)
+{
+    const char *entry = ENTRIES[c->entry];
+    const called_type_t *t = &TYPES[c->slot < CALLED_NO_SLOT ? c->slot : 0];
+
+    judge_slot(c);
+    if (c->slot >= CALLED_NO_SLOT)
+        return;
+    if (c->entry == C_SEND && t->storage != BRIDGE_MESSAGE)
+        say(c, "send: '%s' is no message", t->name);
+    if (!t->size && c->at[0] != AT_ZEROED)
+        say(c, "%s: '%s' is a tag, and is handed a value", entry, t->name);
+    if (is_outside(c->at[0]))
+        say(c, "%s: the value lies outside the scratch arena", entry);
+    c->bytes = (t->size + 7u) & ~7u;
+    if (!c->len[1])
+        return;
+    if (c->at[1] == AT_ZEROED && c->extra > 2)
+        say(c, "attach: the list at byte 0 of '%s' counts %u items, and its "
+            "room in the row holds 2", t->name, c->extra);
+    if (is_outside(c->at[1]))
+        say(c, "attach: the items of the list at byte 0 of '%s' lie outside "
+            "the scratch arena", t->name);
+    if (c->at[1] != AT_ZEROED)
+        c->bytes += (c->len[1] + 7u) & ~7u;
+}
+
+static void judge_look(called_t *c, const called_world_t *s)
+{
+    const uint32_t len = get_name_len(c);
+    const char *entry = ENTRIES[c->entry];
+    uint32_t i = c->extra;
+
+    judge_stated(c, sizeof(bridge_lookup_t));
+    if (len > 127)
+        say(c, "%s: its name has %u bytes, and a name has 1 to 127", entry,
+            len);
+    if (len && is_outside(c->at[0]))
+        say(c, "%s: its name lies outside the scratch arena", entry);
+    if (c->entry == C_DESCRIBE && is_outside(c->at[1]))
+        say(c, "describe: its room lies outside the scratch arena");
+    if (c->entry == C_DESCRIBE && c->at[1] == AT_ODD)
+        say(c, "describe: its room is not at a multiple of 8");
+    if (len)
+        for (i = 0; i < CALLED_TYPES && strcmp(TYPES[i].name, c->name);)
+            i++;
+    c->gives = c->entry == C_FIND ? BRIDGE_NO_SLOT : 0;
+    if (i >= CALLED_TYPES)
+        return;
+    if (c->entry == C_FIND && TYPES[i].slot < CALLED_NO_SLOT)
+        c->gives = TYPES[i].slot;
+    if (c->entry == C_DESCRIBE)
+        c->gives = s->sizes[i];
+    c->wrote = c->entry == C_DESCRIBE && c->gives <= c->len[1];
+}
+
+static void judge_room(called_t *c, uint32_t k, const char *text,
+    const char *lies)
+{
+    if (is_outside(c->at[k]))
+        say(c, "%s: its %s %s outside the scratch arena", ENTRIES[c->entry],
+            text, lies);
+    if (c->at[k] == AT_ODD)
+        say(c, "%s: its %s %s not at a multiple of 8", ENTRIES[c->entry],
+            text, strcmp(lies, "lies") ? "are" : "is");
+}
+
+static void judge_resize(called_t *c)
+{
+    const char *name;
+
+    judge_stated(c, sizeof(bridge_resize_t));
+    judge_slot(c);
+    c->bytes = 8;
+    if (c->slot >= CALLED_NO_SLOT)
+        return;
+    name = TYPES[c->slot].name;
+    if (c->slot || c->len[0])
+        say(c, "resize: '%s' has no list at byte %u", name, c->len[0]);
+    else if (c->extra > CALLED_HEAP / 4)
+        say(c, "resize: a room of %u items, for the list at byte 0 of '%s', "
+            "is more than [budget] heap of %u bytes", c->extra, name,
+            CALLED_HEAP);
+}
+
+/* Lists the faults of a call, and what it gives if it has none. */
+static void judge(called_t *c, const called_world_t *s, uint32_t queued)
+{
+    if (c->entry <= C_FIND)
+        judge_look(c, s);
+    else if (c->entry == C_QUEUED) {
+        judge_room(c, 0, "room", "lies");
+        c->gives = queued;
+        c->wrote = queued && queued <= c->len[0];
+    } else if (c->entry == C_HOLDERS) {
+        judge_stated(c, sizeof(bridge_holders_t));
+        judge_room(c, 1, "room", "lies");
+        if (!s->references)
+            say(c, "holders: [budget] references is none");
+        if (c->slot >= CALLED_NO_SLOT)
+            say(c, "holders: it names slot %u, which it never declared",
+                c->slot);
+    } else if (c->entry == C_CLONE) {
+        judge_stated(c, sizeof(bridge_clone_t));
+        judge_room(c, 0, "sources", "lie");
+        judge_room(c, 1, "new ids", "lie");
+        if (!c->extra)
+            say(c, "clone: its count is 0, and it clones one entity at "
+                "least");
+        else if (!c->id)
+            say(c, "clone: source 0 is the id 0, which is no entity");
+        c->gives = c->extra;
+        c->bytes = 16 * c->extra;
+    } else if (c->entry == C_RESIZE)
+        judge_resize(c);
+    else if (c->entry == C_DESTROY && !c->id)
+        say(c, "destroy: the id 0 is no entity");
+    else if (c->entry == C_DETACH)
+        judge_slot(c);
+    else if (c->entry != C_DESTROY)
+        judge_value(c);
+}
+
+/* A change of the call c, as the module says it after a call of queued. */
+static void get_shown(const called_t *c, uint32_t *what, uint32_t *size)
+{
+    static const uint32_t KINDS[C_ENTRIES] = { [C_CLONE]
+        = BRIDGE_CHANGE_CLONE, [C_RESIZE] = BRIDGE_CHANGE_RESIZE,
+        [C_SEND] = BRIDGE_CHANGE_SEND, [C_ATTACH] = BRIDGE_CHANGE_ATTACH,
+        [C_DETACH] = BRIDGE_CHANGE_DETACH, [C_DESTROY]
+        = BRIDGE_CHANGE_DESTROY };
+    const bool named = c->entry != C_CLONE && c->entry != C_DESTROY;
+    const bool whose = c->entry != C_CLONE && c->entry != C_SEND;
+    const bool plain = c->entry == C_SEND || (c->entry == C_ATTACH
+        && c->slot);
+
+    *what = KINDS[c->entry] + 10 * (whose ? c->id : 0) + 100 * (named
+        ? c->slot + 1 : 0);
+    *size = plain ? TYPES[c->slot].size : c->bytes;
+}
+
+/* After call n, a row of changes that fits is the row of the calls before. */
+static bool judge_shown(const called_world_t *s, uint32_t n, uint32_t at,
     rules_try_t *t)
 {
-    static plan_world_t w;
-    bool ok = open_trial(&w, x);
-    int got = -1;
+    const plan_record_t *r = &plan_heard.r[at];
+    uint32_t what;
+    uint32_t size;
 
-    if (ok) {
-        plan_forget();
-        got = bridge_run_phase(w.h.w, "update");
-        ok = judge(x, got, t);
-    } else {
-        snprintf(t->why, sizeof(t->why), "no world: %s", plan_heard.error);
+    if (s->c[n].entry != C_QUEUED || !s->c[n].wrote)
+        return (true);
+    for (uint32_t i = 0; i < n; i++) {
+        if (s->c[i].entry < C_CLONE)
+            continue;
+        r++;
+        get_shown(&s->c[i], &what, &size);
+        if (strcmp(r->text, "shown") || r->arg[0] != what || r->arg[1] != size)
+            return (kept_fail(t, "call %u, queued, shows \"%s\" %u of %u "
+                "bytes for the %s of call %u, not %u of %u", n + 1, r->text,
+                r->arg[0], r->arg[1], ENTRIES[s->c[i].entry], i + 1, what,
+                size));
     }
-    plan_close(&w);
-    reached[x->answer] += x->rows != 0;
-    reached[4] += x->rows && x->drops;
-    return (ok);
+    return (true);
 }
 
-/*
-** The answer of each call counts, also when the call left its system with no
-** row: docs/extern/bridge_abi.h.md, BRIDGE_END and BRIDGE_AGAIN. An exclusive
-** system that Bridge skips with no row destroys its rows in its call, or
-** keeps them, and gives each answer.
-*/
+static bool judge_gave(const called_world_t *s, rules_try_t *t)
+{
+    uint32_t n = 0;
+
+    for (uint32_t i = 0; i < plan_heard.count && i < PLAN_HEARD; i++) {
+        const plan_record_t *r = &plan_heard.r[i];
+        const called_t *c = &s->c[n];
+
+        if (strcmp(r->text, "gave"))
+            continue;
+        if (n++ == s->count)
+            break;
+        if (r->arg[0] != c->gives || r->arg[1] != c->wrote)
+            return (kept_fail(t, "call %u, %s, gives %u and writes %u, not "
+                "%u and %u", n, ENTRIES[c->entry], r->arg[0], r->arg[1],
+                c->gives, c->wrote));
+        if (!judge_shown(s, n - 1, i, t))
+            return (false);
+    }
+    return (n == s->count || kept_fail(t, "%u calls gave a result, not %u",
+        n, s->count));
+}
+
+static void add_calls(plan_t *p, called_world_t *s, rules_rng_t *r)
+{
+    uint32_t queued = 0;
+    called_t *c;
+
+    for (uint32_t i = 0; i < 5; i++)
+        plan_add(p, "t %u %u %u %u %s %s", TYPES[i].size ? BRIDGE_STRUCT
+            : BRIDGE_TAG, TYPES[i].storage, TYPES[i].size, TYPES[i].size
+            ? 4 : 1, TYPES[i].name, TYPES[i].desc);
+    plan_add(p, "f pb:Seen");
+    s->count = 1 + rules_below(r, CALLED_MOST);
+    for (uint32_t i = 0; i < s->count; i++) {
+        c = &s->c[i];
+        draw(c, r);
+        if (c->entry == C_QUEUED && queued && rules_below(r, 3) == 0)
+            c->len[0] = queued - 8 * rules_below(r, 2);
+        judge(c, s, queued);
+        if (c->entry >= C_CLONE)
+            queued += BRIDGE_CHANGE_BYTES(c->bytes);
+        plan_add(p, "e %u %u %u %u %u %u %u %u %u %u %s", c->entry, c->delta,
+            c->stated, c->slot, c->id, c->at[0], c->len[0], c->at[1],
+            c->len[1], c->extra, c->name);
+    }
+    plan_add(p, "a 1 0,1,2,3,4");
+}
+
+/* The calls gave what the model says in the init. Now a system makes them. */
+static bool repeat(called_world_t *s, rules_try_t *t)
+{
+    if (!judge_gave(s, t))
+        return (false);
+    plan_forget();
+    if (bridge_run_phase(s->w.h.w, "update"))
+        return (kept_fail(t, "no phase: %s", plan_heard.error));
+    return (judge_gave(s, t));
+}
+
+static bool try_row(called_world_t *s, rules_rng_t *r, rules_try_t *t)
+{
+    static const char *const READS[1] = { "pb:Seen" };
+    const plan_module_t m = { .identity = CALLED_ME, .file = "planned",
+        .reads = READS, .read_count = 1 };
+    const called_t *c = s->c;
+    plan_t p = {};
+    uint32_t bad = 0;
+    bool said = false;
+    int refused;
+
+    add_calls(&p, s, r);
+    while (bad < s->count && !c[bad].count)
+        bad++;
+    plan_forget();
+    refused = plan_load(&s->w, &p, &m);
+    if (bad == s->count) {
+        if (refused)
+            return (kept_fail(t, "%u calls with no fault: %s", s->count,
+                plan_heard.error));
+        said = repeat(s, t);
+        return (!bridge_unload(s->w.h.w, CALLED_ME) && said);
+    }
+    for (uint32_t i = 0; i < c[bad].count; i++)
+        said = said || plan_said(c[bad].says[i]);
+    return ((refused && said) || kept_fail(t, "\"%s\" %s: %s; the model "
+        "says: %s", p.lines[6 + bad], refused ? "is refused" : "loads",
+        plan_heard.error, c[bad].says[0]));
+}
+
+/* The size of the description of each type, which the host gives too. */
+static bool measure(called_world_t *s, rules_try_t *t)
+{
+    const plan_module_t other = { .identity = "pb:two@0.1.0",
+        .file = "planned" };
+    const plan_module_t me = { .identity = CALLED_ME, .file = "planned" };
+    plan_t p[2] = {};
+    bool ok;
+
+    for (uint32_t i = 0; i < CALLED_TYPES; i++)
+        plan_add(&p[i < 5], "t %u %u %u %u %s %s", TYPES[i].size
+            ? BRIDGE_STRUCT : BRIDGE_TAG, TYPES[i].storage, TYPES[i].size,
+            TYPES[i].size ? 4 : 1, TYPES[i].name, TYPES[i].desc);
+    ok = !plan_load(&s->w, &p[0], &other) && !plan_load(&s->w, &p[1], &me);
+    for (uint32_t i = 0; ok && i < CALLED_TYPES; i++)
+        s->sizes[i] = (uint32_t)bridge_describe(s->w.h.w, TYPES[i].name, 0,
+            (bridge_buffer_t){ nullptr, 0 });
+    return ((ok && !bridge_unload(s->w.h.w, CALLED_ME))
+        || kept_fail(t, "no types: %s", plan_heard.error));
+}
+
 bool rules_called(rules_try_t *t)
 {
-    rules_rng_t r = { t->seed ^ 0x510e527fade682d1ull };
-    uint32_t reached[CALLED_KINDS] = {};
-    called_trial_t x;
-    bool ok = true;
-    bool all = true;
+    static called_world_t s;
+    rules_rng_t r = { t->seed * 0x9e3779b97f4a7c15ull + 67 };
+    bool ok;
 
-    for (uint32_t i = 0; ok && i < 10; i++) {
-        x = (called_trial_t){ 1 + rules_below(&r, TELL_ENTITIES), i / 4 % 2,
-            i % 4 };
-        if (i >= 8)
-            x = (called_trial_t){ 0, rules_below(&r, 2), rules_below(&r, 4) };
-        ok = run_trial(&x, reached, t);
-    }
-    printf("called: seed %llu: reached", (unsigned long long)t->seed);
-    for (uint32_t k = 0; k < CALLED_KINDS; k++) {
-        printf(" %s %u", KINDS[k], reached[k]);
-        all = all && reached[k];
-    }
-    printf("\n");
-    return (ok && all);
+    s = (called_world_t){ .w = { .wide = true, .set = lay_budget,
+        .ud = &s }, .references = rules_below(&r, 4) != 0 };
+    ok = (!plan_open(&s.w) || kept_fail(t, "no world: %s",
+        plan_heard.error)) && measure(&s, t);
+    for (uint32_t i = 0; ok && i < CALLED_TRIES; i++)
+        ok = try_row(&s, &r, t);
+    plan_close(&s.w);
+    printf("called: seed %llu: %u rows\n", (unsigned long long)t->seed,
+        CALLED_TRIES);
+    return (ok);
 }

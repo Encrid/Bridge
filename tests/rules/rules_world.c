@@ -3,6 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include <stdio.h>
 #include <stdlib.h>
 
 #include "rules_plan.h"
@@ -98,6 +99,18 @@ int rules_open_with(rules_world_t *s, uint64_t seed, uint32_t count,
 int rules_open(rules_world_t *s, uint64_t seed, uint32_t count)
 {
     return (rules_open_with(s, seed, count, nullptr));
+}
+
+/* The writes of the generator are refused for a dead entity only. */
+bool rules_took_all(rules_try_t *t, bool ok, bool lists)
+{
+    if (!ok || (!t->odd && !t->foreign && !(lists && t->lists_refused)))
+        return (ok);
+    snprintf(t->why, sizeof(t->why), "%llu writes and %llu lists refused for "
+        "a reason other than a dead entity, and %llu frames on a world that "
+        "does not hold the module statics", (unsigned long long)t->odd,
+        (unsigned long long)t->lists_refused, (unsigned long long)t->foreign);
+    return (false);
 }
 
 void rules_close(rules_world_t *s, rules_try_t *t)

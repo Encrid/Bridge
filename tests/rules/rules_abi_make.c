@@ -21,6 +21,18 @@ abi_decl_t abi_tag(const char *name)
         BRIDGE_STRIP, BRIDGE_TABLE, BRIDGE_ON_DESTROY_REMOVE });
 }
 
+/* An enum whose text can also be the text of a bitmask. */
+abi_decl_t abi_kinds(void)
+{
+    abi_decl_t d = abi_pos("plan:Kinds");
+
+    d.kind = BRIDGE_ENUM;
+    d.size = 1;
+    d.align = 1;
+    d.desc = "uint8_t { A = 1, B = 2 }";
+    return (d);
+}
+
 /* A valid statement of 1 term that reads the slot. */
 abi_sub_t abi_sub(const char *name, uint32_t events, uint32_t slot)
 {

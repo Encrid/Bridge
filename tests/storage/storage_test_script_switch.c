@@ -27,7 +27,7 @@ bool storage_test_script_switch(storage_test_t *t, const char *step)
     else if (!strcmp(step, "seeon"))
         switch_see(t->w, true);
     else if (!strcmp(step, "agebelow")) {
-        t->w->ticks += 2'147'483'648u - 64u;
+        t->w->ticks += 1'073'741'824u - 64u;
         printf("age: ticks %u\n", t->w->ticks);
     } else
         return (false);

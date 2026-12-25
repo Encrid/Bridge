@@ -15,6 +15,7 @@ static const uint32_t SIZES[RULES_SIZES] = { RULES_SMALL, RULES_SMALL * 10,
 static const uint32_t INDEX = 2;
 static const uint32_t ROWS = 4;
 static const uint32_t SPACE = 7;
+static const uint32_t MODULES = 8;
 static const uint32_t BASE = 1;
 
 typedef struct {
@@ -91,6 +92,32 @@ static bool record(const rules_takes_t *k, rules_try_t *t, rules_run_t *run)
     return (true);
 }
 
+/*
+** Before step 1, half of the worlds take their own image, as a peer does. The
+** delta after it holds each id of a module again, and nothing else.
+*/
+static bool is_applied(const rules_try_t *t, uint32_t step)
+{
+    return (step == 1 && t->seed % 2 == 0);
+}
+
+static bool apply_own(const rules_world_t *s, const rules_takes_t *k,
+    rules_try_t *t)
+{
+    rules_bytes_t b = {};
+    bool ok = true;
+
+    if (!is_applied(t, k->step))
+        return (true);
+    b = rules_take(s->h.w, -1);
+    ok = b.len > 0 && !bridge_apply_image(s->h.w, b.at, (uint64_t)b.len);
+    free(b.at);
+    if (!ok)
+        snprintf(t->why, sizeof(t->why), "the world does not take its own "
+            "image: %s", rules_last_say());
+    return (ok);
+}
+
 static bool run_size(rules_world_t *s, rules_try_t *t, uint32_t i,
     rules_run_t *run)
 {
@@ -105,6 +132,7 @@ static bool run_size(rules_world_t *s, rules_try_t *t, uint32_t i,
     for (k.step = 0; ok && k.step < RULES_STEPS; k.step++) {
         r = (rules_rng_t){ t->seed * 0x9e3779b97f4a7c15ull + k.step };
         changes = s->changes;
+        ok = apply_own(s, &k, t);
         since = (uint32_t)bridge_read_tick(s->h.w);
         k.was = rules_take(s->h.w, -1);
         rules_advance(s, &r, -1);
@@ -112,7 +140,7 @@ static bool run_size(rules_world_t *s, rules_try_t *t, uint32_t i,
             rules_step(s, &r, true);
         k.d = rules_take(s->h.w, since);
         k.now = rules_take(s->h.w, -1);
-        ok = record(&k, t, run);
+        ok = ok && record(&k, t, run);
         free(k.was.at);
         free(k.d.at);
         free(k.now.at);
@@ -144,6 +172,7 @@ static bool compare_step(const rules_run_t *run, rules_try_t *t,
                 b->rest));
         for (uint32_t id = 0; id < RULES_SECTIONS; id++)
             if (id != INDEX && id != SPACE
+                && !(id == MODULES && is_applied(t, step))
                 && run[i].len[step][id] > run[BASE].len[step][id])
                 return (snprintf(t->why, sizeof(t->why), "section %u of "
                     "the delta holds %llu, %llu and %llu bytes at 50, 500 "
@@ -169,5 +198,5 @@ bool rules_size(rules_try_t *t)
                 - strlen(t->why), ", at step %u", step);
             ok = false;
         }
-    return (ok);
+    return (rules_took_all(t, ok, false));
 }

@@ -4,7 +4,7 @@
 import re
 
 import build
-from shared import arguments, config, document, ours, report
+from shared import arguments, config_of, document, ours, report
 
 GUIDES = ('agreement', 'coding_style', 'coding_style_cxx', 'commits', 'decisions', 'documentation_style', 'needs', 'pull_request', 'tests')
 NEEDED = (('.github/workflows/ci.yml', '.github/workflows/release.yml', '.github/workflows/cla.yml',
@@ -25,7 +25,7 @@ MADE = re.compile(r'.*\.(?:o|obj|a|so|dll|dylib|exe|gch|d|pyc)|.*~|#.*#|a\.out')
 
 
 def own(root):
-    settings = config(root)
+    settings = config_of(root)
     build.owned(settings)
     guides = tuple('docs/contributing/%s' % name for name in settings.get('check', {}).get('guides', []))
     readmes = tuple('docs/usage/%s.md' % part['folder'] for part in settings.get('parts', {}).values()

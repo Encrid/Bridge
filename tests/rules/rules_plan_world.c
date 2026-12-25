@@ -35,6 +35,11 @@ int plan_open(plan_world_t *p)
         p->h.cfg.budget.columns = p->columns;
     if (p->sets)
         p->h.cfg.budget.sparse_sets = p->sets;
+    if (p->gap)
+        p->h.cfg.failure_gap = p->gap;
+    if (p->profile)
+        p->h.cfg.profile = BRIDGE_TRUE;
+    p->h.cfg.clock = p->clock;
     if (p->set)
         p->set(&p->h, p->ud);
     plan_forget();
@@ -52,7 +57,7 @@ void plan_close(plan_world_t *p)
 static void state_module(bridge_artifact_t *a, const plan_module_t *m,
     const bridge_setting_t *s)
 {
-    if (m->guarded)
+    if (m->guarded || m->split > 1)
         host_state_guarded(a, m->identity, m->file);
     else
         host_state_plain(a, m->identity, nullptr);
@@ -60,34 +65,56 @@ static void state_module(bridge_artifact_t *a, const plan_module_t *m,
     a->cfg.reloadable = BRIDGE_TRUE;
     a->cfg.hot_reload = BRIDGE_TRUE;
     a->cfg.spawns = 64;
+    a->cfg.split = m->split;
+    a->cfg.pinned = m->pinned ? BRIDGE_TRUE : BRIDGE_FALSE;
+    if (m->spawns)
+        a->cfg.spawns = m->spawns;
     if (m->failures)
         a->cfg.max_system_failures = m->failures;
     a->cfg.settings = s;
     a->cfg.setting_count = 1;
+    if (m->settings) {
+        a->cfg.settings = m->settings;
+        a->cfg.setting_count = m->setting_count;
+    }
+    if (m->config)
+        a->cfg.config = m->config;
+    if (m->fails)
+        a->cfg.on_error = BRIDGE_FAIL;
+    a->cfg.read = m->reads;
+    a->cfg.read_count = m->read_count;
     a->cfg.write = m->grants;
     a->cfg.write_count = m->grant_count;
     a->cfg.losses = m->losses;
     a->cfg.loss_count = m->loss_count ? m->loss_count : BRIDGE_NONE;
+    if (m->state)
+        m->state(&a->cfg, m->ud);
+}
+
+void plan_state(plan_stated_t *s, const plan_world_t *p, const plan_t *plan,
+    const plan_module_t *m)
+{
+    s->list = (bridge_setting_list_t){ BRIDGE_STRING, {}, plan->count,
+        s->items };
+    s->s = (bridge_setting_t){ "plan", BRIDGE_LIST, {}, { .l = &s->list } };
+    for (uint32_t i = 0; i < plan->count; i++)
+        s->items[i].s = plan->lines[i];
+    state_module(&s->a, m, &s->s);
+    if (p->roomy) {
+        s->a.cfg.spawns = m->spawns ? m->spawns : PLAN_SPAWNS;
+        s->a.cfg.spans = 1 << 17;
+    }
 }
 
 /* Loads, or reloads, module m with the statements of plan. Gives 0 if so. */
 int plan_load(plan_world_t *p, const plan_t *plan, const plan_module_t *m)
 {
-    bridge_value_t items[PLAN_LINES];
-    bridge_setting_list_t list = { BRIDGE_STRING, {}, plan->count, items };
-    bridge_setting_t s = { "plan", BRIDGE_LIST, {}, { .l = &list } };
-    bridge_artifact_t a;
+    plan_stated_t s;
 
-    for (uint32_t i = 0; i < plan->count; i++)
-        items[i].s = plan->lines[i];
-    state_module(&a, m, &s);
-    if (p->roomy) {
-        a.cfg.spawns = PLAN_SPAWNS;
-        a.cfg.spans = 1 << 17;
-    }
+    plan_state(&s, p, plan, m);
     if (m->reload)
-        return (bridge_reload(p->h.w, &a, 1));
-    return (bridge_load(p->h.w, &a));
+        return (bridge_reload(p->h.w, &s.a, 1));
+    return (bridge_load(p->h.w, &s.a));
 }
 
 /* Gives the index of the type of a name in the list, or UINT32_MAX. */

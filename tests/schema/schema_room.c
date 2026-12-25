@@ -11,7 +11,7 @@
 constexpr uint32_t SCHEMA_TEST_ITEMS = 20;
 
 static bool read_many(enum bridge_kind kind, const char *start,
-    const char *item)
+    const char *before, const char *after)
 {
     char text[512];
     char why[200];
@@ -21,7 +21,10 @@ static bool read_many(enum bridge_kind kind, const char *start,
 
     snprintf(text, sizeof(text), "%s", start);
     while (i < SCHEMA_TEST_ITEMS) {
-        strcat(text, item);
+        const size_t at = strlen(text);
+
+        snprintf(text + at, sizeof(text) - at, "%s%c%s", before,
+            (char)('a' + i), after);
         i++;
     }
     strcat(text, "}");
@@ -36,8 +39,8 @@ static bool read_many(enum bridge_kind kind, const char *start,
 
 int schema_run_room(void)
 {
-    bool fields = read_many(BRIDGE_STRUCT, "{ ", "int32_t a; ");
-    bool constants = fields && read_many(BRIDGE_ENUM, "uint8_t { ", "A, ");
+    bool fields = read_many(BRIDGE_STRUCT, "{ ", "int32_t ", "; ");
+    bool constants = fields && read_many(BRIDGE_ENUM, "uint8_t { ", "", ", ");
 
     if (constants)
         printf("a struct of %u fields and an enum of %u constants were read\n",

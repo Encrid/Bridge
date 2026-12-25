@@ -130,6 +130,9 @@ void storage_validate_baseline(storage_t *r);
 void storage_let_use(const storage_t *r, module_t *m,
     const storage_type_t *type, bool write);
 
+void storage_end_use(const storage_t *r, module_t *m,
+    const storage_type_t *type);
+
 void storage_let_keep(storage_t *r, const storage_type_t *type, bool keep,
     bool copied);
 
@@ -155,7 +158,7 @@ void storage_drop_refs(storage_t *r);
 void storage_set_refs(storage_t *r, storage_type_t *type,
     const storage_refs_t *refs);
 
-void storage_room_refs(storage_t *r);
+void storage_room_refs(storage_t *r, bool moves);
 
 void storage_settle_refs(storage_t *r);
 
@@ -231,6 +234,8 @@ bool storage_renews(const storage_terms_t *s);
 void storage_count_written(storage_t *r, const bridge_system_t *s);
 
 void storage_mark_written(storage_t *r, const bridge_system_t *s);
+
+void storage_tick(storage_t *r);
 void storage_filter_spans(const storage_t *r, const bridge_system_t *s);
 bool storage_set_toggle(storage_t *r, uint64_t id, const storage_type_t *type,
     bool on);

@@ -17,7 +17,7 @@
 */
 constexpr uint32_t RELAY_FIELDS = 8;
 constexpr uint32_t RELAY_CONSTANTS = 6;
-constexpr uint32_t RELAY_KINDS = 16;
+constexpr uint32_t RELAY_KINDS = 20;
 constexpr uint32_t RELAY_ROOM = 512;
 constexpr uint32_t RELAY_TEXT = 256;
 
@@ -67,13 +67,26 @@ typedef struct {
     bool tag;
     bool on_enum;
     bool on_list;
+    bool undescribed;
+    bridge_items_t head;
     uint32_t size;
     char refusal[RELAY_TEXT];
     char lost[RELAY_TEXT];
+    uint32_t lost_room;
     uint8_t in[RELAY_ROOM];
     uint8_t out[RELAY_ROOM];
     uint8_t want[RELAY_ROOM];
 } relay_trial_t;
+
+/* The old descriptions of a trial, as a save keeps them. */
+typedef struct {
+    alignas(8) uint8_t room[3][1024];
+    bridge_buffer_t was[3];
+    uint32_t count;
+    uint32_t len;
+    uint32_t size;
+    uint32_t align;
+} relay_olds_t;
 
 typedef struct {
     const char *name;
@@ -117,13 +130,26 @@ void relay_spoil_shorten(relay_trial_t *x, rules_rng_t *r);
 void relay_spoil_was(relay_trial_t *x, rules_rng_t *r);
 void relay_spoil_sign(relay_trial_t *x, rules_rng_t *r);
 void relay_spoil_list(relay_trial_t *x, rules_rng_t *r);
+void relay_spoil_undescribed(relay_trial_t *x, rules_rng_t *r);
+void relay_spoil_enum_field(relay_trial_t *x, rules_rng_t *r);
+void relay_spoil_nested_type(relay_trial_t *x, rules_rng_t *r);
+void relay_spoil_list_room(relay_trial_t *x, rules_rng_t *r);
 
 void relay_add_lost(relay_trial_t *x, const char *path);
+void relay_check_enum(relay_trial_t *x, const char *what);
+void relay_carry_list(relay_trial_t *x);
 void relay_carry_field(relay_trial_t *x, uint32_t i, const relay_laid_t *was,
     const relay_laid_t *is);
 void relay_expect(relay_trial_t *x);
 void relay_plan(const relay_types_t *t, plan_t *p);
+void relay_describe_olds(const relay_trial_t *x, relay_olds_t *o);
+bool relay_call(plan_world_t *w, relay_trial_t *x, bridge_relay_t *q,
+    rules_try_t *t);
 bool relay_try(plan_world_t *w, relay_trial_t *x, rules_try_t *t);
+bool relay_try_large(plan_world_t *w, relay_trial_t *x, rules_try_t *t,
+    rules_rng_t *r);
+bool relay_try_bent(plan_world_t *w, relay_trial_t *x, rules_try_t *t,
+    rules_rng_t *r);
 
 bool rules_relay(rules_try_t *t);
 

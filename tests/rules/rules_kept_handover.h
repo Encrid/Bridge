@@ -9,7 +9,7 @@
     #include "../modules/handover_settings.h"
     #include "rules_kept.h"
 
-constexpr uint32_t HANDOVER_IDS = 256;
+constexpr uint32_t HANDOVER_IDS = 512;
 constexpr uint32_t HANDOVER_SPAWNS = 64;
 
 /* What an entity holds that is a copy of an entity that died before it. */
@@ -18,7 +18,8 @@ constexpr uint32_t HANDOVER_EMPTY = UINT32_MAX;
 /*
 ** A world of the module handover, and what its lines say of each index: the
 ** entity and its value, or 0 for one that is dead. twin is the source of a
-** copy, which has the items of its source too, unless it is less.
+** copy, which has the items of its source too, unless it is less. A paired
+** world has the module second too, and reloads both as 1 group.
 */
 typedef struct {
     plan_world_t w;
@@ -27,6 +28,7 @@ typedef struct {
     bool fatal;
     bool missing;
     bool second;
+    bool paired;
     uint32_t type;
     uint32_t value[HANDOVER_IDS];
     uint32_t source[HANDOVER_IDS];

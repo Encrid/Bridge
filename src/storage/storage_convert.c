@@ -6,23 +6,31 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "bridge_cut.h"
 #include "storage_convert.h"
 #include "storage_forget.h"
 #include "storage_list.h"
 #include "storage_place.h"
+#include "storage_toggled.h"
+
+constexpr uint32_t HAD_ON = 1;
+constexpr uint32_t HAD_OFF = 2;
 
 static void take_values(const convert_t *c, uint32_t index, uint32_t *had)
 {
     const storage_type_t *from;
     const uint8_t *shared = c->r->w->shared;
+    uint32_t value;
     uint32_t at = 0;
     uint32_t k = 0;
 
     while (k < c->count) {
         from = c->moves[k].from;
-        had[k] = get_value(c->r, index, from);
-        if (had[k])
-            memcpy(c->was + at, shared + had[k], from->size);
+        value = get_value(c->r, index, from);
+        if (value) {
+            memcpy(c->was + at, shared + value, from->size);
+            had[k] = is_off(c->r, index, from) ? HAD_OFF : HAD_ON;
+        }
         at += from->size;
         k++;
     }
@@ -57,6 +65,8 @@ static void write_values(const convert_t *c, uint32_t index,
             write_runs(c, k, c->was + at, get_value(c->r, owner, move->to));
         if (had[k] && move->from->list_count)
             storage_carry_cells(c->r, move, owner);
+        if (had[k] == HAD_OFF && !BRIDGE_CUT(convert_off))
+            turn_off(c->r, owner, move->to);
         at += move->from->size;
         k++;
     }

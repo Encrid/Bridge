@@ -1,0 +1,269 @@
+/*
+** Copyright (C) 2026 Enkrid
+**
+** Under the GNU Affero General Public License, version 3 only: see license.
+*/
+#include <stdlib.h>
+#include <string.h>
+
+#include "rules_spoiled.h"
+
+/*
+** Wrong facts of a delta. Its words from 0 are those of the header: the tick
+** at 4, the tick that it starts from at 10, and a pad at 11.
+*/
+constexpr uint32_t STEP = 16;
+
+typedef struct {
+    rules_bytes_t *b;
+    rules_bytes_t base;
+    spoil_kinds_t k;
+} forged_t;
+
+static uint32_t *words_of(const forged_t *f)
+{
+    return ((uint32_t *)(void *)f->b->at);
+}
+
+static bool forge_pad(forged_t *f)
+{
+    words_of(f)[11] = 1;
+    return (true);
+}
+
+static bool forge_tick(forged_t *f)
+{
+    words_of(f)[4] = words_of(f)[10];
+    return (true);
+}
+
+static bool forge_start(forged_t *f)
+{
+    words_of(f)[10]--;
+    return (true);
+}
+
+/* Passes the runs of a column, or of the ids of the rows. */
+static uint32_t *pass_runs(uint32_t *at, uint32_t runs, uint32_t size,
+    bool toggle)
+{
+    uint32_t count;
+
+    for (uint32_t i = 0; i < runs; i++) {
+        count = at[1];
+        at += 2;
+        if (toggle)
+            at += (count + 7u) / 8u * 2u;
+        at += (uint32_t)(((uint64_t)size * count + 7u) / 8u * 2u);
+    }
+    return (at);
+}
+
+/* Passes 1 table of the rows, which is whole or a part. */
+static uint32_t *pass_table(const forged_t *f, uint32_t *at)
+{
+    const uint32_t rows = at[1];
+    const uint32_t count = at[2];
+    const bool part = at[3];
+
+    at = part ? pass_runs(at + 6, at[4], 8, false) : at + 4 + 2ull * rows;
+    for (uint32_t i = 0; i < count; i++) {
+        const uint32_t size = f->k.size[at[0] % SPOIL_IDS];
+        const bool toggle = f->k.kept[at[0] % SPOIL_IDS] == BRIDGE_TOGGLE;
+
+        if (part) {
+            at = pass_runs(at + 2, at[1], size, toggle);
+            continue;
+        }
+        at += 2u + (toggle ? (rows + 63u) / 64u * 2u : 0u);
+        at += ((uint64_t)size * rows + 7u) / 8u * 2u;
+    }
+    return (at);
+}
+
+/* A part names the table before its own one, which the image does not list. */
+static bool forge_table(forged_t *f)
+{
+    uint64_t len;
+    uint32_t *at = spoil_body(*f->b, 4, &len);
+    const uint32_t count = at[0];
+    uint32_t last = 0;
+
+    at += 2;
+    for (uint32_t i = 0; i < count; i++) {
+        if (at[3] && at[0] > last + 1u) {
+            at[0]--;
+            return (true);
+        }
+        last = at[0];
+        at = pass_table(f, at);
+    }
+    return (false);
+}
+
+/* The first parts have as many rows as the index has entities. */
+static bool raise_parts(forged_t *f, uint32_t most)
+{
+    uint64_t len;
+    const uint32_t high = spoil_body(*f->b, 2, &len)[0];
+    uint32_t *at = spoil_body(*f->b, 4, &len);
+    const uint32_t count = at[0];
+    uint32_t *next;
+    uint32_t parts = 0;
+
+    at += 2;
+    for (uint32_t i = 0; i < count; i++) {
+        next = pass_table(f, at);
+        if (at[3] && parts++ < most)
+            at[1] = high;
+        at = next;
+    }
+    return (parts != 0);
+}
+
+static bool forge_rows(forged_t *f)
+{
+    return (raise_parts(f, 8));
+}
+
+/*
+** The index is whole and has all the entities of [budget] entities, and each
+** part of a table has as many rows. All the counts agree, but the columns
+** have no room for so many bytes.
+*/
+static bool forge_most(forged_t *f)
+{
+    constexpr uint32_t HIGH = REFUSED_ENTITIES;
+    constexpr uint64_t WANT = 16u + 12ull * HIGH + 16ull * (HIGH / 64u);
+    uint64_t len;
+    uint32_t *at = spoil_body(*f->b, 2, &len);
+    const uint8_t *end = (const uint8_t *)at + (len + 7u) / 8u * 8u;
+    const uint64_t rest = (uint64_t)(f->b->at + f->b->len - end);
+    const uint64_t head = (uint64_t)((uint8_t *)at - f->b->at);
+    rules_bytes_t more = { calloc(1, (size_t)(head + WANT + rest)),
+        (int64_t)(head + WANT + rest) };
+
+    if (!more.at)
+        return (false);
+    memcpy(more.at, f->b->at, (size_t)head);
+    memcpy(more.at + head, (uint32_t[4]){ HIGH, 0, 0, 1 }, 16);
+    memcpy(more.at + head - 8, &WANT, 8);
+    memcpy(more.at + head + WANT, end, (size_t)rest);
+    memcpy(more.at + 24, &more.len, 8);
+    free(f->b->at);
+    *f->b = more;
+    return (raise_parts(f, UINT32_MAX));
+}
+
+/* The place of the flag of the heap, which says if it is in parts. */
+static uint32_t *find_flag(const forged_t *f)
+{
+    uint64_t len;
+    uint32_t *at = spoil_body(*f->b, SPOIL_SPACE, &len);
+
+    at = spoil_region(&at, 2);
+    return (at + 4 + 2ull * at[0]);
+}
+
+static bool forge_flag(forged_t *f)
+{
+    *find_flag(f) = 2;
+    return (true);
+}
+
+/* The heap of the image has a block of another length at this place. */
+static bool has_other(const forged_t *f, uint32_t place, uint32_t bytes)
+{
+    const spoil_heap_t h = spoil_heap(f->base);
+    const uint32_t *block = h.block;
+
+    for (uint32_t i = 0; i < h.count; i++) {
+        if (block[0] == place)
+            return (block[1] != bytes);
+        block += 6u + block[1] / 4u;
+    }
+    return (false);
+}
+
+/* A block that the image holds gets another length, and no bytes. */
+static bool forge_block(forged_t *f)
+{
+    uint32_t *flag = find_flag(f);
+    uint32_t *at = flag + 4;
+
+    for (uint32_t i = 0; flag[0] == 1 && i < flag[2]; i++) {
+        if (at[1] != UINT32_MAX && has_other(f, at[1], at[2] + STEP)) {
+            at[2] += STEP;
+            at[6] = 0;
+            return (true);
+        }
+        at += 8u + (at[6] ? at[2] / 4u : 0u);
+    }
+    return (false);
+}
+
+/* The pad of an entry of the heap is not 0. */
+static bool forge_entry_pad(forged_t *f)
+{
+    uint32_t *flag = find_flag(f);
+    uint32_t *at = flag + 4;
+
+    if (flag[0] != 1 || !flag[2])
+        return (false);
+    at[7] = 1;
+    return (true);
+}
+
+/* A length of a block that is no whole count of steps. */
+static bool forge_step(forged_t *f)
+{
+    uint32_t *flag = find_flag(f);
+
+    if (flag[0] != 1 || !flag[2] || flag[4 + 1] == UINT32_MAX)
+        return (false);
+    flag[4 + 2] += 1;
+    return (true);
+}
+
+/* A section after the modules has the number of the next one. */
+static bool forge_section(forged_t *f)
+{
+    uint64_t len;
+
+    (spoil_body(*f->b, SPOIL_CELLS, &len) - 4)[0]++;
+    return (true);
+}
+
+static const struct {
+    bool (*forge)(forged_t *f);
+    const char *text;
+} FACTS[] = {
+    { forge_pad, "a pad byte is not 0" },
+    { forge_tick, "the delta was not taken after the tick that it" },
+    { forge_start, "the world did not apply the image that the delta" },
+    { forge_table, "a part of the delta differs from the table of its" },
+    { forge_rows, "the join differs from the state that the delta states" },
+    { forge_most, "the tables of the delta are more than [budget] columns" },
+    { forge_flag, "the head of the heap of the delta is not 0 or 1" },
+    { forge_entry_pad, "an entry of the heap of the delta is out of its order" },
+    { forge_step, "an entry of the heap of the delta is out of its order" },
+    { forge_section, "a section is out of its order" },
+    { forge_block, "an entry of the heap of the delta holds no bytes" },
+};
+
+const char *spoil_delta_fact(uint32_t i, const rules_bytes_t *b,
+    rules_bytes_t *bad)
+{
+    static forged_t f;
+
+    *bad = (rules_bytes_t){};
+    if (i >= sizeof(FACTS) / sizeof(*FACTS))
+        return (nullptr);
+    *bad = (rules_bytes_t){ calloc(1, (size_t)b[1].len + 64u), b[1].len };
+    if (!bad->at)
+        return (nullptr);
+    memcpy(bad->at, b[1].at, (size_t)b[1].len);
+    f = (forged_t){ .b = bad, .base = b[0] };
+    spoil_read_kinds(*bad, &f.k);
+    return (FACTS[i].forge(&f) ? FACTS[i].text : "");
+}

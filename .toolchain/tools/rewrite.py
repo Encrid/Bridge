@@ -23,6 +23,7 @@ from shared import HERE, die, expanded, status
 TOPS = ('src/', 'include/')
 RUNTIME = (HERE / '.toolchain' / 'runtime').as_posix()
 TESTED = ('program', 'library', 'archive')
+EVERY = 'every kind'
 KEPT = TOPS + ('tests/',)
 DECLARED = ('FunctionDecl', 'VarDecl', 'TypedefDecl')
 SLIM = ('id', 'kind', 'name', 'type', 'isImplicit', 'loc', 'range')
@@ -125,7 +126,7 @@ def settled(values, run):
     shutil.rmtree(fresh)
 
 
-def located(item, state):
+def file_of_location(item, state):
     if 'offset' in item or 'spellingLoc' in item or 'expansionLoc' in item:
         state[0] = item.get('file', state[0])
         item['_file'] = state[0]
@@ -134,11 +135,12 @@ def located(item, state):
 
 def is_ours(node, root):
     sides = [node.get('loc')] + list(node.get('range', {}).values())
-    return any(isinstance(side, dict) and (owned(side, root, KEPT) or owned(side.get('expansionLoc', {}), root, KEPT))
+    return any(isinstance(side, dict) and (project_path(side, root, KEPT) or project_path(side.get('expansionLoc', {}),
+                                                                                          root, KEPT))
                for side in sides)
 
 
-def kept(node, root):
+def top_node(node, root):
     if is_ours(node, root):
         return node
     if node.get('kind') not in DECLARED:
@@ -151,7 +153,7 @@ def kept(node, root):
 
 def parsed(path, root):
     state = [None]
-    decoder = json.JSONDecoder(object_hook=lambda item: located(item, state))
+    decoder = json.JSONDecoder(object_hook=lambda item: file_of_location(item, state))
     with open(path, encoding='utf-8', newline='') as file:
         text = file.read(CHUNK)
         at = text.index('[', text.index('"inner"')) + 1
@@ -170,7 +172,7 @@ def parsed(path, root):
                     raise
                 text, at = text[at:] + more, 0
                 continue
-            node = kept(node, root)
+            node = top_node(node, root)
             if node:
                 top['inner'].append(node)
             if at > CHUNK:
@@ -181,7 +183,7 @@ def is_macro(loc):
     return isinstance(loc, dict) and 'expansionLoc' in loc
 
 
-def owned(loc, root, tops=TOPS):
+def project_path(loc, root, tops=TOPS):
     path = (loc.get('_file') or '').replace('\\', '/')
     whole = root.as_posix() + '/'
     if path.lower().startswith(whole.lower()):
@@ -196,24 +198,22 @@ def dumped(command, root):
     folder.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=folder, suffix='.tree', delete=False) as out:
         done = subprocess.run(command, cwd=root, stdout=out, stderr=subprocess.PIPE)
-    tree = Path(out.name)
-    said = done.stderr.decode('utf-8', 'replace').splitlines()
+    top, said = Path(out.name), done.stderr.decode('utf-8', 'replace').splitlines()
     errors = [line for line in said if ' error: ' in line and not line.endswith('FileNotFound')]
     try:
         if errors:
             die('the tree of %s cannot be read:\n%s' % (command[-1], '\n'.join(errors)))
-        found = parsed(tree, Path(root))
+        hits = parsed(top, Path(root))
     except ValueError:
-        bad = tree.with_suffix('.bad')
-        size = tree.stat().st_size
-        tree.replace(bad)
+        bad, size = top.with_suffix('.bad'), top.stat().st_size
+        top.replace(bad)
         die('the tree of %s is not JSON: zig ended with %s and wrote %d bytes, kept in %s. Its last lines:\n%s'
             % (command[-1], status(done.returncode), size, bad.as_posix(), '\n'.join(said[-5:])))
     except MemoryError:
         die('the tree of %s needs more memory than this machine has free' % command[-1])
     finally:
-        tree.unlink(missing_ok=True)
-    return found
+        top.unlink(missing_ok=True)
+    return hits
 
 
 def stood_in(artifact, mine):
@@ -235,7 +235,8 @@ def dump_jobs(config, values, tests=False):
             continue
         Path(mine['work']).parent.mkdir(parents=True, exist_ok=True)
         mine['inputs'] = stood_in(artifact, mine)
-        tops = ('src/', 'tests/') if tests and artifact['kind'] in TESTED else ('src/',)
+        tops = ('src/', 'tests/') if tests and (tests == EVERY or artifact['kind'] in TESTED) \
+            else ('src/',)
         for source in mine['sources']:
             if source.startswith(tops) and source.endswith('.c'):
                 command = expanded(kind.get('dump', config['rewrite']['dump']), dict(mine, source=source))
@@ -377,9 +378,10 @@ def dumps(root, jobs, width, folder, use):
     return keys, results
 
 
-def each(config, values, use, tests=False):
+def each(config, values, use, tests=False, picked=None):
     root = Path(values['root'])
-    jobs = list(dump_jobs(config, values, tests).items())
+    jobs = [job for job in dump_jobs(config, values, tests).items()
+            if picked is None or picked(job[0][0], job[1][0])]
     keys, found = dumps(root, [(source, command) for (source, _), (command, _) in jobs], values['jobs'],
                         Path(values['build']) / 'trees', use)
     return [(found[key], sorted(parts)) for key, (_, (_, parts)) in zip(keys, jobs)]
@@ -393,7 +395,7 @@ def united(files):
     return [(one[:4], one[4]) for one in found.values()]
 
 
-def copied(root, where, more=()):
+def copy_area(root, where, more=()):
     shutil.rmtree(where, ignore_errors=True)
     where.mkdir(parents=True)
     (where / 'c23b_area.c').write_text(AREA, encoding='utf-8')
@@ -450,7 +452,7 @@ def found(root, path, tree, names, callbacks=()):
             name = referenced.get('name') if referenced.get('kind') in ('FunctionDecl', 'VarDecl') else None
             if referenced.get('kind') == 'VarDecl' and name not in declared:
                 name = None
-            if name in names and owned(node.get('range', {}).get('begin', {}), root, None) == path:
+            if name in names and project_path(node.get('range', {}).get('begin', {}), root, None) == path:
                 used.add(name)
         elif kind == 'TypedefDecl':
             typedefs.setdefault(name, plain(node.get('type', {})))
@@ -459,7 +461,7 @@ def found(root, path, tree, names, callbacks=()):
         elif kind == 'FunctionDecl' and name in names and not node.get('isImplicit'):
             declared.setdefault(name, declaration(node, typedefs))
             body = any(isinstance(one, dict) and one.get('kind') == 'CompoundStmt' for one in node.get('inner', []))
-            if body and owned(node.get('loc', {}), root, None) == path:
+            if body and project_path(node.get('loc', {}), root, None) == path:
                 defined.add(name)
                 end = node.get('range', {}).get('end', {})
                 ends[name] = (end['expansionLoc'] if is_macro(end) else end).get('offset', 0)

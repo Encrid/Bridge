@@ -24,6 +24,8 @@ constexpr uint32_t MODEL_TOLD = 256;
 constexpr uint32_t MODEL_TABLES = 256;
 constexpr uint32_t MODEL_EDITS = 10;
 constexpr uint32_t MODEL_SYSTEMS = 3;
+constexpr uint32_t MODEL_MORE = 66;
+constexpr uint32_t MODEL_PLANNED = 96;
 
 enum model_state : uint32_t {
     MODEL_DEAD,
@@ -101,6 +103,7 @@ typedef struct {
     uint32_t watcher_count;
     model_query_t systems[MODEL_SYSTEMS];
     uint32_t system_count;
+    bool skips[MODEL_SYSTEMS];
     bool alone[MODEL_ACTORS];
     model_call_t calls[MODEL_FRAMES][MODEL_ACTORS][MODEL_CALLS];
     uint32_t planned;
@@ -108,6 +111,7 @@ typedef struct {
     uint64_t made[PLAYED_MADE];
     uint32_t count;
     uint32_t named;
+    uint32_t spared;
     model_entity_t now[PLAYED_MADE];
     model_entity_t was[PLAYED_MADE];
     uint32_t attached[PLAYED_MADE];
@@ -121,6 +125,9 @@ typedef struct {
     uint32_t met[PLAYED_MADE];
     uint32_t met_count;
     uint32_t cascaded;
+    uint32_t dark;
+    uint32_t past;
+    uint32_t again;
     model_said_t held[MODEL_TOLD];
     uint32_t held_count;
     model_said_t sent[MODEL_TOLD];
@@ -128,8 +135,9 @@ typedef struct {
     uint32_t strays;
     uint32_t strays_most;
     uint32_t barred;
-    uint32_t known;
     uint32_t reached[PLAYED_CALLS + 1];
+    bridge_budget_t most;
+    bool resizes;
 } model_t;
 
 bool model_open(model_t *m, rules_rng_t *r, rules_try_t *t);

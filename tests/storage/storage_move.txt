@@ -113,7 +113,7 @@ a table to a sparse set
   storage: st:X is a table, carried by 3
 a table to a sparse set
   look: X, in tables: carried by, sum 3 306
-  -: module 'st:store@0.1.0' was not reloaded: what it keeps another way, 1 of its components, could not be moved: [budget] tables of 32768 or [budget] columns of 112 bytes has no room for the rows where they are to go, while they are still where they were 0 0
+  -: module 'st:store@0.1.0' was not reloaded: what it keeps another way, 1 of its components, could not be moved: [budget] tables of 32768, [budget] columns of 112 bytes or [budget] references of 0 has no room for the rows where they are to go, while they are still where they were 0 0
   -: module 'st:store@0.1.0' is stopped: its reload failed after its old instance had been shut down. What it declared is kept 0 0
   -: the world has stopped: module 'st:store@0.1.0' could not be reloaded and its on_error is fail 0 0
   reload: refused
