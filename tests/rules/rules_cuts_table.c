@@ -123,6 +123,8 @@ static const cuts_entry_t CUTS[] = {
     { "range_low", "refused --seeds 1 spawn_in-many" },
     { "tables_over", "crowded --seeds 4" },
     { "stopped_work", "halted --seeds 8" },
+    { "held_work", "halted --seeds 8" },
+    { "stamp_of_set", "halted --seeds 8" },
     { "spawn_work", "lives --seeds 8" },
     { "spawn_short", "refused --seeds 1 spawn-many" },
     { "list_order", "delta --seeds 8" },

@@ -5,10 +5,12 @@
 */
 #include <string.h>
 
+#include "bridge_cut.h"
 #include "storage_bytes.h"
 #include "storage_page.h"
 #include "storage_reach.h"
 #include "storage_set.h"
+#include "storage_stamp.h"
 
 static uint32_t find_slot(const storage_t *r, enum bridge_storage kept)
 {
@@ -59,6 +61,8 @@ static void file_type(storage_t *r, storage_type_t *type)
     r->types[type->id] = type;
     stamp_cells(r, type->id, 0);
     stamp_cells(r, type->id, 1);
+    if (!BRIDGE_CUT(stamp_of_set))
+        stamp_column(r, 0, type->id, get_old_stamp(r));
     if (kept == BRIDGE_SPARSE_SET)
         r->set_type[type->slot] = type;
     if (kept == BRIDGE_DIRECT_INDEXED)

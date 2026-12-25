@@ -34,6 +34,7 @@ So `block_join_work` gives a loaded module the next place, marks it `linked`, an
 
 - a module with changes in its queue, which its observers queued at this barrier;
 - a module that published triggers, since the next barrier must publish its lists empty: `docs/intern/storage/storage_publish.c.md`. No barrier publishes a stopped module, so this is no work for one;
+- a module whose observers spawned at this barrier, since the next barrier hands these ids out. A module that is stopped has no other work;
 - a module whose ids are still short, since the next barrier tops them up again: `docs/intern/block/block_module.c.md`, *The ids set aside*;
 - a module with a system that picks its lead or lists ids, since each barrier writes it again: `docs/intern/storage/storage_spans.c.md`, *The smallest set*.
 
