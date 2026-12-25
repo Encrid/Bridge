@@ -39,16 +39,44 @@ void model_put_value(const model_t *m, const uint32_t *w, uint8_t *to)
     memcpy(to + l->list - 1, &head, sizeof(head));
 }
 
-/* Draws an edit of a type that takes it, or gives false. */
+/* The first entity from e on that has type k turned off, or e. */
+static uint32_t find_off(const model_t *m, uint32_t e, uint32_t k)
+{
+    for (uint32_t i = e; i < m->count; i++)
+        if (m->now[i].state == MODEL_ALIVE && m->now[i].has >> k & 1
+            && !m->now[i].v[k].on)
+            return (i);
+    return (e);
+}
+
+/* The entity of an edit: no spared one. */
+static uint32_t draw_place(const model_t *m, rules_rng_t *r, uint32_t k,
+    enum bridge_edit_kind kind)
+{
+    const enum bridge_storage kept = m->types[k].storage;
+    const uint32_t e = m->spared + rules_below(r, m->count - m->spared);
+
+    if (kept == BRIDGE_SINGLETON && kind != BRIDGE_EDIT_DESTROY)
+        return (0);
+    return (kept == BRIDGE_TOGGLE && kind == BRIDGE_EDIT_DETACH
+        ? find_off(m, e, k) : e);
+}
+
+/*
+** Draws an edit of a type that takes it. A detach can have an attach of the
+** same after it.
+*/
 static bool draw_edit(const model_t *m, rules_rng_t *r, model_write_t *s)
 {
     const uint32_t i = s->count;
-    const uint32_t k = rules_below(r, m->type_count);
+    const uint32_t *was = i && s->w[i - 1][0] == PLAYED_DETACH
+        && rules_below(r, 2) ? s->w[i - 1] : nullptr;
+    const uint32_t k = was ? was[2] : rules_below(r, m->type_count);
     const enum bridge_storage kept = m->types[k].storage;
-    const enum bridge_edit_kind kind = EDITS[kept == BRIDGE_TOGGLE
-        && rules_below(r, 2) ? 7 : rules_below(r, 8)];
-    const bool lone = kept == BRIDGE_SINGLETON && kind != BRIDGE_EDIT_DESTROY;
-    const uint32_t e = lone ? 0 : 1 + rules_below(r, m->count - 1);
+    const uint32_t draw = kept == BRIDGE_TOGGLE && rules_below(r, 3) ? 7
+        : rules_below(r, 8);
+    const enum bridge_edit_kind kind = was ? BRIDGE_EDIT_ATTACH : EDITS[draw];
+    const uint32_t e = was ? was[1] : draw_place(m, r, k, kind);
     static const uint32_t CALLS[5] = { 0, PLAYED_ATTACH, PLAYED_DETACH,
         PLAYED_DESTROY, PLAYED_CALLS };
 
@@ -60,7 +88,8 @@ static bool draw_edit(const model_t *m, rules_rng_t *r, model_write_t *s)
     if (kind == BRIDGE_EDIT_ATTACH)
         model_put_value(m, s->w[i], s->values[i]);
     else if (kind == BRIDGE_EDIT_TOGGLE)
-        s->values[i][0] = (uint8_t)rules_below(r, 3);
+        s->values[i][0] = (uint8_t)(!rules_below(r, 4)
+            * (1 + rules_below(r, 2)));
     s->edits[i] = (bridge_edit_t){ kind, m->types[k].type, m->made[e],
         kind == BRIDGE_EDIT_ATTACH && !m->types[k].l->size ? nullptr
         : s->values[i] };

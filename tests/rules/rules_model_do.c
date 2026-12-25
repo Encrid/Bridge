@@ -68,6 +68,8 @@ void model_change(model_t *m, uint32_t e, const uint32_t *w)
 
     m->resized[e] += w[0] == PLAYED_RESIZE;
     if (w[0] == PLAYED_ATTACH) {
+        m->again += !(x->has & bit) && m->was[e].has & bit
+            && !m->was[e].v[w[2]].on;
         *v = make_value(m, w[2], w[3]);
         v->on = on;
         x->has |= bit;

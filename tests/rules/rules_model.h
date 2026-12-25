@@ -24,6 +24,7 @@ constexpr uint32_t MODEL_TOLD = 256;
 constexpr uint32_t MODEL_TABLES = 256;
 constexpr uint32_t MODEL_EDITS = 10;
 constexpr uint32_t MODEL_SYSTEMS = 3;
+constexpr uint32_t MODEL_MORE = 66;
 
 enum model_state : uint32_t {
     MODEL_DEAD,
@@ -109,6 +110,7 @@ typedef struct {
     uint64_t made[PLAYED_MADE];
     uint32_t count;
     uint32_t named;
+    uint32_t spared;
     model_entity_t now[PLAYED_MADE];
     model_entity_t was[PLAYED_MADE];
     uint32_t attached[PLAYED_MADE];
@@ -123,6 +125,8 @@ typedef struct {
     uint32_t met_count;
     uint32_t cascaded;
     uint32_t dark;
+    uint32_t past;
+    uint32_t again;
     model_said_t held[MODEL_TOLD];
     uint32_t held_count;
     model_said_t sent[MODEL_TOLD];

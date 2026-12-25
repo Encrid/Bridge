@@ -29,7 +29,7 @@ enum played_call : uint32_t {
 };
 
 constexpr uint32_t PLAYED_WORDS = 4;
-constexpr uint32_t PLAYED_MADE = 96;
+constexpr uint32_t PLAYED_MADE = 256;
 constexpr uint32_t PLAYED_SIZE = 32;
 constexpr uint32_t PLAYED_ITEMS = 32;
 constexpr uint32_t PLAYED_LAYOUTS = 8;

@@ -17,8 +17,8 @@ void model_draw_types(model_t *m, rules_rng_t *r)
     m->type_count = 3 + rules_below(r, MODEL_TYPES - 2);
     for (uint32_t i = 0; i < m->type_count; i++) {
         k = &m->types[i];
-        k->storage = i < 2 ? BRIDGE_TABLE : (enum bridge_storage)(1
-            + rules_below(r, 6));
+        k->storage = i < 2 ? BRIDGE_TABLE : i < 3 ? BRIDGE_TOGGLE
+            : (enum bridge_storage)(1 + rules_below(r, 6));
         do
             layout = rules_below(r, PLAYED_LAYOUTS);
         while (!(FITS[k->storage] >> layout & 1));
