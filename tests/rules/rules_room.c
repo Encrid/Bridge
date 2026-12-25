@@ -14,6 +14,7 @@ constexpr uint32_t ROOM_IDS = 48;
 constexpr uint32_t ROOM_WORLDS = 16;
 constexpr uint32_t ROOM_FRAMES = 6;
 constexpr uint32_t ROOM_CLONES = 12;
+constexpr uint32_t ROOM_REFS = 60;
 
 static const char ME[] = "pa:one@0.1.0";
 static const char *const NAMES[ROOM_TYPES] = { "pa:Row", "pa:Near",
@@ -26,22 +27,38 @@ typedef struct {
     uint32_t types[ROOM_TYPES];
     uint64_t ids[ROOM_IDS];
     bool clones;
+    uint32_t refs;
 } room_world_t;
 
 static uint32_t left;
 static uint32_t placed;
 static uint32_t uncloned;
+static uint32_t unlinked;
 
-/* A system makes 1 entity with 16 bytes, then 12 clones of it in a frame. */
-static void state_clones(plan_t *p)
+static void set_refs(host_t *h, void *ud)
+{
+    const room_world_t *s = ud;
+
+    h->cfg.budget.references = s->refs ? s->refs : BRIDGE_NONE;
+}
+
+/*
+** A system makes 1 entity with 16 bytes, or with references to itself, then
+** 12 clones of it in a frame.
+*/
+static void state_clones(plan_t *p, bool refs)
 {
     char line[PLAN_LINE] = "";
 
     for (uint32_t i = 0; i < ROOM_CLONES; i++)
         snprintf(line + strlen(line), 16, "%s%u,1,1,1", i ? "," : "",
             (uint32_t)PLAYED_CLONE);
-    plan_add(p, "t %u 1 16 8 %s { uint64_t a; uint8_t b; }", 1 + 128 * 2,
-        NAMES[0]);
+    if (refs)
+        plan_add(p, "t %u 1 24 8 %s { uint32_t a; bridge_ref_clear_t b[2]; }",
+            1 + 128 * 5, NAMES[0]);
+    else
+        plan_add(p, "t %u 1 16 8 %s { uint64_t a; uint8_t b; }",
+            1 + 128 * 2, NAMES[0]);
     plan_add(p, "a 1 0");
     plan_add(p, "c 0 1 %u,0,0,1,%u,1,0,1", (uint32_t)PLAYED_SPAWN,
         (uint32_t)PLAYED_ATTACH);
@@ -65,9 +82,10 @@ static bool open_with(room_world_t *s, uint64_t columns)
     plan_module_t m = { .identity = ME, .file = "planned",
         .failures = BRIDGE_NO_LIMIT };
 
-    s->w = (plan_world_t){ .columns = columns, .sets = 2 };
+    s->w = (plan_world_t){ .columns = columns, .sets = 2, .set = set_refs,
+        .ud = s };
     if (s->clones)
-        state_clones(&p);
+        state_clones(&p, s->refs != 0);
     for (uint32_t k = 0; !s->clones && k < ROOM_TYPES; k++)
         plan_add(&p, "t 1 %u %u 4 %s { uint32_t v[%u]; }", k ? 2 : 1,
             4 * s->words[k], NAMES[k], s->words[k]);
@@ -179,12 +197,14 @@ static bool run_trial(room_world_t *s, rules_rng_t *r, rules_try_t *t)
 /* The clones of a frame are there, or the record counts them. */
 static bool run_clones(room_world_t *s, rules_rng_t *r, rules_try_t *t)
 {
+    static const char TEXT[] = "[budget] references of";
     bridge_table_row_t rows[4];
     uint32_t want = 1;
 
     s->clones = true;
-    if (!open_with(s, find_least(s) + 24 * rules_below(r, 60)))
-        return (s->clones = false, true);
+    if (!open_with(s, s->refs ? 1 << 20 : find_least(s) + 24
+        * rules_below(r, 60)))
+        return (s->clones = false, s->refs == 0);
     for (uint32_t i = 1; !t->why[0] && i <= ROOM_FRAMES; i++) {
         uint32_t has = 0;
 
@@ -193,6 +213,10 @@ static bool run_clones(room_world_t *s, rules_rng_t *r, rules_try_t *t)
         want -= i > 1 ? read_unapplied() : 0;
         want += i > 1 ? ROOM_CLONES : 0;
         uncloned += i > 1 && read_unapplied();
+        if (s->refs && read_unapplied() && !strstr(plan_heard.error, TEXT))
+            snprintf(t->why, sizeof(t->why), "clones are left for want of "
+                "references, and the record says: %s", plan_heard.error);
+        unlinked += s->refs && read_unapplied();
         for (int k = bridge_list_tables(s->w.h.w, rows, 4); k > 0; k--)
             has += rows[k - 1].rows;
         if (has != want)
@@ -233,7 +257,12 @@ bool rules_room(rules_try_t *t)
         ok = run_trial(&s, &r, t);
         plan_close(&s.w);
     }
+    s.refs = 0;
     ok = ok && run_clones(&s, &r, t);
+    s.refs = 2 + rules_below(&r, ROOM_REFS - 1);
+    ok = ok && run_clones(&s, &r, t);
+    s.refs = 0;
+    rules_need("a clone that is left for want of a reference", unlinked);
     rules_need("a clone that is left for want of room", uncloned);
     rules_need("an entity that is placed", placed);
     rules_need("an entity that is left for want of room", left);
