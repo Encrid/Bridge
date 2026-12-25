@@ -4,6 +4,7 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include "block.h"
+#include "bridge_cut.h"
 
 void block_note_work(bridge_world_t *w, module_t *m)
 {
@@ -19,10 +20,13 @@ void block_keep_work(bridge_world_t *w)
 {
     module_t **at = &w->work;
     module_t *m;
+    bool cut = BRIDGE_CUT(stopped_work);
+    bool told;
 
     while (*at) {
         m = *at;
-        if (m->queue_len || m->had_triggers || m->ids_short || m->renewed) {
+        told = m->had_triggers && (!m->stopped | cut);
+        if (m->queue_len || told || m->ids_short || m->renewed) {
             at = &m->next_work;
             continue;
         }
