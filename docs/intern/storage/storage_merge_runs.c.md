@@ -10,7 +10,7 @@ Then it puts the values of the run. After the last run, it puts the rest of the 
 For a toggle, it passes the bits of each run: `docs/intern/storage/storage_merge_bits.c.md` joins them.
 
 A run must hold a row, begin no sooner than the run before it ends, and end no later than `rows`.
-Else the join refuses: `a run of the delta is out of its order or past the rows of its table`.
+Else the join refuses the run.
 A row past the base that no run holds is 0 in the join. So the join then fails the checksum of the delta.
 
 ## Functions

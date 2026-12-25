@@ -10,7 +10,7 @@ The delta and the base hold the same modules, so one walk reads both.
 The output takes the flags and the counts of the delta, with bit 1 at 0.
 
 When bit 1 is 1, the delta holds the tail of the block. The head of the block, `id_count` less the tail, comes from the back of the block of the base.
-The tail must fit in the block, and the base must hold the head. Else the join refuses: `a module of the delta keeps ids that its image does not hold`.
+The tail must fit in the block, and the base must hold the head. Else the join refuses the module.
 When bit 1 is 0, the delta holds the whole block, and the join skips the ids of the base.
 The queue always comes from the delta, and the join skips the queue of the base.
 
