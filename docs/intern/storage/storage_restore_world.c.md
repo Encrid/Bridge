@@ -10,6 +10,7 @@ Each `low` must be from the word of `first` up to the word after the last id of 
 A lower `low` lets `storage_take_ranged` take the spare ids of another range.
 
 The index must hold its entry 0, and at most `entities` entries, and its free head must be below `high`.
+It must hold each id of the ranges, or the common ids would take the rest of a range.
 The entries themselves are checked after the write: `docs/intern/storage/storage_check_index.c.md`.
 The pass that writes sets each entry and each bit past `high` to zero.
 
