@@ -17,7 +17,8 @@
 ** build moves the tick far enough for marks that are older than 2^31 ticks:
 ** there each step is 2^26 ticks, and else 1. The last page of the index, the
 ** last reference, the last block of the heap and the last chunk of the arena are
-** in use, and keep what the start gave them.
+** in use, and keep what the start gave them. In half of the seeds, each table
+** is in use too.
 */
 constexpr uint32_t AGING_TYPES = 6;
 constexpr uint32_t AGING_PLAIN = 4;
@@ -25,6 +26,7 @@ constexpr uint32_t AGING_ENTITIES = 9;
 constexpr uint32_t AGING_ALL = 128;
 constexpr uint32_t AGING_HELD = 32;
 constexpr uint32_t AGING_REFS = 4;
+constexpr uint32_t AGING_TABLES = 2;
 constexpr uint32_t AGING_SHARE = 1064;
 constexpr uint32_t AGING_ROUNDS = 64;
 constexpr uint32_t AGING_LAGS = 3;
@@ -37,13 +39,20 @@ static const char ME[] = "pa:one@0.1.0";
 typedef struct {
     plan_world_t w;
     uint32_t step;
+    uint32_t tables;
     uint32_t types[AGING_TYPES];
     uint64_t ids[AGING_ALL - AGING_HELD];
     int64_t takes[AGING_ROUNDS + 1];
 } aging_t;
 
-static void set_full(host_t *h, [[maybe_unused]] void *ud)
+static void set_full(host_t *h, void *ud)
 {
+    const uint32_t *tables = ud;
+
+    if (*tables) {
+        h->cfg.budget.tables = *tables;
+        h->cfg.budget.sparse_sets = 1;
+    }
     h->cfg.budget.entities = AGING_ALL;
     h->cfg.budget.references = AGING_REFS;
     h->cfg.budget.persistent = AGING_SHARE;
@@ -52,6 +61,7 @@ static void set_full(host_t *h, [[maybe_unused]] void *ud)
 static void state_share(bridge_module_config_t *c, [[maybe_unused]] void *ud)
 {
     c->persistent = AGING_SHARE;
+    c->max_system_failures = UINT32_MAX;
 }
 
 /* The value of a type: a number, then a string or a reference to an entity. */
@@ -114,7 +124,8 @@ static bool open_world(aging_t *s, uint32_t tick, rules_try_t *t)
         "name; }");
     plan_add(&p, "t 1 1 8 8 pa:T5 { bridge_ref_clear_t to; }");
     plan_add(&p, "m %u 1", AGING_SHARE);
-    s->w = (plan_world_t){ .wide = true, .set = set_full };
+    s->w = (plan_world_t){ .wide = true, .set = set_full,
+        .ud = &s->tables };
     (void)cut_ticks(s->step);
     if (plan_open(&s->w) || plan_load(&s->w, &p, &m))
         return (kept_fail(t, "no world: %s", plan_heard.error));
@@ -257,6 +268,8 @@ bool rules_aging(rules_try_t *t)
 
     memset(s, 0, sizeof(s));
     s[0].step = 1;
+    s[0].tables = rules_below(&r, 2) * AGING_TABLES;
+    s[1].tables = s[0].tables;
     s[1].step = far ? AGING_STEP : 1;
     ok = open_world(&s[0], 0, t) && open_world(&s[1], far ? 0 : near, t);
     for (uint32_t i = 0; ok && i < 2; i++)
