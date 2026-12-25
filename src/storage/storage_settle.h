@@ -26,10 +26,8 @@ static inline void empty_queues(bridge_world_t *w)
 
 static inline void settle_all(storage_t *r)
 {
-    module_t *m;
+    module_t *m = r->w->work;
 
-    block_sort_work(r->w);
-    m = r->w->work;
     empty_queues(r->w);
     forget_all(r);
     storage_fold_workers(r->w);

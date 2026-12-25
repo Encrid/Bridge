@@ -55,7 +55,6 @@ static void merge_range(delta_merge_t *m, const uint32_t *head, uint32_t i)
     for (uint32_t k = 0; k < v[0] && !m->d->why; k++)
         done = merge_run(m, base, done, use);
     image_put(m->o, base + done, use - done);
-    image_put_zero(m->o, (8u - use % 8u) % 8u);
 }
 
 static void merge_share(delta_merge_t *m)

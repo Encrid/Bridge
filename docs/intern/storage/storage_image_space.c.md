@@ -16,7 +16,7 @@ A block of the heap puts its place, its length, its owner and its type, then the
 The length of a block is a whole count of `HEAP_STEP`, 16 bytes, so its bytes need no pad to 8. An apply refuses another length.
 
 An owned range puts its place and its length, then the bytes in use. The ranges before the current one are full.
-The current range is in use up to `arena_at`, and a later range holds no byte yet.
+The current range is in use up to `arena_at`, and a later range holds no byte yet. `alloc` rounds each block to 8, so the bytes in use need no pad.
 So a later block takes the same place in both worlds, and the bytes past the use never reach an image.
 
 ## Functions
