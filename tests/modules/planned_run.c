@@ -8,18 +8,22 @@
 
 static const int ANSWERS[4] = { 0, 3, BRIDGE_END, BRIDGE_AGAIN };
 
-/* Destroys each entity of the first span, and gives the planned answer. */
+/* Destroys the first entities of the spans, and gives the planned answer. */
 static int finish(const test_api_t *api, uint32_t k)
 {
     const bridge_query_t *q = test_get_query(api, planned.systems[k]);
     const uint32_t *span;
     uint64_t ids[64];
     uint32_t n = 0;
+    uint32_t rows;
 
-    if (planned.drops[k] && q->spans) {
-        span = test_get_span(api, q, 0, 1);
-        n = test_get_rows(api, span) % 65u;
-        memcpy(ids, api->shared_base + get_blocks(api)[span[0]], 8ull * n);
+    for (uint32_t i = 0; planned.drops[k] && i < q->spans && n < 64; i++) {
+        span = test_get_span(api, q, i, 1);
+        rows = test_get_rows(api, span);
+        rows = rows < 64 - n ? rows : 64 - n;
+        memcpy(ids + n, api->shared_base + get_blocks(api)[span[0]],
+            8ull * rows);
+        n += rows;
     }
     for (uint32_t i = 0; i < n; i++)
         api->destroy(api, ids[i]);
@@ -41,17 +45,23 @@ static uint32_t get_held(const test_api_t *api, uint32_t table)
     return (held);
 }
 
-/* Says "ran" with the ids that a query with a target term lists. */
+/* Says "ran" with the ids that a target term lists, and the kept types. */
 static const bridge_query_t *say_ids(const test_api_t *api,
     const bridge_query_t *q)
 {
+    const uint32_t *kept = (const uint32_t *)(api->private_base
+        + test_get_header(api)->kept);
     uint32_t sum = 0;
+    uint32_t held = 0;
     uint64_t id;
 
     for (uint32_t i = 0; i < q->spans; i++) {
         memcpy(&id, api->private_base + q->at + 8ull * i, sizeof(id));
         sum += (uint32_t)id;
     }
+    for (uint32_t i = 0; i < planned.type_count && i < PLANNED_MOST; i++)
+        held |= (uint32_t)(kept[planned.types[i]] != 0) << i;
+    planned_say(api, "kept", held, 0);
     planned_say(api, "ran", q->spans, sum);
     return (q);
 }
@@ -62,6 +72,10 @@ static const bridge_query_t *say_query(const test_api_t *api, uint32_t k)
     const bridge_query_t *q = test_get_query(api, planned.systems[k]);
     uint32_t rows = 0;
 
+    if (!k)
+        planned_write_share(api);
+    if (!planned_see(api, k))
+        planned_say(api, "strange memory", k, 0);
     if (planned.lists[k])
         return (say_ids(api, q));
     for (uint32_t i = 0; i < q->spans; i++)

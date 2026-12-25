@@ -13,9 +13,11 @@
 constexpr uint32_t FOUND_TYPES = 4;
 constexpr uint32_t FOUND_IDS = 6;
 constexpr uint32_t FOUND_IMAGES = 5;
+constexpr uint32_t FOUND_OTHERS = 8;
 
 static const char FIRST[] = "pa:one@0.1.0";
 static const char SECOND[] = "pb:two@0.1.0";
+static const char THIRD[] = "pc:three@0.1.0";
 static const char *const GRANTS[FOUND_TYPES] = { "pa:T0", "pa:T1", "pa:T2",
     "pa:T3" };
 
@@ -45,7 +47,8 @@ static void draw(found_trial_t *x, rules_rng_t *r)
 /*
 ** Loads module m, which declares each type, those of the mask first. So the
 ** order of its slots is the same if it finds the types of the mask before. A
-** reload gives each type another layout, and 2 of them another storage.
+** reload gives each type another layout, and 2 of them another storage. It
+** has a system, which destroys the entities that it walks.
 */
 static bool load(plan_world_t *w, const found_trial_t *x, uint32_t m,
     bool finds, bool again)
@@ -67,7 +70,44 @@ static bool load(plan_world_t *w, const found_trial_t *x, uint32_t m,
         plan_add(&p, again ? "t 1 %u 8 4 pa:T%u { uint32_t v; uint32_t w; }"
             : "t 1 %u 4 4 pa:T%u { uint32_t v; }", 1 + again * k / 2, k);
     }
+    if (again)
+        plan_add(&p, "n 2");
+    if (again)
+        plan_add(&p, "s update 0.1.%u - -", BRIDGE_OPTIONAL);
     return (!plan_load(w, &p, &s));
+}
+
+/*
+** The types of a third module take the places of the types that are gone, and
+** the module that found one has no right to an entity that carries them.
+*/
+static bool take_places(plan_world_t *w)
+{
+    static const uint32_t zero;
+    const plan_module_t s = { .identity = THIRD, .file = "planned-three" };
+    bridge_edit_t e[FOUND_OTHERS];
+    uint64_t ids[FOUND_OTHERS];
+    uint32_t k = FOUND_OTHERS;
+    char name[16];
+    plan_t p = {};
+
+    for (uint32_t i = 0; i < FOUND_OTHERS; i++)
+        plan_add(&p, "t 1 1 4 4 pc:T%u { uint32_t v; }", i);
+    if (plan_load(w, &p, &s) || bridge_spawn(w->h.w, THIRD, ids,
+        FOUND_OTHERS))
+        return (false);
+    for (uint32_t i = 0; i < FOUND_OTHERS; i++) {
+        (void)snprintf(name, sizeof(name), "pc:T%u", i);
+        e[i] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, plan_find_type(w->h.w,
+            name), ids[i], &zero };
+    }
+    if (bridge_write(w->h.w, THIRD, e, k)
+        || bridge_run_phase(w->h.w, "update") || !plan_heard.count)
+        return (false);
+    while (k && bridge_read_value(w->h.w, e[k - 1].id, e[k - 1].type,
+        (bridge_buffer_t){}) == 1)
+        k--;
+    return (!k);
 }
 
 static bool carry(plan_world_t *w, const found_trial_t *x)
@@ -108,7 +148,8 @@ static bool run_world(const found_trial_t *x, bool finds,
     ok = ok && load(&w, x, !x->second_goes, finds, true);
     if (ok)
         image[3] = rules_take(w.h.w, -1);
-    ok = ok && !bridge_unload(w.h.w, x->second_goes ? FIRST : SECOND);
+    ok = ok && take_places(&w) && !bridge_unload(w.h.w, x->second_goes
+        ? FIRST : SECOND);
     if (ok)
         image[4] = rules_take(w.h.w, -1);
     plan_close(&w);

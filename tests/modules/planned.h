@@ -57,9 +57,13 @@ typedef struct {
     uint32_t system_count;
     uint32_t policy;
     bool leads;
-    bool skips;
+    uint32_t skips;
+    uint32_t share[2];
     bool follows;
     bool lists[PLANNED_MOST];
+    bridge_term_t stated[8];
+    bridge_term_t asked[PLANNED_MOST][8];
+    uint32_t asked_count[PLANNED_MOST];
     uint32_t watchers[PLANNED_WATCHERS];
     uint32_t attach[PLANNED_WATCHERS];
     uint32_t hears[PLANNED_WATCHERS];
@@ -111,6 +115,8 @@ uint32_t planned_put_value(const test_api_t *api, uint32_t type,
     uint32_t seed);
 
 void planned_tell(const test_api_t *api, uint32_t watcher);
+void planned_write_share(const test_api_t *api);
+bool planned_see(const test_api_t *api, uint32_t k);
 void planned_say(const test_api_t *api, const char *text, uint32_t a0,
     uint32_t a1);
 

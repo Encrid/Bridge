@@ -30,10 +30,13 @@ static void set_leads([[maybe_unused]] const test_api_t *api,
 static void set_skips([[maybe_unused]] const test_api_t *api,
     planned_line_t *l)
 {
-    planned.skips = planned_read_number(l) != 0;
+    planned.skips = planned_read_number(l);
 }
 
-/* m <bytes>: takes the bytes of the share, and writes 1 in each. */
+/*
+** m <bytes> <writes>: takes the bytes of the share, and writes 1 in each. The
+** system sa writes some of them at each run, if writes is not 0.
+*/
 static void take_share(const test_api_t *api, planned_line_t *l)
 {
     const uint32_t len = planned_read_number(l);
@@ -41,6 +44,26 @@ static void take_share(const test_api_t *api, planned_line_t *l)
 
     if (at)
         memset(api->shared_base + at, 1, len);
+    planned.share[0] = at;
+    planned.share[1] = planned_read_number(l) ? len : 0;
+}
+
+/*
+** Writes a number in the first bytes of the share, and 0 to 3 bytes more
+** at places that it gives. The last number gives the next one.
+*/
+void planned_write_share(const test_api_t *api)
+{
+    uint8_t *to = api->shared_base + planned.share[0];
+    uint32_t v;
+
+    if (!planned.share[0] || !planned.share[1])
+        return;
+    memcpy(&v, to, sizeof(v));
+    v = v * 1'664'525u + 1'013'904'223u;
+    memcpy(to, &v, sizeof(v));
+    for (uint32_t i = 0; i < v >> 30; i++)
+        to[4 + (v >> 7 * i & 0xffffu) % (planned.share[1] - 4)]++;
 }
 
 /* tests/rules/rules_plan.h tells each line. */

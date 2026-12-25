@@ -19,6 +19,8 @@ void plan_hear([[maybe_unused]] void *ud, const bridge_record_t *r)
     if (r->level <= BRIDGE_WARN)
         snprintf(plan_heard.error, sizeof(plan_heard.error), "%.*s",
             (int)r->len, r->text);
+    plan_heard.strange += r->len == 14 && !memcmp(r->text, "strange memory",
+        14);
     if (plan_heard.count >= PLAN_HEARD)
         return;
     *k = (plan_record_t){ .arg = { r->arg[0], r->arg[1] }, .place = r->place,

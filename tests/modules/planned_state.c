@@ -28,6 +28,7 @@ static uint32_t put_terms(const test_api_t *api, planned_line_t *l,
             planned.term_size += planned.sizes[raw[3 * i] % PLANNED_MOST];
     }
     *count = n;
+    memcpy(planned.stated, terms, sizeof(terms));
     return (test_put(api, terms, (n ? n : 1) * (uint32_t)sizeof(*terms)));
 }
 
@@ -44,6 +45,15 @@ static uint32_t put_slots(const test_api_t *api, planned_line_t *l,
     return (n ? test_put(api, raw, n * (uint32_t)sizeof(*raw)) : 0);
 }
 
+/* Keeps what system k states, for what it says and sees when it runs. */
+static void keep_statement(uint32_t k, uint32_t terms)
+{
+    planned.lists[k] = planned.follows;
+    planned.drops[k] = planned.skips > 1;
+    planned.asked_count[k] = terms;
+    memcpy(planned.asked[k], planned.stated, sizeof(planned.stated));
+}
+
 /* s <phase> <terms> <before> <changes>: the system sa, sb, ... in order. */
 void planned_add_system(const test_api_t *api, planned_line_t *l)
 {
@@ -58,9 +68,9 @@ void planned_add_system(const test_api_t *api, planned_line_t *l)
     st.name = test_put(api, name, 2);
     st.name_len = 2;
     st.phase = test_put(api, phase, st.phase_len);
-    st.idle = planned.skips ? BRIDGE_IDLE_SKIP : BRIDGE_IDLE_RUN;
+    st.idle = planned.skips == 1 ? BRIDGE_IDLE_SKIP : BRIDGE_IDLE_RUN;
     st.run = BRIDGE_RUN_SHARED;
-    planned.lists[planned.system_count % PLANNED_MOST] = planned.follows;
+    keep_statement(planned.system_count % PLANNED_MOST, st.term_count);
     planned.systems[planned.system_count % PLANNED_MOST] = api->add_system(
         api, test_put(api, &st, sizeof(st)));
     planned.system_count++;

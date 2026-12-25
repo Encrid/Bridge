@@ -12,8 +12,8 @@
 /*
 ** The spans of a module hold 4 bytes for each table that each system walks,
 ** rounded up to 8, then 8 bytes for each id that a target term lists and 16 for
-** each trigger of the barrier, beside what the load asks. Each barrier can make tables, and the module runs until they
-** do not fit:
+** each trigger of the barrier, beside what the load asks. Each barrier can
+** make tables, and the module runs until they do not fit:
 ** docs/extern/bridge.h.md, *The private memory*.
 */
 constexpr uint32_t OUTGROWN_TYPES = 4;
@@ -180,6 +180,19 @@ static bool judge_stop(const outgrown_t *s, uint32_t room, rules_try_t *t)
         "on_error %s", got, s->fails ? "fail" : "skip"));
 }
 
+/* No table goes, so the most that lived at once are those that live now. */
+static bool judge_tables(const outgrown_t *s, rules_try_t *t)
+{
+    const uint32_t made = (uint32_t)__builtin_popcount(s->made);
+    bridge_budget_t used = {};
+    bridge_budget_t most = {};
+
+    (void)bridge_usage(s->w.h.w, &used, &most);
+    return ((used.tables == made && most.tables == made) || kept_fail(t,
+        "%u tables are used and %u at most, and the writes made %u",
+        used.tables, most.tables, made));
+}
+
 static bool grow(outgrown_t *s, rules_rng_t *r, uint32_t room,
     uint32_t seen[5], rules_try_t *t)
 {
@@ -199,7 +212,7 @@ static bool grow(outgrown_t *s, rules_rng_t *r, uint32_t room,
         if (!wrote || bridge_run_phase(s->w.h.w, "update"))
             return (kept_fail(t, "spans of %u bytes with %u free: %s",
                 s->spans, room, plan_heard.error));
-        if (!judge_runs(s, t))
+        if (!judge_runs(s, t) || !judge_tables(s, t))
             return (false);
     }
     seen[2]++;

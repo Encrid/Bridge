@@ -15,7 +15,8 @@
 **   keep at a destroy, 16 to skip a clone, 32 times the place of on_unload,
 **   and 128 times a layout of tests/modules/played.h.
 ** - s <phase> <terms> <before> <changes>: the system sa, sb, ... in order,
-**   which says "ran" with the rows that its query walks, at its place. With a
+**   which says "ran" with the rows that its query walks, at its place, and
+**   "strange memory" if the row of its access is not as its terms. With a
 **   target term, it says the count of its ids, and the sum of their indices.
 ** - o <events> <terms> <before> <changes> <attach>: the observer oa, ob,
 **   ... in order, which says "told <k>" for each trigger, "removed <k>"
@@ -61,8 +62,9 @@
 ** - z <token> <first> <last> <index> <generation>: how init or reload, and
 **   shutdown end: tests/modules/planned_end.c.
 ** - n <skips>: the systems of the letter s after it are skipped while they
-**   are idle, or not.
-** - m <bytes>: takes the bytes of the share, and writes 1 in each.
+**   are idle, 1, or not, 0, or destroy what they walk, 2.
+** - m <bytes> <writes>: takes the bytes of the share, and writes 1 in each. If
+**   writes is 1, the system sa writes 4 to 7 of them at each run.
 ** A list is "-", or numbers that a comma parts. A term is
 ** <type>.<access>.<operator>, and a target term adds 16 times its field to its
 ** operator. A type, a system and an observer are each named by their place in
@@ -87,6 +89,7 @@ typedef struct {
     plan_record_t r[PLAN_HEARD];
     uint32_t count;
     char error[PLAN_LINE];
+    uint32_t strange;
 } plan_heard_t;
 
 typedef struct {

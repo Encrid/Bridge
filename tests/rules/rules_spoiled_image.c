@@ -169,6 +169,39 @@ static bool spoil_next(rules_bytes_t *b, const spoil_marks_t *m)
     return (true);
 }
 
+/* The entry before it is the first one after the pool. */
+static bool spoil_before(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    uint32_t *refs = spoil_body(*b, SPOIL_REFS, &len);
+
+    (void)m;
+    if (refs[0] < 2)
+        return (false);
+    refs[4 + 5] = refs[0];
+    return (true);
+}
+
+/* The list of the free entries goes on into 1 that a holder has. */
+static bool spoil_free_more(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    uint32_t *refs = spoil_body(*b, SPOIL_REFS, &len);
+    uint32_t *entry = refs + 4 - 8;
+    uint32_t *at = refs + 1;
+    uint32_t used = 1;
+
+    (void)m;
+    while (used < refs[0] && (entry[8ull * used + 3] == NONE
+        || entry[8ull * used + 6]))
+        used++;
+    while (*at)
+        at = entry + 8ull * *at + 6;
+    if (used < refs[0])
+        *at = used;
+    return (used < refs[0]);
+}
+
 /* A gap of the free space reaches into the place after it. */
 static bool spoil_gap(rules_bytes_t *b, uint32_t region)
 {
@@ -363,6 +396,119 @@ static bool spoil_share(rules_bytes_t *b, const spoil_marks_t *m)
     return (true);
 }
 
+/* The index states more entities than a world can have. */
+static bool spoil_high(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+
+    (void)m;
+    spoil_body(*b, 2, &len)[0] = 1u << 30;
+    return (true);
+}
+
+static bool spoil_flags(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint32_t *p = spoil_find_table(*b, 1u, 0);
+
+    (void)m;
+    if (p)
+        p[0] |= 8u;
+    return (p != nullptr);
+}
+
+/* The first table with rows has more of them, or more types, than fit. */
+static bool spoil_rows(rules_bytes_t *b, uint32_t word)
+{
+    uint64_t len;
+    uint32_t *rows = spoil_body(*b, 4, &len);
+
+    rows[2u + word] = 1u << 30;
+    return (rows[0] != 0);
+}
+
+static bool spoil_rows_most(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    (void)m;
+    return (spoil_rows(b, 1));
+}
+
+static bool spoil_rows_types(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    (void)m;
+    return (spoil_rows(b, 2));
+}
+
+/* The first range of a share is before the arena. */
+static bool spoil_share_low(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    const uint32_t *end = spoil_body(*b, SPOIL_SPACE, &len) + len / 4u;
+    spoil_heap_t h = spoil_heap(*b);
+    uint32_t *share = h.block;
+
+    (void)m;
+    for (uint32_t i = 0; i < h.count; i++)
+        share += 6u + share[1] / 4u;
+    while (share + 6 <= end && !share[0])
+        share += 4;
+    if (share + 6 > end)
+        return (false);
+    share[4] = STEP;
+    return (true);
+}
+
+/* A system lists the table. */
+static bool is_listed(rules_bytes_t b, uint32_t t)
+{
+    uint64_t len;
+    const uint32_t *at = spoil_body(b, SPOIL_SYSTEMS, &len);
+    const uint32_t *end = at + len / 4u;
+
+    while (at < end) {
+        for (uint32_t k = 0; k < at[4]; k++)
+            if (at[6 + k] == t)
+                return (true);
+        at += 6u + (at[4] + 1u) / 2u * 2u;
+    }
+    return (false);
+}
+
+/*
+** An empty table with 1 type gets the type of a sparse set, and the name of
+** the table of it. No system walks the empty one, so only the check of the
+** sets shows that a set has 2 tables.
+*/
+static bool spoil_two_sets(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    static uint64_t spots[SPOIL_SPOTS];
+    uint64_t len;
+    uint32_t *tables = spoil_body(*b, SPOIL_TABLES, &len);
+    uint32_t *empty = nullptr;
+    uint32_t *sparse = nullptr;
+    uint32_t count = 0;
+    spoil_kinds_t k;
+
+    (void)m;
+    spoil_read_kinds(*b, &k);
+    (void)spoil_tables((uint8_t *)tables, len, spots, &count);
+    for (uint32_t i = 0; i < count; i++) {
+        uint32_t *p = tables + spots[i] / 4u;
+        const uint64_t set = p[10] * (1ull << 32) + p[9];
+
+        if (!(p[0] & 1u) || !set || (set & (set - 1u)))
+            continue;
+        if (!p[1] && !is_listed(*b, i + 1u))
+            empty = p;
+        if (p[1] && k.kept[__builtin_ctzll(set)] == BRIDGE_SPARSE_SET)
+            sparse = p;
+    }
+    if (!empty || !sparse)
+        return (false);
+    memcpy(empty + 9, sparse + 9, 8);
+    sparse[0] &= ~2u;
+    return (true);
+}
+
 static const spoil_fact_t FACTS[] = {
     { spoil_unborn, "an entity of the index is not where its table" },
     { spoil_spent, "an entity of the index is not where its table" },
@@ -389,6 +535,14 @@ static const spoil_fact_t FACTS[] = {
     { spoil_change_id, "a queued change breaks a rule of its op" },
     { spoil_items_step, "a queued change holds a value outside its" },
     { spoil_share, "a share has more ranges than the image holds" },
+    { spoil_before, "a reference points outside its pool" },
+    { spoil_free_more, "the references do not form their lists" },
+    { spoil_high, "its entity index is empty or longer than" },
+    { spoil_flags, "a table breaks a rule of the tables" },
+    { spoil_rows_most, "a table of the rows differs from its table" },
+    { spoil_rows_types, "a table of the rows differs from its table" },
+    { spoil_share_low, "a share is outside the persistent arena" },
+    { spoil_two_sets, "a row of a sparse set holds no live entity" },
 };
 
 uint32_t spoil_image_facts(const spoil_fact_t **facts)
