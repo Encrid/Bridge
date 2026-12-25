@@ -240,7 +240,8 @@ static const char *judge_step(const turns_plan_t *p, const turns_step_t *s,
     const uint32_t n = s->name;
     const bool barrier = n == TURNS_BARRIER;
     const bool pinned = barrier || p->m[n / TURNS_OWN].pinned
-        || system_of(p, n)->run == BRIDGE_RUN_PINNED || p->threads == 1;
+        || system_of(p, n)->run == BRIDGE_RUN_PINNED || p->threads == 1
+        || system_of(p, n)->run == BRIDGE_RUN_EXCLUSIVE;
 
     if (pinned && s->thread != host)
         return ("a step on a thread that is not the one of the host");
