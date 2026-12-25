@@ -21,6 +21,7 @@ static const rules_entry_t RULES[] = {
     { "orphans", rules_orphans },
     { "outgrown", rules_outgrown },
     { "moved", rules_moved },
+    { "swaps", rules_swaps },
     { "shape", rules_shape },
     { "swept", rules_swept },
     { "joined", rules_joined },

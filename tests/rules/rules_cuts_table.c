@@ -242,7 +242,7 @@ static const cuts_entry_t CUTS[] = {
     { "queue_gaps", "remains --seeds 16" },
     { "list_gaps", "guest --seeds 16" },
     { "resize_gaps", "guest --seeds 12" },
-    { "move_refs_first", "moved --seeds 8" },
+    { "move_refs_first", "swaps --seeds 8" },
     { "handed_freed", "emptied --seeds 8" }
 };
 
