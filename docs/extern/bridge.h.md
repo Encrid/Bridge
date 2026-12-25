@@ -685,7 +685,8 @@ The next record of that failure ends with `. Held back since the last of these l
 A record of a barrier fault tells a number of changes. A record held back adds its number to a sum of the gap.
 The next record then tells `<number>, and <sum> more in <count> records held back`.
 Bridge tells each count that is still held when the module stops, is unloaded or is reloaded, and when the world is destroyed.
-That record ends with `. Held back since the last of these lines: <count>`, or with `: <sum> in <count> records held back since the last of these lines`.
+That record gives no reason, only `system '<system>' failed` or `observer '<observer>' failed`.
+It ends with `. Held back since the last of these lines: <count>`, or with `: <sum> in <count> records held back since the last of these lines`.
 
 Bridge refuses 0, and each value below 0 other than `BRIDGE_NONE`.
 The gap changes only the records: each failure counts as before.
@@ -1028,7 +1029,7 @@ An id that a refused `reload` spawned names no entity, and the old instance can 
 What a refused `reload` wrote over bytes that the old instance had allocated stays written, as the two share them.
 
 The next barrier publishes the spans of the old instances again, so `bridge_checksum` can differ until then.
-A refused rebuild records `no module of the group is reloaded: <reason>`. A list of no module is refused.
+A refused rebuild records `no module of the group is reloaded: <reason>`. For a list of no module, the reason is `the group is empty`.
 From the sink, the result is 1, with no record.
 
 A reload keeps the components, their rows and the entities. Bridge does not write the settings again.
@@ -1665,6 +1666,8 @@ For a delta, the reason can also be one of these:
 - `a column of the delta names no type`
 - `there is no memory for the image of the delta`
 
+*An image refused* gives each other reason.
+
 ## bridge_seed_image
 
 `bridge_seed_image` reads the manifest of an image into a world before its first load, with the parameters of *bridge_apply_image*.
@@ -2064,6 +2067,7 @@ A `count` of 0 queues nothing and still runs the barrier, then gives 0. The barr
 Bridge gives each message to the sink in a record.
 In a quote, a word in angle brackets is a part that changes. `<module>` is the identity of a module.
 `<reason>` is one of the texts that follow the quote, or a text that a backend wrote.
+Bridge cuts a reason after 255 bytes, and a text of its own after 511 bytes.
 Each record of Bridge has the level `BRIDGE_ERR`, unless its group tells another level.
 
 ### The deployment
@@ -2138,6 +2142,126 @@ A function writes one of these records when it refuses the call, and gives 1:
 
 The reason of `the world has stopped` is in *A stopped world*.
 A call from another thread while a call of the world runs gives 1 and writes no record: *The library*.
+
+### An image refused
+
+`bridge_apply_image` and `bridge_seed_image` write this reason after `the image is refused:` or `the seed is refused:`.
+The world of the host can differ from the world of the image:
+
+- `its budget, its knobs or its phases differ from this world`
+- `the cells of a type are outside [budget] columns`
+- `it holds another count of sections`
+- `its modules differ from the modules of this world`
+- `its types differ from the types of this world`
+- `it holds another count of types`
+- `it names a system that this world does not have`
+- `it holds another count of systems`
+- `it leaves out a system of this world`
+- `its references are more than [budget] references`
+- `a table block is outside [budget] columns`
+- `a system matches more tables than [budget] tables`
+- `its messages are more than [budget] messages`
+- `its tables are more than [budget] tables`
+- `it holds another count of id ranges`
+- `its entity index is empty or longer than [budget] entities`
+- `a type of the image is past [budget] types`
+- `it holds more types than [budget] types`
+
+The bytes of a delta can be damaged:
+
+- `it ends inside the section`
+- `a pad byte is not 0`
+- `a section holds bytes past its content`
+- `bytes follow its last section`
+- `a part of the cells of the delta is not 1`
+- `a singleton of the delta is cut short`
+- `the head of the cells of the delta is not 0 or 1, then 0`
+- `an entry of the heap of the delta holds no bytes, and the image holds no block of its place and length`
+- `an entry of the heap of the delta is out of its order, or its length or its flag is wrong`
+- `the head of the heap of the delta is not its count, then 0`
+- `the heap of the delta and its image join to another count of blocks than the delta states`
+- `the delta leaves out a page that its image does not hold`
+- `a page of the delta is out of its order or past its index`
+- `the delta holds more pages than its entity index`
+- `the index of the delta is neither whole nor in pages`
+- `a module of the delta keeps ids that its image does not hold`
+- `a part of the delta differs from the table of its image`
+- `a column of the delta is not a column of its table`
+- `a run of references of the delta is out of its order or past its pool`
+- `the delta leaves out a reference that its image does not hold`
+- `a page of the references of the delta is out of its order or past its index`
+- `the references of the delta are neither whole nor in parts`
+- `a table of the delta is out of its order`
+- `a table of the delta is neither whole nor a part`
+- `the tables of the delta hold more rows than its index`
+- `a run of the delta is out of its order or past the rows of its table`
+- `a run of a share of the delta is empty, out of its order, or past its use`
+- `a share of the delta differs from its image`
+- `a range of a share of the delta is not in its image, or its runs are not followed by 0`
+- `the head of the heap of the delta is not 0 or 1, then 0`
+- `the head of the shares of the delta is not 0 or 1, then 0`
+
+The bytes of an image or of a joined delta can be damaged:
+
+- `an entity of the index is not where its table holds it`
+- `the free entities do not form one list, or a row of a table has no entity`
+- `a list of a value names no block of its own in the heap`
+- `a block of the heap belongs to no list`
+- `a spawn block or a clone holds an id that its module does not hold`
+- `the references do not form their lists`
+- `its count of references differs from the fields of its entities`
+- `a row of a sparse set holds no live entity, or two rows hold one entity`
+- `a direct-indexed cell is given to no live entity`
+- `a row holds an id outside the entity index`
+- `the free or kept tables do not form one list`
+- `two tables hold one set, or a system does not list the tables it matches`
+- `two places of the shared memory overlap`
+- `a bit is set past its count`
+- `a section is out of its order`
+- `a section reaches past the end of the image`
+- `a queue is longer than its room`
+- `a queued change breaks a rule of its op`
+- `a queued change holds a value outside its rules`
+- `a spawn block holds an id outside the entities`
+- `it is shorter than its header`
+- `it is not an image of Bridge`
+- `it has another version`
+- `it is another kind of image`
+- `its length differs from the length it states`
+- `a flag is neither 0 nor 1`
+- `a module breaks a rule of the modules`
+- `a mark of a queue is out of its order`
+- `a mark of a queue is not at the start of a change`
+- `a reference points outside its pool`
+- `a list of references starts outside its pool`
+- `a column is not a type of its table`
+- `a table of the rows differs from its table`
+- `the rows leave out a table with rows`
+- `a table holds a type that no table can hold`
+- `a share is outside the persistent arena`
+- `the use of a share is outside the share`
+- `a share has more ranges than the image holds`
+- `a gap of free space breaks the order of the gaps`
+- `its free space has more gaps than the region holds`
+- `a block of the heap is outside the heap or out of order`
+- `its heap has more blocks than the heap holds`
+- `its count of doomed blocks differs from its blocks`
+- `its shares of the arena count other ranges`
+- `a system breaks a rule of the systems`
+- `a system matches a table outside the tables`
+- `a message breaks a rule of the messages`
+- `a table breaks a rule of the tables`
+- `an id range takes from outside its range`
+- `its header holds other ticks than its world`
+
+The host can be out of memory:
+
+- `there is no memory for the check of the world`
+- `there is no memory for a copy of the world`
+- `there is no memory for the marks of a queue`
+- `there is no memory for the ranges of a share`
+- `there is no memory for the gaps of its free space`
+- `there is no memory for the seed`
 
 ### A relay refused
 

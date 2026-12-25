@@ -1825,7 +1825,9 @@ A barrier writes this record, of the level `BRIDGE_WARN`, for each module with e
 - `module '<module>' changes nothing with <count> of its edits: their entity is dead, or a husk that they cannot change`
 
 When the module stops while its gap holds such records back, one more record comes.
-Its text is the text above with no `<count> of`, and the sum that the gap held back ends it: `docs/extern/bridge.h.md`, *Failures*.
+The sum that the gap held back ends it: `docs/extern/bridge.h.md`, *Failures*. Its text gives no count:
+
+- `module '<module>' changes nothing with its edits: their entity is dead, or a husk that they cannot change`
 
 ### The log line
 
