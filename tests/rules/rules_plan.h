@@ -174,6 +174,7 @@ uint32_t plan_find_type(bridge_world_t *w, const char *name);
 
 void plan_add(plan_t *p, const char *format, ...);
 void plan_hear(void *ud, const bridge_record_t *r);
+void plan_trace(void *ud, const bridge_trace_t *t);
 void plan_forget(void);
 bool plan_said(const char *text);
 uint32_t plan_count_said(const char *text, const char *identity);

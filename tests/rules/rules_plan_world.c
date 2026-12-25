@@ -44,7 +44,7 @@ int plan_open(plan_world_t *p)
         p->set(&p->h, p->ud);
     plan_forget();
     p->h.w = bridge_create(&p->h.cfg, plan_hear, nullptr);
-    return (p->h.w ? 0 : 1);
+    return (p->h.w ? bridge_set_trace(p->h.w, plan_trace, p) : 1);
 }
 
 void plan_close(plan_world_t *p)
