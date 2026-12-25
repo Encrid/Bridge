@@ -23,6 +23,7 @@ static const rules_entry_t RULES[] = {
     { "moved", rules_moved },
     { "swaps", rules_swaps },
     { "crowded", rules_crowded },
+    { "halted", rules_halted },
     { "shape", rules_shape },
     { "swept", rules_swept },
     { "joined", rules_joined },
