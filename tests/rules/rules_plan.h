@@ -38,7 +38,8 @@
 **   each run, and says "found" with how many gave a slot.
 ** - l 1: each system of the letter s says "led" too, with the first 4
 **   types that have a column in its first span, as bits. With l 2, it says
-**   "carried" with the count of the entities that have the first type.
+**   "carried" with the count of the entities that have the first type. With
+**   l 3, it says "owned" with the owned ranges and the sum of their bytes.
 ** - a <run> <changes>: the actor ca or cb, a system of the phase update of a
 **   kind of enum bridge_run. It runs after the actor before it.
 ** - c <actor> <run> <calls>: what an actor calls at a run of it, from 1, 4
@@ -70,6 +71,8 @@
 **   are idle, 1, or not, 0, or destroy what they walk, 2.
 ** - m <bytes> <writes>: takes the bytes of the share, and writes 1 in each. If
 **   writes is 1, the system sa writes 4 to 7 of them at each run.
+** - w <at> <count>: at each run, the system sa writes the count of the list
+**   at a byte of its first type, in each row of its first table.
 ** A list is "-", or numbers that a comma parts. A term is
 ** <type>.<access>.<operator>, and a target term adds 16 times its field to its
 ** operator. A type, a system and an observer are each named by their place in

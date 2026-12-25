@@ -48,6 +48,8 @@ typedef struct {
 typedef struct {
     uint32_t types[PLANNED_MOST];
     uint32_t sizes[PLANNED_MOST];
+    uint32_t aligns[PLANNED_MOST];
+    uint32_t counted[2];
     uint32_t layouts[PLANNED_MOST];
     bool sparse[PLANNED_MOST];
     uint32_t type_count;
@@ -87,6 +89,8 @@ typedef struct {
     uint32_t last;
     uint64_t doomed;
     uint64_t target;
+    uint32_t room;
+    uint32_t queued;
 } planned_t;
 
 extern planned_t planned;
@@ -124,6 +128,7 @@ uint32_t planned_put_value(const test_api_t *api, uint32_t type,
 
 void planned_tell(const test_api_t *api, uint32_t watcher);
 void planned_write_share(const test_api_t *api);
+void planned_queue(const test_api_t *api);
 bool planned_see(const test_api_t *api, uint32_t k);
 uint32_t planned_count_carriers(const test_api_t *api);
 void planned_say(const test_api_t *api, const char *text, uint32_t a0,
