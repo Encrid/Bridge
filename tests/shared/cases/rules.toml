@@ -88,7 +88,7 @@ false = [
 ]
 
 [[case]]
-name = "rule: after each barrier the world, its lists and its records are those of a model of the calls"
+name = "rule: after each barrier the world, its lists and its records are those of a model of the calls, and only a stray write is told"
 process = "command"
 run = ["{out}/rules{exe}", "rule", "world", "--docs", "{root}/docs/extern", "--file", "{seeds}"]
 seeds = [1001, 1002]
@@ -119,6 +119,7 @@ false = [
     { name = "the cut storage_drop_lists in the part heir", run = ["{out}/rules{exe}", "heir", "--seeds", "4", "--cut", "storage_drop_lists"] },
     { name = "the cut delete_unused in the part unload-held", run = ["{out}/rules{exe}", "unload-held", "--seeds", "2", "--cut", "delete_unused"] },
     { name = "the cut unload_delete in the part unload-policy", run = ["{out}/rules{exe}", "unload-policy", "--seeds", "1", "--cut", "unload_delete"] },
+    { name = "the part strayed granted", run = ["{out}/rules{exe}", "strayed", "--seeds", "1", "granted"] },
 ]
 
 [[case]]
@@ -212,7 +213,7 @@ false = [
 ]
 
 [[case]]
-name = "rule: an image or a delta with a wrong part is refused, or it gives a valid world"
+name = "rule: an image or a delta with a wrong part, or of a world of another shape, is refused, and any other gives a valid world"
 process = "command"
 run = ["{out}/rules{exe}", "rule", "spoiled", "--docs", "{root}/docs/extern", "--file", "{seeds}"]
 seeds = [1001, 1002]
@@ -222,26 +223,7 @@ false = [
     { name = "the cut clone_forged in the part forged", run = ["{out}/rules{exe}", "forged", "--seeds", "8", "--cut", "clone_forged"] },
     { name = "the cut image_sets_mark in the part older", run = ["{out}/rules{exe}", "older", "--seeds", "4", "--cut", "image_sets_mark"] },
     { name = "the cut storage_match_told in the part systems", run = ["{out}/rules{exe}", "systems", "--seeds", "4", "--cut", "storage_match_told"] },
-]
-
-[[case]]
-name = "rule: an image of a world of another shape is refused, and any other is taken"
-process = "command"
-run = ["{out}/rules{exe}", "rule", "shape", "--docs", "{root}/docs/extern", "--file", "{seeds}"]
-seeds = [1001, 1002]
-claims = { status = 0, inputs = true, line = ["the rule shape holds"], lacks = ["FAIL"] }
-false = [
-    { name = "the part shape same", run = ["{out}/rules{exe}", "shape", "--seeds", "15", "same"] },
-]
-
-[[case]]
-name = "rule: a write in place with no write term is told with the name of its system, and no other write is"
-process = "command"
-run = ["{out}/rules{exe}", "rule", "stray", "--docs", "{root}/docs/extern", "--file", "{seeds}"]
-seeds = [1001, 1002]
-claims = { status = 0, inputs = true, line = ["the rule stray holds"], lacks = ["FAIL"] }
-false = [
-    { name = "the part strayed granted", run = ["{out}/rules{exe}", "strayed", "--seeds", "1", "granted"] },
+    { name = "the part shape same", run = ["{out}/rules{exe}", "shape", "--seeds", "44", "same"] },
 ]
 
 [[case]]
@@ -291,7 +273,7 @@ rows = [
 ]
 
 [[case]]
-name = "each call of the headers that takes an id has a trial of the rule stray"
+name = "each call of the headers that takes an id has a trial of the part stray"
 process = "command"
 run = ["{python}", "{root}/tests/shared/stray_calls.py", "{root}", "{out}/rules{exe}"]
 claims = { status = 0, line = ["stray_calls.py: 10 calls take an id"] }

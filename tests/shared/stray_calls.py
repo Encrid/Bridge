@@ -1,7 +1,7 @@
 # Copyright (C) 2026 Enkrid
 #
 # Under the GNU Affero General Public License, version 3 only: see license.
-"""Claims that the rule stray tries each call of the headers that takes the id of an entity."""
+"""Claims that the part stray tries each call of the headers that takes the id of an entity."""
 import re
 import subprocess
 import sys
