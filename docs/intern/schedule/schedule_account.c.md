@@ -32,11 +32,11 @@ For one module, `settle_module` does these steps:
 2. If not, and `changed_now` is set and `failures` is above 0, it removes 1.
 3. It clears `changed_now`, `fault_now` and `reached` for the next barrier.
 4. It stops nothing if the module is stopped already, or if `max_failures` is not above 0.
-5. It stops the module if a system reached the limit, in `reached`, or if `failures` reached it.
+5. It stops the module if `reached` names a system, or if a fault came and `failures` is at the limit.
 
 A stopped module gets `stopped`, and `say_stopped` writes a record at the level `BRIDGE_ERR`.
 The record names the system, or ends with the words of the fault of this barrier.
-A count of the module reaches the limit only at a barrier that raised it, so that barrier had a fault.
+An image can state a count at the limit or above it. It stops the module only at the next fault, so the record always has a reason.
 If the module states `BRIDGE_FAIL`, `bridge_stop` stops the world too.
 
 ## The end of the run
