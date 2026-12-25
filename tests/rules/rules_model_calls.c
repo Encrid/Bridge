@@ -57,7 +57,7 @@ bool model_draw_call(model_t *m, rules_rng_t *r, uint32_t *w)
         w[2] = 1 + rules_below(r, 4);
     }
     more = w[0] == PLAYED_SPAWN ? 1 : w[2];
-    if (m->planned + more >= PLAYED_MADE)
+    if (m->planned + more >= MODEL_PLANNED)
         return (false);
     m->planned += more;
     if (w[0] != PLAYED_SPAWN && w[0] != PLAYED_CLONE

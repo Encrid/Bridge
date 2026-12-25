@@ -174,7 +174,7 @@ static bool write_more(model_t *m, rules_rng_t *r, rules_try_t *t)
     uint64_t ids[MODEL_MORE];
     bool ok = true;
 
-    for (uint32_t i = 0; ok && i < 2 * MODEL_MORE; i++) {
+    for (uint32_t i = 0; ok && i < 3 * MODEL_MORE; i++) {
         if (i % MODEL_MORE == 0 && bridge_spawn(m->w.h.w, ME, ids,
             MODEL_MORE))
             return (kept_fail(t, "no spawn: %s", plan_heard.error));
@@ -182,7 +182,7 @@ static bool write_more(model_t *m, rules_rng_t *r, rules_try_t *t)
         model_spawn(m);
     }
     for (uint32_t i = 0; ok && i < 3 * MODEL_FRAMES; i++) {
-        m->spared = i % 3 ? m->count - (i % 3 == 1 ? MODEL_MORE : 6) : 1;
+        m->spared = i % 3 ? m->count - (i % 3 == 1 ? 24 : 6) : 1;
         ok = try_step(m, true, r, t);
     }
     return (ok);
@@ -240,7 +240,8 @@ static bool go_back(model_t *m, rules_rng_t *r, rules_try_t *t)
     for (uint32_t i = 0; ok && i < 2; i++) {
         *r = draws;
         *m = was;
-        ok = (!i || return_to(m, &later, image, t)) && write_more(m, r, t);
+        ok = (!i || return_to(m, &later, image, t))
+            && !bridge_run_phase(m->w.h.w, "present") && write_more(m, r, t);
         later = *m;
         was.past = m->past;
         was.again = m->again;

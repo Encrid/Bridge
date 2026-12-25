@@ -23,7 +23,7 @@ void model_draw_types(model_t *m, rules_rng_t *r)
             layout = rules_below(r, PLAYED_LAYOUTS);
         while (!(FITS[k->storage] >> layout & 1));
         k->l = &PLAYED[layout];
-        k->keep = k->storage < BRIDGE_SINGLETON && !rules_below(r, 5);
+        k->keep = k->storage < BRIDGE_SINGLETON && !rules_below(r, 2);
         k->skip = !rules_below(r, 5);
         plan_add(&m->plan, "t %u %u %u %u pa:T%u %s", (k->l->size
             ? BRIDGE_STRUCT : BRIDGE_TAG) + 8u * k->keep + 16u * k->skip

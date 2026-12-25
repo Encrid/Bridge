@@ -74,7 +74,7 @@ static bool draw_edit(const model_t *m, rules_rng_t *r, model_write_t *s)
     const uint32_t k = was ? was[2] : rules_below(r, m->type_count);
     const enum bridge_storage kept = m->types[k].storage;
     const uint32_t draw = kept == BRIDGE_TOGGLE && rules_below(r, 3) ? 7
-        : rules_below(r, 8);
+        : rules_below(r, m->spared > 1 && kept != BRIDGE_TOGGLE ? 7 : 8);
     const enum bridge_edit_kind kind = was ? BRIDGE_EDIT_ATTACH : EDITS[draw];
     const uint32_t e = was ? was[1] : draw_place(m, r, k, kind);
     static const uint32_t CALLS[5] = { 0, PLAYED_ATTACH, PLAYED_DETACH,

@@ -5,12 +5,15 @@
 */
 #include <stdio.h>
 
+#include "played.h"
 #include "rules_plan.h"
 #include "rules_spoiled.h"
 
 constexpr uint32_t ROOM_TYPES = 3;
 constexpr uint32_t ROOM_IDS = 48;
 constexpr uint32_t ROOM_WORLDS = 16;
+constexpr uint32_t ROOM_FRAMES = 6;
+constexpr uint32_t ROOM_CLONES = 12;
 
 static const char ME[] = "pa:one@0.1.0";
 static const char *const NAMES[ROOM_TYPES] = { "pa:Row", "pa:Near",
@@ -22,11 +25,39 @@ typedef struct {
     uint32_t wants[ROOM_IDS];
     uint32_t types[ROOM_TYPES];
     uint64_t ids[ROOM_IDS];
+    bool clones;
 } room_world_t;
 
 static uint32_t left;
 static uint32_t placed;
+static uint32_t uncloned;
 
+/* A system makes 1 entity with 16 bytes, then 12 clones of it in a frame. */
+static void state_clones(plan_t *p)
+{
+    char line[PLAN_LINE] = "";
+
+    for (uint32_t i = 0; i < ROOM_CLONES; i++)
+        snprintf(line + strlen(line), 16, "%s%u,1,1,1", i ? "," : "",
+            (uint32_t)PLAYED_CLONE);
+    plan_add(p, "t %u 1 16 8 %s { uint64_t a; uint8_t b; }", 1 + 128 * 2,
+        NAMES[0]);
+    plan_add(p, "a 1 0");
+    plan_add(p, "c 0 1 %u,0,0,1,%u,1,0,1", (uint32_t)PLAYED_SPAWN,
+        (uint32_t)PLAYED_ATTACH);
+    for (uint32_t i = 2; i <= ROOM_FRAMES; i++)
+        plan_add(p, "c 0 %u %s", i, line);
+}
+
+/* How many changes the last record says that the barrier did not apply. */
+static uint32_t read_unapplied(void)
+{
+    static const char KEY[] = "Not applied, of the changes it asked: ";
+    const char *at = strstr(plan_heard.error, KEY);
+    uint32_t n = 0;
+
+    return (at && sscanf(at + sizeof(KEY) - 1, "%u", &n) == 1 ? n : 0);
+}
 /* A world of 1 table type and 2 sparse sets, with that much of columns. */
 static bool open_with(room_world_t *s, uint64_t columns)
 {
@@ -35,7 +66,9 @@ static bool open_with(room_world_t *s, uint64_t columns)
         .failures = BRIDGE_NO_LIMIT };
 
     s->w = (plan_world_t){ .columns = columns, .sets = 2 };
-    for (uint32_t k = 0; k < ROOM_TYPES; k++)
+    if (s->clones)
+        state_clones(&p);
+    for (uint32_t k = 0; !s->clones && k < ROOM_TYPES; k++)
         plan_add(&p, "t 1 %u %u 4 %s { uint32_t v[%u]; }", k ? 2 : 1,
             4 * s->words[k], NAMES[k], s->words[k]);
     if (!plan_open(&s->w) && !plan_load(&s->w, &p, &m)
@@ -114,6 +147,7 @@ static bool run_trial(room_world_t *s, rules_rng_t *r, rules_try_t *t)
 {
     static bridge_edit_t e[ROOM_IDS * ROOM_TYPES];
     uint32_t n = 0;
+    uint32_t told;
     bool ok = true;
 
     for (uint32_t k = 0; k < ROOM_TYPES; k++)
@@ -122,9 +156,18 @@ static bool run_trial(room_world_t *s, rules_rng_t *r, rules_try_t *t)
         s->wants[i] = i < ROOM_TYPES ? 1u << i : 1 + rules_below(r, 7);
         n += ask(s, i, e + n);
     }
+    plan_forget();
     (void)bridge_write(s->w.h.w, ME, e, n);
-    for (uint32_t i = 0; ok && i < ROOM_IDS; i++)
+    told = read_unapplied();
+    for (uint32_t i = 0; ok && i < ROOM_IDS; i++) {
+        told -= read_carried(s, i) ? 0 : ask(s, i, e);
         ok = check_one(s, i, t);
+    }
+    if (ok && told) {
+        snprintf(t->why, sizeof(t->why), "the record counts %d edits more "
+            "than those of the entities that the write left", (int)told);
+        ok = false;
+    }
     if (ok && bridge_spawn(s->w.h.w, ME, s->ids, 1)) {
         snprintf(t->why, sizeof(t->why), "the module does not run: %s",
             plan_heard.error);
@@ -133,12 +176,42 @@ static bool run_trial(room_world_t *s, rules_rng_t *r, rules_try_t *t)
     return (ok);
 }
 
+/* The clones of a frame are there, or the record counts them. */
+static bool run_clones(room_world_t *s, rules_rng_t *r, rules_try_t *t)
+{
+    bridge_table_row_t rows[4];
+    uint32_t want = 1;
+
+    s->clones = true;
+    if (!open_with(s, find_least(s) + 24 * rules_below(r, 60)))
+        return (s->clones = false, true);
+    for (uint32_t i = 1; !t->why[0] && i <= ROOM_FRAMES; i++) {
+        uint32_t has = 0;
+
+        plan_forget();
+        (void)bridge_run_phase(s->w.h.w, "update");
+        want -= i > 1 ? read_unapplied() : 0;
+        want += i > 1 ? ROOM_CLONES : 0;
+        uncloned += i > 1 && read_unapplied();
+        for (int k = bridge_list_tables(s->w.h.w, rows, 4); k > 0; k--)
+            has += rows[k - 1].rows;
+        if (has != want)
+            snprintf(t->why, sizeof(t->why), "frame %u: %u entities, and %u "
+                "with the clones that the record does not count: %s", i, has,
+                want, plan_heard.error);
+    }
+    plan_close(&s->w);
+    s->clones = false;
+    return (!t->why[0]);
+}
+
 /*
 ** A barrier that has no room for all the rows of an entity leaves the entity
 ** as it was, and takes no room for it: docs/extern/bridge.h.md, *The tables
 ** of storage*. So no entity that a write left for want of room fits when the
 ** same edits of it come alone right after. The first 3 entities give each
-** table of the write a row, so no empty table gives its room back.
+** table of the write a row, so no empty table gives its room back. The record
+** counts each change that the barrier did not apply, and a clone is 1.
 */
 bool rules_room(rules_try_t *t)
 {
@@ -160,6 +233,8 @@ bool rules_room(rules_try_t *t)
         ok = run_trial(&s, &r, t);
         plan_close(&s.w);
     }
+    ok = ok && run_clones(&s, &r, t);
+    rules_need("a clone that is left for want of room", uncloned);
     rules_need("an entity that is placed", placed);
     rules_need("an entity that is left for want of room", left);
     return (ok);

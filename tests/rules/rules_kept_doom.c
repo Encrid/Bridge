@@ -73,7 +73,8 @@ static bool try_world(doom_t *s, rules_rng_t *r, rules_try_t *t)
     since = bridge_read_tick(s->w.h.w);
     if (!fill(s, r))
         return (kept_fail(t, "no values: %s", plan_heard.error));
-    if (!kept_carry(&s->w, &s->peer, since, t))
+    if (!kept_carry(&s->w, &s->peer, since, t)
+        || !kept_carry(&s->w, &s->peer, -1, t))
         return (false);
     since = bridge_read_tick(s->w.h.w);
     for (uint32_t i = 0; i < count; i++) {
@@ -98,7 +99,8 @@ static bool try_world(doom_t *s, rules_rng_t *r, rules_try_t *t)
 ** A field of clear that names a dead entity becomes 0, but the removed value
 ** of an observer has the name: docs/extern/bridge_abi.h.md, *References* and
 ** *Removed values*. A peer that takes the delta of the barrier is the same, as
-** is one that takes the delta in which each reference is new.
+** is one that takes the delta in which each reference is new. A world whose
+** tables are all in use gives an image that its peer takes too.
 ** An entity whose husk finds no table stays, with its fields of clear at 0.
 */
 bool rules_doom(rules_try_t *t)

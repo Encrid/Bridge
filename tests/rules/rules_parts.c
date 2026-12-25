@@ -44,6 +44,7 @@ static const rules_part_t PARTS[] = {
     { "world", "columns", 2 },
     { "world", "cells", 12 },
     { "world", "changes", 4 },
+    { "world", "placed", 8 },
     { "world", "filtered", 16 },
     { "world", "aging", 4 },
     { "world", "leaves", 4 },

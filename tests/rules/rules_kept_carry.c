@@ -8,17 +8,26 @@
 
 #include "rules_kept.h"
 
-/* The references go in parts only where these are shorter than the whole. */
+/*
+** The references go in parts only where these are shorter than the whole. The
+** heap and the shares do too, and each has 8 bytes that tell of it.
+*/
 static bool is_short(rules_bytes_t delta, rules_bytes_t whole, rules_try_t *t)
 {
-    constexpr uint32_t REFS = 6;
+    static const uint32_t MORE[2] = { 0, 16 };
+    uint64_t part;
+    uint64_t most;
     uint64_t at;
-    const uint64_t part = rules_section(delta, REFS, &at);
-    const uint64_t most = rules_section(whole, REFS, &at);
 
-    return (part <= most || kept_fail(t, "the references of the delta have "
-        "%llu bytes, and those of the image %llu", (unsigned long long)part,
-        (unsigned long long)most));
+    for (uint32_t i = 0; i < 2; i++) {
+        part = rules_section(delta, 6 + i, &at);
+        most = rules_section(whole, 6 + i, &at) + MORE[i];
+        if (part > most)
+            return (kept_fail(t, "section %u of the delta has %llu bytes, "
+                "and that of the image %llu", 6 + i, (unsigned long long)part,
+                (unsigned long long)most));
+    }
+    return (true);
 }
 
 /* The peer takes an image, or what changed since a tick, and is the same. */

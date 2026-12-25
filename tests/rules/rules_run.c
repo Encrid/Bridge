@@ -59,7 +59,7 @@ static bool run_seed(const char *name, rules_rule_fn_t run, rules_try_t *t,
     inputs_start();
     good = run(t);
     if (good && plan_heard.strange)
-        snprintf(t->why, sizeof(t->why), "a system sees the access of others");
+        snprintf(t->why, sizeof(t->why), "a system sees another access or a wrong index");
     good = good && !plan_heard.strange;
     plan_heard.strange = 0;
     inputs_end(slot);

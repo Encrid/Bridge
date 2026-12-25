@@ -18,7 +18,23 @@ static uint32_t get_stated(uint32_t k, uint32_t slot)
     return (most);
 }
 
-/* Whether the row of access of system k says what its terms say. */
+/* Whether each entry of the index names a table and a row that can be. */
+static bool sees_index(const test_api_t *api)
+{
+    const bridge_header_t *h = test_get_header(api);
+    const bridge_entity_t *e = (const void *)(api->shared_base
+        + h->entity_index);
+
+    for (uint32_t i = 0; i < h->entities; i++)
+        if (e[i].table >= h->tables || (!e[i].table && e[i].row))
+            return (false);
+    return (true);
+}
+
+/*
+** Whether the row of access of system k says what its terms say, and the
+** index of the entities is whole.
+*/
 bool planned_see(const test_api_t *api, uint32_t k)
 {
     const uint8_t *row = api->private_base + test_get_header(api)->access;
@@ -29,5 +45,5 @@ bool planned_see(const test_api_t *api, uint32_t k)
         if (planned.types[i] < test_get_header(api)->types
             && row[planned.types[i]] != get_stated(k, planned.types[i]))
             return (false);
-    return (true);
+    return (sees_index(api));
 }
