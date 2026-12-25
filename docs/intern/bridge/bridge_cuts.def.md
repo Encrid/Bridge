@@ -62,6 +62,7 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `marks_drop` | The marks go at each multiple of 2^29 ticks, so the next delta holds each row. |
 | `ids_age` | The ticks of the ids that a module got do not move. |
 | `publish_packed` | A module stops when its lists do not fit after a place that its spans left. |
+| `value_message` | An entity has a value of a message type, if it carries the first direct-indexed type. |
 | `convert_off` | A toggle that gets another layout turns each row on. |
 | `abi_move_message` | A reload moves a carried type to a message, and its values go with no word. |
 | `told_apart` | Two triggers of one entity in a row stay 2 triggers. |
@@ -85,6 +86,6 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `queue_gaps` | An attach with lists leaves the bytes between its value and its items as the queue had them. |
 | `list_gaps` | A list that takes a block leaves the bytes after its last item as the heap had them. |
 | `resize_gaps` | A resize leaves the room after the items that it keeps as the heap had it. |
-| `move_refs_first` | A move counts the references of the singletons first, before the carriers give theirs back. |
+| `move_refs_first` | A move counts the references in the order of its entities, so one can lack those that a later one gives back. |
 | `read_past` | A delta reads the stamp of 1 reference past the last one. |
 | `handed_freed` | The cells of a table that was given back still say that it carries its types. |

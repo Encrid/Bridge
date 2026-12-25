@@ -6,6 +6,7 @@
 #ifndef BRIDGE_SRC_STORAGE_VALUE_H
     #define BRIDGE_SRC_STORAGE_VALUE_H
 
+    #include "bridge_cut.h"
     #include "storage_row.h"
     #include "storage_set.h"
 
@@ -40,7 +41,8 @@ static inline uint32_t get_table_value(const storage_t *r, uint32_t index,
         return (get_sparse_value(r, index, type));
     if (type->kept == BRIDGE_SINGLETON)
         return (type->set ? type->cells : 0);
-    if (!set_has(get_given(r, type->slot), index))
+    if (((type->kept == BRIDGE_MESSAGE) & !BRIDGE_CUT(value_message))
+        || !set_has(get_given(r, type->slot), index))
         return (0);
     return (type->cells + (uint32_t)COLUMN + index * type->size);
 }

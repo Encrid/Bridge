@@ -14,14 +14,15 @@
 ** Each entity keeps its values, or the reload is refused and nothing moved:
 ** docs/extern/bridge_abi.h.md, *When a type changes*.
 */
-constexpr uint32_t MOVED_TYPES = 3;
+constexpr uint32_t MOVED_TYPES = 4;
 constexpr uint32_t MOVED_IDS = 6;
 constexpr uint32_t MOVED_TURNS = 6;
 constexpr uint32_t MOVED_WORLDS = 6;
 constexpr uint32_t MOVED_LAYOUTS = BRIDGE_MESSAGE;
 
 static const char ME[] = "pa:one@0.1.0";
-static const char *const NAMES[MOVED_TYPES] = { "pa:T0", "pa:T1", "pa:T2" };
+static const char *const NAMES[MOVED_TYPES] = { "pa:T0", "pa:T1", "pa:T2",
+    "pa:T3" };
 static const char *const LAYOUTS[MOVED_LAYOUTS + 1] = { "", "a table",
     "a sparse set", "a toggle", "direct-indexed", "a singleton", "a message" };
 
@@ -69,6 +70,7 @@ static int load(moved_t *s, const moved_type_t *to, const char *const *losses,
             : BRIDGE_TAG, to[k].storage, to[k].size, is_ref(s, k) ? 8
             : to[k].size ? 4 : 1, NAMES[k], is_ref(s, k)
             ? "{ bridge_ref_clear_t who; }" : TEXT[to[k].size / 4]);
+    plan_add(&p, "s update - - -");
     return (plan_load(&s->w, &p, &m));
 }
 
@@ -181,9 +183,17 @@ static void move(moved_t *s, const moved_type_t *to)
     memcpy(s->type, to, sizeof(s->type));
 }
 
-/* The host reads each value of each entity, and of each singleton. */
+/*
+** The host reads each value of each entity, and of each singleton. A module
+** then sees each entity at its place.
+*/
 static bool judge(const moved_t *s, const char *when, rules_try_t *t)
 {
+    plan_forget();
+    if (bridge_run_phase(s->w.h.w, "update")
+        || plan_count_said("strange memory", ME))
+        return (kept_fail(t, "%s: the module sees an entity at a wrong place",
+            when));
     for (uint32_t i = 0; i < MOVED_TYPES * (MOVED_IDS + 1); i++) {
         const uint32_t k = i % MOVED_TYPES;
         const uint32_t e = i / MOVED_TYPES;
