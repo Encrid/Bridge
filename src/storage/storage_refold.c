@@ -3,6 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bridge_cut.h"
 #include "storage_apply.h"
 #include "storage_convert.h"
 #include "storage_forget.h"
@@ -57,7 +58,7 @@ static enum storage_moved find_room(storage_t *r, storage_saved_t *s)
         return (STORAGE_NO_MEMORY);
     for (i = 0; i < r->changed_count; i++)
         room_one(r, r->changed[i]);
-    storage_room_refs(r);
+    storage_room_refs(r, !BRIDGE_CUT(move_refs_first));
     i = 0;
     while (i < r->changed_count && !(r->folded[r->changed[i]] & DROPPED))
         i++;

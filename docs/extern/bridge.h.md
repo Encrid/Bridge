@@ -1603,8 +1603,11 @@ For a tick that is more than 2^30 ticks back, a delta can hold more rows. It is 
 
 To find the rows, Bridge keeps marks: the tables as they were at the last take, with a tick for each row.
 Each take brings them up to date, and compares only the tables with a new stamp of `track_changes`.
-So a delta never holds a write that no term of a system allowed.
+So a delta after a take holds no write to a row or to a cell that no term of a system allowed.
 The marks take about the memory of the tables once more. They exist only after the first take, and an apply of an image drops them.
+
+A delta can hold a write that no term allowed in 2 cases. A singleton has no mark, so each delta holds its value.
+After an apply of an older image, the stamps of later ticks stay until the world is past them.
 
 A host takes a delta since the tick of an image or a delta that it took.
 Bridge keeps no state of a peer. The net part of the host picks `since`, such as the last tick that a peer acked, as the ghost snapshots of Unity Netcode do.
@@ -2507,7 +2510,7 @@ The reason is one of these:
 
 The reason is a reason of `did not load`, or one of these:
 
-- `what it keeps another way, <count> of its components, could not be moved: [budget] tables of <count> or [budget] columns of <bytes> bytes has no room for the rows where they are to go, while they are still where they were`
+- `what it keeps another way, <count> of its components, could not be moved: [budget] tables of <count>, [budget] columns of <bytes> bytes or [budget] references of <count> has no room for the rows where they are to go, while they are still where they were`
 - `out of memory: there was none to carry across the values of what it keeps another way, <count> of its components`
 
 `bridge_reload` writes this record, at the level `BRIDGE_WARN`, for each loss that the reload made:

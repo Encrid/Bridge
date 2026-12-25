@@ -240,7 +240,8 @@ static const cuts_entry_t CUTS[] = {
     { "cells_message", "cells --seeds 12" },
     { "queue_gaps", "remains --seeds 16" },
     { "list_gaps", "guest --seeds 16" },
-    { "resize_gaps", "guest --seeds 12" }
+    { "resize_gaps", "guest --seeds 12" },
+    { "move_refs_first", "moved --seeds 8" }
 };
 
 uint32_t cuts_list(const cuts_entry_t **cuts)

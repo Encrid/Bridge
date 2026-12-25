@@ -31,7 +31,12 @@ typedef struct {
     uint32_t size;
 } moved_type_t;
 
-/* The place 0 is the singleton, and the others the entities. */
+/*
+** The place 0 is the singleton, and the others the entities. With refs, the
+** last type is a reference, which only 1 place holds at a time, and [budget]
+** references is 1. So a move needs no more of them than there are. It is no
+** message, since a message holds no reference that clears.
+*/
 typedef struct {
     plan_world_t w;
     moved_type_t type[MOVED_TYPES];
@@ -41,7 +46,13 @@ typedef struct {
     uint32_t value[MOVED_IDS + 1][MOVED_TYPES][2];
     uint32_t sent;
     bool full;
+    bool refs;
 } moved_t;
+
+static bool is_ref(const moved_t *s, uint32_t k)
+{
+    return (s->refs && k + 1 == MOVED_TYPES);
+}
 
 static int load(moved_t *s, const moved_type_t *to, const char *const *losses,
     uint32_t loss_count, bool reload)
@@ -55,8 +66,9 @@ static int load(moved_t *s, const moved_type_t *to, const char *const *losses,
 
     for (uint32_t k = 0; k < MOVED_TYPES; k++)
         plan_add(&p, "t %u %u %u %u %s %s", to[k].size ? BRIDGE_STRUCT
-            : BRIDGE_TAG, to[k].storage, to[k].size, to[k].size ? 4 : 1,
-            NAMES[k], TEXT[to[k].size / 4]);
+            : BRIDGE_TAG, to[k].storage, to[k].size, is_ref(s, k) ? 8
+            : to[k].size ? 4 : 1, NAMES[k], is_ref(s, k)
+            ? "{ bridge_ref_clear_t who; }" : TEXT[to[k].size / 4]);
     return (plan_load(&s->w, &p, &m));
 }
 
@@ -81,7 +93,8 @@ static bool edit(moved_t *s, rules_rng_t *r, uint32_t count)
     for (uint32_t i = 0; ok && i < count; i++) {
         const uint32_t k = rules_below(r, MOVED_TYPES);
         const bool lone = s->type[k].storage == BRIDGE_SINGLETON;
-        const uint32_t e = lone ? 0 : 1 + rules_below(r, MOVED_IDS);
+        const uint32_t e = lone ? 0 : is_ref(s, k) ? 1
+            : 1 + rules_below(r, MOVED_IDS);
         const uint32_t how = s->full ? 1 : rules_below(r, 4);
 
         x = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, plan_find_type(s->w.h.w,
@@ -104,6 +117,9 @@ static bool edit(moved_t *s, rules_rng_t *r, uint32_t count)
             s->value[e][k][0] = s->type[k].size ? rules_below(r, 1000) : 0;
             s->value[e][k][1] = s->type[k].size > 4 ? rules_below(r, 1000)
                 : 0;
+            if (is_ref(s, k))
+                memcpy(s->value[e][k], &s->ids[1 + rules_below(r,
+                    MOVED_IDS)], sizeof(s->value[e][k]));
         }
         ok = !bridge_write(s->w.h.w, ME, &x, 1);
     }
@@ -204,7 +220,8 @@ static uint32_t draw_move(const moved_t *s, rules_rng_t *r, moved_type_t *to,
         if (!stays && (to[k].storage != BRIDGE_SINGLETON || !rules_below(r,
             8)))
             to[k].storage = 1 + (s->type[k].storage - 1
-                + rules_below(r, MOVED_LAYOUTS)) % MOVED_LAYOUTS;
+                + rules_below(r, MOVED_LAYOUTS)) % (MOVED_LAYOUTS
+                - is_ref(s, k));
         (void)count_held(s, k, &off);
         if (to[k].size && !rules_below(r, off && stays ? 1 : 4))
             to[k].size = 8;
@@ -287,26 +304,35 @@ static bool turn(moved_t *s, rules_rng_t *r, uint32_t seen[5], rules_try_t *t)
     return (judge(s, "after a reload", t) && take_own(s, t));
 }
 
-static void set_batch(host_t *h, [[maybe_unused]] void *ud)
+static void set_batch(host_t *h, void *ud)
 {
+    const moved_t *s = ud;
+
+    h->cfg.budget.references = s->refs ? 1 : 1024;
     h->cfg.budget.messages = 4096;
 }
 
-/* A full world starts with sparse sets only, which take no component away. */
-static bool try_world(moved_t *s, rules_rng_t *r, bool full, uint32_t seen[5],
+/*
+** The world 0 starts with sparse sets only, which take no component away. The
+** worlds 1 to 3 have a type with a reference.
+*/
+static bool try_world(moved_t *s, rules_rng_t *r, uint32_t i, uint32_t seen[5],
     rules_try_t *t)
 {
     bool ok;
 
-    *s = (moved_t){ .w = { .wide = true, .roomy = true, .set = set_batch },
-        .full = full };
+    *s = (moved_t){ .w = { .wide = true, .roomy = true, .set = set_batch,
+        .ud = s }, .full = !i, .refs = i && i < 4 };
     for (uint32_t k = 0; k < MOVED_TYPES; k++)
-        s->type[k] = (moved_type_t){ full ? BRIDGE_SPARSE_SET
-            : 1 + rules_below(r, MOVED_LAYOUTS), 4 * (rules_below(r, 4) != 0) };
+        s->type[k] = (moved_type_t){ !i ? BRIDGE_SPARSE_SET
+            : 1 + rules_below(r, MOVED_LAYOUTS - is_ref(s, k)),
+            4 * (rules_below(r, 4) != 0) };
+    if (s->refs)
+        s->type[MOVED_TYPES - 1].size = 8;
     ok = (!plan_open(&s->w) && !load(s, s->type, nullptr, 0, false)
         && !bridge_spawn(s->w.h.w, ME, s->ids + 1, MOVED_IDS))
         || kept_fail(t, "no world: %s", plan_heard.error);
-    for (uint32_t i = 0; ok && i < MOVED_TURNS; i++) {
+    for (uint32_t k = 0; ok && k < MOVED_TURNS; k++) {
         ok = edit(s, r, 8) || kept_fail(t, "no write: %s", plan_heard.error);
         ok = ok && judge(s, "after the writes", t) && go_back(s, r, t)
             && turn(s, r, seen, t);
@@ -323,7 +349,7 @@ bool rules_moved(rules_try_t *t)
     bool ok = true;
 
     for (uint32_t i = 0; ok && i < MOVED_WORLDS; i++)
-        ok = try_world(&s, &r, !i, seen, t);
+        ok = try_world(&s, &r, i, seen, t);
     rules_need("a refused move", seen[0]);
     rules_need("a move that loses which rows are off", seen[1]);
     rules_need("a message that moves", seen[3]);
