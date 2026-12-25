@@ -31,7 +31,8 @@ static bool open_world(plan_world_t *w, uint32_t i, uint32_t spawns,
 bool rules_returned(rules_try_t *t)
 {
     rules_rng_t r = { t->seed ^ 0x629a292a367cd507ull };
-    const uint32_t under = rules_below(&r, RETURNED_UNDER);
+    const uint32_t under = rules_below(&r, 4)
+        ? rules_below(&r, RETURNED_UNDER) : 0;
     const uint32_t spawns = RETURNED_PAGE * (2 + rules_below(&r, 3)) - 1
         - under;
     const plan_module_t m = { .identity = OTHER, .file = "planned-three",
