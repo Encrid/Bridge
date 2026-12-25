@@ -30,7 +30,6 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `storage_drop_lists` | An unload that takes a type from its carriers does not free the lists of that type. |
 | `storage_image_zero` | A place of an image that takes more than 8 zero bytes gets a byte of 1 in each 8 of them but the last. |
 | `storage_keep_block` | A table that enters the list of kept tables gives no bytes back to `[budget] columns`. |
-| `storage_marks_rows` | The refresh of the marks keeps the mark of a table with another count of rows, when no stamp is new. |
 | `storage_marks_shape` | The refresh of the marks keeps the mark of a table whose types took another size or another storage. |
 | `storage_resize_dropped` | `apply_resize` calls `count_dropped` with the id 0. So a resize of an entity that is not placed counts nowhere. |
 | `storage_resize_freed` | `storage_resize_gone` does not call `is_alive`. So it passes an id of the generation after a freed index. |

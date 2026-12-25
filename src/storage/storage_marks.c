@@ -19,7 +19,7 @@ static bool has_moved(const storage_t *r, uint32_t t, const row_mark_t *old)
     walk_t walk = walk_set(get_set(r, t));
     uint32_t id = walk_next(r, &walk);
 
-    if ((old->rows != r->tables[t].rows) & !BRIDGE_CUT(storage_marks_rows))
+    if (old->rows != r->tables[t].rows)
         return (true);
     if (is_since(*get_row_stamp(r, t), r->marked))
         return (true);
