@@ -21,6 +21,7 @@ static bool is_named(image_in_t walk, uint32_t count, const char *full)
 {
     bool found = false;
 
+    walk.write = false;
     for (uint32_t i = 0; i < count && !found; i++)
         found = image_text(&walk, full);
     return (found);

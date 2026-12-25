@@ -29,9 +29,11 @@ static void copy_marks(const storage_t *r, const storage_saved_t *s, bool back)
     uint8_t *at = s->marks;
     bool rows = back & !BRIDGE_CUT(put_rows);
 
-    if (at && r->stamps)
+    if (at && r->stamps) {
         at = copy_row(at, r->row_stamps, (size_t)4 * (r->table_room + 1u),
             rows);
+        at = copy_row(at, r->stamps, 4u * room, rows);
+    }
     for (uint32_t t = 1; at && t < s->was.table_high; t++) {
         if (is_empty(s, t) && r->col_hash)
             at = copy_row(at, r->col_hash + t * room, 8u * room, back);
@@ -42,7 +44,7 @@ static void copy_marks(const storage_t *r, const storage_saved_t *s, bool back)
 
 bool storage_save_marks(const storage_t *r, storage_saved_t *s)
 {
-    size_t n = 0;
+    size_t n = 1;
 
     for (uint32_t t = 1; t < s->was.table_high; t++)
         n += is_empty(s, t);

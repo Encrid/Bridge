@@ -24,8 +24,6 @@ An index at or after the noted one was never used, so it leaves the index again.
 The order makes it the last index in use at that time, so `high` goes down to it.
 Each other index goes back to the head of the free list, or to its range, at the generation that its id holds.
 
-The module goes right after, so nobody reads its `id_next` again.
-
 A module that takes over the ids of an old instance has no mark, and its count is 0. Those ids stay with the old record.
 
 ## Functions
