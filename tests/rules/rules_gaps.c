@@ -61,6 +61,8 @@ typedef struct {
     bool stopped;
     uint32_t more;
     uint32_t last;
+    uint64_t id;
+    uint32_t left;
 } gaps_t;
 
 static void set_gaps(host_t *h, void *ud)
@@ -70,8 +72,8 @@ static void set_gaps(host_t *h, void *ud)
 }
 
 /*
-** The calls of a frame: messages of 16 bytes, of which 1 fits, then destroys
-** and attaches of ids that come later, then detaches of an id that is old.
+** The calls of a frame: detaches of an id that is old, then attaches and
+** destroys of ids that come later, then messages of 16 bytes, of which 1 fits.
 */
 static void plan_frame(plan_t *p, const gaps_t *s, uint32_t f)
 {
@@ -83,7 +85,7 @@ static void plan_frame(plan_t *p, const gaps_t *s, uint32_t f)
     int at = snprintf(line, sizeof(line), "c 0 %u %u,0,0,0", f + 1, f
         ? PLAYED_CALLS : PLAYED_SPAWN);
 
-    for (uint32_t k = 0; k < GAPS_KINDS; k++)
+    for (uint32_t k = GAPS_KINDS; k-- > 0;)
         for (uint32_t i = 0; i < s->asks[f][k] + !k; i++)
             at += snprintf(line + at, sizeof(line) - (size_t)at,
                 ",%u,%u,%u,0", CALL[k], WHO[k] + (k == 1 || k == 2 ? i : 0),
@@ -105,6 +107,8 @@ static bool open_gaps(gaps_t *s, rules_rng_t *r)
     m.failures = s->most;
     plan_add(&p, "t 1 %u 4 4 pa:Sent { uint32_t v; }", BRIDGE_MESSAGE);
     plan_add(&p, "t 1 %u 4 4 pa:Row { uint32_t v; }", BRIDGE_TABLE);
+    plan_add(&p, "t 1 %u 4 4 pa:Echo { uint32_t v; }", BRIDGE_TABLE);
+    plan_add(&p, "o %u 1.1.1 - 2 2", (uint32_t)BRIDGE_ON_ENTER);
     plan_add(&p, "a 1 0,1");
     for (uint32_t f = 0; f < GAPS_FRAMES; f++) {
         for (uint32_t k = 0; k < GAPS_KINDS; k++)
@@ -112,7 +116,32 @@ static bool open_gaps(gaps_t *s, rules_rng_t *r)
                 GAPS_CALLS);
         plan_frame(&p, s, f);
     }
-    return (!plan_open(&s->w) && !plan_load(&s->w, &p, &m));
+    return (!plan_open(&s->w) && !plan_load(&s->w, &p, &m)
+        && !bridge_spawn(s->w.h.w, ME, &s->id, 1));
+}
+
+/*
+** The host writes 2 times before a frame. After the first write, the observer
+** leaves its change in the queue, before the list of the second write. The
+** next frame still counts each of its own edits. A barrier with a change of
+** the module and no fault takes 1 failure away.
+*/
+static bool write_twice(gaps_t *s, rules_try_t *t)
+{
+    const uint32_t row = plan_find_type(s->w.h.w, "pa:Row");
+    const uint32_t value = 7;
+    const bridge_edit_t e[2] = {
+        { BRIDGE_EDIT_ATTACH, row, s->id, &value },
+        { BRIDGE_EDIT_DETACH, row, s->id, nullptr }
+    };
+
+    for (uint32_t i = 0; i < 2; i++) {
+        if (bridge_write(s->w.h.w, ME, &e[i], 1))
+            return (kept_fail(t, "no write: %s", plan_heard.error));
+        s->failures -= s->failures > 0;
+    }
+    s->left++;
+    return (true);
 }
 
 static void say(gaps_t *s, const char *format, ...)
@@ -213,6 +242,7 @@ bool rules_gaps(rules_try_t *t)
     static uint32_t more;
     static uint32_t last;
     static uint32_t stops;
+    static uint32_t left;
     rules_rng_t r = { t->seed ^ 0xbb67ae8584caa73bull };
     bool ok = open_gaps(&s, &r) || kept_fail(t, "no world: %s",
         plan_heard.error);
@@ -225,8 +255,9 @@ bool rules_gaps(rules_try_t *t)
         answers_advance(by[rules_below(&r, 4)]);
         plan_forget();
         s.said_count = 0;
-        ok = !bridge_run_phase(s.w.h.w, "update") || kept_fail(t,
-            "no phase: %s", plan_heard.error);
+        ok = (rules_below(&r, 2) || write_twice(&s, t))
+            && (!bridge_run_phase(s.w.h.w, "update") || kept_fail(t,
+            "no phase: %s", plan_heard.error));
         account(&s, f);
         ok = ok && judge(&s, f, t);
     }
@@ -240,5 +271,6 @@ bool rules_gaps(rules_try_t *t)
     rules_need("a record with more that its gap held", more += s.more);
     rules_need("the last record of a gap", last += s.last);
     rules_need("a stop by a fault of a barrier", stops += s.stopped);
+    rules_need("a change that an observer left before a write", left += s.left);
     return (ok);
 }
