@@ -33,10 +33,13 @@ constexpr uint32_t SWEPT_FIRST = 1000;
 
 static void set_range(host_t *h, [[maybe_unused]] void *ud)
 {
-    static const bridge_range_t OWN = { .first = SWEPT_FIRST, .count = 8 };
+    static const bridge_range_t OWN[2] = { { .first = SWEPT_FIRST,
+        .count = 8 }, { "pd:none", 900, 8 } };
 
-    h->cfg.ranges = &OWN;
-    h->cfg.range_count = 1;
+    h->cfg.ranges = OWN;
+    h->cfg.range_count = 2;
+    h->cfg.validate = BRIDGE_TRUE;
+    h->cfg.budget.persistent = 1 << 20;
 }
 
 static const plan_world_t WORLD = { .wide = true, .order = ORDER,
@@ -52,9 +55,10 @@ const char *const SWEPT_NAMES[SWEPT_CALLS] = { "bridge_create",
 /*
 ** The first module has a type of each storage, with a reference, a list and
 ** a string. In version 1 of a module, 1 type is wider. In version 2, it has
-** 1 more system. The last system runs in slices.
+** 1 more system, and its own type has 1 more field. The last system runs in
+** slices.
 */
-static void make_plan(plan_t *p, uint32_t version)
+static void make_plan(plan_t *p, uint32_t which, uint32_t version)
 {
     static const char *const LAST[2] = { "t 1 1 4 4 pa:T4 { uint32_t v; }",
         "t 1 1 8 4 pa:T4 { uint32_t v; uint32_t w; }" };
@@ -65,19 +69,34 @@ static void make_plan(plan_t *p, uint32_t version)
     plan_add(p, "t 1 4 4 4 pa:T2 { uint32_t v; }");
     plan_add(p, "t 4 3 0 1 pa:T3 ");
     plan_add(p, "%s", LAST[version & 1]);
+    plan_add(p, "t 1 1 16 8 p%c:Own { bridge_ref_clear_t to; uint32_t v;%s }",
+        "abc"[which], version > 1 ? " uint32_t w;" : "");
     plan_add(p, "s update 0.2.1,1.1.3 - 1");
     plan_add(p, "s present 4.2.1 - -");
     plan_add(p, "o %u 0.1.1 - 1 -", (uint32_t)BRIDGE_ON_ATTACH);
+    plan_add(p, "o %u 0.1.1,5.1.1 - - -", (uint32_t)BRIDGE_ON_LEAVE);
     if (version > 1)
         plan_add(p, "s update 4.1.1 0 -");
     plan_add(p, "k present %u 0 -", (uint32_t)BRIDGE_RUN_SPLIT);
 }
 
+/* A reload states less room for ids, and 1 more page of its share. */
+static void set_share(bridge_module_config_t *cfg, void *ud)
+{
+    const bool *reload = ud;
+
+    cfg->persistent = *reload ? 8192 : 4096;
+    cfg->spawns = *reload ? 1 : 64;
+}
+
 static plan_module_t make_module(uint32_t which, bool reload)
 {
+    static bool AS[2] = { false, true };
+
     return ((plan_module_t){ .identity = ID[which], .file = FILES[which],
         .grants = GRANTS, .grant_count = which ? TYPES : 0,
-        .split = 1 + (which > 0), .guarded = true, .reload = reload });
+        .split = 1 + (which > 0), .guarded = true, .reload = reload,
+        .state = set_share, .ud = &AS[reload] });
 }
 
 static bool load(plan_world_t *w, uint32_t which, uint32_t version,
@@ -86,7 +105,7 @@ static bool load(plan_world_t *w, uint32_t which, uint32_t version,
     const plan_module_t m = make_module(which, reload);
     plan_t p;
 
-    make_plan(&p, version);
+    make_plan(&p, which, version);
     return (plan_load(w, &p, &m) == 0);
 }
 
@@ -285,12 +304,12 @@ static int reload_both(swept_t *s)
     static plan_stated_t made[2];
     bridge_artifact_t a[2];
     plan_module_t m;
-    plan_t p;
+    plan_t p[2];
 
-    make_plan(&p, 1);
     for (uint32_t i = 0; i < 2; i++) {
+        make_plan(&p[i], i, 1);
         m = make_module(i, true);
-        plan_state(&made[i], &s->w, &p, &m);
+        plan_state(&made[i], &s->w, &p[i], &m);
         a[i] = made[i].a;
     }
     return (bridge_reload(s->w.h.w, a, 2));
