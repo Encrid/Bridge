@@ -16,6 +16,7 @@ static void list_due(schedule_pass_t *pass, const schedule_job_t *job)
             continue;
         s->turn = kind | pass->ordinal;
         s->place = pass->ordinal;
+        s->applied = false;
         s->one.failed = 0;
         s->one.ended = 0;
         s->one.again = 0;
@@ -51,7 +52,8 @@ void schedule_hand_job(schedule_pass_t *pass, schedule_job_t *job)
         return;
     list_due(pass, job);
     w->run_handed[pass->count] = job;
-    w->run_callers[pass->count] = job->m->pinned || job->pinned;
+    w->run_callers[pass->count] = job->m->pinned || job->pinned
+        || job->list[0]->exclusive;
     pass->count++;
     if (job->m->workers)
         schedule_hand_slices(pass, job);
