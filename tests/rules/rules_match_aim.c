@@ -44,6 +44,8 @@ typedef struct {
     bool has[AIM_IDS + 1][AIM_TYPES + 1];
     uint32_t to[AIM_IDS + 1][2];
     bool skips;
+    bool lone;
+    bool sparse_to;
 } aim_t;
 
 static uint32_t reached[4];
@@ -85,12 +87,13 @@ static bool open_world(aim_t *s, rules_rng_t *r, rules_try_t *t)
     const plan_module_t m = { .identity = ME, .file = "planned" };
     plan_t p = {};
 
-    *s = (aim_t){ .w = { .wide = true }, .skips = rules_below(r, 2) };
+    *s = (aim_t){ .w = { .wide = true }, .skips = rules_below(r, 2),
+        .sparse_to = rules_below(r, 2) };
     for (uint32_t k = 0; k < AIM_TYPES; k++)
         plan_add(&p, "t 1 %u 4 4 %s { uint32_t v; }", STORED[k], NAMES[k]);
     plan_add(&p, "t 1 %u 16 8 pa:To { bridge_ref_clear_t a; "
-        "bridge_ref_clear_t b; }", rules_below(r, 2) ? BRIDGE_SPARSE_SET
-        : 1 + rules_below(r, 3));
+        "bridge_ref_clear_t b; }", s->sparse_to ? BRIDGE_SPARSE_SET
+        : rules_below(r, 2) ? BRIDGE_TABLE : BRIDGE_TOGGLE);
     plan_add(&p, "n %u", s->skips);
     for (uint32_t i = 0; i < AIM_SYSTEMS; i++) {
         char text[96];
@@ -142,6 +145,7 @@ static bool edit(aim_t *s, rules_rng_t *r)
         x.value = nullptr;
     }
     s->has[e][k] = x.kind != BRIDGE_EDIT_DETACH && !lone;
+    s->lone |= lone;
     for (uint32_t f = 0; k == AIM_TO && f < 2; f++) {
         s->to[e][f] = rules_below(r, AIM_IDS + 1);
         value[f] = s->ids[s->to[e][f]];
@@ -160,6 +164,21 @@ static bool passes(const aim_t *s, uint32_t i, uint32_t e)
             || x->oper == BRIDGE_TARGET_AND))
             return (false);
     }
+    return (true);
+}
+
+/* A sparse set and a direct-indexed type have cells, and a set singleton. */
+static bool judge_kept(const aim_t *s, uint32_t i, rules_try_t *t)
+{
+    uint32_t want = (uint32_t)s->lone << 6 | (uint32_t)s->sparse_to << AIM_TO;
+
+    for (uint32_t k = 0; k < AIM_TYPES; k++)
+        want |= (uint32_t)(STORED[k] == BRIDGE_SPARSE_SET
+            || STORED[k] == BRIDGE_DIRECT_INDEXED) << k;
+    for (uint32_t j = 0; j < plan_heard.count && j < PLAN_HEARD; j++)
+        if (!strcmp(plan_heard.r[j].text, "kept")
+            && plan_heard.r[j].arg[0] != want)
+            return (fail(t, "other kept types", i, want));
     return (true);
 }
 
@@ -200,6 +219,7 @@ bool rules_match_aim(rules_rng_t *r, rules_try_t *t)
         plan_forget();
         ok = ok && (!bridge_run_phase(s.w.h.w, "update")
             || fail(t, "no phase", 0, 0));
+        ok = ok && judge_kept(&s, 0, t);
         for (uint32_t i = 0; ok && i < AIM_SYSTEMS; i++)
             ok = judge(&s, i, t);
     }

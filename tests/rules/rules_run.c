@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "rules_plan.h"
 #include "rules_run.h"
 #include "rules_texts.h"
 
@@ -57,6 +58,10 @@ static bool run_seed(const char *name, rules_rule_fn_t run, rules_try_t *t,
     printf("%s: seed %llu\n", name, (unsigned long long)t->seed);
     inputs_start();
     good = run(t);
+    if (good && plan_heard.strange)
+        snprintf(t->why, sizeof(t->why), "a system sees the access of others");
+    good = good && !plan_heard.strange;
+    plan_heard.strange = 0;
     inputs_end(slot);
     if (!good)
         printf("%s: seed %llu: FAIL: %s\n", name, (unsigned long long)t->seed,

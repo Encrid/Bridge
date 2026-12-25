@@ -5,6 +5,7 @@
 */
 #include <string.h>
 
+#include "bridge_claim.h"
 #include "storage.h"
 #include "storage_publish.h"
 
@@ -12,8 +13,10 @@ static uint32_t find_slot(const module_t *m, const declared_type_t *c)
 {
     uint32_t slot = 0;
 
-    while (m->declared[slot] != c)
+    while (m->declared[slot] != c) {
         slot++;
+        BRIDGE_CLAIM(slot < m->declared_count);
+    }
     return (slot);
 }
 

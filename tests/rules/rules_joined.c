@@ -25,6 +25,7 @@ constexpr uint32_t JOINED_ALL = JOINED_MODULES * JOINED_TYPES;
 constexpr uint32_t JOINED_STEPS = 9;
 constexpr uint32_t JOINED_ROUNDS = 12;
 constexpr uint64_t JOINED_HEAD = 40;
+constexpr uint32_t JOINED_SPACE = 7;
 
 static const char *const ID[JOINED_MODULES] = { "pa:one@0.1.0",
     "pb:two@0.1.0", "pc:three@0.1.0" };
@@ -34,13 +35,21 @@ typedef struct {
     plan_world_t w;
     uint32_t has[JOINED_MODULES];
     uint64_t ids[JOINED_ENTITIES];
+    uint32_t share[JOINED_MODULES];
     bool aged;
     bool strange;
+    uint32_t grown;
 } joined_t;
+
+static void state_share(bridge_module_config_t *c, void *ud)
+{
+    c->persistent = *(const uint32_t *)ud;
+}
 
 /*
 ** A type has 1 storage in each version of its module. A query names a type
-** of the module that selects, so not the direct-indexed N2.
+** of the module that selects, so not the direct-indexed N2. A reload keeps
+** the share, and its new instance writes none of it.
 */
 static bool load(joined_t *s, uint32_t which, uint32_t types)
 {
@@ -48,7 +57,11 @@ static bool load(joined_t *s, uint32_t which, uint32_t types)
         "planned-two", "planned-three" };
     static const uint32_t STORAGES[JOINED_TYPES] = { 1, 2, 4, 1 };
     const plan_module_t m = { .identity = ID[which], .file = FILES[which],
-        .reload = s->has[which] != 0 };
+        .reload = s->has[which] != 0, .state = state_share,
+        .ud = &s->share[which] };
+    const uint32_t more = s->grown;
+    const uint32_t lens[JOINED_TYPES] = { 1 + more, 1 + more, 1 + more,
+        3 + more };
     plan_t p = {};
 
     for (uint32_t k = 0; s->strange && k < 3; k++)
@@ -56,12 +69,13 @@ static bool load(joined_t *s, uint32_t which, uint32_t types)
             ID[which], k);
     for (uint32_t k = 0; k < JOINED_TYPES; k++)
         if (types >> k & 1)
-            plan_add(&p, "t 1 %u %u 4 %.2s:N%u { uint32_t v%s; }",
-                STORAGES[k], k == 3 ? 12 : 4, ID[which], k, k == 3 ? "[3]"
-                : "");
+            plan_add(&p, "t 1 %u %u 4 %.2s:N%u { uint32_t v[%u]; }",
+                STORAGES[k], 4 * lens[k], ID[which], k, lens[k]);
     plan_add(&p, "s update %u.1.1 - -", (types & 7) == 4);
     plan_add(&p, "o %u %u.1.1 - - -", (uint32_t)BRIDGE_ON_ATTACH,
         (types & 7) == 4);
+    if (!m.reload)
+        plan_add(&p, "m %u 1", s->share[which]);
     if (plan_load(&s->w, &p, &m))
         return (false);
     s->has[which] = types;
@@ -101,6 +115,9 @@ static bool open_server(joined_t *s, uint64_t seed, rules_try_t *t)
     rules_rng_t r = { seed };
 
     *s = (joined_t){ .w = { .wide = true, .roomy = true } };
+    for (uint32_t i = 0; i < JOINED_MODULES; i++)
+        s->share[i] = rules_below(&r, 2) ? 64 * (6 + rules_below(&r, 8))
+            : 384 + rules_below(&r, 400);
     return ((!plan_open(&s->w) && live(s, &r)) || kept_fail(t,
         "no server: %s", plan_heard.r[0].text));
 }
@@ -206,6 +223,23 @@ static bool judge_peaks(const bridge_budget_t *was, bridge_world_t *w,
         || kept_fail(t, "an apply leaves a peak below the use"));
 }
 
+/*
+** A run writes the first bytes of a share and at most 3 more, so a delta holds
+** the pieces of 64 bytes that they are in, and not the shares.
+*/
+static bool judge_space(rules_bytes_t delta, bridge_world_t *w,
+    rules_try_t *t)
+{
+    rules_bytes_t whole = rules_take(w, -1);
+    uint64_t at;
+    const uint64_t all = rules_section(whole, JOINED_SPACE, &at);
+    const uint64_t part = rules_section(delta, JOINED_SPACE, &at);
+
+    free(whole.at);
+    return (part < all || kept_fail(t, "a delta has %llu bytes of space, and "
+        "the image %llu", (unsigned long long)part, (unsigned long long)all));
+}
+
 /* An apply runs no module, and takes the ticks of the image. */
 static bool carry(joined_t *a, joined_t *b, int64_t since, rules_try_t *t)
 {
@@ -215,6 +249,8 @@ static bool carry(joined_t *a, joined_t *b, int64_t since, rules_try_t *t)
     bool ok = judge_form(image, a->w.h.w, since >= 0, t);
     uint32_t heard;
 
+    if (since >= 0 && !a->aged)
+        ok = ok && judge_space(image, a->w.h.w, t);
     free(image.at);
     (void)bridge_usage(b->w.h.w, &used, &most);
     plan_forget();
@@ -235,6 +271,7 @@ static bool join(joined_t *a, joined_t *b, bool seeds, rules_try_t *t)
     bool ok;
 
     *b = (joined_t){ .w = { .wide = true, .roomy = true } };
+    memcpy(b->share, a->share, sizeof(b->share));
     ok = !plan_open(&b->w) && (!seeds || !bridge_seed_image(b->w.h.w,
         image.at, (uint64_t)image.len));
     free(image.at);
@@ -250,36 +287,74 @@ static bool join(joined_t *a, joined_t *b, bool seeds, rules_try_t *t)
     return (carry(a, b, -1, t));
 }
 
+/* Type i of module which, first the 3 strange ones, or false if it has none. */
+static bool name_type(const joined_t *s, uint32_t which, uint32_t i,
+    char name[16])
+{
+    (void)snprintf(name, 16, "%.2s:%c%u", ID[which], i < 3 ? 'S' : 'N',
+        i < 3 ? i : i - 3);
+    return (s->has[which] && (i < 3 || s->has[which] >> (i - 3) & 1));
+}
+
+/*
+** Gives the entity a value of each type of a module, if gives, and reads it
+** back. So no 2 types are in 1 place.
+*/
+static bool judge_types(const joined_t *s, uint32_t which, bool gives,
+    rules_try_t *t)
+{
+    char name[16];
+    uint32_t v[4];
+
+    for (uint32_t i = 0; i < 2 * 7; i++) {
+        const uint32_t want = 7 * which + i % 7 + 1;
+        const uint32_t value[4] = { want, want, want, want };
+        bridge_edit_t e = { BRIDGE_EDIT_ATTACH, 0, s->ids[0], value };
+
+        if (!name_type(s, which, i % 7, name))
+            continue;
+        e.type = plan_find_type(s->w.h.w, name);
+        if (i < 7) {
+            if (gives && bridge_write(s->w.h.w, ID[which], &e, 1))
+                return (kept_fail(t, "no write: %s", plan_heard.error));
+            continue;
+        }
+        v[0] = 0;
+        (void)bridge_read_value(s->w.h.w, e.id, e.type, (bridge_buffer_t){ v,
+            sizeof(v) });
+        if (v[0] != want)
+            return (kept_fail(t, "type %s has the value %u, and it got %u",
+                name, v[0], want));
+    }
+    return (true);
+}
+
 /*
 ** A peer whose modules state types that the seed does not know loads too:
 ** such a type can take the id of a seeded one, which then has another id.
+** Then each module gets types of other sizes, while the old ones are there,
+** and each type keeps its value.
 */
 static bool load_strange(const joined_t *a, rules_try_t *t)
 {
     static joined_t s;
     rules_bytes_t image = rules_take(a->w.h.w, -1);
-    uint64_t seen[4] = {};
-    char name[16];
-    uint32_t id;
     bool ok;
 
     s = (joined_t){ .w = { .wide = true, .roomy = true }, .strange = true };
+    memcpy(s.share, a->share, sizeof(s.share));
     ok = !plan_open(&s.w) && !bridge_seed_image(s.w.h.w, image.at,
         (uint64_t)image.len);
     free(image.at);
-    for (uint32_t i = 0; ok && i < JOINED_MODULES; i++)
-        ok = load(&s, i, a->has[i]);
-    for (uint32_t i = 0; ok && i < JOINED_MODULES * 7; i++) {
-        snprintf(name, sizeof(name), "%.2s:%c%u", ID[i / 7], i % 7 < 3 ? 'S'
-            : 'N', i % 7 < 3 ? i % 7 : i % 7 - 3);
-        id = plan_find_type(s.w.h.w, name);
-        if (id == UINT32_MAX)
-            continue;
-        ok = id < 256 && !(seen[id / 64] >> id % 64 & 1);
-        seen[id / 64 % 4] |= 1ull << id % 64;
+    for (uint32_t i = 0; ok && i < 2 * JOINED_MODULES; i++) {
+        s.grown = i / JOINED_MODULES;
+        ok = load(&s, i % JOINED_MODULES, a->has[i % JOINED_MODULES])
+            && (i || !bridge_spawn(s.w.h.w, ID[0], s.ids, 1));
+        for (uint32_t k = 0; ok && k < JOINED_MODULES; k++)
+            ok = judge_types(&s, k, k == i, t);
     }
     ok = ok && !bridge_run_phase(s.w.h.w, "update");
-    if (!ok)
+    if (!ok && !t->why[0])
         (void)kept_fail(t, "a peer with more types does not work: %s",
             plan_heard.error);
     plan_close(&s.w);
@@ -367,7 +442,8 @@ bool rules_joined(rules_try_t *t)
         r.state = draw + 1;
         ok = open_server(&s[i], draw, t) && age(&s[i], &r, t);
     }
-    ok = ok && load_strange(&s[0], t) && join(&s[0], &s[1], seeds, t) && follow(s, &r, t);
+    ok = ok && load_strange(&s[0], t) && join(&s[0], &s[1], seeds, t)
+        && follow(s, &r, t);
     for (uint32_t i = 0; i < 3; i++)
         plan_close(&s[i].w);
     printf("joined: seed %llu: the last tick is %s\n",
