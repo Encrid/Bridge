@@ -209,6 +209,7 @@ static const cuts_entry_t CUTS[] = {
     { "ids_age", "aging --seeds 4" },
     { "publish_packed", "outgrown --seeds 4" },
     { "convert_off", "moved --seeds 8" },
+    { "value_message", "moved --seeds 8" },
     { "abi_move_message", "moved --seeds 8" },
     { "storage_merge_sets", "moved --seeds 8" },
     { "storage_merge_most", "spoiled --seeds 4" },

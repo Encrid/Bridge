@@ -19,17 +19,37 @@ static uint32_t get_stated(uint32_t k, uint32_t slot)
     return (most);
 }
 
-/* Whether each entry of the index names a table and a row that can be. */
+/* Whether the place that an entry of the index names has its entity. */
+static bool sees_entity(const test_api_t *api, const bridge_entity_t *e,
+    uint32_t index)
+{
+    uint64_t id;
+
+    if (!e->table)
+        return (!e->row);
+    if (e->table >= test_get_header(api)->tables
+        || e->row >= test_get_rows(api, &e->table))
+        return (false);
+    memcpy(&id, api->shared_base + get_blocks(api)[e->table] + 8ull * e->row,
+        sizeof(id));
+    return (id == ((uint64_t)e->generation << 32 | index));
+}
+
+/*
+** Whether each entry of the index names the place of its entity, and the
+** bytes that an empty column reads are 0.
+*/
 static bool sees_index(const test_api_t *api)
 {
+    static const uint64_t zero;
     const bridge_header_t *h = test_get_header(api);
     const bridge_entity_t *e = (const void *)(api->shared_base
         + h->entity_index);
 
     for (uint32_t i = 0; i < h->entities; i++)
-        if (e[i].table >= h->tables || (!e[i].table && e[i].row))
+        if (!sees_entity(api, e + i, i))
             return (false);
-    return (true);
+    return (!memcmp(api->shared_base, &zero, sizeof(zero)));
 }
 
 /* Whether the index of a sparse set gives the place of a row of its table. */
