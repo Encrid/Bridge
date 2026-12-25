@@ -12,14 +12,16 @@
 /*
 ** The spans of a module hold 4 bytes for each table that each system walks,
 ** rounded up to 8, then 8 bytes for each id that a target term lists and 16 for
-** each trigger of the barrier, beside what the load asks. Each barrier can
-** make tables, and the module runs until they do not fit:
+** each trigger of the barrier, then the values of the messages that it hears,
+** beside what the load asks. Each barrier can make tables, and the module runs
+** until they do not fit:
 ** docs/extern/bridge.h.md, *The private memory*.
 */
 constexpr uint32_t OUTGROWN_TYPES = 4;
 constexpr uint32_t OUTGROWN_SYSTEMS = 3;
 constexpr uint32_t OUTGROWN_FRAMES = 14;
 constexpr uint32_t OUTGROWN_IDS = 6;
+constexpr uint32_t OUTGROWN_SENT = 40;
 
 static const char ME[] = "pa:one@0.1.0";
 static const char *const NAMES[OUTGROWN_TYPES] = { "pa:T0", "pa:T1", "pa:T2",
@@ -32,6 +34,7 @@ typedef struct {
     uint32_t made;
     uint32_t told;
     uint32_t named;
+    uint32_t sent;
     uint32_t spans;
     bool fails;
 } outgrown_t;
@@ -39,6 +42,7 @@ typedef struct {
 static void keep_tables(host_t *h, [[maybe_unused]] void *ud)
 {
     h->cfg.table_keep = 100'000;
+    h->cfg.budget.messages = 4096;
 }
 
 static void set_spans(bridge_module_config_t *cfg, void *ud)
@@ -75,6 +79,9 @@ static int load(outgrown_t *s, uint32_t spans)
     plan_add(&p, "s present %u.1.%u,0.1.%u - -", OUTGROWN_TYPES, BRIDGE_AND,
         (uint32_t)BRIDGE_TARGET_AND);
     plan_add(&p, "o %u 0.1.1 - - -", (uint32_t)BRIDGE_ON_ATTACH);
+    plan_add(&p, "t 1 %u 4 4 pa:Sent { uint32_t v; }", (uint32_t)BRIDGE_MESSAGE);
+    plan_add(&p, "o %u %u.1.1 - - %u", (uint32_t)BRIDGE_ON_MESSAGE,
+        OUTGROWN_TYPES + 1, OUTGROWN_TYPES + 1);
     return (plan_load(&s->w, &p, &m));
 }
 
@@ -99,7 +106,7 @@ static uint32_t find_least(outgrown_t *s)
 static bool make_table(outgrown_t *s, uint32_t set, uint32_t count)
 {
     static const uint32_t zero;
-    bridge_edit_t e[OUTGROWN_IDS * (OUTGROWN_TYPES + 1)];
+    bridge_edit_t e[OUTGROWN_IDS * (OUTGROWN_TYPES + 1) + OUTGROWN_SENT];
     uint64_t ids[OUTGROWN_IDS];
     uint32_t n = 0;
 
@@ -113,6 +120,9 @@ static bool make_table(outgrown_t *s, uint32_t set, uint32_t count)
     for (uint32_t i = 0; i < count; i++)
         e[n++] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, plan_find_type(
             s->w.h.w, "pa:To"), ids[i], &ids[i] };
+    for (uint32_t i = 0; i < s->sent; i++)
+        e[n++] = (bridge_edit_t){ BRIDGE_EDIT_SEND, plan_find_type(
+            s->w.h.w, "pa:Sent"), 0, &zero };
     s->made |= 1u << set;
     s->named += set & 1 ? count : 0;
     s->told = set & 1 ? count : 0;
@@ -170,7 +180,9 @@ static bool judge_stop(const outgrown_t *s, uint32_t room, rules_try_t *t)
         "in its spans of %u bytes", ME, count_bytes(s) > room
         ? "what its queries match" : count_bytes(s) + 8 * s->named > room
         ? "the list of its system or observer 'sd'"
-        : "the list of its system or observer 'oa'", s->spans);
+        : count_bytes(s) + 8 * s->named + 16 * s->told > room
+        ? "the list of its system or observer 'oa'"
+        : "the list of its system or observer 'ob'", s->spans);
     if (!plan_said(want))
         return (kept_fail(t, "no record \"%s\", and the last one is \"%s\"",
             want, plan_heard.error));
@@ -194,7 +206,7 @@ static bool judge_tables(const outgrown_t *s, rules_try_t *t)
 }
 
 static bool grow(outgrown_t *s, rules_rng_t *r, uint32_t room,
-    uint32_t seen[5], rules_try_t *t)
+    uint32_t seen[6], rules_try_t *t)
 {
     for (uint32_t f = 0; f < OUTGROWN_FRAMES; f++) {
         const uint32_t set = 1 + rules_below(r, (1u << OUTGROWN_TYPES) - 1);
@@ -202,10 +214,13 @@ static bool grow(outgrown_t *s, rules_rng_t *r, uint32_t room,
         bool wrote;
 
         plan_forget();
+        s->sent = rules_below(r, 2) * rules_below(r, OUTGROWN_SENT + 1);
         wrote = make_table(s, set, count);
-        if (count_bytes(s) + 8 * s->named + 16 * s->told > room) {
+        if (count_bytes(s) + 8 * s->named + 16 * s->told + 4 * s->sent
+            > room) {
             seen[count_bytes(s) > room ? 0 : count_bytes(s) + 8 * s->named
-                > room ? 3 : 1]++;
+                > room ? 3 : count_bytes(s) + 8 * s->named + 16 * s->told
+                > room ? 1 : 5]++;
             seen[4] += count_bytes(s) == room + 4;
             return (judge_stop(s, room, t));
         }
@@ -222,7 +237,7 @@ static bool grow(outgrown_t *s, rules_rng_t *r, uint32_t room,
 bool rules_outgrown(rules_try_t *t)
 {
     static outgrown_t s;
-    static uint32_t seen[5];
+    static uint32_t seen[6];
     rules_rng_t r = { t->seed ^ 0x9b05688c2b3e6c1full };
     bool ok = true;
 
@@ -243,6 +258,7 @@ bool rules_outgrown(rules_try_t *t)
     }
     rules_need("a module that its tables stop", seen[0]);
     rules_need("a module that its triggers stop", seen[1]);
+    rules_need("a module that its messages stop", seen[5]);
     rules_need("a module that the ids of a target term stop", seen[3]);
     rules_need("spans that fit but for the 4 bytes to round them", seen[4]);
     rules_need("a module that each table leaves in its spans", seen[2]);

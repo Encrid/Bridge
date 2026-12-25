@@ -108,6 +108,7 @@ static bool load_both(posts_t *s)
     for (uint32_t k = POSTS_STAYS; k < POSTS_TYPES; k++)
         plan_type(&p, s, k);
     plan_add(&p, "a 1 0,1,2,3");
+    plan_add(&p, "o 8 0.1.1 - - 0");
     for (uint32_t f = 0; f <= POSTS_FRAMES; f++)
         plan_sends(&p, s, f);
     return (!plan_open(&s->w) && !plan_load(&s->w, &q, &stays)
@@ -210,7 +211,26 @@ static bool run_frames(posts_t *s, uint32_t *lost, rules_try_t *t)
     return (ok);
 }
 
-/* The messages of a type that goes keep their bytes, and no type has them. */
+/* The host sends a message whose hearer went. */
+static bool send_alone(const posts_t *s, rules_try_t *t)
+{
+    static const uint8_t VALUE[PLAYED_SIZE];
+    const uint32_t size = PLAYED[s->layout[0]].size;
+    const uint32_t used = 8 + (size + 7u) / 8 * 8;
+    const bridge_edit_t e = { BRIDGE_EDIT_SEND, plan_find_type(s->w.h.w,
+        NAMES[0]), 0, size ? VALUE : nullptr };
+    const posts_batch_t b = { .count = { 1 }, .used = used };
+
+    if (used > s->room)
+        return (true);
+    return ((!bridge_write(s->w.h.w, STAYS, &e, 1) || kept_fail(t, "no "
+        "send: %s", plan_heard.error)) && judge_batch(s, &b, POSTS_STAYS, t));
+}
+
+/*
+** The messages of a type that goes keep their bytes, and no type has them. A
+** module that hears a type goes too, and the type still gets messages.
+*/
 bool rules_posts(rules_try_t *t)
 {
     static posts_t s;
@@ -229,6 +249,7 @@ bool rules_posts(rules_try_t *t)
     send_all(&s, POSTS_FRAMES, &b);
     ok = ok && judge_batch(&s, &b, POSTS_STAYS, t) && retake(&s, t)
         && judge_batch(&s, &b, POSTS_STAYS, t);
+    ok = ok && send_alone(&s, t);
     left += ok && b.count[0] && b.used > b.count[0] * 8;
     plan_close(&s.w);
     rules_need("a message with no room", lost);

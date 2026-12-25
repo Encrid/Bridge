@@ -22,7 +22,8 @@
 ** - o <events> <terms> <before> <changes> <attach>: the observer oa, ob,
 **   ... in order, which says "told <k>" for each trigger, "removed <k>"
 **   with the mask and the first 4 bytes of a removed value, and attaches
-**   the type of attach, zero, to each entity that entered it.
+**   the type of attach, zero, to each entity that entered it. For the event
+**   of a message, attach is the type of the message.
 ** - x <phase> <type> <drops> <answer>: a system in order, exclusive, and
 **   skipped with no row of its type. It says "ran" with its rows, destroys
 **   them if drops is 1, and answers 0, a failure of 3 (1), BRIDGE_END (2) or
