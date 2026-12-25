@@ -628,9 +628,13 @@ def with_killed(found, shown, kept):
     return [(False, killed[0][0]) if ok else (ok, how) for ok, how in found], shown or killed[0][1]
 
 
+def copies_of(case, copies):
+    return 1 if case.get('alone') else copies
+
+
 def masked(config, values, outputs, group, where, case, copies, counted, failing):
     rows, forward, kept = case['rows'], list(range(len(case['rows']))), {}
-    count = 1 if case.get('alone') else copies
+    count = copies_of(case, copies)
 
     def world(flipped):
         if flipped not in kept:
@@ -666,7 +670,7 @@ def lost_of(rows, row, guilty, flipped, world):
 
 def tabled(config, values, outputs, group, index, case, broken, copies, counted=False, failing=None):
     where, forward = '%s/%d' % (group, index), list(range(len(case['rows'])))
-    count = 1 if case.get('alone') else copies
+    count = copies_of(case, copies)
     if broken:
         return masked(config, values, outputs, group, where, case, copies, counted, failing)
     found, ends, _ = raced(config, values, outputs, group, where, case, broken, count, counted, failing, forward)
@@ -680,7 +684,7 @@ def tabled(config, values, outputs, group, index, case, broken, copies, counted=
 
 
 def verdict(config, values, outputs, group, index, case, broken, copies, counted=False, failing=None):
-    count = 1 if case.get('alone') else copies
+    count = copies_of(case, copies)
     where = '%s/%d' % (group, index)
     wheres = [where] if count == 1 else ['%s/%d' % (where, copy) for copy in range(count)]
     with concurrent.futures.ThreadPoolExecutor(count) as pool:
@@ -800,13 +804,16 @@ def test(config, values, outputs, groups, broken, said, copies, counted=False, f
     jobs = [[(group, index, case, concurrent.futures.Future()) for index, case in enumerate(cases)]
             for group, cases in groups]
     lanes, stop, room = lanes_of(jobs, uses), threading.Event(), shared.Room(shared.floor_of(config))
+    seats = shared.Seats(workers)
 
     def ran(lane):
         for group, index, case, future in lane:
             if stop.is_set():
                 return
             try:
-                with room, locks.uses_locked(uses.get(group, []), group):
+                with seats.taken(copies_of(case, copies)), room, locks.uses_locked(uses.get(group, []), group):
+                    if stop.is_set():
+                        return
                     start = time.monotonic()
                     found = one(config, values, outputs, group, index, case, broken, copies, counted, failing)
                     future.set_result((found, time.monotonic() - start))

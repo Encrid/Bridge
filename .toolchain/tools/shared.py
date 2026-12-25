@@ -2,6 +2,7 @@
 #
 # Under the GNU Affero General Public License, version 3 only: see license.
 import argparse
+import contextlib
 import hashlib
 import os
 import platform
@@ -397,6 +398,23 @@ class Room:
         with self.gate:
             self.busy -= 1
             self.gate.notify_all()
+
+
+class Seats:
+    def __init__(self, most):
+        self.free, self.gate = most, threading.Condition()
+
+    @contextlib.contextmanager
+    def taken(self, count):
+        with self.gate:
+            self.gate.wait_for(lambda: self.free > 0)
+            self.free -= count
+        try:
+            yield
+        finally:
+            with self.gate:
+                self.free += count
+                self.gate.notify_all()
 
 
 def arguments(*valued, **flags):
