@@ -102,7 +102,8 @@ static const rules_part_t PARTS[] = {
     { "spoiled", "systems", 4 },
     { "shape", "shape", 15 },
     { "stray", "strayed", 8 },
-    { "cuts", "cuts", 234 }
+    { "cuts", "cuts", 235 },
+    { "guarded", "guarded", 93 }
 };
 
 uint32_t rules_list_parts(const rules_part_t **parts)

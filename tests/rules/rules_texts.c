@@ -56,6 +56,13 @@ static void take_quotes(char *at)
 }
 
 /* The false variant reads the document of the host alone. */
+static const char *opened;
+
+const char *texts_folder(void)
+{
+    return (opened);
+}
+
 bool texts_open(const char *folder, bool half)
 {
     char path[1024];
@@ -75,6 +82,7 @@ bool texts_open(const char *folder, bool half)
     }
     for (size_t i = 0; i < sizeof(OURS) / sizeof(*OURS); i++)
         lines[line_count++] = OURS[i];
+    opened = folder;
     return (true);
 }
 

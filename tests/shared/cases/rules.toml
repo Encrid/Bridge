@@ -240,13 +240,23 @@ false = [
 ]
 
 [[case]]
-name = "rule: each cut of the code breaks the run of its rule, and with no cut the test build acts as the one that ships"
+name = "rule: each cut of the code breaks the run of its rule"
 process = "command"
 run = ["{out}/rules{exe}", "rule", "cuts", "--docs", "{root}/docs/extern", "--file", "{seeds}"]
 seeds = [1001, 1002]
 claims = { status = 0, inputs = true, line = ["the rule cuts holds"], lacks = ["FAIL"] }
 false = [
     { name = "the part cuts none", run = ["{out}/rules{exe}", "cuts", "--seeds", "1", "none"] },
+]
+
+[[case]]
+name = "rule: with no cut the test build acts as the one that ships, and no run reads or writes past a block of the heap"
+process = "command"
+run = ["{out}/rules{exe}", "rule", "guarded", "--docs", "{root}/docs/extern", "--file", "{seeds}"]
+seeds = [1001, 1002]
+claims = { status = 0, inputs = true, line = ["the rule guarded holds"], lacks = ["FAIL"] }
+false = [
+    { name = "the part guarded past", run = ["{out}/rules{exe}", "guarded", "--seeds", "1", "past"] },
 ]
 
 # The bytes of an image are the same on each system, and a wrong name of a cut

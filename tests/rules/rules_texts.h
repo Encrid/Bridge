@@ -15,6 +15,9 @@
 ** only on a thread that calls a world: each of them calls texts_call_here.
 */
 [[nodiscard]] bool texts_open(const char *folder, bool half);
+
+/* The folder of the documents that the run opened, or nullptr. */
+const char *texts_folder(void);
 void texts_call_here(void);
 void texts_hear(const bridge_record_t *r);
 bool texts_known(const char *part);

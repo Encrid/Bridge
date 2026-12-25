@@ -1,0 +1,102 @@
+/*
+** Copyright (C) 2026 Enkrid
+**
+** Under the GNU Affero General Public License, version 3 only: see license.
+*/
+#include <stdio.h>
+
+#include "guard.h"
+
+constexpr size_t STEP = 8;
+constexpr int UNSET = 0xa5;
+constexpr uint8_t SLACK = 0xb7;
+constexpr uint64_t MARK = 0x5afe'5afe'5afe'5afe;
+
+/* What lies before a block. */
+typedef struct {
+    size_t len;
+    size_t pages;
+    uint64_t mark;
+} guard_head_t;
+
+static size_t round_up(size_t len, size_t step)
+{
+    return ((len + step - 1) / step * step);
+}
+
+[[noreturn]] static void stop(const char *what, size_t len)
+{
+    printf("Assertion failed: %s of %zu bytes\n", what, len);
+    fflush(stdout);
+    abort();
+}
+
+static uint8_t *take(size_t len)
+{
+    const size_t room = round_up(len, STEP);
+    const size_t pages = room < len ? 0 : round_up(room
+        + sizeof(guard_head_t), guard_page());
+    uint8_t *base = pages > room ? guard_map(pages) : nullptr;
+    uint8_t *at;
+
+    if (!base)
+        return (nullptr);
+    at = base + pages - room;
+    memcpy(at - sizeof(guard_head_t), &(guard_head_t){ len, pages, MARK },
+        sizeof(guard_head_t));
+    memset(at + len, SLACK, room - len);
+    return (at);
+}
+
+static guard_head_t get_head(const uint8_t *at)
+{
+    guard_head_t head;
+
+    memcpy(&head, at - sizeof(head), sizeof(head));
+    if (head.mark != MARK)
+        stop("a write before a block, or the free of no block,", 0);
+    for (size_t i = head.len; i < round_up(head.len, STEP); i++)
+        if (at[i] != SLACK)
+            stop("a write past a block", head.len);
+    return (head);
+}
+
+void *guard_malloc(size_t len)
+{
+    uint8_t *at = take(len);
+
+    if (at)
+        memset(at, UNSET, len);
+    return (at);
+}
+
+void *guard_calloc(size_t count, size_t each)
+{
+    if (each && count > SIZE_MAX / each)
+        return (nullptr);
+    return (take(count * each));
+}
+
+void *guard_realloc(void *at, size_t len)
+{
+    uint8_t *to = guard_malloc(len);
+    size_t had;
+
+    if (!at || !to)
+        return (to);
+    had = get_head(at).len;
+    memcpy(to, at, had < len ? had : len);
+    guard_free(at);
+    return (to);
+}
+
+void guard_free(void *at)
+{
+    guard_head_t head;
+
+    if (!at)
+        return;
+    head = get_head(at);
+    guard_unmap((uint8_t *)at + round_up(head.len, STEP) - head.pages,
+        head.pages);
+}

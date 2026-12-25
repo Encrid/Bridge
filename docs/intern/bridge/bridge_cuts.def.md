@@ -86,3 +86,4 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `list_gaps` | A list that takes a block leaves the bytes after its last item as the heap had them. |
 | `resize_gaps` | A resize leaves the room after the items that it keeps as the heap had it. |
 | `move_refs_first` | A move counts the references of the singletons first, before the carriers give theirs back. |
+| `read_past` | A delta reads the stamp of 1 reference past the last one. |
