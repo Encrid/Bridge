@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "bridge_cut.h"
 #include "bridge_inside.h"
 #include "say.h"
 
@@ -40,5 +41,6 @@ void bridge_stop(bridge_world_t *w, const char *identity, const char *what)
         identity);
     w->stopped_by = w->stopped_why;
     w->stopped_stem = w->stopped_name;
-    say_error(w, "the world has stopped: %s", w->stopped_why);
+    if (!BRIDGE_CUT(stop_unsaid))
+        say_error(w, "the world has stopped: %s", w->stopped_why);
 }

@@ -176,8 +176,22 @@ void answers_run(answers_model_t *x, uint32_t phase)
 void answers_hear(answers_model_t *x, uint32_t m)
 {
     for (uint32_t k = 0; k < x->m[m].count; k++)
-        if (x->m[m].a[k].observer)
+        if (x->m[m].a[k].observer && !x->m[m].a[k].far)
             run_one(x, &x->m[m], &x->m[m].a[k]);
+    settle(x);
+}
+
+/* The far observers hear the third module go, at the barrier of its unload. */
+void answers_hear_gone(answers_model_t *x)
+{
+    x->third = false;
+    for (uint32_t i = 0; i < ANSWERS_MODULES; i++) {
+        answers_module_t *m = &x->m[x->order[i]];
+
+        for (uint32_t k = 0; !m->stopped && k < m->count; k++)
+            if (m->a[k].far)
+                run_one(x, m, &m->a[k]);
+    }
     settle(x);
 }
 

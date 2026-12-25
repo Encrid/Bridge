@@ -589,6 +589,16 @@ An unload of that module lets the world run again, without it.
 If another module of `BRIDGE_FAIL` stopped in the meantime, the world stays stopped for that one, with a record that names it.
 `bridge_list_modules` and `bridge_destroy` work on a stopped world.
 
+### How a host learns of a stop
+
+The result of a call tells what the call did. It does not tell that the last barrier of the call stopped the world.
+A host learns of the stop in two ways:
+
+- During that call, the sink gets the record `the world has stopped: <reason>`: *A stopped world*.
+- The next `bridge_run_phase` gives 1, with a record of the same text.
+
+A module of `BRIDGE_SKIP` that Bridge stopped shows as `BRIDGE_STOPPED` too, so `bridge_list_modules` does not tell a stop of the world.
+
 ## bridge_module_config_t
 
 `bridge_module_config_t` is what a module is to the deployment.
@@ -959,7 +969,7 @@ A host that ignores the result can lose a world that stays.
 
 The result is 0 if the module is loaded. Else the result is 1, with a record, and the module is not in the world.
 
-An observer that hears the last barrier can stop the world. The result is 0 then, with the record of the stop, and the next call of the world is refused.
+An observer that hears the last barrier can stop the world, and the result is 0 then: *How a host learns of a stop*.
 From the sink, the result is 1, with no record.
 A config that is refused before the module exists stops nothing. A failure after that, also of its settings, stops the world if `on_error` is `BRIDGE_FAIL`.
 
@@ -993,6 +1003,7 @@ Step 3 removes each component of `BRIDGE_ON_DESTROY_KEEP` that no other loaded m
 Thus `shutdown` releases what the module keeps in them: `docs/extern/bridge_abi.h.md`, *bridge_on_destroy*.
 
 The result is 0 if the module was loaded. Else the result is 1, with a record.
+An observer of another module can stop the world at the last barrier. The result is 0 then too: *How a host learns of a stop*.
 From the sink, the result is 1, with no record.
 `docs/extern/bridge_abi.h.md`, *bridge_on_unload* tells which components stay, and what becomes of the entities of a component that goes.
 
@@ -1027,7 +1038,9 @@ Each id and each byte goes to one instance only.
 The changes of the `shutdown` of the old instance apply before those of the `reload` of the new one.
 An id that the new instance took is held until then, so the old instance cannot change it.
 
-The result is 0 if every new instance is in place, also if the last barrier stops the world. Else the result is 1, and nothing of the list changes. The free ids stay too.
+The result is 0 if every new instance is in place. A stop at the last barrier does not change it: *How a host learns of a stop*.
+
+Else the result is 1, and nothing of the list changes. The free ids stay too.
 An id that a refused `reload` spawned names no entity, and the old instance can spawn the same id. Do not keep it.
 What a refused `reload` wrote over bytes that the old instance had allocated stays written, as the two share them.
 
@@ -1224,6 +1237,7 @@ An exclusive system runs alone in step 1, with steps 2 to 5 right before it and 
 In its call, each change applies at once, and its observers run at the barrier after it: `docs/extern/bridge_abi.h.md`, *An apply*.
 
 The result is 0 if the phase ran. A system that failed is a record, and does not change the result.
+A barrier of the phase that stops the world does not change it either: *How a host learns of a stop*.
 
 The result is 2 if the phase ran and a system or an observer gave `BRIDGE_END`: `docs/extern/bridge_abi.h.md`, *BRIDGE_END*.
 The result is 3 if the phase ran and a system gave `BRIDGE_AGAIN`: `docs/extern/bridge_abi.h.md`, *BRIDGE_AGAIN*.
@@ -1520,6 +1534,7 @@ Then it lists each table by id. A table whose rows changed comes with `BRIDGE_CH
 A spawn, a move, a destroy and a detach change the rows of a table. After a destroy, the last row takes the place of the gone row.
 A table that lost its last row since is listed with its rows, so a tool knows that it is gone.
 The ticks compare as the change ticks do, so the list holds across the wrap of 32 bits.
+It can name more than what changed if `since` is more than 1073741824 ticks old.
 
 The result is how many items there are, and Bridge writes as many as fit in `max`. So a host with too small a room calls again.
 The result is -1 while `track_changes` is off, or if the call cannot read.
@@ -1580,7 +1595,9 @@ The result is -1 too if the call cannot read, or after the world stopped.
 A delta holds only the rows that changed since `since`, of each table and of each column.
 So its bytes grow with the changed rows, not with the rows of a table.
 A table that the image of `since` may not hold comes whole.
+
 Of the index, it holds only the pages of 64 entries with a change. It holds the cells, the heap and the shares only where they changed.
+For a tick that is more than 2^30 ticks back, a delta can hold more rows. It is good then too.
 
 To find the rows, Bridge keeps marks: the tables as they were at the last take, with a tick for each row.
 Each take brings them up to date, and compares only the tables with a new stamp of `track_changes`.
