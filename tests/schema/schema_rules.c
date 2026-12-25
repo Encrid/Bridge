@@ -118,7 +118,7 @@ static bool check_wrong(schema_draft_t *d)
 static bool check_room(schema_draft_t *d)
 {
     static const char *const CALLS[3] = { "calloc", "malloc", "realloc" };
-    const uint32_t makes[3] = { 1, d->fields, d->olds };
+    const uint32_t makes[3] = { 1, d->fields + 1, d->olds };
     const uint32_t call = rules_below(&d->g, 3);
     const uint32_t at = 1 + rules_below(&d->g, makes[call] + 1);
     const bool want = at <= makes[call] && d->wrong != WRONG_REFUSED;

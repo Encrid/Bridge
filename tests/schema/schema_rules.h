@@ -83,6 +83,7 @@ const char *rules_draw_name(schema_draft_t *d, char *out, uint32_t i);
 const char *rules_shown(const char *name);
 void rules_check_name(schema_draft_t *d, const char *name,
     const char *format);
+void rules_check_twice(schema_draft_t *d);
 void rules_check_type(schema_draft_t *d, const schema_type_row_t *t,
     const char *field);
 

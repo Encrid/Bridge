@@ -63,6 +63,11 @@ typedef struct {
 } schema_constant_t;
 
 typedef struct {
+    const char *name;
+    uint32_t at;
+} schema_name_t;
+
+typedef struct {
     uint32_t size;
     uint32_t align;
     enum schema_kind base;
@@ -79,6 +84,7 @@ typedef struct {
     void *ctx;
     char *why;
     size_t why_len;
+    bool old;
 } schema_source_t;
 
 [[nodiscard]] int schema_parse(const schema_source_t *source, schema_t *out);
@@ -88,6 +94,11 @@ const char *schema_given_name(enum schema_kind kind);
 void schema_free(schema_t *s);
 
 bool schema_was(const schema_field_t *field, const char *name);
+
+void schema_sort_names(schema_name_t *names, uint32_t count);
+
+[[nodiscard]] uint32_t schema_find_name(const schema_name_t *names,
+    uint32_t count, const char *name);
 
 schema_field_t *schema_field_named(const schema_t *s, const char *name);
 

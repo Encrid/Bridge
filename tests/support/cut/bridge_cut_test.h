@@ -6,6 +6,12 @@
 #ifndef TEST_BRIDGE_CUT_TEST_H
     #define TEST_BRIDGE_CUT_TEST_H
 
+#include <stdint.h>
+
+/* The steps of work that the test build of Bridge counted, or 0 in another. */
+uint64_t cut_work(void);
+uint64_t bridge_work_done(void);
+
 int bridge_cut_select(const char *name);
 const char *bridge_cut_name(void);
 

@@ -165,4 +165,5 @@ void rules_draw_struct(schema_draft_t *d)
     if (d->size > RULES_STRUCT + (d->wrong == WRONG_LIMIT ? 8 : 0))
         rules_say(d, "is more bytes than can be counted, with the padding at "
             "its end: a struct holds at most 4294967287 bytes");
+    rules_check_twice(d);
 }

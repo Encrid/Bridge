@@ -22,6 +22,7 @@ enum bend : uint32_t {
     BEND_SIZE,
     BEND_TEXT,
     BEND_ITSELF,
+    BEND_TWICE,
     BENDS
 };
 
@@ -127,6 +128,22 @@ static void bend_head(const bending_t *b, uint32_t i, enum bend k)
             : rules_below(b->r, 4);
 }
 
+/* 2 fields or 2 constants of one name, with another between them or not. */
+static void bend_twice(const bending_t *b, uint32_t i, const char *name)
+{
+    bridge_declared_t *d = get_old(b, i);
+    char *at = (char *)b->o->room[i] + d->desc;
+    const char *between = rules_below(b->r, 2) ? "" : d->kind == BRIDGE_ENUM
+        ? "b, " : "char b; ";
+
+    d->desc_len = (uint32_t)(d->kind == BRIDGE_ENUM
+        ? snprintf(at, 64, "int32_t { a, %sa }", between)
+        : snprintf(at, 64, "{ char a; %schar a; }", between));
+    b->o->was[i].len = d->desc + d->desc_len;
+    snprintf(b->x->refusal, RELAY_TEXT, "type '%s': its descriptor names "
+        "'a' twice", name);
+}
+
 /* A description whose text does not make the type that it states. */
 static void bend_type(const bending_t *b, uint32_t i, enum bend k)
 {
@@ -149,6 +166,8 @@ static void bend_type(const bending_t *b, uint32_t i, enum bend k)
         snprintf(b->x->refusal, RELAY_TEXT, "type '%s': its descriptor "
             "begins with '(", name);
     }
+    if (k == BEND_TWICE)
+        bend_twice(b, i, name);
     if (k != BEND_ITSELF)
         return;
     d->kind = BRIDGE_STRUCT;
@@ -170,6 +189,26 @@ static void bend(const bending_t *b, enum bend k)
         bend_odd(b, i);
     else
         bend_type(b, i, k);
+}
+
+/* A zero byte at each place of the name of each description. */
+static bool try_zeros(const bending_t *b, plan_world_t *w, rules_try_t *t)
+{
+    const uint32_t count = b->o->count;
+    bridge_declared_t *d;
+    bool ok = true;
+
+    for (uint32_t i = 0; ok && i < count; i++) {
+        d = get_old(b, i);
+        for (uint32_t k = 0; ok && k < d->name_len; k++) {
+            relay_describe_olds(b->x, b->o);
+            b->o->room[i][d->name + k] = 0;
+            snprintf(b->x->refusal, RELAY_TEXT, "description %u is not one "
+                "that bridge_describe wrote", i);
+            ok = relay_call(w, b->x, b->q, t);
+        }
+    }
+    return (ok);
 }
 
 /*
@@ -194,5 +233,8 @@ bool relay_try_bent(plan_world_t *w, relay_trial_t *x, rules_try_t *t,
         bend(&b, k);
         ok = relay_call(w, x, &q, t);
     }
-    return (ok);
+    relay_describe_olds(x, &o);
+    q = (bridge_relay_t){ o.was, o.count, o.len, x->in, { x->out,
+        RELAY_ROOM }, {} };
+    return (ok && try_zeros(&b, w, t));
 }

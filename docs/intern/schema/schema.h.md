@@ -55,7 +55,8 @@ The reader checks that every constant fits the integer.
 Each rename gives a field of the struct, then the names it had before.
 An old name is no field of now, and the old name of one field only. Else the reader refuses it.
 
-The reader also refuses a struct with no field, and an enum or a bitmask with no constant.
+No name of a field or of a constant can come twice: the reader refuses it.
+It also refuses a struct with no field, and an enum or a bitmask with no constant.
 It refuses a struct whose size 32 bits cannot count.
 A refusal quotes the token where the reading stopped, or says "the end of it".
 
@@ -107,7 +108,7 @@ A field of a struct.
 | `type` | The declared type of an enum, a bitmask or a struct field: what `find` gave for it. For a list, that of its items. |
 | `array` | Whether the field is an inline array. Thus an array of 1 item is not a field of 1 value. |
 | `size` | The size of one item, in bytes: of the field, or of one item of an inline array. A list setting steps by it: `docs/intern/config/config_list.c.md`. |
-| `was` | The old names of the field, as one block: `docs/intern/schema/schema_was.c.md`, *The reading*. Null for a field with none. `schema_free` frees it. |
+| `was` | The old names of the field, as one block: `docs/intern/schema/schema_renames.c.md`, *The reading*. Null for a field with none. `schema_free` frees it. |
 | `item`, `room`, `item_size` | For a list: the kind of its items, its room in the row, and the size of one item. |
 
 ### schema_named_t
@@ -147,6 +148,10 @@ A type, laid out.
 | `fields`, `field_count` | The fields of a struct, in the order of its text. |
 | `constants`, `constant_count` | The constants of an enum or a bitmask, in the order of its text. |
 
+### schema_name_t
+
+A name of a list, and its place: `docs/intern/schema/schema_names.c.md`.
+
 ### schema_source_t
 
 What `schema_parse` reads.
@@ -157,6 +162,7 @@ What `schema_parse` reads.
 | `text` | The descriptor. |
 | `find`, `ctx` | How a name that a field uses is found, and what `find` gets with it. |
 | `why`, `why_len` | Where a refusal is written, and its room in bytes. |
+| `old` | Whether a host gave the text to a relay. The reader then steps over the renames. |
 
 ## Functions
 
@@ -165,5 +171,6 @@ What `schema_parse` reads.
 | `schema_parse` | Lays out a type: `docs/intern/schema/schema.c.md`, *Functions*. It is `[[nodiscard]]`. |
 | `schema_given_name` | The name of a given kind: `docs/intern/schema/schema.c.md`, *Functions*. |
 | `schema_free` | Frees a parsed type: `docs/intern/schema/schema.c.md`, *Functions*. |
+| `schema_sort_names`, `schema_find_name` | Sorts names, and finds one of them: `docs/intern/schema/schema_names.c.md`, *Functions*. |
 | `schema_was` | Whether a field had a name before: `docs/intern/schema/schema_was.c.md`, *Functions*. |
 | `schema_field_named` | The field of a name: `docs/intern/schema/schema_was.c.md`, *Functions*. |

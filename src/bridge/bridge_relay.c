@@ -13,13 +13,15 @@ static bool take_room(relay_olds_t *o)
 {
     o->olds = calloc(o->count, sizeof(*o->olds));
     o->state = calloc(o->count, 1);
-    return (o->olds && o->state);
+    o->names = calloc(o->count, sizeof(*o->names));
+    return (o->olds && o->state && o->names);
 }
 
 static int64_t relay_now(bridge_world_t *w, const bridge_relay_t *r)
 {
     module_t m = { .w = w };
-    relay_olds_t o = { &m, r->was, r->was_count, nullptr, nullptr };
+    relay_olds_t o = { &m, r->was, r->was_count, nullptr, nullptr,
+        nullptr };
     int64_t result = -1;
 
     if (!r->was || !r->was_count)
@@ -35,6 +37,7 @@ static int64_t relay_now(bridge_world_t *w, const bridge_relay_t *r)
         abi_free_olds(&o);
     free(o.olds);
     free(o.state);
+    free(o.names);
     return (result);
 }
 

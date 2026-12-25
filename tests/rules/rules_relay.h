@@ -146,6 +146,8 @@ void relay_describe_olds(const relay_trial_t *x, relay_olds_t *o);
 bool relay_call(plan_world_t *w, relay_trial_t *x, bridge_relay_t *q,
     rules_try_t *t);
 bool relay_try(plan_world_t *w, relay_trial_t *x, rules_try_t *t);
+bool relay_try_large(plan_world_t *w, relay_trial_t *x, rules_try_t *t,
+    rules_rng_t *r);
 bool relay_try_bent(plan_world_t *w, relay_trial_t *x, rules_try_t *t,
     rules_rng_t *r);
 
