@@ -38,6 +38,7 @@ Each fault of the list `false` runs 1 part, with a cut of the test build or with
 | `shape` | An image of a world of another shape is refused, and any other is taken. | `shape` |
 | `stray` | A write in place with no write term is told with the name of its system, and no other write is. | `strayed` |
 | `cuts` | Each cut of `src/bridge/bridge_cuts.def` breaks the run of its rule. | `cuts` |
+| `guarded` | The test build with no cut holds each part above, and reads or writes no byte past a block of its heap. | `guarded` |
 
 The programs `region` and `pool` hold the rules of the free space and of the pool: `tests/shared/cases/region.toml` and `tests/shared/cases/pool.toml`.
 
@@ -55,10 +56,13 @@ A record also comes only on a thread that calls the world, and never on one of t
 
 The part `relay` also gives old descriptions that no Bridge wrote: many types, many old names, and types that hold one another too deep.
 It compares the steps of the relay with the bytes of the set, and it measures no time. `docs/intern/bridge/bridge_work.c.md` tells what a step is.
-Only the test build counts steps, so the program `rules` always reads 0. The rule `cuts` runs `relay` in the test build with no cut first, and holds this claim there.
+Only the test build counts steps, so the program `rules` always reads 0. The rule `guarded` runs `relay` in the test build with no cut, and holds this claim there.
 
 The part `aging` needs a world that is older than 2^31 ticks. The test build moves the tick by 2^26 at each step: `docs/intern/bridge/bridge_ticks.c.md`.
 In the program `rules`, the tick passes one multiple of 2^29.
+
+The test build takes its memory from `tests/support/guard.c`. Each block ends at a page with no access, and a freed block loses its pages.
+So a read past a block ends the run. A byte that nobody wrote holds a pattern, and not a 0.
 
 ## The model
 

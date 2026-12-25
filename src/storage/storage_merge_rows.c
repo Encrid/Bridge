@@ -36,7 +36,7 @@ static void count_bytes(delta_merge_t *m, uint64_t from)
     uint64_t most = heads + m->r->w->columns_len;
 
     if (BRIDGE_CUT(storage_merge_sets))
-        most = heads + 8ull * m->top;
+        most = 8ull * m->top;
     m->held += m->o->len - from;
     (void)image_check(m->d, (m->held <= most) | BRIDGE_CUT(storage_merge_most),
         "the tables of the delta are more than [budget] columns");

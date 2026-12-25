@@ -23,7 +23,8 @@ static const rules_entry_t WORLD_RULES[] = {
     { "listed", rules_listed },
     { "stated", rules_stated },
     { "slices", rules_slices },
-    { "cuts", rules_cuts }
+    { "cuts", rules_cuts },
+    { "guarded", rules_guarded }
 };
 
 uint32_t rules_area_world(const rules_entry_t **rules)

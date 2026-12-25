@@ -104,7 +104,7 @@ static const cuts_entry_t CUTS[] = {
     { "fail_stops_world", "fail --seeds 2" },
     { "forgive_own", "fail --seeds 2" },
     { "give_up", "fail --seeds 2" },
-    { "no_limit", "fail --seeds 2" },
+    { "no_limit", "room --seeds 4" },
     { "reach_failures", "answers --seeds 57" },
     { "stop_unsaid", "answers --seeds 57" },
     { "stop_unrefused", "answers --seeds 57" },
