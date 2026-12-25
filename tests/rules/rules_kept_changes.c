@@ -90,6 +90,40 @@ static bool step(changes_t *s, rules_rng_t *r, rules_try_t *t)
     return (ok && changes_judge(s, since, &was, t));
 }
 
+static void set_tables(host_t *h, void *)
+{
+    h->cfg.budget.tables = 1;
+    h->cfg.budget.sparse_sets = 2;
+}
+
+/*
+** A world with as many tables as it has room for, the last of them of a
+** sparse set. Only the table of T0 has rows that changed.
+*/
+static bool fill(rules_try_t *t)
+{
+    static changes_t s;
+    bridge_changed_t list[CHANGES_SEEN];
+    bridge_edit_t e[3];
+    const uint32_t value = 7;
+    uint32_t rows = 0;
+    int n = 0;
+    bool ok;
+
+    s = (changes_t){ .w = { .set = set_tables } };
+    ok = open_world(&s, t) && !bridge_spawn(s.w.h.w, ME, s.ids, 3);
+    for (uint32_t i = 0; i < 3; i++)
+        e[i] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, s.types[i ? 1 + i : 0],
+            s.ids[i], &value };
+    if (ok && !bridge_write(s.w.h.w, ME, e, 3))
+        n = bridge_read_changes(s.w.h.w, 0, list, CHANGES_SEEN);
+    for (int i = 0; i < n; i++)
+        rows += list[i].table && list[i].type == BRIDGE_CHANGED_ROWS;
+    plan_close(&s.w);
+    return ((ok && rows == 1) || kept_fail(t, "a world with 1 table has %u "
+        "tables with rows that changed: %s", rows, plan_heard.error));
+}
+
 /* A second world that takes an image of the first lists the same. */
 static bool copy(const changes_t *s, rules_try_t *t)
 {
@@ -133,7 +167,7 @@ bool rules_changes(rules_try_t *t)
     ok = open_world(&s, t) && changes_judge(&s, 0, &none, t);
     for (uint32_t i = 0; ok && i < 96; i++)
         ok = (rules_below(&r, 6) || kept_age(&s.w, &r, t)) && step(&s, &r, t);
-    ok = ok && copy(&s, t);
+    ok = ok && copy(&s, t) && fill(t);
     if (ok && !s.emptied)
         ok = kept_fail(t, "no sparse set lost its last row");
     plan_close(&s.w);
