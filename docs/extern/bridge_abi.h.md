@@ -1381,6 +1381,9 @@ The next barrier turns each asked type into a slot, and lays the span region out
 A slot never appears in a call: the span region keeps the layout of the last barrier, also after an apply.
 A second ask of a type before the barrier asks for nothing more, so the type gets one slot.
 
+An image does not hold which types a module found. So after an apply, the first `find` in a phase can give `BRIDGE_NO_SLOT` here and the slot in the other world.
+In a module that runs on peers, call `find` in `init` and not in a phase. This comes from reading the code, and no test has shown it yet.
+
 ## queued
 
 `queued` copies the changes that the module queued since the last barrier: each `attach`, `detach`, `destroy`, `clone`, `resize` and `send`, in order.
