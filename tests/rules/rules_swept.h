@@ -29,6 +29,7 @@ typedef struct {
     plan_world_t w;
     enum swept_call call;
     uint64_t draw;
+    int64_t tick;
     rules_bytes_t image;
     rules_bytes_t delta;
     rules_bytes_t other;

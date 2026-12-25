@@ -90,14 +90,22 @@ static bool judge_rows(const model_t *m, const bridge_table_row_t *row,
     return (ok);
 }
 
-/* The set of a table, as the places of its types in the plan. */
+/*
+** The set of a table, as the places of its types in the plan. With less room,
+** or none, the count stays the same and nothing lies past the room.
+*/
 static uint32_t read_set(const model_t *m, uint32_t table)
 {
     uint32_t types[2 * MODEL_TYPES];
     const int n = bridge_table_types(m->w.h.w, table, types,
         2 * MODEL_TYPES);
+    const uint32_t mark = UINT32_MAX - 1;
+    uint32_t few[2] = { mark, mark };
     uint32_t set = 0;
 
+    if (bridge_table_types(m->w.h.w, table, few, 1) != n || few[1] != mark
+        || bridge_table_types(m->w.h.w, table, nullptr, 1) != n)
+        return (UINT32_MAX);
     for (int i = 0; i < n && i < (int)(2 * MODEL_TYPES); i++)
         for (uint32_t k = 0; k < m->type_count; k++)
             set |= (uint32_t)(m->types[k].type == types[i]) << k;

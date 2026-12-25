@@ -8,7 +8,20 @@
 
 #include "rules_model.h"
 
-/* The systems walk in a phase of their own, after the barrier of the calls. */
+/* A term selects what the system walks. */
+static bool selects(const model_t *m, const model_query_t *q)
+{
+    for (uint32_t i = 0; i < q->count; i++)
+        if (q->oper[i] == BRIDGE_AND || (q->oper[i] == BRIDGE_OR
+            && m->types[q->type[i]].storage != BRIDGE_SPARSE_SET))
+            return (true);
+    return (false);
+}
+
+/*
+** The systems walk in a phase of their own, after the barrier of the calls.
+** Some are skipped while no table that they walk has a row.
+*/
 void model_draw_systems(model_t *m, rules_rng_t *r)
 {
     char terms[64];
@@ -24,6 +37,8 @@ void model_draw_systems(model_t *m, rules_rng_t *r)
             at += snprintf(terms + at, sizeof(terms) - (size_t)at,
                 "%s%u.1.%u", k ? "," : "", m->systems[i].type[k],
                 (uint32_t)m->systems[i].oper[k]);
+        m->skips[i] = selects(m, &m->systems[i]) && rules_below(r, 2);
+        plan_add(&m->plan, "n %u", m->skips[i]);
         plan_add(&m->plan, "s present %s - -", terms);
     }
 }
@@ -71,7 +86,7 @@ static uint32_t count_rows(const model_t *m, const model_query_t *q)
     return (n);
 }
 
-/* Each system says 1 time how many rows it walks. */
+/* Each system says 1 time how many rows it walks, or it is skipped. */
 bool model_judge_systems(const model_t *m, rules_try_t *t)
 {
     char name[4] = "sa";
@@ -88,7 +103,9 @@ bool model_judge_systems(const model_t *m, rules_try_t *t)
             k = model_find_record(&at, "ran");
             len = k ? (uint32_t)strlen(k->system) : 0;
         } while (k && (len < 2 || strcmp(k->system + len - 2, name)));
-        if (!k || k->arg[0] != want)
+        if (m->skips[i] && !want && !k)
+            continue;
+        if (!k || k->arg[0] != want || (m->skips[i] && !want))
             return (kept_fail(t, "system '%s' of %u terms, from %u.%u, walks "
                 "%u rows, and the model %u", name, m->systems[i].count,
                 m->systems[i].type[0], (uint32_t)m->systems[i].oper[0],

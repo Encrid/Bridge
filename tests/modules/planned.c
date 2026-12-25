@@ -26,6 +26,23 @@ static void set_leads([[maybe_unused]] const test_api_t *api,
     planned.leads = planned_read_number(l) != 0;
 }
 
+/* n 1: each system of the letter s after it is skipped while it is idle. */
+static void set_skips([[maybe_unused]] const test_api_t *api,
+    planned_line_t *l)
+{
+    planned.skips = planned_read_number(l) != 0;
+}
+
+/* m <bytes>: takes the bytes of the share, and writes 1 in each. */
+static void take_share(const test_api_t *api, planned_line_t *l)
+{
+    const uint32_t len = planned_read_number(l);
+    const uint32_t at = api->alloc(api, len);
+
+    if (at)
+        memset(api->shared_base + at, 1, len);
+}
+
 /* tests/rules/rules_plan.h tells each line. */
 static const planned_letter_t LETTERS[] = { { 't', planned_declare },
     { 'f', planned_find }, { 'l', set_leads }, { 'p', set_policy }, { 's', planned_add_system },
@@ -35,7 +52,8 @@ static const planned_letter_t LETTERS[] = { { 't', planned_declare },
     { 'q', planned_state_raw }, { 'k', planned_add_kind },
     { 'd', planned_declare_raw },
     { 'b', planned_state_lists }, { 'e', planned_call_raw },
-    { 'z', planned_set_ends } };
+    { 'z', planned_set_ends }, { 'm', take_share },
+    { 'n', set_skips } };
 
 static void follow_line(const test_api_t *api, const char *at, uint32_t len)
 {

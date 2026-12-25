@@ -16,6 +16,7 @@
 */
 constexpr uint32_t ORPHANS_IDS = 10;
 constexpr uint32_t ORPHANS_WORLDS = 8;
+constexpr uint32_t ORPHANS_CROWD = 300;
 
 static const char ME[] = "pa:one@0.1.0";
 static const char OTHER[] = "pb:two@0.1.0";
@@ -160,6 +161,56 @@ static bool take_own(const orphans_t *s, rules_try_t *t)
         plan_heard.error));
 }
 
+/*
+** Up to 300 entities carry a type that a destroy keeps. The unload deletes
+** each one, and all of them stay as husks that hold only that type. So 1
+** barrier fills a table that is new.
+*/
+static bool try_crowd(orphans_t *s, rules_rng_t *r, rules_try_t *t)
+{
+    static uint64_t ids[ORPHANS_CROWD];
+    static uint32_t values[ORPHANS_CROWD];
+    static bridge_edit_t e[2][ORPHANS_CROWD];
+    const plan_module_t m[2] = { { .identity = ME, .file = "planned",
+        .spawns = ORPHANS_CROWD }, { .identity = OTHER,
+        .file = "planned-two" } };
+    const uint32_t count = 1 + rules_below(r, ORPHANS_CROWD);
+    bridge_world_t *w;
+    plan_t p[2] = {};
+    bool ok;
+
+    *s = (orphans_t){ .w = { .wide = true } };
+    plan_add(&p[0], "t 9 1 4 4 pa:Stay { uint32_t v; }");
+    plan_add(&p[1], "p %u", (uint32_t)BRIDGE_DELETE);
+    plan_add(&p[1], "t 1 1 4 4 pb:Gone { uint32_t v; }");
+    ok = !plan_open(&s->w) && !plan_load(&s->w, &p[0], &m[0])
+        && !plan_load(&s->w, &p[1], &m[1]);
+    w = s->w.h.w;
+    ok = ok && !bridge_spawn(w, ME, ids, count);
+    for (uint32_t i = 0; ok && i < count; i++) {
+        values[i] = rules_below(r, 1000);
+        for (uint32_t k = 0; k < 2; k++)
+            e[k][i] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, plan_find_type(w,
+                k ? "pb:Gone" : "pa:Stay"), ids[i], &values[i] };
+    }
+    ok = (ok && !bridge_write(w, ME, e[0], count) && !bridge_write(w, OTHER,
+        e[1], count)) || kept_fail(t, "no crowd: %s", plan_heard.error);
+    plan_forget();
+    ok = ok && ((!bridge_unload(w, OTHER) && !plan_heard.error[0])
+        || kept_fail(t, "the unload says \"%s\"", plan_heard.error));
+    for (uint32_t i = 0; ok && i < count; i++) {
+        uint32_t now = UINT32_MAX;
+
+        ok = (bridge_read_value(w, ids[i], plan_find_type(w, "pa:Stay"),
+            (bridge_buffer_t){ &now, sizeof(now) }) == 1 && now == values[i])
+            || kept_fail(t, "husk %u of %u holds %u, and not %u", i, count,
+                now, values[i]);
+    }
+    ok = ok && take_own(s, t);
+    plan_close(&s->w);
+    return (ok);
+}
+
 bool rules_orphans(rules_try_t *t)
 {
     static orphans_t s;
@@ -183,6 +234,7 @@ bool rules_orphans(rules_try_t *t)
         cleared += s.cleared;
         followed += s.followed;
     }
+    ok = ok && try_crowd(&s, &r, t);
     rules_need("a name that an unload clears", cleared);
     rules_need("a cascade that an unload starts", followed);
     return (ok);

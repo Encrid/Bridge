@@ -55,7 +55,7 @@ void planned_add_system(const test_api_t *api, planned_line_t *l)
     st.name = test_put(api, name, 2);
     st.name_len = 2;
     st.phase = test_put(api, phase, st.phase_len);
-    st.idle = BRIDGE_IDLE_RUN;
+    st.idle = planned.skips ? BRIDGE_IDLE_SKIP : BRIDGE_IDLE_RUN;
     st.run = BRIDGE_RUN_SHARED;
     planned.systems[planned.system_count % PLANNED_MOST] = api->add_system(
         api, test_put(api, &st, sizeof(st)));

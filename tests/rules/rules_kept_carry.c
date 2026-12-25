@@ -8,6 +8,19 @@
 
 #include "rules_kept.h"
 
+/* The references go in parts only where these are shorter than the whole. */
+static bool is_short(rules_bytes_t delta, rules_bytes_t whole, rules_try_t *t)
+{
+    constexpr uint32_t REFS = 6;
+    uint64_t at;
+    const uint64_t part = rules_section(delta, REFS, &at);
+    const uint64_t most = rules_section(whole, REFS, &at);
+
+    return (part <= most || kept_fail(t, "the references of the delta have "
+        "%llu bytes, and those of the image %llu", (unsigned long long)part,
+        (unsigned long long)most));
+}
+
 /* The peer takes an image, or what changed since a tick, and is the same. */
 bool kept_carry(plan_world_t *w, plan_world_t *peer, int64_t since,
     rules_try_t *t)
@@ -23,7 +36,8 @@ bool kept_carry(plan_world_t *w, plan_world_t *peer, int64_t since,
             : "delta", plan_heard.error);
     own = rules_take(w->h.w, -1);
     other = rules_take(peer->h.w, -1);
-    ok = ok && rules_same(own, other, t, "the peer after a delta");
+    ok = ok && rules_same(own, other, t, "the peer after a delta")
+        && (since < 0 || is_short(b, own, t));
     free(b.at);
     free(own.at);
     free(other.at);

@@ -11,8 +11,8 @@
 
 /*
 ** The spans of a module hold 4 bytes for each table that each system walks,
-** rounded up to 8, and 16 bytes for each trigger of the barrier, beside what
-** the load asks. Each barrier can make tables, and the module runs until they
+** rounded up to 8, then 8 bytes for each id that a target term lists and 16 for
+** each trigger of the barrier, beside what the load asks. Each barrier can make tables, and the module runs until they
 ** do not fit:
 ** docs/extern/bridge.h.md, *The private memory*.
 */
@@ -31,6 +31,7 @@ typedef struct {
     uint32_t mask[OUTGROWN_SYSTEMS];
     uint32_t made;
     uint32_t told;
+    uint32_t named;
     uint32_t spans;
     bool fails;
 } outgrown_t;
@@ -47,6 +48,10 @@ static void set_spans(bridge_module_config_t *cfg, void *ud)
     cfg->spans = s->spans;
 }
 
+/*
+** The last system lists the entities whose target has T0. It is of a phase that
+** never runs, since it has ids where the others have tables.
+*/
 static int load(outgrown_t *s, uint32_t spans)
 {
     const plan_module_t m = { .identity = ME, .file = "planned",
@@ -66,6 +71,9 @@ static int load(outgrown_t *s, uint32_t spans)
                     "%s%u.1.%u", at ? "," : "", k, BRIDGE_AND);
         plan_add(&p, "s update %s - -", text);
     }
+    plan_add(&p, "t 1 1 8 8 pa:To { bridge_ref_clear_t to; }");
+    plan_add(&p, "s present %u.1.%u,0.1.%u - -", OUTGROWN_TYPES, BRIDGE_AND,
+        (uint32_t)BRIDGE_TARGET_AND);
     plan_add(&p, "o %u 0.1.1 - - -", (uint32_t)BRIDGE_ON_ATTACH);
     return (plan_load(&s->w, &p, &m));
 }
@@ -87,11 +95,11 @@ static uint32_t find_least(outgrown_t *s)
     return (at ? (uint32_t)strtoul(at + strlen(KEY), nullptr, 10) : 0);
 }
 
-/* The entities get a set of types, which is a table that stays. */
+/* Each new entity names itself, and gets a set of types: a table that stays. */
 static bool make_table(outgrown_t *s, uint32_t set, uint32_t count)
 {
     static const uint32_t zero;
-    bridge_edit_t e[OUTGROWN_IDS * OUTGROWN_TYPES];
+    bridge_edit_t e[OUTGROWN_IDS * (OUTGROWN_TYPES + 1)];
     uint64_t ids[OUTGROWN_IDS];
     uint32_t n = 0;
 
@@ -102,7 +110,11 @@ static bool make_table(outgrown_t *s, uint32_t set, uint32_t count)
             e[n++] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, plan_find_type(
                 s->w.h.w, NAMES[i % OUTGROWN_TYPES]), ids[i / OUTGROWN_TYPES],
                 &zero };
+    for (uint32_t i = 0; i < count; i++)
+        e[n++] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, plan_find_type(
+            s->w.h.w, "pa:To"), ids[i], &ids[i] };
     s->made |= 1u << set;
+    s->named += set & 1 ? count : 0;
     s->told = set & 1 ? count : 0;
     return (!bridge_write(s->w.h.w, ME, e, n));
 }
@@ -118,7 +130,7 @@ static uint32_t count_walked(const outgrown_t *s, uint32_t i)
 
 static uint32_t count_bytes(const outgrown_t *s)
 {
-    uint32_t bytes = 0;
+    uint32_t bytes = 4 * (uint32_t)__builtin_popcount(s->made);
 
     for (uint32_t i = 0; i < OUTGROWN_SYSTEMS; i++)
         bytes += 4 * count_walked(s, i);
@@ -156,8 +168,9 @@ static bool judge_stop(const outgrown_t *s, uint32_t room, rules_try_t *t)
 
     snprintf(want, sizeof(want), "module '%s' is stopped: %s no longer fits "
         "in its spans of %u bytes", ME, count_bytes(s) > room
-        ? "what its queries match" : "the list of its system or observer 'oa'",
-        s->spans);
+        ? "what its queries match" : count_bytes(s) + 8 * s->named > room
+        ? "the list of its system or observer 'sd'"
+        : "the list of its system or observer 'oa'", s->spans);
     if (!plan_said(want))
         return (kept_fail(t, "no record \"%s\", and the last one is \"%s\"",
             want, plan_heard.error));
@@ -168,7 +181,7 @@ static bool judge_stop(const outgrown_t *s, uint32_t room, rules_try_t *t)
 }
 
 static bool grow(outgrown_t *s, rules_rng_t *r, uint32_t room,
-    uint32_t seen[3], rules_try_t *t)
+    uint32_t seen[5], rules_try_t *t)
 {
     for (uint32_t f = 0; f < OUTGROWN_FRAMES; f++) {
         const uint32_t set = 1 + rules_below(r, (1u << OUTGROWN_TYPES) - 1);
@@ -177,8 +190,10 @@ static bool grow(outgrown_t *s, rules_rng_t *r, uint32_t room,
 
         plan_forget();
         wrote = make_table(s, set, count);
-        if (count_bytes(s) + 16 * s->told > room) {
-            seen[count_bytes(s) <= room]++;
+        if (count_bytes(s) + 8 * s->named + 16 * s->told > room) {
+            seen[count_bytes(s) > room ? 0 : count_bytes(s) + 8 * s->named
+                > room ? 3 : 1]++;
+            seen[4] += count_bytes(s) == room + 4;
             return (judge_stop(s, room, t));
         }
         if (!wrote || bridge_run_phase(s->w.h.w, "update"))
@@ -194,12 +209,12 @@ static bool grow(outgrown_t *s, rules_rng_t *r, uint32_t room,
 bool rules_outgrown(rules_try_t *t)
 {
     static outgrown_t s;
-    static uint32_t seen[3];
+    static uint32_t seen[5];
     rules_rng_t r = { t->seed ^ 0x9b05688c2b3e6c1full };
     bool ok = true;
 
-    for (uint32_t i = 0; ok && i < 8; i++) {
-        const uint32_t room = 4 * (1 + rules_below(&r, 40));
+    for (uint32_t i = 0; ok && i < 48; i++) {
+        const uint32_t room = 4 * (1 + rules_below(&r, 80));
         uint32_t least;
 
         s = (outgrown_t){ .w = { .wide = true, .set = keep_tables },
@@ -215,6 +230,8 @@ bool rules_outgrown(rules_try_t *t)
     }
     rules_need("a module that its tables stop", seen[0]);
     rules_need("a module that its triggers stop", seen[1]);
+    rules_need("a module that the ids of a target term stop", seen[3]);
+    rules_need("spans that fit but for the 4 bytes to round them", seen[4]);
     rules_need("a module that each table leaves in its spans", seen[2]);
     return (ok);
 }

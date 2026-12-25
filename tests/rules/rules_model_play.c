@@ -45,6 +45,7 @@ void model_clone(model_t *m, const uint32_t *w)
             to->has |= 1u << k;
             m->attached[first + s] |= 1u << k;
             to->v[k] = from->v[k];
+            m->dark += !from->v[k].on;
             to->v[k].room = m->types[k].l->room;
             if (to->v[k].count > to->v[k].room)
                 to->v[k].room = to->v[k].count;

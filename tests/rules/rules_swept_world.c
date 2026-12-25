@@ -51,7 +51,7 @@ const char *const SWEPT_NAMES[SWEPT_CALLS] = { "bridge_create",
 /*
 ** The first module has a type of each storage, with a reference, a list and
 ** a string. In version 1 of a module, 1 type is wider. In version 2, it has
-** 1 more system.
+** 1 more system. The last system runs in slices.
 */
 static void make_plan(plan_t *p, uint32_t version)
 {
@@ -69,6 +69,7 @@ static void make_plan(plan_t *p, uint32_t version)
     plan_add(p, "o %u 0.1.1 - 1 -", (uint32_t)BRIDGE_ON_ATTACH);
     if (version > 1)
         plan_add(p, "s update 4.1.1 0 -");
+    plan_add(p, "k present %u 0 -", (uint32_t)BRIDGE_RUN_SPLIT);
 }
 
 static plan_module_t make_module(uint32_t which, bool reload)
@@ -165,6 +166,24 @@ bool swept_peer(swept_t *s, rules_try_t *t)
     return (ok || fail(s, "no peer", t));
 }
 
+/* Gives the entities of a spawn a string of 8 bytes in the heap. */
+static bool name_all(swept_t *s)
+{
+    static const struct {
+        uint32_t v;
+        bridge_text_t name;
+        alignas(8) char text[8];
+    } VALUE = { 1, { 16, 8 }, "abcdefg" };
+    bridge_edit_t e[ENTITIES];
+
+    if (bridge_spawn(s->w.h.w, ID[0], s->ids, ENTITIES))
+        return (false);
+    for (uint32_t i = 0; i < ENTITIES; i++)
+        e[i] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, plan_find_type(s->w.h.w,
+            GRANTS[0]), s->ids[i], &VALUE };
+    return (!bridge_write(s->w.h.w, ID[0], e, ENTITIES));
+}
+
 /* The world of a trial just before its call, which needs no memory yet. */
 bool swept_open(swept_t *s, const swept_t *peer, rules_try_t *t)
 {
@@ -187,6 +206,12 @@ bool swept_open(swept_t *s, const swept_t *peer, rules_try_t *t)
         ok = !bridge_apply_image(w, s->image.at, (uint64_t)s->image.len);
     if (ok && s->call == SWEPT_WRITE)
         ok = !bridge_spawn(w, ID[0], s->ids, 2 * ENTITIES);
+    if (ok && s->call == SWEPT_TAKE) {
+        ok = name_all(s);
+        free(rules_take(w, -1).at);
+        s->tick = bridge_read_tick(w);
+        ok = ok && name_all(s);
+    }
     return (ok || fail(s, "no world", t));
 }
 
@@ -212,13 +237,30 @@ static int write(swept_t *s)
     return (!edit(&s->w, &r, s->ids, 2 * ENTITIES));
 }
 
+/*
+** Takes the delta since the last image, which holds a string that is new. Taken
+** again with all the memory, it has the same bytes. Then it takes the image.
+*/
 static int take(const swept_t *s)
 {
-    static uint8_t room[1 << 21];
-    const int64_t len = bridge_take_image(s->w.h.w, (bridge_buffer_t){ room,
-        sizeof(room) });
+    static uint8_t room[2][1 << 21];
+    bridge_world_t *w = s->w.h.w;
+    int64_t len[2] = {};
+    int64_t image;
 
-    return (len < 0 || len > (int64_t)sizeof(room));
+    for (uint32_t i = 0; i < 2; i++) {
+        len[i] = bridge_take_delta(w, (uint32_t)s->tick, (bridge_buffer_t){
+            room[i], sizeof(room[i]) });
+        if (len[i] < 0)
+            return (1);
+    }
+    if (len[0] == len[1] && !memcmp(room[0], room[1], (size_t)len[0])) {
+        image = bridge_take_image(w, (bridge_buffer_t){ room[0],
+            sizeof(room[0]) });
+        return (image < 0 || image > (int64_t)sizeof(room[0]));
+    }
+    snprintf(plan_heard.error, sizeof(plan_heard.error), "2 deltas differ");
+    return (1);
 }
 
 /* Only a group of each declarer changes a layout. */

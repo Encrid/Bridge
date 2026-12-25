@@ -43,9 +43,10 @@ void model_put_value(const model_t *m, const uint32_t *w, uint8_t *to)
 static bool draw_edit(const model_t *m, rules_rng_t *r, model_write_t *s)
 {
     const uint32_t i = s->count;
-    const enum bridge_edit_kind kind = EDITS[rules_below(r, 8)];
     const uint32_t k = rules_below(r, m->type_count);
     const enum bridge_storage kept = m->types[k].storage;
+    const enum bridge_edit_kind kind = EDITS[kept == BRIDGE_TOGGLE
+        && rules_below(r, 2) ? 7 : rules_below(r, 8)];
     const bool lone = kept == BRIDGE_SINGLETON && kind != BRIDGE_EDIT_DESTROY;
     const uint32_t e = lone ? 0 : 1 + rules_below(r, m->count - 1);
     static const uint32_t CALLS[5] = { 0, PLAYED_ATTACH, PLAYED_DETACH,
