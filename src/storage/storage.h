@@ -78,7 +78,6 @@ typedef struct {
     uint32_t references_peak;
 } storage_usage_t;
 
-typedef void (*storage_read_fn_t)(void *ctx, const uint8_t *value);
 typedef void (*storage_visit_fn_t)(storage_t *r, uint32_t index, void *ctx);
 typedef void (*storage_changed_fn_t)(void *ctx, const storage_type_t *type);
 
@@ -337,10 +336,5 @@ enum storage_given : uint32_t {
 
 [[nodiscard]] enum storage_given storage_give_single(storage_t *r,
     storage_type_t *type, const void *bytes, single_kept_t *kept);
-
-bool storage_is_alive(storage_t *r, uint64_t id);
-
-void storage_visit_values(storage_t *r, storage_type_t *type,
-    storage_read_fn_t read, void *ctx);
 
 #endif

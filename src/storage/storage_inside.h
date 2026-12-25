@@ -216,11 +216,6 @@ typedef struct {
 } seen_t;
 
 typedef struct {
-    storage_read_fn_t read;
-    void *ctx;
-} value_reader_t;
-
-typedef struct {
     storage_t *r;
     const storage_move_t *moves;
     uint32_t count;

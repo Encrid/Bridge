@@ -286,10 +286,6 @@ What an observer is told of: the id of an entity, the set it carried, `before`, 
 `attached` is the set of what an attach wrote a value of.
 `before` and `after` are null for an entity that carried nothing, or that is gone.
 
-### value_reader_t
-
-A function that reads the bytes of a value, `read`, and the context it gets, `ctx`.
-
 ### convert_t
 
 The rows of components that storage writes again as other types: the storage `r`, the `moves`, their `count`, and `was`.

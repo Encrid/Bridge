@@ -56,8 +56,3 @@ void storage_release(storage_t *r, const uint64_t *ids, uint32_t count)
     sweep_sets(r);
     storage_mend_refs(r);
 }
-
-bool storage_is_alive(storage_t *r, uint64_t id)
-{
-    return (is_alive(r, id));
-}
