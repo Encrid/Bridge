@@ -8,6 +8,9 @@
 
 const char *cut_self(const char *set);
 
+/* What cut_pick gives when the program of the cut crashed. */
+constexpr int CUT_CRASHED = 2;
+
 int cut_pick(int count, char **words, const char *cut);
 
 #endif
