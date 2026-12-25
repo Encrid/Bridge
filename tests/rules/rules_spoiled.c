@@ -349,6 +349,29 @@ static bool try_types(refused_t *x, const rules_bytes_t *b, rules_try_t *t)
 }
 
 /* Applies each spoiled delta or image to a world that holds the base. */
+/* The cells of the delta end before each of their 8 bytes. */
+static bool try_cuts(refused_t *x, const rules_bytes_t *b, rules_try_t *t)
+{
+    const spoil_t p = { .how = SPOIL_SHORT, .section = SPOIL_CELLS };
+    rules_bytes_t bad = { calloc(1, (size_t)b[1].len), 0 };
+    rules_bytes_t guarded;
+    uint64_t len = 8;
+    bool ok = bad.at != nullptr;
+
+    for (uint64_t i = 0; ok && i < len / 8u; i++) {
+        bad.len = b[1].len;
+        memcpy(bad.at, b[1].at, (size_t)bad.len);
+        uint32_t *at = spoil_body(bad, SPOIL_CELLS, &len);
+
+        spoil_end(&bad, at, len, 2 * i);
+        guarded = rules_guard(bad.at, bad.len);
+        ok = guarded.at && judge(x, &p, b, guarded, t);
+        rules_unguard(guarded);
+    }
+    free(bad.at);
+    return (ok);
+}
+
 static bool try_each(refused_t *x, const rules_bytes_t *b, rules_try_t *t)
 {
     spoil_marks_t m;
@@ -365,7 +388,7 @@ static bool try_each(refused_t *x, const rules_bytes_t *b, rules_try_t *t)
         snprintf(t->why, sizeof(t->why), "the world refuses its own base: "
             "%.300s", rules_last_say());
     ok = ok && try_facts(x, b, t, &m, true)
-        && try_facts(x, b, t, &m, false)
+        && try_facts(x, b, t, &m, false) && try_cuts(x, b, t)
         && (t->seed != t->first || try_types(x, b, t));
     for (uint32_t i = 0; ok && i < SPOIL_TRIALS; i++) {
         p = spoil_pick(&r, first + i);
