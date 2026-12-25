@@ -703,6 +703,8 @@ Bridge refuses 0, and each value below 0 other than `BRIDGE_NONE`.
 The gap changes only the records: each failure counts as before.
 
 When a count gets to `max_system_failures`, Bridge stops the module at the next barrier.
+An image can put a count at the limit, if the module of its world had a higher one. The next failure then stops the module.
+
 A stopped module runs no system and no observer, and its components stay. A reload brings it back, and an unload removes it.
 The barrier that stops the module gives its log lines to the sink of the host after the record of the stop.
 These include the lines that a system or an observer wrote before it failed. A full log ring drops lines, and a record counts them: *Running out*.
@@ -2220,6 +2222,7 @@ The bytes of a delta can be damaged:
 - `a table of the delta is out of its order`
 - `a table of the delta is neither whole nor a part`
 - `the tables of the delta hold more rows than its index`
+- `the tables of the delta are more than [budget] columns`
 - `a run of the delta is out of its order or past the rows of its table`
 - `a run of a share of the delta is empty, out of its order, or past its use`
 - `a share of the delta differs from its image`

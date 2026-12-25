@@ -20,6 +20,9 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `storage_clone_stray` | The barrier reads the state of the source of a clone, also when its index is past the entity index. |
 | `storage_delete_lists` | A delete at an unload does not free the lists of the other types of each carrier. |
 | `storage_delta_modules` | `apply_delta` does not check the modules before the join of the sections. |
+| `storage_merge_sets` | The join has room for the ids of 1 table only, and refuses a true delta. |
+| `storage_merge_most` | The join gets memory for tables that no budget has room for. |
+| `stop_no_fault` | A count that an image put at the limit stops the module with no fault, and the record has no reason. |
 | `storage_delta_target` | A join that differs from the state that its delta states is taken. |
 | `storage_drop_lists` | An unload that takes a type from its carriers does not free the lists of that type. |
 | `storage_image_zero` | A place of an image that takes more than 8 zero bytes gets a byte of 1 in each 8 of them but the last. |

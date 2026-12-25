@@ -35,6 +35,7 @@ enum refused_world : uint32_t {
 
 constexpr uint32_t REFUSED_HEARD = 4096;
 constexpr uint32_t REFUSED_LAST = 8;
+constexpr uint32_t REFUSED_ENTITIES = 8192;
 constexpr uint32_t REFUSED_TABLES = 256;
 constexpr uint32_t REFUSED_FULL = 512;
 
