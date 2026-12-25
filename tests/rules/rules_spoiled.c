@@ -100,6 +100,8 @@ static void advance(refused_t *x, uint32_t step, bool quiet)
         refused_step(x, 6 * step + 1);
     write_one(&x->s, "drift:Link", step, BRIDGE_EDIT_ATTACH);
     write_one(&x->s, "drift:Spot", step, BRIDGE_EDIT_ATTACH);
+    if (step == 2 * STEPS - 1)
+        write_one(&x->s, "drift:Link", 0, BRIDGE_EDIT_DETACH);
     rules_frame(&x->s);
     leave_empty(&x->s);
     (void)bridge_run_phase(x->s.h.w, "update");
@@ -109,7 +111,8 @@ typedef struct {
     uint32_t images[2];
     uint32_t deltas[2];
     uint32_t used;
-    uint32_t facts;
+    uint64_t facts[2];
+    uint64_t missed[2];
 } spoil_seen_t;
 
 static spoil_seen_t seen;
@@ -225,11 +228,13 @@ static bool judge(refused_t *x, const spoil_t *p, const rules_bytes_t *b,
     rules_bytes_t bad, rules_try_t *t)
 {
     bridge_world_t *w = x->s.h.w;
+    bridge_budget_t use[4] = {};
     rules_bytes_t now;
     int got;
     bool ok;
 
     refused_forget(x);
+    (void)bridge_usage(w, &use[0], &use[1]);
     got = bridge_apply_image(w, bad.at, (uint64_t)bad.len);
     if (got == 0)
         return (judge_applied(x, b, p, t));
@@ -242,6 +247,10 @@ static bool judge(refused_t *x, const spoil_t *p, const rules_bytes_t *b,
     (p->image ? seen.images : seen.deltas)[0]++;
     if (!ok)
         return (fail(t, "the refused bytes changed the world", p));
+    (void)bridge_usage(w, &use[2], &use[3]);
+    if (memcmp(use, use + 2, 2 * sizeof(*use)))
+        return (fail(t, "the refused bytes changed the use or its peaks",
+            p));
     return (x->heard[0] || fail(t, "it was refused with no text", p));
 }
 
@@ -285,31 +294,37 @@ static void mark(refused_t *x, spoil_marks_t *m)
     free(now.at);
 }
 
-/* Each wrong fact of an image is refused with the text of its check. */
+/* Each wrong fact is refused with the text of its check. */
 static bool try_facts(refused_t *x, const rules_bytes_t *b, rules_try_t *t,
-    const spoil_marks_t *m)
+    const spoil_marks_t *m, bool image)
 {
-    const spoil_t p = { .image = true, .how = SPOIL_RECORD };
-    const char *text;
+    const spoil_t p = { .image = image, .how = SPOIL_RECORD };
+    const char *text = "";
     rules_bytes_t bad;
     rules_bytes_t guarded;
+    uint64_t all = 0;
     bool ok = true;
 
-    for (uint32_t i = 0; ok && i < SPOIL_FACTS; i++) {
-        text = spoil_fact(i, b[2], m, &bad);
-        guarded = text ? rules_guard(bad.at, bad.len) : (rules_bytes_t){};
+    for (uint32_t i = 0; ok && text; i++) {
+        text = image ? spoil_fact(i, b[2], m, &bad)
+            : spoil_delta_fact(i, b, &bad);
+        all |= (uint64_t)(text != nullptr) << i;
+        guarded = text && text[0] ? rules_guard(bad.at, bad.len)
+            : (rules_bytes_t){};
         free(bad.at);
-        if (!text)
+        if (!text || !text[0])
             continue;
         ok = guarded.at && judge(x, &p, b, guarded, t);
         rules_unguard(guarded);
         if (ok && !strstr(x->heard, text)) {
-            snprintf(t->why, sizeof(t->why), "the fact %u is not refused "
-                "with '%s': %.200s", i, text, x->heard);
+            snprintf(t->why, sizeof(t->why), "the fact %u of the %s is not "
+                "refused with '%s': %.200s", i, image ? "image" : "delta",
+                text, x->heard);
             return (false);
         }
-        seen.facts |= 1u << i;
+        seen.facts[image] |= 1ull << i;
     }
+    seen.missed[image] = all & ~seen.facts[image];
     return (ok);
 }
 
@@ -349,7 +364,8 @@ static bool try_each(refused_t *x, const rules_bytes_t *b, rules_try_t *t)
     if (!ok)
         snprintf(t->why, sizeof(t->why), "the world refuses its own base: "
             "%.300s", rules_last_say());
-    ok = ok && try_facts(x, b, t, &m)
+    ok = ok && try_facts(x, b, t, &m, true)
+        && try_facts(x, b, t, &m, false)
         && (t->seed != t->first || try_types(x, b, t));
     for (uint32_t i = 0; ok && i < SPOIL_TRIALS; i++) {
         p = spoil_pick(&r, first + i);
@@ -401,7 +417,7 @@ bool rules_spoiled(rules_try_t *t)
     rules_need("a delta that is refused", seen.deltas[0]);
     rules_need("a delta that is taken", seen.deltas[1]);
     rules_need("a world that is used after a spoiled image", seen.used);
-    rules_need("each fact of an image", __builtin_popcount(seen.facts)
-        == SPOIL_FACTS);
+    rules_need("each fact of an image", !seen.missed[1]);
+    rules_need("each fact of a delta", !seen.missed[0]);
     return (ok);
 }

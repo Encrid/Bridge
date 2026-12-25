@@ -40,6 +40,7 @@ typedef struct {
     bool off[MOVED_IDS + 1][MOVED_TYPES];
     uint32_t value[MOVED_IDS + 1][MOVED_TYPES][2];
     uint32_t sent;
+    bool full;
 } moved_t;
 
 static int load(moved_t *s, const moved_type_t *to, const char *const *losses,
@@ -49,7 +50,7 @@ static int load(moved_t *s, const moved_type_t *to, const char *const *losses,
         "{ uint32_t a; uint32_t b; }" };
     const plan_module_t m = { .identity = ME, .file = "planned",
         .guarded = true, .reload = reload, .losses = losses,
-        .loss_count = loss_count };
+        .loss_count = loss_count, .spawns = MOVED_IDS };
     plan_t p = {};
 
     for (uint32_t k = 0; k < MOVED_TYPES; k++)
@@ -72,16 +73,16 @@ static uint32_t count_held(const moved_t *s, uint32_t k, uint32_t *off)
 }
 
 /* Gives and takes components at random, and turns toggles off. */
-static bool edit(moved_t *s, rules_rng_t *r)
+static bool edit(moved_t *s, rules_rng_t *r, uint32_t count)
 {
     bridge_edit_t x;
     bool ok = true;
 
-    for (uint32_t i = 0; ok && i < 8; i++) {
+    for (uint32_t i = 0; ok && i < count; i++) {
         const uint32_t k = rules_below(r, MOVED_TYPES);
         const bool lone = s->type[k].storage == BRIDGE_SINGLETON;
         const uint32_t e = lone ? 0 : 1 + rules_below(r, MOVED_IDS);
-        const uint32_t how = rules_below(r, 4);
+        const uint32_t how = s->full ? 1 : rules_below(r, 4);
 
         x = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, plan_find_type(s->w.h.w,
             NAMES[k]), s->ids[e], s->type[k].size ? s->value[e][k] : nullptr };
@@ -230,6 +231,30 @@ static bool take_own(const moved_t *s, rules_try_t *t)
         plan_heard.error));
 }
 
+/*
+** The world takes its image, changes, and goes back to the image. The delta
+** then gives it the changes again.
+*/
+static bool go_back(moved_t *s, rules_rng_t *r, rules_try_t *t)
+{
+    bridge_world_t *w = s->w.h.w;
+    rules_bytes_t b[4] = { rules_take(w, -1) };
+    bool ok = !bridge_apply_image(w, b[0].at, (uint64_t)b[0].len);
+    const int64_t tick = bridge_read_tick(w);
+
+    ok = ok && !bridge_run_phase(w, "update") && edit(s, r, 40);
+    b[1] = rules_take(w, tick);
+    b[2] = rules_take(w, -1);
+    ok = ok && !bridge_apply_image(w, b[0].at, (uint64_t)b[0].len)
+        && !bridge_apply_image(w, b[1].at, (uint64_t)b[1].len);
+    ok = ok || kept_fail(t, "no way back: %s", plan_heard.error);
+    b[3] = rules_take(w, -1);
+    ok = ok && rules_same(b[2], b[3], t, "the world after its delta");
+    for (uint32_t i = 0; i < 4; i++)
+        free(b[i].at);
+    return (ok);
+}
+
 static bool turn(moved_t *s, rules_rng_t *r, uint32_t seen[5], rules_try_t *t)
 {
     moved_type_t to[MOVED_TYPES];
@@ -267,21 +292,24 @@ static void set_batch(host_t *h, [[maybe_unused]] void *ud)
     h->cfg.budget.messages = 4096;
 }
 
-static bool try_world(moved_t *s, rules_rng_t *r, uint32_t seen[5],
+/* A full world starts with sparse sets only, which take no component away. */
+static bool try_world(moved_t *s, rules_rng_t *r, bool full, uint32_t seen[5],
     rules_try_t *t)
 {
     bool ok;
 
-    *s = (moved_t){ .w = { .wide = true, .roomy = true, .set = set_batch } };
+    *s = (moved_t){ .w = { .wide = true, .roomy = true, .set = set_batch },
+        .full = full };
     for (uint32_t k = 0; k < MOVED_TYPES; k++)
-        s->type[k] = (moved_type_t){ 1 + rules_below(r, MOVED_LAYOUTS),
-            4 * (rules_below(r, 4) != 0) };
+        s->type[k] = (moved_type_t){ full ? BRIDGE_SPARSE_SET
+            : 1 + rules_below(r, MOVED_LAYOUTS), 4 * (rules_below(r, 4) != 0) };
     ok = (!plan_open(&s->w) && !load(s, s->type, nullptr, 0, false)
         && !bridge_spawn(s->w.h.w, ME, s->ids + 1, MOVED_IDS))
         || kept_fail(t, "no world: %s", plan_heard.error);
     for (uint32_t i = 0; ok && i < MOVED_TURNS; i++) {
-        ok = edit(s, r) || kept_fail(t, "no write: %s", plan_heard.error);
-        ok = ok && judge(s, "after the writes", t) && turn(s, r, seen, t);
+        ok = edit(s, r, 8) || kept_fail(t, "no write: %s", plan_heard.error);
+        ok = ok && judge(s, "after the writes", t) && go_back(s, r, t)
+            && turn(s, r, seen, t);
     }
     plan_close(&s->w);
     return (ok);
@@ -295,7 +323,7 @@ bool rules_moved(rules_try_t *t)
     bool ok = true;
 
     for (uint32_t i = 0; ok && i < MOVED_WORLDS; i++)
-        ok = try_world(&s, &r, seen, t);
+        ok = try_world(&s, &r, !i, seen, t);
     rules_need("a refused move", seen[0]);
     rules_need("a move that loses which rows are off", seen[1]);
     rules_need("a message that moves", seen[3]);

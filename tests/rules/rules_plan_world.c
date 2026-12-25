@@ -101,7 +101,7 @@ void plan_state(plan_stated_t *s, const plan_world_t *p, const plan_t *plan,
         s->items[i].s = plan->lines[i];
     state_module(&s->a, m, &s->s);
     if (p->roomy) {
-        s->a.cfg.spawns = PLAN_SPAWNS;
+        s->a.cfg.spawns = m->spawns ? m->spawns : PLAN_SPAWNS;
         s->a.cfg.spans = 1 << 17;
     }
 }
