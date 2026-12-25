@@ -5,6 +5,7 @@ This file tells the records that the gaps of a module still hold: `docs/intern/s
 ## When
 
 `say_flush_module` runs when the module stops at a barrier, in `settle_module` of `src/schedule/schedule_account.c`.
+`module_drop_systems` calls it too, before the systems of a module and their gaps go.
 It runs again in `module_discard`, so an unload, a reload and `bridge_destroy` tell what is left.
 A gap that holds nothing writes no record. A told gap is empty, so the second run writes only what came after the first.
 
