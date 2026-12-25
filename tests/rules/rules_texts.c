@@ -3,6 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include <stdatomic.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -22,6 +23,8 @@ static uint32_t line_count;
 static bool is_cut;
 static char strange[STRANGE][512];
 static uint32_t strange_count;
+static thread_local bool calls_world;
+static _Atomic uint32_t astray;
 
 /* What the backends of the tests write. */
 static const char *const OURS[] = { "trapped: the module asked for it",
@@ -173,11 +176,19 @@ static bool was_known(const char *text, uint64_t **place)
     return (false);
 }
 
+void texts_call_here(void)
+{
+    calls_world = true;
+}
+
 void texts_hear(const bridge_record_t *r)
 {
     uint64_t *place;
     char text[1024];
 
+    astray += !calls_world;
+    if (!calls_world)
+        return;
     snprintf(text, sizeof(text), "%.*s", (int)r->len, r->text);
     is_cut = r->len >= REASON;
     if (!line_count || is_of_module(r, text) || was_known(text, &place)
@@ -200,5 +211,8 @@ bool texts_known(const char *part)
         printf("%s: FAIL: the docs state no such text: %s\n", part,
             strange[i]);
     strange_count = 0;
-    return (good);
+    if (astray)
+        printf("%s: FAIL: %u records on a thread that calls no world\n",
+            part, (uint32_t)astray);
+    return (good && !atomic_exchange(&astray, 0));
 }

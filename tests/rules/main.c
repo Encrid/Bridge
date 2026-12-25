@@ -138,6 +138,7 @@ static int run(int count, char **words)
 int main(int argc, char **argv)
 {
     setvbuf(stdout, nullptr, _IONBF, 0);
+    texts_call_here();
     (void)cut_self(argv[0]);
     return (argc > 1 ? run(argc, argv) : rows_run(run));
 }

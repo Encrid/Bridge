@@ -28,7 +28,7 @@ Each fault of the list `false` runs 1 part, with a cut of the test build or with
 | `descriptor` | The descriptor of a type gives the layout that C gives, or it is refused. | `declare` |
 | `statements` | A wrong word of a call of a module is refused, and its twin with no fault is taken. | `abi-fault`, `word`, `named`, `stated`, `terms`, `found` |
 | `retype` | A type that changes keeps each value that fits its new layout. | `reload`, `relay`, `relisted` |
-| `world` | After each barrier, the world, its lists and its records are those of a model of the calls. | `world`, `called`, `stray`, `doom`, `clone`, `tell`, `match`, `alloc`, `room`, `full`, `columns`, `cells`, `changes`, `written`, `heard`, `heir`, `unload-held`, `unload-policy` |
+| `world` | After each barrier, the world, its lists and its records are those of a model of the calls. | `world`, `called`, `stray`, `doom`, `clone`, `tell`, `match`, `alloc`, `room`, `full`, `columns`, `cells`, `changes`, `filtered`, `written`, `heard`, `heir`, `unload-held`, `unload-policy` |
 | `modules` | A module that loads, reloads, fails or goes leaves the modules, the ids and the memory of the model. | `load`, `lives`, `destroy`, `revive`, `refail`, `reclone`, `churn`, `share`, `workers`, `usage`, `listed` |
 | `order` | The systems run in the order of the pairs, of the accesses and of the registration. | `levels`, `order`, `own`, `pairs` |
 | `phase` | A phase runs each system 1 time, and its answers give the records and the counts of the model. | `answers`, `phase`, `turns`, `slices`, `fail`, `gone`, `chain`, `losses`, `log`, `ring`, `mapped` |
@@ -36,6 +36,7 @@ Each fault of the list `false` runs 1 part, with a cut of the test build or with
 | `peers` | A world that takes the images and the deltas of another is equal to it. | `delta`, `size`, `determinism`, `joined`, `failing`, `retyped`, `guest`, `remains` |
 | `spoiled` | An image or a delta with a wrong part is refused, or it gives a valid world. | `spoiled`, `forged`, `older`, `systems` |
 | `shape` | An image of a world of another shape is refused, and any other is taken. | `shape` |
+| `stray` | A write in place with no write term is told with the name of its system, and no other write is. | `strayed` |
 | `cuts` | Each cut of `src/bridge/bridge_cuts.def` breaks the run of its rule. | `cuts` |
 
 The programs `region` and `pool` hold the rules of the free space and of the pool: `tests/shared/cases/region.toml` and `tests/shared/cases/pool.toml`.
@@ -48,6 +49,13 @@ The rules read the texts from the documents, and never from the source. Thus a c
 A quote with a space in it is a text. A changing part can hold any text, but a `<reason>` is a text of the documents too.
 The documents state 1 text for `attach`, `detach`, `resize` and `send`, and for a system and an observer. The rules know these words.
 The claim leaves out what a module writes in its log.
+A record also comes only on a thread that calls the world, and never on one of the pool.
+
+## The work
+
+The part `relay` also gives old descriptions that no Bridge wrote: many types, many old names, and types that hold one another too deep.
+It compares the steps of the relay with the bytes of the set, and it measures no time. `docs/intern/bridge/bridge_work.c.md` tells what a step is.
+Only the test build counts steps, so the program `rules` always reads 0. The rule `cuts` runs `relay` in the test build with no cut first, and holds this claim there.
 
 ## The model
 

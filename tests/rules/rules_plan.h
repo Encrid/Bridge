@@ -24,6 +24,9 @@
 **   skipped with no row of its type. It says "ran" with its rows, destroys
 **   them if drops is 1, and answers 0, a failure of 3 (1), BRIDGE_END (2) or
 **   BRIDGE_AGAIN (3).
+** - v <phase> <type> <before> <add>: a system in order, exclusive, that
+**   filters its type by BRIDGE_CHANGED. It says "ran" with its rows, gives the
+**   type add to its first entity, says "gave" with it, and says "ran" again.
 ** - p <on_unload>: the policy of the types that the next lines declare.
 ** - f <name>: finds a type, as api->find does.
 ** - a <run> <changes>: the actor ca or cb, a system of the phase update of a

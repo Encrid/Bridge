@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "rules_kept.h"
+#include "rules_texts.h"
 
 /*
 ** A host calls a random function of the library while a call of the world
@@ -348,6 +349,7 @@ static void hear(void *ud, const bridge_record_t *r)
 
 static void run_thread(void *arg)
 {
+    texts_call_here();
     call(arg, 0, 0);
 }
 
