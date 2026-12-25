@@ -18,7 +18,7 @@ why = "no world is there yet, and bridge_set_order has its own trials"
 [[group]]
 doc = "docs/extern/bridge.h.md"
 heading = "An image refused"
-count = 105
+count = 107
 why = "the rule spoiled gives each wrong image, and checks that the world stays as it was"
 
 [[group]]
@@ -84,7 +84,7 @@ trial = "act-describe"
 [[group]]
 doc = "docs/extern/bridge_abi.h.md"
 heading = "At a reload"
-count = 15
+count = 16
 trial = "again-status"
 
 [[group]]
