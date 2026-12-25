@@ -97,26 +97,26 @@ static void say(named_t *x, const char *format, ...)
 /* A name of its namespace, of another one, of none, or at a length limit. */
 static void draw_name(named_t *x, rules_rng_t *r)
 {
-    static const char *const NAMES[6] = { "pa:X", "pa:X", "pb:Free",
-        "pb:Seen", "pb:Shut", "X" };
-    const uint32_t which = rules_below(r, 10);
+    static const char *const NAMES[7] = { "pa:X", "pa:X", "pb:Free",
+        "pb:Seen", "pb:Shut", "X", "pab:Shut" };
+    const uint32_t which = rules_below(r, 11);
     uint32_t len = 0;
 
-    if (which < 6)
+    if (which < 7)
         snprintf(x->name, sizeof(x->name), "%s", NAMES[which]);
     else
-        len = which == 6 ? NAMED_MOST : which == 7 ? NAMED_MOST + 1
+        len = which == 7 ? NAMED_MOST : which == 8 ? NAMED_MOST + 1
             + rules_below(r, 20) : 4 + rules_below(r, 100);
     if (len) {
         memset(x->name, 'n', len);
         memcpy(x->name, "pa:", 3);
         x->name[len] = '\0';
     }
-    if (which == 9)
+    if (which == 10)
         snprintf(x->name, sizeof(x->name), "-");
-    if (which == 8)
+    if (which == 9)
         x->zero = 1 + rules_below(r, len);
-    x->granted = strcmp(x->name, "pb:Shut") != 0;
+    x->granted = strstr(x->name, ":Shut") == nullptr;
 }
 
 /* A number of the enum, or 0, or 1 past the last one, or a large one. */
@@ -288,6 +288,20 @@ static bool try_one(plan_world_t *w, named_t *x, const named_none_t *none,
     return (ok);
 }
 
+/*
+** A module whose namespace begins as the other one has a type of the same bare
+** name, which has another size. No field of the other one is of it.
+*/
+static int load_near(plan_world_t *w)
+{
+    const plan_module_t m = { .identity = "pab:near@0.1.0",
+        .file = "planned-two" };
+    plan_t p = {};
+
+    plan_add(&p, "t 1 1 4 4 pab:Holder { uint32_t v; }");
+    return (plan_load(w, &p, &m));
+}
+
 bool rules_named(rules_try_t *t)
 {
     static named_t x;
@@ -296,7 +310,7 @@ bool rules_named(rules_try_t *t)
         rules_below(&r, 3) == 0 };
     plan_world_t w = { .set = lay_budget, .ud = &none };
     uint32_t took = 0;
-    bool ok = !plan_open(&w) || kept_fail(t, "no world: %s",
+    bool ok = (!plan_open(&w) && !load_near(&w)) || kept_fail(t, "no world: %s",
         plan_heard.error);
 
     for (uint32_t i = 0; ok && i < NAMED_TRIES; i++) {

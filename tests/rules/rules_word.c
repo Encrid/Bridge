@@ -111,9 +111,34 @@ static void write_why(word_plan_t *q, const word_fault_t *f, uint32_t v)
         : ABI_AT_LOAD;
 }
 
-/* A spawn after a refused call, which says it if it has an id. */
-static void go_on(word_plan_t *q, const word_fault_t *f)
+/* A system with 1 term and no change, of a function that the module has. */
+static void add_late(word_plan_t *q)
 {
+    const bridge_term_t term = { q->slot[WORD_POS], BRIDGE_READ, BRIDGE_AND,
+        0 };
+    const char *late = strcmp(q->sub, "look") ? "look" : "walk";
+    const int64_t name = abi_blob(&q->p, late, 4);
+    const int64_t phase = abi_blob(&q->p, "update", 6);
+
+    word_add(q, 0, (int64_t[14]){ ABI_ADD_SYSTEM,
+        sizeof(bridge_system_statement_t), name, 4, phase, 6,
+        abi_blob(&q->p, &term, sizeof(term)), 1, 0, 0, 0, 0, BRIDGE_IDLE_RUN,
+        BRIDGE_RUN_SHARED }, 14);
+}
+
+/*
+** A spawn after a refused call, which says it if it has an id. Or a module that
+** insists adds a system after a refused call of its init: the text stays that
+** of the first refusal.
+*/
+static void go_on(word_plan_t *q, const word_fault_t *f, rules_rng_t *r)
+{
+    q->p.insists = !q->p.steps[q->p.step_count - 1].words[1]
+        && rules_below(r, 2);
+    if (q->p.insists) {
+        add_late(q);
+        return;
+    }
     if (f->place == WORD_SPAWNS)
         return;
     if (q->p.spawns == BRIDGE_NONE)
@@ -161,7 +186,7 @@ static bool try_fault(abi_world_t *x, const word_fault_t *f, rules_rng_t *r,
             if (spoils)
                 spoil(&q, f, v);
             write_why(&q, f, v);
-            go_on(&q, f);
+            go_on(&q, f, r);
         }
         bare = f->bare && spoils && i < 2;
         ok = (!bare || renew(&x[1], t)) && abi_try(&x[bare], &q.p, t);

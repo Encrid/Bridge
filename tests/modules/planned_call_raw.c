@@ -19,6 +19,7 @@ enum raw_entry : uint32_t { RAW_DESCRIBE, RAW_FIND, RAW_QUEUED, RAW_HOLDERS,
 
 constexpr uint8_t RAW_FILL = 0xA5;
 constexpr uint32_t RAW_NAME = 160;
+constexpr uint32_t RAW_MOST = 8;
 
 typedef struct {
     uint32_t entry;
@@ -29,9 +30,12 @@ typedef struct {
     uint32_t at[2];
     uint32_t len[2];
     uint32_t extra;
-    const char *name;
+    char name[RAW_NAME];
     uint32_t name_len;
 } raw_call_t;
+
+/* The calls of the init. planned.raw_count tells how many of them count. */
+static raw_call_t raw_kept[RAW_MOST];
 
 static uint32_t get_place(const test_api_t *api, uint32_t place, uint32_t len)
 {
@@ -208,34 +212,14 @@ static void change(const test_api_t *api, const raw_call_t *c)
     planned_say(api, "gave", 0, 0);
 }
 
-/*
-** e <entry> <delta> <stated> <slot> <id> <at> <len> <at 2> <len 2> <extra>
-** <name>: 1 call. The size of the statement is delta too large. The id is
-** 0, a new entity (1) or an id of no entity (2). The name "-" is an empty
-** one. The module says "gave" with the result, and for a description or a
-** row of changes with 1 if the room has it, then "shown" for each change.
-*/
-void planned_call_raw(const test_api_t *api, planned_line_t *l)
+/* The id is of a new entity (1), of no entity (2), or 0. */
+static void make_call(const test_api_t *api, const raw_call_t *kept)
 {
-    raw_call_t c = {};
-    uint32_t id;
+    raw_call_t c = *kept;
 
-    c.entry = planned_read_number(l);
-    c.delta = planned_read_number(l);
-    c.stated = planned_read_number(l);
-    c.slot = planned_read_number(l);
-    id = planned_read_number(l);
-    for (uint32_t i = 0; i < 2; i++) {
-        c.at[i] = planned_read_number(l);
-        c.len[i] = planned_read_number(l);
-    }
-    c.extra = planned_read_number(l);
-    c.name_len = planned_read_word(l, &c.name);
-    if (c.name_len == 1 && c.name[0] == '-')
-        c.name_len = 0;
-    if (id == 1)
+    if (kept->id == 1)
         c.id = api->spawn(api);
-    else if (id == 2)
+    else if (kept->id == 2)
         c.id = 77ull << 32 | 5;
     if (c.entry <= RAW_FIND)
         look(api, &c);
@@ -247,4 +231,42 @@ void planned_call_raw(const test_api_t *api, planned_line_t *l)
         resize(api, &c);
     else
         change(api, &c);
+}
+
+/* Makes the calls of the init again, in the first run of the actor ca. */
+void planned_repeat_raw(const test_api_t *api)
+{
+    for (uint32_t i = 0; i < planned.raw_count; i++)
+        make_call(api, &raw_kept[i]);
+}
+
+/*
+** e <entry> <delta> <stated> <slot> <id> <at> <len> <at 2> <len 2> <extra>
+** <name>: 1 call. The size of the statement is delta too large. The id is
+** 0, a new entity (1) or an id of no entity (2). The name "-" is an empty
+** one. The module says "gave" with the result, and for a description or a
+** row of changes with 1 if the room has it, then "shown" for each change.
+*/
+void planned_call_raw(const test_api_t *api, planned_line_t *l)
+{
+    raw_call_t c = {};
+    const char *name;
+
+    c.entry = planned_read_number(l);
+    c.delta = planned_read_number(l);
+    c.stated = planned_read_number(l);
+    c.slot = planned_read_number(l);
+    c.id = planned_read_number(l);
+    for (uint32_t i = 0; i < 2; i++) {
+        c.at[i] = planned_read_number(l);
+        c.len[i] = planned_read_number(l);
+    }
+    c.extra = planned_read_number(l);
+    c.name_len = planned_read_word(l, &name);
+    if (c.name_len == 1 && name[0] == '-')
+        c.name_len = 0;
+    memcpy(c.name, name, c.name_len < RAW_NAME ? c.name_len : RAW_NAME);
+    if (planned.raw_count < RAW_MOST)
+        raw_kept[planned.raw_count++] = c;
+    make_call(api, &c);
 }

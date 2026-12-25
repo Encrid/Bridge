@@ -216,6 +216,32 @@ static bool play_round(aging_t s[2], uint32_t round, uint64_t draw,
     return (judge_delta(s, round, from, t) && judge_list(s, round, from, t));
 }
 
+/* A world that tracks no change gets as old, and it keeps its value. */
+static bool try_untracked(uint32_t tick, rules_try_t *t)
+{
+    static plan_world_t w;
+    const plan_module_t m = { .identity = ME, .file = "planned" };
+    const uint32_t value = tick;
+    bridge_edit_t e = { .kind = BRIDGE_EDIT_ATTACH, .value = &value };
+    uint32_t is = 0;
+    plan_t p = {};
+    bool ok;
+
+    w = (plan_world_t){ .wide = true, .untracked = true };
+    plan_add(&p, "t 1 1 4 4 pa:T0 { uint32_t v; }");
+    ok = !plan_open(&w) && !plan_load(&w, &p, &m)
+        && !bridge_spawn(w.h.w, ME, &e.id, 1);
+    e.type = ok ? plan_find_type(w.h.w, "pa:T0") : 0;
+    ok = ok && !bridge_write(w.h.w, ME, &e, 1);
+    ok = (ok || kept_fail(t, "no untracked world: %s", plan_heard.error))
+        && kept_pass(&w, tick | 1u << 29, t);
+    ok = ok && ((bridge_read_value(w.h.w, e.id, e.type, (bridge_buffer_t){
+        &is, sizeof(is) }) == 1 && is == value) || kept_fail(t,
+            "an untracked world has the value %u, not %u", is, value));
+    plan_close(&w);
+    return (ok);
+}
+
 /*
 ** The age of a world changes nothing that it tells: docs/extern/bridge.h.md,
 ** *bridge_take_delta* and *bridge_read_changes*.
@@ -238,6 +264,7 @@ bool rules_aging(rules_try_t *t)
     for (uint32_t i = 1; ok && i <= AGING_ROUNDS; i++)
         ok = play_round(s, i, rules_next(&r), t);
     (void)cut_ticks(1);
+    ok = ok && try_untracked(near, t);
     plan_close(&s[0].w);
     plan_close(&s[1].w);
     return (ok);

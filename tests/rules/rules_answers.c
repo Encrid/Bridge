@@ -37,7 +37,7 @@ static void draw_module(answers_module_t *m, bool third, rules_rng_t *r)
             .phase = rules_below(r, 2),
             .turns = 1 + rules_below(r, ANSWERS_TURNS) };
         for (uint32_t k = 0; k < a->turns; k++)
-            a->what[k] = rules_below(r, 5) < rest ? 0 : rules_below(r, 7);
+            a->what[k] = rules_below(r, 5) < rest ? 0 : rules_below(r, 8);
         a->far = third && a->observer && rules_below(r, 2);
     }
 }
@@ -263,14 +263,25 @@ static bool ask_stop(plan_world_t *w, answers_model_t *x, rules_try_t *t)
         got)) && judge_said(x, t));
 }
 
+static bool run(plan_world_t *w, answers_model_t *x, uint32_t phase,
+    rules_try_t *t)
+{
+    int want;
+    int got;
+
+    answers_run(x, phase);
+    want = answers_result(x);
+    got = bridge_run_phase(w->h.w, PHASES[phase]);
+    return (got == want || kept_fail(t, "the phase gives %d, and the model "
+        "%d: %s", got, want, plan_heard.error));
+}
+
 static bool step(plan_world_t *w, answers_model_t *x, rules_rng_t *r,
     rules_try_t *t)
 {
     const uint32_t what = rules_below(r, 12);
     const uint32_t phase = rules_below(r, 2);
     bool ok = true;
-    int want;
-    int got;
 
     plan_forget();
     x->said_count = 0;
@@ -284,13 +295,8 @@ static bool step(plan_world_t *w, answers_model_t *x, rules_rng_t *r,
         ok = load(w, x, phase, true, r, t);
     else if (what < 4)
         ok = attach(w, x, phase, t);
-    else {
-        answers_run(x, phase);
-        want = answers_result(x);
-        got = bridge_run_phase(w->h.w, PHASES[phase]);
-        ok = got == want || kept_fail(t, "the phase gives %d, and the model "
-            "%d: %s", got, want, plan_heard.error);
-    }
+    else
+        ok = run(w, x, phase, t);
     return (ok && judge_said(x, t) && ask_stop(w, x, t)
         && judge_calls(w, x, t));
 }
@@ -308,7 +314,10 @@ static bool judge_end(answers_model_t *x, rules_try_t *t)
     return (true);
 }
 
-/* An unload of the module that stopped the world lets it run without it. */
+/*
+** An unload of the module that stopped the world lets it run without it, if
+** the other one did not stop too.
+*/
 static bool leave(plan_world_t *w, answers_model_t *x, rules_try_t *t)
 {
     const uint32_t which = x->holder;
@@ -318,6 +327,7 @@ static bool leave(plan_world_t *w, answers_model_t *x, rules_try_t *t)
     plan_forget();
     x->said_count = 0;
     answers_repair(x, which, "is unloaded, and it goes on without it");
+    x->left_again += x->world_stopped;
     answers_flush(x, &x->m[which]);
     if (bridge_unload(w->h.w, ANSWERS_ID[which]))
         return (kept_fail(t, "no unload: %s", plan_heard.error));
@@ -339,6 +349,7 @@ bool rules_answers(rules_try_t *t)
     static uint32_t again;
     static uint32_t late;
     static uint32_t gone;
+    static uint32_t left;
     rules_rng_t r = { t->seed ^ 0x5be0cd19137e2179ull };
     bool ok;
 
@@ -349,8 +360,11 @@ bool rules_answers(rules_try_t *t)
         .profile = rules_below(&r, 2) != 0 };
     ok = !plan_open(&w) && load_third(&w, &x, t) && load(&w, &x, 0, false, &r, t)
         && load(&w, &x, 1, false, &r, t);
-    for (uint32_t i = 0; ok && i < ANSWERS_STEPS; i++)
-        ok = step(&w, &x, &r, t);
+    if (x.twins && t->seed % 3 == 0)
+        ok = ok && run(&w, &x, 0, t);
+    else
+        for (uint32_t i = 0; ok && i < ANSWERS_STEPS; i++)
+            ok = step(&w, &x, &r, t);
     rules_need("a world that stops again for the other module", again +=
         x.held_again);
     rules_need("a reload whose last barrier stops the world", late +=
@@ -358,6 +372,8 @@ bool rules_answers(rules_try_t *t)
     rules_need("an unload whose last barrier stops the world", gone +=
         x.gone_late);
     ok = ok && leave(&w, &x, t);
+    rules_need("an unload after which the other module still stops the world",
+        left += x.left_again);
     plan_forget();
     plan_close(&w);
     printf("answers: seed %llu: %u failures, %s\n",

@@ -20,6 +20,8 @@ static const char *const NAMES[DOCS] = { "bridge.h.md", "bridge_abi.h.md",
 static char docs[DOCS][DOC_ROOM];
 static const char *lines[LINES];
 static uint32_t line_count;
+static bool told[LINES];
+static bool is_new;
 static bool is_cut;
 static char strange[STRANGE][512];
 static uint32_t strange_count;
@@ -124,12 +126,19 @@ static bool is_end(const char *text, size_t len)
     return (false);
 }
 
+/* Each line that the text fits is told: some lines have no word of their own. */
 static bool is_text(const char *text, size_t len)
 {
-    for (uint32_t i = 0; i < line_count; i++)
-        if ((!is_cut || *lines[i] != '<') && fits(lines[i], text, len))
-            return (true);
-    return (false);
+    bool found = false;
+
+    for (uint32_t i = 0; i < line_count; i++) {
+        if ((is_cut && *lines[i] == '<') || !fits(lines[i], text, len))
+            continue;
+        is_new = is_new || !told[i];
+        told[i] = true;
+        found = true;
+    }
+    return (found);
 }
 
 typedef struct {
@@ -189,6 +198,20 @@ void texts_call_here(void)
     calls_world = true;
 }
 
+/*
+** A run prints the first record of each text of the docs, so its output shows
+** which messages of the code came: .toolchain/docs/said.py.md.
+*/
+static bool is_stated(const char *text)
+{
+    is_new = false;
+    if (!is_text(text, strlen(text)) && !is_other(text, 0))
+        return (false);
+    if (is_new)
+        printf("says: %s\n", text);
+    return (true);
+}
+
 void texts_hear(const bridge_record_t *r)
 {
     uint64_t *place;
@@ -200,7 +223,7 @@ void texts_hear(const bridge_record_t *r)
     snprintf(text, sizeof(text), "%.*s", (int)r->len, r->text);
     is_cut = r->len >= REASON;
     if (!line_count || is_of_module(r, text) || was_known(text, &place)
-        || is_text(text, strlen(text)) || is_other(text, 0))
+        || is_stated(text))
         return;
     *place = 0;
     for (uint32_t i = 0; i < strange_count; i++)

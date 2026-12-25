@@ -76,6 +76,7 @@ typedef struct {
     uint32_t term_size;
     planned_call_t calls[PLANNED_CALLS];
     uint32_t call_count;
+    uint32_t raw_count;
     uint32_t actor_count;
     uint32_t runs[PLANNED_ACTORS];
     uint64_t made[PLAYED_MADE];
@@ -95,6 +96,7 @@ uint32_t planned_read_list(planned_line_t *l, uint32_t *out, uint32_t most);
 uint32_t planned_read_word(planned_line_t *l, const char **word);
 void planned_declare(const test_api_t *api, planned_line_t *l);
 void planned_call_raw(const test_api_t *api, planned_line_t *l);
+void planned_repeat_raw(const test_api_t *api);
 void planned_set_ends(const test_api_t *api, planned_line_t *l);
 void planned_tell_end(const test_api_t *api);
 int planned_end(const test_api_t *api, uint32_t how);

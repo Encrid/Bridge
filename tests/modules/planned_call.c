@@ -69,6 +69,8 @@ void planned_add_ids([[maybe_unused]] const test_api_t *api,
 int planned_act(const test_api_t *api, uint32_t actor)
 {
     planned.runs[actor]++;
+    if (!actor && planned.runs[0] == 1)
+        planned_repeat_raw(api);
     for (uint32_t i = 0; i < planned.call_count; i++)
         if (planned.calls[i].actor == actor
             && planned.calls[i].run == planned.runs[actor])

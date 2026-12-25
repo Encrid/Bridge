@@ -75,17 +75,22 @@ static void say_failed(answers_model_t *x, answers_agent_t *a,
 static void run_one(answers_model_t *x, answers_module_t *m,
     answers_agent_t *a)
 {
-    static const char *const WHY[7] = { nullptr, "it answered 3", nullptr,
+    static char unstated[96];
+    const char *const why[8] = { nullptr, "it answered 3", nullptr,
         "it answered 2147483646", "detach names slot 77, which it never "
-        "declared", "trapped: the module asked for it", "it answered -5" };
+        "declared", "trapped: the module asked for it", "it answered -5",
+        unstated };
     const uint32_t what = a->what[a->run++ % a->turns];
 
+    snprintf(unstated, sizeof(unstated), "%s '%s' may not attach '%s:T0': it "
+        "is not among the changes it stated", kind_of(a), name_of(a),
+        m == &x->m[0] ? "pa" : "pb");
     a->calls++;
     if (what && what != 2 && (what != 3 || a->observer)) {
         a->failures++;
         if (m->most > 0 && a->failures >= m->most && !m->reached)
             m->reached = a;
-        say_failed(x, a, WHY[what]);
+        say_failed(x, a, why[what]);
         return;
     }
     a->failures -= a->failures > 0;

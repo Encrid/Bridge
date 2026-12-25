@@ -16,7 +16,8 @@
 ** of each call, by *The changes* and *Messages* of
 ** docs/extern/bridge_abi.h.md. A row with no fault loads, and each call
 ** gives what the model says. Else the load is refused by a reason of the
-** first call that has a fault, whatever the later calls do.
+** first call that has a fault, whatever the later calls do. A row that loads
+** runs again in a phase, where each call gives the same.
 */
 constexpr uint32_t CALLED_TRIES = 24;
 constexpr uint32_t CALLED_MOST = 8;
@@ -444,6 +445,18 @@ static void add_calls(plan_t *p, called_world_t *s, rules_rng_t *r)
             c->stated, c->slot, c->id, c->at[0], c->len[0], c->at[1],
             c->len[1], c->extra, c->name);
     }
+    plan_add(p, "a 1 0,1,2,3,4");
+}
+
+/* The calls gave what the model says in the init. Now a system makes them. */
+static bool repeat(called_world_t *s, rules_try_t *t)
+{
+    if (!judge_gave(s, t))
+        return (false);
+    plan_forget();
+    if (bridge_run_phase(s->w.h.w, "update"))
+        return (kept_fail(t, "no phase: %s", plan_heard.error));
+    return (judge_gave(s, t));
 }
 
 static bool try_row(called_world_t *s, rules_rng_t *r, rules_try_t *t)
@@ -466,8 +479,7 @@ static bool try_row(called_world_t *s, rules_rng_t *r, rules_try_t *t)
         if (refused)
             return (kept_fail(t, "%u calls with no fault: %s", s->count,
                 plan_heard.error));
-        (void)bridge_run_phase(s->w.h.w, "update");
-        said = judge_gave(s, t);
+        said = repeat(s, t);
         return (!bridge_unload(s->w.h.w, CALLED_ME) && said);
     }
     for (uint32_t i = 0; i < c[bad].count; i++)

@@ -96,6 +96,7 @@ void word_make_direct(word_plan_t *q, rules_rng_t *r);
 void word_make_text(word_plan_t *q, rules_rng_t *r);
 void word_make_link(word_plan_t *q, rules_rng_t *r);
 void word_make_system(word_plan_t *q, rules_rng_t *r);
+void word_make_second(word_plan_t *q, rules_rng_t *r);
 void word_make_skip(word_plan_t *q, rules_rng_t *r);
 void word_make_group(word_plan_t *q, rules_rng_t *r);
 void word_make_changed(word_plan_t *q, rules_rng_t *r);

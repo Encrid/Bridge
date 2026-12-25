@@ -3,6 +3,8 @@ code = ["include/**", "docs/extern/**", "tests/shared/refusals.*", "tests/shared
 # 1 rule is 1 case: docs/contributing/tests.md. A run of a rule has the fixed
 # seeds of each of its parts, tests/rules/rules_parts.c, and then the seeds of
 # the case for each part. Each fault runs the 1 part that must find it.
+# The rules cuts, guarded and fenced run parts of the other rules, whose cases have
+# the copies, so each of them is alone.
 
 [[case]]
 name = "rule: a refused call of the host or of a module changes nothing, and says 1 text of the docs"
@@ -26,6 +28,7 @@ sweep = ["calloc", "malloc", "realloc", "os_reserve", "os_event_create", "os_thr
 claims = { status = 0, inputs = true, line = ["the rule memory holds"], lacks = ["FAIL"] }
 false = [
     { name = "the part swept twice", run = ["{out}/rules{exe}", "swept", "--seeds", "84", "twice"] },
+    { name = "the part still takes", run = ["{out}/rules{exe}", "still", "--seeds", "1", "takes"] },
     { name = "the cut storage_memory_told in the part memory", run = ["{out}/rules{exe}", "memory", "--seeds", "2", "--cut", "storage_memory_told"] },
 ]
 
@@ -243,6 +246,7 @@ false = [
 [[case]]
 name = "rule: each cut of the code breaks the run of its rule"
 process = "command"
+alone = true
 run = ["{out}/rules{exe}", "rule", "cuts", "--docs", "{root}/docs/extern", "--file", "{seeds}"]
 seeds = [1001, 1002]
 claims = { status = 0, inputs = true, line = ["the rule cuts holds"] }
@@ -253,11 +257,23 @@ false = [
 [[case]]
 name = "rule: with no cut the test build acts as the one that ships, and no run reads or writes past a block of the heap"
 process = "command"
+alone = true
 run = ["{out}/rules{exe}", "rule", "guarded", "--docs", "{root}/docs/extern", "--file", "{seeds}"]
 seeds = [1001, 1002]
 claims = { status = 0, inputs = true, line = ["the rule guarded holds"], lacks = ["FAIL"] }
 false = [
     { name = "the cut read_past in the part heir", run = ["{out}/rules-cut{exe}", "heir", "--seeds", "8", "--cut", "read_past"], crash = true },
+]
+
+[[case]]
+name = "rule: the other parts of the rules also hold in the test build with no cut, and stay in the blocks of the heap"
+process = "command"
+alone = true
+run = ["{out}/rules{exe}", "rule", "fenced", "--docs", "{root}/docs/extern", "--file", "{seeds}"]
+seeds = [1001, 1002]
+claims = { status = 0, inputs = true, line = ["the rule fenced holds"], lacks = ["FAIL"] }
+false = [
+    { name = "the cut read_past in the part heir of the other parts", run = ["{out}/rules-cut{exe}", "heir", "--seeds", "8", "--cut", "read_past"], crash = true },
 ]
 
 # The bytes of an image are the same on each system, and a wrong name of a cut

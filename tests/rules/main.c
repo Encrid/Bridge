@@ -69,10 +69,14 @@ rules_rule_fn_t rules_find(const char *name)
     return (nullptr);
 }
 
-/* The last line of a run that finds no fault names the rule. */
-static int end(const char *rule, bool good)
+/*
+** The last line of a run that finds no fault names the rule. The rules that run
+** parts run them with --first, and the digests of a case are only its own.
+*/
+static int end(const char *rule, const rules_plan_t *p, bool good)
 {
-    inputs_print();
+    if (!p->first)
+        inputs_print();
     if (good)
         printf("the rule %s holds\n", rule);
     return (good ? 0 : 1);
@@ -100,7 +104,7 @@ static int run_whole(const char *rule, rules_plan_t *p)
     }
     if (!ran)
         printf("no rule '%s'\n", rule);
-    return (ran ? end(rule, good) : 2);
+    return (ran ? end(rule, p, good) : 2);
 }
 
 /*
@@ -129,8 +133,8 @@ static int run(int count, char **words)
     }
     fn = rules_find(name);
     if (fn)
-        return (end(part ? part->rule : name, rules_run_part(name, fn, &p,
-            nullptr, 0)));
+        return (end(part ? part->rule : name, &p, rules_run_part(name, fn,
+            &p, nullptr, 0)));
     printf("no rule '%s'\n", name);
     return (2);
 }

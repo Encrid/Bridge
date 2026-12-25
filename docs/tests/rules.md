@@ -23,22 +23,23 @@ Each fault of the list `false` runs 1 part, with a cut of the test build or with
 | Rule | The claim | The parts |
 | --- | --- | --- |
 | `refused` | A refused call of the host or of a module changes nothing. | `refused`, `entered` |
-| `memory` | A call of the system that fails at any place is told, and the world stays as it was. | `swept`, `memory` |
+| `memory` | A call of the system that fails at any place is told, and the world stays as it was. A phase asks the system for no memory. | `swept`, `memory`, `still` |
 | `stated` | A config of the host is taken, or its first fault is told and there is no world. | `create`, `deployed`, `backed`, `ranges`, `bounds`, `budget`, `reach` |
 | `descriptor` | The descriptor of a type gives the layout that C gives, or it is refused. | `declare` |
 | `statements` | A wrong word of a call of a module is refused, and its twin with no fault is taken. | `abi-fault`, `word`, `named`, `stated`, `terms`, `found` |
-| `retype` | A type that changes keeps each value that fits its new layout. | `reload`, `relay`, `relisted`, `moved` |
-| `world` | After each barrier, the world, its lists and its records are those of a model of the calls. | `world`, `called`, `stray`, `doom`, `clone`, `tell`, `match`, `alloc`, `room`, `full`, `columns`, `cells`, `changes`, `filtered`, `aging`. Of an unload and of the room: `leaves`, `written`, `heard`, `heir`, `posts`, `leads`, `given`, `gaps`, `placed`, `emptied`, `outgrown`, `orphans`, `unload-held`, `unload-policy` |
+| `retype` | A type that changes keeps each value that fits its new layout. | `reload`, `relay`, `relisted`, `moved`, `swaps` |
+| `world` | After each barrier, the world, its lists and its records are those of a model of the calls. | `world`, `called`, `stray`, `doom`, `clone`, `tell`, `match`, `alloc`, `room`, `full`, `columns`, `cells`, `changes`, `filtered`, `aging`. Of an unload and of the room: `leaves`, `written`, `heard`, `heir`, `posts`, `leads`, `given`, `gaps`, `placed`, `emptied`, `tight`, `outgrown`, `orphans`, `unload-held`, `unload-policy` |
 | `modules` | A module that loads, reloads, fails or goes leaves the modules, the ids and the memory of the model. | `load`, `lives`, `destroy`, `revive`, `refail`, `reclone`, `churn`, `share`, `workers`, `usage`, `listed` |
 | `order` | The systems run in the order of the pairs, of the accesses and of the registration. | `levels`, `order`, `own`, `pairs` |
 | `phase` | A phase runs each system 1 time, and its answers give the records and the counts of the model. | `answers`, `phase`, `turns`, `slices`, `fail`, `gone`, `chain`, `losses`, `log`, `ring`, `mapped` |
 | `settings` | A setting gives the bytes of the model, or 1 refusal. | `settings`, `filled` |
-| `peers` | A world that takes the images and the deltas of another is equal to it. | `delta`, `size`, `determinism`, `joined`, `failing`, `retyped`, `guest`, `remains` |
-| `spoiled` | An image or a delta with a wrong part is refused, or it gives a valid world. | `spoiled`, `forged`, `older`, `systems` |
+| `peers` | A world that takes the images and the deltas of another is equal to it. | `delta`, `size`, `determinism`, `joined`, `failing`, `retyped`, `guest`, `remains`, `halted` |
+| `spoiled` | An image or a delta with a wrong part is refused, or it gives a valid world. | `spoiled`, `forged`, `crowded`, `older`, `systems` |
 | `shape` | An image of a world of another shape is refused, and any other is taken. | `shape` |
 | `stray` | A write in place with no write term is told with the name of its system, and no other write is. | `strayed` |
 | `cuts` | Each cut of `src/bridge/bridge_cuts.def` breaks the run of its rule. | `cuts` |
-| `guarded` | The test build with no cut holds each part above, and reads or writes no byte past a block of its heap. | `guarded` |
+| `guarded` | The test build with no cut holds the first 25 parts, and reads or writes no byte past a block of its heap. | `guarded` |
+| `fenced` | The same claim, for the other parts. | `fenced` |
 
 The programs `region` and `pool` hold the rules of the free space and of the pool: `tests/shared/cases/region.toml` and `tests/shared/cases/pool.toml`.
 
@@ -51,6 +52,8 @@ A quote with a space in it is a text. A changing part can hold any text, but a `
 The documents state 1 text for `attach`, `detach`, `resize` and `send`, and for a system and an observer. The rules know these words.
 The claim leaves out what a module writes in its log.
 A record also comes only on a thread that calls the world, and never on one of the pool.
+
+A run prints the first record of each text after `says: `. So the check of the messages sees which of them a rule reached: `.toolchain/docs/said.py.md`.
 
 ## The work
 

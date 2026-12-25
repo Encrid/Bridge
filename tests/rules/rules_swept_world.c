@@ -233,7 +233,7 @@ static int relay(swept_t *s)
     return (len > 0 && bridge_relay(s->w.h.w, &r) == 0 ? 0 : 1);
 }
 
-static int write(swept_t *s)
+static int write_one(swept_t *s)
 {
     rules_rng_t r = { s->draw ^ 0x5a5a };
 
@@ -327,7 +327,7 @@ int swept_do(swept_t *s)
         case SWEPT_SPAWN_AT:
             return (bridge_spawn_at(w, &id, 1));
         case SWEPT_WRITE:
-            return (write(s));
+            return (write_one(s));
         case SWEPT_TAKE:
             return (take(s));
         case SWEPT_TAKE_FIRST:

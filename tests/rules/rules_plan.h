@@ -63,7 +63,7 @@
 **   name "-" is an empty one.
 ** - e <entry> <delta> <stated> <slot> <id> <at> <len> <at 2> <len 2>
 **   <extra> <name>: 1 call of an entry, with places that can be wrong:
-**   tests/modules/planned_call_raw.c.
+**   tests/modules/planned_call_raw.c. The first run of ca makes them again.
 ** - z <token> <first> <last> <index> <generation>: how init or reload, and
 **   shutdown end: tests/modules/planned_end.c.
 ** - n <skips>: the systems of the letter s after it are skipped while they

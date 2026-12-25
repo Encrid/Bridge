@@ -57,6 +57,7 @@ typedef struct {
     bool world_stopped;
     uint32_t holder;
     uint32_t held_again;
+    uint32_t left_again;
     bool twins;
     bool third;
     uint32_t gone_late;

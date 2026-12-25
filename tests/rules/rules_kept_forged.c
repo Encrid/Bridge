@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "rules_kept_handover.h"
+#include "rules_spoiled.h"
 
 constexpr uint32_t FORGED_COPIES = 32;
 
@@ -100,6 +101,69 @@ static bool open_world(forged_t *f, rules_rng_t *r)
 }
 
 /*
+** An observer of pa:one attaches its own type to an entity, and the change
+** waits in the image. pa:one also declares the type of the other module, which
+** it may only read.
+*/
+static bool open_reader(plan_world_t *w, uint64_t *id)
+{
+    static const char *const READS[1] = { "pb:Seen" };
+    static const uint32_t zero;
+    const plan_module_t two = { .identity = "pb:two@0.1.0",
+        .file = "planned-two" };
+    const plan_module_t one = { .identity = "pa:one@0.1.0",
+        .file = "planned", .reads = READS, .read_count = 1 };
+    bridge_edit_t e = { .kind = BRIDGE_EDIT_ATTACH, .value = &zero };
+    plan_t p = {};
+    bool ok;
+
+    *w = (plan_world_t){ .wide = true };
+    plan_add(&p, "t 1 1 4 4 pb:Seen { uint32_t v; }");
+    ok = !plan_open(w) && !plan_load(w, &p, &two);
+    plan_add(&p, "t 1 1 4 4 pa:T0 { uint32_t v; }");
+    plan_add(&p, "t 1 1 4 4 pa:T1 { uint32_t v; }");
+    plan_add(&p, "o %u 1.1.1 - 2 2", (uint32_t)BRIDGE_ON_ENTER);
+    ok = ok && !plan_load(w, &p, &one) && !bridge_spawn(w->h.w,
+        one.identity, id, 1);
+    e.id = *id;
+    e.type = ok ? plan_find_type(w->h.w, "pa:T0") : 0;
+    return (ok && !bridge_write(w->h.w, one.identity, &e, 1));
+}
+
+/*
+** A change that waits cannot name a type that its module may only read. An
+** image counts the types from 0, in the order of their declarations.
+*/
+static bool try_reader(rules_try_t *t)
+{
+    static plan_world_t w;
+    static const uint32_t TYPES[2] = { 0, 2 };
+    rules_bytes_t bad;
+    uint64_t at = 0;
+    uint64_t len;
+    uint64_t id;
+    bool ok = open_reader(&w, &id) || kept_fail(t, "no reader: %s",
+        plan_heard.error);
+
+    for (uint32_t i = 0; ok && i < 2; i++) {
+        bad = rules_take(w.h.w, -1);
+        len = rules_section(bad, SPOIL_CHANGES, &at);
+        ok = spoil_queued_type(bad.at + at + 16, len, TYPES[i])
+            || kept_fail(t, "no change waits");
+        plan_forget();
+        if (ok && (bridge_apply_image(w.h.w, bad.at, (uint64_t)bad.len) != 0)
+            != (i == 0))
+            ok = kept_fail(t, "a change that waits names type %u: %s",
+                TYPES[i], plan_heard.error);
+        ok = ok && (i || plan_said("a queued change breaks a rule of its op")
+            || kept_fail(t, "no text of the change: %s", plan_heard.error));
+        free(bad.at);
+    }
+    plan_close(&w);
+    return (ok);
+}
+
+/*
 ** An image whose clone makes an id that is not free for it is refused, and
 ** the world stays as it was: *bridge_apply_image* in docs/extern/bridge.h.md.
 */
@@ -116,5 +180,5 @@ bool rules_forged(rules_try_t *t)
         ok = judge(&f, i % 4, &r, t);
     ok = ok && handover_retake(&f.s, "the good image", t);
     plan_close(&f.s.w);
-    return (ok);
+    return (ok && try_reader(t));
 }

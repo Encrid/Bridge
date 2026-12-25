@@ -18,5 +18,6 @@ uint32_t cuts_list(const cuts_entry_t **cuts);
 
 bool rules_cuts(rules_try_t *t);
 bool rules_guarded(rules_try_t *t);
+bool rules_fenced(rules_try_t *t);
 
 #endif

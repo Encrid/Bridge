@@ -34,6 +34,12 @@ void rules_need(const char *what, uint64_t count)
         needs[i].count = count;
 }
 
+/* A part that runs the seeds of others drops what they told. */
+void rules_drop_needs(void)
+{
+    need_count = 0;
+}
+
 static bool reaches_all(const char *name)
 {
     bool all = true;

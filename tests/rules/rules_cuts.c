@@ -14,6 +14,9 @@
 
 constexpr int CUTS_WORDS = 14;
 
+/* The parts of the rule guarded. The rule fenced has those after them. */
+constexpr uint32_t GUARDED_PARTS = 25;
+
 /*
 ** Runs the words with the cut in the test build of Bridge: 1 is a fault, and
 ** CUT_CRASHED a crash. The run reads the documents if this one does.
@@ -48,7 +51,7 @@ static int run_cut(const char *words, const char *cut)
 /*
 ** Seed n is cut n of the table, and a seed past the last starts again at the
 ** first. The rule of the run finds a fault with the cut. That it finds none in
-** the same build with no cut is the claim of the rule guarded. A crash is no
+** the same build with no cut is the claim of guarded and fenced. A crash is no
 ** fault that a rule found: it makes the seed fail with the name of the cut, and
 ** the next seeds run. With the flag none, no run has a cut.
 */
@@ -73,29 +76,49 @@ bool rules_cuts(rules_try_t *t)
 }
 
 /*
-** The test build of Bridge acts as the one that ships, and it has a heap with
-** guard pages: tests/support/guard.h. Seed n is part n of the rules, with 1 of
-** 4 of its seeds. A read or a write past a block ends the program, and the
-** seed fails with the name of the part. A byte that nobody wrote has a value
-** that breaks the claim of the part. The rule memory needs a build whose calls
-** of the system fail, so its parts do not run here.
+** Seed n is part n of a range of the parts, with 1 of 4 of its seeds, and at
+** least 1. The rule memory needs a build whose calls of the system fail, so its
+** parts do not run here.
 */
-bool rules_guarded(rules_try_t *t)
+static bool run_part(rules_try_t *t, const rules_part_t *parts, uint32_t count,
+    uint32_t *last)
 {
-    static uint32_t last;
-    const rules_part_t *parts;
-    const uint32_t count = rules_list_parts(&parts) - 2;
     const rules_part_t *p = &parts[(t->seed - 1) % count];
     char words[64];
 
     inputs_note_text(p->part);
     snprintf(words, sizeof(words), "%s --seeds %u", p->part,
-        1 + (uint32_t)p->seeds / 4);
-    last += t->seed == count;
-    rules_need("the last part of the rules", last);
+        1 + ((uint32_t)p->seeds - 1) / 4);
+    *last += t->seed == count;
+    rules_need("the last part of the range", *last);
     if (!strcmp(p->rule, "memory") || !run_cut(words, "none"))
         return (true);
     snprintf(t->why, sizeof(t->why), "%s fails in the heap with guard pages",
         words);
     return (false);
+}
+
+/*
+** The test build of Bridge acts as the one that ships, and it has a heap with
+** guard pages: tests/support/guard.h. A read or a write past a block ends the
+** program, and the seed fails with the name of the part. A byte that nobody
+** wrote has a value that breaks the claim of the part.
+*/
+bool rules_guarded(rules_try_t *t)
+{
+    static uint32_t last;
+    const rules_part_t *parts;
+
+    (void)rules_list_parts(&parts);
+    return (run_part(t, parts, GUARDED_PARTS, &last));
+}
+
+/* The same claim for the other parts, but not for the 3 that run parts. */
+bool rules_fenced(rules_try_t *t)
+{
+    static uint32_t last;
+    const rules_part_t *parts;
+    const uint32_t count = rules_list_parts(&parts) - 3 - GUARDED_PARTS;
+
+    return (run_part(t, parts + GUARDED_PARTS, count, &last));
 }

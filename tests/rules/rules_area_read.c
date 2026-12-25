@@ -14,6 +14,7 @@ static const rules_entry_t KEPT[] = {
     { "remains", rules_remains },
     { "guest", rules_guest },
     { "memory", rules_memory },
+    { "still", rules_still },
     { "systems", rules_systems },
     { "ranges", rules_ranges },
     { "placed", rules_placed },

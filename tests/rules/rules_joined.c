@@ -126,7 +126,7 @@ static bool open_server(joined_t *s, uint64_t seed, rules_try_t *t)
 ** Attaches random types, or each type with all. A module writes only what it
 ** declares, so each one has a write of its own.
 */
-static bool write(joined_t *s, rules_rng_t *r, bool all, uint32_t *changed)
+static bool write_types(joined_t *s, rules_rng_t *r, bool all, uint32_t *changed)
 {
     bridge_edit_t e[JOINED_ALL];
     uint32_t values[JOINED_ALL][3];
@@ -164,7 +164,7 @@ static bool age(joined_t *s, rules_rng_t *r, rules_try_t *t)
 
     s->aged = rules_below(r, 2) != 0;
     for (uint32_t i = 0; i < 2; i++) {
-        if (!write(s, r, true, &changed)
+        if (!write_types(s, r, true, &changed)
             || bridge_run_phase(s->w.h.w, "update"))
             return (kept_fail(t, "no write: %s", plan_heard.error));
         if (s->aged && !kept_pass(&s->w, ticks[i], t))
@@ -410,7 +410,8 @@ static bool follow(joined_t s[3], rules_rng_t *r, rules_try_t *t)
             rules_rng_t same = { draw };
 
             changed = 0;
-            ok = (idle || write(&s[2 * k], &same, false, &changed))
+            ok = (idle || write_types(&s[2 * k], &same, false,
+                &changed))
                 && !bridge_run_phase(s[2 * k].w.h.w, "update");
         }
         if (!ok)
