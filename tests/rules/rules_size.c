@@ -169,5 +169,5 @@ bool rules_size(rules_try_t *t)
                 - strlen(t->why), ", at step %u", step);
             ok = false;
         }
-    return (ok);
+    return (rules_took_all(t, ok, false));
 }

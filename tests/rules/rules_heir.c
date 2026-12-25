@@ -195,11 +195,10 @@ static bool comes_back(rules_world_t *s, rules_rng_t *r, rules_try_t *t)
     (void)bridge_usage(s->h.w, &used, nullptr);
     fits = set || used.references < REFS;
     got = load_owner(s, r, true);
-    told = strstr(rules_last_say(), "[budget] references of 10 has no room");
+    told = strstr(rules_last_say(), "and [budget] references of 10 "
+        "has no room for the references that it holds");
     taken += fits;
     short_of += !fits;
-    if (got && told)
-        printf("heir: %s\n", rules_last_say());
     now = rules_take(s->h.w, -1);
     same = !got || rules_same(was, now, t, "after a refused load");
     free(was.at);
@@ -255,7 +254,7 @@ bool rules_heir(rules_try_t *t)
         ok = turn(&s, &r, t);
     if (s.h.w)
         rules_close(&s, t);
-    printf("heir: settings taken %u, and refused for references %u\n", taken,
-        short_of);
+    rules_need("settings that are taken", taken);
+    rules_need("settings with no room for their references", short_of);
     return (ok);
 }

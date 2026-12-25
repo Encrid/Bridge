@@ -9,87 +9,37 @@
 
 #include "rows.h"
 #include "cut.h"
-#include "rules.h"
+#include "rules_run.h"
+#include "rules_texts.h"
 
 static const rules_entry_t RULES[] = {
     { "delta", rules_delta }, { "size", rules_size },
     { "determinism", rules_determinism }
 };
 
-typedef struct {
-    uint64_t from;
-    uint64_t seeds;
-    const char *flag;
-    uint32_t sizes;
-    const char *cut;
-    bool first;
-} rules_plan_t;
-
 static void read_words(int count, char **words, rules_plan_t *p)
 {
-    *p = (rules_plan_t){ 1, 8, nullptr, RULES_SIZES - 1, nullptr,
-        false };
+    *p = (rules_plan_t){ .from = 1, .seeds = 8, .sizes = RULES_SIZES - 1 };
     for (int i = 2; i < count; i++) {
         if (!strcmp(words[i], "--seeds") && i + 1 < count)
             p->seeds = strtoull(words[++i], nullptr, 10);
         else if (!strcmp(words[i], "--from") && i + 1 < count)
             p->from = strtoull(words[++i], nullptr, 10);
+        else if (!strcmp(words[i], "--file") && i + 1 < count)
+            p->file = words[++i];
+        else if (!strcmp(words[i], "--docs") && i + 1 < count)
+            p->docs = words[++i];
         else if (!strcmp(words[i], "--cut") && i + 1 < count)
             p->cut = words[++i];
         else if (!strcmp(words[i], "--large"))
             p->sizes = RULES_SIZES;
+        else if (!strcmp(words[i], "--half"))
+            p->half = true;
         else if (!strcmp(words[i], "--first"))
             p->first = true;
         else
             p->flag = words[i];
     }
-}
-
-static int run_rule(const char *name, rules_rule_fn_t run,
-    const rules_plan_t *p)
-{
-    rules_try_t t = { .first = p->from, .flag = p->flag,
-        .sizes = p->sizes };
-    uint64_t failed = 0;
-    uint64_t lists;
-    bool good;
-
-    for (uint64_t s = p->from; s < p->from + p->seeds && !(p->first
-        && failed); s++) {
-        t.seed = s;
-        t.why[0] = '\0';
-        lists = t.lists;
-        printf("%s: seed %llu\n", name, (unsigned long long)s);
-        inputs_start();
-        good = run(&t);
-        inputs_end();
-        if (good) {
-            printf("%s: seed %llu: %llu list attaches taken\n", name,
-                (unsigned long long)s, (unsigned long long)(t.lists - lists));
-            continue;
-        }
-        failed++;
-        printf("%s: seed %llu: FAIL: %s\n", name, (unsigned long long)s,
-            t.why);
-    }
-    printf("%s: seeds %llu to %llu: %llu passed, %llu failed\n", name,
-        (unsigned long long)p->from, (unsigned long long)(p->from + p->seeds
-            - 1), (unsigned long long)(p->seeds - failed),
-        (unsigned long long)failed);
-    inputs_print();
-    printf("%s: index changes %llu, writes refused %llu; applies refused "
-        "%llu, merged %llu\n", name, (unsigned long long)t.changes,
-        (unsigned long long)t.skipped, (unsigned long long)t.refused,
-        (unsigned long long)t.merged);
-    printf("%s: list attaches taken %llu\n", name,
-        (unsigned long long)t.lists);
-    printf("%s: list attaches refused %llu\n", name,
-        (unsigned long long)t.lists_refused);
-    printf("%s: writes refused for a reason other than a dead entity %llu"
-        "\n", name, (unsigned long long)t.odd);
-    printf("%s: frames on a world that does not hold the module statics "
-        "%llu\n", name, (unsigned long long)t.foreign);
-    return (failed ? 1 : 0);
 }
 
 static const rules_area_fn_t AREAS[] = {
@@ -102,27 +52,86 @@ static const rules_area_fn_t AREAS[] = {
     rules_area_world
 };
 
-static int run(int count, char **words)
+rules_rule_fn_t rules_find(const char *name)
 {
     const rules_entry_t *e;
-    rules_plan_t p;
     uint32_t n;
+
+    for (size_t i = 0; i < sizeof(RULES) / sizeof(*RULES); i++)
+        if (!strcmp(name, RULES[i].name))
+            return (RULES[i].run);
+    for (size_t a = 0; a < sizeof(AREAS) / sizeof(*AREAS); a++) {
+        n = AREAS[a](&e);
+        for (uint32_t i = 0; i < n; i++)
+            if (!strcmp(name, e[i].name))
+                return (e[i].run);
+    }
+    return (nullptr);
+}
+
+/* The last line of a run that finds no fault names the rule. */
+static int end(const char *rule, bool good)
+{
+    inputs_print();
+    if (good)
+        printf("the rule %s holds\n", rule);
+    return (good ? 0 : 1);
+}
+
+/* Runs each part of the rule with its fixed seeds, then those of the file. */
+static int run_whole(const char *rule, rules_plan_t *p)
+{
+    static uint64_t more[RULES_FILE];
+    const rules_part_t *parts;
+    const uint32_t count = rules_list_parts(&parts);
+    const uint32_t seeds = p->file ? rules_read_seeds(p->file, more) : 0;
+    uint32_t ran = 0;
+    bool good = !p->file || seeds;
+
+    if (!good)
+        printf("no seed in the file %s\n", p->file);
+    for (uint32_t i = 0; i < count; i++) {
+        if (strcmp(parts[i].rule, rule))
+            continue;
+        ran++;
+        p->seeds = parts[i].seeds;
+        good = rules_run_part(parts[i].part, rules_find(parts[i].part), p,
+            more, seeds) && good;
+    }
+    if (!ran)
+        printf("no rule '%s'\n", rule);
+    return (ran ? end(rule, good) : 2);
+}
+
+/*
+** The words are rule <rule>, or the name of 1 part. A run of 1 part with no
+** fault names its rule too, so a false variant fails only by a fault.
+*/
+static int run(int count, char **words)
+{
+    const char *name = count > 1 ? words[1] : "";
+    const rules_part_t *part = rules_find_part(name);
+    rules_rule_fn_t fn;
+    rules_plan_t p;
     int picked;
 
     read_words(count, words, &p);
     picked = p.cut ? cut_pick(count, words, p.cut) : -1;
     if (picked >= 0)
         return (picked);
-    for (size_t i = 0; count > 1 && i < sizeof(RULES) / sizeof(*RULES); i++)
-        if (!strcmp(words[1], RULES[i].name))
-            return (run_rule(RULES[i].name, RULES[i].run, &p));
-    for (size_t a = 0; count > 1 && a < sizeof(AREAS) / sizeof(*AREAS); a++) {
-        n = AREAS[a](&e);
-        for (uint32_t i = 0; i < n; i++)
-            if (!strcmp(words[1], e[i].name))
-                return (run_rule(e[i].name, e[i].run, &p));
+    if (p.docs && !texts_open(p.docs, p.half)) {
+        printf("no messages in the documents of %s\n", p.docs);
+        return (2);
     }
-    printf("no rule '%s'\n", count > 1 ? words[1] : "");
+    if (count > 2 && !strcmp(name, "rule")) {
+        p.flag = nullptr;
+        return (run_whole(words[2], &p));
+    }
+    fn = rules_find(name);
+    if (fn)
+        return (end(part ? part->rule : name, rules_run_part(name, fn, &p,
+            nullptr, 0)));
+    printf("no rule '%s'\n", name);
     return (2);
 }
 

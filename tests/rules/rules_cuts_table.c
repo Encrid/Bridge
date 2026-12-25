@@ -189,7 +189,6 @@ static const cuts_entry_t CUTS[] = {
     { "storage_seed_room", "heir --seeds 4" },
     { "storage_touch_kept", "full --seeds 4" },
     { "abi_clone_in_turn", "clone --seeds 6" },
-    { "storage_memory_told", "memory --seeds 2" },
     { "storage_match_told", "systems --seeds 4" },
     { "range_ties", "ranges --seeds 4" },
     { "range_budget_late", "ranges --seeds 4" },
@@ -213,7 +212,10 @@ static const cuts_entry_t CUTS[] = {
     { "clone_refilled", "heard --seeds 8" },
     { "clone_refilled", "failing --seeds 8" },
     { "clone_forged", "forged --seeds 8" },
-    { "cells_message", "cells --seeds 12" }
+    { "cells_message", "cells --seeds 12" },
+    { "queue_gaps", "remains --seeds 16" },
+    { "list_gaps", "guest --seeds 16" },
+    { "resize_gaps", "guest --seeds 12" }
 };
 
 uint32_t cuts_list(const cuts_entry_t **cuts)

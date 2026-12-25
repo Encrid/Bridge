@@ -1,0 +1,55 @@
+# The rules of Bridge
+
+This document gives the rules that `tests/rules` checks, and the cases of `tests/shared/cases/rules.toml` that run them.
+`docs/contributing/tests.md`, *The method*, tells how a rule test works.
+
+## A run of a rule
+
+A rule is 1 case, and it has 1 part or more. Each part has a generator of its own.
+A part runs its fixed seeds first: 1 to its count in `tests/rules/rules_parts.c`. Then it runs each seed that the case or `test --seeds` gives.
+The last line of a run tells that the rule holds. A failed seed goes into the list `seeds` of its case, and stays there.
+
+A part tells how often it reached each branch that its claim needs. A part whose fixed seeds never reach one of them fails.
+So a run reaches each branch every time, and not by chance.
+
+The line `inputs: ` has 1 digest for each seed of the case. Each part whose seeds all give the same inputs also fails.
+The digest holds no seed, no path and no time.
+
+Each fault of the list `false` runs 1 part, with a cut of the test build or with a false word. It must break the part.
+`rules <part> --seeds <count> --from <seed>` runs 1 part by hand. `--first` stops at the first failed seed.
+
+## The rules
+
+| Rule | The claim | The parts |
+| --- | --- | --- |
+| `refused` | A refused call of the host or of a module changes nothing. | `refused`, `entered` |
+| `memory` | A call of the system that fails at any place is told, and the world stays as it was. | `swept`, `memory` |
+| `stated` | A config of the host is taken, or its first fault is told and there is no world. | `create`, `deployed`, `backed`, `ranges`, `bounds`, `budget`, `reach` |
+| `descriptor` | The descriptor of a type gives the layout that C gives, or it is refused. | `declare` |
+| `statements` | A wrong word of a call of a module is refused, and its twin with no fault is taken. | `abi-fault`, `word`, `named`, `stated`, `terms`, `found` |
+| `retype` | A type that changes keeps each value that fits its new layout. | `reload`, `relay`, `relisted` |
+| `world` | After each barrier, the world, its lists and its records are those of a model of the calls. | `world`, `called`, `stray`, `doom`, `clone`, `tell`, `match`, `alloc`, `room`, `full`, `columns`, `cells`, `changes`, `written`, `heard`, `heir`, `unload-held`, `unload-policy` |
+| `modules` | A module that loads, reloads, fails or goes leaves the modules, the ids and the memory of the model. | `load`, `lives`, `destroy`, `revive`, `refail`, `reclone`, `churn`, `share`, `workers`, `usage`, `listed` |
+| `order` | The systems run in the order of the pairs, of the accesses and of the registration. | `levels`, `order`, `own`, `pairs` |
+| `phase` | A phase runs each system 1 time, and its answers give the records and the counts of the model. | `answers`, `phase`, `turns`, `slices`, `fail`, `gone`, `chain`, `losses`, `log`, `ring`, `mapped` |
+| `settings` | A setting gives the bytes of the model, or 1 refusal. | `settings`, `filled` |
+| `peers` | A world that takes the images and the deltas of another is equal to it. | `delta`, `size`, `determinism`, `joined`, `failing`, `retyped`, `guest`, `remains` |
+| `spoiled` | An image or a delta with a wrong part is refused, or it gives a valid world. | `spoiled`, `forged`, `older`, `systems` |
+| `shape` | An image of a world of another shape is refused, and any other is taken. | `shape` |
+| `cuts` | Each cut of `src/bridge/bridge_cuts.def` breaks the run of its rule. | `cuts` |
+
+The programs `region` and `pool` hold the rules of the free space and of the pool: `tests/shared/cases/region.toml` and `tests/shared/cases/pool.toml`.
+
+## The texts
+
+Each rule also holds this claim: a record of Bridge is a text that `docs/extern` states, from its start to its end.
+The rules read the texts from the documents, and never from the source. Thus a changed text fails until the document tells it.
+
+A quote with a space in it is a text. A changing part can hold any text, but a `<reason>` is a text of the documents too.
+The documents state 1 text for `attach`, `detach`, `resize` and `send`, and for a system and an observer. The rules know these words.
+The claim leaves out what a module writes in its log.
+
+## The model
+
+A model is code of the test that tells the end of a call without the code of Bridge. It reads no header of `src`.
+A part compares the world with its model after each step, and names the first difference with its seed.

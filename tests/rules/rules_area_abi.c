@@ -50,14 +50,13 @@ static bool run_fault(abi_world_t *x, const abi_fault_t *f, uint32_t k,
     return (ok);
 }
 
-/* Says how many faults and twins of each fault that ran held their rule. */
+/* Each fault is refused, and each twin loads. */
 static void say_reach(const abi_fault_t *f, uint32_t n, const char *flag)
 {
     for (uint32_t k = 0; k < n && k < ABI_KINDS; k++)
         if (!flag || !strcmp(flag, f[k].name))
-            printf("abi-fault: %s: %llu refused and %llu twins loaded, in %u "
-                "places\n", f[k].name, (unsigned long long)abi_counts[k][0],
-                (unsigned long long)abi_counts[k][1], f[k].places);
+            rules_need(f[k].name, abi_counts[k][0] < abi_counts[k][1]
+                ? abi_counts[k][0] : abi_counts[k][1]);
 }
 
 /*

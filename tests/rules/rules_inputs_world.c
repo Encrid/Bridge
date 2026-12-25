@@ -5,11 +5,34 @@
 */
 #define INPUTS_OWN
 #include "rules_inputs.h"
+#include "rules_texts.h"
+
+/* A world that lives longer than so many later ones would lose its sink. */
+constexpr uint32_t WORLDS = 4096;
+
+typedef struct {
+    bridge_sink_fn_t sink;
+    void *ud;
+} inputs_sink_t;
+
+static inputs_sink_t sinks[WORLDS];
+static uint32_t worlds;
+
+/* Holds the text of each record against the docs, and hands it on. */
+static void hear_text(void *ud, const bridge_record_t *r)
+{
+    const inputs_sink_t *s = ud;
+
+    texts_hear(r);
+    s->sink(s->ud, r);
+}
 
 /* The numbers of a config, and the names of its phases. */
 bridge_world_t *inputs_create(const bridge_config_t *cfg,
     bridge_sink_fn_t sink, void *ud)
 {
+    inputs_sink_t *s;
+
     if (cfg) {
         inputs_note(&cfg->threads, sizeof(cfg->threads));
         inputs_note(&cfg->budget, sizeof(cfg->budget));
@@ -21,7 +44,11 @@ bridge_world_t *inputs_create(const bridge_config_t *cfg,
     for (uint32_t i = 0; cfg && cfg->phases && i < cfg->phase_count
         && i < 64; i++)
         inputs_note_text(cfg->phases[i]);
-    return (bridge_create(cfg, sink, ud));
+    if (!sink)
+        return (bridge_create(cfg, sink, ud));
+    s = &sinks[worlds++ % WORLDS];
+    *s = (inputs_sink_t){ sink, ud };
+    return (bridge_create(cfg, hear_text, s));
 }
 
 int inputs_apply(bridge_world_t *w, const void *at, uint64_t len)

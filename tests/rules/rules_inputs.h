@@ -14,8 +14,10 @@
 ** lists, the edits, the texts and the images. So a rule that takes a seed and
 ** hands Bridge the same inputs each time gives the same digest each time.
 */
+void inputs_open(void);
 void inputs_start(void);
-void inputs_end(void);
+void inputs_end(uint32_t slot);
+bool inputs_differ(void);
 void inputs_print(void);
 void inputs_note(const void *at, uint64_t len);
 void inputs_note_text(const char *text);

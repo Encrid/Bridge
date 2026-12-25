@@ -9,11 +9,22 @@
 #define INPUTS_OWN
 #include "rules_inputs.h"
 
-constexpr uint32_t MOST = 4096;
+/* 1 digest for each seed that test --seeds can give. */
+constexpr uint32_t MOST = 1u << 17;
 
 static uint64_t digests[MOST];
 static uint32_t count;
 static uint64_t now;
+static uint64_t first;
+static uint32_t seen;
+static bool differ;
+
+/* Starts a part: its own inputs must differ. */
+void inputs_open(void)
+{
+    seen = 0;
+    differ = false;
+}
 
 void inputs_start(void)
 {
@@ -34,18 +45,31 @@ void inputs_note_text(const char *text)
         inputs_note(text, strlen(text) + 1);
 }
 
-void inputs_end(void)
+/* Folds the inputs of 1 seed into the digest number slot. */
+void inputs_end(uint32_t slot)
 {
-    if (count < MOST)
-        digests[count++] = now;
+    differ = differ || (seen && now != first);
+    first = seen ? first : now;
+    seen++;
+    if (slot >= MOST)
+        return;
+    digests[slot] = (digests[slot] ^ now) * 0x100000001b3ull;
+    count = slot >= count ? slot + 1 : count;
 }
 
-/* Prints the digests of the first seeds, and forgets them. */
+/* A part of 1 seed has nothing to compare. */
+bool inputs_differ(void)
+{
+    return (differ || seen < 2);
+}
+
+/* Prints the digests, and forgets them. */
 void inputs_print(void)
 {
     printf("inputs:");
     for (uint32_t i = 0; i < count; i++)
         printf(" %016llx", (unsigned long long)digests[i]);
     printf("\n");
+    memset(digests, 0, count * sizeof(*digests));
     count = 0;
 }

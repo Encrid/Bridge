@@ -187,6 +187,6 @@ bool rules_full(rules_try_t *t)
         }
         rules_close(&s, t);
     }
-    printf("full: %u writes found no room for a row\n", seen_full);
+    rules_need("a write with no room for a row", seen_full);
     return (ok);
 }

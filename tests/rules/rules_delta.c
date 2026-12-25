@@ -110,5 +110,6 @@ bool rules_delta(rules_try_t *t)
     for (uint32_t i = 0; i < 3; i++)
         if (s[i].h.w)
             rules_close(&s[i], t);
-    return (ok);
+    rules_need("a list that an attach gives", t->lists);
+    return (rules_took_all(t, ok, true));
 }

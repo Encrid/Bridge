@@ -111,8 +111,6 @@ static bool judge(relay_trial_t *x, int64_t got, const char *lost,
 {
     const char *kind = RELAY_KIND_NAMES[x->kind];
 
-    if (x->refusal[0] && got == -1)
-        printf("relay: %s\n", plan_heard.error);
     if (x->refusal[0] && (got != -1 || !plan_said(x->refusal)))
         snprintf(t->why, sizeof(t->why), "%s: the relay gave %lld and said "
             "'%s', and the rule refuses it with '%s'", kind, (long long)got,
