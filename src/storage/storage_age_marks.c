@@ -15,7 +15,6 @@ static void age_rows(row_mark_t *m, uint32_t now)
     if (!m)
         return;
     age_list(&m->born, 1, now);
-    age_list(&m->last, 1, now);
     age_list(m->ticks, m->rows, now);
     for (uint32_t i = 0; i < m->count; i++) {
         age_list(&m->columns[i].last, 1, now);
