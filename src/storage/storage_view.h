@@ -6,6 +6,7 @@
 #ifndef BRIDGE_SRC_STORAGE_VIEW_H
     #define BRIDGE_SRC_STORAGE_VIEW_H
 
+    #include "bridge_cut.h"
     #include "storage_bytes.h"
     #include "storage_sets.h"
 
@@ -18,8 +19,9 @@ static inline uint32_t get_handed(const storage_t *r, uint32_t t,
     uint32_t type, uint32_t column)
 {
     const storage_type_t *s;
+    bool live = r->tables[t].live | BRIDGE_CUT(handed_freed);
 
-    if (!column && bits_has(get_set(r, t), type)) {
+    if (!column && live && bits_has(get_set(r, t), type)) {
         s = r->types[type];
         return (s->size || s->kept == BRIDGE_TOGGLE ? BRIDGE_EMPTY_COLUMN
             : BRIDGE_CARRIED);

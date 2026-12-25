@@ -35,7 +35,8 @@
 ** - f <name> <size>: finds a type, as api->find does. With a size that is
 **   not 0, it has a place in the plan as one of the letter t.
 ** - l 1: each system of the letter s says "led" too, with the first 4
-**   types that have a column in its first span, as bits.
+**   types that have a column in its first span, as bits. With l 2, it says
+**   "carried" with the count of the entities that have the first type.
 ** - a <run> <changes>: the actor ca or cb, a system of the phase update of a
 **   kind of enum bridge_run. It runs after the actor before it.
 ** - c <actor> <run> <calls>: what an actor calls at a run of it, from 1, 4

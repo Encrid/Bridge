@@ -10,11 +10,7 @@
 
 size_t guard_page(void)
 {
-    static size_t page;
-
-    if (!page)
-        page = (size_t)sysconf(_SC_PAGESIZE);
-    return (page);
+    return ((size_t)sysconf(_SC_PAGESIZE));
 }
 
 uint8_t *guard_map(size_t len)

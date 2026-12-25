@@ -81,7 +81,9 @@ static const bridge_query_t *say_query(const test_api_t *api, uint32_t k)
     for (uint32_t i = 0; i < q->spans; i++)
         rows += test_get_rows(api, test_get_span(api, q, i, 0));
     planned_say(api, "ran", rows, q->spans);
-    if (planned.leads && q->spans)
+    if (planned.leads == 2)
+        planned_say(api, "carried", planned_count_carriers(api), 0);
+    else if (planned.leads && q->spans)
         planned_say(api, "led", get_held(api, test_get_span(api, q, 0,
             0)[0]), 0);
     return (q);

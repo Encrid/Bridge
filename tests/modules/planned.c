@@ -19,11 +19,14 @@ static void set_policy([[maybe_unused]] const test_api_t *api,
     planned.policy = planned_read_number(l);
 }
 
-/* l 1: each system says "led" with the types of its first span. */
+/*
+** l 1: each system says "led" with the types of its first span. l 2: it says
+** "carried" with the entities of the first type.
+*/
 static void set_leads([[maybe_unused]] const test_api_t *api,
     planned_line_t *l)
 {
-    planned.leads = planned_read_number(l) != 0;
+    planned.leads = planned_read_number(l);
 }
 
 /* n 1: each system of the letter s after it is skipped while it is idle. */

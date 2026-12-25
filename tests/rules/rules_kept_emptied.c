@@ -20,6 +20,7 @@ constexpr uint32_t EMPTIED_STEPS = 64;
 constexpr uint32_t EMPTIED_SETS = 1u << (EMPTIED_TYPES - EMPTIED_SPARSE);
 
 static const char ME[] = "pa:one@0.1.0";
+static const char SEER[] = "pb:one@0.1.0";
 static const char *const NAMES[EMPTIED_TYPES] = { "pa:A", "pa:B", "pa:C",
     "pa:D", "pa:S", "pa:T" };
 
@@ -44,19 +45,36 @@ static void set_emptied(host_t *h, void *ud)
     h->cfg.table_keep = s->keeps;
 }
 
-static bool open_emptied(emptied_t *s, rules_rng_t *r)
+/*
+** A module that declares only pa:A counts its entities by the bases of the
+** columns, in each table. No table that takes the id of another keeps a base.
+*/
+static bool load_seer(emptied_t *s)
+{
+    const plan_module_t m = { .identity = SEER, .file = "planned-two",
+        .reads = NAMES, .read_count = 1 };
+    plan_t p = {};
+
+    plan_add(&p, "f %s 4", NAMES[0]);
+    plan_add(&p, "l 2");
+    plan_add(&p, "s update 0.1.1 - -");
+    return (!plan_load(&s->w, &p, &m));
+}
+
+static bool open_emptied(emptied_t *s, rules_rng_t *r, bool ages)
 {
     const plan_module_t me = { .identity = ME, .file = "planned",
         .failures = BRIDGE_NO_LIMIT };
     plan_t p = {};
 
     *s = (emptied_t){ .tables = 2 + rules_below(r, 5),
-        .keeps = rules_below(r, 2) ? 1 + rules_below(r, 8) : 100'000 };
+        .keeps = ages ? 1 + rules_below(r, 4) : 100'000 };
     s->w = (plan_world_t){ .wide = true, .set = set_emptied, .ud = s };
     for (uint32_t k = 0; k < EMPTIED_TYPES; k++)
         plan_add(&p, "t 1 %u 4 4 %s { uint32_t v; }", k < EMPTIED_TYPES
             - EMPTIED_SPARSE ? 1u : 2u, NAMES[k]);
     if (plan_open(&s->w) || plan_load(&s->w, &p, &me)
+        || !load_seer(s)
         || bridge_spawn(s->w.h.w, ME, s->ids, EMPTIED_ENTITIES))
         return (false);
     for (uint32_t k = 0; k < EMPTIED_TYPES; k++)
@@ -97,6 +115,15 @@ static bool take_table(emptied_t *s, uint32_t set)
     return (true);
 }
 
+/* A barrier frees each table that is empty for as long as the world keeps it. */
+static void end_ages(emptied_t *s)
+{
+    for (uint32_t k = 1; k < EMPTIED_SETS; k++) {
+        reached[3] += s->age[k] > 1 && s->age[k] >= s->keeps;
+        s->age[k] = s->age[k] >= s->keeps ? 0 : s->age[k];
+    }
+}
+
 /* The barrier gives entity e the types of want, or leaves it as it was. */
 static void follow(emptied_t *s, uint32_t e, uint32_t want)
 {
@@ -114,10 +141,29 @@ static void follow(emptied_t *s, uint32_t e, uint32_t want)
         s->age[to] = 0;
         s->age[from] = from && !s->rows[from] ? 1 : 0;
     }
-    for (uint32_t k = 1; k < EMPTIED_SETS; k++) {
-        reached[3] += s->age[k] > 1 && s->age[k] >= s->keeps;
-        s->age[k] = s->age[k] >= s->keeps ? 0 : s->age[k];
-    }
+    end_ages(s);
+}
+
+/* The frame has 1 barrier. Its system runs before that, and tells what it sees. */
+static bool run_seer(emptied_t *s, uint32_t step, rules_try_t *t)
+{
+    uint32_t carriers = 0;
+    uint32_t seen = UINT32_MAX;
+
+    for (uint32_t e = 0; e < EMPTIED_ENTITIES; e++)
+        carriers += s->has[e] & 1;
+    plan_forget();
+    if (bridge_run_phase(s->w.h.w, "update"))
+        return (kept_fail(t, "no phase: %s", plan_heard.error));
+    for (uint32_t i = 0; i < plan_heard.count; i++)
+        if (!strcmp(plan_heard.r[i].text, "carried"))
+            seen = plan_heard.r[i].arg[0];
+    for (uint32_t k = 1; k < EMPTIED_SETS; k++)
+        s->age[k] += s->age[k] != 0;
+    end_ages(s);
+    return (seen == carriers || kept_fail(t, "step %u: a module sees %u "
+        "entities with '%s', and there are %u", step, seen, NAMES[0],
+        carriers));
 }
 
 static bool write_set(const emptied_t *s, uint32_t e, uint32_t want)
@@ -183,7 +229,7 @@ bool rules_emptied(rules_try_t *t)
 {
     static emptied_t s;
     rules_rng_t r = { t->seed ^ 0x1f83d9abfb41bd6bull };
-    bool ok = open_emptied(&s, &r);
+    bool ok = open_emptied(&s, &r, t->seed % 4);
 
     if (!ok)
         (void)kept_fail(t, "no world: %s", plan_heard.error);
@@ -196,7 +242,8 @@ bool rules_emptied(rules_try_t *t)
         ok = write_set(&s, e, want) || kept_fail(t, "no write: %s",
             plan_heard.error);
         follow(&s, e, want);
-        ok = ok && judge_emptied(&s, i, t);
+        ok = ok && judge_emptied(&s, i, t) && (run_seer(&s, i, t)
+            && judge_emptied(&s, i, t));
     }
     plan_close(&s.w);
     rules_need("a kept table that takes a row again", reached[0]);

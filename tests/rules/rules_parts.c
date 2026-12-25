@@ -45,7 +45,7 @@ static const rules_part_t PARTS[] = {
     { "world", "cells", 12 },
     { "world", "changes", 4 },
     { "world", "placed", 8 },
-    { "world", "emptied", 8 },
+    { "world", "emptied", 12 },
     { "world", "filtered", 16 },
     { "world", "aging", 4 },
     { "world", "leaves", 4 },
@@ -102,7 +102,7 @@ static const rules_part_t PARTS[] = {
     { "spoiled", "systems", 4 },
     { "shape", "shape", 15 },
     { "stray", "strayed", 8 },
-    { "cuts", "cuts", 235 },
+    { "cuts", "cuts", 236 },
     { "guarded", "guarded", 93 }
 };
 
