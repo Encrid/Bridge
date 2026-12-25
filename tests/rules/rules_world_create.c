@@ -18,11 +18,14 @@ static uint32_t reached[4];
 static bool try_sinkless(world_run_t *a)
 {
     bridge_world_t *w = bridge_create(&a->h.cfg, nullptr, nullptr);
+    const bool made = w != nullptr;
 
+    if (made)
+        (void)bridge_destroy(w);
     a->reached[0]++;
-    if ((w == nullptr) != a->swap)
+    if (made == a->swap)
         return (true);
-    return (world_fail(a->t, "a world with no sink was %s", w ? "made"
+    return (world_fail(a->t, "a world with no sink was %s", made ? "made"
         : "refused"));
 }
 

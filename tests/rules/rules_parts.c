@@ -13,6 +13,7 @@ static const rules_part_t PARTS[] = {
     { "refused", "entered", 30 },
     { "memory", "swept", 84 },
     { "memory", "memory", 2 },
+    { "memory", "still", 22 },
     { "stated", "create", 4 },
     { "stated", "deployed", 239 },
     { "stated", "backed", 67 },
@@ -107,7 +108,8 @@ static const rules_part_t PARTS[] = {
     { "shape", "shape", 15 },
     { "stray", "strayed", 8 },
     { "cuts", "cuts", 242 },
-    { "guarded", "guarded", 97 }
+    { "guarded", "guarded", 25 },
+    { "fenced", "fenced", 73 }
 };
 
 uint32_t rules_list_parts(const rules_part_t **parts)

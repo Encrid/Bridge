@@ -69,6 +69,7 @@ typedef struct {
     const char *ran;
     bool kept;
     bool writes;
+    bool insists;
     char name[48];
     char why[256];
 } abi_plan_t;

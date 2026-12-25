@@ -40,6 +40,21 @@ int64_t inputs_relay(bridge_world_t *w, const bridge_relay_t *r);
 int inputs_apply(bridge_world_t *w, const void *at, uint64_t len);
 int inputs_seed(bridge_world_t *w, const void *at, uint64_t len);
 [[nodiscard]] int inputs_run_phase(bridge_world_t *w, const char *phase);
+void inputs_run_frames(bridge_world_t *w, int count);
+
+/*
+** From on, each phase runs with no memory: each call of the system for a block
+** or a thread in it is refused. Then taken counts the phases that made one.
+*/
+typedef struct {
+    bool on;
+    bool lies;
+    uint32_t phases;
+    uint32_t taken;
+} inputs_still_t;
+
+extern inputs_still_t inputs_still;
+
 [[nodiscard]] int inputs_order(bridge_world_t *w, const bridge_order_t *pairs,
     uint32_t count);
 
@@ -56,6 +71,7 @@ int inputs_seed(bridge_world_t *w, const void *at, uint64_t len);
         #define bridge_apply_image inputs_apply
         #define bridge_seed_image inputs_seed
         #define bridge_run_phase inputs_run_phase
+        #define host_run_frames_unsaid inputs_run_frames
         #define bridge_set_order inputs_order
     #endif
 

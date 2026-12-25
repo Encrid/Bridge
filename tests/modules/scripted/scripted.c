@@ -5,6 +5,13 @@
 */
 #include "scripted.h"
 
+#if defined(SCRIPTED_INSISTS)
+/* The backend of the tests hands on the calls after a refused one. */
+TEST_EXPORT void test_enter_after_refusal(void)
+{
+}
+#endif
+
 /*
 ** A module that runs the plan its settings give: each step is 1 call of an
 ** ABI entry, at init or at a run of the system act. A rule makes the plan.

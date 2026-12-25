@@ -40,6 +40,9 @@ static const word_fault_t WORD_FAULTS[] = {
     { "declare_desc_outside", word_make_struct, WORD_CALL, D_DESC, WORD_OUT,
         20, 0, nullptr, "declare: a name or a descriptor lies outside the "
         "scratch arena", false },
+    { "declare_desc_long", word_make_struct, WORD_CALL, D_DESC_LEN,
+        WORD_FROM, ABI_SCRATCH + 1, 1 << 30, nullptr, "declare: a name or a "
+        "descriptor lies outside the scratch arena", false },
     { "declare_kind", word_make_struct, WORD_CALL, D_KIND, WORD_FROM, 5,
         900, nullptr, "type '$n': its kind is $v, which is no value of enum "
         "bridge_kind", false },
@@ -74,6 +77,10 @@ static const word_fault_t WORD_FAULTS[] = {
         "a string or a reference that clears or cascades", false },
     { "unknown_field", word_make_struct, WORD_BLOB, 0, WORD_NAMED, 0, 0,
         "{ Gone x; }", "type '$n': its descriptor says 'Gone', "
+        "which is neither a type a field can be nor one its namespace has "
+        "declared", false },
+    { "field_tag", word_make_struct, WORD_BLOB, 0, WORD_NAMED, 0, 0,
+        "{ Flag x; }", "type '$n': its descriptor says 'Flag', "
         "which is neither a type a field can be nor one its namespace has "
         "declared", false },
     { "declare_sets", word_make_set, WORD_CALL, D_STORAGE, WORD_IS,
@@ -143,6 +150,12 @@ static const word_fault_t WORD_FAULTS[] = {
     { "system_phase", word_make_system, WORD_BLOB, B_PHASE,
         WORD_NAMED, 0, 0, "nowhere", "a system names phase 'nowhere', which "
         "the deployment did not declare", false },
+    { "system_phase_long", word_make_system, WORD_BLOB, B_PHASE, WORD_NAMED,
+        0, 0, "nowhere-nowhere-nowhere-nowhere-nowhere-nowhere", "a system "
+        "names phase 'nowhere-nowhere-nowhere-nowhere-nowhere-', which the "
+        "deployment did not declare", false },
+    { "system_name_heard", word_make_second, WORD_BLOB, B_NAME, WORD_NAMED,
+        0, 0, "hear", "'hear' is registered twice", false },
     { "term_slot", word_make_system, WORD_TERM, T_NEXT + T_SLOT, WORD_PAST,
         0, 900, nullptr, "term 1 of system '$s' names slot $v, which it "
         "never declared", false },

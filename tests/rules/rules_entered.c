@@ -121,7 +121,7 @@ static int64_t spawn_in(bridge_world_t *w, uint8_t *room,
     return (bridge_spawn_in(w, 0, (uint64_t *)room, 1));
 }
 
-static int64_t write(bridge_world_t *w, [[maybe_unused]] uint8_t *room,
+static int64_t write_none(bridge_world_t *w, [[maybe_unused]] uint8_t *room,
     [[maybe_unused]] uint32_t at)
 {
     const bridge_edit_t e = { BRIDGE_EDIT_DESTROY, 0, 1ull << 32, nullptr };
@@ -296,7 +296,7 @@ static const entered_fn_t FUNCTIONS[] = {
     { "bridge_spawn", GIVES_1, spawn },
     { "bridge_spawn_at", GIVES_1, spawn_at },
     { "bridge_spawn_in", GIVES_1, spawn_in },
-    { "bridge_write", GIVES_1, write },
+    { "bridge_write", GIVES_1, write_none },
     { "bridge_alloc", GIVES_LESS, alloc },
     { "bridge_apply_image", GIVES_LESS, apply },
     { "bridge_seed_image", GIVES_LESS, seed },

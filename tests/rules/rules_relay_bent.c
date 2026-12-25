@@ -23,6 +23,7 @@ enum bend : uint32_t {
     BEND_TEXT,
     BEND_ITSELF,
     BEND_TWICE,
+    BEND_RENAMES,
     BENDS
 };
 
@@ -144,6 +145,20 @@ static void bend_twice(const bending_t *b, uint32_t i, const char *name)
         "'a' twice", name);
 }
 
+/* The old names of an old description have no end. */
+static void bend_renames(const bending_t *b, uint32_t i, const char *name)
+{
+    static const char *const RENAMES[3] = { "", "a b", "a b; c d; a" };
+    bridge_declared_t *d = get_old(b, i);
+
+    d->kind = BRIDGE_STRUCT;
+    d->desc_len = (uint32_t)snprintf((char *)b->o->room[i] + d->desc, 64,
+        "{ char a; } was { %s", RENAMES[rules_below(b->r, 3)]);
+    b->o->was[i].len = d->desc + d->desc_len;
+    snprintf(b->x->refusal, RELAY_TEXT, "type '%s': its descriptor says 'the "
+        "end of it' where a rename ends", name);
+}
+
 /* A description whose text does not make the type that it states. */
 static void bend_type(const bending_t *b, uint32_t i, enum bend k)
 {
@@ -168,6 +183,8 @@ static void bend_type(const bending_t *b, uint32_t i, enum bend k)
     }
     if (k == BEND_TWICE)
         bend_twice(b, i, name);
+    if (k == BEND_RENAMES)
+        bend_renames(b, i, name);
     if (k != BEND_ITSELF)
         return;
     d->kind = BRIDGE_STRUCT;

@@ -36,6 +36,7 @@ constexpr uint32_t RULES_FILE = 100000;
 uint32_t rules_list_parts(const rules_part_t **parts);
 const rules_part_t *rules_find_part(const char *name);
 rules_rule_fn_t rules_find(const char *name);
+void rules_drop_needs(void);
 
 [[nodiscard]] uint32_t rules_read_seeds(const char *path, uint64_t *seeds);
 bool rules_run_part(const char *name, rules_rule_fn_t run,

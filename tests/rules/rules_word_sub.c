@@ -12,10 +12,9 @@
 ** Adds a system or an observer of 2 terms. Its changes and what it runs
 ** after are blobs, so a fault can spoil a word of each.
 */
-static void add_sub(word_plan_t *q, rules_rng_t *r, uint32_t events,
+static void add_sub(word_plan_t *q, const char *name, uint32_t events,
     const bridge_term_t *terms)
 {
-    const char *name = abi_free_name(&q->p, r, events);
     const uint32_t len = (uint32_t)strlen(name);
     const uint32_t zero = 0;
     const uint32_t first = q->p.blob_count;
@@ -48,7 +47,7 @@ static void add_terms(word_plan_t *q, rules_rng_t *r, uint32_t events,
         (enum bridge_oper)what[1], 0 }, { q->slot[what[2]], BRIDGE_READ,
         (enum bridge_oper)what[3], 0 } };
 
-    add_sub(q, r, events, terms);
+    add_sub(q, abi_free_name(&q->p, r, events), events, terms);
 }
 
 void word_make_system(word_plan_t *q, rules_rng_t *r)
@@ -57,6 +56,20 @@ void word_make_system(word_plan_t *q, rules_rng_t *r)
         | 1u << WORD_DIRECT);
     add_terms(q, r, 0, (uint32_t[4]){ WORD_POS, BRIDGE_AND, WORD_FLAG,
         BRIDGE_AND });
+}
+
+/* A system after the observer hear. */
+void word_make_second(word_plan_t *q, rules_rng_t *r)
+{
+    bridge_term_t terms[2] = { { 0, BRIDGE_READ, BRIDGE_AND, 0 },
+        { 0, BRIDGE_READ, BRIDGE_AND, 0 } };
+
+    word_base(q, r, 0);
+    terms[0].slot = q->slot[WORD_POS];
+    terms[1].slot = q->slot[WORD_FLAG];
+    add_sub(q, "hear", BRIDGE_ON_ATTACH, terms);
+    add_sub(q, "look", 0, terms);
+    q->p.ran = "ran look";
 }
 
 /* A system that skips a frame with no row of its 1 selecting term. */
