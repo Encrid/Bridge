@@ -1,0 +1,111 @@
+/*
+** Copyright (C) 2026 Enkrid
+**
+** Under the GNU Affero General Public License, version 3 only: see license.
+*/
+#include <stdio.h>
+#include <string.h>
+
+#include "bridge_abi.h"
+#include "rules_kept.h"
+
+/*
+** The share of a module grows at each reload, and a neighbour takes the bytes
+** after it each time, so the share gets a drawn count of ranges: also more
+** than the list of the owned ranges holds. The module reads the first ranges
+** there, and its rows of access: docs/extern/bridge_abi.h.md, *owned*.
+*/
+constexpr uint32_t RANGED_MOST = 10;
+
+static const char ME[] = "pa:one@0.1.0";
+
+typedef struct {
+    plan_world_t w;
+    int64_t share;
+    int64_t listed;
+} ranged_t;
+
+static void state_share(bridge_module_config_t *cfg, void *ud)
+{
+    const ranged_t *s = ud;
+
+    cfg->persistent = s->share;
+}
+
+static void set_arena(host_t *h, void *)
+{
+    h->cfg.budget.persistent = 1 << 14;
+    h->cfg.budget.modules = RANGED_MOST + 1;
+}
+
+static bool load(ranged_t *s, bool again)
+{
+    const plan_module_t m = { .identity = ME, .file = "planned",
+        .reload = again, .state = state_share, .ud = s };
+    plan_t p = {};
+
+    plan_add(&p, "t 1 1 4 4 pa:T0 { uint32_t v; }");
+    plan_add(&p, "t 1 1 4 4 pa:T1 { uint32_t v; }");
+    plan_add(&p, "l 3");
+    plan_add(&p, "s update 0.1.1,1.2.1 - -");
+    return (!plan_load(&s->w, &p, &m));
+}
+
+static bool load_next(ranged_t *s, uint32_t k)
+{
+    char identity[24];
+    const plan_module_t m = { .identity = identity, .file = "planned-two",
+        .state = state_share, .ud = s };
+    const plan_t p = {};
+
+    (void)snprintf(identity, sizeof(identity), "n%u:next@0.1.0", k);
+    return (!plan_load(&s->w, &p, &m));
+}
+
+/* The module reads the ranges of its share, but no more than 8 of them. */
+static bool judge(const ranged_t *s, uint32_t ranges, rules_try_t *t)
+{
+    const uint32_t want = ranges < BRIDGE_OWNED_CAP ? ranges
+        : BRIDGE_OWNED_CAP;
+
+    for (uint32_t i = 0; i < plan_heard.count; i++) {
+        const plan_record_t *k = &plan_heard.r[i];
+
+        if (!strcmp(k->text, "owned") && k->arg[0] == want
+            && k->arg[1] == s->listed && !plan_heard.strange)
+            return (true);
+    }
+    return (kept_fail(t, "of %u ranges the module does not read %u with %lld "
+        "bytes", ranges, want, (long long)s->listed));
+}
+
+bool rules_ranged(rules_try_t *t)
+{
+    static ranged_t s;
+    static uint32_t full;
+    rules_rng_t r = { t->seed ^ 0x67332667ffc00b31ull };
+    const uint32_t count = 4 + rules_below(&r, RANGED_MOST - 3);
+    int64_t own = 16;
+    bool ok;
+
+    s = (ranged_t){ .w = { .set = set_arena }, .share = own,
+        .listed = own };
+    ok = !plan_open(&s.w) && load(&s, false);
+    for (uint32_t k = 1; ok && k < count; k++) {
+        s.share = 16;
+        ok = load_next(&s, k);
+        s.share = 16 + 8 * rules_below(&r, 8);
+        own += s.share;
+        s.listed += k < BRIDGE_OWNED_CAP ? s.share : 0;
+        s.share = own;
+        plan_forget();
+        ok = ok && load(&s, true) && !bridge_run_phase(s.w.h.w, "update")
+            && judge(&s, k + 1, t);
+    }
+    full += ok && count >= 8;
+    if (!ok)
+        (void)kept_fail(t, "no larger share: %s", plan_heard.error);
+    plan_close(&s.w);
+    rules_need("a share of 8 ranges or more", full);
+    return (ok);
+}

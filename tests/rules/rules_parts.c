@@ -61,6 +61,9 @@ static const rules_part_t PARTS[] = {
     { "world", "written", 4 },
     { "world", "heard", 8 },
     { "world", "heir", 4 },
+    { "world", "counted", 8 },
+    { "world", "staked", 8 },
+    { "world", "strips", 4 },
     { "world", "unload-held", 2 },
     { "world", "unload-policy", 4 },
     { "modules", "load", 2 },
@@ -71,6 +74,7 @@ static const rules_part_t PARTS[] = {
     { "modules", "reclone", 8 },
     { "modules", "churn", 3 },
     { "modules", "share", 2 },
+    { "modules", "ranged", 8 },
     { "modules", "workers", 4 },
     { "modules", "usage", 4 },
     { "modules", "listed", 210 },
@@ -100,6 +104,11 @@ static const rules_part_t PARTS[] = {
     { "peers", "guest", 16 },
     { "peers", "remains", 16 },
     { "peers", "halted", 8 },
+    { "peers", "brim", 8 },
+    { "peers", "returned", 8 },
+    { "peers", "shares", 8 },
+    { "peers", "dropped", 8 },
+    { "peers", "traces", 8 },
     { "spoiled", "spoiled", 4 },
     { "spoiled", "forged", 8 },
     { "spoiled", "crowded", 4 },
@@ -109,7 +118,7 @@ static const rules_part_t PARTS[] = {
     { "stray", "strayed", 8 },
     { "cuts", "cuts", 242 },
     { "guarded", "guarded", 25 },
-    { "fenced", "fenced", 73 }
+    { "fenced", "fenced", 82 }
 };
 
 uint32_t rules_list_parts(const rules_part_t **parts)
