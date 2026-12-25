@@ -139,39 +139,45 @@ static bool try_late(uint32_t late, rules_rng_t *r, rules_try_t *t)
     return (ok);
 }
 
-static bool open_sized(plan_world_t *w, uint32_t storage, uint32_t words,
-    rules_try_t *t)
+/* A world with 1 type of words in an array of that name. */
+static bool open_typed(plan_world_t *w, uint32_t storage, uint32_t words,
+    char name)
 {
     const plan_module_t m = { .identity = ME, .file = "planned" };
     plan_t p = {};
 
     *w = (plan_world_t){ .wide = true };
-    plan_add(&p, "t 1 %u %u 4 pa:T { uint32_t v[%u]; }", storage, 4 * words,
-        words);
-    return ((!plan_open(w) && !plan_load(w, &p, &m))
-        || kept_fail(t, "no world: %s", plan_heard.error));
+    plan_add(&p, "t 1 %u %u 4 pa:T { uint32_t %c[%u]; }", storage, 4 * words,
+        name, words);
+    return (!plan_open(w) && !plan_load(w, &p, &m));
 }
 
 /*
-** A type of the image has another size here, and the same storage layout. The
-** refusal names the type.
+** A type of the image has another size here, or the same size and another
+** field, or another storage. The refusal says which:
+** docs/extern/bridge.h.md, *bridge_apply_image*.
 */
-static bool try_sized(uint32_t storage, rules_rng_t *r, rules_try_t *t)
+static bool try_typed(uint32_t turn, rules_rng_t *r, rules_try_t *t)
 {
-    static const char NAMED[] = "the image is refused: type 'pa:T' ";
+    const uint32_t storage = 1 + turn / 3;
     const uint32_t words = 1 + rules_below(r, 3);
+    const uint32_t more = turn % 3 ? 0 : 1 + rules_below(r, 3);
+    char want[160] = "the image is refused: type 'pa:T' has other fields or "
+        "another storage in the image";
     plan_world_t from = {};
     plan_world_t to = {};
     rules_bytes_t image = {};
-    bool ok = open_sized(&from, storage, words, t)
-        && open_sized(&to, storage, words + 1 + rules_below(r, 3), t);
+    bool ok = open_typed(&from, storage, words, 'v') && open_typed(&to,
+        turn % 3 == 2 ? storage % 4 + 1 : storage, words + more,
+        turn % 3 == 1 ? 'w' : 'v');
 
+    if (more)
+        snprintf(want, sizeof(want), "the image is refused: type 'pa:T' is "
+            "%u bytes in the image and %u bytes in this world", 4 * words,
+            4 * (words + more));
+    ok = ok || kept_fail(t, "no world: %s", plan_heard.error);
     image = ok ? rules_take(from.h.w, -1) : image;
-    plan_forget();
-    ok = ok && ((bridge_apply_image(to.h.w, image.at, (uint64_t)image.len)
-        == 1 && !strncmp(plan_heard.error, NAMED, sizeof(NAMED) - 1))
-        || kept_fail(t, "storage %u: another size gives '%s'", storage,
-            plan_heard.error));
+    ok = ok && judge(&to, image, want, t);
     free(image.at);
     plan_close(&from);
     plan_close(&to);
@@ -206,8 +212,7 @@ bool rules_older(rules_try_t *t)
     }
     for (uint32_t late = 6; ok && late < 11; late++)
         ok = try_late(late, &r, t);
-    for (uint32_t storage = BRIDGE_TABLE; ok && storage
-        <= BRIDGE_DIRECT_INDEXED; storage++)
-        ok = try_sized(storage, &r, t);
+    for (uint32_t turn = 0; ok && turn < 12; turn++)
+        ok = try_typed(turn, &r, t);
     return (ok);
 }
