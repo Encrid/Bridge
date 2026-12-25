@@ -69,6 +69,14 @@ void planned_write_share(const test_api_t *api)
         to[4 + (v >> 7 * i & 0xffffu) % (planned.share[1] - 4)]++;
 }
 
+/* w <at> <count>: the head that system sa writes, plus 1, and its count. */
+static void set_counted([[maybe_unused]] const test_api_t *api,
+    planned_line_t *l)
+{
+    planned.counted[0] = planned_read_number(l) + 1;
+    planned.counted[1] = planned_read_number(l);
+}
+
 /* tests/rules/rules_plan.h tells each line. */
 static const planned_letter_t LETTERS[] = { { 't', planned_declare },
     { 'f', planned_find }, { 'l', set_leads }, { 'p', set_policy }, { 's', planned_add_system },
@@ -79,7 +87,7 @@ static const planned_letter_t LETTERS[] = { { 't', planned_declare },
     { 'd', planned_declare_raw },
     { 'b', planned_state_lists }, { 'e', planned_call_raw },
     { 'z', planned_set_ends }, { 'm', take_share },
-    { 'n', set_skips }, { 'g', planned_set_seek } };
+    { 'n', set_skips }, { 'w', set_counted }, { 'g', planned_set_seek } };
 
 static void follow_line(const test_api_t *api, const char *at, uint32_t len)
 {
@@ -105,6 +113,7 @@ static void follow_plan(const test_api_t *api)
     uint32_t count = h->setting_count;
 
     memset(&planned, 0, sizeof(planned));
+    planned.room = h->changes_left;
     planned.policy = BRIDGE_STRIP;
     planned.made_count = 1;
     for (uint32_t i = 0; i < count; i++) {

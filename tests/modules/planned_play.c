@@ -75,6 +75,7 @@ void planned_play(const test_api_t *api, const uint32_t *w)
 {
     const uint64_t id = played_id(planned.made, planned.made_count, w[1]);
 
+    planned_queue(api);
     if (w[0] == PLAYED_SPAWN)
         keep_id(api, api->spawn(api));
     else if (w[0] == PLAYED_CLONE)

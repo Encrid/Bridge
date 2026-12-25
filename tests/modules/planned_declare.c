@@ -49,6 +49,7 @@ void planned_declare(const test_api_t *api, planned_line_t *l)
     d.desc_len = (uint32_t)(l->end - l->at);
     d.desc = d.desc_len ? test_put(api, l->at, d.desc_len) : 0;
     planned.sizes[k] = d.size;
+    planned.aligns[k] = d.align;
     planned.sparse[k] = d.storage == BRIDGE_SPARSE_SET;
     planned.types[k] = api->declare(api, test_put(api, &d, sizeof(d)));
     planned.type_count++;
@@ -81,6 +82,7 @@ void planned_declare_raw(const test_api_t *api, planned_line_t *l)
     d.desc_len = l->end > l->at ? (uint32_t)(l->end - l->at) : 0;
     d.desc = d.desc_len ? test_put(api, l->at, d.desc_len) : 0;
     planned.sizes[k] = d.size;
+    planned.aligns[k] = d.align;
     planned.sparse[k] = d.storage == BRIDGE_SPARSE_SET;
     planned.types[k] = api->declare(api, test_put(api, &d, sizeof(d)));
     planned.type_count++;
