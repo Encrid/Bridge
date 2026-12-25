@@ -18,8 +18,7 @@
 ** *bridge_unload* of docs/extern/bridge.h.md: each instance ends 1 time, if
 ** its first call ended well, and while its entities hold their values. A
 ** change of a shutdown applies, but for an instance that is dropped. A phase
-** follows each spawn of the host: src/bridge/bridge_spawn.c gives its module
-** no work, so a barrier alone does not hand the id out.
+** follows only some spawns of the host, so a barrier alone hands the id out.
 */
 constexpr uint32_t LIVES_STEPS = 20;
 constexpr uint32_t LIVES_LINES = 8;
@@ -153,7 +152,7 @@ static bool start(lives_t *s, rules_rng_t *r, uint32_t step, rules_try_t *t)
         rules_below(r, 2) ? 0 : rules_below(r, 4), rules_below(r, 5) == 0,
         0 };
     if (bridge_spawn(s->w.h.w, LIVES_OTHER, &x->doomed, 1)
-        || bridge_run_phase(s->w.h.w, "update"))
+        || (rules_below(r, 2) && bridge_run_phase(s->w.h.w, "update")))
         return (kept_fail(t, "no spawn: %s", plan_heard.error));
     if (x->dropped) {
         m.losses = GONE;
