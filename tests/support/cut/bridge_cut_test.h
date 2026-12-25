@@ -10,6 +10,8 @@
 
 /* The steps of work that the test build of Bridge counted, or 0 in another. */
 uint64_t cut_work(void);
+bool cut_ticks(uint32_t step);
+void bridge_ticks_set(uint32_t step);
 uint64_t bridge_work_done(void);
 
 int bridge_cut_select(const char *name);

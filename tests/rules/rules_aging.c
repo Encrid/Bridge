@@ -1,0 +1,168 @@
+/*
+** Copyright (C) 2026 Enkrid
+**
+** Under the GNU Affero General Public License, version 3 only: see license.
+*/
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "bridge_cut_test.h"
+#include "rules_kept.h"
+
+/*
+** 2 worlds have the same history. The first one is young. The tick of the
+** other one passes multiples of 2^29 while its marks exist. So the deltas of
+** the old one hold the rows of the young one, and no other. Only the test
+** build moves the tick far enough for marks that are older than 2^31 ticks:
+** there each step is 2^26 ticks, and else 1.
+*/
+constexpr uint32_t AGING_TYPES = 4;
+constexpr uint32_t AGING_ENTITIES = 9;
+constexpr uint32_t AGING_ROUNDS = 64;
+constexpr uint32_t AGING_LAGS = 3;
+constexpr uint32_t AGING_STEP = 1u << 26;
+constexpr uint32_t AGING_ROWS = 4;
+constexpr uint32_t AGING_SEEN = 64;
+
+static const char ME[] = "pa:one@0.1.0";
+
+typedef struct {
+    plan_world_t w;
+    uint32_t step;
+    uint32_t types[AGING_TYPES];
+    uint64_t ids[AGING_ENTITIES];
+    int64_t takes[AGING_ROUNDS + 1];
+} aging_t;
+
+static bool open_world(aging_t *s, uint32_t tick, rules_try_t *t)
+{
+    static const uint32_t STORAGES[AGING_TYPES] = { 1, 1, 2, 4 };
+    const plan_module_t m = { .identity = ME, .file = "planned" };
+    char name[16];
+    plan_t p = {};
+
+    for (uint32_t k = 0; k < AGING_TYPES; k++)
+        plan_add(&p, "t 1 %u 4 4 pa:T%u { uint32_t v; }", STORAGES[k], k);
+    s->w = (plan_world_t){ .wide = true };
+    (void)cut_ticks(s->step);
+    if (plan_open(&s->w) || plan_load(&s->w, &p, &m)
+        || bridge_spawn(s->w.h.w, ME, s->ids, AGING_ENTITIES))
+        return (kept_fail(t, "no world: %s", plan_heard.error));
+    for (uint32_t k = 0; k < AGING_TYPES; k++) {
+        (void)snprintf(name, sizeof(name), "pa:T%u", k);
+        s->types[k] = plan_find_type(s->w.h.w, name);
+    }
+    if (tick && !kept_pass(&s->w, tick, t))
+        return (false);
+    return (!bridge_run_phase(s->w.h.w, "update") || kept_fail(t,
+        "no first phase: %s", plan_heard.error));
+}
+
+/* 0 to 2 edits of a small part of the entities, and at times a spawn. */
+static bool play(aging_t *s, uint64_t draw)
+{
+    rules_rng_t r = { draw };
+    bridge_edit_t e[2];
+    uint32_t values[2];
+    uint64_t id;
+    const uint32_t n = rules_below(&r, 3);
+    bool ok = rules_below(&r, 4) || !bridge_spawn(s->w.h.w, ME, &id, 1);
+
+    for (uint32_t i = 0; i < n; i++) {
+        const uint32_t e_at = rules_below(&r, 6) ? rules_below(&r, 3)
+            : rules_below(&r, AGING_ENTITIES);
+
+        values[i] = (uint32_t)rules_next(&r);
+        e[i] = (bridge_edit_t){ rules_below(&r, 3) ? BRIDGE_EDIT_ATTACH
+            : BRIDGE_EDIT_DETACH, s->types[rules_below(&r, AGING_TYPES)],
+            s->ids[e_at], &values[i] };
+    }
+    return (ok && (!n || !bridge_write(s->w.h.w, ME, e, n))
+        && !bridge_run_phase(s->w.h.w, "update"));
+}
+
+/* The sections have the same lengths, and the rows the same bytes. */
+static bool judge_delta(aging_t s[2], uint32_t round, uint32_t from,
+    rules_try_t *t)
+{
+    rules_bytes_t d[2];
+    uint64_t at[2];
+    uint64_t len[2];
+    bool ok = true;
+
+    for (uint32_t i = 0; i < 2; i++)
+        d[i] = rules_take(s[i].w.h.w, s[i].takes[from]);
+    for (uint32_t id = 0; ok && id < RULES_SECTIONS; id++) {
+        for (uint32_t i = 0; i < 2; i++)
+            len[i] = rules_section(d[i], id, &at[i]);
+        ok = len[0] == len[1] && (id != AGING_ROWS || (at[0] && at[1]
+            && !memcmp(d[0].at + at[0], d[1].at + at[1], len[0] + 16)));
+        if (!ok)
+            (void)kept_fail(t, "round %u, since round %u: section %u of the "
+                "delta has %llu bytes in a young world, and %llu in an old "
+                "one, or other rows", round, from, id + 1,
+                (unsigned long long)len[0], (unsigned long long)len[1]);
+    }
+    free(d[0].at);
+    free(d[1].at);
+    return (ok);
+}
+
+static bool judge_list(aging_t s[2], uint32_t round, uint32_t from,
+    rules_try_t *t)
+{
+    bridge_changed_t list[2][AGING_SEEN] = {};
+    int n[2];
+
+    for (uint32_t i = 0; i < 2; i++)
+        n[i] = bridge_read_changes(s[i].w.h.w, (uint32_t)s[i].takes[from],
+            list[i], AGING_SEEN);
+    return ((n[0] == n[1] && !memcmp(list[0], list[1], sizeof(list[0])))
+        || kept_fail(t, "round %u, since round %u: a young world lists %d "
+            "changes, and an old one %d, or others", round, from, n[0],
+            n[1]));
+}
+
+static bool play_round(aging_t s[2], uint32_t round, uint64_t draw,
+    rules_try_t *t)
+{
+    const uint32_t lag = 1 + (uint32_t)(draw >> 40) % AGING_LAGS;
+    const uint32_t from = round > lag ? round - lag : 0;
+
+    for (uint32_t i = 0; i < 2; i++) {
+        (void)cut_ticks(s[i].step);
+        if (!play(&s[i], draw))
+            return (kept_fail(t, "no round: %s", plan_heard.error));
+    }
+    for (uint32_t i = 0; i < 2; i++)
+        s[i].takes[round] = bridge_read_tick(s[i].w.h.w);
+    return (judge_delta(s, round, from, t) && judge_list(s, round, from, t));
+}
+
+/*
+** The age of a world changes nothing that it tells: docs/extern/bridge.h.md,
+** *bridge_take_delta* and *bridge_read_changes*.
+*/
+bool rules_aging(rules_try_t *t)
+{
+    static aging_t s[2];
+    rules_rng_t r = { t->seed ^ 0x6a09e667f3bcc909ull };
+    const bool far = cut_ticks(1);
+    const uint32_t near = (1 + rules_below(&r, 8)) * (1u << 29) - 1
+        - rules_below(&r, AGING_ROUNDS);
+    bool ok;
+
+    memset(s, 0, sizeof(s));
+    s[0].step = 1;
+    s[1].step = far ? AGING_STEP : 1;
+    ok = open_world(&s[0], 0, t) && open_world(&s[1], far ? 0 : near, t);
+    for (uint32_t i = 0; ok && i < 2; i++)
+        s[i].takes[0] = bridge_read_tick(s[i].w.h.w);
+    for (uint32_t i = 1; ok && i <= AGING_ROUNDS; i++)
+        ok = play_round(s, i, rules_next(&r), t);
+    (void)cut_ticks(1);
+    plan_close(&s[0].w);
+    plan_close(&s[1].w);
+    return (ok);
+}

@@ -24,7 +24,9 @@ An entity that carries nothing is in no table, and matches nothing.
 So an observer of two terms hears an entity when it comes to carry both, by the attach that completes the pair.
 An entity that gets a component and loses it in one phase is not heard.
 The other cases are in `docs/extern/bridge_abi.h.md`, *observe*.
-An observer gets one call for an entity at a barrier, with the events that hold.
+An observer hears an entity one time for each step of a barrier that changes it, with the events of that step.
+The changes of the modules are 1 step. A cascade is a later one, and so is each type that an unload removes.
+
 Storage tells the observers in their order: `docs/intern/storage/storage_terms.c.md`, *A record of terms*.
 
 A husk is not gone after its destroy, at a barrier or at a delete: it carries the types of `husk_types` that it had.

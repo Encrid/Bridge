@@ -58,3 +58,33 @@ bool kept_age(plan_world_t *w, rules_rng_t *r, rules_try_t *t)
     rules_need("a tick that wrapped", wrapped);
     return (ok);
 }
+
+/* Puts another tick in an image: the header and the section of the world. */
+static bool raise(plan_world_t *w, uint32_t tick, rules_try_t *t)
+{
+    rules_bytes_t b = rules_take(w->h.w, -1);
+    uint64_t at;
+    bool ok = rules_section(b, 1, &at) >= 8 && at;
+
+    if (ok) {
+        memcpy(b.at + 16, &tick, 4);
+        memcpy(b.at + at + 20, &tick, 4);
+        ok = !bridge_apply_image(w->h.w, b.at, (uint64_t)b.len)
+            && bridge_read_tick(w->h.w) == tick;
+    }
+    free(b.at);
+    return (ok || kept_fail(t, "no tick %u: %s", tick, plan_heard.error));
+}
+
+/* Takes the tick there, and runs each multiple of 2^29 between as a world. */
+bool kept_pass(plan_world_t *w, uint32_t tick, rules_try_t *t)
+{
+    uint32_t last = (uint32_t)bridge_read_tick(w->h.w) | 0x1fffffffu;
+    bool ok = true;
+
+    while (ok && last < tick) {
+        ok = raise(w, last, t) && !bridge_run_phase(w->h.w, "update");
+        last += 1u << 29;
+    }
+    return (ok && raise(w, tick, t));
+}

@@ -28,6 +28,13 @@ uint64_t cut_work(void)
     return (0);
 }
 
+/* Sets how far a barrier moves the tick. Gives whether this build can. */
+bool cut_ticks(uint32_t step)
+{
+    (void)step;
+    return (false);
+}
+
 /*
 ** Runs the line, and gives 1 if the program found a fault. system gives the
 ** exit code itself on Windows, and 256 times it on POSIX. Each other status
