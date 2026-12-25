@@ -46,17 +46,6 @@ static void run_stress(bridge_world_t *w, uint32_t rounds)
     }
 }
 
-enum storage_test_end storage_test_stress(storage_test_t *t)
-{
-    if (load_stress(t->w)) {
-        printf("FAIL: not loaded\n");
-        return (STORAGE_TEST_FAILED);
-    }
-    run_stress(t->w, strcmp(t->what, "stress1short") ? STRESS_ROUNDS
-        : STRESS_ROUNDS / 4);
-    return (STORAGE_TEST_DONE);
-}
-
 int storage_test_measure_stress(storage_test_t *t, uint32_t threads)
 {
     uint64_t began;

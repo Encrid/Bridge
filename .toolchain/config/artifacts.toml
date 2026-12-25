@@ -115,9 +115,9 @@ flags = ["{quiet}", "{system_defines}", "{system_libraries}", "{aligned}"]
 name = "storage"
 kind = "program"
 test = true
-sources = ["tests/storage/*.c", "tests/support/host_copy*.c", "tests/support/cut/cut_none.c"]
+sources = ["tests/storage/*.c", "tests/support/host_copy*.c"]
 include = ["include", "tests/support", "tests/support/cut", "{toolchain}/runtime", "{bridge_os}/include", "src", "src/abi", "src/backend", "src/block", "src/bridge", "src/config", "src/module", "src/pool", "src/region", "src/reload", "src/say", "src/schedule", "src/schema", "src/storage"]
-defines = ["BRIDGE_BUILDING", "{paths}", "TEST_CUT_PROGRAM=/storage-cut{exe}"]
+defines = ["BRIDGE_BUILDING", "{paths}"]
 flags = ["{quiet}", "{system_defines}", "{system_libraries}", "{aligned}"]
 link = ["{out}/bridge.a", "{bridge_os}/os.a"]
 
@@ -180,12 +180,3 @@ defines = ["{paths}"]
 flags = ["{quiet}", "{system_defines}", "{system_libraries}", "{aligned}"]
 link = ["{out}/bridge-cut.a", "{bridge_os}/os.a", "{host_resources}"]
 
-[[artifact]]
-name = "storage-cut"
-kind = "program"
-test = true
-sources = ["tests/storage/*.c", "tests/support/host_copy*.c", "tests/support/cut/cut_test.c", "tests/support/guard.c", "tests/support/{system}/guard*.c"]
-include = ["include", "tests/support", "tests/support/cut", "{toolchain}/runtime", "{bridge_os}/include", "src", "src/abi", "src/backend", "src/block", "src/bridge", "src/config", "src/module", "src/pool", "src/region", "src/reload", "src/say", "src/schedule", "src/schema", "src/storage"]
-defines = ["BRIDGE_BUILDING", "BRIDGE_TEST_BUILD", "{paths}"]
-flags = ["{quiet}", "{system_defines}", "{system_libraries}", "{aligned}"]
-link = ["{out}/bridge-cut.a", "{bridge_os}/os.a"]

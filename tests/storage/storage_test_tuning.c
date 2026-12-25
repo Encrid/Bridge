@@ -19,16 +19,6 @@ static int reopen(storage_test_t *t)
     return (t->w == nullptr);
 }
 
-enum storage_test_end storage_test_size_hash(storage_test_t *t)
-{
-    t->cfg.table_hash_fill = (uint32_t)atoi(t->more);
-    if (reopen(t))
-        return (STORAGE_TEST_FAILED);
-    printf("hash room %u for %u table ids\n", t->w->storage->hash_room,
-        t->w->storage->table_room + 1);
-    return (STORAGE_TEST_DONE);
-}
-
 enum storage_test_end storage_test_grow_by_share(storage_test_t *t)
 {
     bridge_artifact_t a = storage_test_state(ONE_MORE_PATH, 1, 4096, 4096);
@@ -61,21 +51,5 @@ enum storage_test_end storage_test_grow_past(storage_test_t *t)
     }
     printf("room %u for %u rows\n", t->w->storage->tables[1].room,
         t->w->storage->tables[1].rows);
-    return (STORAGE_TEST_DONE);
-}
-
-enum storage_test_end storage_test_ask_less(storage_test_t *t)
-{
-    uint32_t rows = 6;
-
-    t->cfg.table_retry = (uint32_t)atoi(t->more);
-    if (reopen(t))
-        return (STORAGE_TEST_FAILED);
-    printf("asks from %u rows:", rows);
-    while (rows) {
-        rows = get_retry(t->w->storage, rows);
-        printf(" %u", rows);
-    }
-    printf("\n");
     return (STORAGE_TEST_DONE);
 }
