@@ -12,6 +12,8 @@ static const rules_entry_t RULES[] = {
     { "stray", rules_stray },
     { "strayed", rules_strayed },
     { "filtered", rules_filtered },
+    { "aging", rules_aging },
+    { "leaves", rules_leaves },
     { "shape", rules_shape },
     { "swept", rules_swept },
     { "joined", rules_joined },

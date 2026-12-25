@@ -24,7 +24,7 @@ why = "the rule spoiled gives each wrong image, and checks that the world stays 
 [[group]]
 doc = "docs/extern/bridge.h.md"
 heading = "A relay refused"
-count = 21
+count = 22
 trial = "relay-none"
 
 [[group]]
@@ -84,7 +84,7 @@ trial = "act-describe"
 [[group]]
 doc = "docs/extern/bridge_abi.h.md"
 heading = "At a reload"
-count = 14
+count = 15
 trial = "again-status"
 
 [[group]]

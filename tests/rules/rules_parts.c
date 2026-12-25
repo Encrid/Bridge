@@ -44,6 +44,8 @@ static const rules_part_t PARTS[] = {
     { "world", "cells", 12 },
     { "world", "changes", 4 },
     { "world", "filtered", 16 },
+    { "world", "aging", 4 },
+    { "world", "leaves", 4 },
     { "world", "written", 4 },
     { "world", "heard", 8 },
     { "world", "heir", 4 },
@@ -91,7 +93,7 @@ static const rules_part_t PARTS[] = {
     { "spoiled", "systems", 4 },
     { "shape", "shape", 15 },
     { "stray", "strayed", 8 },
-    { "cuts", "cuts", 218 }
+    { "cuts", "cuts", 224 }
 };
 
 uint32_t rules_list_parts(const rules_part_t **parts)

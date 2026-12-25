@@ -28,7 +28,7 @@ Each fault of the list `false` runs 1 part, with a cut of the test build or with
 | `descriptor` | The descriptor of a type gives the layout that C gives, or it is refused. | `declare` |
 | `statements` | A wrong word of a call of a module is refused, and its twin with no fault is taken. | `abi-fault`, `word`, `named`, `stated`, `terms`, `found` |
 | `retype` | A type that changes keeps each value that fits its new layout. | `reload`, `relay`, `relisted` |
-| `world` | After each barrier, the world, its lists and its records are those of a model of the calls. | `world`, `called`, `stray`, `doom`, `clone`, `tell`, `match`, `alloc`, `room`, `full`, `columns`, `cells`, `changes`, `filtered`, `written`, `heard`, `heir`, `unload-held`, `unload-policy` |
+| `world` | After each barrier, the world, its lists and its records are those of a model of the calls. | `world`, `called`, `stray`, `doom`, `clone`, `tell`, `match`, `alloc`, `room`, `full`, `columns`, `cells`, `changes`, `filtered`, `aging`, `leaves`, `written`, `heard`, `heir`, `unload-held`, `unload-policy` |
 | `modules` | A module that loads, reloads, fails or goes leaves the modules, the ids and the memory of the model. | `load`, `lives`, `destroy`, `revive`, `refail`, `reclone`, `churn`, `share`, `workers`, `usage`, `listed` |
 | `order` | The systems run in the order of the pairs, of the accesses and of the registration. | `levels`, `order`, `own`, `pairs` |
 | `phase` | A phase runs each system 1 time, and its answers give the records and the counts of the model. | `answers`, `phase`, `turns`, `slices`, `fail`, `gone`, `chain`, `losses`, `log`, `ring`, `mapped` |
@@ -56,6 +56,9 @@ A record also comes only on a thread that calls the world, and never on one of t
 The part `relay` also gives old descriptions that no Bridge wrote: many types, many old names, and types that hold one another too deep.
 It compares the steps of the relay with the bytes of the set, and it measures no time. `docs/intern/bridge/bridge_work.c.md` tells what a step is.
 Only the test build counts steps, so the program `rules` always reads 0. The rule `cuts` runs `relay` in the test build with no cut first, and holds this claim there.
+
+The part `aging` needs a world that is older than 2^31 ticks. The test build moves the tick by 2^26 at each step: `docs/intern/bridge/bridge_ticks.c.md`.
+In the program `rules`, the tick passes one multiple of 2^29.
 
 ## The model
 

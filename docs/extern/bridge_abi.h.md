@@ -687,6 +687,7 @@ A cascade takes its entities after the barrier applied the changes: *References*
 The first trigger has the events of the change. The second has `BRIDGE_ON_LEAVE`, if the entity matched the terms after the change. This holds too for an entity that the same phase made.
 
 An unload removes the components of a module one at a time. So an entity with 2 of them can come one time for each, with the events of that step.
+Two triggers of one entity with no other between them are one trigger, with the events of both.
 
 `observers` of the header is where the observer slots begin: a `bridge_list_t` for each slot.
 

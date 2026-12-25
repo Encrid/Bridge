@@ -80,6 +80,7 @@ false = [
     { name = "the cut reload_holder in the part reload", run = ["{out}/rules{exe}", "reload", "--seeds", "3", "--cut", "reload_holder"] },
     { name = "the cut relay_enum_gain in the part relay", run = ["{out}/rules{exe}", "relay", "--seeds", "3", "--cut", "relay_enum_gain"] },
     { name = "the cut relay_items_gone in the part relay", run = ["{out}/rules-cut{exe}", "relay", "--seeds", "8", "--cut", "relay_items_gone"], crash = true },
+    { name = "the cut relay_levels in the part relay", run = ["{out}/rules-cut{exe}", "relay", "--seeds", "3", "--cut", "relay_levels"], crash = true },
     { name = "the part relisted lossy", run = ["{out}/rules{exe}", "relisted", "--seeds", "300", "lossy"] },
 ]
 
@@ -106,6 +107,8 @@ false = [
     { name = "the cut cells_message in the part cells", run = ["{out}/rules{exe}", "cells", "--seeds", "12", "--cut", "cells_message"] },
     { name = "the cut changes_apart in the part changes", run = ["{out}/rules{exe}", "changes", "--seeds", "4", "--cut", "changes_apart"] },
     { name = "the cut systems_age in the part filtered", run = ["{out}/rules{exe}", "filtered", "--seeds", "8", "--cut", "systems_age"] },
+    { name = "the cut marks_drop in the part aging", run = ["{out}/rules{exe}", "aging", "--seeds", "4", "--cut", "marks_drop"] },
+    { name = "the cut leave_values in the part leaves", run = ["{out}/rules{exe}", "leaves", "--seeds", "4", "--cut", "leave_values"] },
     { name = "the cut written_apart in the part written", run = ["{out}/rules{exe}", "written", "--seeds", "4", "--cut", "written_apart"] },
     { name = "the cut clone_refilled in the part heard", run = ["{out}/rules{exe}", "heard", "--seeds", "8", "--cut", "clone_refilled"] },
     { name = "the cut storage_drop_lists in the part heir", run = ["{out}/rules{exe}", "heir", "--seeds", "4", "--cut", "storage_drop_lists"] },
@@ -253,7 +256,7 @@ name = "rules-exact"
 run = ["{out}/rules{exe}"]
 claims = { status = 0 }
 rows = [
-    { name = "bridge_take_image-a-seed-gives-the-same-hash-in-each-process", kind = "format", in = "determinism --seeds 3", claims = { line = ["determinism: seed 1: hash 443c4846b73e2a4b", "determinism: seed 2: hash ff6343dbea7cbf31", "determinism: seed 3: hash ef504e325e6d72a6"], lacks = ["FAIL"] }, false = "determinism --seeds 3 other" },
+    { name = "bridge_take_image-a-seed-gives-the-same-hash-in-each-process", kind = "format", in = "determinism --seeds 3", claims = { line = ["determinism: seed 1: hash 65c0ea203df1724b", "determinism: seed 2: hash 35722b7b37c6deb1", "determinism: seed 3: hash 0cead6a396b369a6"], lacks = ["FAIL"] }, false = "determinism --seeds 3 other" },
     { name = "bridge_cut_select-a-name-that-is-no-cut-refused", kind = "message", in = "delta --seeds 1 --cut gone", claims = { line = ["no cut 'gone': the test build of Bridge has no cut of that name"] }, false = "delta --seeds 1 --cut none" },
 ]
 
