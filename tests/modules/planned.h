@@ -49,6 +49,7 @@ typedef struct {
     uint32_t types[PLANNED_MOST];
     uint32_t sizes[PLANNED_MOST];
     uint32_t layouts[PLANNED_MOST];
+    bool sparse[PLANNED_MOST];
     uint32_t type_count;
     uint32_t systems[PLANNED_MOST];
     uint32_t drops[PLANNED_MOST];

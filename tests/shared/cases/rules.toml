@@ -25,7 +25,7 @@ seeds = [1001, 1002]
 sweep = ["calloc", "malloc", "realloc", "os_reserve", "os_event_create", "os_thread_start"]
 claims = { status = 0, inputs = true, line = ["the rule memory holds"], lacks = ["FAIL"] }
 false = [
-    { name = "the part swept twice", run = ["{out}/rules{exe}", "swept", "--seeds", "78", "twice"] },
+    { name = "the part swept twice", run = ["{out}/rules{exe}", "swept", "--seeds", "84", "twice"] },
     { name = "the cut storage_memory_told in the part memory", run = ["{out}/rules{exe}", "memory", "--seeds", "2", "--cut", "storage_memory_told"] },
 ]
 

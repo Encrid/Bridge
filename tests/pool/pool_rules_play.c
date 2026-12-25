@@ -101,6 +101,29 @@ static void forget(pool_play_t *y)
     }
 }
 
+/*
+** The claim of the pool counts each take of a job, also one that finds none.
+** The caller has 1 of these in a run, and so has each worker that woke. A
+** worker that woke late for the last run can come 1 time more.
+*/
+static bool judge_takes(const pool_play_t *y, pool_t *p, uint32_t round)
+{
+    uint32_t most = 1;
+
+    if (y->count < 2 || !y->workers)
+        return (true);
+    for (uint32_t i = 0; i < y->count; i++)
+        most += !y->jobs[i].pinned || y->wrong == WRONG_FREE;
+    if (y->idle && !round)
+        os_event_wait(p->done, OS_SECOND / 1000);
+    for (uint32_t i = 0; y->wrong == WRONG_AWAKE && i <= y->workers; i++)
+        pool_run_taken(p);
+    most += round ? 2 * y->workers
+        : y->workers < y->count - 1 ? y->workers : y->count - 1;
+    return ((uint32_t)atomic_load(&p->claim) <= most
+        || fail(y, 0, "a worker with no job does not sleep"));
+}
+
 /* Runs the batch in each round on 1 pool, and judges each round. */
 bool pool_rules_play(pool_play_t *y)
 {
@@ -121,7 +144,7 @@ bool pool_rules_play(pool_play_t *y)
     for (uint32_t i = 0; ok && i < y->rounds; i++) {
         forget(y);
         pool_run(p, &batch);
-        ok = judge(y);
+        ok = judge(y) && judge_takes(y, p, i);
     }
     pool_destroy(p);
     return (ok);

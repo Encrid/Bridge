@@ -44,6 +44,45 @@ static bool spoil_spent(rules_bytes_t *b, const spoil_marks_t *m)
     return (spoil_generation(b, NONE));
 }
 
+/* The list of the free entities begins at an entity that is not free. */
+static bool spoil_free_head(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    uint32_t *index = spoil_body(*b, 2, &len);
+
+    (void)m;
+    for (uint32_t e = 1; e < index[0]; e++) {
+        if (index[2 + 3ull * e] != NONE) {
+            index[1] = e;
+            return (true);
+        }
+    }
+    return (false);
+}
+
+/* The first free entity names an entity outside the index, or itself. */
+static bool spoil_free_next(rules_bytes_t *b, uint32_t next)
+{
+    uint64_t len;
+    uint32_t *index = spoil_body(*b, 2, &len);
+
+    if (index[1])
+        index[3 + 3ull * index[1]] = next ? next : index[1];
+    return (index[1] != 0);
+}
+
+static bool spoil_free_out(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    (void)m;
+    return (spoil_free_next(b, NONE - 1u));
+}
+
+static bool spoil_free_loop(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    (void)m;
+    return (spoil_free_next(b, 0));
+}
+
 /* A bit after the last entity of the index is set. */
 static bool spoil_past(rules_bytes_t *b, const spoil_marks_t *m)
 {
@@ -512,6 +551,9 @@ static bool spoil_two_sets(rules_bytes_t *b, const spoil_marks_t *m)
 static const spoil_fact_t FACTS[] = {
     { spoil_unborn, "an entity of the index is not where its table" },
     { spoil_spent, "an entity of the index is not where its table" },
+    { spoil_free_head, "the free entities do not form one list" },
+    { spoil_free_out, "the free entities do not form one list" },
+    { spoil_free_loop, "the free entities do not form one list" },
     { spoil_past, "a bit is set past its count" },
     { spoil_moved, "a list of a value names no block of its own" },
     { spoil_owner, "a list of a value names no block of its own" },

@@ -4,6 +4,7 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include "planned.h"
+#include "reach.h"
 
 /* What the terms of system k say of a slot: docs/extern, *Access*. */
 static uint32_t get_stated(uint32_t k, uint32_t slot)
@@ -31,9 +32,41 @@ static bool sees_index(const test_api_t *api)
     return (true);
 }
 
+/* Whether the index of a sparse set gives the place of a row of its table. */
+static bool sees_row(const test_api_t *api, uint32_t k, uint32_t table,
+    uint32_t row)
+{
+    const uint32_t slot = planned.types[k];
+    const uint32_t *index = test_get_sparse_index(api, slot);
+    const uint32_t base = get_column_bases(api)[table
+        * test_get_header(api)->types + slot];
+    uint64_t id;
+
+    memcpy(&id, api->shared_base + get_blocks(api)[table] + 8ull * row,
+        sizeof(id));
+    return (index[(uint32_t)id] == (planned.sizes[k] ? base + row
+        * planned.sizes[k] : BRIDGE_CARRIED));
+}
+
+/* Whether the index of a sparse set of the plan gives each of its rows. */
+static bool sees_set(const test_api_t *api, uint32_t k)
+{
+    const bridge_header_t *h = test_get_header(api);
+    const uint32_t *bases = get_column_bases(api);
+    bool ok = true;
+
+    if (!planned.sparse[k] || planned.types[k] >= h->types)
+        return (true);
+    for (uint32_t t = 1; t < h->tables; t++)
+        for (uint32_t i = 0; ok && bases[t * h->types + planned.types[k]]
+            && i < test_get_rows(api, &t); i++)
+            ok = sees_row(api, k, t, i);
+    return (ok);
+}
+
 /*
 ** Whether the row of access of system k says what its terms say, and the
-** index of the entities is whole.
+** index of the entities and of each sparse set is whole.
 */
 bool planned_see(const test_api_t *api, uint32_t k)
 {
@@ -44,6 +77,9 @@ bool planned_see(const test_api_t *api, uint32_t k)
     for (uint32_t i = 0; planned.asked_count[k] && i < places; i++)
         if (planned.types[i] < test_get_header(api)->types
             && row[planned.types[i]] != get_stated(k, planned.types[i]))
+            return (false);
+    for (uint32_t i = 0; planned.asked_count[k] && i < places; i++)
+        if (!sees_set(api, i))
             return (false);
     return (sees_index(api));
 }

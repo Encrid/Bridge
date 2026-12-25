@@ -11,7 +11,7 @@
 static const rules_part_t PARTS[] = {
     { "refused", "refused", 4 },
     { "refused", "entered", 30 },
-    { "memory", "swept", 78 },
+    { "memory", "swept", 84 },
     { "memory", "memory", 2 },
     { "stated", "create", 4 },
     { "stated", "deployed", 239 },
@@ -45,6 +45,7 @@ static const rules_part_t PARTS[] = {
     { "world", "cells", 12 },
     { "world", "changes", 4 },
     { "world", "placed", 8 },
+    { "world", "emptied", 8 },
     { "world", "filtered", 16 },
     { "world", "aging", 4 },
     { "world", "leaves", 4 },
