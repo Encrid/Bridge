@@ -83,6 +83,9 @@ bool rules_emptied(rules_try_t *t);
 bool rules_losses(rules_try_t *t);
 bool rules_workers(rules_try_t *t);
 bool rules_usage(rules_try_t *t);
+
+/* The use, its most, and the most of the last call, by the rule of usage. */
+bool kept_usage(const host_t *h, bridge_budget_t *last, rules_try_t *t);
 bool rules_changes(rules_try_t *t);
 bool rules_written(rules_try_t *t);
 bool rules_older(rules_try_t *t);

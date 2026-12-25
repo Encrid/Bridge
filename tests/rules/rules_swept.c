@@ -80,6 +80,9 @@ static bool refuse(const swept_t *peer, const char *call, unsigned at,
     *end = !kept_is_refused();
     kept_refuse(call, 0);
     refusals += refused != 0;
+    if (!refused && !*end)
+        ok = kept_fail(t, "%s works with %s %u refused, and does not tell it",
+            SWEPT_NAMES[s.call], call, at);
     if (refused && (*end || !says_memory()))
         ok = kept_fail(t, "%s with %s %u %s is refused: %s",
             SWEPT_NAMES[s.call], call, at, *end ? "allowed" : "refused",

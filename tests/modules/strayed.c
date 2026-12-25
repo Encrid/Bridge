@@ -12,6 +12,7 @@
 ** native module can do that past its SDK. The seed is its setting "seed".
 */
 static uint32_t slots[STRAYED_TYPES];
+static uint32_t text_slot;
 static uint64_t ids[STRAYED_ENTITIES];
 static uint32_t runs[STRAYED_SYSTEMS];
 static uint32_t seed;
@@ -46,11 +47,28 @@ static void flip(const test_api_t *api, uint32_t k)
     test_get_bits(api, base)[e->row >> 6] ^= 1ull << (e->row & 63);
 }
 
+/* Changes a text in its block of the heap. No term of a system names it. */
+static void write_text(const test_api_t *api)
+{
+    const strayed_poke_t p = strayed_poke_text(seed, runs[0]);
+    const uint32_t *lists = (const uint32_t *)(api->private_base
+        + test_get_header(api)->lists);
+    const bridge_list_record_t *l = (const bridge_list_record_t *)
+        (api->shared_base + lists[text_slot]);
+    const bridge_list_cell_t *cell = (const bridge_list_cell_t *)
+        (api->shared_base + l->cells) + (uint32_t)ids[p.entity];
+
+    if (p.made && cell->at)
+        api->shared_base[cell->at + p.byte] ^= p.mask;
+}
+
 static int run(const test_api_t *api, uint32_t system)
 {
     strayed_poke_t p;
 
     runs[system]++;
+    if (!system)
+        write_text(api);
     for (uint32_t type = 0; type < STRAYED_TYPES; type++) {
         p = strayed_poke(seed, runs[system], system, type);
         if (!p.made || !strayed_has(p.entity, type))
@@ -110,6 +128,19 @@ static uint32_t add_system(const test_api_t *api, uint32_t system,
         nullptr, 0, &before, system ? 1 : 0));
 }
 
+/* The host gives each entity a value of both types. */
+static uint32_t declare_text(const test_api_t *api, const char *name)
+{
+    static const char DESC[] = "{ bridge_text_t text; }";
+
+    return (api->declare(api, TEST_STATE(api, bridge_declaration_t,
+        test_put(api, name, strlen(name)), (uint32_t)strlen(name),
+        BRIDGE_STRUCT, sizeof(bridge_text_t), alignof(bridge_text_t),
+        test_put(api, DESC, sizeof(DESC) - 1), sizeof(DESC) - 1,
+        BRIDGE_DELETE, BRIDGE_TABLE, BRIDGE_ON_DESTROY_REMOVE,
+        BRIDGE_ON_CLONE_COPY)));
+}
+
 static void declare(const test_api_t *api)
 {
     static const struct {
@@ -140,6 +171,8 @@ TEST(init)
     seed = (uint32_t)given->v.i;
     memset(runs, 0, sizeof(runs));
     declare(api);
+    text_slot = declare_text(api, "st:Text");
+    (void)declare_text(api, "st:Other");
     for (uint32_t k = 0; k < STRAYED_ENTITIES; k++) {
         ids[k] = api->spawn(api);
         test_log(api, BRIDGE_LOG_INFO, &(bridge_line_t){ "made", 4,
