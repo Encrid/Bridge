@@ -21,7 +21,8 @@ constexpr uint32_t IMAGE_HEAD = 40;
 constexpr uint32_t IMAGE_DELTA_HEAD = 56;
 constexpr uint32_t IMAGE_SECTIONS = 11;
 constexpr uint64_t IMAGE_PRIME = 1'099'511'628'211ull;
-constexpr uint64_t IMAGE_BASIS = 1'469'598'103'934'665'603ull;
+constexpr uint64_t IMAGE_BASIS = 14'695'981'039'346'656'037ull;
+constexpr uint64_t IMAGE_SHAPE_BASIS = 1'469'598'103'934'665'603ull;
 
 typedef struct {
     uint8_t *at;

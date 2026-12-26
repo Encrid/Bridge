@@ -48,7 +48,7 @@ static void put_systems(const bridge_world_t *w, image_out_t *o)
     image_out_t one;
 
     for (uint32_t i = 0; i < w->system_count; i++) {
-        one = (image_out_t){ .hash = IMAGE_BASIS, .hashing = true };
+        one = (image_out_t){ .hash = IMAGE_SHAPE_BASIS, .hashing = true };
         image_put(&one, w->systems[i]->full, w->systems[i]->full_len);
         sum += one.hash;
     }
@@ -58,7 +58,7 @@ static void put_systems(const bridge_world_t *w, image_out_t *o)
 
 uint64_t storage_image_shape(const storage_t *r)
 {
-    image_out_t o = { .hash = IMAGE_BASIS, .hashing = true };
+    image_out_t o = { .hash = IMAGE_SHAPE_BASIS, .hashing = true };
 
     image_put_u32(&o, IMAGE_VERSION);
     storage_image_kinds(r, &o);
