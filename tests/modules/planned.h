@@ -120,6 +120,7 @@ void planned_declare_raw(const test_api_t *api, planned_line_t *l);
 void planned_find(const test_api_t *api, planned_line_t *l);
 void planned_set_seek(const test_api_t *api, planned_line_t *l);
 void planned_seek(const test_api_t *api);
+void planned_say_head(const test_api_t *api);
 void planned_add_lines(const test_api_t *api, planned_line_t *l);
 void planned_put_lines(const test_api_t *api);
 void planned_set_late(const test_api_t *api, planned_line_t *l);
