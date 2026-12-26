@@ -13,14 +13,15 @@ It skips the instance that the reload replaces. For a module that a group reload
 
 The module that reloads is not in the list of modules yet: it declares only in its first call, before it is linked. So `find_declarer` looks at its types first.
 
-A type with a field of a type that this reload made anew is laid out again, though its own text is the same.
-What a reload makes anew of a type, it makes of every type that has a field of it.
+When this reload lays a type out again, it also lays out each type with a field of it. The text of such a type can be the same.
+A field type that only moved to another storage layout, or an enum with one constant more, changes no byte of it.
+So such a type stays, and names the new type at the end of the reload: `docs/intern/reload/reload_settle.c.md`.
 
 ## Functions
 
 | Function | Result |
 | --- | --- |
-| `abi_names_superseded` | Whether a field of a type names a type that this reload made anew. |
+| `abi_names_relaid` | Whether a field of a type names a type that this reload laid out again: one with `runs`. |
 | `has_field_of` | Whether a type has a field of type `c`. |
 | `find_declarer` | The module that reloads if it declared the type already, else the first one that `abi_find_rival` gives. nullptr if none. |
 | `abi_find_holder` | A type with a field of type `c` that a new instance or another loaded module declares, and that module in `by`. nullptr if none. |

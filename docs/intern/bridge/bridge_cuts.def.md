@@ -99,6 +99,8 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `reload_group_finder` | A module of a group that found a type can start before the one that declared it. |
 | `reload_group_field` | A field of a type states no order in a group: the module that declared the type of the field can start last. |
 | `reload_holds_old` | After a move to another storage layout, a type of another module still has a field of the old type. |
+| `reload_holds_relaid` | The holder of a type gets the new type also when its layout changed. |
+| `moved_names_moved` | A type counts as changed when a field type only moved to another storage layout. |
 | `reload_config` | A reload forgets the settings component of the module. |
 | `declare_twice` | A new instance can state a type 2 ways. |
 | `publish_worker` | A barrier counts a worker as published, so its slice can keep old spans. |

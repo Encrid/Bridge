@@ -36,7 +36,7 @@ If not, it is refused as a type whose descriptor lays it out another way: `docs/
 
 1. Find the type of the name that no reload made anew. If there is none, the declaration makes a new type.
 2. Refuse the declaration if it states another `on_destroy` or `on_clone` than the type.
-3. It changed if its descriptor or kind is new, or if `abi_names_superseded` gives true: `docs/intern/abi/abi_moved.c.md`, *Functions*.
+3. It changed if its descriptor or kind is new, or if `abi_names_relaid` gives true: `docs/intern/abi/abi_moved.c.md`, *Functions*.
 4. If it did not change and has the same storage layout, it is the type declared.
 5. Else refuse it, unless this reload replaces each module that declares the type. In a group, the declarer can be another member.
    A module states a type once. So refuse it if the new instance declared this type before. If the fields change, refuse it too after a type with a field of it.

@@ -16,11 +16,13 @@ const char *const ABI_STORAGE_NAMES[ABI_STORAGE_COUNT] = {
     "a message"
 };
 
-bool abi_names_superseded(const declared_type_t *c)
+bool abi_names_relaid(const declared_type_t *c)
 {
+    bool cut = BRIDGE_CUT(moved_names_moved);
     uint32_t k = 0;
 
-    while (k < c->dep_count && !c->deps[k]->superseded)
+    while (k < c->dep_count && (!c->deps[k]->superseded
+        || (!c->deps[k]->runs && !cut)))
         k++;
     return (k < c->dep_count);
 }
