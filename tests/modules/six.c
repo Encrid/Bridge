@@ -8,7 +8,6 @@
 
 static uint32_t six;
 
-#ifndef SEEDED
 static void hold_one(const test_api_t *api)
 {
     bridge_term_t terms[1] = {{ 0, BRIDGE_READ, BRIDGE_OPTIONAL, 0 }};
@@ -31,25 +30,16 @@ TEST(reload)
 {
     return (0);
 }
-#endif
 
 TEST(init)
 {
     six = TEST_COMPONENT(api, "six:Settings", six_t, BRIDGE_DELETE,
         BRIDGE_SINGLETON);
-#ifndef SEEDED
     hold_one(api);
-#endif
     return (0);
 }
 
 TEST(shutdown)
 {
-#ifdef SEEDED
-    six_t late = { 77 };
-
-    TEST_ATTACH(api, 0, six, late);
-    say(api, "late", late.x, 0);
-#endif
     return (0);
 }

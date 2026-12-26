@@ -5,12 +5,7 @@
 */
 #include "marks.h"
 
-#if defined(MARKS_TAG)
-    #define MARKS_DECLARE_Z() \
-        BRIDGE_DECLARE_TAG("mark:Z", BRIDGE_DELETE, BRIDGE_TABLE)
-#else
     #define MARKS_DECLARE_Z() 0u
-#endif
 
 static uint32_t kept_q;
 static uint32_t kept_z;

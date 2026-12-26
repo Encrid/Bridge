@@ -23,12 +23,7 @@ TEST(init)
     bridge_term_t term = { slot, BRIDGE_READ, BRIDGE_AND, 0 };
     spare_t value = { 1 };
 
-#ifdef SPANNED
-    TEST_ATTACH(api, api->spawn(api), slot, value);
-    TEST_ADD_SYSTEM(api, "tick", "update", &term, 1, nullptr, 0, nullptr, 0);
-#else
     (void)value;
     TEST_ADD_SYSTEM(api, "tick", "update", &term, 0, nullptr, 0, nullptr, 0);
-#endif
     return (0);
 }

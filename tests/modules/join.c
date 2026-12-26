@@ -6,23 +6,11 @@
 #include "test_offsets.h"
 #include "game.h"
 
-#ifdef JOIN_OTHER
-    #define JOIN_SET "join:D"
-#else
     #define JOIN_SET "join:C"
-#endif
 
 BRIDGE_EXPORT(init) int init(void)
 {
-#ifdef JOIN_SECOND
-    (void)BRIDGE_COMPONENT("join:B", marked_t, BRIDGE_STRIP, BRIDGE_TABLE);
-#else
     (void)BRIDGE_COMPONENT("join:A", marked_t, BRIDGE_STRIP, BRIDGE_TABLE);
-#endif
-#ifdef JOIN_MORE
-    (void)BRIDGE_COMPONENT(JOIN_SET, marked_t, BRIDGE_STRIP,
-        BRIDGE_SPARSE_SET);
-#endif
     return (0);
 }
 

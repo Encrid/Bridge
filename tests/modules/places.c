@@ -6,11 +6,7 @@
 #include "test_offsets.h"
 #include "offsets_idle.h"
 
-#ifdef BEFORE
-constexpr uint32_t SECOND_BEFORE_COUNT = 1;
-#else
 constexpr uint32_t SECOND_BEFORE_COUNT = 0;
-#endif
 
 BRIDGE_EXPORT(first) int first(void)
 {

@@ -10,11 +10,7 @@
 
 constexpr uint32_t LISTED = 5;
 
-#ifdef HUSK
-constexpr uint32_t HANDLES = 1;
-#else
 constexpr uint32_t HANDLES = 0;
-#endif
 
 static uint32_t position;
 static uint32_t roster;

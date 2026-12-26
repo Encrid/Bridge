@@ -14,11 +14,7 @@ BRIDGE_SCHEMA_STRUCT_DESC(held_t, HELD_FIELDS);
 BRIDGE_SCHEMA_STRUCT_TYPE(pack_t, PACK_FIELDS);
 BRIDGE_SCHEMA_STRUCT_DESC(pack_t, PACK_FIELDS);
 
-#if defined(LEAVE_MANY)
-    #define LEAVE_COUNT 40
-#else
     #define LEAVE_COUNT 3
-#endif
 
 static const uint32_t THREE[3] = { 4, 5, 6 };
 static uint32_t held;

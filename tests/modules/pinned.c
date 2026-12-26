@@ -7,11 +7,7 @@
 #include "idle.h"
 #include "platform.h"
 
-#ifdef PINNED_RUN
-constexpr uint32_t RUN = BRIDGE_RUN_PINNED;
-#else
 constexpr uint32_t RUN = BRIDGE_RUN_SHARED;
-#endif
 
 static void add_one(const test_api_t *api, const char *name,
     const char *phase)

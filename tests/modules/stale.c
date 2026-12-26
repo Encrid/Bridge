@@ -11,11 +11,7 @@
 BRIDGE_SCHEMA_STRUCT_TYPE(stale_t, STALE_FIELDS);
 BRIDGE_SCHEMA_STRUCT_DESC(stale_t, STALE_FIELDS);
 
-#if defined(STALE_NONE)
-static const bool THIRD = false;
-#else
 static const bool THIRD = true;
-#endif
 
 static const uint32_t FOUR[4] = { 1, 2, 3, 4 };
 static const uint32_t NINE[4] = { 9, 9, 9, 9 };

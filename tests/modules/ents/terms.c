@@ -5,19 +5,10 @@
 */
 #include "terms.h"
 
-#if defined(TERMS_SWAP)
-constexpr enum terms_type LEAD = SB;
-constexpr enum terms_type NEXT = SA;
-#else
 constexpr enum terms_type LEAD = SA;
 constexpr enum terms_type NEXT = SB;
-#endif
 
-#if defined(TERMS_PLAYER)
-constexpr enum terms_type TARGET = PLAYER;
-#else
 constexpr enum terms_type TARGET = OTHER;
-#endif
 
 uint32_t terms_slot[TYPES];
 uint32_t terms_query[3];

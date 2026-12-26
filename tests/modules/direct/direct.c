@@ -41,23 +41,6 @@ static void add_readers(const test_api_t *api)
     TEST_ADD_SYSTEM(api, "far", "far", &two[1], 1, nullptr, 0, nullptr, 0);
 }
 
-#ifndef BIG
-static void add_observers(const test_api_t *api)
-{
-    bridge_term_t one[1] = {{ ndirect_d, BRIDGE_READ, BRIDGE_AND, 0 }};
-    bridge_term_t two[2] = {{ ndirect_a, BRIDGE_READ, BRIDGE_AND, 0 },
-        { ndirect_d, BRIDGE_READ, BRIDGE_AND, 0 }};
-
-    ndirect_on_d = TEST_OBSERVER(api, "heard_d",
-        BRIDGE_ON_ENTER | BRIDGE_ON_ATTACH | BRIDGE_ON_LEAVE, one, 1, nullptr,
-        0, nullptr, 0);
-    ndirect_on_both = TEST_OBSERVER(api, "heard_both",
-        BRIDGE_ON_ENTER | BRIDGE_ON_ATTACH | BRIDGE_ON_LEAVE, two, 2, nullptr,
-        0, nullptr, 0);
-}
-
-#endif
-
 #ifdef BAD
 static void add_refused(const test_api_t *api)
 {
@@ -77,9 +60,6 @@ TEST(init)
         BRIDGE_DELETE, BRIDGE_DIRECT_INDEXED, ON_DESTROY);
     add_changes(api);
     add_readers(api);
-#ifndef BIG
-    add_observers(api);
-#endif
 #ifdef BAD
     add_refused(api);
 #endif

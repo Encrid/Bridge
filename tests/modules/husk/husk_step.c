@@ -29,10 +29,8 @@ static void destroy_two(void)
     handle_t after = { 9 };
 
     BRIDGE_ATTACH(husk_ids[2], husk_handle, before);
-#ifndef LIVE
     bridge_destroy(husk_ids[0]);
     bridge_destroy(husk_ids[2]);
-#endif
     BRIDGE_ATTACH(husk_ids[2], husk_handle, after);
 }
 

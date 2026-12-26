@@ -7,11 +7,7 @@
 #include "chain.h"
 #include "offsets_idle.h"
 
-#ifdef CLASH
-constexpr uint32_t GOT_C_BEFORE_COUNT = 0;
-#else
 constexpr uint32_t GOT_C_BEFORE_COUNT = 1;
-#endif
 
 static uint32_t a;
 static uint32_t b;
@@ -38,10 +34,6 @@ BRIDGE_EXPORT(got_a) int got_a(void)
     BRIDGE_LOG(BRIDGE_LOG_INFO, "hop A", 0, 0);
     if (bridge_get_trigger_count(on_a))
         BRIDGE_ATTACH(entity, b, link);
-#ifdef REAP
-    BRIDGE_LOG(BRIDGE_LOG_INFO, "reap", 0, 0);
-    bridge_destroy(entity);
-#endif
     return (0);
 }
 
