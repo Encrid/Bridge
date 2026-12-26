@@ -69,5 +69,5 @@ bool rules_columns(rules_try_t *t)
         ok = trial(&r, n, t, seen);
     if (ok)
         ral_reach("columns", t, KINDS, seen, RAL_KINDS);
-    return (!t->why[0]);
+    return (ok && !t->why[0]);
 }

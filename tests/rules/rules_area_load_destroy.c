@@ -86,5 +86,5 @@ bool rules_destroy(rules_try_t *t)
     seen[RAL_ENDED] -= seen[RAL_GONE];
     if (ok)
         ral_reach("destroy", t, KINDS, seen, RAL_KINDS);
-    return (!t->why[0]);
+    return (ok && !t->why[0]);
 }

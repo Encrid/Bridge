@@ -123,7 +123,7 @@ bool rules_unload_policy(rules_try_t *t)
     }
     if (ok)
         ral_reach("unload-policy", t, KINDS, seen, 3);
-    return (!t->why[0]);
+    return (ok && !t->why[0]);
 }
 
 enum { RAL_TYPER, RAL_USER, RAL_RETYPE, RAL_HELD };
@@ -201,5 +201,5 @@ bool rules_unload_held(rules_try_t *t)
     }
     if (ok)
         ral_reach("unload-held", t, HELD_KINDS, seen, 4);
-    return (!t->why[0]);
+    return (ok && !t->why[0]);
 }

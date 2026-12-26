@@ -197,5 +197,5 @@ bool rules_budget(rules_try_t *t)
     }
     if (ok)
         ral_reach("budget", t, KINDS, seen, RAL_KINDS);
-    return (!t->why[0]);
+    return (ok && !t->why[0]);
 }

@@ -84,5 +84,5 @@ bool rules_ring(rules_try_t *t)
         ok = ral_try_broken(&r, t);
     if (ok)
         ral_reach("ring", t, KINDS, seen, RAL_KINDS);
-    return (!t->why[0]);
+    return (ok && !t->why[0]);
 }
