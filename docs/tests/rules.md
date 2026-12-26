@@ -24,14 +24,14 @@ Each fault of the list `false` runs 1 part, with a cut of the test build or with
 | --- | --- | --- |
 | `refused` | A refused call of the host or of a module changes nothing. | `refused`, `entered` |
 | `memory` | A call of the system that fails at any place is told, and the world stays as it was. A phase asks the system for no memory. | `swept`, `memory`, `still` |
-| `stated` | A config of the host is taken, or its first fault is told and there is no world. | `create`, `deployed`, `backed`, `ranges`, `bounds`, `budget`, `reach` |
-| `descriptor` | The descriptor of a type gives the layout that C gives, or it is refused. | `declare` |
+| `stated` | A config of the host is taken, or its first fault is told and there is no world. | `create`, `deployed`, `backed`, `ranges`, `bounds`, `budget`, `reach`, `posed` |
+| `descriptor` | The descriptor of a type gives the layout that C gives, or it is refused. | `declare`, `worded` |
 | `statements` | A wrong word of a call of a module is refused, and its twin with no fault is taken. | `abi-fault`, `word`, `named`, `stated`, `terms`, `found` |
 | `retype` | A type that changes keeps each value that fits its new layout. | `reload`, `relay`, `relisted`, `moved`, `swaps` |
-| `world` | After each barrier, the world, its lists and its records are those of a model of the calls. Only a write in place with no write term is told, with its system. | `world`, `called`, `stray`, `strayed`, `doom`, `clone`, `tell`, `match`, `alloc`, `room`, `full`, `columns`, `cells`, `changes`, `filtered`, `aging`. Of an unload and of the room: `leaves`, `written`, `heard`, `heir`, `posts`, `leads`, `given`, `gaps`, `placed`, `emptied`, `tight`, `outgrown`, `orphans`, `strips`, `staked`, `counted`, `unload-held`, `unload-policy` |
+| `world` | After each barrier, the world, its lists and its records are those of a model of the calls. Only a write in place with no write term is told, with its system. | `world`, `called`, `stray`, `strayed`, `doom`, `clone`, `tell`, `match`, `alloc`, `room`, `full`, `columns`, `cells`, `changes`, `filtered`, `aging`, `late`, `grown`. Of an unload and of the room: `leaves`, `written`, `heard`, `heir`, `posts`, `leads`, `given`, `gaps`, `placed`, `emptied`, `tight`, `outgrown`, `orphans`, `strips`, `staked`, `counted`, `unload-held`, `unload-policy` |
 | `modules` | A module that loads, reloads, fails or goes leaves the modules, the ids and the memory of the model. | `load`, `lives`, `destroy`, `revive`, `refail`, `reclone`, `churn`, `share`, `ranged`, `workers`, `usage`, `listed` |
 | `order` | The systems run in the order of the pairs, of the accesses and of the registration. | `levels`, `order`, `own`, `pairs` |
-| `phase` | A phase runs each system 1 time, and its answers give the records and the counts of the model. | `answers`, `phase`, `turns`, `slices`, `fail`, `gone`, `chain`, `losses`, `log`, `ring`, `mapped` |
+| `phase` | A phase runs each system 1 time, and its answers give the records and the counts of the model. | `answers`, `phase`, `turns`, `slices`, `fail`, `gone`, `chain`, `losses`, `log`, `ring`, `mapped`, `barred` |
 | `settings` | A setting gives the bytes of the model, or 1 refusal. | `settings`, `filled` |
 | `peers` | A world that takes the images and the deltas of another is equal to it. | `delta`, `size`, `determinism`, `joined`, `failing`, `retyped`, `guest`, `remains`, `halted`, `brim`, `returned`, `shares`, `dropped`, `traces`, `sought` |
 | `spoiled` | An image or a delta with a wrong part, or of a world of another shape, is refused. Any other gives a valid world. | `spoiled`, `forged`, `crowded`, `older`, `systems`, `shape` |
