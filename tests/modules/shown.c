@@ -18,6 +18,8 @@ static void declare_more(uint32_t *s)
         BRIDGE_DIRECT_INDEXED);
     s[5] = BRIDGE_COMPONENT("shown:World", one_t, BRIDGE_DELETE,
         BRIDGE_SINGLETON);
+    s[9] = BRIDGE_COMPONENT("shown:Words", words_t, BRIDGE_DELETE,
+        BRIDGE_TABLE);
     s[6] = BRIDGE_COMPONENT("shown:Label", label_t, BRIDGE_DELETE,
         BRIDGE_TABLE);
     s[7] = BRIDGE_COMPONENT("shown:Zone", zone_t, BRIDGE_DELETE,
@@ -30,9 +32,9 @@ static void fill_first(const uint32_t *s, uint64_t id)
 {
     pos_t p = { 1, 2 };
     one_t v[3] = { { 5 }, { 7 }, { 9 } };
-    label_t l = { { 0, sizeof(WORD) - 1 } };
+    label_t l = { { { 0, sizeof(WORD) - 1 } } };
 
-    l.text.at = bridge_put(WORD, l.text.len);
+    l.words.text.at = bridge_put(WORD, l.words.text.len);
     BRIDGE_ATTACH(id, s[0], p);
     bridge_attach(id, s[1], BRIDGE_ZEROED);
     BRIDGE_ATTACH(id, s[2], v[0]);
@@ -55,7 +57,7 @@ static void fill_rest(const uint32_t *s, uint64_t b, uint64_t c)
 
 BRIDGE_EXPORT(init) int init(void)
 {
-    uint32_t s[9];
+    uint32_t s[10];
     uint64_t first;
     uint64_t second;
 

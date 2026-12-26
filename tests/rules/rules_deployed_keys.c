@@ -187,6 +187,25 @@ static void pass_counts(deployed_t *d)
     }
 }
 
+/*
+** The tables or the sparse sets are at their limit, and not past it. So the
+** refusal is that of the memory, which they make too long.
+*/
+static void reach_limits(deployed_t *d)
+{
+    bridge_budget_t *b = &d->h.cfg.budget;
+
+    d->h.cfg.table_hash_fill = 50 + rules_below(&d->r, 50);
+    b->sparse_sets = 1 + rules_below(&d->r, 9);
+    if (rules_below(&d->r, 2))
+        b->sparse_sets = (int64_t)(UINT32_MAX / (4 * b->entities));
+    else
+        b->tables = (uint32_t)((UINT64_C(1) << 31)
+            * d->h.cfg.table_hash_fill / 100 - (uint64_t)b->sparse_sets - 1);
+    deployed_say(d, "[budget] cannot be satisfied: the shared memory would "
+        "be ");
+}
+
 static void pass_sets(deployed_t *d)
 {
     bridge_budget_t *b = &d->h.cfg.budget;
@@ -213,7 +232,8 @@ static void pass_memory(deployed_t *d)
 uint32_t deployed_budget_faults(const deployed_fault_fn_t **faults)
 {
     static const deployed_fault_fn_t FAULTS[] = { unset_budget, miscount,
-        shorten_heap, pass_offset, pass_counts, pass_sets, pass_memory };
+        shorten_heap, pass_offset, pass_counts, reach_limits, pass_sets,
+        pass_memory };
 
     *faults = FAULTS;
     return (sizeof(FAULTS) / sizeof(*FAULTS));

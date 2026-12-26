@@ -27,6 +27,7 @@ typedef struct {
     bool touched[TELL_ENTITIES];
     uint32_t terms;
     uint32_t reached[TELL_KINDS];
+    bool off;
 } tell_world_t;
 
 constexpr uint32_t MATCH_TYPES = 4;

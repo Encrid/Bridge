@@ -121,6 +121,9 @@ static bool judge(deployed_t *d, rules_try_t *t)
         return (kept_fail(t, "a deployment %s%s: %s", d->count
             ? "is taken in spite of: " : "with no fault is refused",
             d->count ? d->says[0] : "", plan_heard.error));
+    if (d->count && plan_heard.count != 1)
+        return (kept_fail(t, "a refusal is %u records, and it is 1",
+            plan_heard.count));
     return (!d->count || said || kept_fail(t, "a refusal must say \"%s\" or "
         "\"%s\", and it says: %s", d->says[0], d->says[1],
         plan_heard.error));

@@ -147,13 +147,19 @@ bool relay_call(plan_world_t *w, relay_trial_t *x, bridge_relay_t *q,
     return (judge(x, bridge_relay(w->h.w, q), lost, t));
 }
 
-/* Relays the value of trial x, and judges the result by the rule. */
+/*
+** Relays the value of trial x, and judges the result by the rule. The save has
+** a tag too, whose description has no descriptor.
+*/
 bool relay_try(plan_world_t *w, relay_trial_t *x, rules_try_t *t)
 {
     static relay_olds_t o;
     bridge_relay_t q;
 
     relay_describe_olds(x, &o);
+    o.size = 0;
+    o.align = 1;
+    describe(&o, "pl:G", BRIDGE_TAG, "");
     q = (bridge_relay_t){ o.was, o.count, o.len, x->in, { x->out,
         RELAY_ROOM }, {} };
     return (relay_call(w, x, &q, t));
