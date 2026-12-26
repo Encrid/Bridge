@@ -19,7 +19,7 @@ static const char *const LOST[1] = { "a:Row.n" };
 enum { LOAD_TWICE, LOAD_NAME, LOAD_SHARE, LOAD_LOSS, LOAD_CONFIG,
     LOAD_SPANS, LOAD_RANGE, LOAD_ENTITIES, LOAD_SPLIT, LOAD_COPY,
     LOAD_SHUTDOWN, LOAD_SETTINGS, LOAD_HEAP, LOAD_INIT,
-    LOAD_RELOAD };
+    LOAD_RELOAD, LOAD_GHOST };
 
 static void lose(bridge_artifact_t *a, const char *const *names)
 {
@@ -86,6 +86,8 @@ static bool try_load(refused_t *x)
     if (kind == LOAD_SHUTDOWN || kind == LOAD_INIT || kind == LOAD_RELOAD)
         host_state_guarded(&a, T_ID, kind == LOAD_INIT ? "noinit"
             : kind == LOAD_RELOAD ? "noreload" : "noshutdown");
+    if (kind == LOAD_GHOST)
+        host_state_guarded(&a, T_ID, "shutdown-ghost");
     return (bridge_load(x->s.h.w, &a));
 }
 
@@ -164,6 +166,7 @@ static const refused_trial_t LOADS[] = {
         LOAD_SHUTDOWN),
     LOAD("init", "no exported function 'module_init'", LOAD_INIT),
     LOAD("reload", "no exported function 'module_reload'", LOAD_RELOAD),
+    LOAD("ghost", "no exported function 'module_ghost'", LOAD_GHOST),
     LOAD("heap", "has no room for them", LOAD_HEAP),
     LOAD("settings", "has no field of that name", LOAD_SETTINGS),
     RELOAD("name", "nothing of that name", try_reload, AGAIN_NAME),
