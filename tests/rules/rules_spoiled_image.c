@@ -420,6 +420,15 @@ static bool spoil_change_id(rules_bytes_t *b, const spoil_marks_t *m)
 }
 
 /* A list has its place between 2 steps of 8 bytes. */
+static bool spoil_clone_made(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    uint8_t *changes = (uint8_t *)spoil_body(*b, SPOIL_CHANGES, &len);
+
+    (void)m;
+    return (spoil_queued_clone(changes, len));
+}
+
 static bool spoil_items_step(rules_bytes_t *b, const spoil_marks_t *m)
 {
     uint64_t len;
@@ -612,6 +621,7 @@ static const spoil_fact_t FACTS[] = {
     { spoil_failures, "a module breaks a rule of the modules" },
     { spoil_ids_next, "a module breaks a rule of the modules" },
     { spoil_change_id, "a queued change breaks a rule of its op" },
+    { spoil_clone_made, "a queued change holds a value outside its" },
     { spoil_items_step, "a queued change holds a value outside its" },
     { spoil_share, "a share has more ranges than the image holds" },
     { spoil_before, "a reference points outside its pool" },
