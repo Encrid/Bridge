@@ -505,7 +505,7 @@ def judged(config, group, broken, run):
     refused = unclaimed(config, '\n'.join(said for _, said in ends), named_of(claims, mine) + mine[MEANT])
     if refused and not (broken and held):
         return False, (ONLY if broken else UNNAMED) % refused[0], ends
-    if broken and not held and code and not any(said.strip() for _, said in ends):
+    if broken and not held and code and not mine[CRASHES] and not any(said.strip() for _, said in ends):
         return False, SILENT % status(code), ends
     return varied(held, broken, claims[:1], ends[0][1], mine.get('seeds')) + (ends,)
 

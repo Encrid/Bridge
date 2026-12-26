@@ -372,7 +372,7 @@ The case passes only if each copy passes. If copies fail, the verdict of the fir
 | both | a command does not end in time | `did not end in <timeout> seconds` | fails |
 | `test` | a refusal that no claim names | `refused, and no claim names it: <line>` | fails |
 | `test --break` | false, and a refusal that no claim names | `fails only by a refusal, not by its claim: <line>` | fails |
-| `test --break` | false, and a command that wrote nothing and ended with a status other than 0 | `proves no claim: the command ended with <status> and wrote nothing` | fails |
+| `test --break` | false, and a command that wrote nothing and ended with a status other than 0, with no `crash = true` | `proves no claim: the command ended with <status> and wrote nothing` | fails |
 
 `test` writes `<case>: <verdict>` for each case. With `--break`, it writes `<case>, made false: <verdict>`.
 For a case that fails, it writes the status and the output of each command.
