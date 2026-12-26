@@ -83,6 +83,7 @@ constexpr uint32_t TESTS_OWN_BYTES = 64;
 struct backend_func {
     backend_instance_t *instance;
     void *fn;
+    bool system;
     backend_func_t *next;
 };
 

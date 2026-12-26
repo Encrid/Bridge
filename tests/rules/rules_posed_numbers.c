@@ -131,9 +131,22 @@ static void pass_sizes(posed_t *p)
         c->log_ring, c->spans);
 }
 
+/*
+** No record fits in the ring. The checks before are at their most in 1 trial of
+** 2: the private memory, whose scratch arena begins at byte 152, ends at the
+** last granule that 32 bits can reach, and the changes are UINT32_MAX bytes.
+*/
 static void shorten_ring(posed_t *p)
 {
-    p->a.cfg.log_ring = 1 + rules_below(&p->r, 31);
+    bridge_module_config_t *c = &p->a.cfg;
+    const uint32_t ring = (152 + c->scratch + 7) & ~7u;
+
+    c->log_ring = 1 + rules_below(&p->r, 31);
+    if (rules_below(&p->r, 2)) {
+        c->changes = UINT32_MAX;
+        c->spans = 0u - (uint32_t)HOST_TESTS_GRANULE
+            - ((ring + c->log_ring + 7) & ~7u);
+    }
     posed_say(p, "a log_ring of %u bytes holds no record, and one is 32",
         p->a.cfg.log_ring);
 }
