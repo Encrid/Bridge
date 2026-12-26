@@ -179,6 +179,7 @@ static inline bool tests_knows_header(const test_api_t *api, uint32_t known,
     return (false);
 }
 
+uint32_t tests_count_lives(void);
 void tests_fill_api(test_api_t *api);
 uint32_t tests_find_reshape(void *lib);
 
