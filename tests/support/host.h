@@ -29,6 +29,9 @@ typedef struct host {
 
 void host_init(host_t *h);
 
+/* No world has a backend of the 2 libraries open. */
+bool host_is_alone(void);
+
 void host_run_frames_unsaid(bridge_world_t *w, int count);
 
 typedef struct {
