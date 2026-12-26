@@ -1,0 +1,10 @@
+code = ["tests/shared/ci_jobs.py", ".github/workflows/ci.yml"]
+
+[[case]]
+name = "the jobs of the pull request"
+run = ["{python}", "{root}/tests/shared/ci_jobs.py", "{root}", "{seeds}"]
+seeds = [1, 2, 3, 4]
+claims = { status = 0 }
+rows = [
+    { name = "ci_jobs: a required check passes if each gate of each target ran and passed, and only then", in = "kept", claims = { inputs = true, line = ["the rule of the jobs: 0 fail"] }, false = ["ran", "always", "result"] },
+]
