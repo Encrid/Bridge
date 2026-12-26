@@ -110,7 +110,8 @@ bool rules_relay(rules_try_t *t)
     rules_rng_t r = { t->seed ^ 0x9e3779b97f4a7c15ull };
     uint32_t reached[RELAY_KINDS] = {};
     bool ok = open_world(&w, &x, t, &r) && run_trials(&w, &x, t, reached)
-        && relay_try_large(&w, &x, t, &r);
+        && relay_try_large(&w, &x, t, &r)
+        && relay_try_frozen(t->seed % 2, t);
 
     plan_close(&w);
     if (!say_reach(t, reached) && ok)

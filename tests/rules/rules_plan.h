@@ -42,6 +42,8 @@
 **   types that have a column in its first span, as bits. With l 2, it says
 **   "carried" with the count of the entities that have the first type. With
 **   l 3, it says "owned" with the owned ranges and the sum of their bytes.
+**   With l 4, init and each system say "head" with the size of the header,
+**   and the slice and 65536 times the slices that follow it.
 ** - a <run> <changes>: the actor ca or cb, a system of the phase update of a
 **   kind of enum bridge_run. It runs after the actor before it.
 ** - c <actor> <run> <calls>: what an actor calls at a run of it, from 1, 4

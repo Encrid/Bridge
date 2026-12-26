@@ -408,7 +408,8 @@ bool rules_turns(rules_try_t *t)
     if (ok && memcmp(sums[0], sums[1], sizeof(sums[0])))
         ok = kept_fail(t, "%u threads give other lines or bytes than 1",
             p.threads);
-    ok = ok && rules_turns_watch(2 + (uint32_t)(t->seed % 3), t);
+    ok = ok && rules_turns_watch(2 + (uint32_t)(t->seed % 3),
+        (uint32_t)(t->seed % 5), t);
     printf("turns: seed %llu: %u threads%s%s\n",
         (unsigned long long)t->seed, p.threads, alone ? ", 1 order" : "",
         p.meet ? ", 2 at the same time" : "");

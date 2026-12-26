@@ -27,6 +27,8 @@ static void set_leads([[maybe_unused]] const test_api_t *api,
     planned_line_t *l)
 {
     planned.leads = planned_read_number(l);
+    if (planned.leads == 4)
+        planned_say_head(api);
 }
 
 /* n 1: each system of the letter s after it is skipped while it is idle. */

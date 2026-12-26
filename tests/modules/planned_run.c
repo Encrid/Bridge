@@ -80,6 +80,16 @@ static void say_owned(const test_api_t *api)
     planned_say(api, "owned", owned[0], sum);
 }
 
+/* Says "head" with the size of the header, and with the 4 bytes at 148. */
+void planned_say_head(const test_api_t *api)
+{
+    const uint8_t *h = (const uint8_t *)test_get_header(api);
+    uint32_t slice;
+
+    memcpy(&slice, h + BRIDGE_SLICE_AT, sizeof(slice));
+    planned_say(api, "head", test_get_header(api)->size, slice);
+}
+
 /* Says "ran" with the rows and the tables that the query of system k walks. */
 static const bridge_query_t *say_query(const test_api_t *api, uint32_t k)
 {
@@ -99,7 +109,9 @@ static const bridge_query_t *say_query(const test_api_t *api, uint32_t k)
     for (uint32_t i = 0; i < q->spans; i++)
         rows += test_get_rows(api, test_get_span(api, q, i, 0));
     planned_say(api, "ran", rows, q->spans);
-    if (planned.leads == 3)
+    if (planned.leads == 4)
+        planned_say_head(api);
+    else if (planned.leads == 3)
         say_owned(api);
     else if (planned.leads == 2)
         planned_say(api, "carried", planned_count_carriers(api), 0);

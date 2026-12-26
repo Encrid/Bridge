@@ -108,7 +108,7 @@ bool rules_doom(rules_try_t *t);
 bool rules_shape(rules_try_t *t);
 bool rules_deployed(rules_try_t *t);
 bool rules_turns(rules_try_t *t);
-bool rules_turns_watch(uint32_t threads, rules_try_t *t);
+bool rules_turns_watch(uint32_t threads, uint32_t split, rules_try_t *t);
 bool rules_joined(rules_try_t *t);
 bool rules_named(rules_try_t *t);
 bool rules_entered(rules_try_t *t);
