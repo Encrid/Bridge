@@ -71,7 +71,7 @@ CUTS = {
              '    todo = [one for artifact, droppable in order if not droppable\n'
              '            for one in named[stem(build.output_of(config, values, artifact)[1].name)]]\n'),
 }
-# The rule that each cut must break. A run of a cut runs that rule only.
+# The rule that each cut must break. A run of a cut runs that rule only, and stops at the first seed that proves it.
 RULE_OF = {'whole': 'dump', 'parts': 'dump', 'first': 'pick', 'stored': 'pick', 'wide': 'pick', 'quiet': 'pick',
            'made': 'build', 'every': 'build', 'unshipped': 'build', 'stem': 'build', 'twin': 'build'}
 WORDS = ('red', 'blue', 'green', 'tall', 'wide', 'flat')
@@ -304,7 +304,7 @@ def digest_of(seed, home):
 
 
 def rules_of(test, mode, seeds, work):
-    # Each rule of the mode with its count of failed seeds, and its reach.
+    # Each rule of the mode with its count of failed seeds, the count of the seeds that it ran, and its reach.
     picks = {'picks that only a later -k makes': 'later', 'names outside the named groups that a -k holds': 'outside',
              '-k that no name holds': 'lost'}
     dumps = {'dropped sources': 'dropped', 'parts from programs that no case runs': 'parts'}
@@ -317,7 +317,11 @@ def rules_of(test, mode, seeds, work):
         if RULE_OF.get(mode, name) != name:
             continue
         reach = dict.fromkeys(texts.values(), 0)
-        yield name, sum(check(seed, reach) for seed in seeds), {text: reach[key] for text, key in texts.items()}
+        failed, ran = 0, 0
+        while ran < len(seeds) and (mode == 'kept' or not failed or not all(reach.values())):
+            failed += check(seeds[ran], reach)
+            ran += 1
+        yield name, failed, ran, {text: reach[key] for text, key in texts.items()}
 
 
 def main():
@@ -328,8 +332,8 @@ def main():
     for number, line in enumerate(sys.stdin):
         mode, fails = line.strip(), 0
         print('row %d:' % (number + 1), flush=True)
-        for name, failed, reach in rules_of(loaded(tools, mode), mode, seeds, work / str(number)):
-            print('the %s rule: %d seeds, %d fail' % (name, len(seeds), failed))
+        for name, failed, ran, reach in rules_of(loaded(tools, mode), mode, seeds, work / str(number)):
+            print('the %s rule: %d seeds, %d fail' % (name, ran, failed))
             for text, count in reach.items():
                 print('the reach of %s: %d' % (text, count))
             missed = sum(not count for count in reach.values())
