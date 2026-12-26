@@ -727,6 +727,9 @@ Each change takes 24 bytes or more of `changes` of the module that queued it: *T
 Thus the `changes` of the modules that an observer hears bound its list at a barrier.
 A module that makes many changes can spread them over barriers with `changes_left`, and a system with a query walks many entities with no list.
 
+A list of an observer of a message holds the values of the messages of a barrier.
+It has room for `spans` divided by 16 messages at most, whatever their size. Bridge stops the module when a barrier has more.
+
 The author of a module states a value for `spans`, and the deployment can correct it. A reload that states more gets more.
 
 ### The reservations
