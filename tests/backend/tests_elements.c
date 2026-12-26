@@ -8,6 +8,7 @@
 BACKEND_EXPORT void instance_set_element_limit(backend_instance_t *i,
     uint64_t elements)
 {
+    tests_demand(i, BACKEND_ELEMENT_LIMIT);
     i->element_limit = elements;
 }
 
