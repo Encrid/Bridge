@@ -6,10 +6,16 @@
 #ifndef TEST_CUT_H
     #define TEST_CUT_H
 
+    #include <stdint.h>
+
 const char *cut_self(const char *set);
 
 /* What cut_pick gives when the program of the cut crashed. */
 constexpr int CUT_CRASHED = 2;
+
+/* The seconds that a run with a cut can take, and the status of a late one. */
+constexpr uint32_t CUT_SECONDS = 30;
+constexpr int CUT_LATE = 3;
 
 int cut_pick(int count, char **words, const char *cut);
 

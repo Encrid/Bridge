@@ -15,9 +15,25 @@ bool host_is_library_loaded(const char *path)
     return (len && len < sizeof(full) && GetModuleHandleA(full));
 }
 
+void *host_hold_library(const char *path)
+{
+    return ((void *)LoadLibraryA(path));
+}
+
+void host_drop_library(void *held)
+{
+    if (held)
+        (void)FreeLibrary((HMODULE)held);
+}
+
 uint32_t host_get_thread_id(void)
 {
     return ((uint32_t)GetCurrentThreadId());
+}
+
+void host_wait_seconds(uint32_t seconds)
+{
+    Sleep(1000 * seconds);
 }
 
 static DWORD WINAPI run_thread(LPVOID arg)

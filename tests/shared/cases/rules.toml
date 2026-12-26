@@ -236,6 +236,7 @@ seeds = [1001, 1002]
 claims = { status = 0, inputs = true, line = ["the rule cuts holds"] }
 false = [
     { name = "the part cuts none", run = ["{out}/rules{exe}", "cuts", "--seeds", "1", "none"] },
+    { name = "the part cuts patient", run = ["{out}/rules{exe}", "cuts", "--seeds", "1", "patient"] },
 ]
 
 [[case]]

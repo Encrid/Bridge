@@ -44,8 +44,11 @@ uint32_t host_get_thread_id(void);
 
 void host_thread_start(host_thread_t *t);
 void host_thread_join(host_thread_t *t);
+void host_wait_seconds(uint32_t seconds);
 
 bool host_is_library_loaded(const char *path);
+void *host_hold_library(const char *path);
+void host_drop_library(void *held);
 
 void host_name_module(bridge_artifact_t *a, const char *file);
 void host_state_plain(bridge_artifact_t *a, const char *identity,

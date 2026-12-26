@@ -12,7 +12,7 @@
 #include "rules_run.h"
 #include "rules_texts.h"
 
-constexpr int CUTS_WORDS = 14;
+constexpr int CUTS_WORDS = 15;
 
 /* The parts of the rule guarded. The rule fenced has those after them. */
 constexpr uint32_t GUARDED_PARTS = 26;
@@ -21,7 +21,7 @@ constexpr uint32_t GUARDED_PARTS = 26;
 ** Runs the words with the cut in the test build of Bridge: 1 is a fault, and
 ** CUT_CRASHED a crash. The run reads the documents if this one does.
 */
-static int run_cut(const char *words, const char *cut)
+static int run_cut(const char *words, const char *cut, bool is_late)
 {
     char text[128];
     char first[] = "--first";
@@ -29,12 +29,13 @@ static int run_cut(const char *words, const char *cut)
     char name[64];
     char docs[] = "--docs";
     char folder[1024];
+    char late[] = "--late";
     char *list[CUTS_WORDS] = { nullptr };
     int count = 1;
 
     snprintf(text, sizeof(text), "%s", words);
     snprintf(name, sizeof(name), "%s", cut);
-    for (char *w = strtok(text, " "); w && count < CUTS_WORDS - 5;
+    for (char *w = strtok(text, " "); w && count < CUTS_WORDS - 6;
         w = strtok(nullptr, " "))
         list[count++] = w;
     list[count++] = first;
@@ -45,6 +46,8 @@ static int run_cut(const char *words, const char *cut)
     list[count] = docs;
     list[count + 1] = folder;
     count += folder[0] ? 2 : 0;
+    if (is_late)
+        list[count++] = late;
     return (cut_pick(count, list, cut));
 }
 
@@ -53,7 +56,9 @@ static int run_cut(const char *words, const char *cut)
 ** first. The rule of the run finds a fault with the cut. That it finds none in
 ** the same build with no cut is the claim of guarded and fenced. A crash is no
 ** fault that a rule found: it makes the seed fail with the name of the cut, and
-** the next seeds run. With the flag none, no run has a cut.
+** the next seeds run. A run that passes its limit ends as a crash does, and
+** seed 1 makes 1 run pass it. With the flag none, no run has a cut, and with
+** patient that run has its whole limit.
 */
 bool rules_cuts(rules_try_t *t)
 {
@@ -67,11 +72,16 @@ bool rules_cuts(rules_try_t *t)
     inputs_note_text(c->cut);
     last += t->seed == count;
     rules_need("the last cut of the table", last);
-    got = run_cut(c->words, none ? "none" : c->cut);
+    if (t->seed == 1 && run_cut(c->words, "none", !t->flag
+        || strcmp(t->flag, "patient")) != CUT_LATE) {
+        snprintf(t->why, sizeof(t->why), "a run past its limit goes on");
+        return (false);
+    }
+    got = run_cut(c->words, none ? "none" : c->cut, false);
     if (got == 1)
         return (true);
     snprintf(t->why, sizeof(t->why), "%s %s the cut %s", c->words, got
-        ? "crashes with" : "does not notice", c->cut);
+        ? "crashes or is late with" : "does not notice", c->cut);
     return (false);
 }
 
@@ -91,7 +101,7 @@ static bool run_part(rules_try_t *t, const rules_part_t *parts, uint32_t count,
         p->each ? p->seeds : 1 + (p->seeds - 1) / 4);
     *last += t->seed == count;
     rules_need("the last part of the range", *last);
-    if (!strcmp(p->rule, "memory") || !run_cut(words, "none"))
+    if (!strcmp(p->rule, "memory") || !run_cut(words, "none", false))
         return (true);
     snprintf(t->why, sizeof(t->why), "%s fails in the heap with guard pages",
         words);
