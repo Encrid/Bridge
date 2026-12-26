@@ -21,6 +21,7 @@ static const rules_part_t PARTS[] = {
     { "stated", "budget", 1 },
     { "stated", "reach", 1 },
     { "descriptor", "declare", 3 },
+    { "descriptor", "worded", 16 },
     { "statements", "abi-fault", 13 },
     { "statements", "word", 25 },
     { "statements", "named", 70 },
