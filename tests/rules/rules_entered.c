@@ -469,7 +469,7 @@ bool rules_entered(rules_try_t *t)
 {
     static entered_t s[2];
     rules_rng_t r = { t->seed * 0x9e3779b97f4a7c15ull + 61 };
-    const uint32_t first = rules_below(&r, ENTERED_ALL);
+    const uint32_t first = (uint32_t)(t->seed % ENTERED_ALL);
     const bool between = t->flag && !strcmp(t->flag, "between");
     uint64_t sums[2] = {};
     bool ok;

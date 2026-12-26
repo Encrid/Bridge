@@ -62,12 +62,12 @@ static bool load_sliced(world_run_t *a, uint32_t slices)
 bool rules_slices(rules_try_t *t)
 {
     world_run_t a = { .t = t, .r = { t->seed * 0x9e3779b97f4a7c15ull + 7 } };
-    uint32_t slices = 2 + rules_below(&a.r, SLICES_MOST - 1);
+    uint32_t slices = 2 + (uint32_t)(t->seed % (SLICES_MOST - 1));
     bool ok;
 
     a.swap = t->flag && !strcmp(t->flag, "swap");
     world_set_host(&a.h);
-    a.h.cfg.threads = 1 + rules_below(&a.r, 4);
+    a.h.cfg.threads = 1 + (uint32_t)(t->seed % 4);
     a.h.cfg.budget.sparse_sets = 1;
     a.h.cfg.budget.direct_indexed = 1;
     printf("slices: seed %llu: %u slices on %u threads\n",

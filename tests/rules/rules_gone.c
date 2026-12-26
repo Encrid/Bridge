@@ -87,11 +87,11 @@ bool rules_gone(rules_try_t *t)
     bool ok = true;
     bool all = true;
 
-    for (uint32_t i = 0; ok && i < 10; i++) {
+    for (uint32_t i = 0; ok && i < 16; i++) {
         x = (gone_trial_t){ 1 + rules_below(&r, TELL_ENTITIES), i / 4 % 2,
             i % 4 };
         if (i >= 8)
-            x = (gone_trial_t){ 0, rules_below(&r, 2), rules_below(&r, 4) };
+            x = (gone_trial_t){ 0, i / 4 % 2, i % 4 };
         ok = run_trial(&x, reached, t);
     }
     printf("gone: seed %llu: reached", (unsigned long long)t->seed);

@@ -241,16 +241,23 @@ static bool spoil_free_more(rules_bytes_t *b, const spoil_marks_t *m)
     return (used < refs[0]);
 }
 
-/* A gap of the free space reaches into the place after it. */
+/*
+** A gap of the free space reaches into the place after it. That place is
+** longer than the step, else the gap touches the next one, or the end.
+*/
 static bool spoil_gap(rules_bytes_t *b, uint32_t region)
 {
     uint64_t len;
     uint32_t *space = spoil_body(*b, SPOIL_SPACE, &len);
     const uint32_t count = spoil_region(&space, region)[0];
+    uint32_t i = 0;
 
-    if (count)
-        space[3] += STEP;
-    return (count != 0);
+    while (i < count && space[2 + 2 * i] + space[3 + 2 * i] + STEP
+        >= (i + 1 < count ? space[4 + 2 * i] : space[1]))
+        i++;
+    if (i < count)
+        space[3 + 2 * i] += STEP;
+    return (i < count);
 }
 
 static bool spoil_gap_columns(rules_bytes_t *b, const spoil_marks_t *m)

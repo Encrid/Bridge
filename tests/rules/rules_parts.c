@@ -10,7 +10,7 @@
 /* The parts of each rule lie side by side, with their fixed seeds. */
 static const rules_part_t PARTS[] = {
     { "refused", "refused", 4 },
-    { "refused", "entered", 30 },
+    { "refused", "entered", 30, true },
     { "memory", "swept", 84 },
     { "memory", "memory", 2 },
     { "memory", "still", 22 },
@@ -114,7 +114,7 @@ static const rules_part_t PARTS[] = {
     { "spoiled", "crowded", 4 },
     { "spoiled", "older", 4 },
     { "spoiled", "systems", 4 },
-    { "spoiled", "shape", 44 },
+    { "spoiled", "shape", 44, true },
     { "world", "strayed", 8 },
     { "cuts", "cuts", 244 },
     { "guarded", "guarded", 25 },

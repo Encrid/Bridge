@@ -410,8 +410,7 @@ static bool try_each(refused_t *x, const rules_bytes_t *b, rules_try_t *t)
 bool rules_spoiled(rules_try_t *t)
 {
     static refused_t x;
-    rules_rng_t r = { t->seed * 0x9e3779b97f4a7c15ull };
-    bool quiet = rules_below(&r, 4) != 2;
+    bool quiet = t->seed % 4 != 2;
     rules_bytes_t b[4] = {};
     bool ok = refused_open(&x, t->seed, REFUSED_WIDE) && load_drift(&x.s, t->seed);
 

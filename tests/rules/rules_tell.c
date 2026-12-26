@@ -12,12 +12,11 @@ static const char *const TERMS[3] = { "0.1.1", "0.1.1,1.1.1", "0.1.1,1.1.2" };
 static const char *const KINDS[TELL_KINDS] = { "enter", "attach-alone",
     "leave", "removed-value" };
 
-static bool open_world(plan_world_t *w, tell_world_t *s, rules_try_t *t,
-    rules_rng_t *r)
+static bool open_world(plan_world_t *w, tell_world_t *s, rules_try_t *t)
 {
     plan_t p = {};
 
-    *s = (tell_world_t){ .terms = rules_below(r, 3) };
+    *s = (tell_world_t){ .terms = t->seed % 3 };
     schedule_add_types(&p, "pa", 2);
     plan_add(&p, "o 7 %s - - -", TERMS[s->terms]);
     if (!schedule_open(w, &p, t))
@@ -110,7 +109,7 @@ bool rules_tell(rules_try_t *t)
     bool all = true;
 
     w = (plan_world_t){};
-    ok = open_world(&w, &s, t, &r);
+    ok = open_world(&w, &s, t);
     for (uint32_t step = 0; ok && step < 9; step++)
         ok = write_step(&w, &s, step, &r) && judge(&s, t, step);
     plan_close(&w);
