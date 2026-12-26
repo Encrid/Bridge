@@ -41,8 +41,10 @@ static void draw_list(posed_t *p, uint32_t i)
         if (l->item == BRIDGE_STRING)
             p->items[i][k].s = draw_text(p, i, k);
     }
-    if (!l->count)
+    if (!l->count) {
         l->items = nullptr;
+        l->item = 0;
+    }
     p->s[i].v.l = l;
 }
 

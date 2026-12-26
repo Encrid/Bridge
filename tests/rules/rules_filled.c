@@ -208,6 +208,41 @@ static bool judge_row(const plan_world_t *p, const filled_t *x,
 }
 
 /*
+** A reload gives the component 1 more field. Its other fields keep their
+** values, and it stays the settings of its module: another one cannot have it.
+*/
+static bool try_wider(plan_world_t *p, const filled_t *x, plan_module_t m,
+    rules_rng_t *r, rules_try_t *t)
+{
+    static filled_t wide;
+    char *line = wide.plan.lines[3];
+    const char *end;
+
+    wide = *x;
+    end = strrchr(x->plan.lines[3], '}');
+    wide.size = (x->size + 7u) / 8 * 8 + 8;
+    snprintf(line, PLAN_LINE, "t %u %u %u 8%.*suint64_t zz; }",
+        BRIDGE_STRUCT, BRIDGE_SINGLETON, wide.size,
+        (int)(end - strstr(x->plan.lines[3], " pl:C")),
+        strstr(x->plan.lines[3], " pl:C"));
+    filled_draw_settings(&wide, r);
+    m.settings = wide.s;
+    m.setting_count = wide.setting_count;
+    m.fails = false;
+    if (plan_load(p, &wide.plan, &m))
+        return (kept_fail(t, "a reload with another layout was refused: %s",
+            plan_heard.error));
+    m.identity = "pl:next@0.1.0";
+    m.file = "planned-two";
+    m.reload = false;
+    if (!plan_load(p, &wide.plan, &m) || !plan_said("its config is 'pl:C', "
+        "which is already the settings of module 'pl:filled@0.1.0'"))
+        return (kept_fail(t, "2 modules have 1 config: %s",
+            plan_heard.error));
+    return (judge_row(p, &wide, t, "a reload with another layout"));
+}
+
+/*
 ** A refused load stops the world with BRIDGE_FAIL, and only with it. After
 ** a good load, the component holds the settings, and a reload with other
 ** settings writes none of them.
@@ -248,7 +283,7 @@ static bool try_component(plan_world_t *p, filled_t *x, rules_rng_t *r,
     m.reload = true;
     if (plan_load(p, &x->plan, &m))
         return (kept_fail(t, "a reload was refused: %s", plan_heard.error));
-    return (judge_row(p, x, t, "a reload"));
+    return (judge_row(p, x, t, "a reload") && try_wider(p, x, m, r, t));
 }
 
 bool rules_filled(rules_try_t *t)

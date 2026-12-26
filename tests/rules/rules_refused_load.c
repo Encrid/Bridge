@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "refuser/refuser_calls.h"
+#include "rules_plan.h"
 #include "rules_refused.h"
 
 static const char A_ID[] = "a:a@0.1.0";
@@ -17,9 +18,9 @@ static const char *const GONE[1] = { "none:Gone.x" };
 static const char *const LOST[1] = { "a:Row.n" };
 
 enum { LOAD_TWICE, LOAD_NAME, LOAD_SHARE, LOAD_LOSS, LOAD_CONFIG,
-    LOAD_SPANS, LOAD_RANGE, LOAD_ENTITIES, LOAD_SPLIT, LOAD_COPY,
+    LOAD_SPANS, LOAD_TINY, LOAD_RANGE, LOAD_ENTITIES, LOAD_SPLIT, LOAD_COPY,
     LOAD_SHUTDOWN, LOAD_SETTINGS, LOAD_HEAP, LOAD_INIT,
-    LOAD_RELOAD, LOAD_GHOST, LOAD_LONE };
+    LOAD_RELOAD, LOAD_BLIND, LOAD_GHOST, LOAD_LONE };
 
 static void lose(bridge_artifact_t *a, const char *const *names)
 {
@@ -54,6 +55,22 @@ static void state_text(bridge_artifact_t *a)
     a->cfg.setting_count = 1;
 }
 
+/* The span region has no room for the head of its share, nor for a trigger. */
+static int load_tiny(bridge_world_t *w)
+{
+    const plan_module_t m = { .identity = T_ID, .file = "planned" };
+    const plan_world_t none = {};
+    plan_stated_t s;
+    plan_t p = {};
+
+    plan_add(&p, "t 1 1 4 4 t:Row { uint32_t v; }");
+    plan_add(&p, "o 1 0.1.1 - - -");
+    plan_state(&s, &none, &p, &m);
+    s.a.cfg.persistent = 4096;
+    s.a.cfg.spans = 4;
+    return (bridge_load(w, &s.a));
+}
+
 /* A module that starts and works well, with 1 fault in its config. */
 static bool try_load(refused_t *x)
 {
@@ -61,6 +78,8 @@ static bool try_load(refused_t *x)
     const uint32_t kind = x->k->arg;
     bridge_artifact_t a;
 
+    if (kind == LOAD_TINY)
+        return (load_tiny(x->s.h.w));
     refused_state(&a, kind == LOAD_TWICE ? A_ID : T_ID, "refuser", &bad);
     a.cfg.persistent = kind == LOAD_SHARE ? 1 << 16 : 4096;
     if (kind == LOAD_NAME)
@@ -79,10 +98,10 @@ static bool try_load(refused_t *x)
         a.cfg.spawns = 8192;
     if (kind == LOAD_RANGE)
         refused_state(&a, "few:few@0.1.0", "refuser-few", &bad);
-    if (kind == LOAD_SPLIT || kind == LOAD_COPY)
-        state_split(&a, kind == LOAD_COPY ? "sliced:third@0.1.0"
-            : "sliced:other@0.1.0", kind == LOAD_COPY
-            ? "sliced-copy-fails" : "sliced-fill");
+    if (kind == LOAD_SPLIT || kind == LOAD_COPY || kind == LOAD_BLIND)
+        state_split(&a, kind == LOAD_SPLIT ? "sliced:other@0.1.0"
+            : "sliced:third@0.1.0", kind == LOAD_SPLIT ? "sliced-fill"
+            : kind == LOAD_COPY ? "sliced-copy-fails" : "sliced-blind");
     if (kind == LOAD_SHUTDOWN || kind == LOAD_INIT || kind == LOAD_RELOAD)
         host_state_guarded(&a, T_ID, kind == LOAD_INIT ? "noinit"
             : kind == LOAD_RELOAD ? "noreload" : "noshutdown");
@@ -163,6 +182,8 @@ static const refused_trial_t LOADS[] = {
     LOAD("entities", "do not fit under [budget]", LOAD_ENTITIES),
     LOAD("split", "it accepts the loss of", LOAD_SPLIT),
     LOAD("copy", "its copy into worker", LOAD_COPY),
+    LOAD("blind", "no exported function 'walk'", LOAD_BLIND),
+    LOAD("tiny", "do not hold a column_base", LOAD_TINY),
     LOAD("shutdown", "no exported function 'module_shutdown'",
         LOAD_SHUTDOWN),
     LOAD("init", "no exported function 'module_init'", LOAD_INIT),

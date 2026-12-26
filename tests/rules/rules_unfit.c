@@ -13,7 +13,8 @@
 ** the cells of the lists of a type. A world with exactly these bytes takes the
 ** type. With 16 bytes less, the module does not load, and the record names the
 ** type, the bytes that it asks for and the columns:
-** docs/extern/bridge_abi.h.md, *Messages*.
+** docs/extern/bridge_abi.h.md, *Messages*. No columns have room for a type of
+** 2^31 bytes or more.
 */
 constexpr uint32_t UNFIT_WIDE = 1 << 20;
 constexpr uint32_t UNFIT_LESS = 16;
@@ -79,6 +80,19 @@ static void expect(const unfit_t *u, uint32_t columns, char *text, size_t room)
             "of %u entities%s", columns, u->size, u->entities, also);
 }
 
+static bool try_huge(unfit_t u, rules_rng_t *r, rules_try_t *t)
+{
+    char text[256];
+    uint64_t used;
+
+    u.numbers = (1u << 29) + rules_below(r, 1 << 20);
+    u.size = 4 * u.numbers + 8 * u.lists;
+    expect(&u, UNFIT_WIDE, text, sizeof(text));
+    return ((try_columns(&u, UNFIT_WIDE, &used) > 0 && plan_said(text))
+        || kept_fail(t, "%u bytes do not give '%s', but '%s'", u.size, text,
+        plan_heard.error));
+}
+
 bool rules_unfit(rules_try_t *t)
 {
     static const enum bridge_storage KINDS[UNFIT_KINDS] = { BRIDGE_SINGLETON,
@@ -103,5 +117,5 @@ bool rules_unfit(rules_try_t *t)
     if (try_columns(&u, need - UNFIT_LESS, &used) <= 0 || !plan_said(text))
         return (kept_fail(t, "%llu bytes do not give '%s', but '%s'",
             (unsigned long long)need - UNFIT_LESS, text, plan_heard.error));
-    return (true);
+    return (u.storage == BRIDGE_TABLE || try_huge(u, &r, t));
 }

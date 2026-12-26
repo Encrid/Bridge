@@ -131,6 +131,29 @@ static void pass_sizes(posed_t *p)
         c->log_ring, c->spans);
 }
 
+/* The scratch arena or the ring ends less than 8 bytes before 2^32. */
+static void pass_pad(posed_t *p, bool ring)
+{
+    bridge_module_config_t *c = &p->a.cfg;
+    const uint32_t at = ring ? (152 + c->scratch + 7) & ~7u : 152;
+
+    *(ring ? &c->log_ring : &c->scratch) = UINT32_MAX - at
+        - rules_below(&p->r, 7);
+    posed_say(p, "its scratch of %u, log_ring of %u and spans of %u bytes "
+        "come to more than an offset of 32 bits can reach", c->scratch,
+        c->log_ring, c->spans);
+}
+
+static void pass_scratch(posed_t *p)
+{
+    pass_pad(p, false);
+}
+
+static void pass_ring(posed_t *p)
+{
+    pass_pad(p, true);
+}
+
 /*
 ** No record fits in the ring. The checks before are at their most in 1 trial of
 ** 2: the private memory, whose scratch arena begins at byte 152, ends at the
@@ -160,6 +183,7 @@ uint32_t posed_number_faults(const posed_fault_t **faults)
         { lose_losses, POSED_ANY }, { pass_losses, POSED_ANY },
         { pass_changes, POSED_ANY }, { break_level, POSED_ANY },
         { pass_spawns, POSED_ANY }, { pass_sizes, POSED_ANY },
+        { pass_scratch, POSED_ANY }, { pass_ring, POSED_ANY },
         { shorten_ring, POSED_ANY } };
 
     *faults = FAULTS;
