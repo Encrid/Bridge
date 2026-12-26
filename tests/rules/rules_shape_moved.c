@@ -81,7 +81,7 @@ static void draw(moved_t *s, const moved_t *other, uint32_t types,
     s->first = types - s->first > MOVED_NAMES ? types - MOVED_NAMES
         : s->first;
     for (uint32_t i = 0; i < MOVED_NAMES; i++)
-        s->gone_kept[i] = 1 + rules_below(r, 3);
+        s->gone_kept[i] = 1 + rules_below(r, 4);
     if (other && change) {
         s->first = other->first;
         memcpy(s->type, other->type, sizeof(s->type));
@@ -92,10 +92,10 @@ static void draw(moved_t *s, const moved_t *other, uint32_t types,
         if (!other || !change) {
             c->module = i >= s->first;
             c->name = c->module ? i - s->first : i;
-            c->kept = 1 + rules_below(r, 3);
+            c->kept = 1 + rules_below(r, 4);
             c->fields = rules_below(r, 3);
         } else if (change > 1 && !rules_below(r, types)) {
-            c->kept = change == 2 ? 1 + rules_below(r, 3) : c->kept;
+            c->kept = change == 2 ? 1 + rules_below(r, 4) : c->kept;
             c->fields = change == 3 ? rules_below(r, 3) : c->fields;
             c->name += change == 4 ? MOVED_NAMES : 0;
         }
@@ -139,7 +139,7 @@ static bool open_world(moved_t *s, uint32_t which, uint32_t types)
 }
 
 /* What the line tells of a type of the image, or false if it is the same. */
-static bool tell(const moved_type_t *is, const moved_t *in, uint32_t types,
+static bool tell_type(const moved_type_t *is, const moved_t *in, uint32_t types,
     char *want, uint32_t *seen)
 {
     static const uint32_t BYTES[3] = { 4, 8, 4 };
@@ -192,7 +192,7 @@ static bool judge(moved_t *s, uint32_t types, uint32_t *seen,
     for (uint32_t id = 0; !differs && id < MOVED_ROOM; id++)
         for (uint32_t i = 0; !differs && i < types; i++)
             if (s[0].type[i].id == id)
-                differs = tell(&s[0].type[i], &s[1], types, want, seen);
+                differs = tell_type(&s[0].type[i], &s[1], types, want, seen);
     plan_forget();
     refused = bridge_apply_image(s[1].w.h.w, image.at, (uint64_t)image.len);
     free(image.at);

@@ -10,10 +10,12 @@
 
 /*
 ** A list of 2 or 3 loaded modules is reloaded, in each order of the list. The
-** modules declare or find the type pb:T, and declare the type pb:H, which has
-** a field of it. The new ones can give pb:T a second field. The order of the
-** list changes nothing: each order has the same answer, the same reason and
-** the same world after it: docs/extern/bridge.h.md, *bridge_reload*.
+** modules declare pb:T0, or find it in init or in a phase, and declare the
+** type pb:H, which has a field of it. The new ones can give pb:T0 a second
+** field, and a wrong one states it 2 ways. A list can name a module twice, and
+** each of the two has another fault. The order of the list changes nothing:
+** each order has the same answer, the same reason and the same world after it:
+** docs/extern/bridge.h.md, *bridge_reload*.
 */
 constexpr uint32_t GROUP = 3;
 constexpr uint32_t GROUP_TURNS = 6;
@@ -27,22 +29,34 @@ static const uint8_t TURNS[GROUP_TURNS][GROUP] = { { 0, 1, 2 }, { 1, 0, 2 },
 
 enum group_way { GROUP_NONE, GROUP_FINDS, GROUP_DECLARES };
 
-/* What a module does with pb:T, the layout that it knows, and pb:H. */
+/*
+** What a module does with pb:T0, if it finds it in a phase, the layout that it
+** knows, if it states the other one too, if it declares pb:H, and if it does
+** that before pb:T0, with the first layout.
+*/
 typedef struct {
     enum group_way way;
+    bool late;
     bool wide;
+    bool both;
     bool nested;
+    bool early;
 } group_state_t;
 
 /*
 ** The states of each module before and after, the modules in the order of
-** their load, how many of them the list holds, and which names it has wrong.
+** their load, how many of them the list holds, which names it has wrong or
+** not at all, and if it names the first one again. The module who is the one that is refused.
 */
 typedef struct {
     group_state_t state[2][GROUP];
     uint32_t order[GROUP];
     uint32_t count;
     uint32_t odd;
+    bool blank;
+    bool twice;
+    uint32_t first;
+    uint32_t who;
 } group_t;
 
 typedef struct {
@@ -52,11 +66,13 @@ typedef struct {
     uint32_t value[2];
 } group_end_t;
 
+/* Before the reload, no module can find pb:T0 in init, or nest it, too early. */
 static void draw(group_t *g, rules_rng_t *r)
 {
     const uint32_t wide = rules_below(r, 4);
 
     memcpy(g->order, (uint32_t[GROUP]){ 0, 1, 2 }, sizeof(g->order));
+    g->first = GROUP;
     for (uint32_t i = 0; i < GROUP; i++) {
         const uint32_t k = i + rules_below(r, GROUP - i);
         const uint32_t was = g->order[i];
@@ -65,45 +81,82 @@ static void draw(group_t *g, rules_rng_t *r)
         g->order[k] = was;
         for (uint32_t n = 0; n < 2; n++)
             g->state[n][i] = (group_state_t){ rules_below(r, 3),
-                n && (wide > 1 || (wide && rules_below(r, 2))),
-                !rules_below(r, 4) };
+                rules_below(r, 2), n && (wide > 1 || (wide
+                && rules_below(r, 2))), n && !rules_below(r, 6),
+                !rules_below(r, 4), n && rules_below(r, 2) };
+        if (i == GROUP - 1 && g->first == GROUP)
+            g->state[0][i].way = GROUP_DECLARES;
+        if (g->state[0][i].way == GROUP_DECLARES && g->first == GROUP)
+            g->first = i;
+        g->state[0][i].late |= g->first > i;
+        g->state[0][i].nested &= g->first <= i;
     }
-    g->state[0][0].way = GROUP_DECLARES;
     g->count = 2 + rules_below(r, 2);
     g->odd = rules_below(r, 8) ? 0 : 1 + rules_below(r, 3);
+    g->blank = rules_below(r, 2);
+    g->twice = g->count == 2 && !rules_below(r, 6);
 }
 
 /*
-** The modules start in the order of their load. One that gives pb:T another
-** layout is refused if a module holds the type as it is: one that is not in
-** the list, or one that started before it.
+** The modules start in the order of their load. One that only found pb:T0
+** starts after the last one of the list that declared it.
 */
-static bool fits(const group_t *g)
+static void line_up(const group_t *g, uint32_t *line)
 {
+    uint32_t last = 0;
+    uint32_t n = 0;
+
+    for (uint32_t i = 0; i < g->count; i++)
+        last = g->state[0][i].way == GROUP_DECLARES ? i : last;
+    for (uint32_t i = 0; i < g->count; i++) {
+        if (i < last && g->state[0][i].way == GROUP_FINDS)
+            continue;
+        line[n++] = i;
+        for (uint32_t k = 0; i == last && k < last; k++)
+            if (g->state[0][k].way == GROUP_FINDS)
+                line[n++] = k;
+    }
+}
+
+/*
+** One that gives pb:T0 another layout is refused if a module holds the type as
+** it is: one that is not in the list, or one that started before it.
+*/
+static bool fits(group_t *g)
+{
+    uint32_t line[GROUP] = {};
     bool wide = false;
     bool held = false;
 
+    line_up(g, line);
     for (uint32_t i = g->count; i < GROUP; i++)
         held = held || g->state[0][i].way || g->state[0][i].nested;
     for (uint32_t i = 0; i < g->count; i++) {
-        const group_state_t *s = &g->state[1][i];
+        const group_state_t *s = &g->state[1][line[i]];
 
-        if (s->way == GROUP_DECLARES && s->wide != wide) {
-            if (held)
-                return (false);
-            wide = s->wide;
-        }
-        if (s->nested && s->wide != wide)
+        g->who = line[i];
+        if (s->nested && s->early && wide)
             return (false);
-        held = held || s->way || s->nested;
+        if (s->way == GROUP_DECLARES && (s->both || (s->wide != wide
+            && (held || (s->nested && s->early)))))
+            return (false);
+        if (s->way == GROUP_DECLARES)
+            wide = s->wide;
+        if (s->nested && !s->early && s->wide != wide)
+            return (false);
+        held = held || (s->way && (s->way == GROUP_DECLARES || !s->late))
+            || s->nested;
     }
-    return (!g->odd);
+    return (true);
 }
 
 static void state(const group_t *g, uint32_t i, bool after, plan_t *p,
     plan_module_t *m)
 {
-    static const char *const GRANTS[2] = { "pb:T", "pb:H" };
+    static const char *const GRANTS[2] = { "pb:T0", "pb:H" };
+    static const char *const LAID[2] = {
+        "t 1 1 4 4 pb:T0 { uint32_t a; }",
+        "t 1 1 8 4 pb:T0 { uint32_t a; uint32_t b; }" };
     const group_state_t *s = &g->state[after][i];
     const uint32_t k = g->order[i];
 
@@ -111,13 +164,17 @@ static void state(const group_t *g, uint32_t i, bool after, plan_t *p,
     *m = (plan_module_t){ .identity = IDENTITIES[k], .file = FILES[k],
         .grants = GRANTS, .grant_count = k == 1 ? 0 : 2, .guarded = true,
         .reload = after };
+    if (s->nested && s->early)
+        plan_add(p, "t 1 1 4 4 pb:H { T0 v; }");
     if (s->way == GROUP_FINDS)
-        plan_add(p, "f pb:T 0");
+        plan_add(p, s->late ? "g 1 pb:T 0 0" : "f pb:T0 0");
     if (s->way == GROUP_DECLARES)
-        plan_add(p, s->wide ? "t 1 1 8 4 pb:T { uint32_t a; uint32_t b; }"
-            : "t 1 1 4 4 pb:T { uint32_t a; }");
-    if (s->nested)
-        plan_add(p, "t 1 1 %u 4 pb:H { T v; }", s->wide ? 8 : 4);
+        plan_add(p, "%s", LAID[s->wide]);
+    if (s->way == GROUP_DECLARES && s->both)
+        plan_add(p, "%s", LAID[!s->wide]);
+    if (s->nested && !s->early)
+        plan_add(p, "t 1 1 %u 4 pb:H { T0 v; }", s->wide ? 8 : 4);
+    plan_add(p, "s update - - -");
     if (after && g->odd >> i & 1)
         m->identity = i ? "px:none@0.1.0" : "py:none@0.1.0";
 }
@@ -134,9 +191,10 @@ static bool open_world(plan_world_t *w, const group_t *g, uint64_t *id)
         state(g, i, false, &p, &m);
         ok = !plan_load(w, &p, &m);
     }
-    e.type = plan_find_type(w->h.w, "pb:T");
-    ok = ok && !bridge_spawn(w->h.w, IDENTITIES[g->order[0]], &e.id, 1)
-        && !bridge_write(w->h.w, IDENTITIES[g->order[0]], &e, 1);
+    e.type = plan_find_type(w->h.w, "pb:T0");
+    ok = ok && !bridge_run_phase(w->h.w, "update")
+        && !bridge_spawn(w->h.w, IDENTITIES[g->order[g->first]], &e.id, 1)
+        && !bridge_write(w->h.w, IDENTITIES[g->order[g->first]], &e, 1);
     *id = e.id;
     return (ok);
 }
@@ -149,31 +207,42 @@ static bool try_turn(const group_t *g, const uint8_t *turn, group_end_t *end,
     static plan_t p[GROUP];
     plan_world_t w = {};
     bridge_artifact_t a[GROUP];
+    const uint32_t count = g->count + g->twice;
     plan_module_t m;
     uint64_t id;
     bool ok = open_world(&w, g, &id) || kept_fail(t, "no world: %s",
         plan_heard.error);
 
     *end = (group_end_t){};
-    for (uint32_t i = 0; ok && i < g->count; i++) {
-        state(g, turn[i], true, &p[i], &m);
+    for (uint32_t i = 0; ok && i < count; i++) {
+        state(g, turn[i] % g->count, true, &p[i], &m);
         plan_state(&made[i], &w, &p[i], &m);
         a[i] = made[i].a;
+        if (g->blank && g->odd >> turn[i] % g->count & 1)
+            a[i].cfg.identity = nullptr;
+        if (g->twice && turn[i] == 2)
+            a[i].backend = "none";
+        else if (g->twice && !turn[i])
+            a[i].cfg.abi++;
     }
     plan_forget();
     if (ok)
-        end->gave = bridge_reload(w.h.w, a, g->count);
+        end->gave = bridge_reload(w.h.w, a, count);
     memcpy(end->why, plan_heard.error, sizeof(end->why));
     ok = ok && ((!bridge_run_phase(w.h.w, "update")
-        && !bridge_checksum(w.h.w, &end->sum)) || kept_fail(t, "no phase after the group: %s", plan_heard.error));
-    if (ok && plan_find_type(w.h.w, "pb:T") != UINT32_MAX)
-        (void)bridge_read_value(w.h.w, id, plan_find_type(w.h.w, "pb:T"),
+        && !bridge_checksum(w.h.w, &end->sum)) || kept_fail(t, "no phase "
+            "after the group: %s", plan_heard.error));
+    if (ok && plan_find_type(w.h.w, "pb:T0") != UINT32_MAX)
+        (void)bridge_read_value(w.h.w, id, plan_find_type(w.h.w, "pb:T0"),
             (bridge_buffer_t){ end->value, sizeof(end->value) });
     plan_close(&w);
     return (ok);
 }
 
-/* A module that declares pb:T after the reload keeps the value of the row. */
+/*
+** The reason names the module that is refused, or the one that is there twice.
+** A module that declares pb:T0 after the reload keeps the value of the row.
+*/
 static bool judge(const group_t *g, const group_end_t *end, bool fit,
     rules_try_t *t)
 {
@@ -184,23 +253,73 @@ static bool judge(const group_t *g, const group_end_t *end, bool fit,
     if (!end->gave != fit)
         return (kept_fail(t, "a group of %u gives %d, and not %d: %s",
             g->count, end->gave, !fit, end->why));
+    if (!fit && !g->odd && (!strstr(end->why, IDENTITIES[g->order[g->who]])
+        || !strstr(end->why, "twice") == g->twice))
+        return (kept_fail(t, "the reason of a group does not name '%s': %s",
+            IDENTITIES[g->order[g->who]], end->why));
     return (!stays || (end->value[0] == 7 && !end->value[1])
         || kept_fail(t, "after a group that gives %d, the value is %u and "
             "%u", end->gave, end->value[0], end->value[1]));
 }
 
+/*
+** 2 modules declare the config of the second one, and a group gives that type
+** 1 more field. It stays the config of that module, so no other module can
+** have it: docs/extern/bridge.h.md, *Settings*.
+*/
+static bool try_config(bool turned, rules_try_t *t)
+{
+    static const char *const GRANTS[1] = { "pb:Set" };
+    static plan_stated_t made[2];
+    static plan_t p[2];
+    plan_world_t w = {};
+    bridge_artifact_t a[2];
+    bool ok = !plan_open(&w);
+
+    for (uint32_t i = 0; i < 2; i++)
+        plan_add(&p[i], i ? "t 1 5 12 4 pb:Set { bridge_text_t plan[1]; "
+            "uint32_t more; }" : "t 1 5 8 4 pb:Set { bridge_text_t plan[1]; "
+            "}");
+    for (uint32_t i = 0; ok && i < 5; i++) {
+        const uint32_t k = i == 4 ? 2 : (i % 2) ^ turned;
+        const plan_module_t m = { .identity = IDENTITIES[k],
+            .file = FILES[k], .grants = GRANTS, .grant_count = k != 1,
+            .guarded = true, .reload = i > 1 && i < 4,
+            .config = k ? GRANTS[0] : nullptr };
+
+        if (i == 2 || i == 3) {
+            plan_state(&made[i - 2], &w, &p[1], &m);
+            a[i - 2] = made[i - 2].a;
+        } else
+            ok = plan_load(&w, &p[i / 4], &m) == i / 4;
+        if (i == 3)
+            ok = !bridge_reload(w.h.w, a, 2);
+    }
+    ok = (ok && plan_said("which is already the settings of module"))
+        || kept_fail(t, "a config of 2 modules after a group: %s",
+            plan_heard.error);
+    p[0].count = 0;
+    p[1].count = 0;
+    plan_close(&w);
+    return (ok);
+}
+
 bool rules_kept_group(rules_rng_t *r, rules_try_t *t)
 {
     static uint32_t seen[2];
+    static uint32_t led;
     static group_end_t end[2];
     group_t g = {};
     bool fit;
     bool ok;
 
+    if (!try_config(rules_below(r, 2), t))
+        return (false);
     draw(&g, r);
-    fit = fits(&g);
+    fit = fits(&g) && !g.odd && !g.twice;
+    g.who = g.twice ? 0 : g.who;
     ok = try_turn(&g, TURNS[0], &end[0], t) && judge(&g, &end[0], fit, t);
-    for (uint32_t i = 1; ok && i < (g.count == 2 ? 2 : GROUP_TURNS); i++)
+    for (uint32_t i = 1; ok && i < (g.count + g.twice == 2 ? 2 : GROUP_TURNS); i++)
         ok = try_turn(&g, TURNS[i], &end[1], t) && ((end[0].gave
             == end[1].gave && !strcmp(end[0].why, end[1].why)
             && end[0].sum == end[1].sum && !memcmp(end[0].value,
@@ -210,7 +329,11 @@ bool rules_kept_group(rules_rng_t *r, rules_try_t *t)
             (unsigned long long)end[1].sum, end[1].why, end[0].gave,
             (unsigned long long)end[0].sum, end[0].why));
     seen[fit]++;
+    led += fit && g.first && g.state[0][0].way && g.first < g.count
+        && g.state[1][g.first].way == GROUP_DECLARES
+        && g.state[1][g.first].wide;
     rules_need("a group that is refused in each order", seen[0]);
     rules_need("a group that is taken in each order", seen[1]);
+    rules_need("a type that changes, and was found before it was there", led);
     return (ok);
 }

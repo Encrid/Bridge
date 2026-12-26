@@ -45,3 +45,27 @@ void reload_order(bridge_world_t *w, reloading_t *reloads,
         reloads[j] = r;
     }
 }
+
+static bool is_same(const reloading_t *r, const reloading_t *other)
+{
+    if (r->old || other->old)
+        return (r->old == other->old);
+    return (!strcmp(get_name(r), get_name(other)));
+}
+
+int reload_check_twice(bridge_world_t *w, const reloading_t *reloads,
+    uint32_t count)
+{
+    const bool cut = BRIDGE_CUT(reload_group_version);
+    const module_t *old;
+
+    for (uint32_t i = 1; i < count; i++) {
+        old = reloads[i].old;
+        if (!is_same(&reloads[i], &reloads[i - 1]) | cut)
+            continue;
+        say_error(w, "module '%s' is not reloaded: the group names it twice",
+            old ? old->identity : get_name(&reloads[i]));
+        return (1);
+    }
+    return (0);
+}

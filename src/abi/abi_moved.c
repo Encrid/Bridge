@@ -4,6 +4,7 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include "abi_declare.h"
+#include "bridge_cut.h"
 
 const char *const ABI_STORAGE_NAMES[ABI_STORAGE_COUNT] = {
     "",
@@ -38,7 +39,8 @@ static const module_t *find_declarer(const module_t *m,
     const declared_type_t *type)
 {
     const module_t *o = m->w->modules;
-    const module_t *rival = nullptr;
+    const module_t *rival = abi_declares(m, type)
+        && !BRIDGE_CUT(declare_twice) ? m : nullptr;
 
     while (o && !rival) {
         rival = abi_find_rival(o, m, type);

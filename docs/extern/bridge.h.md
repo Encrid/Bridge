@@ -1031,9 +1031,12 @@ From the sink, the result is 1, with no record.
 7. Bridge shuts each old instance down, and the new instances take their place at one barrier.
 
 A type that only modules of the list declare may change, and its rows move once.
-The new instances start in the order in which the modules were loaded, whatever the order of the list. So the order of the list changes nothing.
-A type cannot change if a new instance that started before holds it with the old layout. The record names that module.
 A type that another loaded module declares may not change, and the record names that module.
+
+The new instances start in the order in which the modules were loaded, whatever the order of the list. So the order of the list changes nothing.
+But a module that only found a type starts after the modules of the list that declared it.
+A type cannot change if a new instance that started before holds it with the old layout. The record names that module.
+An example is a module that was loaded first, and whose new version is the first one that finds the type, in its `reload`.
 
 A list of more than one needs every module on a backend with `BACKEND_SIDE_BY_SIDE`.
 Bridge refuses such a list, and names the module: `a group needs every module on a backend that reloads side by side`.
@@ -2200,6 +2203,7 @@ The world of the host can differ from the world of the image:
 - `a module found a type that it cannot find here`
 - `it holds another count of systems`
 - `it leaves out a system of this world`
+- `the systems of a module do not follow each other`
 - `its references are more than [budget] references`
 - `a table block is outside [budget] columns`
 - `a system matches more tables than [budget] tables`

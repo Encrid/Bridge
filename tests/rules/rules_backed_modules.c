@@ -43,7 +43,7 @@ static void add_use(plan_t *p, const backed_wants_t *x,
 {
     if (x->wants[7])
         plan_add(p, "t 1 1 4 4 %.2s:R { uint32_t v; }", identity);
-    plan_add(p, x->wants[7] ? "k update %u 0 - -" : "s update - - -",
+    plan_add(p, x->wants[7] ? "k update %u 0.1.1 - -" : "s update - - -",
         (uint32_t)BRIDGE_RUN_SPLIT);
     plan_add(p, "u %u %u %u %u %u", (uint32_t)DEMANDS[1].much + x->over[1],
         (uint32_t)DEMANDS[2].much + x->over[2], (uint32_t)DEMANDS[3].much
@@ -158,7 +158,8 @@ static uint32_t find_turn(const char *word)
 }
 
 /*
-** A list that names a module 2 times is refused, and then 1 reload is not, if
+** A list that names a module 2 times is refused, and so is a list of 2 with a
+** backend that can not reload side by side. Then 1 reload is not refused, if
 ** its reload ends in time. A backend that can not reload side by side has shut
 ** the old module down before that, so the module is stopped. Else the
 ** shutdown comes after the reload of the new instance.
@@ -174,6 +175,8 @@ static bool try_again(backed_t *b, plan_world_t *w, const plan_t *p,
     plan_state(&s, w, p, m);
     twice[0] = s.a;
     twice[1] = s.a;
+    if (!(can & BACKED_SIDE))
+        twice[1].cfg.identity = "pz:none@0.1.0";
     snprintf(b->says, sizeof(b->says), "module '%s' is not reloaded: %s",
         m->identity, can & BACKED_SIDE ? "the group names it twice"
         : "a group needs every module on a backend that reloads side by "
