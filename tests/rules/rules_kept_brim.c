@@ -10,15 +10,15 @@
 
 /*
 ** Each text of a world has the smallest block, and the blocks fill [budget]
-** heap to its last byte. A peer takes the image of this world, and a reload
-** gives the type 1 field more. Each entity keeps its text: *When a type
+** heap to its last byte. Each second entity has its text in another type. A peer takes the image of this world, and a reload
+** gives the first type 1 field more. Each entity keeps its text: *When a type
 ** changes* in docs/extern/bridge_abi.h.md. The unload then leaves none.
 */
 constexpr uint32_t BRIM_MOST = 24;
 constexpr uint32_t BRIM_BLOCK = 16;
 
 static const char ME[] = "pa:one@0.1.0";
-static const char NAME[] = "pa:Text";
+static const char *const NAMES[2] = { "pa:Text", "pa:Other" };
 
 typedef struct {
     plan_world_t w[2];
@@ -45,7 +45,9 @@ static bool load(brim_t *s, uint32_t i, bool again)
 
     plan_add(&p, "p %u", s->policy);
     plan_add(&p, again ? "t 1 %u 12 4 %s { bridge_text_t s; uint32_t z; }"
-        : "t 1 %u 8 4 %s { bridge_text_t s; }", s->storage, NAME);
+        : "t 1 %u 8 4 %s { bridge_text_t s; }", s->storage, NAMES[0]);
+    plan_add(&p, "p %u", s->policy);
+    plan_add(&p, "t 1 %u 8 4 %s { bridge_text_t s; }", s->storage, NAMES[1]);
     return (!plan_load(&s->w[i], &p, &m));
 }
 
@@ -55,7 +57,7 @@ static bool give(brim_t *s, uint32_t k, uint32_t len)
     alignas(8) uint8_t value[8 + BRIM_BLOCK] = {};
     const uint32_t head[2] = { 8, len };
     const bridge_edit_t e = { BRIDGE_EDIT_ATTACH, plan_find_type(s->w[0].h.w,
-        NAME), s->ids[k], value };
+        NAMES[k % 2]), s->ids[k], value };
 
     memcpy(value, head, sizeof(head));
     memcpy(value + 8, s->text[k], len);
@@ -94,7 +96,7 @@ static bool judge(const brim_t *s, const char *when, rules_try_t *t)
         for (uint32_t k = 0; k < s->count; k++) {
             at = nullptr;
             n = bridge_read_list(s->w[i].h.w, (bridge_list_ref_t){ s->ids[k],
-                plan_find_type(s->w[i].h.w, NAME), 0 }, &at, nullptr);
+                plan_find_type(s->w[i].h.w, NAMES[k % 2]), 0 }, &at, nullptr);
             if (n != s->len[k] || memcmp(at, s->text[k], s->len[k]))
                 return (kept_fail(t, "%s: the text %u of the world %u is not "
                     "the one that it got", when, k, i));

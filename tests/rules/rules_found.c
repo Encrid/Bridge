@@ -230,13 +230,17 @@ static bool said_last(const char *text)
     return (said);
 }
 
-/* Loads 1 to 3 modules that declare the type, and writes the names of all. */
+/*
+** Loads 1 to 3 modules that declare the type, and writes the names of all. If
+** the names are long, there are 3, and those of 2 fill the text.
+*/
 static bool load_others(plan_world_t *w, const plan_t *p, rules_rng_t *r,
-    char *text)
+    bool lengthy, char *text)
 {
     static const char *const FILES[FOUND_MORE] = { "planned-two",
         "planned-three", "planned-four" };
-    const uint32_t count = 1 + rules_below(r, FOUND_MORE);
+    const uint32_t count = lengthy ? FOUND_MORE
+        : 1 + rules_below(r, FOUND_MORE);
     size_t len = (size_t)snprintf(text, FOUND_ROOM,
         ". It is also declared by ");
     char name[FOUND_NAME];
@@ -247,7 +251,7 @@ static bool load_others(plan_world_t *w, const plan_t *p, rules_rng_t *r,
             .grants = GRANTS, .grant_count = 1 };
 
         snprintf(name, sizeof(name), "p%c:n%0*u@0.1.0", (char)('b' + i),
-            1 + (int)rules_below(r, 48), i);
+            (lengthy ? 66 : 1) + (int)rules_below(r, lengthy ? 3 : 48), i);
         ok = !plan_load(w, p, &m);
         len += (size_t)snprintf(text + len, len < FOUND_ROOM ? FOUND_ROOM
             - len : 0, "%s'%s'", i ? ", " : "", name);
@@ -261,7 +265,8 @@ static bool load_others(plan_world_t *w, const plan_t *p, rules_rng_t *r,
 ** another storage layout is refused. The refusal names the other modules only
 ** if they declare the type, in a text of 159 bytes at most.
 */
-static bool try_storage(rules_rng_t *r, bool stays, rules_try_t *t)
+static bool try_storage(rules_rng_t *r, bool stays, bool lengthy,
+    rules_try_t *t)
 {
     static plan_world_t w;
     static const char *const IS[3] = { "a sparse set", "a toggle",
@@ -281,7 +286,7 @@ static bool try_storage(rules_rng_t *r, bool stays, rules_try_t *t)
     plan_add(&p, "t 1 1 4 4 pa:T0 { uint32_t v; }");
     ok = !plan_open(&w) && !plan_load(&w, &p, &one);
     if (stays) {
-        ok = ok && load_others(&w, &p, r, others);
+        ok = ok && load_others(&w, &p, r, lengthy, others);
     } else {
         p = (plan_t){};
         plan_add(&p, "t 1 1 4 4 pa:T1 { T0 v; }");
@@ -317,7 +322,8 @@ bool rules_found(rules_try_t *t)
         draw(&x, &r);
         ok = run_trial(&x, t) && try_used(&r, false, t)
             && try_used(&r, true, t)
-            && try_storage(&r, true, t) && try_storage(&r, false, t);
+            && try_storage(&r, true, i == 0, t)
+            && try_storage(&r, false, false, t);
     }
     return (ok);
 }

@@ -17,6 +17,7 @@ constexpr uint32_t ROOM_CLONES = 12;
 constexpr uint32_t ROOM_REFS = 60;
 constexpr uint32_t ROOM_OLD = 8;
 constexpr uint32_t ROOM_LISTS = 4;
+constexpr uint32_t ROOM_BLOCK = 16;
 
 static const char ME[] = "pa:one@0.1.0";
 static const char *const NAMES[ROOM_TYPES] = { "pa:Row", "pa:Near",
@@ -31,6 +32,7 @@ typedef struct {
     bool clones;
     bool lists;
     uint32_t refs;
+    uint32_t heap;
 } room_world_t;
 
 static uint32_t left;
@@ -38,12 +40,15 @@ static uint32_t placed;
 static uint32_t uncloned;
 static uint32_t unlinked;
 static uint32_t unsized;
+static uint32_t unheaped;
 
 static void set_refs(host_t *h, void *ud)
 {
     const room_world_t *s = ud;
 
     h->cfg.budget.references = s->refs ? s->refs : BRIDGE_NONE;
+    if (s->heap)
+        h->cfg.budget.heap = s->heap;
 }
 
 /*
@@ -322,6 +327,61 @@ static bool run_lists(room_world_t *s, rules_rng_t *r, rules_try_t *t)
 }
 
 /*
+** The attach of a list takes a block, and its resize another one. The first
+** block is free again after the barrier. Gives the changes that get none.
+*/
+static uint32_t take_blocks(uint32_t *blocks)
+{
+    uint32_t lost = 0;
+    uint32_t back = 0;
+
+    for (uint32_t k = 0; k < ROOM_LISTS; k++) {
+        const uint32_t takes = *blocks < 2 ? *blocks : 2;
+
+        *blocks -= takes;
+        lost += 2 - takes;
+        back += takes == 2;
+    }
+    *blocks += back;
+    return (lost);
+}
+
+/*
+** The heap has a block for some of the lists. With none, an attach gives an
+** empty list, and a resize changes nothing. The record counts both: *Lists* in
+** docs/extern/bridge_abi.h.md.
+*/
+static bool run_heap(room_world_t *s, rules_rng_t *r, rules_try_t *t)
+{
+    uint32_t blocks = 1 + rules_below(r, ROOM_FRAMES * ROOM_LISTS - 1);
+    uint32_t want;
+    char text[64];
+    uint32_t lost = 0;
+    bool ok;
+
+    s->lists = true;
+    s->heap = blocks * ROOM_BLOCK;
+    snprintf(text, sizeof(text), "[budget] heap of %u bytes is used up",
+        s->heap);
+    ok = open_with(s, 1 << 20) || kept_fail(t, "no world: %s",
+        plan_heard.error);
+    for (uint32_t i = 1; ok && i <= ROOM_FRAMES; i++) {
+        plan_forget();
+        want = take_blocks(&blocks);
+        ok = (!bridge_run_phase(s->w.h.w, "update") && read_unapplied()
+            == want && plan_said(text) == (want != 0)) || kept_fail(t,
+            "frame %u: %u changes of lists get no block, and the record says: "
+            "%s", i, want, plan_heard.error);
+        lost += want;
+    }
+    plan_close(&s->w);
+    unheaped += lost;
+    s->lists = false;
+    s->heap = 0;
+    return (ok);
+}
+
+/*
 ** A barrier that has no room for all the rows of an entity leaves the entity
 ** as it was, and takes no room for it: docs/extern/bridge.h.md, *The tables
 ** of storage*. So no entity that a write left for want of room fits when the
@@ -354,7 +414,8 @@ bool rules_room(rules_try_t *t)
     s.refs = 2 + rules_below(&r, ROOM_REFS - 1);
     ok = ok && run_clones(&s, &r, t);
     s.refs = 0;
-    ok = ok && run_lists(&s, &r, t);
+    ok = ok && run_lists(&s, &r, t) && run_heap(&s, &r, t);
+    rules_need("a list that the heap has no block for", unheaped);
     rules_need("a list that is left for want of room", unsized);
     rules_need("a clone that is left for want of a reference", unlinked);
     rules_need("a clone that is left for want of room", uncloned);
