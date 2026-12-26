@@ -45,6 +45,32 @@ static void state(bridge_module_config_t *cfg, void *ud)
     cfg->persistent = 64;
 }
 
+/* The slots that the finds of the last phase give, or UINT32_MAX. */
+static uint32_t read_gave(void)
+{
+    const plan_record_t *k = plan_heard.r;
+    uint32_t gave = UINT32_MAX;
+
+    for (uint32_t n = 0; n < plan_heard.count && n < PLAN_HEARD; n++)
+        if (!strcmp(k[n].text, "found"))
+            gave = k[n].arg[0];
+    return (gave);
+}
+
+/*
+** The first find of a type gives no slot: a type that init found has one, and
+** each other type gets it at the next barrier.
+*/
+static bool judge_first(const sought_t *s, rules_try_t *t)
+{
+    uint32_t want = 0;
+
+    for (uint32_t k = 0; k < s->types; k++)
+        want += s->early >> k & 1;
+    return (read_gave() == want || kept_fail(t, "the first finds of %u types "
+        "give %u slots, and init found %u", s->types, read_gave(), want));
+}
+
 static bool open_world(sought_t *s, uint32_t i, rules_try_t *t)
 {
     const plan_module_t a = { .identity = FIRST, .file = i ? "planned-three"
@@ -69,9 +95,13 @@ static bool open_world(sought_t *s, uint32_t i, rules_try_t *t)
     if (s->split)
         plan_add(&p, "k present %u 0 - 0", BRIDGE_RUN_SPLIT);
     ok = ok && !plan_load(&s->w[i], &p, &b);
+    plan_forget();
     for (uint32_t k = 0; ok && k < s->runs[i]; k++)
         ok = !bridge_run_phase(s->w[i].h.w, "update")
+            && (k || judge_first(s, t))
             && !bridge_run_phase(s->w[i].h.w, "present");
+    if (t->why[0])
+        return (false);
     return (ok || kept_fail(t, "no world: %s", plan_heard.error));
 }
 
@@ -81,16 +111,11 @@ static bool open_world(sought_t *s, uint32_t i, rules_try_t *t)
 */
 static bool run(sought_t *s, uint32_t i, uint32_t *gave)
 {
-    const plan_record_t *k = plan_heard.r;
-
     plan_forget();
-    *gave = UINT32_MAX;
     if (bridge_run_phase(s->w[i].h.w, "update")
         || bridge_run_phase(s->w[i].h.w, "present") || plan_heard.error[0])
         return (false);
-    for (uint32_t n = 0; n < plan_heard.count && n < PLAN_HEARD; n++)
-        if (!strcmp(k[n].text, "found"))
-            *gave = k[n].arg[0];
+    *gave = read_gave();
     return (*gave != UINT32_MAX);
 }
 
