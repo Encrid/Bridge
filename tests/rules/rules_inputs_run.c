@@ -5,6 +5,7 @@
 */
 #define INPUTS_OWN
 #include "rules_kept.h"
+#include "rules_inputs_copy.h"
 
 inputs_still_t inputs_still;
 
@@ -41,10 +42,16 @@ void inputs_run_frames(bridge_world_t *w, int count)
 int inputs_order(bridge_world_t *w, const bridge_order_t *pairs,
     uint32_t count)
 {
+    inputs_block_t *copies = nullptr;
+    int got;
+
     inputs_note(&count, sizeof(count));
     for (uint32_t i = 0; pairs && i < count && i < 64; i++) {
         inputs_note_text(pairs[i].before);
         inputs_note_text(pairs[i].after);
     }
-    return (bridge_set_order(w, pairs, count));
+    got = bridge_set_order(w, inputs_copy_order(&copies, pairs, count),
+        count);
+    inputs_spoil(&copies);
+    return (got);
 }

@@ -5,6 +5,7 @@
 */
 #define INPUTS_OWN
 #include "rules_inputs.h"
+#include "rules_inputs_copy.h"
 #include "rules_texts.h"
 
 /* A world that lives longer than so many later ones would lose its sink. */
@@ -31,6 +32,8 @@ static void hear_text(void *ud, const bridge_record_t *r)
 bridge_world_t *inputs_create(const bridge_config_t *cfg,
     bridge_sink_fn_t sink, void *ud)
 {
+    inputs_block_t *copies = nullptr;
+    bridge_world_t *w;
     inputs_sink_t *s;
 
     if (cfg) {
@@ -44,11 +47,13 @@ bridge_world_t *inputs_create(const bridge_config_t *cfg,
     for (uint32_t i = 0; cfg && cfg->phases && i < cfg->phase_count
         && i < 64; i++)
         inputs_note_text(cfg->phases[i]);
-    if (!sink)
-        return (bridge_create(cfg, sink, ud));
-    s = &sinks[worlds++ % WORLDS];
-    *s = (inputs_sink_t){ sink, ud };
-    return (bridge_create(cfg, hear_text, s));
+    s = sink ? &sinks[worlds++ % WORLDS] : nullptr;
+    if (s)
+        *s = (inputs_sink_t){ sink, ud };
+    w = bridge_create(inputs_copy_config(&copies, cfg), s ? hear_text
+        : nullptr, s);
+    inputs_spoil(&copies);
+    return (w);
 }
 
 int inputs_apply(bridge_world_t *w, const void *at, uint64_t len)
