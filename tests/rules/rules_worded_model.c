@@ -159,6 +159,15 @@ static const char *get_text(const worded_t *w, const worded_token_t *k,
     return (SAYS[k->role]);
 }
 
+/* A wrong room can have a wrong end too, and then its field has no name. */
+static bool spoil_end(worded_token_t *k, const char *word, rules_rng_t *r)
+{
+    if (k->role != W_ROOM || !word[0] || rules_below(r, 2))
+        return (false);
+    snprintf(k[1].text, sizeof(k[1].text), "%s", "(");
+    return (true);
+}
+
 /* Puts a wrong word in a place of the role of the trial, if it has one. */
 bool worded_spoil(worded_t *w, rules_rng_t *r)
 {
@@ -175,8 +184,8 @@ bool worded_spoil(worded_t *w, rules_rng_t *r)
     snprintf(format, sizeof(format), "%s%s", get_text(w, k, word),
         (k->role == W_LENGTH || k->role == W_ROOM) && worded_is_name(word)
         ? ": a constexpr name is no macro" : "");
-    worded_say(w, format, word, k->role == W_ROOM && !word[0] ? "?"
-        : w->f[k->at].name);
+    worded_say(w, format, word, (k->role == W_ROOM && !word[0])
+        || spoil_end(k, word, r) ? "?" : w->f[k->at].name);
     snprintf(k->text, sizeof(k->text), "%s", word);
     if (!word[0])
         w->n = (uint32_t)(k - w->k) + 1;

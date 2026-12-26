@@ -31,6 +31,7 @@ enum posed_mode : uint32_t {
 typedef struct {
     host_t h;
     rules_rng_t r;
+    uint32_t seed;
     bridge_artifact_t a;
     bridge_setting_t s[POSED_SETTINGS];
     bridge_setting_list_t l[POSED_SETTINGS];
