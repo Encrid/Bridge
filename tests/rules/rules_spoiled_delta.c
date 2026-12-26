@@ -101,6 +101,60 @@ static bool forge_table(forged_t *f)
     return (false);
 }
 
+/* The runs of the first column of a part that has more than 1 run, or none. */
+static uint32_t *find_runs(const forged_t *f, uint32_t *rows)
+{
+    uint64_t len;
+    uint32_t *at = spoil_body(*f->b, 4, &len);
+    const uint32_t count = at[0];
+    uint32_t *c;
+
+    at += 2;
+    for (uint32_t i = 0; i < count; i++) {
+        c = at[3] ? pass_runs(at + 6, at[4], 8, false) : at;
+        *rows = at[1];
+        if (at[3] && at[2] && c[1] > 1)
+            return (c);
+        at = pass_table(f, at);
+    }
+    return (nullptr);
+}
+
+/* A run of a column goes 1 row past those of its table. */
+static bool forge_run_past(forged_t *f)
+{
+    uint32_t rows;
+    uint32_t *c = find_runs(f, &rows);
+
+    if (c)
+        c[2] = rows - c[3] + 1;
+    return (c != nullptr);
+}
+
+/* The second run of a column begins on the last row of the first one. */
+static bool forge_run_order(forged_t *f)
+{
+    uint32_t rows;
+    uint32_t *c = find_runs(f, &rows);
+    const uint32_t size = c ? f->k.size[c[0] % SPOIL_IDS] : 0;
+    const bool toggle = c && f->k.kept[c[0] % SPOIL_IDS] == BRIDGE_TOGGLE;
+
+    if (c)
+        pass_runs(c + 2, 1, size, toggle)[0] = c[2] + c[3] - 1;
+    return (c != nullptr);
+}
+
+/* A run of a column has no row. */
+static bool forge_run_none(forged_t *f)
+{
+    uint32_t rows;
+    uint32_t *c = find_runs(f, &rows);
+
+    if (c)
+        c[3] = 0;
+    return (c != nullptr);
+}
+
 /* The first parts have as many rows as the index has entities. */
 static bool raise_parts(forged_t *f, uint32_t most)
 {
@@ -242,6 +296,9 @@ static const struct {
     { forge_tick, "the delta was not taken after the tick that it" },
     { forge_start, "the world did not apply the image that the delta" },
     { forge_table, "a part of the delta differs from the table of its" },
+    { forge_run_past, "a run of the delta is out of its order or past the" },
+    { forge_run_order, "a run of the delta is out of its order or past the" },
+    { forge_run_none, "a run of the delta is out of its order or past the" },
     { forge_rows, "the join differs from the state that the delta states" },
     { forge_most, "the tables of the delta are more than [budget] columns" },
     { forge_flag, "the head of the heap of the delta is not 0 or 1" },
