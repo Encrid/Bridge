@@ -97,7 +97,7 @@ int abi_check_relay_list(relaying_t *l, const char *path,
 int abi_relay_list(relaying_t *l, const relay_at_t *at,
     const schema_field_t *old, const schema_field_t *new);
 
-bool abi_names_superseded(const declared_type_t *c);
+bool abi_names_relaid(const declared_type_t *c);
 
 const declared_type_t *abi_find_holder(const module_t *m,
     const declared_type_t *c, const module_t **by);

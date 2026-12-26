@@ -80,7 +80,7 @@ These files check the type, make it, and lay it out again at a reload.
 | `abi_say_lost` | `src/abi/abi_relay_run.c` | Records a loss by name: `docs/intern/abi/abi_relay_run.c.md`, *Functions*. |
 | `abi_check_relay_list` | `src/abi/abi_relay_lists.c` | Refuses a list that a reload drops or changes: `docs/intern/abi/abi_relay_lists.c.md`, *Functions*. |
 | `abi_relay_list` | `src/abi/abi_relay_lists.c` | Carries the head and the items of an old list: `docs/intern/abi/abi_relay_lists.c.md`, *Functions*. 1 with a refusal. |
-| `abi_names_superseded` | `src/abi/abi_moved.c` | Whether a field names a type that the reload made anew: `docs/intern/abi/abi_moved.c.md`, *Functions*. |
+| `abi_names_relaid` | `src/abi/abi_moved.c` | Whether a field names a type that the reload laid out again: `docs/intern/abi/abi_moved.c.md`, *Functions*. |
 | `abi_find_holder` | `src/abi/abi_moved.c` | Finds a type that holds `c`: `docs/intern/abi/abi_moved.c.md`, *Functions*. |
 | `abi_check_move` | `src/abi/abi_move.c` | Checks a move to another storage layout: `docs/intern/abi/abi_move.c.md`, *Functions*. |
 | `abi_relay_fields` | `src/abi/abi_relay_fields.c` | Matches the fields of a struct: `docs/intern/abi/abi_relay_fields.c.md`, *Functions*. |

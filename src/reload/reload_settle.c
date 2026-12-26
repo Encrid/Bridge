@@ -25,8 +25,9 @@ static void hold_anew(declared_type_t *holder, declared_type_t *c)
 static void give_holders(bridge_world_t *w, declared_type_t *c)
 {
     bool cut = BRIDGE_CUT(reload_holds_old);
+    bool relaid = c->replaces->runs && !BRIDGE_CUT(reload_holds_relaid);
 
-    for (uint32_t i = 0; i < w->type_count && !cut; i++) {
+    for (uint32_t i = 0; i < w->type_count && !cut && !relaid; i++) {
         if (!w->types[i]->superseded)
             hold_anew(w->types[i], c);
     }
