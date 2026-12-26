@@ -77,6 +77,18 @@ static void set_counted([[maybe_unused]] const test_api_t *api,
     planned.counted[1] = planned_read_number(l);
 }
 
+/* y <type>: the module says it if a call after the lines before acts. */
+static void say_on(const test_api_t *api, planned_line_t *l)
+{
+    const char *name;
+    const uint32_t len = planned_read_word(l, &name);
+    const uint32_t at = test_put(api, name, len);
+
+    if (api->describe(api, TEST_STATE(api, bridge_lookup_t, at, len,
+        UINT32_MAX, at, len)))
+        planned_say(api, "acts", 0, 0);
+}
+
 /* tests/rules/rules_plan.h tells each line. */
 static const planned_letter_t LETTERS[] = { { 't', planned_declare },
     { 'f', planned_find }, { 'l', set_leads }, { 'p', set_policy }, { 's', planned_add_system },
@@ -88,7 +100,8 @@ static const planned_letter_t LETTERS[] = { { 't', planned_declare },
     { 'b', planned_state_lists }, { 'e', planned_call_raw },
     { 'z', planned_set_ends }, { 'm', take_share },
     { 'n', set_skips }, { 'w', set_counted }, { 'g', planned_set_seek },
-    { 'j', planned_add_lines }, { 'h', planned_set_late } };
+    { 'j', planned_add_lines }, { 'h', planned_set_late },
+    { 'y', say_on } };
 
 static void follow_line(const test_api_t *api, const char *at, uint32_t len)
 {

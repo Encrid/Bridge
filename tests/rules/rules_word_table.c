@@ -135,6 +135,9 @@ static const word_fault_t WORD_FAULTS[] = {
     { "system_change_slot", word_make_system, WORD_BLOB, B_CHANGES, WORD_PAST, 0,
         900, nullptr, "change 0 of system '$s' names slot $v, which it "
         "never declared", false },
+    { "system_change_alone", word_make_termless, WORD_BLOB, B_CHANGES,
+        WORD_PAST, 0, 900, nullptr, "change 0 of system '$s' names slot $v, "
+        "which it never declared", false },
     { "system_before_slot", word_make_system, WORD_BLOB, B_BEFORE, WORD_FROM, 1,
         900, nullptr, "before 0 of system '$s' names slot $v, which is not "
         "an earlier system", false },

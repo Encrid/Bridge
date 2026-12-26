@@ -251,6 +251,7 @@ static int load(plan_world_t *w, const relisted_bag_t *b, bool reload)
     plan_add(&p, "t 1 1 4 4 pa:Q { uint32_t x; }");
     plan_add(&p, "t 1 1 %u %u %s %s", b->size, b->align, RELISTED_TYPE,
         b->desc);
+    plan_add(&p, "y pa:P");
     return (plan_load(w, &p, &m));
 }
 
@@ -315,6 +316,10 @@ static bool run_trial(plan_world_t *w, relisted_t *x, rules_try_t *t)
         return (kept_fail(t, "'%s' to '%s': the reload gives %d and says "
             "'%s', and the rule says '%s'", x->old.desc, x->now.desc,
             refused, plan_heard.error, x->refusal));
+    if (plan_count_said("acts", RELISTED_ME) != !refused)
+        return (kept_fail(t, "'%s' to '%s': the reload gives %d, and the "
+            "module acts %u times after the type", x->old.desc, x->now.desc,
+            refused, plan_count_said("acts", RELISTED_ME)));
     if (!judge_rows(w, x, refused ? &x->old : &x->now, t) || !judge_empty(w, x, t)
         || !retake(w, t))
         return (false);
