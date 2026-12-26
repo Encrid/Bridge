@@ -71,6 +71,7 @@ static int load(moved_t *s, const moved_type_t *to, const char *const *losses,
             : BRIDGE_TAG, to[k].storage, to[k].size, is_ref(s, k) ? 8
             : to[k].size ? 4 : 1, NAMES[k], is_ref(s, k)
             ? "{ bridge_ref_clear_t who; }" : TEXT[to[k].size / 4]);
+    plan_add(&p, "y %s", NAMES[0]);
     plan_add(&p, "s update - - -");
     return (plan_load(&s->w, &p, &m));
 }
@@ -285,6 +286,27 @@ static bool go_back(moved_t *s, rules_rng_t *r, rules_try_t *t)
     return (ok);
 }
 
+/* The world says each loss that it took, with the rows that were off. */
+static bool says_losses(const moved_t *s, const char *const *losses,
+    uint32_t count, rules_try_t *t)
+{
+    char text[PLAN_LINE];
+    uint32_t off;
+
+    for (uint32_t i = 0; i < count; i++) {
+        uint32_t k = 0;
+
+        while (NAMES[k] != losses[i])
+            k++;
+        (void)count_held(s, k, &off);
+        snprintf(text, sizeof(text), "module '%s' is reloaded, and '%s' is "
+            "lost from %u rows, as it accepted", ME, NAMES[k], off);
+        if (plan_count_said(text, ME) != 1)
+            return (kept_fail(t, "no record says \"%s\"", text));
+    }
+    return (true);
+}
+
 static bool turn(moved_t *s, rules_rng_t *r, uint32_t seen[5], rules_try_t *t)
 {
     moved_type_t to[MOVED_TYPES];
@@ -300,6 +322,9 @@ static bool turn(moved_t *s, rules_rng_t *r, uint32_t seen[5], rules_try_t *t)
     if (!got != !why[0] || (got && !plan_said(why)))
         return (kept_fail(t, "the reload gives %d and says \"%s\", and the "
             "model says \"%s\"", got, plan_heard.error, why));
+    if (plan_count_said("acts", ME) != !got)
+        return (kept_fail(t, "the reload gives %d, and the module goes on "
+            "%u times", got, plan_count_said("acts", ME)));
     for (uint32_t k = 0; k < MOVED_TYPES; k++)
         seen[3] += !got && s->sent && s->type[k].storage == BRIDGE_MESSAGE
             && to[k].storage != BRIDGE_MESSAGE;
@@ -307,6 +332,8 @@ static bool turn(moved_t *s, rules_rng_t *r, uint32_t seen[5], rules_try_t *t)
     seen[1] += !got && count;
     if (got)
         return (judge(s, "after a refused reload", t));
+    if (!says_losses(s, losses, count, t))
+        return (false);
     for (uint32_t k = 0; k < MOVED_TYPES; k++)
         if (s->type[k].size < to[k].size) {
             seen[2] += s->has[0][k];

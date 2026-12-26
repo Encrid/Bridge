@@ -121,7 +121,8 @@ static bool check_line(broken_t *b, uint32_t i, rules_try_t *t)
     char text[PLAN_LINE];
 
     state_text(b, l, text);
-    if (strcmp(h->text, text) || strcmp(h->system, get_system(l))
+    if (h->len != (is_inside(b, l) ? l->len : strlen(BROKEN_OUTSIDE))
+        || strcmp(h->text, text) || strcmp(h->system, get_system(l))
         || strcmp(h->identity, BROKEN_ME) || h->level != (l->level > 7 ? 7
         : l->level))
         return (kept_fail(t, "the line %u of level %u at %u of %u bytes, of "
