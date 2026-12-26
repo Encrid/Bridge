@@ -141,7 +141,7 @@ bool rules_posed(rules_try_t *t)
     p = (posed_t){ .r = { t->seed * 0x9e3779b97f4a7c15ull ^ 0xb0b0ull },
         .seed = (uint32_t)t->seed,
         .deaf = t->flag && !strcmp(t->flag, "deaf") };
-    host_init(&p.h, 0, nullptr);
+    host_init(&p.h);
     p.h.cfg.budget.modules = 1;
     p.h.w = bridge_create(&p.h.cfg, plan_hear, nullptr);
     ok = p.h.w || kept_fail(t, "no world: %s", plan_heard.error);

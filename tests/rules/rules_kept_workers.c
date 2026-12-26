@@ -24,7 +24,7 @@ static uint32_t whole;
 static bool open_world(plan_world_t *w, workers_t *k)
 {
     plan_forget();
-    host_init(&w->h, 0, nullptr);
+    host_init(&w->h);
     w->h.cfg.backend_count = 1;
     k->ranges[k->place] = (bridge_range_t){ "sliced:sliced", 8, k->room };
     k->ranges[!k->place] = (bridge_range_t){ "pb:other", 200, 4 };

@@ -51,7 +51,7 @@ bool world_fail(rules_try_t *t, const char *format, ...)
 
 void world_set_host(host_t *h)
 {
-    host_init(h, 0, nullptr);
+    host_init(h);
     h->cfg.backend_count = 1;
     h->sink = world_hear;
     world_forget();

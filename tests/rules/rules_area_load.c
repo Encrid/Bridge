@@ -122,7 +122,7 @@ const char *ral_find(const char *identity, const char *text)
 
 void ral_init(host_t *h)
 {
-    host_init(h, 0, nullptr);
+    host_init(h);
     h->sink = ral_hear;
 }
 

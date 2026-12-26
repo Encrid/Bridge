@@ -23,7 +23,7 @@ static void set_room(plan_world_t *p)
 
 int plan_open(plan_world_t *p)
 {
-    host_init(&p->h, 0, nullptr);
+    host_init(&p->h);
     p->h.cfg.order = p->order;
     p->h.cfg.order_count = p->order_count;
     p->h.cfg.observer_passes = p->passes ? p->passes : 1;

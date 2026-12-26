@@ -197,7 +197,7 @@ bool rules_backed(rules_try_t *t)
         b.r.state = t->seed * 0x9e3779b97f4a7c15ull + i;
         (void)rules_next(&b.r);
         b.deaf = t->flag && !strcmp(t->flag, "deaf");
-        host_init(&b.h, 0, nullptr);
+        host_init(&b.h);
         plan_forget();
         ok = TRIES[kind](&b, t);
         reached[kind]++;
@@ -205,7 +205,7 @@ bool rules_backed(rules_try_t *t)
     for (uint32_t i = 0; i < 2; i++) {
         memset(&b, 0, sizeof(b));
         b.r.state = t->seed;
-        host_init(&b.h, 0, nullptr);
+        host_init(&b.h);
         plan_forget();
         ok = ok && (i ? try_far : try_most)(&b, t);
     }

@@ -53,7 +53,7 @@ static int load_anchor(abi_world_t *x)
 int abi_open(abi_world_t *x, bool bare)
 {
     *x = (abi_world_t){};
-    host_init(&x->h, 0, nullptr);
+    host_init(&x->h);
     x->h.cfg.budget.types = 256;
     x->h.cfg.budget.sparse_sets = 2;
     x->h.cfg.budget.direct_indexed = 2;

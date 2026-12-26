@@ -135,7 +135,7 @@ static bool try_sinkless(rules_try_t *t)
     bridge_world_t *w;
     host_t h;
 
-    host_init(&h, 0, nullptr);
+    host_init(&h);
     plan_forget();
     w = bridge_create(&h.cfg, nullptr, nullptr);
     if (!w)
@@ -155,7 +155,7 @@ bool rules_deployed(rules_try_t *t)
     memset(reached, 0, sizeof(reached));
     for (uint32_t i = 0; ok && i < 24; i++) {
         d = (deployed_t){ .r = { t->seed * 0x9e3779b97f4a7c15ull + i } };
-        host_init(&d.h, 0, nullptr);
+        host_init(&d.h);
         draw_good(&d);
         draw_faults(&d);
         if (t->flag && !strcmp(t->flag, "deaf"))

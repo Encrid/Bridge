@@ -72,9 +72,6 @@ struct backend_module {
     bool insists;
     bool undefined;
     bool lone;
-    bool unanswered;
-    uint32_t reshaped;
-    uint32_t header;
     uint32_t before;
     uint32_t after;
     enum backend_capability demands;
@@ -106,7 +103,6 @@ struct backend_instance {
     uint64_t element_limit;
     uint64_t elements;
     backend_func_t *funcs;
-    bool copied;
     uint8_t own[TESTS_OWN_BYTES];
 };
 
@@ -169,16 +165,16 @@ static inline void tests_take_memories(test_api_t *api,
     }
 }
 
-static inline bool tests_knows_header(const test_api_t *api, uint32_t known,
+static inline bool tests_knows_header(const test_api_t *api,
     backend_err_t *err)
 {
     uint32_t size = ((const bridge_header_t *)api->private_base)->size;
-    uint32_t whole = known ? known : (uint32_t)sizeof(bridge_header_t);
 
-    if (size == whole || (!known && size == BRIDGE_HEADER_SPLIT))
+    if (size == sizeof(bridge_header_t) || size == BRIDGE_HEADER_SPLIT)
         return (true);
     snprintf(err->text, sizeof(err->text), "the header has %u bytes, and "
-        "this backend knows only a header of %u", size, whole);
+        "this backend knows %u and %u", size, BRIDGE_HEADER_SPLIT,
+        (uint32_t)sizeof(bridge_header_t));
     return (false);
 }
 
@@ -192,7 +188,6 @@ enum tests_life : uint32_t {
 uint32_t tests_live(enum tests_life kind, int32_t by);
 void tests_demand(const backend_instance_t *i, enum backend_capability kind);
 void tests_fill_api(test_api_t *api);
-uint32_t tests_find_reshape(void *lib);
 
 uint64_t tests_spawn(const test_api_t *api);
 void tests_destroy(const test_api_t *api, uint64_t id);
