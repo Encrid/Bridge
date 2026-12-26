@@ -2,6 +2,7 @@
 #
 # Under the GNU Affero General Public License, version 3 only: see license.
 import concurrent.futures
+import hashlib
 import os
 import random
 import shutil
@@ -25,12 +26,17 @@ from pathlib import Path
 # Each seed also has an artifact in the tree whose source includes SHAPE_I, and whose -D gives SHAPE_I the header
 # that the tree changes. given gives reach no -D, so the source leaves the tree, and the cut fails in every seed.
 # The rule counts the compiles of that artifact that stay in the tree.
+# The line of the claim does not name the mode. Its count is that of the fails, and in kept also of the kinds that no
+# seed reached. A cut counts only if it reaches the kinds of PROOF and fails in its own way, so in every seed if PROOF
+# says so. Else it counts 0, and --break tells it.
 # The headers of zig name MA to MD and MG, so system_read keeps them: the macros of the project have other names.
 MACROS = ('SHAPE_A', 'SHAPE_B', 'SHAPE_C', 'SHAPE_D')
 DEFINES = ('SHAPE_A=1', 'SHAPE_B=2', 'SHAPE_C', 'SHAPE_D=4', 'MK_TAIL=1', 'NDEBUG')
 FED = 'src/fed.c'
 GIVEN = 'own/given.c'
 COUNT = 4
+PROOF = {'named': (('drops',), False), 'tree': (('moves',), True), 'system': (('drops',), False),
+         'inputs': (('drops', 'fed'), True), 'given': (('moves',), True)}
 
 
 def drawn_file(draw, name, others):
@@ -67,6 +73,9 @@ def drawn(seed, home):
     for n in range(COUNT):
         (home / 'src' / ('c%d.c' % n)).write_text(drawn_file(draw, 'c%d.c' % n, headers), encoding='utf-8')
     defines = ['-D' + one for one in DEFINES if draw.random() < 0.6]
+    # The digest of the drawn values holds no name of the seed or of its folder.
+    made = [one.read_text(encoding='utf-8') for top in ('src', 'include') for one in sorted((home / top).iterdir())]
+    digest = hashlib.sha256(repr((made, defines)).encode()).hexdigest()[:16]
     tree = home / 'build' / 'fail' / 'tree'
     for top in ('src', 'include'):
         shutil.copytree(home / top, tree / top)
@@ -83,7 +92,7 @@ def drawn(seed, home):
         (home / 'own' / name).write_text('int %s;\n' % name.replace('.', '_'), encoding='utf-8')
     shutil.copytree(home / 'own', tree / 'own')
     (tree / 'own' / 'i2.h').write_text('int i2_h;\nint changed_given_%d;\n' % seed, encoding='utf-8')
-    return defines, tree
+    return defines, tree, digest
 
 
 def preprocessed(zig, jobs, memo):
@@ -100,7 +109,7 @@ def preprocessed(zig, jobs, memo):
 
 
 def checked(build, scan, zig, home, seed, memo, counts):
-    defines, tree = drawn(seed, home)
+    defines, tree, digest = drawn(seed, home)
     plain = ['src/c%d.c' % n for n in range(COUNT)]
     clean = {'root': home.as_posix(), 'sources': plain, 'plain': plain, 'include': ['-Iinclude'],
              'plain_include': ['-Iinclude'], 'flags': [], 'defines': defines, 'inputs': [], 'zig': zig}
@@ -133,7 +142,7 @@ def checked(build, scan, zig, home, seed, memo, counts):
             failed.append('seed %d: %s in %s: the command with %s gives another text than the whole command'
                           % (seed, mine['plain'][number], 'the tree' if 'tree' in mine else 'the project',
                              ' '.join([source] + include + kept)))
-    return failed
+    return failed, digest
 
 
 def cut(build, scan, mode):
@@ -166,16 +175,24 @@ def main():
         scan.macro_used, build.changed_in, scan.system_read, build.shaped, build.reach = kept
         cut(build, scan, mode)
         counts, failed, failing = {'drops': 0, 'moves': 0, 'system': 0, 'fed': 0, 'given': 0}, [], 0
+        digests = []
         for seed in seeds:
-            found = checked(build, scan, zig, work / 'shape' / str(seed), seed, memo, counts)
+            found, digest = checked(build, scan, zig, work / 'shape' / str(seed), seed, memo, counts)
             failed, failing = failed + found, failing + bool(found)
+            digests.append(digest)
         for one in failed[:3]:
             print(one)
         print('the shape rule, %s: %d seeds, %d fail in %d seeds, reach: %d drops, %d moves, %d system keeps, %d fed, '
               '%d given' % (mode, len(seeds), len(failed), failing, counts['drops'], counts['moves'], counts['system'],
                             counts['fed'], counts['given']))
-        print('the shape rule, %s: fails in every seed: %s' % (mode, 'yes' if failing == len(seeds) else 'no'))
-        print('the shape rule, %s: fails in at least 1 seed: %s' % (mode, 'yes' if failing else 'no'))
+        needed, every = PROOF.get(mode, (tuple(counts), False))
+        missed = sum(not counts[kind] for kind in needed)
+        if mode == 'kept':
+            fails = len(failed) + missed
+        else:
+            fails = 0 if missed or failing < (len(seeds) if every else 1) else len(failed)
+        print('inputs: ' + ' '.join(digests))
+        print('the shape rule: %d seeds, %d fail' % (len(seeds), fails))
         print('row %d done' % (number + 1))
         print('', flush=True)
 
