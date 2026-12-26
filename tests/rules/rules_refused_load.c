@@ -18,7 +18,8 @@ static const char *const LOST[1] = { "a:Row.n" };
 
 enum { LOAD_TWICE, LOAD_NAME, LOAD_SHARE, LOAD_LOSS, LOAD_CONFIG,
     LOAD_SPANS, LOAD_RANGE, LOAD_ENTITIES, LOAD_SPLIT, LOAD_COPY,
-    LOAD_SHUTDOWN, LOAD_SETTINGS, LOAD_HEAP };
+    LOAD_SHUTDOWN, LOAD_SETTINGS, LOAD_HEAP, LOAD_INIT,
+    LOAD_RELOAD };
 
 static void lose(bridge_artifact_t *a, const char *const *names)
 {
@@ -82,8 +83,9 @@ static bool try_load(refused_t *x)
         state_split(&a, kind == LOAD_COPY ? "sliced:third@0.1.0"
             : "sliced:other@0.1.0", kind == LOAD_COPY
             ? "sliced-copy-fails" : "sliced-fill");
-    if (kind == LOAD_SHUTDOWN)
-        host_state_guarded(&a, T_ID, "noshutdown");
+    if (kind == LOAD_SHUTDOWN || kind == LOAD_INIT || kind == LOAD_RELOAD)
+        host_state_guarded(&a, T_ID, kind == LOAD_INIT ? "noinit"
+            : kind == LOAD_RELOAD ? "noreload" : "noshutdown");
     return (bridge_load(x->s.h.w, &a));
 }
 
@@ -158,7 +160,10 @@ static const refused_trial_t LOADS[] = {
     LOAD("entities", "do not fit under [budget]", LOAD_ENTITIES),
     LOAD("split", "it accepts the loss of", LOAD_SPLIT),
     LOAD("copy", "its copy into worker", LOAD_COPY),
-    LOAD("shutdown", "did not load", LOAD_SHUTDOWN),
+    LOAD("shutdown", "no exported function 'module_shutdown'",
+        LOAD_SHUTDOWN),
+    LOAD("init", "no exported function 'module_init'", LOAD_INIT),
+    LOAD("reload", "no exported function 'module_reload'", LOAD_RELOAD),
     LOAD("heap", "has no room for them", LOAD_HEAP),
     LOAD("settings", "has no field of that name", LOAD_SETTINGS),
     RELOAD("name", "nothing of that name", try_reload, AGAIN_NAME),

@@ -240,7 +240,7 @@ bool rules_filled(rules_try_t *t)
 {
     static filled_t x;
     const plan_module_t again = { .identity = FILLED_ME, .file = "planned" };
-    plan_world_t p = {};
+    plan_world_t p = { .wide = true };
     rules_rng_t r = { t->seed * 0x9e3779b97f4a7c15ull + 7 };
     bool ok = !plan_open(&p) || kept_fail(t, "no world: %s",
         plan_heard.error);

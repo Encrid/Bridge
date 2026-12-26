@@ -125,6 +125,8 @@ static bool judge_one(const filled_place_t *p, enum bridge_setting_kind is,
         return (judge_mask(p, is, v.i));
     if (p->kind == FILLED_F32 || p->kind == FILLED_F64)
         return (judge_float(p, is, v));
+    if (p->kind > FILLED_STRUCT)
+        return (misfit(p, is, "of a type no setting fills"));
     if (p->kind == FILLED_STRUCT || (p->kind == FILLED_TEXT
         && is != BRIDGE_STRING))
         return (misfit(p, is, "a struct, which only text into a "
