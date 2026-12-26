@@ -53,8 +53,13 @@ static bool judge(swept_t *s, const char *call, unsigned at, bool did,
     return (ok);
 }
 
+/* The text of each record has no zero byte. */
 static bool says_memory(void)
 {
+    for (uint32_t i = 0; i < plan_heard.count; i++)
+        if (plan_heard.r[i].len != strlen(plan_heard.r[i].text)
+            && plan_heard.r[i].len < PLAN_LINE)
+            return (false);
     return (plan_said("memory") || plan_said("the operating system would "
         "not") || plan_said("thread"));
 }

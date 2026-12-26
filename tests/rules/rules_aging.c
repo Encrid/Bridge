@@ -272,6 +272,10 @@ bool rules_aging(rules_try_t *t)
     s[1].tables = s[0].tables;
     s[1].step = far ? AGING_STEP : 1;
     ok = open_world(&s[0], 0, t) && open_world(&s[1], far ? 0 : near, t);
+    if (ok && far && bridge_read_tick(s[1].w.h.w) <= bridge_read_tick(
+        s[0].w.h.w) + AGING_STEP)
+        ok = kept_fail(t, "a step of %u ticks gives no old world",
+            AGING_STEP);
     for (uint32_t i = 0; ok && i < 2; i++)
         s[i].takes[0] = bridge_read_tick(s[i].w.h.w);
     for (uint32_t i = 1; ok && i <= AGING_ROUNDS; i++)
