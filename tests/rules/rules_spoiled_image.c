@@ -592,7 +592,48 @@ static bool spoil_messages(rules_bytes_t *b, const spoil_marks_t *m)
     return (true);
 }
 
+/* The end of the manifest moves by some words, and the sections after it. */
+static uint32_t *move_end(rules_bytes_t *b, int64_t words)
+{
+    uint64_t len;
+    uint8_t *body = (uint8_t *)spoil_body(*b, 0, &len);
+    const uint64_t now = len + (uint64_t)(4 * words);
+    uint8_t *from = body + (len + 7u) / 8u * 8u;
+    uint8_t *to = body + (now + 7u) / 8u * 8u;
+
+    memmove(to, from, (size_t)(b->at + b->len - from));
+    if (now % 8u)
+        memset(body + now, 0, 4);
+    b->len += to - from;
+    memcpy(b->at + 24, &b->len, 8);
+    memcpy(body - 8, &now, 8);
+    return ((uint32_t *)(void *)(body + len));
+}
+
+/* An image of v0.20.0 ends its manifest before the types that modules found. */
+static bool spoil_unsought(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+
+    (void)m;
+    (void)move_end(b, -(int64_t)spoil_body(*b, 0, &len)[0]);
+    return (true);
+}
+
+/* The last module found a type that the world does not have. */
+static bool spoil_sought(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint32_t *end = move_end(b, 1);
+
+    (void)m;
+    end[-1] = 1;
+    end[0] = NONE - 7u;
+    return (true);
+}
+
 static const spoil_fact_t FACTS[] = {
+    { spoil_unsought, "it does not tell which types its modules found" },
+    { spoil_sought, "a module found a type that it cannot find here" },
     { spoil_dead_room, "a table breaks a rule of the tables" },
     { spoil_messages, "its messages are more than [budget] messages" },
     { spoil_unborn, "an entity of the index is not where its table" },

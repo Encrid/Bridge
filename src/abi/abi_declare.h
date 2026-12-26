@@ -71,7 +71,6 @@ bool abi_is_listed(char **list, uint32_t count, const char *name);
 
 bool abi_is_foreign(const module_t *m, const char *name);
 
-bool abi_is_writable(const module_t *m, const declared_type_t *c);
 
 bool abi_find_type(void *ctx, const char *bare, schema_named_t *named);
 

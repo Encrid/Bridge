@@ -34,3 +34,4 @@ An apply publishes the whole world again, which writes each list. So the image a
 | `put_queue` | Puts the marks and the changes of a queue. |
 | `put_module` | Puts one module or worker. In a delta, it puts only the tail of the block when the tail is shorter. |
 | `storage_image_modules` | Puts the section 9. |
+| `storage_image_found` | Puts the found types of each module, in the section 1. |

@@ -16,6 +16,7 @@ static const char *const ROOMS[3] = { "the gaps of its free space",
     "the ranges of a share", "the marks of a queue" };
 
 static uint32_t reached[3];
+static uint32_t finds;
 
 /* The turns of the refusals are counted in this file: sweep.h. */
 void kept_refuse(const char *call, unsigned at)
@@ -137,6 +138,46 @@ static bool refuse(rules_bytes_t image, const char *call, unsigned at,
 }
 
 /*
+** A find in a phase takes memory for its slot. With none, the system fails with
+** a reason that names the memory, and the next phase gives each slot.
+*/
+static bool find_later(rules_try_t *t)
+{
+    static const char *const GRANTS[4] = { "pa:T0", "pa:T1", "pa:T2",
+        "pa:T3" };
+    const plan_module_t a = { .identity = "pa:one@0.1.0", .file = "planned" };
+    const plan_module_t b = { .identity = "pb:two@0.1.0",
+        .file = "planned-two", .reads = GRANTS, .read_count = 4,
+        .failures = BRIDGE_NO_LIMIT };
+    plan_world_t w = {};
+    plan_t p[2] = {};
+    bool refused = true;
+    bool ok = true;
+
+    for (uint32_t k = 0; k < 4; k++)
+        plan_add(&p[0], "t 1 1 4 4 %s { uint32_t v; }", GRANTS[k]);
+    plan_add(&p[1], "g 4 pa:T");
+    plan_add(&p[1], "s update - - -");
+    for (unsigned at = 1; ok && refused; at++) {
+        ok = !plan_open(&w) && !plan_load(&w, &p[0], &a)
+            && !plan_load(&w, &p[1], &b);
+        plan_forget();
+        sweep_refuse("realloc", at);
+        (void)bridge_run_phase(w.h.w, "update");
+        refused = sweep_is_refused();
+        sweep_refuse("realloc", 0);
+        finds += refused;
+        ok = ok && plan_said("memory") == refused;
+        ok = ok && !bridge_run_phase(w.h.w, "update")
+            && !bridge_run_phase(w.h.w, "update")
+            && plan_count_said("found", b.identity) >= 2;
+        plan_close(&w);
+    }
+    return (ok || kept_fail(t, "a find with no memory in a phase: %s",
+        plan_heard.error));
+}
+
+/*
 ** An image that Bridge has no memory for is refused with a reason that names
 ** the memory, and not a fault of the image. The rule refuses each call of an
 ** allocation of the apply in turn, and the world keeps its state.
@@ -165,6 +206,9 @@ bool rules_memory(rules_try_t *t)
         printf("memory: %u calls of %s refused\n", at - 1, CALLS[i]);
     }
     free(image.at);
+    if (!t->why[0])
+        (void)find_later(t);
+    rules_need("a find with no memory in a phase", finds);
     for (uint32_t i = 0; i < 3 && !t->why[0]; i++)
         if (!reached[i])
             (void)kept_fail(t, "no refusal was for %s", ROOMS[i]);

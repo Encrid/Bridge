@@ -156,6 +156,7 @@ A system and an observer are a query and a function either way, so one record se
 | `spans_peak` | The high-water of the span region at a barrier, which `bridge_module_usage` reports. A new instance starts at 0. |
 | `declared`, `policy`, `may_write`, `declared_count` | By slot: the component, what the module stated for unload, and whether its grants let it write the component. |
 | `asked_count` | How many types `find` asked for in a phase, after the slots, until the next barrier holds them: `docs/intern/abi/abi_find.c.md`. |
+| `found_count` | How many of the last slots a barrier made of such types. The slots before them come from `init` or `reload`. |
 | `systems`, `system_count`, `observers`, `observer_count` | Its systems and its observers, by slot. |
 | `work_limit` | The work limit set before each dispatch. |
 | `ids`, `id_count`, `id_next`, `id_room` | The ids that it may hand out, taken from storage at a barrier: the block, how many, the next, and the room. |

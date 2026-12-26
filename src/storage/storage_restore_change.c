@@ -9,7 +9,7 @@
 static declared_type_t *find_declared(const module_t *m, uint32_t id,
     bool *may)
 {
-    for (uint32_t i = 0; i < m->declared_count; i++) {
+    for (uint32_t i = 0; i < m->declared_count - m->found_count; i++) {
         if (m->declared[i]->type->id == id) {
             *may = m->may_write[i];
             return (m->declared[i]);

@@ -36,7 +36,7 @@ Zeros pad each body to 8 bytes, and the length leaves them out.
 
 | Number | Section | Writer |
 | --- | --- | --- |
-| 1 | The manifest: modules, types, systems | `docs/intern/storage/storage_image_manifest.c.md` |
+| 1 | The manifest: modules, types, systems, found types | `docs/intern/storage/storage_image_manifest.c.md` |
 | 2 | The world: barriers, ticks, asks, ranges | `docs/intern/storage/storage_image_world.c.md` |
 | 3 | The entity index | `docs/intern/storage/storage_image_world.c.md` |
 | 4 | The tables | `docs/intern/storage/storage_image_tables.c.md` |

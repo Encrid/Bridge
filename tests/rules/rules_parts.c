@@ -109,6 +109,7 @@ static const rules_part_t PARTS[] = {
     { "peers", "shares", 8 },
     { "peers", "dropped", 8 },
     { "peers", "traces", 8 },
+    { "peers", "sought", 8 },
     { "spoiled", "spoiled", 4 },
     { "spoiled", "forged", 8 },
     { "spoiled", "crowded", 4 },
@@ -118,7 +119,7 @@ static const rules_part_t PARTS[] = {
     { "world", "strayed", 8 },
     { "cuts", "cuts", 244 },
     { "guarded", "guarded", 25 },
-    { "fenced", "fenced", 82 }
+    { "fenced", "fenced", 83 }
 };
 
 uint32_t rules_list_parts(const rules_part_t **parts)

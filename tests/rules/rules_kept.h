@@ -61,6 +61,7 @@ bool kept_age(plan_world_t *w, rules_rng_t *r, rules_try_t *t);
 bool kept_pass(plan_world_t *w, uint32_t tick, rules_try_t *t);
 bool kept_fail(rules_try_t *t, const char *format, ...);
 
+bool rules_sought(rules_try_t *t);
 bool rules_filtered(rules_try_t *t);
 bool rules_aging(rules_try_t *t);
 bool rules_leaves(rules_try_t *t);

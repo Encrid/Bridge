@@ -1381,8 +1381,11 @@ The next barrier turns each asked type into a slot, and lays the span region out
 A slot never appears in a call: the span region keeps the layout of the last barrier, also after an apply.
 A second ask of a type before the barrier asks for nothing more, so the type gets one slot.
 
-An image does not hold which types a module found. So after an apply, the first `find` in a phase can give `BRIDGE_NO_SLOT` here and the slot in the other world.
-In a module that runs on peers, call `find` in `init` and not in a phase. This comes from reading the code, and no test has shown it yet.
+An image holds which types each module found in a phase, and their slots. So after an apply, each `find` gives the same as in the world of the image.
+A slot that the module found here and not there is gone: `find` gives `BRIDGE_NO_SLOT` for its type until the module asks again.
+
+A module that keeps a slot of a phase keeps it in the world, for example in its persistent memory. Then the slot comes from the image with the types: *The state of a module*.
+A slot of a phase only reads. No system can state it among its changes, so a write by it is refused: *add_system*.
 
 ## queued
 
