@@ -19,7 +19,7 @@ It holds the parts that these runs share.
    With `dumped`, the parts still come from each artifact of the whole configuration. Thus a file that the narrower configuration dumps keeps the parts of each artifact that compiles it.
 3. `each` gives the jobs to `dumps`, which makes 1 tree for each key: *The kept trees*.
    It makes `{jobs}` trees at the same time: `.toolchain/docs/toolchain.toml.md`, *The jobs*.
-   It gives each tree to the run, and gives the parts of the file with its result.
+   It gives each tree to the run, and gives the parts of the file with its result: *The kept results*.
 4. `united` joins the results of `found` for 1 file: the functions that each tree uses, and their declarations.
 5. `copy_area` copies `src` and `include` into `<build>/<run>/tree.new`, and writes the area: *The area*. The run then writes its changes into the copies.
 
@@ -192,6 +192,24 @@ Thus the folder holds the trees of the recent runs only, also when the sources c
 
 `kept_tree` writes each tree to a file of its own, then renames it. Thus 2 jobs of 1 key never read a part of a tree.
 
+## The kept results
+
+A run reads only a small part of a tree: the functions that a file uses, or the places of its conditions. A tree of Bridge is about 4 MB.
+So `result_of` keeps the result of the run for each tree in `<build>/trees/results`. A later run with the same key reads the result, and reads no tree.
+
+The name of a result is the SHA-256 of the key of the tree and of the mark of the run. `mark_of` makes the mark from the words that `about` of `each` gives:
+
+- the name of the use;
+- the digest of its code, if that code is not in `rewrite.py`;
+- each name that it looks for.
+
+A change of 1 part makes the result again. The key of the tree has the source, the headers, the flags, the target and the digest of `rewrite.py`.
+`keyed` adds the version of zig, because the path of zig is not a part of the key of `tree_key`.
+A key of `UNSCANNED` keeps no result, since its tree is dumped again in each run.
+
+JSON has no tuple and no set, and a key of a dictionary is a text. So `boxed` writes each of them with the name of its type, and `unboxed` gives back the same types.
+`pruned` removes the results that no run read for 14 days, as it does for the trees.
+
 ## The dump phase
 
 A dump is work of the whole machine. So `kept_tree` takes 1 of the uses `dumps.0` to `dumps.<jobs - 1>` while it dumps: `one_of` of `.toolchain/docs/locks.py.md`.
@@ -205,7 +223,7 @@ A run of another worktree, or of another build folder, has its own trees. So it 
 
 At its end, the phase writes `the trees: waited <seconds> s for other runs`.
 When it starts, the phase writes `the trees: <jobs> jobs need <trees> trees, <kept> of them kept from a run before, <jobs> at a time`.
-`<kept>` counts no key of `UNSCANNED`, since `kept_tree` dumps such a key again.
+`<kept>` counts a tree whose result is kept too. It counts no key of `UNSCANNED`, since `kept_tree` dumps such a key again.
 Then a thread of `Told` writes `the trees: <done> of <trees> made` each 30 seconds, `WHEN`, until the phase ends. Thus a long phase is never silent, also while 1 dump takes all the time.
 
 ## Limits
@@ -235,11 +253,18 @@ Then a thread of `Told` writes `the trees: <done> of <trees> made` each 30 secon
 | `tree_key(root, command, memo)` | Gives the key of the tree of a job: *The kept trees*. |
 | `Told(total)` | Counts the trees made. Its thread writes the count each 30 seconds: *The dump phase*. |
 | `read_tree(path, key)` | Gives the kept tree of a key, and sets the time of its file to now. It gives `None` for a key of `UNSCANNED` or with no file. |
+| `boxed(value)` | Gives a value as JSON with the type of each tuple, list, set and dictionary: *The kept results*. |
+| `unboxed(value)` | Gives the value that `boxed` wrote, with the same types. |
+| `mark_of(about)` | Gives the mark of a run: *The kept results*. |
+| `keyed(key, compiler)` | Adds the version of zig to a key. It changes no key of `UNSCANNED`. |
+| `result_path(folder, key, mark)` | Gives the path of the kept result of a key. |
+| `result_of(root, folder, key, job, use, mark)` | Reads the kept result of a key. Else it gives the tree of `kept_tree` to `use`, and keeps the result. |
+| `written(path, value)` | Writes a value as JSON to a file of its own, and then renames the file. |
 | `pruned(folder, keys)` | Removes each kept tree that is not of `keys` and that no run read for `UNREAD_DAYS`, and gives the count: *The kept trees*. |
 | `kept_tree(root, folder, key, command)` | Reads the kept tree of a key, or dumps it and keeps it in `folder`. The dump holds the use of the key in `<folder>/locks`, and 1 use `dumps.<n>`. |
 | `dumping(jobs, told, kept, width)` | Sets the count of the uses `dumps.<n>` to the jobs, and writes the first and the last line of the phase. It runs the thread of `told`: *The dump phase*. |
-| `dumps(root, jobs, width, folder, use)` | Gives the key of each job, and the result of `use` for the tree of each key, `width` keys at the same time. The count of the kept trees takes no key of `UNSCANNED`. Then it runs `pruned`. |
-| `each(config, values, use, tests, picked)` | Gives the result of `use(root, path, tree)` and the sorted parts of the file, for each job of `dump_jobs`, from `dumps`. With `picked`, only the jobs whose source and command pass this function get a tree. |
+| `dumps(root, jobs, width, folder, use, compiler, mark)` | Gives the key of each job, and the result of `result_of` for each key, `width` keys at the same time. The count of the kept trees takes no key of `UNSCANNED`. Then it runs `pruned`. |
+| `each(config, values, use, about, tests, picked)` | Gives the result of `use(root, path, tree)` and the sorted parts of the file, for each job of `dump_jobs`, from `dumps`. `about` holds what the result depends on beside the tree: *The kept results*. With `picked`, only the jobs whose source and command pass this function get a tree. |
 | `united(files)` | Gives 1 result of `found` for each file of `files`: the functions that each of its trees uses, their declarations and their ends. |
 | `copy_area(root, where, more)` | Empties `where`, copies `src` and `include` into it, and writes `c23b_area.c`: *The area*. It also copies the folder of each path of `more` that is not in them. |
 | `plain(kind)` | Gives a type of the syntax tree with each `typedef` replaced, if the dump gives it. The checks of `leaks.py` read it, for example to find a pointer. |
