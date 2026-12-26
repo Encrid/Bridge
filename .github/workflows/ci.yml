@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   gate:
-    name: gate (${{ matrix.target }}, ${{ matrix.gates }})
+    name: gate (${{ matrix.target }}, ${{ github.base_ref == 'main' && matrix.gates || 'test' }})
     strategy:
       fail-fast: false
       matrix:
