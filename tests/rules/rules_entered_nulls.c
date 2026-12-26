@@ -73,6 +73,13 @@ static int64_t null_terms(bridge_world_t *w)
     return (bridge_match(w, &(bridge_match_t){ nullptr, 1, 0 }, nullptr, 0));
 }
 
+static int64_t no_terms(bridge_world_t *w)
+{
+    const bridge_system_term_t term = {};
+
+    return (bridge_match(w, &(bridge_match_t){ &term, 0, 0 }, nullptr, 0));
+}
+
 static int64_t null_phase(bridge_world_t *w)
 {
     return (bridge_run_phase(w, nullptr));
@@ -175,6 +182,7 @@ static const struct {
     { "null budgets", null_usage, 0, "" },
     { "a null query", null_query, -1, "no query matches: it gives no term" },
     { "null terms", null_terms, -1, "no query matches: it gives no term" },
+    { "no terms", no_terms, -1, "no query matches: it gives no term" },
     { "a null phase", null_phase, 1, "phase '' is not one the deployment "
         "declared" },
     { "a null order", null_order, 1, "[order] has 1 pairs Bridge cannot "

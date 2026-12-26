@@ -10,13 +10,15 @@
 ** its room times table_growth, divided by 100: docs/extern/bridge.h.md, *The
 ** tables of storage*. So the columns in use stay the same in most barriers,
 ** and each time that they grow, they grow by that part or more. At 100, they
-** grow by the row that comes, and no more.
+** grow by the row that comes, and no more. They do that too if the part is
+** more than 32 bits hold.
 */
 constexpr uint32_t GROWN_ROWS = 400;
 constexpr uint32_t GROWN_FIRST = 64;
 constexpr uint32_t GROWN_SIZE = 64;
 constexpr uint32_t GROWN_ROW = GROWN_SIZE + 8;
 constexpr uint32_t GROWN_ROUND = 256;
+constexpr uint32_t GROWN_HUGE = UINT32_MAX - 1000;
 
 static const char ME[] = "pa:one@0.1.0";
 
@@ -42,7 +44,7 @@ static bool judge(uint64_t was, uint64_t now, uint32_t growth, uint32_t rows)
         return (false);
     if (rows < GROWN_FIRST || !more)
         return (true);
-    if (growth == 100)
+    if (growth == 100 || growth >= GROWN_HUGE)
         return (more <= GROWN_ROW + GROWN_ROUND);
     return (more + GROWN_ROUND >= (uint64_t)(rows - 1) * GROWN_ROW
         * (growth - 100) / 100);
@@ -74,7 +76,8 @@ bool rules_grown(rules_try_t *t)
 {
     const plan_module_t me = { .identity = ME, .file = "planned" };
     rules_rng_t r = { t->seed * 0x9e3779b97f4a7c15ull + 81 };
-    uint32_t growth = t->seed % 4 ? 110 + rules_below(&r, 190) : 100;
+    uint32_t growth = t->seed % 4 == 0 ? 100 : t->seed % 4 == 1
+        ? GROWN_HUGE + rules_below(&r, 1001) : 110 + rules_below(&r, 190);
     plan_world_t w = { .gap = BRIDGE_NONE, .set = set_growth, .ud = &growth };
     plan_t p = {};
     bool ok;

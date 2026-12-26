@@ -116,7 +116,7 @@ static bool probe(ral_plan_t *p, rules_try_t *t)
     ral_plan_t small = *p;
 
     if (p->kind == RAL_SPANS) {
-        small.spans = 16;
+        small.spans = 8;
         (void)try_load(&small, 0, t, nullptr);
         p->need = parse_after("which with its queries is ");
     } else if (p->kind == RAL_SINGLETON) {

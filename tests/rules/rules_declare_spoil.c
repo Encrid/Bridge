@@ -38,12 +38,12 @@ static void spoil_field(declare_trial_t *x)
 
 static void spoil_base(declare_trial_t *x)
 {
-    static const char *const NOT_ENUM[5] = { "float", "double", "bool",
-        "char", "int64_t" };
+    static const char *const NOT_ENUM[6] = { "float", "double", "bool",
+        "char", "int64_t", "-" };
     static const char *const SIGNED[3] = { "int8_t", "int16_t", "int32_t" };
 
     if (x->fault == 4) {
-        x->e.base = NOT_ENUM[x->turn % 5];
+        x->e.base = NOT_ENUM[x->turn % 6];
         snprintf(x->refusal, sizeof(x->refusal), "type 'pl:E%u': its "
             "descriptor begins with '%s' and not with the integer it is",
             x->id, x->e.base);
