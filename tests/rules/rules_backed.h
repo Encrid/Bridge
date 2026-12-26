@@ -21,6 +21,7 @@ constexpr uint32_t BACKED_SETTINGS = 5;
 constexpr uint32_t BACKED_ITEMS = 4;
 constexpr uint32_t BACKED_PATH = 40'000;
 constexpr uint32_t BACKED_RELOAD = 1 << 4;
+constexpr uint32_t BACKED_SIDE = 1 << 5;
 constexpr uint32_t BACKED_UNLOAD = 1 << 6;
 constexpr uint32_t BACKED_COPY = 1 << 8;
 
