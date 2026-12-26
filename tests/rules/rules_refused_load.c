@@ -88,7 +88,7 @@ static bool try_load(refused_t *x)
 }
 
 enum { AGAIN_NAME, AGAIN_OFF, AGAIN_LESS, AGAIN_SHARE, AGAIN_LOSS,
-    AGAIN_ROWS, AGAIN_SPLIT, AGAIN_ROOM, AGAIN_APART, AGAIN_TABLES };
+    AGAIN_ROWS, AGAIN_HOME, AGAIN_SPLIT, AGAIN_ROOM, AGAIN_APART, AGAIN_TABLES };
 
 static bool try_reload(refused_t *x)
 {
@@ -104,6 +104,8 @@ static bool try_reload(refused_t *x)
         ? 1 << 16 : 12288;
     if (kind == AGAIN_TABLES && !refused_is_full(x))
         return (false);
+    if (kind == AGAIN_HOME)
+        host_state_plain(&a, A_ID, nullptr);
     if (kind == AGAIN_OFF)
         a.cfg.identity = REFUSED_ME;
     if (kind == AGAIN_LOSS)
@@ -113,7 +115,8 @@ static bool try_reload(refused_t *x)
     return (bridge_reload(x->s.h.w, &a, 1));
 }
 
-enum { GROUP_NONE, GROUP_TWICE, GROUP_VERSION, GROUP_LAST, GROUP_BUILT, GROUP_SPLIT };
+enum { GROUP_NONE, GROUP_TWICE, GROUP_VERSION, GROUP_LAST, GROUP_BUILT,
+    GROUP_SPLIT, GROUP_GONE };
 
 /* The first module of the group starts, and the last one fails. */
 static bool try_group(refused_t *x)
@@ -129,6 +132,8 @@ static bool try_group(refused_t *x)
         ? A_NEXT : B_ID, "refuser-b", &bad);
     a[0].cfg.persistent = 12288;
     a[1].cfg.persistent = 12288;
+    if (kind == GROUP_GONE)
+        a[1].cfg.identity = T_ID;
     lose(&a[0], LOST);
     if (kind == GROUP_SPLIT) {
         state_split(&a[0], SPLIT_ID, "sliced-fill");
@@ -162,6 +167,8 @@ static const refused_trial_t LOADS[] = {
     RELOAD("share", "left of [budget] persistent", try_reload, AGAIN_SHARE),
     RELOAD("loss", "it accepts the loss of", try_reload, AGAIN_LOSS),
     RELOAD("rows", "rows would lose", try_reload, AGAIN_ROWS),
+    RELOAD("home", "a reload does not move it to 'plain'", try_reload,
+        AGAIN_HOME),
     RELOAD("split", "it accepts the loss of", try_reload, AGAIN_SPLIT),
     RELOAD("room", "has no room for the rows", try_reload, AGAIN_ROOM),
     RELOAD("apart", "has no room for the rows", try_reload, AGAIN_APART),
@@ -173,6 +180,7 @@ static const refused_trial_t LOADS[] = {
         GROUP_TWICE),
     RELOAD("group-version", "the group names it twice", try_group,
         GROUP_VERSION),
+    RELOAD("group-gone", "nothing of that name", try_group, GROUP_GONE),
     RELOAD("group-last", "answered 3", try_group, GROUP_LAST),
     RELOAD("group-split", "answered 3", try_group, GROUP_SPLIT),
     RELOAD("group-built", "no module of the group", try_group, GROUP_BUILT)

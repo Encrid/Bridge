@@ -26,7 +26,7 @@ static const backed_demand_t DEMANDS[BACKED_DEMANDS] = {
     { "reload_timeout", 1 << 2, 2000 * HOST_MS },
     { "shutdown_timeout", 1 << 2, 2000 * HOST_MS },
     { "hot_reload", BACKED_RELOAD, 1 },
-    { "split", 1 << 5 | BACKED_COPY, 2 }
+    { "split", BACKED_SIDE | BACKED_COPY, 2 }
 };
 
 typedef struct {
@@ -81,6 +81,38 @@ static void expect(backed_t *b, const backed_wants_t *x, uint32_t can)
             "stated, and its author states it is not reloadable");
 }
 
+static bool run(plan_world_t *w, const char *identity, rules_try_t *t)
+{
+    plan_forget();
+    return ((!bridge_run_phase(w->h.w, "update") && plan_count_said("ran",
+        identity) == 1) || kept_fail(t, "%s does not run: %s", identity,
+        plan_heard.error));
+}
+
+/* A list that names a module 2 times is refused, and then 1 reload is not. */
+static bool try_again(backed_t *b, plan_world_t *w, const plan_t *p,
+    const plan_module_t *m, uint32_t can, rules_try_t *t)
+{
+    static plan_stated_t s;
+    bridge_artifact_t twice[2];
+
+    plan_state(&s, w, p, m);
+    twice[0] = s.a;
+    twice[1] = s.a;
+    snprintf(b->says, sizeof(b->says), "module '%s' is not reloaded: %s",
+        m->identity, can & BACKED_SIDE ? "the group names it twice"
+        : "a group needs every module on a backend that reloads side by "
+        "side");
+    if (bridge_reload(w->h.w, twice, 2) != 1 || !plan_said(b->says))
+        return (kept_fail(t, "a list of 2 says \"%s\", and not \"%s\"",
+            plan_heard.error, b->says));
+    if (!run(w, m->identity, t))
+        return (false);
+    return ((!bridge_reload(w->h.w, twice, 1) || kept_fail(t, "%s is not "
+        "reloaded: %s", m->identity, plan_heard.error))
+        && run(w, m->identity, t));
+}
+
 static bool judge(backed_t *b, plan_world_t *w, const char *identity,
     int got, rules_try_t *t)
 {
@@ -90,12 +122,7 @@ static bool judge(backed_t *b, plan_world_t *w, const char *identity,
     if (got)
         return (plan_said(b->says) || kept_fail(t, "%s says \"%s\", and not "
             "\"%s\"", identity, plan_heard.error, b->says));
-    if (bridge_run_phase(w->h.w, "update") || plan_count_said("ran",
-        identity) != 1)
-        return (kept_fail(t, "%s does not run: %s", identity,
-            plan_heard.error));
-    return (!bridge_unload(w->h.w, identity) || kept_fail(t, "%s does not "
-        "unload: %s", identity, plan_heard.error));
+    return (run(w, identity, t));
 }
 
 /* Modules with drawn demands, 1 after the other, on a backend that can can. */
@@ -118,6 +145,11 @@ bool backed_try_modules(backed_t *b, uint32_t can, rules_try_t *t)
         expect(b, &x, can);
         plan_forget();
         ok = judge(b, &w, NAMES[i], plan_load(&w, &p, &m), t);
+        if (!ok || b->says[0])
+            continue;
+        ok = !x.wants[6] || try_again(b, &w, &p, &m, can, t);
+        ok = ok && (!bridge_unload(w.h.w, NAMES[i]) || kept_fail(t, "%s does "
+            "not unload: %s", NAMES[i], plan_heard.error));
     }
     return (ok);
 }
