@@ -77,7 +77,7 @@ void relay_describe_olds(const relay_trial_t *x, relay_olds_t *o)
     o->size = RELAY_PRIMS[x->old.e.base].size;
     o->align = o->size;
     relay_write_enum(&x->old.e, text, sizeof(text));
-    describe(o, "pl:E", BRIDGE_ENUM, text);
+    describe(o, "pl:E", BRIDGE_ENUM + x->old.e.bits, text);
 }
 
 /* A relay writes its value alone, and a refused one writes no byte. */

@@ -39,17 +39,21 @@ void relay_spoil_remove(relay_trial_t *x, rules_rng_t *r)
 /* The old enum was an integer of 8 bits: the one of now is wider. */
 void relay_spoil_widen(relay_trial_t *x, rules_rng_t *r)
 {
-    x->old.e.base = (uint8_t)rules_below(r, 2);
+    x->old.e.base = (uint8_t)(x->old.e.bits || rules_below(r, 2));
 }
 
 /*
-** The old enum was the signed or the unsigned integer of the same width. The
-** trial relays pl:E, or pl:C, which has a field of it.
+** The old enum was the signed or the unsigned integer of the same width. An old
+** bitmask was an enum. The trial relays pl:E, or pl:C, which has a field of it.
 */
 void relay_spoil_sign(relay_trial_t *x, rules_rng_t *r)
 {
     x->on_enum = rules_below(r, 2);
-    x->old.e.base ^= 1;
+    if (x->old.e.bits)
+        x->old.e.base = 5;
+    else
+        x->old.e.base ^= 1;
+    x->old.e.bits = false;
 }
 
 /* The old pl:T was a struct: it is a tag now. */
