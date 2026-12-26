@@ -30,15 +30,15 @@ BACKEND_EXPORT void memory_release(backend_memory_t *m)
 
 /*
 ** Each image has other imports than the one before it: 0 to 6 that are no memory
-** of Bridge come first, and 0 to 2 last. The last bit of before tells the order
-** of the 2 memories.
+** of Bridge come first, or 64 more in 1 of 5, and 0 to 2 last. The last bit of
+** before tells the order of the 2 memories.
 */
 static void draw_imports(backend_module_t *m)
 {
     static _Atomic uint32_t images;
     const uint32_t n = images++;
 
-    m->before = n % 14;
+    m->before = n % 14 + (n % 5 ? 0 : 2 * TESTS_CROWD);
     m->after = n / 14 % 3;
 }
 
@@ -76,7 +76,6 @@ BACKEND_EXPORT backend_module_t *module_compile([[maybe_unused]] backend_t *b,
     m->keep = (void (*)(const test_api_t *))os_lib_get_symbol(lib,
         "test_keep_table");
     m->stray = os_lib_get_symbol(lib, "test_import_stray") != nullptr;
-    m->crowd = os_lib_get_symbol(lib, "test_import_crowd") != nullptr;
     m->insists = os_lib_get_symbol(lib, "test_enter_after_refusal") != nullptr;
     m->undefined = os_lib_get_symbol(lib, "test_refuse_define") != nullptr;
     m->lone = os_lib_get_symbol(lib, "test_import_shared_only") != nullptr;
@@ -95,8 +94,6 @@ BACKEND_EXPORT backend_module_t *module_compile([[maybe_unused]] backend_t *b,
 
 static uint32_t count_imports(const backend_module_t *m)
 {
-    if (m->crowd)
-        return (TESTS_CROWD + 2);
     if (m->lone)
         return (1);
     return (m->stray ? 6 : m->before / 2 + 2 + m->after);
@@ -107,10 +104,8 @@ static backend_import_t get_import(const backend_module_t *m, uint32_t i)
     uint32_t first = m->stray || m->lone ? 3 * m->stray : m->before / 2;
     const char *field;
 
-    if (m->crowd)
-        first = TESTS_CROWD;
     if (i < first)
-        return (TESTS_STRAYS[m->crowd ? 0 : i % 3]);
+        return (TESTS_STRAYS[i % 3]);
     if (i >= first + 2)
         return (TESTS_STRAYS[0]);
     field = TESTS_MEMORIES[(i - first + (m->lone ? 0 : m->before)) % 2];
