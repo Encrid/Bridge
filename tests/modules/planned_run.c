@@ -80,14 +80,22 @@ static void say_owned(const test_api_t *api)
     planned_say(api, "owned", owned[0], sum);
 }
 
-/* Says "head" with the size of the header, and with the 4 bytes at 148. */
-void planned_say_head(const test_api_t *api)
+/*
+** Says "head" with the 4 bytes at 132 of the header and those at 148, and
+** first "word" with each of 5 other places and its 4 bytes. The numbers are
+** those of a module of v0.16.0, and not those of the header of now.
+*/
+void planned_say_head(const test_api_t *api, bool words)
 {
+    static const uint32_t AT[7] = { 132, 148, 0, 4, 64, 68, 72 };
     const uint8_t *h = (const uint8_t *)test_get_header(api);
-    uint32_t slice;
+    uint32_t v[7];
 
-    memcpy(&slice, h + BRIDGE_SLICE_AT, sizeof(slice));
-    planned_say(api, "head", test_get_header(api)->size, slice);
+    for (uint32_t i = 0; i < 7; i++)
+        memcpy(&v[i], h + AT[i], sizeof(v[i]));
+    for (uint32_t i = 2; words && i < 7; i++)
+        planned_say(api, "word", AT[i], v[i]);
+    planned_say(api, "head", v[0], v[1]);
 }
 
 /* Says "ran" with the rows and the tables that the query of system k walks. */
@@ -110,7 +118,7 @@ static const bridge_query_t *say_query(const test_api_t *api, uint32_t k)
         rows += test_get_rows(api, test_get_span(api, q, i, 0));
     planned_say(api, "ran", rows, q->spans);
     if (planned.leads == 4)
-        planned_say_head(api);
+        planned_say_head(api, false);
     else if (planned.leads == 3)
         say_owned(api);
     else if (planned.leads == 2)
