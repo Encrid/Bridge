@@ -101,8 +101,8 @@ static bool open_world(forged_t *f, rules_rng_t *r)
 }
 
 /*
-** An observer of pa:one attaches its own type to an entity, and the change
-** waits in the image. pa:one also declares the type of the other module, which
+** 2 observers of pa:one attach its own type to an entity, and the 2 changes
+** wait in the image, each with a mark of its run. pa:one also declares the type of the other module, which
 ** it may only read.
 */
 static bool open_reader(plan_world_t *w, uint64_t *id)
@@ -123,6 +123,7 @@ static bool open_reader(plan_world_t *w, uint64_t *id)
     plan_add(&p, "t 1 1 4 4 pa:T0 { uint32_t v; }");
     plan_add(&p, "t 1 1 4 4 pa:T1 { uint32_t v; }");
     plan_add(&p, "o %u 1.1.1 - 2 2", (uint32_t)BRIDGE_ON_ENTER);
+    plan_add(&p, "o %u 1.1.1 0 2 2", (uint32_t)BRIDGE_ON_ENTER);
     ok = ok && !plan_load(w, &p, &one) && !bridge_spawn(w->h.w,
         one.identity, id, 1);
     e.id = *id;
@@ -131,13 +132,17 @@ static bool open_reader(plan_world_t *w, uint64_t *id)
 }
 
 /*
-** A change that waits cannot name a type that its module may only read. An
-** image counts the types from 0, in the order of their declarations.
+** A change that waits cannot name a type that its module may only read, and a
+** mark of its queue starts a change. An image counts the types from 0, in the
+** order of their declarations.
 */
 static bool try_reader(rules_try_t *t)
 {
     static plan_world_t w;
-    static const uint32_t TYPES[2] = { 0, 2 };
+    static const uint32_t TYPES[3] = { 0, 2, 2 };
+    static const char *const TEXTS[3] = {
+        "a queued change breaks a rule of its op", "",
+        "a mark of a queue is not at the start of a change" };
     rules_bytes_t bad;
     uint64_t at = 0;
     uint64_t len;
@@ -145,20 +150,69 @@ static bool try_reader(rules_try_t *t)
     bool ok = open_reader(&w, &id) || kept_fail(t, "no reader: %s",
         plan_heard.error);
 
-    for (uint32_t i = 0; ok && i < 2; i++) {
+    for (uint32_t i = 0; ok && i < 3; i++) {
         bad = rules_take(w.h.w, -1);
         len = rules_section(bad, SPOIL_CHANGES, &at);
-        ok = spoil_queued_type(bad.at + at + 16, len, TYPES[i])
-            || kept_fail(t, "no change waits");
+        ok = (spoil_queued_type(bad.at + at + 16, len, TYPES[i]) && (i < 2
+            || spoil_queued_mark(bad.at + at + 16, len)))
+            || kept_fail(t, "no 2 changes wait");
         plan_forget();
         if (ok && (bridge_apply_image(w.h.w, bad.at, (uint64_t)bad.len) != 0)
-            != (i == 0))
+            != (i != 1))
             ok = kept_fail(t, "a change that waits names type %u: %s",
                 TYPES[i], plan_heard.error);
-        ok = ok && (i || plan_said("a queued change breaks a rule of its op")
+        ok = ok && (plan_said(TEXTS[i]) || i == 1
             || kept_fail(t, "no text of the change: %s", plan_heard.error));
         free(bad.at);
     }
+    plan_close(&w);
+    return (ok);
+}
+
+/* The 2 lists of a value name 1 block, and the other block has no list. */
+static bool name_twice(rules_bytes_t b)
+{
+    const spoil_heap_t h = spoil_heap(b);
+    const uint32_t *other = h.block + 6 + h.block[1] / 4u;
+    uint32_t *word = (uint32_t *)(void *)b.at;
+    uint32_t count = 0;
+
+    for (int64_t i = 0; h.count == 2 && i < b.len / 4; i++)
+        if (word + i != other && word[i] == other[0]) {
+            word[i] = h.block[0];
+            count++;
+        }
+    return (count == 1);
+}
+
+static bool try_twice(rules_try_t *t)
+{
+    static const struct {
+        bridge_text_t text[2];
+        char is[2][8];
+    } VALUE = { { { 16, 8 }, { 24, 8 } }, { "first", "second" } };
+    static plan_world_t w;
+    const plan_module_t one = { .identity = "pa:one@0.1.0",
+        .file = "planned" };
+    bridge_edit_t e = { .kind = BRIDGE_EDIT_ATTACH, .value = &VALUE };
+    rules_bytes_t bad = {};
+    plan_t p = {};
+    bool ok;
+
+    w = (plan_world_t){ .wide = true };
+    plan_add(&p, "t 1 1 16 4 pa:L { bridge_text_t a; bridge_text_t b; }");
+    ok = !plan_open(&w) && !plan_load(&w, &p, &one) && !bridge_spawn(w.h.w,
+        one.identity, &e.id, 1);
+    e.type = ok ? plan_find_type(w.h.w, "pa:L") : 0;
+    ok = ok && !bridge_write(w.h.w, one.identity, &e, 1);
+    bad = ok ? rules_take(w.h.w, -1) : bad;
+    ok = (ok && name_twice(bad)) || kept_fail(t, "no value with 2 blocks: %s",
+        plan_heard.error);
+    plan_forget();
+    ok = ok && ((bridge_apply_image(w.h.w, bad.at, (uint64_t)bad.len)
+        && plan_said("a list of a value names no block of its own"))
+        || kept_fail(t, "2 lists name 1 block: %s", plan_heard.error));
+    free(bad.at);
     plan_close(&w);
     return (ok);
 }
@@ -180,5 +234,5 @@ bool rules_forged(rules_try_t *t)
         ok = judge(&f, i % 4, &r, t);
     ok = ok && handover_retake(&f.s, "the good image", t);
     plan_close(&f.s.w);
-    return (ok && try_reader(t));
+    return (ok && try_reader(t) && try_twice(t));
 }

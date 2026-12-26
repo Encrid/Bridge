@@ -71,6 +71,8 @@ static void make_plan(plan_t *p, uint32_t which, uint32_t version)
     plan_add(p, "%s", LAST[version & 1]);
     plan_add(p, "t 1 1 16 8 p%c:Own { bridge_ref_clear_t to; uint32_t v;%s }",
         "abc"[which], version > 1 ? " uint32_t w;" : "");
+    plan_add(p, "t 1 1 4 4 p%c:None { uint32_t %c; }", "abc"[which],
+        "vw"[version > 1]);
     plan_add(p, "s update 0.2.1,1.1.3 - 1");
     plan_add(p, "s present 4.2.1 - -");
     plan_add(p, "o %u 0.1.1 - 1 -", (uint32_t)BRIDGE_ON_ATTACH);

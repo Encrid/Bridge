@@ -55,6 +55,9 @@ bool spoil_queued_items(uint8_t *at, uint64_t len, bridge_items_t items);
 bool spoil_queued_step(uint8_t *at, uint64_t len);
 bool spoil_queued_id(uint8_t *at, uint64_t len);
 
+/* The second mark of a queue is inside of a change. */
+bool spoil_queued_mark(uint8_t *at, uint64_t len);
+
 /* The types that the first queued attach gets in turn. */
 constexpr uint32_t SPOIL_TYPES = 48;
 

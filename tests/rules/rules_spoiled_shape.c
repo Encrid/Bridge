@@ -321,6 +321,20 @@ bool spoil_queued_items(uint8_t *at, uint64_t len, bridge_items_t items)
     return (false);
 }
 
+bool spoil_queued_mark(uint8_t *at, uint64_t len)
+{
+    static spots_t s;
+    uint32_t k = 0;
+
+    s = (spots_t){ .at = at, .len = len };
+    find_changes(&s);
+    while (k < s.count && get(&s, s.owner[k] + 4) < 2)
+        k++;
+    if (k < s.count)
+        set(&s, s.owner[k] + 32, get(&s, s.owner[k] + 32) + 8u);
+    return (k < s.count);
+}
+
 /* The list of a queued attach starts 4 bytes later, and is empty. */
 bool spoil_queued_step(uint8_t *at, uint64_t len)
 {
