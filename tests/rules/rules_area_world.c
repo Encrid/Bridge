@@ -10,12 +10,13 @@
 #include "rules_cuts.h"
 #include "rules_filled.h"
 #include "rules_kept.h"
+#include "rules_posed.h"
 
 static const rules_entry_t WORLD_RULES[] = {
     { "settings", rules_settings },
     { "filled", rules_filled },
     { "log", rules_log },
-    { "create", rules_create },
+    { "posed", rules_posed },
     { "deployed", rules_deployed },
     { "entered", rules_entered },
     { "backed", rules_backed },

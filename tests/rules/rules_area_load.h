@@ -45,7 +45,6 @@ bool rules_unload_policy(rules_try_t *t);
 bool rules_unload_held(rules_try_t *t);
 bool rules_destroy(rules_try_t *t);
 bool rules_budget(rules_try_t *t);
-bool rules_bounds(rules_try_t *t);
 bool rules_reach(rules_try_t *t);
 bool rules_ring(rules_try_t *t);
 bool rules_columns(rules_try_t *t);

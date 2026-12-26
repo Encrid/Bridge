@@ -155,7 +155,6 @@ void world_want_log(const world_table_t *t, world_want_t *w);
 
 bool rules_settings(rules_try_t *t);
 bool rules_log(rules_try_t *t);
-bool rules_create(rules_try_t *t);
 bool rules_slices(rules_try_t *t);
 
 #endif

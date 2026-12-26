@@ -126,10 +126,24 @@ static bool judge(deployed_t *d, rules_try_t *t)
         plan_heard.error));
 }
 
+/* A good deployment with no sink gives no world. */
+static bool try_sinkless(rules_try_t *t)
+{
+    bridge_world_t *w;
+    host_t h;
+
+    host_init(&h, 0, nullptr);
+    w = bridge_create(&h.cfg, nullptr, nullptr);
+    if (!w)
+        return (true);
+    (void)bridge_destroy(w);
+    return (kept_fail(t, "a world with no sink is made"));
+}
+
 bool rules_deployed(rules_try_t *t)
 {
     static deployed_t d;
-    bool ok = true;
+    bool ok = try_sinkless(t);
 
     memset(reached, 0, sizeof(reached));
     for (uint32_t i = 0; ok && i < 24; i++) {
