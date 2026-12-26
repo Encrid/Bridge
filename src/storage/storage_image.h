@@ -108,6 +108,8 @@ void storage_image_space(const storage_t *r, image_out_t *o);
 
 void storage_image_modules(const storage_t *r, image_out_t *o);
 
+void storage_image_found(const bridge_world_t *w, image_out_t *o);
+
 void storage_image_systems(const storage_t *r, image_out_t *o);
 
 void storage_image_messages(const storage_t *r, image_out_t *o);

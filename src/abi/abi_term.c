@@ -49,7 +49,7 @@ static int check_target(subscribing_t *g, const bridge_term_t *t,
             "its own entity, so it has no target term", g->of));
     if (abi_check_heard(g, t, c))
         return (1);
-    if ((t->access == BRIDGE_WRITE && !abi_is_writable(g->m, c)) & !cut)
+    if ((t->access == BRIDGE_WRITE && !abi_may_hold(g->m, c, true)) & !cut)
         return (abi_refuse(g->m, "%s '%s' may not write '%s': no grant says "
             "so", g->what, g->name, c->name));
     return (0);

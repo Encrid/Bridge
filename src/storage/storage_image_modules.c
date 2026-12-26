@@ -71,3 +71,13 @@ void storage_image_modules(const storage_t *r, image_out_t *o)
             put_module(m->workers[i], o);
     }
 }
+
+void storage_image_found(const bridge_world_t *w, image_out_t *o)
+{
+    for (const module_t *m = w->modules; m; m = m->next) {
+        image_put_u32(o, m->found_count);
+        for (uint32_t i = m->declared_count - m->found_count;
+            i < m->declared_count; i++)
+            image_put_u32(o, m->declared[i]->type->id);
+    }
+}

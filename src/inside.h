@@ -205,6 +205,7 @@ struct module {
     bool *may_write;
     uint32_t declared_count;
     uint32_t asked_count;
+    uint32_t found_count;
     bridge_system_t **systems;
     uint32_t system_count;
     bridge_system_t **observers;

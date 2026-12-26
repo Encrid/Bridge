@@ -11,6 +11,7 @@ static const rules_entry_t RULES[] = {
     { "spoiled", rules_spoiled },
     { "stray", rules_stray },
     { "strayed", rules_strayed },
+    { "sought", rules_sought },
     { "filtered", rules_filtered },
     { "aging", rules_aging },
     { "leaves", rules_leaves },

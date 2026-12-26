@@ -6,7 +6,7 @@ This header gives a worker the fields of its module that change after the clone.
 ## The fields
 
 `sync_worker` calls `schedule_share_fields` at each hand-out, before it copies the layout.
-It copies `access_at`, `spans_end`, `declared`, `policy`, `may_write`, `writable`, `declared_count` and `asked_count`.
+It copies `access_at`, `spans_end`, `declared`, `policy`, `may_write`, `writable`, `declared_count`, `asked_count` and `found_count`.
 A slice reads each of them, and the module sets each of them after the clone.
 A `find` of a new type in a system with no slices grows the list of types, and the next publish moves the access table.
 These fields cost a few stores, so they are copied at each hand-out.

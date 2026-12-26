@@ -71,7 +71,6 @@ These files check the type, make it, and lay it out again at a reload.
 | `abi_is_same_layout` | `src/abi/abi_layout.c` | Whether a declaration matches its type: `docs/intern/abi/abi_layout.c.md`, *Functions*. |
 | `abi_is_listed` | `src/abi/abi_names.c` | Whether a list holds a name: `docs/intern/abi/abi_names.c.md`, *Functions*. |
 | `abi_is_foreign` | `src/abi/abi_names.c` | Whether a name is foreign: `docs/intern/abi/abi_names.c.md`, *Functions*. |
-| `abi_is_writable` | `src/abi/abi_declare.c` | Whether a module may write a type: `docs/intern/abi/abi_declare.c.md`, *Functions*. |
 | `abi_find_type` | `src/abi/abi_names.c` | Finds a type that a field names: `docs/intern/abi/abi_names.c.md`, *Functions*. |
 | `abi_say_others` | `src/abi/abi_names.c` | Names the other declarers: `docs/intern/abi/abi_names.c.md`, *Functions*. |
 | `abi_accepts` | `src/abi/abi_relay_run.c` | Whether a reload accepts a loss: `docs/intern/abi/abi_relay_run.c.md`, *Functions*. |

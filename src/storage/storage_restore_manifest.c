@@ -37,6 +37,15 @@ static void read_type(const bridge_world_t *w, image_in_t *in,
     (void)image_refuse(in, "its types differ from the types of this world");
 }
 
+declared_type_t *storage_find_declared(const bridge_world_t *w, uint32_t id)
+{
+    uint32_t i = 0;
+
+    while (i < w->listed_count && w->listed[i]->type->id != id)
+        i++;
+    return (i < w->listed_count ? w->listed[i] : nullptr);
+}
+
 static void read_id(const bridge_world_t *w, image_in_t *in, uint32_t id)
 {
     for (uint32_t i = 0; i < w->listed_count && !in->why; i++)
@@ -52,4 +61,6 @@ void storage_restore_manifest(storage_t *r, image_in_t *in)
     for (uint32_t id = 0; id < r->type_room && !in->why; id++)
         read_id(r->w, in, id);
     storage_restore_order(r, in);
+    if (!in->why)
+        storage_restore_found(r, in);
 }

@@ -23,7 +23,7 @@ static int read_changes(subscribing_t *g)
         if (slot >= m->declared_count)
             abi_refuse(m, "change %u of %s '%s' names slot %u, which it "
                 "never declared", i, g->what, g->name, slot);
-        if ((!m->refused && !abi_is_writable(m, m->declared[slot])) & !cut)
+        if ((!m->refused && !abi_may_hold(m, m->declared[slot], true)) & !cut)
             abi_refuse(m, "%s '%s' may not attach or detach '%s': no grant "
                 "says so", g->what, g->name, m->declared[slot]->name);
         if (m->refused)

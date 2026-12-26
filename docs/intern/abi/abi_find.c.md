@@ -19,6 +19,7 @@ It states nothing of the layout, so the layout stays the one its declarers gave.
 
 A slot changes the span region of the module, and only a barrier lays it out. So an asked type is no slot yet.
 `declared_count` counts the slots, and `asked_count` counts the asked types after them.
+`found_count` counts the last slots, which came from an ask in a phase. An image holds them: `docs/intern/storage/storage_restore_found.c.md`.
 
 `abi_hold_asked` makes slots of the asked types, and marks the layout as moved, so the barrier lays the region out.
 The barrier calls it for each module with work, before the publish. In `init` and `reload`, `abi_find` calls it at once.
@@ -28,8 +29,8 @@ The barrier calls it for each module with work, before the publish. In `init` an
 
 | Function | Result |
 | --- | --- |
-| `is_readable` | Whether a grant lets the module hold the type: its own namespace, or a grant of `read` or `write`. |
 | `find_slot` | Where the type is among the slots and the asked types of the module, or their count. |
 | `ask_found` | Puts the type after the asked types of the module, as a user of it. |
 | `abi_hold_asked` | Turns the asked types of the module into slots. |
+| `abi_grow_slots` | Makes the room of a module for `n` slots. Gives false if there is no memory. |
 | `abi_find` | The slot of the type, or `BRIDGE_NO_SLOT`. 1 with a refusal. |

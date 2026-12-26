@@ -3,7 +3,6 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
-#include <stdlib.h>
 #include <string.h>
 
 #include "abi_declare.h"
@@ -36,27 +35,18 @@ static int read_stated(declaring_t *g, uint64_t at)
 
 int abi_make_slots(module_t *m)
 {
-    size_t n = m->declared_count + m->asked_count + 1;
-    void *declared = realloc(m->declared, n * sizeof(*m->declared));
-    void *policy = realloc(m->policy, n * sizeof(*m->policy));
-    void *writes = realloc(m->may_write, n * sizeof(*m->may_write));
-
-    if (declared)
-        m->declared = declared;
-    if (policy)
-        m->policy = policy;
-    if (writes)
-        m->may_write = writes;
-    if (declared && policy && writes && storage_make_writable(m->w->storage, m))
+    if (abi_grow_slots(m, (size_t)m->declared_count + m->asked_count + 1u)
+        && storage_make_writable(m->w->storage, m))
         return (0);
     return (abi_refuse(m, "out of memory: there was none for what it "
         "declares"));
 }
 
-bool abi_is_writable(const module_t *m, const declared_type_t *c)
+bool abi_may_hold(const module_t *m, const declared_type_t *c, bool write)
 {
     return (!abi_is_foreign(m, c->name)
-        || abi_is_listed(m->write, m->write_count, c->name));
+        || abi_is_listed(m->write, m->write_count, c->name)
+        || (!write && abi_is_listed(m->read, m->read_count, c->name)));
 }
 
 static uint32_t take_slot(const declaring_t *g)
@@ -72,7 +62,7 @@ static uint32_t take_slot(const declaring_t *g)
         abi_take_found(g, i);
     if (i == m->declared_count) {
         m->declared[i] = c;
-        m->may_write[i] = abi_is_writable(m, c);
+        m->may_write[i] = abi_may_hold(m, c, true);
         storage_let_use(m->w->storage, m, c->type, m->may_write[i]);
         m->declared_count++;
         abi_hold_declared(g, i);

@@ -18,6 +18,7 @@ static inline void schedule_share_fields(module_t *k, const module_t *m)
     k->writable = m->writable;
     k->declared_count = m->declared_count;
     k->asked_count = m->asked_count;
+    k->found_count = m->found_count;
 }
 
 #endif

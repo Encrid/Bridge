@@ -2190,6 +2190,7 @@ The world of the host can differ from the world of the image:
 - `its types differ from the types of this world`
 - `it holds another count of types`
 - `it names a system that this world does not have`
+- `a module found a type that it cannot find here`
 - `it holds another count of systems`
 - `it leaves out a system of this world`
 - `its references are more than [budget] references`
@@ -2264,6 +2265,7 @@ The bytes of an image or of a joined delta can be damaged:
 - `it is shorter than its header`
 - `it is not an image of Bridge`
 - `it has another version`
+- `it does not tell which types its modules found: another version of Bridge took it`
 - `it is another kind of image`
 - `its length differs from the length it states`
 - `a flag is neither 0 nor 1`
@@ -2297,6 +2299,7 @@ The host can be out of memory:
 - `there is no memory for the check of the world`
 - `there is no memory for a copy of the world`
 - `there is no memory for the marks of a queue`
+- `there is no memory for the types that a module found`
 - `there is no memory for the ranges of a share`
 - `there is no memory for the gaps of its free space`
 - `there is no memory for the seed`

@@ -16,4 +16,5 @@ A peer that loads its modules in another order gets other ids, and this reason t
 | `storage_read_modules` | Checks the identity and the split of each module. An apply of a delta calls it first too: `docs/intern/storage/storage_delta.c.md`. |
 | `read_type` | Checks one type of the image against the type of the world. |
 | `read_id` | Checks the type of the world at one storage id. |
-| `storage_restore_manifest` | Checks the modules and the types, then calls `storage_restore_order` for the systems. |
+| `storage_find_declared` | Gives the type of the world at a storage id, or null. |
+| `storage_restore_manifest` | Checks the modules and the types, then calls `storage_restore_order` for the systems and `storage_restore_found` for the found types. |
