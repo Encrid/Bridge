@@ -34,7 +34,7 @@ Each fault of the list `false` runs 1 part, with a cut of the test build or with
 | `phase` | A phase runs each system 1 time, and its answers give the records and the counts of the model. | `answers`, `phase`, `turns`, `slices`, `fail`, `gone`, `chain`, `losses`, `log`, `ring`, `mapped`, `barred` |
 | `settings` | A setting gives the bytes of the model, or 1 refusal. | `settings`, `filled` |
 | `peers` | A world that takes the images and the deltas of another is equal to it. | `delta`, `size`, `determinism`, `joined`, `failing`, `retyped`, `guest`, `remains`, `halted`, `brim`, `returned`, `shares`, `dropped`, `traces`, `sought` |
-| `spoiled` | An image or a delta with a wrong part, or of a world of another shape, is refused. Any other gives a valid world. | `spoiled`, `forged`, `crowded`, `older`, `systems`, `shape` |
+| `spoiled` | An image or a delta with a wrong part, or of a world of another shape, is refused. Any other gives a valid world. | `spoiled`, `forged`, `crowded`, `older`, `systems`, `turned`, `shape` |
 | `cuts` | Each cut of `src/bridge/bridge_cuts.def` breaks the run of its rule. | `cuts` |
 | `guarded` | The test build with no cut holds the first 25 parts, and reads or writes no byte past a block of its heap. | `guarded` |
 | `fenced` | The same claim, for the other parts. | `fenced` |
