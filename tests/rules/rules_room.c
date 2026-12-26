@@ -16,6 +16,7 @@ constexpr uint32_t ROOM_FRAMES = 6;
 constexpr uint32_t ROOM_CLONES = 12;
 constexpr uint32_t ROOM_REFS = 60;
 constexpr uint32_t ROOM_OLD = 8;
+constexpr uint32_t ROOM_LISTS = 4;
 
 static const char ME[] = "pa:one@0.1.0";
 static const char *const NAMES[ROOM_TYPES] = { "pa:Row", "pa:Near",
@@ -28,6 +29,7 @@ typedef struct {
     uint32_t types[ROOM_TYPES];
     uint64_t ids[ROOM_IDS];
     bool clones;
+    bool lists;
     uint32_t refs;
 } room_world_t;
 
@@ -35,6 +37,7 @@ static uint32_t left;
 static uint32_t placed;
 static uint32_t uncloned;
 static uint32_t unlinked;
+static uint32_t unsized;
 
 static void set_refs(host_t *h, void *ud)
 {
@@ -67,6 +70,32 @@ static void state_clones(plan_t *p, bool refs)
         plan_add(p, "c 0 %u %s", i, line);
 }
 
+/*
+** A system makes 4 entities in each frame, gives each one a list, and resizes
+** it. An entity that has no room has 2 changes that are not applied.
+*/
+static void state_lists(plan_t *p)
+{
+    char line[PLAN_LINE];
+    uint32_t turn = 0;
+    int len;
+
+    plan_add(p, "t %u 1 16 8 %s { uint64_t a; bridge_text_t t; }",
+        1 + 128 * 6, NAMES[0]);
+    plan_add(p, "a 1 0");
+    for (uint32_t i = 1; i <= ROOM_FRAMES; i++) {
+        len = 0;
+        for (uint32_t k = 0; k < ROOM_LISTS; k++) {
+            turn++;
+            len += snprintf(line + len, sizeof(line) - (size_t)len,
+                "%s%u,0,0,1,%u,%u,0,1,%u,%u,0,3", k ? "," : "",
+                (uint32_t)PLAYED_SPAWN, (uint32_t)PLAYED_ATTACH, turn,
+                (uint32_t)PLAYED_RESIZE, turn);
+        }
+        plan_add(p, "c 0 %u %s", i, line);
+    }
+}
+
 /* How many changes a record says that the barrier did not apply. */
 static uint32_t read_unapplied(void)
 {
@@ -88,9 +117,11 @@ static bool open_with(room_world_t *s, uint64_t columns)
 
     s->w = (plan_world_t){ .columns = columns, .sets = 2, .set = set_refs,
         .ud = s };
-    if (s->clones)
+    if (s->lists)
+        state_lists(&p);
+    else if (s->clones)
         state_clones(&p, s->refs != 0);
-    for (uint32_t k = 0; !s->clones && k < ROOM_TYPES; k++)
+    for (uint32_t k = 0; !s->clones && !s->lists && k < ROOM_TYPES; k++)
         plan_add(&p, "t 1 %u %u 4 %s { uint32_t v[%u]; }", k ? 2 : 1,
             4 * s->words[k], NAMES[k], s->words[k]);
     if (!plan_open(&s->w) && !plan_load(&s->w, &p, &m)
@@ -262,6 +293,34 @@ static bool run_clones(room_world_t *s, rules_rng_t *r, rules_try_t *t)
     return (!t->why[0]);
 }
 
+/* Each entity has its list, or the record counts its 2 changes. */
+static bool run_lists(room_world_t *s, rules_rng_t *r, rules_try_t *t)
+{
+    bridge_table_row_t rows[4];
+    uint32_t want = 0;
+    uint32_t has;
+
+    s->lists = true;
+    if (!open_with(s, find_least(s) + 16 * rules_below(r, 24)))
+        return (s->lists = false, true);
+    for (uint32_t i = 1; !t->why[0] && i <= ROOM_FRAMES; i++) {
+        plan_forget();
+        (void)bridge_run_phase(s->w.h.w, "update");
+        want += 2 * ROOM_LISTS - read_unapplied();
+        unsized += read_unapplied() != 0;
+        has = 0;
+        for (int k = bridge_list_tables(s->w.h.w, rows, 4); k > 0; k--)
+            has += 2 * rows[k - 1].rows;
+        if (has != want)
+            snprintf(t->why, sizeof(t->why), "frame %u: %u changes of lists "
+                "are applied, and %u by the record: %s", i, has, want,
+                plan_heard.error);
+    }
+    plan_close(&s->w);
+    s->lists = false;
+    return (!t->why[0]);
+}
+
 /*
 ** A barrier that has no room for all the rows of an entity leaves the entity
 ** as it was, and takes no room for it: docs/extern/bridge.h.md, *The tables
@@ -295,6 +354,8 @@ bool rules_room(rules_try_t *t)
     s.refs = 2 + rules_below(&r, ROOM_REFS - 1);
     ok = ok && run_clones(&s, &r, t);
     s.refs = 0;
+    ok = ok && run_lists(&s, &r, t);
+    rules_need("a list that is left for want of room", unsized);
     rules_need("a clone that is left for want of a reference", unlinked);
     rules_need("a clone that is left for want of room", uncloned);
     rules_need("an entity that is placed", placed);
