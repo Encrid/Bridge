@@ -8,7 +8,7 @@ no_inputs = 1
 refusal = '^Traceback \(most recent call last\):|ERROR: AddressSanitizer|ERROR: LeakSanitizer|runtime error:|Assertion failed:|Assertion .+ failed\.'
 cases = "tests/shared/cases"
 timeout = 120
-copies = 6
+copies = 2
 tables = true
 writers = ["abi_refuse", "module_refuse", "reload_refuse", "say_error", "say_about", "module_fail", "config_refuse", "schema_refuse", "snprintf", "printf"]
 

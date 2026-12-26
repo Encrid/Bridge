@@ -66,6 +66,8 @@
 | `losing(at)` | Gives the test of `culprit` for a world in which the row `at` fails. |
 | `carrying(line)` | Gives the test of `culprit` for a world whose refusals outside each answer hold `line`. |
 | `copies_of(case, copies)` | Gives 1 for a case with `alone = true`, and else `copies`. |
+| `twins_of(rows, flipped)` | Gives, for each row, the row that runs for it in a world. A false row runs itself. For a true row, the first true row with the same input and claims runs. |
+| `folded(run, rows, flipped)` | Gives the rows of `twins_of` to `run`, and gives each row of the world the verdict of its row: *The masks of a table*. |
 | `masked(config, values, outputs, group, where, case, copies, counted, failing)` | Runs the worlds of a table with `--break`, and gives the verdict of each row and the output of the first world that failed. |
 | `lost_of(rows, row, guilty, flipped, world)` | Gives the verdict of the true row of `row`, a number and a verdict, that lost its answer or refused. It keeps the row `guilty` of the world if its false input alone does it. Else it calls `culprit`. With `SELF`, it gives the verdict of the row in the world with no false row. |
 | `with_killed(found, shown, kept)` | Gives the verdicts of a table and the output to show. If a world has no result, each row that did not fail for its own reason gets that verdict. |
@@ -140,6 +142,7 @@ Else `main` does these steps:
 
 With `--break`, the false variant of a case tells if the case states `fail` or `sweep` at step 6.
 The number of copies is `--copies`, or `[test] copies`. If neither gives it, `main` stops: `.toolchain/project.toml: write [test] copies`.
+With `--break`, it is `--copies` or 1. The copies look for cases that disturb each other, and a false variant only has to fail.
 The number of workers is `--workers`, or `[test] workers`, or the count of the processors: *The workers*.
 
 `main` stops at step 7 if a case failed. Thus step 8 runs only if each case passed.
@@ -346,6 +349,9 @@ Else it runs the world again with half of the false rows. It keeps the half that
 Then the verdict is `loses its true lines in the world where the row "<row>" runs its false input`.
 When no 1 row alone takes the answer, the verdict names each false row of the world: `loses its true lines in the world where the rows <rows> run their false input`.
 A true row with a refusal in its answer gets the same search. Its verdict starts with `refuses` in place of `loses its true lines`.
+
+`folded` gives the false rows of a world first, and then the true rows. Thus each false row can disturb each true row, also one that stands in front of it in the table.
+Rows can have the same true input and the same claims, for example the rows of 1 list of faults. Then a world gives that true input 1 time, and each of these rows gets its verdict.
 
 The folder of a world is `<number>/world_<n>`. A run of `culprit` is a world too.
 `masked` keeps the verdicts of each world by its set of rows, so no world runs 2 times.
