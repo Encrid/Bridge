@@ -78,6 +78,23 @@ static inline strayed_poke_t strayed_poke_text(uint32_t seed, uint32_t run)
         .byte = (x >> 12) % STRAYED_TEXT, .mask = 1 });
 }
 
+/*
+** Half of the seeds have a system late that runs alone. It changes a value of
+** the sparse set before its attach, which is a barrier of its own.
+*/
+static inline bool strayed_alone(uint32_t seed)
+{
+    return (strayed_draw(seed, 0, 101) & 1);
+}
+
+static inline strayed_poke_t strayed_poke_late(uint32_t seed, uint32_t run)
+{
+    strayed_poke_t p = strayed_poke(seed, run, 0, 102);
+
+    p.made = p.made && strayed_alone(seed);
+    return (p);
+}
+
 /* An odd entity has no toggle, so the rows of the types are of 2 tables. */
 static inline bool strayed_has(uint32_t entity, uint32_t type)
 {
