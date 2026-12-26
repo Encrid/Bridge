@@ -1,7 +1,7 @@
 [targets.x86_64-windows-gnu]
 system_defines = []
 system_libraries = []
-host_resources = ["tests/seam/seam.rc"]
+host_resources = ["tests/support/host.rc"]
 bridge_os_sha256 = "7699e646dddbffc814e6a20f13da00eec1df91f5a5f7280065bfc9a328d29385"
 aligned = ["-falign-functions=64", "-falign-loops=64"]
 
@@ -29,7 +29,7 @@ aligned = ["-falign-functions=64", "-falign-loops=64"]
 [targets.aarch64-windows-gnu]
 system_defines = []
 system_libraries = []
-host_resources = ["tests/seam/seam.rc"]
+host_resources = ["tests/support/host.rc"]
 bridge_os_sha256 = "e459c65d83945d3d522d4c9d11b7c7f23bb6ad73869bf146bd7e48e3400ae3be"
 aligned = ["-falign-functions=64"]
 
