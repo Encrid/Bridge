@@ -72,6 +72,16 @@ BACKEND_EXPORT void backend_destroy(backend_t *b)
     abort();
 }
 
+/* Each world has destroyed its backend when the library leaves the process. */
+[[gnu::destructor]] static void judge_opened(void)
+{
+    if (!opened)
+        return;
+    printf("FAIL: %u backends stay after their worlds\n", opened);
+    (void)fflush(stdout);
+    abort();
+}
+
 BACKEND_EXPORT enum backend_capability backend_get_capabilities(backend_t *b)
 {
     return (b->capabilities);

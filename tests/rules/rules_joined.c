@@ -272,9 +272,14 @@ static bool join(joined_t *a, joined_t *b, bool seeds, rules_try_t *t)
 
     *b = (joined_t){ .w = { .wide = true, .roomy = true } };
     memcpy(b->share, a->share, sizeof(b->share));
-    ok = !plan_open(&b->w) && (!seeds || !bridge_seed_image(b->w.h.w,
-        image.at, (uint64_t)image.len));
+    ok = !plan_open(&b->w);
+    plan_forget();
+    ok = ok && (!seeds || !bridge_seed_image(b->w.h.w, image.at,
+        (uint64_t)image.len));
     free(image.at);
+    if (ok && plan_heard.count)
+        return (kept_fail(t, "a seed gives %u lines: %s", plan_heard.count,
+            plan_heard.error));
     if (!ok || bridge_list_modules(a->w.h.w, m, JOINED_MODULES)
         != (int)JOINED_MODULES)
         return (kept_fail(t, "no seed: %s", plan_heard.error));

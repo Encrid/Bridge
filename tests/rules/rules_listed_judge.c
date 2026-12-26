@@ -94,6 +94,17 @@ static bool is_row(const listed_system_t *s, const bridge_system_row_t *row)
             : row->phase && !strcmp(row->phase, PHASES[s->phase])));
 }
 
+/* The profile names a system by its module with no version. */
+static bool is_full(const listed_system_t *s, const char *name)
+{
+    char want[40];
+
+    (void)snprintf(want, sizeof(want), "%.*s:%c%c",
+        (int)strcspn(LISTED_NAMES[s->module], "@"), LISTED_NAMES[s->module],
+        s->observer ? 'o' : 's', 'a' + s->slot);
+    return (name && !strcmp(name, want));
+}
+
 static bool judge_rows(listed_t *l, rules_try_t *t)
 {
     int max = offer(l, l->count);
@@ -111,12 +122,16 @@ static bool judge_rows(listed_t *l, rules_try_t *t)
     if (!judge_room("bridge_profile", got, l->count, max,
         sizeof(*room.calls), t))
         return (false);
-    for (int i = 0; i < max && i < got; i++)
+    for (int i = 0; i < max && i < got; i++) {
         if (room.calls[i].calls != l->s[i].calls
             || (l->s[i].calls == 0 && room.calls[i].nanos))
-            return (kept_fail(t, "%s has %llu calls, and not %llu",
-                room.calls[i].name, (unsigned long long)room.calls[i].calls,
+            return (kept_fail(t, "place %d has %llu calls, and not %llu",
+                i, (unsigned long long)room.calls[i].calls,
                 (unsigned long long)l->s[i].calls));
+        if (!is_full(&l->s[i], room.calls[i].name))
+            return (kept_fail(t, "the profile has '%.40s' at place %d",
+                room.calls[i].name ? room.calls[i].name : "", i));
+    }
     return (true);
 }
 
