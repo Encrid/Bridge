@@ -154,8 +154,11 @@ static const cuts_entry_t CUTS[] = {
     { "columns_unapplied", "columns --seeds 2" },
     { "account_called", "gone --seeds 2" },
     { "reload_group_version", "refused --seeds 1 reload-group-version" },
-    { "reload_group_rival", "swaps --seeds 8" },
+    { "reload_group_rival", "swaps --seeds 16" },
     { "reload_group_order", "swaps --seeds 2" },
+    { "reload_group_finder", "swaps --seeds 8" },
+    { "reload_config", "swaps --seeds 1" },
+    { "declare_twice", "swaps --seeds 16" },
     { "setting_bool", "settings --seeds 4 valid" },
     { "setting_float", "settings --seeds 4 valid" },
     { "setting_value_kind", "settings --seeds 4 valid" },
@@ -266,7 +269,8 @@ static const cuts_entry_t CUTS[] = {
     { "image_asked", "sought --seeds 4" },
     { "usage_most_ids", "sought --seeds 8" },
     { "usage_most_tables", "doom --seeds 8" },
-    { "image_say_first", "shape --seeds 8" }
+    { "image_say_first", "shape --seeds 8" },
+    { "publish_worker", "slices --seeds 40" }
 };
 
 uint32_t cuts_list(const cuts_entry_t **cuts)

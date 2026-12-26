@@ -130,7 +130,8 @@ static void break_counts(worded_t *w, rules_rng_t *r)
 
 /*
 ** The length of a field takes all the room of the struct that is left, or 1
-** item more, or more than 64 bits hold. A field can follow it. A name that
+** item more, or more than 64 bits hold. A field can follow it, and one after
+** a struct that is full has a length too. A name that
 ** is as long as a number of 70 digits would not fit in a reason with it.
 */
 static void break_length(worded_t *w, rules_rng_t *r, uint32_t i,
@@ -158,6 +159,11 @@ static void break_length(worded_t *w, rules_rng_t *r, uint32_t i,
         snprintf(f->digits, WORDED_WORD, "%070u", 9);
     if (how == 3)
         f->digits[0] = '1';
+    if (!how && i + 1 < w->fields) {
+        f[1].array = true;
+        f[1].list = false;
+        set_count(&f[1], r, 1 + rules_below(r, 9));
+    }
     f->name[how == 3 ? 2 : WORDED_NAME_MOST] = '\0';
 }
 

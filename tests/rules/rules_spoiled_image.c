@@ -278,6 +278,30 @@ static bool spoil_gap_heap(rules_bytes_t *b, const spoil_marks_t *m)
     return (spoil_gap(b, 2));
 }
 
+/* A gap of the columns starts between 2 places where a column can start. */
+static bool spoil_gap_step(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    uint32_t *p = spoil_body(*b, SPOIL_SPACE, &len);
+
+    (void)m;
+    if (!p[0])
+        return (false);
+    p[2] += 4;
+    p[3] -= 4;
+    return (true);
+}
+
+/* The free space ends between 2 places where a column can start. */
+static bool spoil_used_step(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+
+    (void)m;
+    spoil_body(*b, SPOIL_SPACE, &len)[1] += 4;
+    return (true);
+}
+
 /* The free space uses more than its region has. */
 static bool spoil_region_used(rules_bytes_t *b, const spoil_marks_t *m)
 {
@@ -387,6 +411,36 @@ static bool spoil_named(rules_bytes_t *b, const spoil_marks_t *m)
         a += 1u + (a[0] + 3u) / 4u;
     }
     return (false);
+}
+
+/* The first system comes last, after the systems of another module. */
+static bool spoil_apart(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    spoil_kinds_t k;
+    uint8_t name[512];
+    uint8_t *a;
+    uint8_t *c;
+    size_t size;
+    size_t stem;
+
+    (void)m;
+    spoil_read_kinds(*b, &k);
+    a = (uint8_t *)(k.systems + 1);
+    c = a;
+    for (uint32_t i = 1; i < k.systems[0]; i++)
+        c += 4 + (*(uint32_t *)(void *)c + 3u) / 4u * 4u;
+    size = 4 + (*(uint32_t *)(void *)a + 3u) / 4u * 4u;
+    stem = *(uint32_t *)(void *)a;
+    while (a[3 + stem] != ':')
+        stem--;
+    if (k.systems[0] < 3 || size > sizeof(name) || memcmp(a + 4, a + size + 4,
+        stem) || !memcmp(a + 4, c + 4, stem))
+        return (false);
+    memcpy(name, a, size);
+    c += 4 + (*(uint32_t *)(void *)c + 3u) / 4u * 4u;
+    memmove(a, a + size, (size_t)(c - a) - size);
+    memcpy(c - size, name, size);
+    return (true);
 }
 
 /* The first module states more failures, or more ids, than it can have. */
@@ -642,6 +696,94 @@ static bool spoil_asked(rules_bytes_t *b, const spoil_marks_t *m)
     return (true);
 }
 
+/* The last module found more types than the section has bytes for. */
+static bool spoil_sought_most(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    (void)m;
+    move_end(b, 0)[-2] = 1u << 30;
+    return (true);
+}
+
+/* The name of the first type is longer than the section. */
+static bool spoil_long(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    uint32_t *w = spoil_body(*b, 0, &len);
+
+    (void)m;
+    for (uint32_t n = *w++; n; n--)
+        w += 2 + (w[0] + 3) / 4;
+    w[1 + 6] = 1u << 30;
+    return (true);
+}
+
+/* The list of the kept tables has no first one. */
+static bool spoil_unkept(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    static uint64_t spots[SPOIL_SPOTS];
+    uint64_t len;
+    uint32_t *tables = spoil_body(*b, SPOIL_TABLES, &len);
+    uint32_t count = 0;
+    uint32_t *head;
+
+    (void)m;
+    (void)spoil_tables((uint8_t *)tables, len, spots, &count);
+    head = tables + spots[0] / 4u - 2;
+    if (!count || !head[0])
+        return (false);
+    head[0] = 0;
+    return (true);
+}
+
+/* The flag of the singleton after the type of the cells is 2. */
+static bool spoil_set_flag(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    const uint32_t high = spoil_body(*b, 2, &len)[0];
+    uint32_t *at = spoil_body(*b, SPOIL_CELLS, &len) + m->given;
+
+    if (!m->given)
+        return (false);
+    at += (high + 63u) / 64u * 2u + (high + 1u) / 2u * 2u;
+    at[2] = 2;
+    return (true);
+}
+
+/* The first free entry of the references is before itself in their list. */
+static bool spoil_free_ring(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    uint32_t *refs = spoil_body(*b, SPOIL_REFS, &len);
+
+    (void)m;
+    if (refs[1])
+        refs[4 - 8 + 8ull * refs[1] + 6] = refs[1];
+    return (refs[1] != 0);
+}
+
+/* The first message has other bytes than its type. */
+static bool spoil_message_size(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    uint32_t *at = spoil_body(*b, SPOIL_MESSAGES, &len);
+
+    (void)m;
+    if (!at[0] || at[2] == NONE)
+        return (false);
+    at[3]--;
+    return (true);
+}
+
+/* The messages are neither new nor old. */
+static bool spoil_fresh(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+
+    (void)m;
+    spoil_body(*b, SPOIL_MESSAGES, &len)[1] = 2;
+    return (true);
+}
+
 /* The second type of the image is the first one again. */
 static bool spoil_twice(rules_bytes_t *b, const spoil_marks_t *m)
 {
@@ -666,6 +808,13 @@ static const spoil_fact_t FACTS[] = {
     { spoil_unsought, "it does not tell which types its modules found" },
     { spoil_sought, "a module found a type that it cannot find here" },
     { spoil_asked, "a module found a type that it cannot find here" },
+    { spoil_sought_most, "it ends inside the section" },
+    { spoil_long, "it ends inside the section" },
+    { spoil_unkept, "the free or kept tables do not form one list" },
+    { spoil_set_flag, "a flag is neither 0 nor 1" },
+    { spoil_free_ring, "the references do not form their lists" },
+    { spoil_message_size, "a message breaks a rule of the messages" },
+    { spoil_fresh, "its messages are more than [budget] messages" },
     { spoil_twice, "its types differ from the types of this world" },
     { spoil_dead_room, "a table breaks a rule of the tables" },
     { spoil_messages, "its messages are more than [budget] messages" },
@@ -684,6 +833,8 @@ static const spoil_fact_t FACTS[] = {
     { spoil_gap_columns, "two places of the shared memory overlap" },
     { spoil_gap_arena, "two places of the shared memory overlap" },
     { spoil_gap_heap, "two places of the shared memory overlap" },
+    { spoil_gap_step, "a gap of free space breaks the order of the gaps" },
+    { spoil_used_step, "its free space has more gaps than the region" },
     { spoil_region_used, "its free space has more gaps than the region" },
     { spoil_cells_place, "two places of the shared memory overlap" },
     { spoil_cells_low, "the cells of a type are outside" },
@@ -692,6 +843,7 @@ static const spoil_fact_t FACTS[] = {
     { spoil_unnamed, "a table breaks a rule of the tables" },
     { spoil_set_type, "a table holds a type that no table can hold" },
     { spoil_named, "it leaves out a system of this world" },
+    { spoil_apart, "the systems of a module do not follow each other" },
     { spoil_failures, "a module breaks a rule of the modules" },
     { spoil_ids_next, "a module breaks a rule of the modules" },
     { spoil_change_id, "a queued change breaks a rule of its op" },

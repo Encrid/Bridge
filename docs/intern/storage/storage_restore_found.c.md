@@ -19,7 +19,8 @@ The workers of a split module share the arrays of the slots, so they get the new
 An image that ends before this part comes from a version of Bridge that did not write it, and is refused with that reason.
 Each type must be a type of this world that the module may hold and holds in no other slot.
 Only the first read asks for memory: it makes the room for the slots, and never less than the module uses now.
-The second read, and the read that puts the world back, have the room that they need. So no lack of memory comes after a change of the world.
+The second read, and the read that puts the world back, have the room that they need.
+The 2 counts of an image can be so large that their sum wraps in 32 bits. So the walk of the types counts in 64 bits.
 
 ## Functions
 
