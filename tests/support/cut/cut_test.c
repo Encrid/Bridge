@@ -46,14 +46,17 @@ static void end_late(void *arg)
 
 /*
 ** Ends the program if it runs for more than its seconds. So a cut that makes
-** a run hang ends only its own run, and the run of all cuts names it. With
-** --late as the last word the limit is 0, and the program waits for its end.
+** a run hang ends only its own run, and the run of all cuts names it. A run with
+** the cut none has the limit of its case only. With --late as the last word the
+** limit is 0, and the program waits for its end.
 */
 static void start_limit(const char *cut, bool late)
 {
     static cut_limit_t limit;
     static host_thread_t thread;
 
+    if (!late && !strcmp(cut, "none"))
+        return;
     limit = (cut_limit_t){ cut, late ? 0 : CUT_SECONDS };
     thread = (host_thread_t){ end_late, &limit, nullptr };
     host_thread_start(&thread);

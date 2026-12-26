@@ -23,6 +23,12 @@ static void set_room(plan_world_t *p)
 
 int plan_open(plan_world_t *p)
 {
+    bridge_artifact_t planned;
+
+    if (!p->held) {
+        host_name_module(&planned, "planned");
+        p->held = host_hold_library(planned.bytes);
+    }
     host_init(&p->h);
     p->h.cfg.order = p->order;
     p->h.cfg.order_count = p->order_count;
@@ -52,6 +58,8 @@ void plan_close(plan_world_t *p)
     if (p->h.w)
         (void)bridge_destroy(p->h.w);
     p->h.w = nullptr;
+    host_drop_library(p->held);
+    p->held = nullptr;
 }
 
 static void state_module(bridge_artifact_t *a, const plan_module_t *m,
