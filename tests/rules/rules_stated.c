@@ -52,6 +52,7 @@ typedef struct {
     uint32_t types;
     uint32_t systems;
     uint32_t terms;
+    uint32_t turn;
     char says[PLAN_LINE];
 } stated_t;
 
@@ -98,6 +99,8 @@ static void draw_one(stated_t *x, stated_one_t *row, uint32_t i)
     s->name = i < STATED_GOOD ? i : 0;
     if (rules_below(r, 24) == 0)
         s->name = rules_below(r, STATED_NAMES);
+    if (!i && x->turn % 6 == 5)
+        s->name = STATED_GOOD + x->turn / 6 % (STATED_NAMES - STATED_GOOD);
     s->phase = rules_below(r, 4) == 0;
     s->terms = rules_below(r, x->terms + 1 + (rules_below(r, 8) == 0));
     if (s->observer && !s->terms && rules_below(r, 8))
@@ -351,10 +354,12 @@ bool rules_stated(rules_try_t *t)
 
     memset(&x, 0, sizeof(x));
     x.r.state = t->seed * 0x9e3779b97f4a7c15ull + 83;
+    x.turn = (uint32_t)t->seed * STATED_TRIES;
     ok = open_world(&x, t);
     for (uint32_t i = 0; ok && i < STATED_TRIES; i++) {
         ok = try_row(&x, &good, loads > 0, t);
         loads += !x.says[0];
+        x.turn++;
     }
     plan_close(&x.w);
     printf("stated: seed %llu: %u loads, %u refusals\n",

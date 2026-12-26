@@ -86,7 +86,7 @@ bool rules_create(rules_try_t *t)
 
     a.swap = t->flag && !strcmp(t->flag, "swap");
     world_set_host(&a.h);
-    a.h.cfg.threads = 1 + rules_below(&a.r, 4);
+    a.h.cfg.threads = 1 + (uint32_t)(t->seed % 4);
     a.h.cfg.budget.entities = 1024u << rules_below(&a.r, 3);
     ok = try_sinkless(&a);
     a.h.w = ok ? bridge_create(&a.h.cfg, a.h.sink, nullptr) : nullptr;

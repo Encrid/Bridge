@@ -77,8 +77,8 @@ bool rules_cuts(rules_try_t *t)
 
 /*
 ** Seed n is part n of a range of the parts, with 1 of 4 of its seeds, and at
-** least 1. The rule memory needs a build whose calls of the system fail, so its
-** parts do not run here.
+** least 1, or with all if each seed selects another fault. The rule memory
+** needs a build whose calls of the system fail, so its parts do not run here.
 */
 static bool run_part(rules_try_t *t, const rules_part_t *parts, uint32_t count,
     uint32_t *last)
@@ -88,7 +88,7 @@ static bool run_part(rules_try_t *t, const rules_part_t *parts, uint32_t count,
 
     inputs_note_text(p->part);
     snprintf(words, sizeof(words), "%s --seeds %u", p->part,
-        1 + ((uint32_t)p->seeds - 1) / 4);
+        p->each ? p->seeds : 1 + (p->seeds - 1) / 4);
     *last += t->seed == count;
     rules_need("the last part of the range", *last);
     if (!strcmp(p->rule, "memory") || !run_cut(words, "none"))

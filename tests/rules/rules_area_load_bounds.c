@@ -19,6 +19,7 @@
 constexpr uint32_t RAL_FIELDS = 11;
 constexpr uint32_t RAL_LIMITS = 7;
 constexpr uint32_t RAL_TEXT = 160;
+constexpr uint32_t RAL_REST = 12;
 
 static const char *const NAMES[RAL_FIELDS] = { "max_system_failures",
     "work_limit", "memory_limit", "element_limit", "init_timeout",
@@ -50,15 +51,15 @@ static int64_t own_none(uint32_t i)
 }
 
 /* The field that is bad, or RAL_FIELDS. The first 4 trials reach each kind. */
-static uint32_t pick_bad(rules_rng_t *r, uint32_t n)
+static uint32_t pick_bad(uint64_t seed, uint32_t n)
 {
     if (n < 2)
         return (RAL_FIELDS);
     if (n == 2)
-        return (rules_below(r, RAL_LIMITS));
+        return ((uint32_t)(seed % RAL_LIMITS));
     if (n == 3)
-        return (RAL_LIMITS + rules_below(r, RAL_FIELDS - RAL_LIMITS));
-    return (rules_below(r, RAL_FIELDS + 3));
+        return (RAL_LIMITS + (uint32_t)(seed % (RAL_FIELDS - RAL_LIMITS)));
+    return ((uint32_t)((seed * RAL_REST + n) % (RAL_FIELDS + 3)));
 }
 
 /* Gives a field a bad value: 0, the word of the other kind, or a lower one. */
@@ -78,7 +79,7 @@ static void spoil(rules_rng_t *r, uint32_t bad, int64_t *value, char *text)
 
 static bool trial(rules_rng_t *r, uint32_t n, rules_try_t *t, uint32_t *seen)
 {
-    uint32_t bad = pick_bad(r, n);
+    uint32_t bad = pick_bad(t->seed, n);
     bridge_artifact_t a;
     char text[RAL_TEXT];
     host_t h;
@@ -113,7 +114,7 @@ bool rules_bounds(rules_try_t *t)
     uint32_t seen[RAL_KINDS] = {};
     bool ok = true;
 
-    for (uint32_t n = 0; ok && n < 16; n++)
+    for (uint32_t n = 0; ok && n < 4 + RAL_REST; n++)
         ok = trial(&r, n, t, seen);
     if (ok)
         ral_reach("bounds", t, KINDS, seen, RAL_KINDS);

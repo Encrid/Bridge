@@ -36,32 +36,32 @@ static void spoil_field(declare_trial_t *x)
         "namespace has declared", x->id);
 }
 
-static void spoil_base(declare_trial_t *x, rules_rng_t *r)
+static void spoil_base(declare_trial_t *x)
 {
     static const char *const NOT_ENUM[5] = { "float", "double", "bool",
         "char", "int64_t" };
     static const char *const SIGNED[3] = { "int8_t", "int16_t", "int32_t" };
 
     if (x->fault == 4) {
-        x->e.base = NOT_ENUM[rules_below(r, 5)];
+        x->e.base = NOT_ENUM[x->turn % 5];
         snprintf(x->refusal, sizeof(x->refusal), "type 'pl:E%u': its "
             "descriptor begins with '%s' and not with the integer it is",
             x->id, x->e.base);
         return;
     }
-    x->b.base = SIGNED[rules_below(r, 3)];
+    x->b.base = SIGNED[x->turn % 3];
     snprintf(x->refusal, sizeof(x->refusal), "type 'pl:B%u': its descriptor "
         "begins with '%s', and a bitmask is an unsigned integer", x->id,
         x->b.base);
 }
 
 /* Puts the fault of the trial in it, and the text of its refusal. */
-void declare_spoil(declare_trial_t *x, rules_rng_t *r)
+void declare_spoil(declare_trial_t *x)
 {
     x->refusal[0] = '\0';
     if (x->fault == 3)
         spoil_field(x);
     else if (x->fault >= 4)
-        spoil_base(x, r);
+        spoil_base(x);
     spoil_layout(x);
 }

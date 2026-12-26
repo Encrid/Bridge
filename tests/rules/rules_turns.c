@@ -141,13 +141,13 @@ static uint32_t put_pairs(const turns_plan_t *p, bridge_order_t *pairs,
 ** In 1 of 2 seeds a system runs alone, and then pairs give all systems 1
 ** order. Else the first systems of the modules share a level.
 */
-static bool draw(turns_plan_t *p, rules_rng_t *r)
+static bool draw(turns_plan_t *p, uint64_t seed, rules_rng_t *r)
 {
-    const bool alone = rules_below(r, 2) != 0;
+    const bool alone = seed / 4 % 2 != 0;
     uint32_t free[TURNS_MODULES];
     uint32_t n = 0;
 
-    *p = (turns_plan_t){ .threads = 1 + rules_below(r, 4) };
+    *p = (turns_plan_t){ .threads = 1 + (uint32_t)(seed % 4) };
     for (uint32_t i = 0; i < TURNS_MODULES; i++) {
         turns_module_t *m = &p->m[i];
 
@@ -400,7 +400,7 @@ bool rules_turns(rules_try_t *t)
 {
     static turns_plan_t p;
     rules_rng_t r = { t->seed * 0x9e3779b97f4a7c15ull + 41 };
-    const bool alone = draw(&p, &r);
+    const bool alone = draw(&p, t->seed, &r);
     uint64_t sums[2][2] = {};
     bool ok = run_world(&p, alone, p.threads, sums[0], t)
         && run_world(&p, alone, 1, sums[1], t);
