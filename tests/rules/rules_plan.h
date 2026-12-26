@@ -37,7 +37,7 @@
 ** - g <count> <stem> <kept> <gives>: the system sa finds the types <stem>0,
 **   <stem>1, ... at each run, and says "found" with how many gave a slot. If
 **   gives is 1, each slice of a split system gives the first type of the plan
-**   to a new entity.
+**   to a new entity. If it is 2, the observer oa finds them, and not sa.
 ** - l 1: each system of the letter s says "led" too, with the first 4
 **   types that have a column in its first span, as bits. With l 2, it says
 **   "carried" with the count of the entities that have the first type. With
@@ -87,8 +87,8 @@
 ** - h <when> <entry> <words>: 1 late call of alloc or of find, in the system sa
 **   or in shutdown: tests/modules/planned_late.c.
 ** - y <type>: the module says "acts", if no line before was refused.
-** - u <bytes> <elements> <nanos> <units>: the module uses so much of what a
-**   limit can bound: tests/modules/planned_use.c.
+** - u <bytes> <elements> <nanos> <units> <rest>: the module uses so much of
+**   what a limit can bound: tests/modules/planned_use.c.
 ** A list is "-", or numbers that a comma parts. A term is
 ** <type>.<access>.<operator>, and a target term adds 16 times its field to its
 ** operator. A type, a system and an observer are each named by their place in

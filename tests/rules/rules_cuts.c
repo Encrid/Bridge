@@ -15,7 +15,7 @@
 constexpr int CUTS_WORDS = 14;
 
 /* The parts of the rule guarded. The rule fenced has those after them. */
-constexpr uint32_t GUARDED_PARTS = 25;
+constexpr uint32_t GUARDED_PARTS = 26;
 
 /*
 ** Runs the words with the cut in the test build of Bridge: 1 is a fault, and

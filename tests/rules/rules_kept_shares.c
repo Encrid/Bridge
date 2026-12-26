@@ -12,7 +12,8 @@
 
 /*
 ** The slices of 2 systems attach and detach types of the same entities, and
-** some of them make no change. The last change of a type counts, in the order
+** some of them make no change. In 1 of 2 worlds the module was reloaded.
+** The last change of a type counts, in the order
 ** of the systems and then of the slices, and [budget]
 ** tables has no room for some of the entities. Such an entity stays as it
 ** was, and 1 record counts each of its changes, whatever slice made it:
@@ -34,6 +35,7 @@ typedef struct {
     uint32_t frames;
     uint32_t entities;
     uint32_t tables;
+    bool reloaded;
     uint64_t ids[SLICED_IDS];
     uint32_t types[SLICED_TYPES];
     uint32_t has[SLICED_IDS];
@@ -81,7 +83,7 @@ static void add_slice(sliced_t *s, plan_t *p, rules_rng_t *r,
 static bool open_world(sliced_t *s, rules_rng_t *r, rules_try_t *t)
 {
     const plan_module_t other = { .identity = OTHER, .file = "planned-two" };
-    const plan_module_t me = { .identity = ME, .file = "planned",
+    plan_module_t me = { .identity = ME, .file = "planned",
         .failures = BRIDGE_NO_LIMIT, .split = (uint8_t)s->slices };
     char line[PLAN_LINE] = "i ";
     size_t used = 2;
@@ -108,6 +110,9 @@ static bool open_world(sliced_t *s, rules_rng_t *r, rules_try_t *t)
             + n % s->slices });
     }
     ok = ok && !plan_load(&s->w, &p, &me);
+    me.reload = true;
+    if (ok && s->reloaded)
+        ok = !plan_load(&s->w, &p, &me);
     for (uint32_t k = 0; ok && k < SLICED_TYPES; k++) {
         const char name[] = { 'p', 'a', ':', 'T', (char)('0' + k), 0 };
 
@@ -165,7 +170,7 @@ static bool try_world(sliced_t *s, rules_rng_t *r, rules_try_t *t)
 
     *s = (sliced_t){ .slices = 2 + rules_below(r, SLICED_MOST - 1),
         .entities = 2 + rules_below(r, SLICED_IDS - 1),
-        .tables = 1 + rules_below(r, 6) };
+        .tables = 1 + rules_below(r, 6), .reloaded = rules_below(r, 2) };
     s->frames = s->slices > 5 ? 1 : SLICED_FRAMES;
     ok = open_world(s, r, t);
     for (uint32_t i = 0; ok && i < s->frames; i++) {

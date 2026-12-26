@@ -96,7 +96,7 @@ uint32_t rules_count_sections(rules_bytes_t b)
 
 uint64_t rules_hash(rules_bytes_t b)
 {
-    uint64_t hash = 1'469'598'103'934'665'603ull;
+    uint64_t hash = 14'695'981'039'346'656'037ull;
 
     for (int64_t i = 0; b.at && i < b.len; i++)
         hash = (hash ^ b.at[i]) * 1'099'511'628'211ull;

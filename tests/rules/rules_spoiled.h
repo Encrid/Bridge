@@ -9,6 +9,7 @@
     #include "rules_refused.h"
 
 constexpr uint32_t SPOIL_TRIALS = 600;
+constexpr uint32_t SPOIL_FACTS = 96;
 constexpr uint32_t SPOIL_SPOTS = 1024;
 
 enum spoil_how : uint32_t {

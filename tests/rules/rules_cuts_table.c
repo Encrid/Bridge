@@ -95,6 +95,7 @@ static const cuts_entry_t CUTS[] = {
     { "order_before_name", "pairs --seeds 3" },
     { "order_cross_pairs", "order --seeds 3" },
     { "order_unordered", "order --seeds 3" },
+    { "trace_name_moves", "listed --seeds 4" },
     { "order_cross_pairs", "levels --seeds 38" },
     { "list_running", "fail --seeds 2" },
     { "list_stopped", "fail --seeds 2" },
@@ -153,6 +154,8 @@ static const cuts_entry_t CUTS[] = {
     { "columns_unapplied", "columns --seeds 2" },
     { "account_called", "gone --seeds 2" },
     { "reload_group_version", "refused --seeds 1 reload-group-version" },
+    { "reload_group_rival", "swaps --seeds 8" },
+    { "reload_group_order", "swaps --seeds 2" },
     { "setting_bool", "settings --seeds 4 valid" },
     { "setting_float", "settings --seeds 4 valid" },
     { "setting_value_kind", "settings --seeds 4 valid" },
@@ -259,7 +262,11 @@ static const cuts_entry_t CUTS[] = {
     { "list_gaps", "guest --seeds 16" },
     { "resize_gaps", "guest --seeds 12" },
     { "move_refs_first", "swaps --seeds 8" },
-    { "handed_freed", "emptied --seeds 8" }
+    { "handed_freed", "emptied --seeds 8" },
+    { "image_asked", "sought --seeds 4" },
+    { "usage_most_ids", "sought --seeds 8" },
+    { "usage_most_tables", "doom --seeds 8" },
+    { "image_say_first", "shape --seeds 8" }
 };
 
 uint32_t cuts_list(const cuts_entry_t **cuts)
