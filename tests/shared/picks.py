@@ -2,6 +2,7 @@
 #
 # Under the GNU Affero General Public License, version 3 only: see license.
 import contextlib
+import hashlib
 import importlib
 import io
 import random
@@ -34,13 +35,13 @@ from pathlib import Path
 # case runs, and the file pd, which is not a program and thus always builds. The rule counts its reach: the
 # artifacts that changed drops, the shipped programs that only built_of keeps, the cases that name their program by
 # the name of the artifact, and the files with the name of a dropped program.
-# Each line of the input names a mode. dumped, picks and built run the tools as they are. whole makes changed give write
-# the whole configuration, as it did. parts makes dump_jobs take the parts from the narrower configuration only.
-# first makes chosen read only the first -k. stored makes -k keep only its last value, as it did. wide makes -k
-# pick in each group, also with --group. quiet stops for no -k that no name holds. made makes changed build each
-# artifact, as it did. every makes built_of build each artifact. unshipped makes built_of drop the shipped programs.
-# stem finds an artifact only by the name of its file. twin keeps each artifact with the file name of an artifact
-# that is not a program, as it did, so it also keeps the dropped program pd.
+# Each line of the input names a mode. kept runs the 3 rules on the tools as they are. Each other mode cuts 1 part.
+# whole makes changed give write the whole configuration, as it did. parts makes dump_jobs take the parts from the
+# narrower configuration only. first makes chosen read only the first -k. stored makes -k keep only its last value,
+# as it did. wide makes -k pick in each group, also with --group. quiet stops for no -k that no name holds. made
+# makes changed build each artifact, as it did. every makes built_of build each artifact. unshipped makes built_of
+# drop the shipped programs. stem finds an artifact only by the name of its file. twin keeps each artifact with the
+# file name of an artifact that is not a program, as it did, so it also keeps the dropped program pd.
 TARGETS = '["x86_64-linux-gnu", "aarch64-linux-gnu", "aarch64-macos", "x86_64-windows-gnu", ' \
           '"aarch64-windows-gnu"]'
 PARTS = '[parts.a]\nname = "A"\nfolder = "a"\nuses = []\nthird_party = []\n\n' \
@@ -70,8 +71,9 @@ CUTS = {
              '    todo = [one for artifact, droppable in order if not droppable\n'
              '            for one in named[stem(build.output_of(config, values, artifact)[1].name)]]\n'),
 }
-PICKS = {'picks', 'first', 'stored', 'wide', 'quiet'}
-BUILT = {'built', 'made', 'every', 'unshipped', 'stem', 'twin'}
+# The rule that each cut must break. A run of a cut runs that rule only.
+RULE_OF = {'whole': 'dump', 'parts': 'dump', 'first': 'pick', 'stored': 'pick', 'wide': 'pick', 'quiet': 'pick',
+           'made': 'build', 'every': 'build', 'unshipped': 'build', 'stem': 'build', 'twin': 'build'}
 WORDS = ('red', 'blue', 'green', 'tall', 'wide', 'flat')
 
 
@@ -293,37 +295,29 @@ def pick_checked(test, seed, reach):
     return wrong
 
 
-def picks_row(test, seeds):
-    reach, failed = {'later': 0, 'outside': 0, 'lost': 0}, 0
-    for seed in seeds:
-        failed += bool(pick_checked(test, seed, reach))
-    print('the pick rule: %d seeds, %d fail' % (len(seeds), failed))
-    print('the reach of picks that only a later -k makes: %d' % reach['later'])
-    print('the reach of names outside the named groups that a -k holds: %d' % reach['outside'])
-    print('the reach of -k that no name holds: %d' % reach['lost'])
-    print('the pick rule fails: %s' % ('yes' if failed else 'no'))
+def digest_of(seed, home):
+    # The drawn values of 1 seed, with no name of the seed or of its folder.
+    draw = random.Random(seed)
+    groups = drawn_groups(draw)
+    made = [drawn_project(random.Random(seed), home), groups, [drawn_options(draw, groups) for _ in range(8)]]
+    return hashlib.sha256(repr(made).encode()).hexdigest()[:16]
 
 
-def dump_row(test, seeds, work):
-    reach, failed = {'dropped': 0, 'parts': 0}, 0
-    for seed in seeds:
-        failed += dump_checked(test, work / str(seed), seed, reach)
-    print('the dump rule: %d seeds, %d fail' % (len(seeds), failed))
-    print('the reach of dropped sources: %d' % reach['dropped'])
-    print('the reach of parts from programs that no case runs: %d' % reach['parts'])
-    print('the dump rule fails: %s' % ('yes' if failed else 'no'))
-
-
-def build_row(test, seeds, work):
-    reach, failed = {'dropped': 0, 'shipped': 0, 'named': 0, 'twin': 0}, 0
-    for seed in seeds:
-        failed += build_checked(test, work / str(seed), seed, reach)
-    print('the build rule: %d seeds, %d fail' % (len(seeds), failed))
-    print('the reach of artifacts that changed drops: %d' % reach['dropped'])
-    print('the reach of shipped programs that only built_of keeps: %d' % reach['shipped'])
-    print('the reach of cases that name the artifact: %d' % reach['named'])
-    print('the reach of files with the name of a dropped program: %d' % reach['twin'])
-    print('the build rule fails: %s' % ('yes' if failed else 'no'))
+def rules_of(test, mode, seeds, work):
+    # Each rule of the mode with its count of failed seeds, and its reach.
+    picks = {'picks that only a later -k makes': 'later', 'names outside the named groups that a -k holds': 'outside',
+             '-k that no name holds': 'lost'}
+    dumps = {'dropped sources': 'dropped', 'parts from programs that no case runs': 'parts'}
+    builds = {'artifacts that changed drops': 'dropped', 'shipped programs that only built_of keeps': 'shipped',
+              'cases that name the artifact': 'named', 'files with the name of a dropped program': 'twin'}
+    checks = (('pick', picks, lambda seed, reach: bool(pick_checked(test, seed, reach))),
+              ('dump', dumps, lambda seed, reach: dump_checked(test, work / 'dump' / str(seed), seed, reach)),
+              ('build', builds, lambda seed, reach: build_checked(test, work / 'build' / str(seed), seed, reach)))
+    for name, texts, check in checks:
+        if RULE_OF.get(mode, name) != name:
+            continue
+        reach = dict.fromkeys(texts.values(), 0)
+        yield name, sum(check(seed, reach) for seed in seeds), {text: reach[key] for text, key in texts.items()}
 
 
 def main():
@@ -332,15 +326,18 @@ def main():
     tools = root / '.toolchain' / 'tools'
     sys.path.insert(0, str(tools))
     for number, line in enumerate(sys.stdin):
-        mode = line.strip()
+        mode, fails = line.strip(), 0
         print('row %d:' % (number + 1), flush=True)
-        test = loaded(tools, mode)
-        if mode in PICKS:
-            picks_row(test, seeds)
-        elif mode in BUILT:
-            build_row(test, seeds, work / str(number))
-        else:
-            dump_row(test, seeds, work / str(number))
+        for name, failed, reach in rules_of(loaded(tools, mode), mode, seeds, work / str(number)):
+            print('the %s rule: %d seeds, %d fail' % (name, len(seeds), failed))
+            for text, count in reach.items():
+                print('the reach of %s: %d' % (text, count))
+            missed = sum(not count for count in reach.values())
+            # The line of the claim does not name the mode. In kept, a kind that no seed reached counts as a fail.
+            # A cut that misses a kind counts 0, so --break tells it.
+            fails += failed + missed if mode == 'kept' else 0 if missed else failed
+        print('inputs: ' + ' '.join(digest_of(seed, work / str(number) / 'drawn' / str(seed)) for seed in seeds))
+        print('the rules of the picks: %d seeds, %d fail' % (len(seeds), fails))
         print('row %d done' % (number + 1))
         print('', flush=True)
 
