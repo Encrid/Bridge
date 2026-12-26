@@ -1028,6 +1028,7 @@ From the sink, the result is 1, with no record.
 7. Bridge shuts each old instance down, and the new instances take their place at one barrier.
 
 A type that only modules of the list declare may change, and its rows move once.
+Which changes the group can make does not depend on the order of the list.
 A type that another loaded module declares may not change, and the record names that module.
 
 A list of more than one needs every module on a backend with `BACKEND_SIDE_BY_SIDE`.
