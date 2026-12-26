@@ -111,6 +111,7 @@ bool rules_joined(rules_try_t *t);
 bool rules_named(rules_try_t *t);
 bool rules_entered(rules_try_t *t);
 bool rules_called(rules_try_t *t);
+bool rules_late(rules_try_t *t);
 bool rules_lives(rules_try_t *t);
 bool rules_swept(rules_try_t *t);
 bool rules_backed(rules_try_t *t);

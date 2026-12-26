@@ -24,6 +24,7 @@ static const rules_entry_t RULES[] = {
     { "turns", rules_turns },
     { "named", rules_named },
     { "called", rules_called },
+    { "late", rules_late },
     { "lives", rules_lives }
 };
 
