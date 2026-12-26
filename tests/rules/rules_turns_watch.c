@@ -85,6 +85,30 @@ static void hear_slice([[maybe_unused]] void *ud, const bridge_trace_t *t)
 }
 
 /*
+** The places and the values of the header that a module of v0.16.0 reads in
+** its init: BRIDGE_ABI, the scratch arena, no system, no observer and the
+** level of the log. These numbers never change: such a module still loads.
+*/
+static bool judge_words(rules_try_t *t)
+{
+    static const uint32_t WORDS[5][2] = { { 0, 1 }, { 4, 152 },
+        { 64, 4294967295 }, { 68, 0 }, { 72, 6 } };
+    uint32_t n = 0;
+
+    for (uint32_t i = 0; i < plan_heard.count; i++) {
+        const plan_record_t *k = &plan_heard.r[i];
+
+        if (strcmp(k->text, "word"))
+            continue;
+        if (n == 5 || memcmp(k->arg, WORDS[n], sizeof(WORDS[n])))
+            return (kept_fail(t, "the header has %u at %u", k->arg[1],
+                k->arg[0]));
+        n++;
+    }
+    return (n == 5 || kept_fail(t, "the init reads %u words", n));
+}
+
+/*
 ** The header of a module of 1 slice ends at 148 bytes, with zeros past it.
 ** That of a module of more has its slice and the count of them there: init
 ** is slice 0 of 1, and each slice of a system has a number.
@@ -132,7 +156,7 @@ static bool overlap_slices(uint32_t threads, uint32_t split, rules_try_t *t)
     most = split > 1 ? WATCH_LONG : 0;
     ok = ok && !bridge_run_phase(w.h.w, "update");
     plan_close(&w);
-    if (!ok || !judge_heads(split, t))
+    if (!ok || !judge_words(t) || !judge_heads(split, t))
         return (false);
     return (split < 2 || met >= 2 || kept_fail(t, "%u slices of %u run "
         "beside each other on %u threads", met, split, threads));
