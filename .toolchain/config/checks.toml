@@ -19,6 +19,55 @@ col = 16
 side = "false"
 why = "If the pin fails, Bridge keeps the handle of the library open, so that the library stays: docs/intern/bridge/bridge_destroy.c.md, The libraries of the backends. A case that makes the pin fail keeps that handle, and test --leaks counts it as a leak."
 
+[[branches.exception]]
+path = "src/schedule/schedule_names.c"
+line = 31
+col = 13
+side = "false"
+why = "Bridge registers no system that has no full name: src/abi/abi_subscriber_room.c refuses it when there is no memory for the name. The check guards a read of the name."
+
+[[branches.exception]]
+path = "src/storage/storage_make.h"
+line = 36
+col = 9
+side = "true"
+why = "A table needs an id only below [budget] tables, and the room of the ids is that budget and the sparse sets, so an id is always left. The check guards the arrays of the tables."
+
+[[branches.exception]]
+path = "src/storage/storage_make.h"
+line = 101
+col = 9
+side = "false"
+why = "The id is 0 only if take_table_id has none left, which no world reaches: the exception for line 36 of this file. The check guards the table with the id 0."
+
+[[branches.exception]]
+path = "src/storage/storage_seeded.c"
+line = 14
+col = 9
+side = "true"
+why = "A seeded id is below [budget] types, since src/storage/storage_seed.c refuses a larger one, and the room of the types is not smaller. The check guards the array of the types."
+
+[[branches.exception]]
+path = "src/storage/storage_seeded.c"
+line = 26
+col = 18
+side = "false"
+why = "Each type that Bridge declares has a name. The check guards a read of the name."
+
+[[branches.exception]]
+path = "src/storage/storage_seeded.c"
+line = 29
+col = 26
+side = "false"
+why = "Each type that Bridge declares has a name. The check guards the comparison with the name of a seed."
+
+[[branches.exception]]
+path = "src/storage/storage_spans.c"
+line = 104
+col = 21
+side = "true"
+why = "The first publish of a module comes with its load, which moves the layout, and that publish writes each span and sets the end. The check guards the place where a later publish begins."
+
 [[dup.exception]]
 paths = ["docs/contributing/coding_style.md", "docs/contributing/coding_style_cxx.md"]
 why = "Each coding guide states each of its rules in full, for a reader of one language."
