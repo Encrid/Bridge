@@ -9,22 +9,24 @@
 
 /*
 ** A change that is taken fits in the room of changes, and takes its bytes of
-** it. A change of a system that runs alone is done at once, and takes none.
+** it. A change of a system that runs alone is done at once with those before
+** it, so the room does not become smaller.
 */
 void tests_claim(const backend_instance_t *i, enum tests_entry entry,
     uint32_t left)
 {
     const bridge_header_t *h = (const void *)i->api.private_base;
-    const uint32_t took = left - tests_get_left(i);
+    const int32_t took = (int32_t)(left - tests_get_left(i));
     const bool tells = h->size > offsetof(bridge_header_t, changes_left);
     const bool queues = tells && (entry == TESTS_DESTROY
         || entry == TESTS_DETACH || entry == TESTS_ATTACH);
 
     if (!queues || (left >= BRIDGE_CHANGE_HEAD && took % 8 == 0
-        && (!took || took == BRIDGE_CHANGE_HEAD || (entry == TESTS_ATTACH
-        && took > BRIDGE_CHANGE_HEAD && took <= left))))
+        && (took <= 0 || took == BRIDGE_CHANGE_HEAD || (entry == TESTS_ATTACH
+        && took > (int32_t)BRIDGE_CHANGE_HEAD
+        && took <= (int32_t)left))))
         return;
-    printf("FAIL: the call '%s' takes %u bytes of a room of changes of %u\n",
+    printf("FAIL: the call '%s' takes %d bytes of a room of changes of %u\n",
         TESTS_ENTRY_NAMES[entry], took, left);
     (void)fflush(stdout);
     abort();
