@@ -16,6 +16,15 @@ static bool is_user(const bridge_system_t *s, const declared_type_t *c)
     return (false);
 }
 
+bool abi_declares(const module_t *m, const declared_type_t *c)
+{
+    uint32_t i = 0;
+
+    while (i < m->declared_count && (m->declared[i] != c || !m->policy[i]))
+        i++;
+    return (i < m->declared_count);
+}
+
 int abi_check_found(const declaring_t *g)
 {
     const bridge_world_t *w = g->m->w;

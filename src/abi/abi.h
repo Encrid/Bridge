@@ -85,6 +85,7 @@ int abi_send_now(void *ud, const uint64_t *a, uint64_t *r);
 
 const void *abi_get_stated(module_t *m, uint64_t at, uint32_t len,
     const char *entry);
+bool abi_declares(const module_t *m, const declared_type_t *c);
 void abi_hold_asked(module_t *m);
 bool abi_grow_slots(module_t *m, size_t n);
 bool abi_may_hold(const module_t *m, const declared_type_t *c, bool write);

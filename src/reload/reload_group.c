@@ -22,22 +22,23 @@ static void undo_member(bridge_world_t *w, reloading_t *r)
     }
 }
 
-static int validate_group(reloading_t *reloads, uint32_t count)
+static int validate_group(bridge_world_t *w, reloading_t *reloads,
+    uint32_t count)
 {
     uint32_t i = 0;
-    bool cut = BRIDGE_CUT(reload_group_version);
 
+    if (reload_check_twice(w, reloads, count))
+        return (1);
     while (i < count) {
         if (reload_check(&reloads[i]))
             return (1);
         if (!(reloads[i].on->capabilities & BACKEND_SIDE_BY_SIDE))
             return (reload_refuse(&reloads[i], "a group needs every module on "
                 "a backend that reloads side by side"));
-        if (reloads[i].old->regrouping & !cut)
-            return (reload_refuse(&reloads[i], "the group names it twice"));
         reloads[i].old->regrouping = true;
         i++;
     }
+    reload_lead(reloads, count);
     return (0);
 }
 
@@ -96,7 +97,7 @@ int bridge_reload_group_now(bridge_world_t *w,
     if (count && !reloads)
         return (bridge_lacks(w, nullptr, "a group reload's records"));
     reload_order(w, reloads, artifacts, count);
-    if (!count || validate_group(reloads, count))
+    if (!count || validate_group(w, reloads, count))
         return (group_fail(w, reloads, 0, count));
     done = start_members(w, reloads, count);
     if (done < count || schedule_build(w, why, sizeof(why))

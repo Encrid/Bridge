@@ -45,7 +45,8 @@ A component that the new instance no longer declares goes as at an unload: `docs
 
 The settings are not seeded again, since after `init` the settings component is the state.
 If the new instance no longer declares the settings component, the record forgets it: its value went by its policy.
-If the reload lays the settings component out again, the new type is the settings component of the record: `src/reload/reload_rows.c`.
+If the reload lays the settings component out again, the new type of its name is the settings component of the record.
+2 modules of a group can declare it. So `find_config` goes by the name, and it runs before the old types go.
 
 The systems of the old instance leave storage before the new instance registers its own, in the places that those had.
 So a reload needs no room for the systems of a module twice: `src/abi/abi_alloc.c`.
@@ -70,7 +71,7 @@ Else an entity that a waiting `clone` makes could die, or get a component, befor
 | Function | Result |
 | --- | --- |
 | `reload_retire` | Takes the systems of the old instance out of storage. Without `BACKEND_SIDE_BY_SIDE`, it also shuts the old instance down and destroys it. |
-| `forget_config` | Forgets the settings component if the new instance no longer declares it. |
+| `find_config` | Finds the settings component among the types of the new instance, by its name. Forgets it if the new instance no longer declares it. |
 | `reload_swap` | Puts the new record where the old one was, and notes it on the work list. Releases what the new instance no longer declares, and discards the old record. |
 | `start_new` | Starts the new instance with `reload`, builds the schedule again, and moves the rows. 1, with why in the reload, if one fails. |
 | `bridge_reload_now` | Reloads a module. 0 if the new instance and the world run, and 1 if not. |

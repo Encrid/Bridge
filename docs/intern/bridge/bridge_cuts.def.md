@@ -96,6 +96,10 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `handed_freed` | The cells of a table that was given back still say that it carries its types. |
 | `reload_group_rival` | A change of a type in a group passes over the new instances that hold the type as it was. |
 | `reload_group_order` | The new instances of a group start as the host lists them. |
+| `reload_group_finder` | A module of a group that found a type can start before the one that declared it. |
+| `reload_config` | A reload forgets the settings component of the module. |
+| `declare_twice` | A new instance can state a type 2 ways. |
+| `publish_worker` | A barrier counts a worker as published, so its slice can keep old spans. |
 | `trace_name_moves` | The end of a run gives the name of its system at another address than the begin. |
 | `image_asked` | An image leaves out the types that wait for a barrier. |
 | `usage_most_ids` | The most entities are those of the last image. |

@@ -26,6 +26,8 @@ A reload in progress.
 | Function | Source | Result |
 | --- | --- | --- |
 | `reload_refuse` | `src/reload/reload_check.c` | Says why a module is not reloaded: `docs/intern/reload/reload_check.c.md`, *Functions*. |
+| `reload_check_twice` | `src/reload/reload_order.c` | Refuses a group that names a module twice: `docs/intern/reload/reload_order.c.md`, *A module named twice*. |
+| `reload_lead` | `src/reload/reload_lead.c` | Puts the finders of a type after its declarers: `docs/intern/reload/reload_lead.c.md`, *The order*. |
 | `reload_check` | `src/reload/reload_check.c` | Checks a reload: `docs/intern/reload/reload_check.c.md`, *Functions*. |
 | `reload_grow_share` | `src/reload/reload_share.c` | Grows the share of the module: `docs/intern/reload/reload_share.c.md`, *A share that a reload grows*. |
 | `reload_give_back` | `src/reload/reload_share.c` | Gives the growth back: `docs/intern/reload/reload_share.c.md`, *Functions*. Nothing that lives was allocated from it. |

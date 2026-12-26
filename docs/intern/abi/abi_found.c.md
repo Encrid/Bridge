@@ -15,6 +15,7 @@ The declaration is refused then, since those terms would name a type that goes a
 
 | Function | Result |
 | --- | --- |
+| `abi_declares` | Whether a module declared a type, and did not only find it: the policy of its slot is not 0. |
 | `is_user` | Whether a system or an observer has a term or a change of a type. |
 | `abi_check_found` | Refuses the declaration if `is_user` finds a use of the old type in the module. |
 | `abi_take_found` | Gives a slot of the old type to the new one, with its count of users and its sets of `writable`. |

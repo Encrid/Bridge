@@ -27,8 +27,6 @@ void reload_settle(bridge_world_t *w, module_t *n)
     uint32_t i = 0;
 
     while (i < n->declared_count) {
-        if (n->config && n->declared[i]->replaces == n->config)
-            n->config = n->declared[i];
         n->declared[i]->replaces = nullptr;
         i++;
     }
