@@ -159,5 +159,5 @@ bool rules_alloc(rules_try_t *t)
         (void)rules_same(image[0], image[1], t, "over a used arena");
     free(image[0].at);
     free(image[1].at);
-    return (!t->why[0]);
+    return (ok && !t->why[0]);
 }

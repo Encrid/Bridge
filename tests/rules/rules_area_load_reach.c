@@ -65,5 +65,5 @@ bool rules_reach(rules_try_t *t)
         ok = trial(&r, n, t, seen);
     if (ok)
         ral_reach("reach", t, KINDS, seen, RAL_KINDS);
-    return (!t->why[0]);
+    return (ok && !t->why[0]);
 }
