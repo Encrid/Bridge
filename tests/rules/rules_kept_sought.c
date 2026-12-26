@@ -228,7 +228,11 @@ static bool fill(sought_t *s, rules_try_t *t)
     return (ok || kept_fail(t, "no row: %s", plan_heard.error));
 }
 
-static bool try_world(sought_t *s, rules_rng_t *r, rules_try_t *t)
+/*
+** The first world of each seed has a find that makes the lists longer in the
+** level of the slices.
+*/
+static bool try_world(sought_t *s, bool first, rules_rng_t *r, rules_try_t *t)
 {
     bool ok = true;
 
@@ -241,6 +245,12 @@ static bool try_world(sought_t *s, rules_rng_t *r, rules_try_t *t)
     s->kept = s->kept && !s->late;
     s->split = s->kept || s->late ? 0 : rules_below(r, 4);
     s->near = rules_below(r, 2);
+    if (first) {
+        s->kept = s->late = false;
+        s->near = true;
+        s->split = 2 + rules_below(r, 2);
+        s->early &= ~1u;
+    }
     s->goes = rules_below(r, 2 * SOUGHT_ROUNDS);
     s->renews = s->kept ? UINT32_MAX : rules_below(r, 2 * SOUGHT_ROUNDS);
     for (uint32_t i = 0; i < 2; i++)
@@ -263,7 +273,7 @@ bool rules_sought(rules_try_t *t)
 
     for (uint32_t i = 0; ok && i < SOUGHT_WORLDS; i++) {
         s = (sought_t){};
-        ok = try_world(&s, &r, t) && rules_kept_orphan(i, t)
+        ok = try_world(&s, !i, &r, t) && rules_kept_orphan(i, t)
             && rules_kept_alone((uint32_t)t->seed * SOUGHT_WORLDS + i, t);
     }
     return (ok);

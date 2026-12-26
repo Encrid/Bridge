@@ -28,7 +28,7 @@ why = "Each kind of a field has its seeder in the table, and schema_set_type ref
 
 [[branches.exception]]
 path = "src/module/module_slices.c"
-line = 19
+line = 22
 col = 12
 side = "false"
 why = "The first declare or find of a module makes the set, and no case gives slices to a module that names no type and has no memory left. The check guards the writes of storage_let_use, which has no test of its own."
