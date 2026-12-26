@@ -81,13 +81,14 @@ void relay_write_list(const relay_field_t *f, char *out, size_t room)
 /* The descriptor of s, as BRIDGE_SCHEMA_STRUCT_DESC_WAS writes it. */
 void relay_write_struct(const relay_struct_t *s, char *out, size_t room)
 {
+    static const char *const WAS[4] = { "", " was { fr gr; }",
+        " was { fr ho gr; }", " was { fr gr ho; }" };
     size_t used = 2;
 
     snprintf(out, room, "{ ");
     for (uint32_t i = 0; i < s->n && used < room; i++)
         used += write_field(&s->f[i], out + used, room - used);
-    snprintf(out + used, room - used, "}%s", s->renames
-        ? " was { fr gr; }" : "");
+    snprintf(out + used, room - used, "}%s", WAS[s->renames]);
 }
 
 /* The descriptor of e, as BRIDGE_SCHEMA_ENUM_DESC writes it. */
