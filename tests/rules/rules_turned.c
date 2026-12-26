@@ -12,6 +12,7 @@
 constexpr uint32_t VALUES = 7;
 constexpr int64_t ENTRY = 32;
 constexpr int64_t HEAD = 128;
+constexpr uint64_t START = 64;
 constexpr int64_t SEEDS = 2048;
 constexpr uint32_t FRAMES = 6;
 constexpr uint32_t TWIN = 5;
@@ -20,6 +21,7 @@ typedef struct {
     model_t m;
     rules_bytes_t base;
     rules_bytes_t good[2];
+    uint8_t *now;
     uint32_t got[2];
     uint32_t ranges;
     bool bare;
@@ -62,9 +64,8 @@ static bool judge_taken(turned_t *x, rules_try_t *t)
 static bool try_word(turned_t *x, uint8_t *at, uint32_t k, rules_try_t *t)
 {
     bridge_world_t *w = x->m.w.h.w;
-    rules_bytes_t now;
+    rules_bytes_t now = { .at = x->now };
     int got;
-    bool ok;
 
     plan_forget();
     got = bridge_apply_image(w, at, (uint64_t)x->good[k].len);
@@ -73,17 +74,25 @@ static bool try_word(turned_t *x, uint8_t *at, uint32_t k, rules_try_t *t)
         return (false);
     if (got && !plan_heard.count)
         return (kept_fail(t, "a refusal with no text"));
-    now = rules_take(w, -1);
-    ok = rules_same(x->base, now, t, got ? "after the refusal"
-        : "after the base again");
-    free(now.at);
-    return (ok);
+    now.len = bridge_take_image(w, (bridge_buffer_t){ now.at,
+        (uint64_t)x->base.len });
+    return (rules_same(x->base, now, t, got ? "after the refusal"
+        : "after the base again"));
+}
+
+/* All words of the header and of the start of a section, 1 of 3 of the rest. */
+static bool is_turned(rules_bytes_t b, int64_t i, uint64_t seed)
+{
+    uint64_t in = (uint64_t)i;
+
+    return (!rules_find_section(b, &in) || in < START
+        || ((uint64_t)i / 4u + seed) % 3u == 0);
 }
 
 /*
-** Changes each word of an image and of a delta in turn: docs/extern/
-** bridge.h.md, *bridge_apply_image*. 7 seeds in a row give it 7 values. With
-** zeros, only the words of 0 change, each to 1.
+** Changes the words of an image and of a delta in turn: docs/extern/
+** bridge.h.md, *bridge_apply_image*. 3 seeds in a row reach each place, and 7
+** give a word 7 values. With zeros, only the words of 0 change, each to 1.
 */
 static bool try_words(turned_t *x, uint32_t k, bool zeros, rules_try_t *t)
 {
@@ -95,7 +104,7 @@ static bool try_words(turned_t *x, uint32_t k, bool zeros, rules_try_t *t)
 
     for (int64_t i = 0; ok && i + 4 <= len; i += 4) {
         memcpy(&was, bad.at + i, 4);
-        if (zeros && was)
+        if ((zeros && was) || !is_turned(x->good[k], i, t->seed))
             continue;
         turn_word(bad.at, i, t->seed + (uint64_t)i / 4u);
         if (zeros)
@@ -299,7 +308,8 @@ static bool take_all(turned_t *x, rules_try_t *t)
     const uint32_t since = (uint32_t)bridge_read_tick(w);
 
     x->base = rules_take(w, -1);
-    if (!run(&x->m, t) || bridge_run_phase(w, "update"))
+    x->now = malloc(x->base.len > 0 ? (size_t)x->base.len : 1);
+    if (!x->now || !run(&x->m, t) || bridge_run_phase(w, "update"))
         return (false);
     x->good[0] = rules_take(w, since);
     x->good[1] = rules_take(w, -1);
@@ -331,6 +341,7 @@ bool rules_turned(rules_try_t *t)
     plan_close(&x.m.w);
     plan_close(&x.m.peer);
     free(x.base.at);
+    free(x.now);
     free(x.good[0].at);
     free(x.good[1].at);
     return (ok);

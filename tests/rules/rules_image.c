@@ -46,7 +46,7 @@ uint64_t rules_section(rules_bytes_t b, uint32_t id, uint64_t *at)
 }
 
 /* Gives the section of the byte at, and its place in the section. */
-static uint32_t find_section(rules_bytes_t b, uint64_t *at)
+uint32_t rules_find_section(rules_bytes_t b, uint64_t *at)
 {
     uint64_t pos;
     uint64_t len;
@@ -75,7 +75,7 @@ bool rules_same(rules_bytes_t a, rules_bytes_t b, rules_try_t *t,
     while (i < a.len && i < b.len && a.at[i] == b.at[i])
         i++;
     in = (uint64_t)i;
-    id = find_section(a, &in);
+    id = rules_find_section(a, &in);
     snprintf(t->why, sizeof(t->why), "%s: the images differ at byte %lld, "
         "of %lld and %lld bytes, in section %u at %llu", what, (long long)i,
         (long long)a.len, (long long)b.len, id, (unsigned long long)in);
