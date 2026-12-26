@@ -1031,7 +1031,8 @@ From the sink, the result is 1, with no record.
 7. Bridge shuts each old instance down, and the new instances take their place at one barrier.
 
 A type that only modules of the list declare may change, and its rows move once.
-Which changes the group can make does not depend on the order of the list.
+The new instances start in the order in which the modules were loaded, whatever the order of the list. So the order of the list changes nothing.
+A type cannot change if a new instance that started before holds it with the old layout. The record names that module.
 A type that another loaded module declares may not change, and the record names that module.
 
 A list of more than one needs every module on a backend with `BACKEND_SIDE_BY_SIDE`.
@@ -1678,12 +1679,15 @@ A host that runs a frame between two takes never meets this rule.
 
 - `the image is refused: <reason>`
 
-The reason tells the first check that failed. When a type of the world differs from the image, the reason is one of these:
+The reason tells the first check that failed.
+When a type of the image differs from the types of the world, the reason names the first one, by the ids of the image.
+It is one of these:
 
 - `type '<type>' is at id <id> in the image and at id <id> in this world`
 - `type '<type>' is <bytes> bytes in the image and <bytes> bytes in this world`
 - `type '<type>' has other fields or another storage in the image`
 - `type '<type>' of the image is not in this world`
+- `type '<type>' has another place among the types of its storage in the image`
 
 With `track_changes` and a sparse set, an image of a build before v0.19.0 has this reason:
 

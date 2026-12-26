@@ -17,10 +17,8 @@ void storage_read_modules(const bridge_world_t *w, image_in_t *in)
         "this world");
 }
 
-static void read_type(const bridge_world_t *w, image_in_t *in,
-    const declared_type_t *c)
+bool storage_is_kind(const declared_type_t *c, image_in_t *in)
 {
-    uint64_t at = in->pos;
     uint32_t id = image_u32(in);
     uint32_t slot = image_u32(in);
     uint32_t kept = image_u32(in);
@@ -30,11 +28,7 @@ static void read_type(const bridge_world_t *w, image_in_t *in,
         && kept == (uint32_t)c->storage && size == c->size
         && print == c->fingerprint;
 
-    if (image_text(in, c->name) && same)
-        return;
-    if (!in->why)
-        storage_say_moved(w, in, in->at + at);
-    (void)image_refuse(in, "its types differ from the types of this world");
+    return (image_text(in, c->name) && same);
 }
 
 declared_type_t *storage_find_declared(const bridge_world_t *w, uint32_t id)
@@ -46,20 +40,28 @@ declared_type_t *storage_find_declared(const bridge_world_t *w, uint32_t id)
     return (i < w->listed_count ? w->listed[i] : nullptr);
 }
 
-static void read_id(const bridge_world_t *w, image_in_t *in, uint32_t id)
+static void read_types(const bridge_world_t *w, image_in_t *in)
 {
-    for (uint32_t i = 0; i < w->listed_count && !in->why; i++)
-        if (w->listed[i]->type->id == id)
-            read_type(w, in, w->listed[i]);
+    const declared_type_t *c;
+    uint64_t at = in->pos;
+    bool same = true;
+
+    for (uint32_t id = 0; id < w->storage->type_room && same; id++) {
+        c = storage_find_declared(w, id);
+        same = !c || storage_is_kind(c, in);
+    }
+    if (same || in->why)
+        return;
+    in->pos = at;
+    storage_say_moved(w, in);
 }
 
 void storage_restore_manifest(storage_t *r, image_in_t *in)
 {
     storage_read_modules(r->w, in);
-    (void)image_check(in, image_u32(in) == r->w->listed_count, "it holds "
-        "another count of types");
-    for (uint32_t id = 0; id < r->type_room && !in->why; id++)
-        read_id(r->w, in, id);
+    if (image_check(in, image_u32(in) == r->w->listed_count, "it holds "
+        "another count of types"))
+        read_types(r->w, in);
     storage_restore_order(r, in);
     if (!in->why)
         storage_restore_found(r, in);
