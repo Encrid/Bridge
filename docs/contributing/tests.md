@@ -359,6 +359,7 @@ A false row can also name a refusal outside each answer that its false input cau
 
 With `--break`, a false variant that fails only by a refusal fails: `fails only by a refusal, not by its claim: <line>`.
 The claim did not decide that verdict, so the false variant proves nothing.
+It also proves nothing if its command wrote nothing and ended with a status other than 0. A program that does not start ends in this way.
 
 A text of `refused` is never empty: an empty text names each line, so `test` stops at the load of the case.
 
