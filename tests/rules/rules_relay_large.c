@@ -180,7 +180,8 @@ static bool try_large(plan_world_t *w, relay_trial_t *x, rules_try_t *t,
     ok = ok && call(w, x, &l, t);
     steps = cut_work() - steps;
     drop(&l);
-    if (!ok || steps <= LARGE_STEPS * (uint64_t)l.used)
+    if (!ok || (steps <= LARGE_STEPS * (uint64_t)l.used && !steps
+        == !cut_ticks(1)))
         return (ok);
     snprintf(t->why, sizeof(t->why), "a set %u of %u items has %llu bytes, "
         "and its relay takes %llu steps", what[0], n,

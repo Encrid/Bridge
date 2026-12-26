@@ -122,10 +122,10 @@ static bool open_one(strayed_t *s, bool *checks, rules_try_t *t)
 /* The host gives a value, or turns a toggle, of 1 random entity. */
 static bool edit(strayed_t *s, rules_rng_t *r, rules_try_t *t)
 {
-    const uint32_t type = rules_below(r, STRAYED_TYPES);
+    const bool turns = rules_below(r, 3) == 0;
+    const uint32_t type = turns ? STRAYED_BIT : rules_below(r, STRAYED_TYPES);
     const uint32_t k = type == STRAYED_WORLD ? 0 : 2 * rules_below(r,
         STRAYED_ENTITIES / 2);
-    const bool turns = type == STRAYED_BIT && rules_below(r, 2);
     uint8_t value[STRAYED_BYTES];
     uint32_t on = rules_below(r, 2);
     bridge_edit_t e = { turns ? BRIDGE_EDIT_TOGGLE : BRIDGE_EDIT_ATTACH,
@@ -343,9 +343,11 @@ static bool run_frame(strayed_t *s, bool checks, uint32_t run, rules_rng_t *r,
     rules_try_t *t)
 {
     const uint32_t step = rules_below(r, 4);
-    bool ok = edit(s, r, t) && (give_text(s, rules_below(r,
+    const bool last = rules_below(r, 2) != 0;
+    bool ok = (last || edit(s, r, t)) && (give_text(s, rules_below(r,
         STRAYED_ENTITIES), rules_below(r, 8) != 0, (char)('a' + rules_below(r,
-        26))) || kept_fail(t, "no text: %s", plan_heard.error));
+        26))) || kept_fail(t, "no text: %s", plan_heard.error))
+        && (!last || edit(s, r, t));
 
     if (ok && (run == 1 || step < 2))
         ok = (run == 1 || judge_delta(s, t)) && carry(s, run > 1 && step, t);

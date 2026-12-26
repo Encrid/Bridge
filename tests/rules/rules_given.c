@@ -19,7 +19,8 @@ constexpr uint32_t GIVEN_WATCHERS = 4;
 constexpr uint32_t GIVEN_TURNS = 96;
 
 static const char SEES[] = "pa:sees@0.1.0";
-static const char OWNS[] = "pa:owns@0.1.0";
+static const char *const OWNS[2] = { "pa:owns@0.1.0", "pa:next@0.1.0" };
+static const char *const FILES[2] = { "planned-two", "planned-three" };
 static const char *const NAMES[GIVEN_TYPES] = { "pa:Set", "pa:One",
     "pa:Two" };
 
@@ -33,7 +34,9 @@ typedef struct {
     uint32_t terms[GIVEN_WATCHERS];
     uint32_t has;
     bool owned;
+    uint32_t owner;
     uint32_t gives;
+    uint32_t passes;
 } given_t;
 
 static void add_set(plan_t *p)
@@ -137,16 +140,15 @@ static bool turn_row(given_t *s)
     return (!bridge_write(s->w.h.w, SEES, &e, 1));
 }
 
-/* The module owns comes with its settings, or it goes and its value stays. */
-static bool turn_owner(given_t *s, uint32_t *attached)
+/* The next owner loads with its settings. */
+static bool give_set(given_t *s, uint32_t *attached)
 {
-    const plan_module_t m = { .identity = OWNS, .file = "planned-two",
-        .config = "pa:Set" };
+    plan_module_t m = { .config = "pa:Set" };
     plan_t p = {};
 
-    s->owned = !s->owned;
-    if (!s->owned)
-        return (!bridge_unload(s->w.h.w, OWNS));
+    s->owner = !s->owner;
+    m.identity = OWNS[s->owner];
+    m.file = FILES[s->owner];
     add_set(&p);
     *attached = 1;
     s->has |= 1;
@@ -154,10 +156,34 @@ static bool turn_owner(given_t *s, uint32_t *attached)
     return (!plan_load(&s->w, &p, &m));
 }
 
+/*
+** An owner comes with its settings, or it goes and its value stays. Or the
+** owner has a reload that declares no settings. The type is free then, so
+** another module takes it for its settings while the first one is there.
+*/
+static bool turn_owner(given_t *s, bool pass, uint32_t *attached)
+{
+    const char *was = OWNS[s->owner];
+    const plan_module_t m = { .identity = was, .file = FILES[s->owner],
+        .reload = true };
+    const plan_t p = {};
+
+    if (!s->owned) {
+        s->owned = true;
+        return (give_set(s, attached));
+    }
+    s->owned = pass;
+    s->passes += pass;
+    if (pass && (plan_load(&s->w, &p, &m) || !give_set(s, attached)))
+        return (false);
+    return (!bridge_unload(s->w.h.w, was));
+}
+
 bool rules_given(rules_try_t *t)
 {
     static given_t s;
     static uint32_t gives;
+    static uint32_t passes;
     rules_rng_t r = { t->seed ^ 0x6a09e667f3bcc909ull };
     bool ok = open_world(&s, &r) || kept_fail(t, "no world: %s",
         plan_heard.error);
@@ -169,12 +195,14 @@ bool rules_given(rules_try_t *t)
 
         plan_forget();
         ok = ((k < GIVEN_TYPES ? edit(&s, k, &attached)
-            : k < GIVEN_TYPES + 2 ? turn_row(&s) : turn_owner(&s, &attached))
+            : k < GIVEN_TYPES + 2 ? turn_row(&s) : turn_owner(&s,
+            rules_below(&r, 2) != 0, &attached))
             && !bridge_run_phase(s.w.h.w, "update")) || kept_fail(t,
             "turn %u is refused: %s", i, plan_heard.error);
         ok = ok && judge(&s, was, attached, t);
     }
     plan_close(&s.w);
     rules_need("settings that observers hear of", gives += s.gives);
+    rules_need("settings that go to another module", passes += s.passes);
     return (ok);
 }
