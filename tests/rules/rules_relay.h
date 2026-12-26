@@ -82,8 +82,8 @@ typedef struct {
 
 /* The old descriptions of a trial, as a save keeps them. */
 typedef struct {
-    alignas(8) uint8_t room[3][1024];
-    bridge_buffer_t was[3];
+    alignas(8) uint8_t room[4][1024];
+    bridge_buffer_t was[4];
     uint32_t count;
     uint32_t len;
     uint32_t size;

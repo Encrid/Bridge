@@ -48,6 +48,13 @@ static bool write_step(plan_world_t *w, tell_world_t *s, uint32_t step,
     return (got == 0 || got == BRIDGE_WRITE_SKIPPED);
 }
 
+/* The observer is off in the steps 9 to 11, and it hears nothing then. */
+static bool turn(plan_world_t *w, tell_world_t *s, uint32_t step)
+{
+    s->off = step >= 9 && step < 12;
+    return (bridge_set_system(w->h.w, 0, !s->off));
+}
+
 /* The told events of entity e, and its removed value, as records say. */
 static uint32_t read_told(const tell_world_t *s, uint32_t e, uint32_t *value,
     uint32_t *times)
@@ -80,7 +87,7 @@ static bool judge(tell_world_t *s, rules_try_t *t, uint32_t step)
         value = 0;
         times = 0;
         got = read_told(s, e, &value, &times);
-        want = tell_get_owed(s, e);
+        want = s->off ? 0 : tell_get_owed(s, e);
         if (got != want || times != (want != 0) || (want
             & BRIDGE_ON_LEAVE && value != s->held[e][0]))
             snprintf(t->why, sizeof(t->why), "step %u, entity %u: told %u "
@@ -98,7 +105,8 @@ static bool judge(tell_world_t *s, rules_try_t *t, uint32_t step)
 ** An observer of Enter, Attach and Leave hears each entity that a write of
 ** the host made enter its terms, get an attach of a term, or leave them,
 ** once, with the value that a leave removed: docs/extern/bridge_abi.h.md,
-** observe. The terms are random among 3 sets.
+** observe. The terms are random among 3 sets. An event that comes while the
+** observer is off is lost.
 */
 bool rules_tell(rules_try_t *t)
 {
@@ -110,8 +118,8 @@ bool rules_tell(rules_try_t *t)
 
     w = (plan_world_t){};
     ok = open_world(&w, &s, t);
-    for (uint32_t step = 0; ok && step < 9; step++)
-        ok = write_step(&w, &s, step, &r) && judge(&s, t, step);
+    for (uint32_t step = 0; ok && step < 15; step++)
+        ok = !turn(&w, &s, step) && write_step(&w, &s, step, &r) && judge(&s, t, step);
     plan_close(&w);
     printf("tell: seed %llu: terms %s: reached", (unsigned long long)t->seed,
         TERMS[s.terms]);

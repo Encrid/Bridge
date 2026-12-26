@@ -32,7 +32,7 @@ static void make_enum(relay_enum_t *e, rules_rng_t *r)
 
 static void make_nested(relay_struct_t *s, rules_rng_t *r)
 {
-    *s = (relay_struct_t){ .n = 2 + rules_below(r, 2) };
+    *s = (relay_struct_t){ .n = 2 + rules_below(r, 5) };
     for (uint32_t i = 0; i < s->n; i++) {
         s->f[i] = (relay_field_t){ .prim = (uint8_t)rules_below(r, 10),
             .count = 1, .what = RELAY_PRIM };
