@@ -39,7 +39,7 @@ If not, it is refused as a type whose descriptor lays it out another way: `docs/
 3. It changed if its descriptor or kind is new, or if `abi_names_superseded` gives true: `docs/intern/abi/abi_moved.c.md`, *Functions*.
 4. If it did not change and has the same storage layout, it is the type declared.
 5. Else refuse it, unless this reload replaces each module that declares the type. In a group, the declarer can be another member.
-   A module states a type once. So refuse it if the new instance declared this type before, or a type with a field of it.
+   A module states a type once. So refuse it if the new instance declared this type before. If the fields change, refuse it too after a type with a field of it.
 6. Refuse it if a system of the new instance uses the type that it found: `docs/intern/abi/abi_found.c.md`.
 7. If it may, the declaration makes a new type, and keeps the old one in `was`.
 

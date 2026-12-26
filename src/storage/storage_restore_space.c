@@ -37,6 +37,8 @@ static uint32_t read_region(image_in_t *in, region_t *space, uint32_t step)
             "is no memory for the gaps of its free space"))
         return (0);
     read_gaps(in, space, &read, step);
+    if (in->why)
+        return (0);
     if (in->write) {
         space->count = read.count;
         space->used = read.used;
@@ -56,9 +58,10 @@ static uint32_t read_block(bridge_world_t *w, image_in_t *in, uint32_t i,
     b.type = image_u32(in);
     image_pad(in, 4);
     if (!image_check(in, b.at >= h->base + in->last && b.len
-        && b.len % HEAP_STEP == 0 && (uint64_t)b.at + b.len <= (uint64_t)
-        h->base + used && (b.type & ~HEAP_DYING) < w->max_types, "a "
-        "block of the heap is outside the heap or out of order"))
+        && ((b.at - h->base) | b.len) % HEAP_STEP == 0
+        && (uint64_t)b.at + b.len <= (uint64_t)h->base + used
+        && (b.type & ~HEAP_DYING) < w->max_types, "a block of the heap is "
+        "outside the heap or out of order"))
         return (0);
     in->last = b.at + b.len - h->base;
     image_get(in, w->shared + b.at, b.len);

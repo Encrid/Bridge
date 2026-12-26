@@ -39,12 +39,14 @@ static bool try_text(plan_world_t *p, const worded_t *w, bool deaf,
 }
 
 /* Draws a text until it has a place of the role, and it fits in a line. */
-static void make(worded_t *w, rules_rng_t *r, uint32_t breaks)
+static void make(worded_t *w, rules_rng_t *r, uint32_t turn)
 {
+    const uint32_t breaks = turn % B_KINDS;
     bool made = false;
 
     while (!made) {
         worded_draw(w, r, breaks);
+        w->turn = turn / B_KINDS;
         worded_write(w, r);
         made = worded_judge(w);
         made = breaks >= W_ROLES || (made && worded_spoil(w, r));
@@ -53,7 +55,10 @@ static void make(worded_t *w, rules_rng_t *r, uint32_t breaks)
     }
 }
 
-/* Each seed takes each role of a word and each limit WORDED_TIMES times. */
+/*
+** Each seed takes each role of a word and each limit WORDED_TIMES times. The
+** place of the role in the text is another one each time.
+*/
 bool rules_worded(rules_try_t *t)
 {
     static worded_t w;
@@ -65,7 +70,7 @@ bool rules_worded(rules_try_t *t)
     p = (plan_world_t){ .wide = true };
     ok = !plan_open(&p) || kept_fail(t, "no world: %s", plan_heard.error);
     for (uint32_t i = 0; ok && i < WORDED_TIMES * B_KINDS; i++) {
-        make(&w, &r, i % B_KINDS);
+        make(&w, &r, (uint32_t)t->seed * WORDED_TIMES * B_KINDS + i);
         ok = try_text(&p, &w, deaf, t);
     }
     plan_close(&p);

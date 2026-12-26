@@ -11,10 +11,13 @@ A new instance that finds the type in its `reload` holds it from then on. So the
 A `find` in a phase gives a type of a module that was loaded later. In the order of the loads alone, the finder starts first, and no list could then change the type.
 What the old instances hold tells who found a type and who declared it: the policy of a found slot is 0.
 
+A type can also have a field of a type that another member declares. If that type changes, the one with the field is laid out again, and it needs the new layout then.
+So a member that declares such a type, and not the type of the field, waits in the same way.
+
 ## The order
 
-Each step takes the first member that found no type of a member that is left.
-If each member that is left found such a type, 2 of them wait for each other, and the first one starts.
+Each step takes the first member that waits for no member that is left.
+If each member that is left waits, some of them wait for each other, and the first one that is left starts.
 The members come in the order of their loads, so the result is the same for each list of the host.
 
 A new version can also find a type that its old version did not. Nothing tells of that before the start, so such a group can be refused.
@@ -23,6 +26,7 @@ A new version can also find a type that its old version did not. Nothing tells o
 
 | Function | Result |
 | --- | --- |
-| `waits_for` | Whether a module holds a type that it did not declare, and that another one declared. |
+| `is_of` | Whether type `i` of a module is a found type that another one declared, or has a field of such a type. |
+| `waits_for` | Whether a module has a type that another one must declare first. |
 | `waits` | Whether a member waits for one of the members that are left. |
 | `reload_lead` | Puts each member after those that declared a type that it found. |

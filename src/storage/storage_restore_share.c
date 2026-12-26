@@ -32,13 +32,14 @@ static void read_range(bridge_world_t *w, image_in_t *in, module_t *m,
 
     range.len = image_u32(in);
     if (!image_check(in, range.at >= w->arena && (uint64_t)range.at
-        + range.len <= (uint64_t)w->arena + w->arena_len, "a share is "
-        "outside the persistent arena"))
+        + range.len <= (uint64_t)w->arena + w->arena_len
+        && ((range.at - w->arena) | range.len) % 8 == 0, "a share is outside "
+        "the persistent arena"))
         return;
     used = i + 1u < v[1] ? range.len : 0;
     if (i + 1u == v[1] && image_check(in, v[2] >= range.at && (uint64_t)v[2]
-        + v[3] == (uint64_t)range.at + range.len, "the use of a share is "
-        "outside the share"))
+        + v[3] == (uint64_t)range.at + range.len && v[3] % 8 == 0, "the use "
+        "of a share is outside the share"))
         used = v[2] - range.at;
     image_get(in, w->shared + range.at, used);
     image_pad(in, (8u - used % 8u) % 8u);
@@ -65,6 +66,8 @@ void storage_restore_share(bridge_world_t *w, image_in_t *in, module_t *m)
         v[i] = image_u32(in);
     if (!image_check(in, v[1] <= v[0] && 8ull * v[0] <= in->end - in->pos
         && (!v[0] || v[1]), "a share has more ranges than the image holds")
+        || !image_check(in, v[0] || !(v[2] | v[3]), "the use of a share is "
+            "outside the share")
         || !image_check_room(in, take_room(m, v[0]), "there is no memory "
             "for the ranges of a share"))
         return;

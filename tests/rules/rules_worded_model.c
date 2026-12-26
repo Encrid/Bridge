@@ -171,14 +171,16 @@ static bool spoil_end(worded_token_t *k, const char *word, rules_rng_t *r)
 /* Puts a wrong word in a place of the role of the trial, if it has one. */
 bool worded_spoil(worded_t *w, rules_rng_t *r)
 {
-    const uint32_t from = rules_below(r, w->n);
     const char *word = WRONG[rules_below(r, WRONGS)];
     worded_token_t *k = nullptr;
+    uint32_t count = 0;
     char format[200];
 
-    for (uint32_t i = 0; !k && i < w->n; i++)
-        if (w->k[(from + i) % w->n].role == w->breaks)
-            k = &w->k[(from + i) % w->n];
+    for (uint32_t i = 0; i < w->n; i++)
+        count += w->k[i].role == w->breaks;
+    for (uint32_t i = 0, at = count ? w->turn % count : 0; !k && i < w->n; i++)
+        if (w->k[i].role == w->breaks && !at--)
+            k = &w->k[i];
     if (!k || fits(w, k, word))
         return (false);
     snprintf(format, sizeof(format), "%s%s", get_text(w, k, word),

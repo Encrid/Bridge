@@ -111,6 +111,7 @@ typedef struct {
 typedef struct {
     uint32_t kind;
     uint32_t breaks;
+    uint32_t turn;
     worded_field_t f[WORDED_FIELDS];
     uint32_t fields;
     bool was;

@@ -1034,7 +1034,9 @@ A type that only modules of the list declare may change, and its rows move once.
 A type that another loaded module declares may not change, and the record names that module.
 
 The new instances start in the order in which the modules were loaded, whatever the order of the list. So the order of the list changes nothing.
-But a module that only found a type starts after the modules of the list that declared it.
+But a module that only found a type starts after the modules of the list that declared it. So does a module whose type has a field of a type that it does not declare.
+If each module that is left waits, the first one of them that was loaded starts.
+
 A type cannot change if a new instance that started before holds it with the old layout. The record names that module.
 An example is a module that was loaded first, and whose new version is the first one that finds the type, in its `reload`.
 
@@ -2184,6 +2186,7 @@ A function writes one of these records when it refuses the call, and gives 1:
 - `a module with the identity '<module>' is refused: an identity has the form namespace:name@version`
 - `no module '<module>' is loaded, so none is unloaded`
 - `module '<module>' is not reloaded: nothing of that name is loaded`
+- `module '<module>' is not reloaded: the group names it twice`
 
 The reason of `the world has stopped` is in *A stopped world*.
 A call from another thread while a call of the world runs gives 1 and writes no record: *The library*.
