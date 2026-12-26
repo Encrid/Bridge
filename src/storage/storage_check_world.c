@@ -57,6 +57,8 @@ void storage_keep_peaks(storage_t *r, uint32_t *peaks, bool put)
         else
             peaks[i] = *at[i];
     }
+    r->high_most = storage_most_ids(r) + 1u;
+    r->table_most = storage_most_tables(r) + 1u;
 }
 
 bool storage_check_world(storage_t *r, image_in_t *in)

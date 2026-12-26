@@ -44,5 +44,5 @@ A wrong value of these facts does no harm to the memory, so nothing counts them:
 | `check_heap` | Checks that the gaps and the blocks of the heap do not overlap. |
 | `check_arena` | Checks that the gaps and the shares of the arena do not overlap. |
 | `count_room` | Gives the count of places that the checks need. |
-| `storage_keep_peaks` | Copies out each peak of use, or puts each one back. |
+| `storage_keep_peaks` | Copies out each peak of use, or puts each one back. A copy also keeps the most entities and tables in the storage. |
 | `storage_check_world` | Runs all checks of the world. |
