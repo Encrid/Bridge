@@ -25,7 +25,7 @@ static int finish(const test_api_t *api, uint32_t k)
             8ull * rows);
         n += rows;
     }
-    if (n)
+    if (n && !planned.sliced[k])
         planned_queue(api);
     for (uint32_t i = 0; i < n; i++)
         api->destroy(api, ids[i]);

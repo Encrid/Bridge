@@ -78,7 +78,7 @@ void planned_add_system(const test_api_t *api, planned_line_t *l)
 
 /*
 ** k <phase> <run> <type> <before>: the next system, with a kind of enum
-** bridge_run.
+** bridge_run. It destroys what it walks, after n 2.
 */
 void planned_add_kind(const test_api_t *api, planned_line_t *l)
 {
@@ -96,6 +96,8 @@ void planned_add_kind(const test_api_t *api, planned_line_t *l)
     st.terms = test_put(api, &term, sizeof(term));
     st.name = test_put(api, name, 2);
     st.phase = test_put(api, phase, st.phase_len);
+    planned.drops[k] = planned.skips > 1;
+    planned.sliced[k] = st.run == BRIDGE_RUN_SPLIT;
     planned.systems[k] = api->add_system(api, test_put(api, &st, sizeof(st)));
 }
 
