@@ -25,6 +25,7 @@ static const rules_entry_t RULES[] = {
     { "named", rules_named },
     { "called", rules_called },
     { "late", rules_late },
+    { "unfit", rules_unfit },
     { "grown", rules_grown },
     { "barred", rules_barred },
     { "lives", rules_lives }

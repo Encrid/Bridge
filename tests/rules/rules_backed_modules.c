@@ -126,6 +126,21 @@ static bool judge(backed_t *b, plan_world_t *w, const char *identity,
     return (run(w, identity, t));
 }
 
+/* A backend that defines no entry for a module: the module does not load. */
+static bool try_undefined(plan_world_t *w, const plan_t *p, rules_try_t *t)
+{
+    static const char SAYS[] = "module 'test:undefined@0.1.0' did not load: "
+        "the tests' backend defines no entry 'declare' for this module";
+    backed_wants_t x = {};
+    const plan_module_t m = { .identity = "test:undefined@0.1.0",
+        .file = "undefined", .state = state, .ud = &x };
+
+    plan_forget();
+    return ((plan_load(w, p, &m) == 1 && plan_said(SAYS) && bridge_list_modules(
+        w->h.w, nullptr, 0) == 0) || kept_fail(t, "a module with no entries "
+        "says \"%s\"", plan_heard.error));
+}
+
 /* Modules with drawn demands, 1 after the other, on a backend that can can. */
 bool backed_try_modules(backed_t *b, uint32_t can, rules_try_t *t)
 {
@@ -152,5 +167,5 @@ bool backed_try_modules(backed_t *b, uint32_t can, rules_try_t *t)
         ok = ok && (!bridge_unload(w.h.w, NAMES[i]) || kept_fail(t, "%s does "
             "not unload: %s", NAMES[i], plan_heard.error));
     }
-    return (ok);
+    return (ok && try_undefined(&w, &p, t));
 }
