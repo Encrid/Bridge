@@ -10,7 +10,7 @@ The manifest tells a peer that joins the world how to build the same shape.
 | Modules | The count, then each module in the order of `modules`: its identity and its count of slices. |
 | Types | The count, then each type of `listed` by storage id. A type puts its id, its slot, its storage, its size, its fingerprint and its name. |
 | Systems | The count, then the full name of each entry of `systems`, in its order. |
-| Found types | For each module, `found_count`, then the storage id of each type of these slots, in the order of the slots. |
+| Found types | For each module, `found_count` and `asked_count`, then the storage id of each type of these slots, then of each asked type, in their order. |
 
 A storage id and a slot depend on the history of the world.
 The order of `systems` depends on it too, since a reload puts the systems of the new module last.
@@ -18,7 +18,8 @@ The jobs of a level run in that order, so an apply gives the systems of the worl
 
 A module can find a type in 1 world before it finds it in another one, so the shape leaves the found types out.
 The part is the last one, so an image of a version of Bridge without it ends there, and the reader can tell so.
-A module that found nothing costs 4 bytes in each delta.
+An observer can ask for a type after the barrier made its slots, so a take can meet an ask that waits. The peer must make that slot at the same barrier.
+A module that found nothing costs 8 bytes in each delta.
 
 ## Functions
 
