@@ -120,18 +120,34 @@ static inline backend_instance_t *tests_get_instance(const test_api_t *api)
     return ((backend_instance_t *)base);
 }
 
+void tests_claim(const backend_instance_t *i, enum tests_entry entry,
+    uint32_t left);
+
+/* What is left of the room of changes, or 0 if the header does not tell it. */
+static inline uint32_t tests_get_left(const backend_instance_t *i)
+{
+    const bridge_header_t *h = (const void *)i->api.private_base;
+
+    return (h->size > offsetof(bridge_header_t, changes_left)
+        ? h->changes_left : 0);
+}
+
 static inline uint64_t tests_enter(const test_api_t *api,
     enum tests_entry entry, const uint64_t *args)
 {
     backend_instance_t *i = tests_get_instance(api);
     uint64_t result = 0;
+    uint32_t left;
 
     if (!i->calling || (i->refused && !i->m->insists) || !i->fns[entry])
         return (0);
     if (i->calling != os_get_thread_id())
         return (0);
-    if (!i->fns[entry](i->uds[entry], args, &result))
+    left = tests_get_left(i);
+    if (!i->fns[entry](i->uds[entry], args, &result)) {
+        tests_claim(i, entry, left);
         return (result);
+    }
     i->refused = 1;
     return (0);
 }
