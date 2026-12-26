@@ -78,6 +78,11 @@ static int64_t null_phase(bridge_world_t *w)
     return (bridge_run_phase(w, nullptr));
 }
 
+static int64_t null_order(bridge_world_t *w)
+{
+    return (bridge_set_order(w, nullptr, 1));
+}
+
 static int64_t null_unload(bridge_world_t *w)
 {
     return (bridge_unload(w, nullptr));
@@ -152,6 +157,8 @@ static const struct {
     { "null terms", null_terms, -1, "no query matches: it gives no term" },
     { "a null phase", null_phase, 1, "phase '' is not one the deployment "
         "declared" },
+    { "a null order", null_order, 1, "[order] has 1 pairs Bridge cannot "
+        "read" },
     { "a null module to unload", null_unload, 1, "no module '' is loaded, "
         "so none is unloaded" },
     { "a null module that spawns", null_writer, 1, "no running module '' "

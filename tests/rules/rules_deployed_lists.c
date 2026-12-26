@@ -61,12 +61,12 @@ static void break_phase(deployed_t *d)
     }
 }
 
-/* A pair that names no 2 systems, a missing list, or a cycle of 2 pairs. */
+/* A pair that names no 2 systems, a bad list, or a cycle of 2 pairs. */
 static void break_order(deployed_t *d)
 {
     static const char *const BAD[10] = { nullptr, "", "a", "a:b", "a:b:c:d",
         ":b:c", "a::c", "a:b:", "a:b:c@1", "a:b:c" };
-    const uint32_t k = rules_below(&d->r, 12);
+    const uint32_t k = rules_below(&d->r, 13);
     const uint32_t i = rules_below(&d->r, 2);
 
     d->h.cfg.order = d->pairs;
@@ -74,6 +74,10 @@ static void break_order(deployed_t *d)
     if (k == 10) {
         d->h.cfg.order = nullptr;
         deployed_say(d, "[order] has 2 pairs Bridge cannot read");
+    } else if (k == 12) {
+        d->h.cfg.order_count = (1u << 31) + rules_below(&d->r, 9);
+        deployed_say(d, "[order] has %u pairs Bridge cannot read",
+            d->h.cfg.order_count);
     } else if (k == 11) {
         d->pairs[1] = (bridge_order_t){ d->pairs[0].after,
             d->pairs[0].before };
