@@ -28,19 +28,11 @@ typedef struct {
 } storage_test_t;
 
 typedef struct {
-    const bridge_backend_t *backends;
-    uint32_t backend_count;
     uint32_t threads;
     uint32_t tables;
     uint64_t columns;
     int64_t sparse_sets;
     int64_t direct_indexed;
-    bool asks_columns;
-    bool makes_world;
-    bool validated;
-    bool tracked;
-    bool ranged;
-    bool heaped;
 } storage_test_room_t;
 
 typedef struct {
@@ -80,8 +72,6 @@ typedef struct {
 
 void storage_test_hear(void *ud, const bridge_record_t *r);
 void storage_test_hear_nothing(void *ud, const bridge_record_t *r);
-
-void storage_test_hear_memory(void *ud, const bridge_record_t *r);
 
 void storage_test_hear_counts(void *ud, const bridge_record_t *r);
 
@@ -129,13 +119,8 @@ int storage_test_weigh_switch(storage_test_t *t);
 
 enum storage_test_end storage_test_call_guards(storage_test_t *t);
 enum storage_test_end storage_test_go_deep(storage_test_t *t);
-enum storage_test_end storage_test_grow_by_share(storage_test_t *t);
-enum storage_test_end storage_test_grow_past(storage_test_t *t);
-enum storage_test_end storage_test_config_bad_kind(storage_test_t *t);
 enum storage_test_end storage_test_measure(storage_test_t *t);
 enum storage_test_end storage_test_weigh(storage_test_t *t);
 enum storage_test_end storage_test_take_baseline(storage_test_t *t);
-
-enum storage_test_end storage_test_configure_live(storage_test_t *t);
 
 #endif
