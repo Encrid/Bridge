@@ -12,7 +12,7 @@
 
 static bool make_room(module_t *m)
 {
-    uint32_t most = BRIDGE_CUT(slices_slots) ? 0 : m->w->max_types;
+    uint32_t most = m->w->max_types * !BRIDGE_CUT(slices_slots);
 
     m->workers = calloc(m->split - 1u, sizeof(*m->workers));
     if (!m->workers)
