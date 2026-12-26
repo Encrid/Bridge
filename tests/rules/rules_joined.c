@@ -361,6 +361,36 @@ static bool load_strange(const joined_t *a, rules_try_t *t)
     return (ok);
 }
 
+static void set_small(host_t *h, [[maybe_unused]] void *ud)
+{
+    h->cfg.budget.sparse_sets = 2;
+    h->cfg.budget.direct_indexed = 2;
+}
+
+/*
+** A peer with room for 1 module only seeds, and loads module which. The place
+** that the server gave a type can be past its rooms, and the type works.
+*/
+static bool load_small(const joined_t *a, uint32_t which, rules_try_t *t)
+{
+    static joined_t s;
+    rules_bytes_t image = rules_take(a->w.h.w, -1);
+    bool ok;
+
+    s = (joined_t){ .w = { .wide = true, .roomy = true, .set = set_small },
+        .strange = true };
+    memcpy(s.share, a->share, sizeof(s.share));
+    ok = !plan_open(&s.w) && !bridge_seed_image(s.w.h.w, image.at,
+        (uint64_t)image.len) && load(&s, which, a->has[which])
+        && !bridge_spawn(s.w.h.w, ID[which], s.ids, 1);
+    free(image.at);
+    ok = ok || kept_fail(t, "a small peer does not load: %s",
+        plan_heard.error);
+    ok = ok && judge_types(&s, which, true, t);
+    plan_close(&s.w);
+    return (ok);
+}
+
 /*
 ** The columns that changed are those that the host wrote, with those that
 ** an attach moved. A round with no write changes none. The
@@ -443,6 +473,8 @@ bool rules_joined(rules_try_t *t)
         r.state = draw + 1;
         ok = open_server(&s[i], draw, t) && age(&s[i], &r, t);
     }
+    for (uint32_t i = 0; ok && i < JOINED_MODULES; i++)
+        ok = load_small(&s[0], i, t);
     ok = ok && load_strange(&s[0], t) && join(&s[0], &s[1], seeds, t)
         && follow(s, &r, t);
     for (uint32_t i = 0; i < 3; i++)
