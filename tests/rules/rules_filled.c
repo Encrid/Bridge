@@ -131,6 +131,22 @@ static void draw_setting(filled_t *x, rules_rng_t *r, uint32_t i)
     }
 }
 
+/* A setting of any kind that names no field. */
+static void draw_strange(filled_t *x, rules_rng_t *r)
+{
+    const enum filled_kind k = rules_below(r, FILLED_KINDS);
+    bridge_setting_t *s = &x->s[x->setting_count++];
+
+    x->f[x->count].items = rules_below(r, FILLED_ITEMS);
+    s->key = "f";
+    s->v = draw_value(x, r, k, &s->kind);
+    if (!rules_below(r, 3))
+        return;
+    draw_items(x, r, x->count, k);
+    s->kind = BRIDGE_LIST;
+    s->v.l = &x->lists[x->count];
+}
+
 /* A setting for most fields, for the plan, and at times for no field. */
 void filled_draw_settings(filled_t *x, rules_rng_t *r)
 {
@@ -152,8 +168,7 @@ void filled_draw_settings(filled_t *x, rules_rng_t *r)
             draw_setting(x, r, i);
     }
     if (!rules_below(r, 16))
-        x->s[x->setting_count++] = (bridge_setting_t){ "f", BRIDGE_INT, {},
-            { .i = 1 } };
+        draw_strange(x, r);
     for (uint32_t i = x->setting_count - 1; i; i--) {
         k = rules_below(r, i + 1);
         kept = x->s[i];

@@ -68,14 +68,14 @@ typedef struct {
 typedef struct {
     filled_names_t e;
     filled_names_t b;
-    filled_field_t f[FILLED_FIELDS + 1];
+    filled_field_t f[FILLED_FIELDS + 2];
     uint32_t count;
     uint32_t size;
     uint32_t align;
     bridge_setting_t s[FILLED_FIELDS + 2];
     uint32_t setting_count;
-    bridge_setting_list_t lists[FILLED_FIELDS + 1];
-    bridge_value_t items[FILLED_FIELDS + 1][FILLED_ITEMS + 1];
+    bridge_setting_list_t lists[FILLED_FIELDS + 2];
+    bridge_value_t items[FILLED_FIELDS + 2][FILLED_ITEMS + 1];
     char words[FILLED_WORDS][FILLED_LONG];
     uint32_t word_count;
     bridge_value_t lines[PLAN_LINES];

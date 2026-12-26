@@ -78,7 +78,7 @@ static const rules_part_t PARTS[] = {
     { "modules", "churn", 3 },
     { "modules", "share", 2 },
     { "modules", "ranged", 8 },
-    { "modules", "workers", 4 },
+    { "modules", "workers", 8 },
     { "modules", "usage", 4 },
     { "modules", "listed", 210 },
     { "order", "levels", 38 },

@@ -140,9 +140,11 @@ static const char *try_host(rules_world_t *s, uint64_t id)
     uint32_t room = 0;
 
     note("bridge_write", 12);
-    for (uint32_t i = 0; i < 4; i++)
-        if (!bridge_write(s->h.w, ME, &e[i], 1))
+    for (uint32_t i = 0; i < 4; i++) {
+        rules_forget();
+        if (!bridge_write(s->h.w, ME, &e[i], 1) || !*rules_last_say())
             return ("bridge_write");
+    }
     note("bridge_read_value", 17);
     if (bridge_read_value(s->h.w, id, s->types[RULES_POS],
         (bridge_buffer_t){}) != BRIDGE_READ_DEAD)
