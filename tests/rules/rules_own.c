@@ -30,18 +30,22 @@ static void write_before(uint8_t mask, char *out, size_t room)
 
 /*
 ** System i reads or writes T0, and states a random part of the earlier
-** ones. Trial x is loose when 2 systems that conflict have no chain of
-** before between them.
+** ones. In trial 0 they state each of them, and in trial 1 none, with a
+** write in each. Trial x is loose when 2 systems that conflict have no chain
+** of before between them.
 */
-static void plan_systems(own_trial_t *x, plan_t *p, rules_rng_t *r)
+static void plan_systems(own_trial_t *x, plan_t *p, rules_rng_t *r,
+    uint32_t trial)
 {
     char list[16];
     bool conflict;
 
     x->loose = false;
     for (uint32_t i = 0; i < OWN_SYSTEMS; i++) {
-        x->access[i] = 1 + rules_below(r, 2);
+        x->access[i] = trial == 1 ? 2 : 1 + rules_below(r, 2);
         x->before[i] = (uint8_t)(rules_below(r, 1u << i));
+        if (trial < 2)
+            x->before[i] = (uint8_t)(trial ? 0 : (1u << i) - 1u);
         x->reach[i] = x->before[i];
         for (uint32_t j = 0; j < i; j++)
             x->reach[i] |= x->before[i] >> j & 1 ? x->reach[j] : 0;
@@ -72,7 +76,8 @@ static bool is_in_order(const own_trial_t *x)
     return (ok);
 }
 
-static bool run_trial(rules_rng_t *r, uint32_t *reached, rules_try_t *t)
+static bool run_trial(rules_rng_t *r, uint32_t trial, uint32_t *reached,
+    rules_try_t *t)
 {
     static plan_world_t w;
     own_trial_t x;
@@ -82,7 +87,7 @@ static bool run_trial(rules_rng_t *r, uint32_t *reached, rules_try_t *t)
 
     w = (plan_world_t){};
     schedule_add_types(&p, "pa", 1);
-    plan_systems(&x, &p, r);
+    plan_systems(&x, &p, r, trial);
     ok = !plan_open(&w);
     if (x.loose)
         ok = ok && plan_load(&w, &p, &m) && plan_said("and their module "
@@ -112,7 +117,7 @@ bool rules_own(rules_try_t *t)
     bool ok = true;
 
     for (uint32_t i = 0; ok && i < 8; i++)
-        ok = run_trial(&r, reached, t);
+        ok = run_trial(&r, i, reached, t);
     printf("own: seed %llu: reached in-order %u, refused %u\n",
         (unsigned long long)t->seed, reached[0], reached[1]);
     return (ok && reached[0] && reached[1]);

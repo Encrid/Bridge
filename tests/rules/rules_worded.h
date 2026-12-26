@@ -60,6 +60,7 @@ enum worded_break : uint32_t {
     B_EMPTY,
     B_TWICE,
     B_LENGTH,
+    B_PADS,
     B_ROOM,
     B_BYTES,
     B_NUMBER,

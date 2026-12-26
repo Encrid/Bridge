@@ -27,11 +27,12 @@ static const char LAST[] = "test:last@0.1.0";
 constexpr uint32_t RAL_ALLOC = 40;
 constexpr uint32_t RAL_NAMER = 32;
 
-enum { RAL_IN_PLACE, RAL_PAST, RAL_EXHAUSTED, RAL_NO_FIT, RAL_GIVEN,
-    RAL_KINDS };
+enum { RAL_IN_PLACE, RAL_PAST, RAL_EXHAUSTED, RAL_SHRUNK, RAL_NO_FIT,
+    RAL_GIVEN, RAL_KINDS };
 
 static const char *const KINDS[RAL_KINDS] = { "grows in place",
-    "grows past a neighbour", "shares exhausted", "grows that do not fit",
+    "grows past a neighbour", "shares exhausted",
+    "grows in place given back", "grows that do not fit",
     "shares given back" };
 
 typedef struct {
@@ -67,7 +68,8 @@ static uint32_t judge(const ral_plan_t *p)
     if (extra > free)
         return (RAL_NO_FIT);
     if (!p->neighbour)
-        return (had + extra >= RAL_ALLOC ? RAL_IN_PLACE : RAL_EXHAUSTED);
+        return (had + extra >= RAL_ALLOC ? RAL_IN_PLACE : had ? RAL_SHRUNK
+            : RAL_EXHAUSTED);
     return (extra >= RAL_ALLOC ? RAL_PAST : RAL_EXHAUSTED);
 }
 
@@ -139,8 +141,9 @@ static bool grow(host_t *h, const ral_plan_t *p, rules_try_t *t)
     rc = bridge_reload(h->w, &a, 1);
     if (rc != (taken ? 0 : 1))
         return (ral_why(t, "the reload gave %d: %s", rc, ral_last_error()));
-    if (p->kind == RAL_EXHAUSTED && !ral_count(nullptr, p->next ? "alloc: its "
-        "persistent of" : "alloc: it stated that it keeps nothing"))
+    if ((p->kind == RAL_EXHAUSTED || p->kind == RAL_SHRUNK)
+        && !ral_count(nullptr, p->next ? "alloc: its persistent of"
+        : "alloc: it stated that it keeps nothing"))
         return (ral_why(t, "the reload was refused for another reason: %s",
             ral_last_error()));
     if (p->kind == RAL_NO_FIT && !ral_count(nullptr, "does not fit in the"))
@@ -183,8 +186,8 @@ static bool give_back(host_t *h, rules_rng_t *r, rules_try_t *t)
 
 static void plan(ral_plan_t *p, rules_rng_t *r, uint32_t trial)
 {
-    static const uint32_t forced[4] = { RAL_IN_PLACE, RAL_PAST,
-        RAL_EXHAUSTED, RAL_NO_FIT };
+    static const uint32_t forced[5] = { RAL_IN_PLACE, RAL_PAST,
+        RAL_EXHAUSTED, RAL_SHRUNK, RAL_NO_FIT };
     uint32_t tries = 0;
 
     do {
@@ -195,7 +198,7 @@ static void plan(ral_plan_t *p, rules_rng_t *r, uint32_t trial)
         p->huge = !rules_below(r, 16);
         p->kind = judge(p);
         tries++;
-    } while (trial < 4 && p->kind != forced[trial] && tries < 1000);
+    } while (trial < 5 && p->kind != forced[trial] && tries < 1000);
 }
 
 bool rules_share(rules_try_t *t)
