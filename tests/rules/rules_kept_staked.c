@@ -29,6 +29,7 @@ typedef struct {
     uint64_t ids[STAKED_IDS];
     uint32_t has[STAKED_IDS];
     bool named[STAKED_IDS];
+    bool bare;
 } staked_t;
 
 static bool load_owner(staked_t *s)
@@ -37,11 +38,15 @@ static bool load_owner(staked_t *s)
     plan_t p = {};
 
     for (uint32_t k = 0; k < STAKED_READ; k++)
-        plan_add(&p, "t 1 1 4 4 %s { uint32_t v; }", NAMES[k]);
+        plan_add(&p, "t 1 %u 4 4 %s { uint32_t v; }", s->w.wide ? 1u << k
+            : 1, NAMES[k]);
     return (!plan_load(&s->w, &p, &m));
 }
 
-/* The module reads the first types, and names each drawn entity. */
+/*
+** The module reads the first types, and names each drawn entity. A bare one
+** names no type.
+*/
 static bool load_other(staked_t *s)
 {
     const plan_module_t m = { .identity = ME, .file = "planned-two" };
@@ -51,9 +56,10 @@ static bool load_other(staked_t *s)
     size_t to = 6;
     plan_t p = {};
 
-    for (uint32_t k = 0; k < STAKED_READ; k++)
+    for (uint32_t k = 0; !s->bare && k < STAKED_READ; k++)
         plan_add(&p, "f %s 4", NAMES[k]);
-    plan_add(&p, "t 1 1 4 4 %s { uint32_t v; }", NAMES[STAKED_READ]);
+    if (!s->bare)
+        plan_add(&p, "t 1 1 4 4 %s { uint32_t v; }", NAMES[STAKED_READ]);
     for (uint32_t k = 0; k < STAKED_IDS; k++) {
         at += (size_t)snprintf(ids + at, sizeof(ids) - at, "%s%u,%u",
             k ? "," : "", (uint32_t)(s->ids[k] >> 32), (uint32_t)s->ids[k]);
@@ -116,10 +122,10 @@ bool rules_staked(rules_try_t *t)
     rules_rng_t r = { t->seed ^ 0x9159015a3070dd17ull };
     bool ok = true;
 
-    for (uint32_t i = 0; ok && i < 4; i++) {
-        s = (staked_t){ .w = { .wide = i % 2 != 0 } };
+    for (uint32_t i = 0; ok && i < 6; i++) {
+        s = (staked_t){ .w = { .wide = i % 2 != 0 }, .bare = i > 3 };
         for (uint32_t k = 0; k < STAKED_IDS; k++) {
-            s.has[k] = rules_below(&r, 1u << STAKED_TYPES);
+            s.has[k] = rules_below(&r, 1u << (STAKED_TYPES - s.bare));
             s.named[k] = rules_below(&r, 4) != 0;
         }
         ok = !plan_open(&s.w) && load_owner(&s) && !bridge_spawn(s.w.h.w,

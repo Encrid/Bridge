@@ -7,7 +7,10 @@
 
 #include "rules_relay.h"
 
-/* The old pl:C had the field zz, which pl:C lacks now. */
+/*
+** The old pl:C had the field zz, or gr, which pl:C lacks now. The old name gr
+** of the field fr does not count, since the old pl:C has fr too.
+*/
 void relay_spoil_drop(relay_trial_t *x, rules_rng_t *r)
 {
     relay_struct_t *s = &x->old.c;
@@ -17,6 +20,8 @@ void relay_spoil_drop(relay_trial_t *x, rules_rng_t *r)
         s->f[i] = s->f[i - 1];
     s->f[at] = (relay_field_t){ "zz", (uint8_t)rules_below(r, 10), 1,
         RELAY_PRIM };
+    if (rules_below(r, 2))
+        snprintf(s->f[at].name, sizeof(s->f[at].name), "gr");
     s->n++;
 }
 
