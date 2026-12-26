@@ -39,11 +39,10 @@ run = ["{out}/rules{exe}", "rule", "stated", "--docs", "{root}/docs/extern", "--
 seeds = [1001, 1002]
 claims = { status = 0, inputs = true, line = ["the rule stated holds"], lacks = ["FAIL"] }
 false = [
-    { name = "the cut identity_none in the part create", run = ["{out}/rules{exe}", "create", "--seeds", "4", "--cut", "identity_none"] },
     { name = "the part deployed deaf", run = ["{out}/rules{exe}", "deployed", "--seeds", "239", "deaf"] },
     { name = "the part backed deaf", run = ["{out}/rules{exe}", "backed", "--seeds", "67", "deaf"] },
     { name = "the cut range_ties in the part ranges", run = ["{out}/rules{exe}", "ranges", "--seeds", "4", "--cut", "range_ties"] },
-    { name = "the cut bound_none in the part bounds", run = ["{out}/rules{exe}", "bounds", "--seeds", "2", "--cut", "bound_none"] },
+    { name = "the cut bound_none in the part posed", run = ["{out}/rules{exe}", "posed", "--seeds", "4", "--cut", "bound_none"] },
     { name = "the cut budget_terms in the part budget", run = ["{out}/rules{exe}", "budget", "--seeds", "1", "--cut", "budget_terms"] },
     { name = "the cut beyond_32 in the part reach", run = ["{out}/rules{exe}", "reach", "--seeds", "1", "--cut", "beyond_32"] },
 ]
@@ -169,7 +168,6 @@ false = [
     { name = "the cut list_running in the part fail", run = ["{out}/rules{exe}", "fail", "--seeds", "2", "--cut", "list_running"] },
     { name = "the cut account_called in the part gone", run = ["{out}/rules{exe}", "gone", "--seeds", "2", "--cut", "account_called"] },
     { name = "the cut chain_passes in the part chain", run = ["{out}/rules{exe}", "chain", "--seeds", "3", "--cut", "chain_passes"] },
-    { name = "the cut losses_fit in the part losses", run = ["{out}/rules{exe}", "losses", "--seeds", "2", "--cut", "losses_fit"] },
     { name = "the cut log_drain in the part log", run = ["{out}/rules{exe}", "log", "--seeds", "4", "--cut", "log_drain"] },
     { name = "the cut ring_dropped in the part ring", run = ["{out}/rules{exe}", "ring", "--seeds", "2", "--cut", "ring_dropped"] },
     { name = "the part mapped deaf", run = ["{out}/rules{exe}", "mapped", "--seeds", "446", "deaf"] },

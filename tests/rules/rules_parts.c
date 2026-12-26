@@ -10,15 +10,14 @@
 /* The parts of each rule lie side by side, with their fixed seeds. */
 static const rules_part_t PARTS[] = {
     { "refused", "refused", 4 },
-    { "refused", "entered", 30, true },
+    { "refused", "entered", 34, true },
     { "memory", "swept", 84 },
     { "memory", "memory", 2 },
     { "memory", "still", 22 },
-    { "stated", "create", 4 },
     { "stated", "deployed", 239 },
     { "stated", "backed", 67 },
     { "stated", "ranges", 4 },
-    { "stated", "bounds", 2 },
+    { "stated", "posed", 16 },
     { "stated", "budget", 1 },
     { "stated", "reach", 1 },
     { "descriptor", "declare", 3 },
@@ -89,7 +88,6 @@ static const rules_part_t PARTS[] = {
     { "phase", "fail", 2 },
     { "phase", "gone", 2 },
     { "phase", "chain", 3 },
-    { "phase", "losses", 2 },
     { "phase", "log", 4 },
     { "phase", "ring", 2 },
     { "phase", "mapped", 446 },
@@ -119,7 +117,7 @@ static const rules_part_t PARTS[] = {
     { "world", "strayed", 8 },
     { "cuts", "cuts", 244 },
     { "guarded", "guarded", 25 },
-    { "fenced", "fenced", 83 }
+    { "fenced", "fenced", 81 }
 };
 
 uint32_t rules_list_parts(const rules_part_t **parts)

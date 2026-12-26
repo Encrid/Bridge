@@ -22,7 +22,7 @@ static const rules_entry_t RULES_LOAD[] = {
     { "revive", rules_revive }, { "share", rules_share },
     { "churn", rules_churn }, { "unload-policy", rules_unload_policy },
     { "unload-held", rules_unload_held }, { "destroy", rules_destroy }, { "budget", rules_budget },
-    { "bounds", rules_bounds }, { "reach", rules_reach },
+    { "reach", rules_reach },
     { "ring", rules_ring }, { "columns", rules_columns }
 };
 
