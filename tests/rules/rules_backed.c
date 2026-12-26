@@ -112,10 +112,35 @@ static bool try_kept(backed_t *b, rules_try_t *t)
         "a library %s after its last world", stays ? "is gone" : "stays")));
 }
 
+/* A granule, a reservation or a guard past its most, or an odd granule. */
+static bool try_spans(backed_t *b, rules_try_t *t)
+{
+    static const char *const NAMES[2] = { "reservation", "guard" };
+    const uint32_t k = rules_below(&b->r, 4);
+    int64_t v = k < 2 ? (1ll << 62) + 1 + rules_below(&b->r, 2)
+        * (int64_t)(rules_next(&b->r) >> 3) : 3ll << rules_below(&b->r, 28);
+
+    b->h.backends[1].library = BRIDGE_TESTS_PATH;
+    (void)backed_draw_capabilities(b);
+    b->can[0].v.i &= ~(int64_t)BACKED_COPY;
+    if (k == 3)
+        v = rules_below(&b->r, 2) ? 1ll << (31 + rules_below(&b->r, 32)) : -1;
+    b->can[k < 2 ? 1 + k : 3].v.i = v;
+    if (k < 2)
+        snprintf(b->says, sizeof(b->says), "backend 'plain' states a %s of "
+            "%lld bytes, and the most is 4611686018427387904", NAMES[k],
+            (long long)v);
+    else
+        snprintf(b->says, sizeof(b->says), "backend 'plain' states a granule "
+            "of %llu, and a granule is 0, or a power of two up to "
+            "1073741824", (unsigned long long)v);
+    return (try_refused(b, t));
+}
+
 bool rules_backed(rules_try_t *t)
 {
     static bool (*const TRIES[BACKED_KINDS])(backed_t *, rules_try_t *)
-        = { try_library, try_settings, try_kept };
+        = { try_library, try_settings, try_kept, try_spans };
     static backed_t b;
     bool ok = true;
 
@@ -133,7 +158,7 @@ bool rules_backed(rules_try_t *t)
         reached[kind]++;
     }
     printf("backed: seed %llu: %u libraries, %u lists of settings, %u "
-        "backends\n", (unsigned long long)t->seed, reached[0], reached[1],
-        reached[2]);
+        "backends, %u spans\n", (unsigned long long)t->seed, reached[0],
+        reached[1], reached[2], reached[3]);
     return (ok);
 }

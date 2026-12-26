@@ -15,7 +15,7 @@
 ** cannot keep refuses the module. Each refusal has 1 text, by *A backend*
 ** and *bridge_module_config_t* of docs/extern/bridge.h.md.
 */
-constexpr uint32_t BACKED_KINDS = 3;
+constexpr uint32_t BACKED_KINDS = 4;
 constexpr uint32_t BACKED_TRIES = 24;
 constexpr uint32_t BACKED_SETTINGS = 5;
 constexpr uint32_t BACKED_ITEMS = 4;
