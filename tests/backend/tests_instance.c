@@ -56,20 +56,34 @@ BACKEND_EXPORT void instance_destroy(backend_instance_t *i)
     free(i);
 }
 
+/* A limit comes to a module only if its source demands it. */
+void tests_demand(const backend_instance_t *i, enum backend_capability kind)
+{
+    if (i->m->demands & kind)
+        return;
+    printf("FAIL: a limit of the kind %u, and the module demands %u\n",
+        (uint32_t)kind, (uint32_t)i->m->demands);
+    (void)fflush(stdout);
+    abort();
+}
+
 BACKEND_EXPORT void instance_set_work_limit(backend_instance_t *i,
     uint64_t units)
 {
+    tests_demand(i, BACKEND_WORK_LIMIT);
     i->bounded = 1;
     i->work = units;
 }
 
 BACKEND_EXPORT void instance_set_timeout(backend_instance_t *i, uint64_t nanos)
 {
+    tests_demand(i, BACKEND_TIMEOUT);
     i->timeout = nanos;
 }
 
 BACKEND_EXPORT void instance_set_memory_limit(backend_instance_t *i,
     uint64_t bytes)
 {
+    tests_demand(i, BACKEND_MEMORY_LIMIT);
     i->memory_limit = bytes;
 }

@@ -33,7 +33,8 @@ static const char *const OURS[] = { "trapped: the module asked for it",
     "it was handed <values>", "this backend adopts no block",
     "the module asks it to fail", "no exported function '<export>'",
     "cannot open the library '<path>'",
-    "the tests' backend defines no entry '<entry>' for this module" };
+    "the tests' backend defines no entry '<entry>' for this module",
+    "it was not handed both memories" };
 
 /* Takes each quote of 1 line that has a space in it. */
 static void take_quotes(char *at)

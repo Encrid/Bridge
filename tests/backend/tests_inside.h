@@ -76,6 +76,9 @@ struct backend_module {
     bool unanswered;
     uint32_t reshaped;
     uint32_t header;
+    uint32_t before;
+    uint32_t after;
+    enum backend_capability demands;
 };
 
 constexpr uint32_t TESTS_OWN_BYTES = 64;
@@ -181,6 +184,7 @@ static inline bool tests_knows_header(const test_api_t *api, uint32_t known,
 }
 
 uint32_t tests_count_lives(void);
+void tests_demand(const backend_instance_t *i, enum backend_capability kind);
 void tests_fill_api(test_api_t *api);
 uint32_t tests_find_reshape(void *lib);
 
