@@ -26,6 +26,9 @@ typedef struct {
 [[gnu::format(printf, 2, 3)]] int reload_refuse(const reloading_t *r,
     const char *format, ...);
 
+void reload_order(bridge_world_t *w, reloading_t *reloads,
+    const bridge_artifact_t *artifacts, uint32_t count);
+
 [[nodiscard]] int reload_check(reloading_t *r);
 
 [[nodiscard]] int reload_grow_share(reloading_t *r);

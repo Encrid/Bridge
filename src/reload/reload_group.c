@@ -13,6 +13,7 @@ static void undo_member(bridge_world_t *w, reloading_t *r)
 {
     uint32_t i = 0;
 
+    r->old->anew = nullptr;
     reload_undo(r);
     while (i < w->system_count) {
         if (w->systems[i]->m == r->old)
@@ -21,14 +22,12 @@ static void undo_member(bridge_world_t *w, reloading_t *r)
     }
 }
 
-static int validate_group(bridge_world_t *w, reloading_t *reloads,
-    const bridge_artifact_t *artifacts, uint32_t count)
+static int validate_group(reloading_t *reloads, uint32_t count)
 {
     uint32_t i = 0;
     bool cut = BRIDGE_CUT(reload_group_version);
 
     while (i < count) {
-        reloads[i] = (reloading_t){ .w = w, .a = &artifacts[i] };
         if (reload_check(&reloads[i]))
             return (1);
         if (!(reloads[i].on->capabilities & BACKEND_SIDE_BY_SIDE))
@@ -47,7 +46,7 @@ static uint32_t start_members(bridge_world_t *w, reloading_t *reloads,
 {
     uint32_t i = 0;
 
-    while (i < count) {
+    for (; i < count; i++) {
         if (reload_grow_share(&reloads[i]) || reload_make_record(&reloads[i]))
             return (i);
         reload_take_cursors(&reloads[i]);
@@ -56,7 +55,7 @@ static uint32_t start_members(bridge_world_t *w, reloading_t *reloads,
         if (module_start(reloads[i].n, &(module_start_t){ reloads[i].a,
             reloads[i].demands, "reload" }, &reloads[i].err))
             break;
-        i++;
+        reloads[i].old->anew = reloads[i].n;
     }
     if (i < count) {
         if (reloads[i].n->priv)
@@ -96,7 +95,8 @@ int bridge_reload_group_now(bridge_world_t *w,
 
     if (count && !reloads)
         return (bridge_lacks(w, nullptr, "a group reload's records"));
-    if (!count || validate_group(w, reloads, artifacts, count))
+    reload_order(w, reloads, artifacts, count);
+    if (!count || validate_group(reloads, count))
         return (group_fail(w, reloads, 0, count));
     done = start_members(w, reloads, count);
     if (done < count || schedule_build(w, why, sizeof(why))
