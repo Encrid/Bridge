@@ -39,6 +39,8 @@ enum filled_kind : uint32_t {
     FILLED_ENUM,
     FILLED_MASK,
     FILLED_STRUCT,
+    FILLED_KEEP,
+    FILLED_CLEAR,
     FILLED_KINDS
 };
 
