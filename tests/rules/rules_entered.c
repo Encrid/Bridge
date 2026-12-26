@@ -200,6 +200,8 @@ bool rules_entered(rules_try_t *t)
         ok = !bridge_run_phase(s[0].w.h.w, "update");
         if (ok && between)
             call(&s[0], 0, 0);
+        if (ok && between && !strcmp(s[0].f->name, "bridge_destroy"))
+            s[0].w.h.w = nullptr;
         ok = ok && judge_inside(&s[0], thread, t);
         if (!thread)
             (void)bridge_set_trace(s[0].w.h.w, hear_step, &s[0]);
