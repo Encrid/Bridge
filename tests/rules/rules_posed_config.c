@@ -92,13 +92,14 @@ static void pass_identity(posed_t *p)
         "bytes is refused: an identity has at most 127 bytes", want);
 }
 
+/* 10 seeds in a row take each bad form. */
 static void break_identity(posed_t *p)
 {
     static const char *const BAD[10] = { "game", "game:fp", "game@1", ":fp@1",
         "game:@1", "game:fp@", "game:fp:x@1", "game:fp@1@2", "@game:fp",
         "game:fp@1:2" };
 
-    p->a.cfg.identity = BAD[rules_below(&p->r, 10)];
+    p->a.cfg.identity = BAD[p->seed % 10];
     snprintf(p->says, sizeof(p->says), "a module with the identity '%s' is "
         "refused: an identity has the form namespace:name@version",
         p->a.cfg.identity);
