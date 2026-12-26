@@ -152,7 +152,9 @@ typedef struct {
 /*
 ** A wide world has sparse sets, direct-indexed types, references and, if not
 ** untracked, stamps. A roomy one is wide, with room for 8 types of each
-** storage layout. The function set changes the config as the last step.
+** storage layout. The function set changes the config as the last step. From
+** plan_open to plan_close it holds the library of the module planned open, so a
+** load does not read the file again.
 */
 typedef struct {
     host_t h;
@@ -169,6 +171,7 @@ typedef struct {
     bool wide;
     bool roomy;
     bool untracked;
+    void *held;
 } plan_world_t;
 
 extern plan_heard_t plan_heard;
