@@ -9,6 +9,8 @@ The job of a worker holds the same list. `schedule_run_job` runs on a worker onl
 Before the hand-out, `sync_worker` copies the layout of the header and the span region from the module into the worker.
 It copies the header and the spans only when the module was published again, or a system filtered its spans: `published` counts both.
 
+A barrier counts only the modules in `published`. A worker can be on the work list too, for its own changes. If its count grew there, it would equal that of the module, and the slice would keep the old spans.
+
 A new worker starts with a `published` that differs from that of the module, so its first hand-out copies.
 A pinned module gives the jobs of its workers to its own thread, so its slices run one after another.
 
@@ -31,4 +33,4 @@ Thus the profile counts each slice as a call. The trace gives a begin and an end
 | `schedule_hand_slices` | Adds a job for each worker of the module of a job to the batch. |
 | `fold_one` | Folds the result of one slice into the system, and clears the slice. |
 | `schedule_fold_slices` | Folds each slice of a system, in slice order. |
-| `schedule_room_slices` | Grows the room of a dispatch and of the runs of a barrier for the workers. 1 if the memory is short. |
+| `schedule_room_slices` | Grows the room of a dispatch, of the pool and of the runs of a barrier for the workers. 1 if the memory is short. |

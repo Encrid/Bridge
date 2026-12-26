@@ -60,7 +60,7 @@ static int check_room(declaring_t *g)
     bool changed = was && !abi_is_same_layout(was, g);
     uint32_t early = BRIDGE_CUT(budget_types);
 
-    changed = changed || (was && abi_names_superseded(was));
+    changed = changed || (was && abi_names_relaid(was));
     if (changed && abi_relay(m, was, g->d.kind, &g->s))
         return (1);
     if (w->type_count + early >= w->max_types)

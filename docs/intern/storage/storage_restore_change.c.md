@@ -18,7 +18,7 @@ The value must then keep its own rules: `docs/intern/storage/storage_restore_pay
 
 | Function | Result |
 | --- | --- |
-| `find_declared` | Gives the declared type of a module at a storage id, and tells if the module may write it. |
+| `find_declared` | Gives the declared type of a module at a storage id, and tells if the module may write it. It leaves out the slots found in a phase, as no change that waits names one. |
 | `is_change_fit` | Tells if the size of a change fits its op and its type. |
 | `put_change` | Writes a change and its value into the queue. |
 | `storage_restore_change` | Reads one change. Gives its length in the queue, or 0 after a refusal. |

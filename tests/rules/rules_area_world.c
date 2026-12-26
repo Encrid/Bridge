@@ -10,12 +10,15 @@
 #include "rules_cuts.h"
 #include "rules_filled.h"
 #include "rules_kept.h"
+#include "rules_posed.h"
+#include "rules_worded.h"
 
 static const rules_entry_t WORLD_RULES[] = {
     { "settings", rules_settings },
     { "filled", rules_filled },
     { "log", rules_log },
-    { "create", rules_create },
+    { "posed", rules_posed },
+    { "worded", rules_worded },
     { "deployed", rules_deployed },
     { "entered", rules_entered },
     { "backed", rules_backed },
@@ -48,7 +51,7 @@ bool world_fail(rules_try_t *t, const char *format, ...)
 
 void world_set_host(host_t *h)
 {
-    host_init(h, 0, nullptr);
+    host_init(h);
     h->cfg.backend_count = 1;
     h->sink = world_hear;
     world_forget();

@@ -30,7 +30,6 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `storage_drop_lists` | An unload that takes a type from its carriers does not free the lists of that type. |
 | `storage_image_zero` | A place of an image that takes more than 8 zero bytes gets a byte of 1 in each 8 of them but the last. |
 | `storage_keep_block` | A table that enters the list of kept tables gives no bytes back to `[budget] columns`. |
-| `storage_marks_rows` | The refresh of the marks keeps the mark of a table with another count of rows, when no stamp is new. |
 | `storage_marks_shape` | The refresh of the marks keeps the mark of a table whose types took another size or another storage. |
 | `storage_resize_dropped` | `apply_resize` calls `count_dropped` with the id 0. So a resize of an entity that is not placed counts nowhere. |
 | `storage_resize_freed` | `storage_resize_gone` does not call `is_alive`. So it passes an id of the generation after a freed index. |
@@ -95,3 +94,21 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `move_refs_first` | A move counts the references in the order of its entities, so one can lack those that a later one gives back. |
 | `read_past` | A delta reads the stamp of 1 reference past the last one. |
 | `handed_freed` | The cells of a table that was given back still say that it carries its types. |
+| `reload_group_rival` | A change of a type in a group passes over the new instances that hold the type as it was. |
+| `reload_group_order` | The new instances of a group start as the host lists them. |
+| `reload_group_finder` | A module of a group that found a type can start before the one that declared it. |
+| `reload_group_field` | A field of a type states no order in a group: the module that declared the type of the field can start last. |
+| `reload_holds_old` | After a move to another storage layout, a type of another module still has a field of the old type. |
+| `reload_holds_relaid` | The holder of a type gets the new type also when its layout changed. |
+| `moved_names_moved` | A type counts as changed when a field type only moved to another storage layout. |
+| `reload_config` | A reload forgets the settings component of the module. |
+| `declare_twice` | A new instance can state a type 2 ways. |
+| `publish_worker` | A barrier counts a worker as published, so its slice can keep old spans. |
+| `backend_stays` | The end of a world leaves its backends as they are. |
+| `slices_slots` | A module with slices gets no room for the slots of later finds, so a find moves the lists that its slices read. |
+| `slices_jobs` | The pool has room for the jobs of the systems only, and not for those of the slices. |
+| `trace_name_moves` | The end of a run gives the name of its system at another address than the begin. |
+| `image_asked` | An image leaves out the types that wait for a barrier. |
+| `usage_most_ids` | The most entities are those of the last image. |
+| `usage_most_tables` | The most tables are those of the last image. |
+| `image_say_first` | The reason of a refused image names the type where the walk stopped, also when the world has it as it is. |

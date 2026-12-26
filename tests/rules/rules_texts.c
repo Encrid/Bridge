@@ -20,7 +20,7 @@ static const char *const NAMES[DOCS] = { "bridge.h.md", "bridge_abi.h.md",
 static char docs[DOCS][DOC_ROOM];
 static const char *lines[LINES];
 static uint32_t line_count;
-static bool told[LINES];
+static bool told[2][LINES];
 static bool is_new;
 static bool is_cut;
 static char strange[STRANGE][512];
@@ -32,7 +32,13 @@ static _Atomic uint32_t astray;
 static const char *const OURS[] = { "trapped: the module asked for it",
     "it was handed <values>", "this backend adopts no block",
     "the module asks it to fail", "no exported function '<export>'",
-    "cannot open the library '<path>'" };
+    "cannot open the library '<path>'",
+    "the tests' backend defines no entry '<entry>' for this module",
+    ("the tests' backend opens a module's library by its path, and was "
+        "handed neither that nor bytes that are it"),
+    "it was not handed both memories", "trapped: the timeout passed",
+    "trapped: the work limit is used up",
+    "nothing answers its import 'elsewhere::number'" };
 
 /* Takes each quote of 1 line that has a space in it. */
 static void take_quotes(char *at)
@@ -126,7 +132,10 @@ static bool is_end(const char *text, size_t len)
     return (false);
 }
 
-/* Each line that the text fits is told: some lines have no word of their own. */
+/*
+** Each line that the text fits is told: some lines have no word of their own.
+** A cut text fits lines that it is not of, so it tells none of the others.
+*/
 static bool is_text(const char *text, size_t len)
 {
     bool found = false;
@@ -134,8 +143,8 @@ static bool is_text(const char *text, size_t len)
     for (uint32_t i = 0; i < line_count; i++) {
         if ((is_cut && *lines[i] == '<') || !fits(lines[i], text, len))
             continue;
-        is_new = is_new || !told[i];
-        told[i] = true;
+        is_new = is_new || !told[is_cut][i];
+        told[is_cut][i] = true;
         found = true;
     }
     return (found);

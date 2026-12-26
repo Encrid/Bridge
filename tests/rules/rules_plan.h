@@ -34,11 +34,18 @@
 ** - p <on_unload>: the policy of the types that the next lines declare.
 ** - f <name> <size>: finds a type, as api->find does. With a size that is
 **   not 0, it has a place in the plan as one of the letter t.
-** - g <count> <stem>: the system sa finds the types <stem>0, <stem>1, ... at
-**   each run, and says "found" with how many gave a slot.
+** - g <count> <stem> <kept> <gives>: the system sa finds the types <stem>0,
+**   <stem>1, ... at each run, and says "found" with how many gave a slot. If
+**   gives is 1, each slice of a split system gives the first type of the plan
+**   to a new entity. If it is 2, the observer oa finds them, and not sa.
 ** - l 1: each system of the letter s says "led" too, with the first 4
 **   types that have a column in its first span, as bits. With l 2, it says
-**   "carried" with the count of the entities that have the first type.
+**   "carried" with the count of the entities that have the first type. With
+**   l 3, it says "owned" with the owned ranges and the sum of their bytes.
+**   With l 4, init and each system say "head" with the size of the header,
+**   and the slice and 65536 times the slices that follow it, and "given" with
+**   the place and the count of the settings. Init says "word" with some
+**   places of the header too, and what is there.
 ** - a <run> <changes>: the actor ca or cb, a system of the phase update of a
 **   kind of enum bridge_run. It runs after the actor before it.
 ** - c <actor> <run> <calls>: what an actor calls at a run of it, from 1, 4
@@ -55,8 +62,8 @@
 ** - b <events> <name> <phase> <terms> <changes> <count> <before> <count>: a
 **   system, or an observer, with lists of slots that go over as they are:
 **   tests/modules/planned_state_raw.c.
-** - k <phase> <run> <type> <before>: a system in order that reads its type,
-**   of a kind of enum bridge_run. It says "ran" as the system of the letter s.
+** - k <phase> <run> <terms> <before> <changes>: a system in order, of a kind
+**   of enum bridge_run. It says "ran" as the system of the letter s.
 ** - d <kind> <on_unload> <storage> <on_destroy> <on_clone> <size> <align>
 **   <zero> <name> <descriptor>: a type whose numbers go over as they are.
 **   The byte of the name before the place zero is 0, if that is not 0. The
@@ -70,6 +77,17 @@
 **   are idle, 1, or not, 0, or destroy what they walk, 2.
 ** - m <bytes> <writes>: takes the bytes of the share, and writes 1 in each. If
 **   writes is 1, the system sa writes 4 to 7 of them at each run.
+** - w <at> <count>: at each run, the system sa writes the count of the list
+**   at a byte of its first type, in each row of its first table.
+** - j <lines>: 5 numbers for each line: an observer or 0, a system, a level,
+**   the place of the text from the start of the scratch arena, and its length.
+**   The system sa writes them in the ring as they are:
+**   tests/modules/planned_lines.c.
+** - h <when> <entry> <words>: 1 late call of alloc or of find, in the system sa
+**   or in shutdown: tests/modules/planned_late.c.
+** - y <type>: the module says "acts", if no line before was refused.
+** - u <bytes> <elements> <nanos> <units> <rest>: the module uses so much of
+**   what a limit can bound: tests/modules/planned_use.c.
 ** A list is "-", or numbers that a comma parts. A term is
 ** <type>.<access>.<operator>, and a target term adds 16 times its field to its
 ** operator. A type, a system and an observer are each named by their place in
@@ -87,6 +105,7 @@ typedef struct {
     uint32_t arg[2];
     uint32_t place;
     uint32_t barriers;
+    uint32_t len;
     uint8_t level;
 } plan_record_t;
 
@@ -171,6 +190,7 @@ uint32_t plan_find_type(bridge_world_t *w, const char *name);
 
 void plan_add(plan_t *p, const char *format, ...);
 void plan_hear(void *ud, const bridge_record_t *r);
+void plan_trace(void *ud, const bridge_trace_t *t);
 void plan_forget(void);
 bool plan_said(const char *text);
 uint32_t plan_count_said(const char *text, const char *identity);

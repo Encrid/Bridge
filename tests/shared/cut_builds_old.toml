@@ -5,8 +5,8 @@ sources = ["src/**/*.c"]
 defines = ["BRIDGE_BUILDING", "BRIDGE_TEST_BUILD"]
 
 [[artifact]]
-name = "seam-cut"
+name = "rules-cut"
 kind = "program"
 test = true
-sources = ["tests/seam/*.c"]
+sources = ["tests/rules/*.c"]
 link = ["{out}/bridge-cut.a"]

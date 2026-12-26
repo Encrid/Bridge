@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "rules_area_world.h"
 #include "rules_plan.h"
 #include "rules_spoiled.h"
 
@@ -111,8 +112,8 @@ typedef struct {
     uint32_t images[2];
     uint32_t deltas[2];
     uint32_t used;
-    uint64_t facts[2];
-    uint64_t missed[2];
+    bool facts[2][SPOIL_FACTS];
+    uint32_t missed[2];
 } spoil_seen_t;
 
 static spoil_seen_t seen;
@@ -302,16 +303,18 @@ static bool try_facts(refused_t *x, const rules_bytes_t *b, rules_try_t *t,
     const char *text = "";
     rules_bytes_t bad;
     rules_bytes_t guarded;
-    uint64_t all = 0;
     bool ok = true;
 
+    seen.missed[image] = 0;
     for (uint32_t i = 0; ok && text; i++) {
+        if (i == SPOIL_FACTS)
+            return (world_fail(t, "there are more than %u facts", i));
         text = image ? spoil_fact(i, b[2], m, &bad)
             : spoil_delta_fact(i, b, &bad);
-        all |= (uint64_t)(text != nullptr) << i;
         guarded = text && text[0] ? rules_guard(bad.at, bad.len)
             : (rules_bytes_t){};
         free(bad.at);
+        seen.missed[image] += text && !text[0] && !seen.facts[image][i];
         if (!text || !text[0])
             continue;
         ok = guarded.at && judge(x, &p, b, guarded, t);
@@ -322,9 +325,8 @@ static bool try_facts(refused_t *x, const rules_bytes_t *b, rules_try_t *t,
                 text, x->heard);
             return (false);
         }
-        seen.facts[image] |= 1ull << i;
+        seen.facts[image][i] = true;
     }
-    seen.missed[image] = all & ~seen.facts[image];
     return (ok);
 }
 
@@ -410,8 +412,7 @@ static bool try_each(refused_t *x, const rules_bytes_t *b, rules_try_t *t)
 bool rules_spoiled(rules_try_t *t)
 {
     static refused_t x;
-    rules_rng_t r = { t->seed * 0x9e3779b97f4a7c15ull };
-    bool quiet = rules_below(&r, 4) != 2;
+    bool quiet = t->seed % 4 != 2;
     rules_bytes_t b[4] = {};
     bool ok = refused_open(&x, t->seed, REFUSED_WIDE) && load_drift(&x.s, t->seed);
 

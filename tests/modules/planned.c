@@ -27,6 +27,8 @@ static void set_leads([[maybe_unused]] const test_api_t *api,
     planned_line_t *l)
 {
     planned.leads = planned_read_number(l);
+    if (planned.leads == 4)
+        planned_say_head(api, true);
 }
 
 /* n 1: each system of the letter s after it is skipped while it is idle. */
@@ -69,6 +71,26 @@ void planned_write_share(const test_api_t *api)
         to[4 + (v >> 7 * i & 0xffffu) % (planned.share[1] - 4)]++;
 }
 
+/* w <at> <count>: the head that system sa writes, plus 1, and its count. */
+static void set_counted([[maybe_unused]] const test_api_t *api,
+    planned_line_t *l)
+{
+    planned.counted[0] = planned_read_number(l) + 1;
+    planned.counted[1] = planned_read_number(l);
+}
+
+/* y <type>: the module says it if a call after the lines before acts. */
+static void say_on(const test_api_t *api, planned_line_t *l)
+{
+    const char *name;
+    const uint32_t len = planned_read_word(l, &name);
+    const uint32_t at = test_put(api, name, len);
+
+    if (api->describe(api, TEST_STATE(api, bridge_lookup_t, at, len,
+        UINT32_MAX, at, len)))
+        planned_say(api, "acts", 0, 0);
+}
+
 /* tests/rules/rules_plan.h tells each line. */
 static const planned_letter_t LETTERS[] = { { 't', planned_declare },
     { 'f', planned_find }, { 'l', set_leads }, { 'p', set_policy }, { 's', planned_add_system },
@@ -79,7 +101,9 @@ static const planned_letter_t LETTERS[] = { { 't', planned_declare },
     { 'd', planned_declare_raw },
     { 'b', planned_state_lists }, { 'e', planned_call_raw },
     { 'z', planned_set_ends }, { 'm', take_share },
-    { 'n', set_skips }, { 'g', planned_set_seek } };
+    { 'n', set_skips }, { 'w', set_counted }, { 'g', planned_set_seek },
+    { 'j', planned_add_lines }, { 'h', planned_set_late },
+    { 'y', say_on }, { 'u', planned_use } };
 
 static void follow_line(const test_api_t *api, const char *at, uint32_t len)
 {
@@ -105,6 +129,7 @@ static void follow_plan(const test_api_t *api)
     uint32_t count = h->setting_count;
 
     memset(&planned, 0, sizeof(planned));
+    planned.room = h->changes_left;
     planned.policy = BRIDGE_STRIP;
     planned.made_count = 1;
     for (uint32_t i = 0; i < count; i++) {
@@ -142,6 +167,8 @@ TEST(shutdown)
     int answer;
 
     planned_tell_end(api);
+    planned_rest(api);
+    planned_call_late(api, 1);
     answer = planned_act(api, PLANNED_ENDS);
     return (planned_end(api, planned.last) | answer);
 }

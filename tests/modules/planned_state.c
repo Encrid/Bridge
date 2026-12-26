@@ -77,25 +77,26 @@ void planned_add_system(const test_api_t *api, planned_line_t *l)
 }
 
 /*
-** k <phase> <run> <type> <before>: the next system, with a kind of enum
-** bridge_run.
+** k <phase> <run> <terms> <before> <changes>: the next system, with a kind of enum
+** bridge_run. It destroys what it walks, after n 2.
 */
 void planned_add_kind(const test_api_t *api, planned_line_t *l)
 {
     const uint32_t k = planned.system_count++ % PLANNED_MOST;
     char name[2] = { 's', (char)('a' + k) };
-    bridge_term_t term = { 0, BRIDGE_READ, BRIDGE_AND, 0 };
     bridge_system_statement_t st = { .struct_size = sizeof(st),
-        .name_len = 2, .term_count = 1, .idle = BRIDGE_IDLE_RUN };
+        .name_len = 2, .idle = BRIDGE_IDLE_RUN };
     const char *phase;
 
     st.phase_len = planned_read_word(l, &phase);
     st.run = (enum bridge_run)planned_read_number(l);
-    term.slot = planned.types[planned_read_number(l) % PLANNED_MOST];
+    st.terms = put_terms(api, l, &st.term_count);
     st.before = put_slots(api, l, planned.systems, &st.before_count);
-    st.terms = test_put(api, &term, sizeof(term));
+    st.changes = put_slots(api, l, planned.types, &st.change_count);
     st.name = test_put(api, name, 2);
     st.phase = test_put(api, phase, st.phase_len);
+    keep_statement(k, st.term_count);
+    planned.sliced[k] = st.run == BRIDGE_RUN_SPLIT;
     planned.systems[k] = api->add_system(api, test_put(api, &st, sizeof(st)));
 }
 

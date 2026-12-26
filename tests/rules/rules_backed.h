@@ -15,12 +15,13 @@
 ** cannot keep refuses the module. Each refusal has 1 text, by *A backend*
 ** and *bridge_module_config_t* of docs/extern/bridge.h.md.
 */
-constexpr uint32_t BACKED_KINDS = 3;
+constexpr uint32_t BACKED_KINDS = 4;
 constexpr uint32_t BACKED_TRIES = 24;
 constexpr uint32_t BACKED_SETTINGS = 5;
 constexpr uint32_t BACKED_ITEMS = 4;
 constexpr uint32_t BACKED_PATH = 40'000;
 constexpr uint32_t BACKED_RELOAD = 1 << 4;
+constexpr uint32_t BACKED_SIDE = 1 << 5;
 constexpr uint32_t BACKED_UNLOAD = 1 << 6;
 constexpr uint32_t BACKED_COPY = 1 << 8;
 
@@ -41,6 +42,8 @@ typedef struct {
 void backed_draw_path(backed_t *b);
 void backed_draw_settings(backed_t *b, char *text, size_t room);
 uint32_t backed_draw_capabilities(backed_t *b);
+bool backed_try_bytes(backed_t *b, plan_world_t *w, const plan_t *p,
+    rules_try_t *t);
 bool backed_try_modules(backed_t *b, uint32_t can, rules_try_t *t);
 
 #endif

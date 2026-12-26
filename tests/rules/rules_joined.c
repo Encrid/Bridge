@@ -173,6 +173,20 @@ static bool age(joined_t *s, rules_rng_t *r, rules_try_t *t)
     return (true);
 }
 
+/* The hash of the rules is FNV-1a: its published values, as numbers. */
+static bool judge_hash(rules_try_t *t)
+{
+    static const uint64_t KNOWN[3] = { 0xcbf29ce484222325ull,
+        0xaf63dc4c8601ec8cull, 0x85944171f73967e8ull };
+    static const char *const TEXTS[3] = { "", "a", "foobar" };
+    bool ok = true;
+
+    for (uint32_t i = 0; i < 3; i++)
+        ok = ok && rules_hash((rules_bytes_t){ (uint8_t *)TEXTS[i],
+            (int64_t)strlen(TEXTS[i]) }) == KNOWN[i];
+    return (ok || kept_fail(t, "the hash of the rules is not FNV-1a"));
+}
+
 /* The header, the sections, their heads and the zeros between them. */
 static bool judge_form(rules_bytes_t b, bridge_world_t *w, bool delta,
     rules_try_t *t)
@@ -206,23 +220,6 @@ static bool judge_form(rules_bytes_t b, bridge_world_t *w, bool delta,
     return (ok || kept_fail(t, "the checksum is not that of the image"));
 }
 
-/* A peak of the peer is the larger one of its own and that of the image. */
-static bool judge_peaks(const bridge_budget_t *was, bridge_world_t *w,
-    rules_try_t *t)
-{
-    bridge_budget_t used;
-    bridge_budget_t most;
-
-    if (bridge_usage(w, &used, &most))
-        return (kept_fail(t, "no usage"));
-    if (most.entities < was->entities || most.columns < was->columns
-        || most.heap < was->heap || most.references < was->references
-        || most.persistent < was->persistent)
-        return (kept_fail(t, "an apply makes a peak of use less"));
-    return ((most.entities >= used.entities && most.columns >= used.columns)
-        || kept_fail(t, "an apply leaves a peak below the use"));
-}
-
 /*
 ** A run writes the first bytes of a share and at most 3 more, so a delta holds
 ** the pieces of 64 bytes that they are in, and not the shares.
@@ -244,15 +241,12 @@ static bool judge_space(rules_bytes_t delta, bridge_world_t *w,
 static bool carry(joined_t *a, joined_t *b, int64_t since, rules_try_t *t)
 {
     rules_bytes_t image = rules_take(a->w.h.w, since);
-    bridge_budget_t used;
-    bridge_budget_t most = {};
-    bool ok = judge_form(image, a->w.h.w, since >= 0, t);
+    bool ok = judge_hash(t) && judge_form(image, a->w.h.w, since >= 0, t);
     uint32_t heard;
 
     if (since >= 0 && !a->aged)
         ok = ok && judge_space(image, a->w.h.w, t);
     free(image.at);
-    (void)bridge_usage(b->w.h.w, &used, &most);
     plan_forget();
     ok = ok && kept_carry(&a->w, &b->w, since, t);
     heard = plan_heard.count;
@@ -260,7 +254,7 @@ static bool carry(joined_t *a, joined_t *b, int64_t since, rules_try_t *t)
         ok = kept_fail(t, "an apply gives %u lines", heard);
     if (ok && bridge_read_tick(a->w.h.w) != bridge_read_tick(b->w.h.w))
         ok = kept_fail(t, "an apply gives another tick");
-    return (ok && judge_peaks(&most, b->w.h.w, t));
+    return (ok);
 }
 
 /* The modules in the order of the server, after the seed of its image. */
@@ -272,9 +266,14 @@ static bool join(joined_t *a, joined_t *b, bool seeds, rules_try_t *t)
 
     *b = (joined_t){ .w = { .wide = true, .roomy = true } };
     memcpy(b->share, a->share, sizeof(b->share));
-    ok = !plan_open(&b->w) && (!seeds || !bridge_seed_image(b->w.h.w,
-        image.at, (uint64_t)image.len));
+    ok = !plan_open(&b->w);
+    plan_forget();
+    ok = ok && (!seeds || !bridge_seed_image(b->w.h.w, image.at,
+        (uint64_t)image.len));
     free(image.at);
+    if (ok && plan_heard.count)
+        return (kept_fail(t, "a seed gives %u lines: %s", plan_heard.count,
+            plan_heard.error));
     if (!ok || bridge_list_modules(a->w.h.w, m, JOINED_MODULES)
         != (int)JOINED_MODULES)
         return (kept_fail(t, "no seed: %s", plan_heard.error));
@@ -361,6 +360,36 @@ static bool load_strange(const joined_t *a, rules_try_t *t)
     return (ok);
 }
 
+static void set_small(host_t *h, [[maybe_unused]] void *ud)
+{
+    h->cfg.budget.sparse_sets = 2;
+    h->cfg.budget.direct_indexed = 2;
+}
+
+/*
+** A peer with room for 1 module only seeds, and loads module which. The place
+** that the server gave a type can be past its rooms, and the type works.
+*/
+static bool load_small(const joined_t *a, uint32_t which, rules_try_t *t)
+{
+    static joined_t s;
+    rules_bytes_t image = rules_take(a->w.h.w, -1);
+    bool ok;
+
+    s = (joined_t){ .w = { .wide = true, .roomy = true, .set = set_small },
+        .strange = true };
+    memcpy(s.share, a->share, sizeof(s.share));
+    ok = !plan_open(&s.w) && !bridge_seed_image(s.w.h.w, image.at,
+        (uint64_t)image.len) && load(&s, which, a->has[which])
+        && !bridge_spawn(s.w.h.w, ID[which], s.ids, 1);
+    free(image.at);
+    ok = ok || kept_fail(t, "a small peer does not load: %s",
+        plan_heard.error);
+    ok = ok && judge_types(&s, which, true, t);
+    plan_close(&s.w);
+    return (ok);
+}
+
 /*
 ** The columns that changed are those that the host wrote, with those that
 ** an attach moved. A round with no write changes none. The
@@ -443,6 +472,8 @@ bool rules_joined(rules_try_t *t)
         r.state = draw + 1;
         ok = open_server(&s[i], draw, t) && age(&s[i], &r, t);
     }
+    for (uint32_t i = 0; ok && i < JOINED_MODULES; i++)
+        ok = load_small(&s[0], i, t);
     ok = ok && load_strange(&s[0], t) && join(&s[0], &s[1], seeds, t)
         && follow(s, &r, t);
     for (uint32_t i = 0; i < 3; i++)

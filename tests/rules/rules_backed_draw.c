@@ -110,3 +110,36 @@ void backed_draw_settings(backed_t *b, char *text, size_t room)
             say_setting(text + at, room - at, &b->settings[i]);
     }
 }
+
+/*
+** A module that comes as bytes: for the backend of the tests, its bytes are
+** the path of its library. It loads with all of them. With fewer, or with
+** none, it does not.
+*/
+bool backed_try_bytes(backed_t *b, plan_world_t *w, const plan_t *p,
+    rules_try_t *t)
+{
+    static plan_stated_t s;
+    const plan_module_t m = { .identity = "pa:bytes@0.1.0",
+        .file = "planned" };
+    const uint32_t kind = rules_below(&b->r, 3);
+    int got;
+
+    plan_state(&s, w, p, &m);
+    s.a.path = nullptr;
+    s.a.cfg.hot_reload = BRIDGE_FALSE;
+    if (kind)
+        s.a.len -= 5 + rules_below(&b->r, 3);
+    if (kind == 2)
+        s.a.bytes = nullptr;
+    snprintf(b->says, sizeof(b->says), kind == 2 ? "was handed neither that "
+        "nor bytes that are it" : "cannot open the library '%.*s'",
+        (int)(s.a.len < 180 ? s.a.len : 180), (const char *)s.a.bytes);
+    plan_forget();
+    got = bridge_load(w->h.w, &s.a);
+    if (!got != !kind || (kind && !plan_said(b->says)))
+        return (kept_fail(t, "a module of kind %u of bytes says \"%s\", and "
+            "not \"%s\"", kind, plan_heard.error, b->says));
+    return (got || !bridge_unload(w->h.w, m.identity) || kept_fail(t,
+        "no unload: %s", plan_heard.error));
+}

@@ -14,6 +14,9 @@ constexpr uint32_t FOUND_TYPES = 4;
 constexpr uint32_t FOUND_IDS = 6;
 constexpr uint32_t FOUND_IMAGES = 5;
 constexpr uint32_t FOUND_OTHERS = 8;
+constexpr uint32_t FOUND_MORE = 3;
+constexpr uint32_t FOUND_ROOM = 160;
+constexpr uint32_t FOUND_NAME = 80;
 
 static const char FIRST[] = "pa:one@0.1.0";
 static const char SECOND[] = "pb:two@0.1.0";
@@ -176,13 +179,18 @@ static bool run_trial(const found_trial_t *x, rules_try_t *t)
     return (ok);
 }
 
-/* A system that found the type of the old instance makes the reload fail. */
-static bool try_used(rules_rng_t *r, rules_try_t *t)
+/*
+** A system that found the type of the old instance makes the reload fail. With
+** none, the system uses the other type, and the reload is good.
+*/
+static bool try_used(rules_rng_t *r, bool none, rules_try_t *t)
 {
     static plan_world_t w;
     static const char *const USES[5] = { "q 0 1 1 1 0,1,1,0",
         "q 0 1 1 1 0,1,2,0", "b 0 sa update 0 0 1 - 0",
         "q 0 1 1 2 1,1,1,0,0,1,1,0", "b 0 sa update 0 1,0 2 - 0" };
+    static const char *const OTHER[2] = { "q 0 1 1 1 1,1,1,0",
+        "b 0 sa update 1 1 1 - 0" };
     const plan_module_t old = { .identity = FIRST, .file = "planned" };
     const plan_module_t new = { .identity = FIRST, .file = "planned",
         .reload = true };
@@ -195,24 +203,72 @@ static bool try_used(rules_rng_t *r, rules_try_t *t)
     p = (plan_t){};
     plan_add(&p, "f pa:T0");
     plan_add(&p, "t 1 1 4 4 pa:T1 { uint32_t v; }");
-    plan_add(&p, "%s", USES[rules_below(r, 5)]);
+    plan_add(&p, "%s", none ? OTHER[rules_below(r, 2)]
+        : USES[rules_below(r, 5)]);
     plan_add(&p, "t 1 1 8 4 pa:T0 { uint32_t v; uint32_t w; }");
-    ok = ok && plan_load(&w, &p, &new) && plan_said("type 'pa:T0' is "
-        "declared another way than 'sa' found it");
+    ok = ok && !plan_load(&w, &p, &new) == none && (none || plan_said("type "
+        "'pa:T0' is declared another way than 'sa' found it"));
     if (!ok)
-        snprintf(t->why, sizeof(t->why), "a system uses the old type: %s",
-            plan_heard.error);
+        snprintf(t->why, sizeof(t->why), "a system uses the %s type: %s",
+            none ? "other" : "old", plan_heard.error);
     plan_close(&w);
     return (ok);
 }
 
+/* A record ends with the text. */
+static bool said_last(const char *text)
+{
+    const size_t n = strlen(text);
+    bool said = false;
+    size_t len;
+
+    for (uint32_t i = 0; i < plan_heard.count && i < PLAN_HEARD; i++) {
+        len = strlen(plan_heard.r[i].text);
+        said = said || (len >= n && !strcmp(plan_heard.r[i].text + len - n,
+            text));
+    }
+    return (said);
+}
+
 /*
-** The second module declares the type too. Or it has a type with a field of it,
-** and the first one goes. Then a reload or a load of the first one that states
-** another storage layout is refused. The refusal names the second module only
-** if it declares the type.
+** Loads 1 to 3 modules that declare the type, and writes the names of all. If
+** the names are long, there are 3, and those of 2 fill the text.
 */
-static bool try_storage(rules_rng_t *r, bool stays, rules_try_t *t)
+static bool load_others(plan_world_t *w, const plan_t *p, rules_rng_t *r,
+    bool lengthy, char *text)
+{
+    static const char *const FILES[FOUND_MORE] = { "planned-two",
+        "planned-three", "planned-four" };
+    const uint32_t count = lengthy ? FOUND_MORE
+        : 1 + rules_below(r, FOUND_MORE);
+    size_t len = (size_t)snprintf(text, FOUND_ROOM,
+        ". It is also declared by ");
+    char name[FOUND_NAME];
+    bool ok = true;
+    size_t at;
+
+    for (uint32_t i = 0; ok && i < count; i++) {
+        const plan_module_t m = { .identity = name, .file = FILES[i],
+            .grants = GRANTS, .grant_count = 1 };
+
+        snprintf(name, sizeof(name), "p%c:n%0*u@0.1.0", (char)('b' + i),
+            (lengthy ? 66 : 1) + (int)rules_below(r, lengthy ? 3 : 48), i);
+        ok = !plan_load(w, p, &m);
+        at = len < FOUND_ROOM ? len : FOUND_ROOM - 1;
+        len = at + (size_t)snprintf(text + at, FOUND_ROOM - at, "%s'%s'",
+            i ? ", " : "", name);
+    }
+    return (ok);
+}
+
+/*
+** Other modules declare the type too. Or one has a type with a field of it,
+** and the first one goes. Then a reload or a load of the first one that states
+** another storage layout is refused. The refusal names the other modules only
+** if they declare the type, in a text of 159 bytes at most.
+*/
+static bool try_storage(rules_rng_t *r, bool stays, bool lengthy,
+    rules_try_t *t)
 {
     static plan_world_t w;
     static const char *const IS[3] = { "a sparse set", "a toggle",
@@ -223,29 +279,74 @@ static bool try_storage(rules_rng_t *r, bool stays, rules_try_t *t)
         .grants = GRANTS, .grant_count = 2 };
     const plan_module_t new = { .identity = FIRST, .file = "planned",
         .reload = stays };
-    char text[160];
+    char others[FOUND_ROOM] = "";
+    char text[PLAN_LINE];
     plan_t p = {};
     bool ok;
 
     w = (plan_world_t){ .wide = true };
     plan_add(&p, "t 1 1 4 4 pa:T0 { uint32_t v; }");
     ok = !plan_open(&w) && !plan_load(&w, &p, &one);
-    if (!stays) {
+    if (stays) {
+        ok = ok && load_others(&w, &p, r, lengthy, others);
+    } else {
         p = (plan_t){};
         plan_add(&p, "t 1 1 4 4 pa:T1 { T0 v; }");
+        ok = ok && !plan_load(&w, &p, &two) && !bridge_unload(w.h.w, FIRST);
     }
-    ok = ok && !plan_load(&w, &p, &two)
-        && (stays || !bridge_unload(w.h.w, FIRST));
     plan_forget();
     p = (plan_t){};
     plan_add(&p, "t 1 %u 4 4 pa:T0 { uint32_t v; }", BRIDGE_SPARSE_SET + to);
     (void)snprintf(text, sizeof(text), "type 'pa:T0' is stated as %s here, "
-        "and it was declared as a table%s", IS[to], stays ? ". It is also "
-        "declared by 'pb:two@0.1.0'" : "");
-    ok = ok && plan_load(&w, &p, &new) && plan_said(text)
+        "and it was declared as a table%s", IS[to], others);
+    ok = ok && plan_load(&w, &p, &new) && said_last(text)
         && (stays || !plan_said("It is also declared by"));
     if (!ok)
         snprintf(t->why, sizeof(t->why), "no refusal \"%s\": %s", text,
+            plan_heard.error);
+    plan_close(&w);
+    return (ok);
+}
+
+/* The published FNV-1a of 64 bits of a text, XOR the kind of a struct. */
+static unsigned long long get_print(const char *text)
+{
+    return (rules_hash((rules_bytes_t){ (uint8_t *)text,
+        (int64_t)strlen(text) }) ^ BRIDGE_STRUCT);
+}
+
+/*
+** The record of a refused layout has the 2 fingerprints. 2 descriptors can
+** have 1 fingerprint, and they are still 2 layouts:
+** docs/extern/bridge_schema.h.md, *Layouts*. The first 2 are such a pair.
+*/
+static bool try_twins(uint32_t to, rules_rng_t *r, rules_try_t *t)
+{
+    static plan_world_t w;
+    char other[PLAN_LINE];
+    const char *const twins[3] = { "{ float v; uint8_t xeu32anwioudda; }",
+        "{ uint32_t v; uint8_t utalqlo304pwja; }", other };
+    const plan_module_t one = { .identity = FIRST, .file = "planned" };
+    const plan_module_t two = { .identity = SECOND, .file = "planned-two",
+        .grants = GRANTS, .grant_count = 2 };
+    plan_t p = {};
+    char text[PLAN_LINE];
+    bool ok;
+
+    w = (plan_world_t){};
+    snprintf(other, sizeof(other), "{ uint32_t v%x; uint8_t w; }",
+        rules_below(r, 1 << 20));
+    snprintf(text, sizeof(text), "type 'pa:T0' has another component layout "
+        "here: fingerprint %016llx, and it was declared with %016llx",
+        get_print(twins[to]), get_print(twins[1]));
+    plan_add(&p, "t 1 1 8 4 pa:T0 %s", twins[1]);
+    ok = !plan_open(&w) && !plan_load(&w, &p, &one);
+    p = (plan_t){};
+    plan_add(&p, "t 1 1 8 4 pa:T0 %s", twins[to]);
+    ok = ok && !plan_load(&w, &p, &two) == (to == 1) && (to == 1
+        || plan_said(text)) && get_print(twins[0]) == get_print(twins[1]);
+    if (!ok)
+        snprintf(t->why, sizeof(t->why), "no record \"%s\": %s", text,
             plan_heard.error);
     plan_close(&w);
     return (ok);
@@ -263,10 +364,15 @@ bool rules_found(rules_try_t *t)
     found_trial_t x;
     bool ok = true;
 
+    for (uint32_t i = 0; ok && i < 3; i++)
+        ok = try_twins(i, &r, t);
+
     for (uint32_t i = 0; ok && i < 6; i++) {
         draw(&x, &r);
-        ok = run_trial(&x, t) && try_used(&r, t) 
-            && try_storage(&r, true, t) && try_storage(&r, false, t);
+        ok = run_trial(&x, t) && try_used(&r, false, t)
+            && try_used(&r, true, t)
+            && try_storage(&r, true, i == 0, t)
+            && try_storage(&r, false, false, t);
     }
     return (ok);
 }

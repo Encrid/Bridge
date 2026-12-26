@@ -138,6 +138,7 @@ What a module starts from.
 | `module_make_own` | `src/module/module_instance.c` | Makes the private memory and the instance: `docs/intern/module/module_instance.c.md`, *Functions*. |
 | `module_make_instance` | `src/module/module_instance.c` | Makes the instance of a module: `docs/intern/module/module_instance.c.md`, *Functions*. |
 | `module_clone_worker` | `src/module/module_worker.c` | Makes the record of a worker: `docs/intern/module/module_worker.c.md`, *Functions*. |
+| `module_take_slices` | `src/module/module_slices.c` | Gives the split systems their slices, and makes the room of the workers: `docs/intern/module/module_slices.c.md`, *The room*. |
 | `module_make_workers` | `src/module/module_workers.c` | Starts the workers of a module: `docs/intern/module/module_workers.c.md`, *Functions*. |
 | `module_drop_workers` | `src/module/module_worker.c` | Frees the workers of a module: `docs/intern/module/module_worker.c.md`, *Functions*. |
 | `module_start` | `src/module/module_start.c` | Starts a module: `docs/intern/module/module_start.c.md`, *Functions*. |

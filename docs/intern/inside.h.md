@@ -76,7 +76,7 @@ Storage holds the rows of a component, and this record is what a load checks.
 | `fingerprint` | The fingerprint of its descriptor, which names its layout in a record: `docs/intern/abi/abi_stated.c.md`, *The fingerprint*. |
 | `desc`, `desc_len` | A copy of its descriptor, which a later declaration is compared with: `docs/intern/abi/abi_layout.c.md`, *One layout*. |
 | `declarers` | How many loaded modules declared it. |
-| `users` | How many components name it as the type of a field. |
+| `users` | How many components name it as the type of a field, and how many modules found it. It is atomic: `docs/intern/abi/abi_find.c.md`, *The room of the slots*. |
 | `deps`, `dep_count` | The declared types that its own fields name. |
 | `zero` | `size` bytes of zero: what an attach with no value copies. |
 | `replaces` | At a reload, the type of this name whose rows become the rows of this type when the reload holds. |
@@ -156,6 +156,8 @@ A system and an observer are a query and a function either way, so one record se
 | `spans_peak` | The high-water of the span region at a barrier, which `bridge_module_usage` reports. A new instance starts at 0. |
 | `declared`, `policy`, `may_write`, `declared_count` | By slot: the component, what the module stated for unload, and whether its grants let it write the component. |
 | `asked_count` | How many types `find` asked for in a phase, after the slots, until the next barrier holds them: `docs/intern/abi/abi_find.c.md`. |
+| `found_count` | How many of the last slots a barrier made of such types. The slots before them come from `init` or `reload`. |
+| `slot_room` | How many slots the 3 lists by slot have room for: `docs/intern/abi/abi_find.c.md`, *The room of the slots*. |
 | `systems`, `system_count`, `observers`, `observer_count` | Its systems and its observers, by slot. |
 | `work_limit` | The work limit set before each dispatch. |
 | `ids`, `id_count`, `id_next`, `id_room` | The ids that it may hand out, taken from storage at a barrier: the block, how many, the next, and the room. |
@@ -187,6 +189,7 @@ A system and an observer are a query and a function either way, so one record se
 | `running`, `turn` | What runs in it now, or null for a lifecycle call, and the turn of that call. |
 | `marks`, `mark_count`, `mark_room`, `mark_at` | Where the changes of each turn begin in its queue, and the next mark that the barrier takes. |
 | `reloads` | The instance that this one is to take the place of. |
+| `anew` | The new instance that takes the place of this one in a group reload, once it started. |
 | `regrouping` | That a group reload is replacing this old instance, so the declare of another member of the group passes over it. |
 | `lender` | The new record, during the `shutdown` of this old instance in a reload: `spawn` and `alloc` take from it. Else null. |
 | `lent` | How many ids the new record had taken when that `shutdown` began. |

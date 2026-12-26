@@ -13,15 +13,16 @@
 ** The spans of a module hold 4 bytes for each table that each system walks,
 ** rounded up to 8, then 8 bytes for each id that a target term lists and 16 for
 ** each trigger of the barrier, then the values of the messages that it hears,
-** beside what the load asks. Each barrier can make tables, and the module runs
-** until they do not fit:
+** beside what the load asks. The messages are at most 1 for each 16 bytes of
+** the spans. Each barrier can make tables, and the module runs until they do
+** not fit:
 ** docs/extern/bridge.h.md, *The private memory*.
 */
 constexpr uint32_t OUTGROWN_TYPES = 4;
 constexpr uint32_t OUTGROWN_SYSTEMS = 3;
 constexpr uint32_t OUTGROWN_FRAMES = 14;
 constexpr uint32_t OUTGROWN_IDS = 6;
-constexpr uint32_t OUTGROWN_SENT = 40;
+constexpr uint32_t OUTGROWN_SENT = 400;
 
 static const char ME[] = "pa:one@0.1.0";
 static const char *const NAMES[OUTGROWN_TYPES] = { "pa:T0", "pa:T1", "pa:T2",
@@ -37,12 +38,13 @@ typedef struct {
     uint32_t sent;
     uint32_t spans;
     bool fails;
+    bool many;
 } outgrown_t;
 
 static void keep_tables(host_t *h, [[maybe_unused]] void *ud)
 {
     h->cfg.table_keep = 100'000;
-    h->cfg.budget.messages = 4096;
+    h->cfg.budget.messages = 1 << 14;
 }
 
 static void set_spans(bridge_module_config_t *cfg, void *ud)
@@ -170,6 +172,12 @@ static bool judge_runs(const outgrown_t *s, rules_try_t *t)
         "\"%s\"", ran, plan_heard.error));
 }
 
+static bool is_full(const outgrown_t *s, uint32_t room)
+{
+    return (count_bytes(s) + 8 * s->named + 16 * s->told + 4 * s->sent > room
+        || s->sent > s->spans / 16);
+}
+
 /* The barrier stops the module, and on_error can stop the world with it. */
 static bool judge_stop(const outgrown_t *s, uint32_t room, rules_try_t *t)
 {
@@ -206,7 +214,7 @@ static bool judge_tables(const outgrown_t *s, rules_try_t *t)
 }
 
 static bool grow(outgrown_t *s, rules_rng_t *r, uint32_t room,
-    uint32_t seen[6], rules_try_t *t)
+    uint32_t seen[7], rules_try_t *t)
 {
     for (uint32_t f = 0; f < OUTGROWN_FRAMES; f++) {
         const uint32_t set = 1 + rules_below(r, (1u << OUTGROWN_TYPES) - 1);
@@ -214,14 +222,17 @@ static bool grow(outgrown_t *s, rules_rng_t *r, uint32_t room,
         bool wrote;
 
         plan_forget();
-        s->sent = rules_below(r, 2) * rules_below(r, OUTGROWN_SENT + 1);
+        s->sent = rules_below(r, 2) * rules_below(r, OUTGROWN_SENT / 10);
+        if (s->many && f == 1)
+            s->sent = s->spans / 16 + rules_below(r, 3);
         wrote = make_table(s, set, count);
-        if (count_bytes(s) + 8 * s->named + 16 * s->told + 4 * s->sent
-            > room) {
+        if (is_full(s, room)) {
             seen[count_bytes(s) > room ? 0 : count_bytes(s) + 8 * s->named
                 > room ? 3 : count_bytes(s) + 8 * s->named + 16 * s->told
                 > room ? 1 : 5]++;
             seen[4] += count_bytes(s) == room + 4;
+            seen[6] += count_bytes(s) + 8 * s->named + 16 * s->told + 4
+                * s->sent <= room;
             return (judge_stop(s, room, t));
         }
         if (!wrote || bridge_run_phase(s->w.h.w, "update"))
@@ -237,16 +248,16 @@ static bool grow(outgrown_t *s, rules_rng_t *r, uint32_t room,
 bool rules_outgrown(rules_try_t *t)
 {
     static outgrown_t s;
-    static uint32_t seen[6];
+    static uint32_t seen[7];
     rules_rng_t r = { t->seed ^ 0x9b05688c2b3e6c1full };
     bool ok = true;
 
     for (uint32_t i = 0; ok && i < 48; i++) {
-        const uint32_t room = 4 * (1 + rules_below(&r, 80));
+        const uint32_t room = i % 8 ? 4 * (1 + rules_below(&r, 80)) : 2400;
         uint32_t least;
 
         s = (outgrown_t){ .w = { .wide = true, .set = keep_tables },
-            .fails = rules_below(&r, 2) != 0 };
+            .fails = rules_below(&r, 2) != 0, .many = i % 8 == 0 };
         for (uint32_t n = 0; n < OUTGROWN_SYSTEMS; n++)
             s.mask[n] = 1 + rules_below(&r, (1u << OUTGROWN_TYPES) - 1);
         ok = !plan_open(&s.w);
@@ -259,6 +270,7 @@ bool rules_outgrown(rules_try_t *t)
     rules_need("a module that its tables stop", seen[0]);
     rules_need("a module that its triggers stop", seen[1]);
     rules_need("a module that its messages stop", seen[5]);
+    rules_need("a module that too many small messages stop", seen[6]);
     rules_need("a module that the ids of a target term stop", seen[3]);
     rules_need("spans that fit but for the 4 bytes to round them", seen[4]);
     rules_need("a module that each table leaves in its spans", seen[2]);

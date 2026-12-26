@@ -80,7 +80,7 @@ static bool open_world(rules_world_t *s, rules_rng_t *r)
     const uint32_t count = r->state & 1 ? FIRST : 2 * PAGE - 1 - IDS;
     bridge_artifact_t a;
 
-    host_init(&s->h, 0, nullptr);
+    host_init(&s->h);
     s->h.sink = rules_hear;
     s->h.cfg.backend_count = 1;
     s->h.cfg.budget.entities = 4 * PAGE - 1;
@@ -268,7 +268,7 @@ static bool comes_back(rules_world_t *s, rules_rng_t *r, rules_try_t *t)
     (void)bridge_usage(s->h.w, &used, nullptr);
     fits = set || used.references < REFS;
     if (fits && !rules_below(r, 3) && !refuse_long(s, r, was, t))
-        return (false);
+        return (free(was.at), false);
     got = load_owner(s, r, SET_SHORT);
     told = strstr(rules_last_say(), "and [budget] references of 11 "
         "has no room for the references that it holds");

@@ -34,14 +34,17 @@ typedef struct {
     enum relay_what what;
 } relay_field_t;
 
+/* The field fr had the name gr, and it is 1 of so many old names, or none. */
 typedef struct {
     relay_field_t f[RELAY_FIELDS];
     uint32_t n;
-    bool renames;
+    uint32_t renames;
 } relay_struct_t;
 
+/* An enum, or a bitmask with bits, which has an unsigned integer. */
 typedef struct {
     uint8_t base;
+    bool bits;
     char names[RELAY_CONSTANTS][4];
     int32_t values[RELAY_CONSTANTS];
     uint32_t n;
@@ -80,8 +83,8 @@ typedef struct {
 
 /* The old descriptions of a trial, as a save keeps them. */
 typedef struct {
-    alignas(8) uint8_t room[3][1024];
-    bridge_buffer_t was[3];
+    alignas(8) uint8_t room[4][1024];
+    bridge_buffer_t was[4];
     uint32_t count;
     uint32_t len;
     uint32_t size;
@@ -146,6 +149,7 @@ void relay_describe_olds(const relay_trial_t *x, relay_olds_t *o);
 bool relay_call(plan_world_t *w, relay_trial_t *x, bridge_relay_t *q,
     rules_try_t *t);
 bool relay_try(plan_world_t *w, relay_trial_t *x, rules_try_t *t);
+bool relay_try_frozen(bool turned, rules_try_t *t);
 bool relay_try_large(plan_world_t *w, relay_trial_t *x, rules_try_t *t,
     rules_rng_t *r);
 bool relay_try_bent(plan_world_t *w, relay_trial_t *x, rules_try_t *t,

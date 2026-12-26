@@ -23,7 +23,6 @@ uint32_t bridge_declare(uint32_t at);
 uint32_t bridge_find(uint32_t at);
 uint32_t bridge_queued(uint32_t out, uint32_t len);
 
-uint32_t bridge_holders(uint32_t at);
 uint32_t bridge_clone(uint32_t at);
 
 void bridge_resize(uint32_t at);

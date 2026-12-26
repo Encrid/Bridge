@@ -10,7 +10,8 @@
 
 static bool take_marks(module_t *m, uint32_t count)
 {
-    uint64_t want = (uint64_t)count + m->system_count + m->observer_count + 1;
+    uint64_t most = count > m->mark_count ? count : m->mark_count;
+    uint64_t want = most + m->system_count + m->observer_count + 1;
     module_mark_t *marks;
 
     if (want <= m->mark_room)

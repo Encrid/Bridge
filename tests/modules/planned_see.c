@@ -68,25 +68,81 @@ static bool sees_row(const test_api_t *api, uint32_t k, uint32_t table,
         * planned.sizes[k] : BRIDGE_CARRIED));
 }
 
-/* Whether the index of a sparse set of the plan gives each of its rows. */
+/*
+** Whether each column of a type of the plan begins at its alignment. A tag that
+** is not toggled has BRIDGE_CARRIED in each table that has it.
+*/
+static bool sees_columns(const test_api_t *api, uint32_t k)
+{
+    const bridge_header_t *h = test_get_header(api);
+    const uint32_t *bases = get_column_bases(api);
+    bool ok = true;
+
+    for (uint32_t t = 1; ok && planned.aligns[k] && planned.types[k]
+        < h->types && t < h->tables; t++)
+        ok = planned.plain[k] ? bases[t * h->types + planned.types[k]]
+            <= BRIDGE_CARRIED : bases[t * h->types + planned.types[k]]
+            % planned.aligns[k] == 0;
+    return (ok);
+}
+
+/* How many entities the index of a sparse set says that the set has. */
+static uint32_t count_members(const test_api_t *api, uint32_t slot)
+{
+    const uint32_t *index = test_get_sparse_index(api, slot);
+    const uint32_t entities = test_get_header(api)->entities;
+    uint32_t n = 0;
+
+    for (uint32_t i = 0; i < entities; i++)
+        n += index[i] != 0;
+    return (n);
+}
+
+/*
+** Whether the index of a sparse set of the plan gives each of its rows, and
+** nothing for an entity that is not in the set.
+*/
 static bool sees_set(const test_api_t *api, uint32_t k)
 {
     const bridge_header_t *h = test_get_header(api);
     const uint32_t *bases = get_column_bases(api);
+    uint32_t rows = 0;
     bool ok = true;
 
     if (!planned.sparse[k] || planned.types[k] >= h->types)
         return (true);
     for (uint32_t t = 1; t < h->tables; t++)
         for (uint32_t i = 0; ok && bases[t * h->types + planned.types[k]]
-            && i < test_get_rows(api, &t); i++)
+            && i < test_get_rows(api, &t); i++) {
             ok = sees_row(api, k, t, i);
-    return (ok);
+            rows++;
+        }
+    return (ok && rows == count_members(api, planned.types[k]));
+}
+
+/* Notes that this instance queues a change before the next barrier. */
+void planned_queue(const test_api_t *api)
+{
+    planned.queued = test_get_header(api)->barriers + 1;
+}
+
+/*
+** Whether all the room of changes is left, after a barrier and before the
+** first change. The changes of an observer can wait for the next barrier.
+*/
+static bool sees_room(const test_api_t *api)
+{
+    const bridge_header_t *h = test_get_header(api);
+
+    return (planned.watcher_count || planned.raw_count
+        || planned.queued == h->barriers + 1
+        || h->changes_left == planned.room);
 }
 
 /*
 ** Whether the row of access of system k says what its terms say, and the
-** index of the entities and of each sparse set is whole.
+** index of the entities and of each sparse set is whole, and so are the columns
+** and the room of changes.
 */
 bool planned_see(const test_api_t *api, uint32_t k)
 {
@@ -99,9 +155,9 @@ bool planned_see(const test_api_t *api, uint32_t k)
             && row[planned.types[i]] != get_stated(k, planned.types[i]))
             return (false);
     for (uint32_t i = 0; planned.asked_count[k] && i < places; i++)
-        if (!sees_set(api, i))
+        if (!sees_set(api, i) || !sees_columns(api, i))
             return (false);
-    return (sees_index(api));
+    return (sees_index(api) && sees_room(api));
 }
 
 /*

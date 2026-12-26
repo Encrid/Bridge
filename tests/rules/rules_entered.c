@@ -6,7 +6,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "rules_kept.h"
+#include "rules_entered.h"
 #include "rules_texts.h"
 
 /*
@@ -18,25 +18,12 @@
 ** gives 1 answer 2 times, and a wrong place gives -1. At the end the world
 ** equals its twin, which got none of these calls.
 */
-constexpr uint32_t ENTERED_ROOM = 256;
 constexpr uint32_t ENTERED_FRAMES = 12;
-constexpr uint8_t ENTERED_FILL = 0xA5;
-constexpr uint32_t ENTERED_SPARSE = 1;
-constexpr char ENTERED_ME[] = "pa:one@0.1.0";
-
-/* What a function gives while another call runs. */
-enum entered_kind { GIVES_1, GIVES_LESS, LISTS };
 
 typedef struct {
     alignas(8) uint8_t room[2][ENTERED_ROOM];
     int64_t got[2];
 } entered_out_t;
-
-typedef struct {
-    const char *name;
-    enum entered_kind kind;
-    int64_t (*call)(bridge_world_t *w, uint8_t *room, uint32_t at);
-} entered_fn_t;
 
 typedef struct {
     plan_world_t w;
@@ -48,283 +35,8 @@ typedef struct {
 } entered_t;
 
 static entered_t *now;
-static const uint8_t ZERO[64];
-
-static int64_t load(bridge_world_t *w, [[maybe_unused]] uint8_t *room,
-    [[maybe_unused]] uint32_t at)
-{
-    bridge_artifact_t a;
-
-    host_state_plain(&a, "test:ok@0.1.0", nullptr);
-    host_name_module(&a, "ok");
-    return (bridge_load(w, &a));
-}
-
-static int64_t reload(bridge_world_t *w, [[maybe_unused]] uint8_t *room,
-    uint32_t at)
-{
-    bridge_artifact_t a[2];
-
-    host_state_plain(&a[0], ENTERED_ME, nullptr);
-    host_name_module(&a[0], "planned");
-    a[1] = a[0];
-    return (bridge_reload(w, a, 1 + (at & 1)));
-}
-
-static int64_t unload(bridge_world_t *w, [[maybe_unused]] uint8_t *room,
-    [[maybe_unused]] uint32_t at)
-{
-    return (bridge_unload(w, ENTERED_ME));
-}
-
-static int64_t run_phase(bridge_world_t *w, [[maybe_unused]] uint8_t *room,
-    [[maybe_unused]] uint32_t at)
-{
-    return (bridge_run_phase(w, "update"));
-}
-
-static int64_t set_order(bridge_world_t *w, [[maybe_unused]] uint8_t *room,
-    [[maybe_unused]] uint32_t at)
-{
-    return (bridge_set_order(w, nullptr, 0));
-}
-
-static int64_t set_trace(bridge_world_t *w, [[maybe_unused]] uint8_t *room,
-    [[maybe_unused]] uint32_t at)
-{
-    return (bridge_set_trace(w, nullptr, nullptr));
-}
-
-static int64_t set_system(bridge_world_t *w, [[maybe_unused]] uint8_t *room,
-    [[maybe_unused]] uint32_t at)
-{
-    return (bridge_set_system(w, 0, false));
-}
-
-static int64_t spawn(bridge_world_t *w, uint8_t *room,
-    [[maybe_unused]] uint32_t at)
-{
-    return (bridge_spawn(w, ENTERED_ME, (uint64_t *)room, 1));
-}
-
-static int64_t spawn_at(bridge_world_t *w, [[maybe_unused]] uint8_t *room,
-    [[maybe_unused]] uint32_t at)
-{
-    const uint64_t id = (1ull << 32) + 300;
-
-    return (bridge_spawn_at(w, &id, 1));
-}
-
-static int64_t spawn_in(bridge_world_t *w, uint8_t *room,
-    [[maybe_unused]] uint32_t at)
-{
-    return (bridge_spawn_in(w, 0, (uint64_t *)room, 1));
-}
-
-static int64_t write_none(bridge_world_t *w, [[maybe_unused]] uint8_t *room,
-    [[maybe_unused]] uint32_t at)
-{
-    const bridge_edit_t e = { BRIDGE_EDIT_DESTROY, 0, 1ull << 32, nullptr };
-
-    return (bridge_write(w, ENTERED_ME, &e, 1));
-}
-
-static int64_t alloc(bridge_world_t *w, [[maybe_unused]] uint8_t *room,
-    [[maybe_unused]] uint32_t at)
-{
-    return (bridge_alloc(w, ENTERED_ME, ZERO, 8));
-}
-
-static int64_t relay(bridge_world_t *w, uint8_t *room,
-    [[maybe_unused]] uint32_t at)
-{
-    const bridge_relay_t r = { .out = { room, ENTERED_ROOM } };
-
-    return (bridge_relay(w, &r));
-}
-
-static int64_t apply(bridge_world_t *w, [[maybe_unused]] uint8_t *room,
-    [[maybe_unused]] uint32_t at)
-{
-    return (bridge_apply_image(w, ZERO, sizeof(ZERO)));
-}
-
-static int64_t seed(bridge_world_t *w, [[maybe_unused]] uint8_t *room,
-    [[maybe_unused]] uint32_t at)
-{
-    return (bridge_seed_image(w, ZERO, sizeof(ZERO)));
-}
-
-static int64_t list_modules(bridge_world_t *w, uint8_t *room,
-    [[maybe_unused]] uint32_t at)
-{
-    return (bridge_list_modules(w, (void *)room, 4));
-}
-
-static int64_t profile(bridge_world_t *w, uint8_t *room,
-    [[maybe_unused]] uint32_t at)
-{
-    return (bridge_profile(w, (void *)room, 4));
-}
-
-static int64_t usage(bridge_world_t *w, uint8_t *room,
-    [[maybe_unused]] uint32_t at)
-{
-    return (bridge_usage(w, (void *)room, nullptr));
-}
-
-static int64_t module_usage(bridge_world_t *w, uint8_t *room,
-    [[maybe_unused]] uint32_t at)
-{
-    return (bridge_module_usage(w, (void *)room, 1));
-}
-
-static int64_t describe(bridge_world_t *w, uint8_t *room, uint32_t at)
-{
-    return (bridge_describe(w, nullptr, at, (bridge_buffer_t){ room,
-        ENTERED_ROOM }));
-}
-
-static int64_t count_types(bridge_world_t *w, [[maybe_unused]] uint8_t *room,
-    [[maybe_unused]] uint32_t at)
-{
-    return (bridge_count_types(w));
-}
-
-static int64_t list_tables(bridge_world_t *w, uint8_t *room,
-    [[maybe_unused]] uint32_t at)
-{
-    return (bridge_list_tables(w, (void *)room, 4));
-}
-
-static int64_t table_types(bridge_world_t *w, uint8_t *room, uint32_t at)
-{
-    bridge_table_row_t first = {};
-
-    (void)bridge_list_tables(w, &first, 1);
-    return (bridge_table_types(w, at ? at : first.table, (void *)room, 4));
-}
-
-static int64_t read_column(bridge_world_t *w, uint8_t *room, uint32_t at)
-{
-    bridge_table_row_t first = {};
-
-    (void)bridge_list_tables(w, &first, 1);
-    return (bridge_read_column(w, at ? at : first.table, 0, (void *)room));
-}
-
-static int64_t read_cells(bridge_world_t *w, uint8_t *room, uint32_t at)
-{
-    return (bridge_read_cells(w, at ? at : ENTERED_SPARSE, (void *)room, 4));
-}
-
-static int64_t read_value(bridge_world_t *w, uint8_t *room, uint32_t at)
-{
-    return (bridge_read_value(w, 1ull << 32 | 1, at, (bridge_buffer_t){
-        room, ENTERED_ROOM }));
-}
-
-static int64_t read_tick(bridge_world_t *w, [[maybe_unused]] uint8_t *room,
-    [[maybe_unused]] uint32_t at)
-{
-    return (bridge_read_tick(w));
-}
-
-static int64_t read_changes(bridge_world_t *w, uint8_t *room, uint32_t at)
-{
-    return (bridge_read_changes(w, at, (void *)room, 8));
-}
-
-static int64_t take_image(bridge_world_t *w, uint8_t *room,
-    [[maybe_unused]] uint32_t at)
-{
-    return (bridge_take_image(w, (bridge_buffer_t){ room, ENTERED_ROOM }));
-}
-
-static int64_t take_delta(bridge_world_t *w, uint8_t *room,
-    [[maybe_unused]] uint32_t at)
-{
-    return (bridge_take_delta(w, 0, (bridge_buffer_t){ room,
-        ENTERED_ROOM }));
-}
-
-static int64_t checksum(bridge_world_t *w, uint8_t *room,
-    [[maybe_unused]] uint32_t at)
-{
-    return (bridge_checksum(w, (void *)room));
-}
-
-static int64_t list_systems(bridge_world_t *w, uint8_t *room,
-    [[maybe_unused]] uint32_t at)
-{
-    return (bridge_list_systems(w, (void *)room, 4));
-}
-
-static int64_t system_terms(bridge_world_t *w, uint8_t *room, uint32_t at)
-{
-    return (bridge_system_terms(w, at, (void *)room, 4));
-}
-
-static int64_t system_after(bridge_world_t *w, uint8_t *room, uint32_t at)
-{
-    return (bridge_system_after(w, at, (void *)room, 4));
-}
-
-static int64_t system_on(bridge_world_t *w, [[maybe_unused]] uint8_t *room,
-    uint32_t at)
-{
-    return (bridge_system_on(w, at));
-}
-
-static int64_t match(bridge_world_t *w, uint8_t *room, uint32_t at)
-{
-    const bridge_system_term_t term = { .type = at, .access = BRIDGE_READ,
-        .oper = BRIDGE_AND };
-    const bridge_match_t query = { &term, 1, 0 };
-
-    return (bridge_match(w, &query, (void *)room, 4));
-}
-
-/* The functions that change the world come first, then those that read. */
-static const entered_fn_t FUNCTIONS[] = {
-    { "bridge_load", GIVES_1, load }, { "bridge_reload", GIVES_1, reload },
-    { "bridge_unload", GIVES_1, unload },
-    { "bridge_run_phase", GIVES_1, run_phase },
-    { "bridge_set_order", GIVES_1, set_order },
-    { "bridge_set_trace", GIVES_1, set_trace },
-    { "bridge_set_system", GIVES_1, set_system },
-    { "bridge_spawn", GIVES_1, spawn },
-    { "bridge_spawn_at", GIVES_1, spawn_at },
-    { "bridge_spawn_in", GIVES_1, spawn_in },
-    { "bridge_write", GIVES_1, write_none },
-    { "bridge_alloc", GIVES_LESS, alloc },
-    { "bridge_apply_image", GIVES_LESS, apply },
-    { "bridge_seed_image", GIVES_LESS, seed },
-    { "bridge_relay", GIVES_LESS, relay },
-    { "bridge_describe", GIVES_LESS, describe },
-    { "bridge_count_types", GIVES_LESS, count_types },
-    { "bridge_list_tables", GIVES_LESS, list_tables },
-    { "bridge_table_types", GIVES_LESS, table_types },
-    { "bridge_read_column", GIVES_LESS, read_column },
-    { "bridge_read_cells", GIVES_LESS, read_cells },
-    { "bridge_read_value", GIVES_LESS, read_value },
-    { "bridge_read_tick", GIVES_LESS, read_tick },
-    { "bridge_read_changes", GIVES_LESS, read_changes },
-    { "bridge_take_image", GIVES_LESS, take_image },
-    { "bridge_take_delta", GIVES_LESS, take_delta },
-    { "bridge_checksum", GIVES_LESS, checksum },
-    { "bridge_list_systems", GIVES_LESS, list_systems },
-    { "bridge_system_terms", GIVES_LESS, system_terms },
-    { "bridge_system_after", GIVES_LESS, system_after },
-    { "bridge_system_on", GIVES_LESS, system_on },
-    { "bridge_match", GIVES_LESS, match },
-    { "bridge_list_modules", LISTS, list_modules },
-    { "bridge_profile", LISTS, profile },
-    { "bridge_usage", LISTS, usage },
-    { "bridge_module_usage", LISTS, module_usage }
-};
-constexpr uint32_t ENTERED_READS = 15;
-constexpr uint32_t ENTERED_ALL = sizeof(FUNCTIONS) / sizeof(*FUNCTIONS);
+static const entered_fn_t *functions;
+static uint32_t functions_count;
 
 static void call(entered_t *s, uint32_t k, uint32_t at)
 {
@@ -401,8 +113,8 @@ static bool judge_free(entered_t *s, rules_rng_t *r, rules_try_t *t)
     int64_t want = -1;
     const char *name;
 
-    s->f = &FUNCTIONS[ENTERED_READS + rules_below(r, ENTERED_ALL
-        - ENTERED_READS)];
+    s->f = &functions[ENTERED_CHANGES + rules_below(r, functions_count
+        - ENTERED_CHANGES)];
     name = s->f->name;
     call(s, 0, at);
     call(s, 1, at);
@@ -410,16 +122,10 @@ static bool judge_free(entered_t *s, rules_rng_t *r, rules_try_t *t)
         s->out.room[1], ENTERED_ROOM))
         return (kept_fail(t, "%s gives 2 answers, %lld and %lld", name,
             (long long)s->out.got[0], (long long)s->out.got[1]));
-    if (at && (s->f->call == describe || s->f->call == table_types
-        || s->f->call == read_column || s->f->call == read_cells
-        || s->f->call == read_value || s->f->call == system_terms
-        || s->f->call == system_after || s->f->call == system_on
-        || s->f->call == match)) {
-        want = s->f->call == describe || s->f->call == read_column ? 0 : -1;
+    if (at && entered_has_place(s->f, &want))
         return ((s->out.got[0] == want && is_filled(s->out.room[0]))
             || kept_fail(t, "%s of the place %u gives %lld", name, at,
             (long long)s->out.got[0]));
-    }
     return (s->out.got[0] >= 0 || kept_fail(t, "%s gives %lld", name,
         (long long)s->out.got[0]));
 }
@@ -427,9 +133,10 @@ static bool judge_free(entered_t *s, rules_rng_t *r, rules_try_t *t)
 static bool open_world(entered_t *s, rules_try_t *t)
 {
     const plan_module_t m = { .identity = ENTERED_ME, .file = "planned" };
-    const uint32_t value = 7;
+    static const uint32_t value[4] = { 8, 2, 5, 6 };
     uint64_t id = 0;
-    bridge_edit_t e = { BRIDGE_EDIT_ATTACH, 0, 0, &value };
+    bridge_edit_t e[2] = { { BRIDGE_EDIT_ATTACH, 0, 0, value },
+        { BRIDGE_EDIT_ATTACH, 3, 0, value } };
     plan_t p = {};
     bool ok;
 
@@ -437,6 +144,9 @@ static bool open_world(entered_t *s, rules_try_t *t)
     s->w = (plan_world_t){ .wide = true };
     plan_add(&p, "t 1 1 4 4 pa:T { uint32_t v; }");
     plan_add(&p, "t 1 2 4 4 pa:U { uint32_t v; }");
+    plan_add(&p, "t 1 6 4 4 pa:V { uint32_t v; }");
+    plan_add(&p, "t 1 1 16 4 pa:W { struct { bridge_items_t head; "
+        "uint32_t items[2]; } a; }");
     plan_add(&p, "s update 0.1.1 - -");
     plan_add(&p, "s update 0.1.1 0 -");
     ok = !plan_open(&s->w);
@@ -445,8 +155,9 @@ static bool open_world(entered_t *s, rules_try_t *t)
         s->w.h.w = bridge_create(&s->w.h.cfg, hear, nullptr);
         ok = s->w.h.w && !plan_load(&s->w, &p, &m)
             && !bridge_spawn(s->w.h.w, ENTERED_ME, &id, 1);
-        e.id = id;
-        ok = ok && !bridge_write(s->w.h.w, ENTERED_ME, &e, 1)
+        e[0].id = id;
+        e[1].id = id;
+        ok = ok && !bridge_write(s->w.h.w, ENTERED_ME, e, 2)
             && !bridge_set_trace(s->w.h.w, hear_step, s);
     }
     return (ok || kept_fail(t, "no world: %s", plan_heard.error));
@@ -457,7 +168,7 @@ static bool run_apart(entered_t *s, rules_try_t *t)
 {
     host_thread_t thread = { .run = run_thread, .arg = s };
 
-    s->f = &FUNCTIONS[3];
+    s->f = &functions[4];
     host_thread_start(&thread);
     host_thread_join(&thread);
     return (!s->out.got[0] || kept_fail(t, "a phase on another thread gives "
@@ -469,17 +180,19 @@ bool rules_entered(rules_try_t *t)
 {
     static entered_t s[2];
     rules_rng_t r = { t->seed * 0x9e3779b97f4a7c15ull + 61 };
-    const uint32_t first = rules_below(&r, ENTERED_ALL);
+    uint32_t first;
     const bool between = t->flag && !strcmp(t->flag, "between");
     uint64_t sums[2] = {};
     bool ok;
 
     memset(s, 0, sizeof(s));
+    functions_count = entered_list(&functions);
+    first = (uint32_t)(t->seed % functions_count);
     ok = open_world(&s[1], t) && open_world(&s[0], t);
     for (uint32_t i = 0; ok && i < ENTERED_FRAMES; i++) {
         const bool thread = i & 1;
 
-        s[0].f = &FUNCTIONS[(first + i / 2) % ENTERED_ALL];
+        s[0].f = &functions[(first + i / 2) % functions_count];
         now = &s[0];
         if (!thread)
             (void)bridge_set_trace(s[0].w.h.w, nullptr, nullptr);
@@ -487,6 +200,8 @@ bool rules_entered(rules_try_t *t)
         ok = !bridge_run_phase(s[0].w.h.w, "update");
         if (ok && between)
             call(&s[0], 0, 0);
+        if (ok && between && !strcmp(s[0].f->name, "bridge_destroy"))
+            s[0].w.h.w = nullptr;
         ok = ok && judge_inside(&s[0], thread, t);
         if (!thread)
             (void)bridge_set_trace(s[0].w.h.w, hear_step, &s[0]);
@@ -505,5 +220,6 @@ bool rules_entered(rules_try_t *t)
         ok = kept_fail(t, "the world differs from its twin");
     printf("entered: seed %llu: %u frames\n", (unsigned long long)t->seed,
         ENTERED_FRAMES);
-    return (ok);
+    return (ok && entered_try_held(t->seed, t) && entered_try_stops(t->seed, t)
+        && entered_try_rooms(t));
 }

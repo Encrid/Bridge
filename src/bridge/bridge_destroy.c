@@ -57,7 +57,7 @@ static void close_backends(bridge_world_t *w)
 
     while (i < w->backend_count) {
         o = &w->backends[i];
-        if (o->be)
+        if (o->be && !BRIDGE_CUT(backend_stays))
             o->api.backend_destroy(o->be);
         if (o->lib && ((o->capabilities & BACKEND_UNLOAD)
             || !os_lib_pin(o->path)))

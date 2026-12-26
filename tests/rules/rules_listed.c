@@ -17,12 +17,72 @@ static const char *const FILES[LISTED_MODULES] = { "planned", "planned-two",
 
 static const char *const PHASES[2] = { "update", "present" };
 
-/* A step of the trace, for the function whose count ud is. */
-static void hear_step(void *ud, const bridge_trace_t *t)
-{
-    uint32_t *count = ud;
+static uint32_t again;
 
-    *count += t->step == BRIDGE_TRACE_BEGIN && !t->barrier;
+/* Keeps where the name of a system is, or tells that it moved. */
+static void keep_name(listed_t *l, const bridge_trace_t *t)
+{
+    const uint32_t module = (uint32_t)(t->name[1] - 'a');
+    listed_name_t *n = l->names;
+
+    if (module >= LISTED_MODULES)
+        return;
+    while (n < l->names + l->name_count && (n->len != t->name_len
+        || memcmp(n->text, t->name, n->len) != 0))
+        n++;
+    if (n < l->names + l->name_count) {
+        l->moved += n->at != t->name;
+        again++;
+        return;
+    }
+    *n = (listed_name_t){ .at = t->name, .len = t->name_len,
+        .module = module };
+    memcpy(n->text, t->name, t->name_len);
+    l->name_count++;
+}
+
+static void hear_one(listed_t *l, uint32_t k, const bridge_trace_t *t)
+{
+    if (t->barrier)
+        return;
+    l->heard[k] += t->step == BRIDGE_TRACE_BEGIN;
+    keep_name(l, t);
+}
+
+/* The 2 functions of the trace. */
+static void hear_first(void *ud, const bridge_trace_t *t)
+{
+    hear_one(ud, 0, t);
+}
+
+static void hear_second(void *ud, const bridge_trace_t *t)
+{
+    hear_one(ud, 1, t);
+}
+
+/* The names of a module that goes, or that reloads, are good no more. */
+static void drop_names(listed_t *l, uint32_t module)
+{
+    uint32_t kept = 0;
+
+    if (l->still)
+        return;
+    for (uint32_t i = 0; i < l->name_count; i++)
+        if (l->names[i].module != module)
+            l->names[kept++] = l->names[i];
+    l->name_count = kept;
+}
+
+static bool judge_names(const listed_t *l, rules_try_t *t)
+{
+    if (l->moved)
+        return (kept_fail(t, "%u steps give a name at another place, and its "
+            "module is the same", l->moved));
+    for (uint32_t i = 0; !l->still && i < l->name_count; i++)
+        if (memcmp(l->names[i].at, l->names[i].text, l->names[i].len) != 0)
+            return (kept_fail(t, "the name %s that a trace gave has other "
+                "bytes", l->names[i].text));
+    return (true);
 }
 
 static bool is_loaded(const listed_t *l, uint32_t module)
@@ -111,6 +171,7 @@ static bool load(listed_t *l, uint32_t module, rules_try_t *t)
     if (!m.reload)
         l->modules[l->module_count++] = module;
     drop_systems(l, module);
+    drop_names(l, module);
     memcpy(l->s + l->count, own, count * sizeof(*own));
     l->count += count;
     return (true);
@@ -127,6 +188,7 @@ static bool unload(listed_t *l, uint32_t module, rules_try_t *t)
             l->modules[kept++] = l->modules[i];
     l->module_count = kept;
     drop_systems(l, module);
+    drop_names(l, module);
     return (true);
 }
 
@@ -173,6 +235,8 @@ static bool run(listed_t *l, rules_try_t *t)
 
 static bool step(listed_t *l, rules_try_t *t)
 {
+    static const bridge_trace_fn_t HEARS[3] = { nullptr, hear_first,
+        hear_second };
     const uint32_t module = rules_below(&l->r, LISTED_MODULES);
     const uint32_t kind = rules_below(&l->r, 8);
 
@@ -182,9 +246,9 @@ static bool step(listed_t *l, rules_try_t *t)
         return (unload(l, module, t));
     if (kind == 4) {
         l->hears = rules_below(&l->r, 3);
-        return (!bridge_set_trace(l->w.h.w, l->hears ? hear_step : nullptr,
-            l->hears ? &l->heard[l->hears - 1] : nullptr) || kept_fail(t,
-            "no trace: %s", plan_heard.error));
+        return (!bridge_set_trace(l->w.h.w, HEARS[l->hears], l->hears
+            ? l : nullptr) || kept_fail(t, "no trace: %s",
+            plan_heard.error));
     }
     return (kind < 6 ? turn(l, t) : run(l, t));
 }
@@ -223,13 +287,16 @@ bool rules_listed(rules_try_t *t)
     memset(&l, 0, sizeof(l));
     l.r.state = t->seed * 0x9e3779b97f4a7c15ull + 79;
     l.deaf = t->flag && !strcmp(t->flag, "deaf");
+    l.still = t->flag && !strcmp(t->flag, "still");
     l.w = (plan_world_t){ .profile = true };
     ok = !plan_open(&l.w) || kept_fail(t, "no world: %s", plan_heard.error);
     for (uint32_t i = 0; ok && i < LISTED_STEPS; i++)
-        ok = step(&l, t) && listed_judge(&l, t) && listed_judge_types(&l, t);
+        ok = step(&l, t) && judge_names(&l, t) && listed_judge(&l, t)
+            && listed_judge_types(&l, t);
     ok = ok && stop_world(&l, t);
     printf("listed: seed %llu: %u modules, %u systems\n",
         (unsigned long long)t->seed, l.module_count, l.count);
     plan_close(&l.w);
+    rules_need("a name of the trace that comes again", again);
     return (ok);
 }

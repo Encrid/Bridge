@@ -11,17 +11,9 @@
 BRIDGE_SCHEMA_STRUCT_TYPE(pair_t, PAIR_FIELDS);
 BRIDGE_SCHEMA_STRUCT_DESC(pair_t, PAIR_FIELDS);
 
-#if defined(PAIR_CHANGED)
-constexpr uint8_t SECOND = BRIDGE_CHANGED;
-#else
 constexpr uint8_t SECOND = BRIDGE_AND;
-#endif
 
-#if defined(PAIR_WALK) || defined(PAIR_WALK_AND)
-constexpr uint32_t T_KEPT = BRIDGE_TABLE;
-#else
 constexpr uint32_t T_KEPT = BRIDGE_SPARSE_SET;
-#endif
 
 enum { A, S, T, U };
 
@@ -116,43 +108,6 @@ BRIDGE_EXPORT(reader) int reader(void)
     return (0);
 }
 
-#if defined(PAIR_WALK) || defined(PAIR_WALK_AND)
-    #if defined(PAIR_WALK_AND)
-constexpr uint8_t WALKED = BRIDGE_AND;
-    #else
-constexpr uint8_t WALKED = BRIDGE_OPTIONAL;
-    #endif
-
-static void add_none(void)
-{
-    bridge_term_t t[2] = {{ slot[S], BRIDGE_READ, BRIDGE_NOT, 0 },
-        { slot[A], BRIDGE_READ, WALKED, 0 }};
-
-    query[4] = BRIDGE_ADD_SYSTEM("none", "present", t, 2, nullptr, 0,
-        nullptr, 0);
-}
-#endif
-
-#if defined(PAIR_TOUCH_NOT) || defined(PAIR_TOUCH_AND)
-    #if defined(PAIR_TOUCH_AND)
-constexpr uint8_t READ_S = BRIDGE_AND;
-    #else
-constexpr uint8_t READ_S = BRIDGE_NOT;
-    #endif
-
-static void add_touch(void)
-{
-    bridge_term_t t[2] = {{ slot[S], BRIDGE_WRITE, BRIDGE_AND, 0 },
-        { slot[S], BRIDGE_READ, READ_S, 0 }};
-
-    (void)BRIDGE_ADD_SYSTEM("setter", "update", t, 1, nullptr, 0, nullptr,
-        0);
-    t[0] = (bridge_term_t){ slot[A], BRIDGE_READ, BRIDGE_AND, 0 };
-    (void)BRIDGE_ADD_SYSTEM("reader", "update", t, 2, nullptr, 0, nullptr,
-        0);
-}
-#endif
-
 BRIDGE_EXPORT(hear) int hear(void)
 {
     for (uint32_t i = 0; i < bridge_get_trigger_count(heard); i++)
@@ -193,11 +148,5 @@ BRIDGE_EXPORT(init) int init(void)
     t[1] = (bridge_term_t){ slot[U], BRIDGE_READ, BRIDGE_AND, 0 };
     query[3] = BRIDGE_ADD_SYSTEM_AS(BRIDGE_IDLE_SKIP, "few", "present", t, 2,
         nullptr, 0, nullptr, 0);
-#if defined(PAIR_WALK) || defined(PAIR_WALK_AND)
-    add_none();
-#endif
-#if defined(PAIR_TOUCH_NOT) || defined(PAIR_TOUCH_AND)
-    add_touch();
-#endif
     return (0);
 }

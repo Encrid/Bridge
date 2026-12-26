@@ -19,6 +19,7 @@
 constexpr uint32_t SHAPE_TYPES = 4;
 constexpr uint32_t SHAPE_ENTITIES = 6;
 constexpr int SHAPE_SYSTEMS = 16;
+constexpr uint32_t SHAPE_MOVED = 4;
 
 enum shape_part {
     PART_NONE, PART_THREADS, PART_PROFILE, PART_VALIDATE, PART_GAP,
@@ -128,11 +129,14 @@ static void plan_types(const shape_t *s, plan_t *p, uint32_t module)
     }
 }
 
+/* The copies of a library share their state, so each world has its own. */
 static bool load(shape_t *s, uint32_t module, bool reload)
 {
+    static const char *const FILES[2][2] = { { "planned", "planned-two" },
+        { "planned-three", "planned-four" } };
     plan_module_t m = { .identity = module ? "pb:two@0.1.0" : has(s,
-        PART_VERSION) ? "pa:one@0.1.1" : "pa:one@0.1.0", .file = module
-        ? "planned-two" : "planned", .grants = NAMES, .grant_count = module,
+        PART_VERSION) ? "pa:one@0.1.1" : "pa:one@0.1.0", .file
+        = FILES[s->second][module], .grants = NAMES, .grant_count = module,
         .split = !module && has(s, PART_SPLIT) ? 2 : 1, .spawns = 64
         + has(s, PART_SPAWNS), .reload = reload };
     const uint32_t more = has(s, PART_ONE_SYSTEM) && !module;
@@ -197,12 +201,17 @@ static const char *say_what(const shape_t *s)
         return ("it holds another count of systems");
     if (s->part == PART_OTHER_SYSTEM)
         return ("it names a system that this world does not have");
+    if (s->part == PART_SIZE)
+        return ("type 'pa:T1' is 4 bytes in the image and 8 bytes in this "
+            "world");
+    if (s->part == PART_STORAGE)
+        return ("type 'pa:T1' has other fields or another storage in the "
+            "image");
     if (s->part == PART_NAME)
         return ("type 'pa:T1' of the image is not in this world");
     if (s->part < PART_ORDER)
         return ("its budget, its knobs or its phases differ from this world");
-    return (s->part == PART_MOVED ? "type 'pa:T2' is at id "
-        : "type 'pa:T1' is at id ");
+    return ("type 'pa:T2' is at id ");
 }
 
 static bool same_systems(const shape_t *a, const shape_t *b)
@@ -266,8 +275,8 @@ static bool carry(shape_t *a, shape_t *b, rules_rng_t *r, rules_try_t *t)
 }
 
 /*
-** The seed draws the part. A reload in the second world only
-** gives it another order of the systems, so an apply must turn it back.
+** Seed n takes part n, and draws the deployment. A reload in the second world
+** only gives it another order of the systems, so an apply must turn it back.
 */
 bool rules_shape(rules_try_t *t)
 {
@@ -277,7 +286,7 @@ bool rules_shape(rules_try_t *t)
 
     memset(s, 0, sizeof(s));
     memset(reached, 0, sizeof(reached));
-    s[0].part = (enum shape_part)rules_below(&r, PARTS);
+    s[0].part = (enum shape_part)(t->seed % PARTS);
     for (uint32_t i = 0; i < 2; i++)
         s[0].systems[i] = 1 + i + rules_below(&r, 3);
     for (uint32_t i = 0; i < SHAPE_TYPES; i++)
@@ -291,5 +300,7 @@ bool rules_shape(rules_try_t *t)
     plan_close(&s[0].w);
     printf("shape: seed %llu: part %u, %u taken, %u refused\n",
         (unsigned long long)t->seed, s[0].part, reached[1], reached[0]);
+    for (uint32_t i = 0; ok && i < SHAPE_MOVED; i++)
+        ok = rules_shape_moved(&r, t);
     return (ok);
 }

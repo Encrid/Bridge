@@ -157,9 +157,8 @@ How much of three storage limits the world uses, and the most it has used.
 | `tables`, `tables_peak` | The live tables, and the most tables ever made at one time. |
 | `references`, `references_peak` | The fields of clear and cascade that the entities carry, and the most they ever carried after a barrier. |
 
-### storage_read_fn_t, storage_visit_fn_t, storage_changed_fn_t
+### storage_visit_fn_t, storage_changed_fn_t
 
-A function that storage calls with the bytes of a value.
 A function that storage calls for the index of an entity.
 A function that storage calls with the type of a column that changed.
 
@@ -276,5 +275,3 @@ How `storage_convert` ended.
 | `storage_mend_refs` | Mends the index after a step with no fold: `docs/intern/storage/storage_ref_mend.c.md`, *Functions*. |
 | `storage_hand_out` | Ends the hold on a list of ids: `docs/intern/storage/storage_held.c.md`, *The ids that a block holds*. |
 | `storage_give_single` | Gives a singleton its value, or tells why it cannot: `docs/intern/storage/storage_single.c.md`, *Functions*. |
-| `storage_is_alive` | Tells whether an entity exists: `docs/intern/storage/storage_ids.c.md`, *Functions*. |
-| `storage_visit_values` | Reads each value of a type: `docs/intern/storage/storage_values.c.md`, *Functions*. |

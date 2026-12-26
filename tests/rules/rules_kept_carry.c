@@ -30,6 +30,42 @@ static bool is_short(rules_bytes_t delta, rules_bytes_t whole, rules_try_t *t)
     return (true);
 }
 
+/*
+** The peer has the messages of the image. A peak of it is not less than its
+** use, and not less than it was. The ones of the ids and of the tables are no
+** more than the larger one of the two worlds.
+*/
+static bool judge_peaks(const bridge_budget_t *was, bridge_world_t *w,
+    bridge_world_t *peer, rules_try_t *t)
+{
+    static uint64_t held;
+    bridge_budget_t from;
+    bridge_budget_t high;
+    bridge_budget_t used;
+    bridge_budget_t most;
+
+    if (bridge_usage(w, &from, &high) || bridge_usage(peer, &used, &most))
+        return (kept_fail(t, "no usage"));
+    if (most.entities < was->entities || most.columns < was->columns
+        || most.heap < was->heap || most.references < was->references
+        || most.persistent < was->persistent || most.tables < was->tables
+        || most.messages < was->messages)
+        return (kept_fail(t, "an apply makes a peak of use less"));
+    if ((most.entities > was->entities && most.entities > high.entities)
+        || (most.tables > was->tables && most.tables > high.tables))
+        return (kept_fail(t, "an apply makes a peak of ids or of tables that "
+            "no world had"));
+    if (used.messages)
+        rules_need("messages in an image that a peer takes", ++held);
+    return ((used.messages == from.messages && most.entities >= used.entities
+        && most.columns >= used.columns && most.messages >= used.messages
+        && most.tables >= used.tables && most.heap >= used.heap
+        && most.references >= used.references) || kept_fail(t, "an apply "
+        "leaves a peak below the use: %llu messages, %llu used, %llu most",
+        (unsigned long long)from.messages, (unsigned long long)used.messages,
+        (unsigned long long)most.messages));
+}
+
 /* The peer takes an image, or what changed since a tick, and is the same. */
 bool kept_carry(plan_world_t *w, plan_world_t *peer, int64_t since,
     rules_try_t *t)
@@ -37,12 +73,17 @@ bool kept_carry(plan_world_t *w, plan_world_t *peer, int64_t since,
     rules_bytes_t b = rules_take(w->h.w, since);
     rules_bytes_t own;
     rules_bytes_t other;
-    bool ok = b.len > 0 && !bridge_apply_image(peer->h.w, b.at,
-        (uint64_t)b.len);
+    bridge_budget_t used;
+    bridge_budget_t most = {};
+    bool ok;
+
+    (void)bridge_usage(peer->h.w, &used, &most);
+    ok = b.len > 0 && !bridge_apply_image(peer->h.w, b.at, (uint64_t)b.len);
 
     if (!ok)
         ok = kept_fail(t, "the peer took no %s: %s", since < 0 ? "image"
             : "delta", plan_heard.error);
+    ok = ok && judge_peaks(&most, w->h.w, peer->h.w, t);
     own = rules_take(w->h.w, -1);
     other = rules_take(peer->h.w, -1);
     ok = ok && rules_same(own, other, t, "the peer after a delta")

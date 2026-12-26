@@ -118,7 +118,8 @@ bool refused_load_split(refused_t *x)
 
 /*
 ** Opens a world of 5 modules: 2 of the rule of the images, 2 that reload as
-** 1 group, the first one with a share of 2 ranges, and 1 with 3 slices.
+** 1 group, the first one with a share of 2 ranges, and 1 with 3 slices, which
+** starts before the second one of them.
 */
 bool refused_open(refused_t *x, uint64_t seed, enum refused_world kind)
 {
@@ -132,8 +133,8 @@ bool refused_open(refused_t *x, uint64_t seed, enum refused_world kind)
     refused_state(&a, A_ID, "refuser-a", &none);
     refused_state(&b, B_ID, "refuser-b", &none);
     ok = !rules_open_with(&x->s, seed, RULES_SMALL, set)
-        && !bridge_load(x->s.h.w, &a) && !bridge_load(x->s.h.w, &b)
-        && refused_load_split(x);
+        && !bridge_load(x->s.h.w, &a) && refused_load_split(x)
+        && !bridge_load(x->s.h.w, &b);
     a.cfg.persistent = 8192;
     ok = ok && !bridge_reload(x->s.h.w, &a, 1);
     rules_find_types(&x->s);

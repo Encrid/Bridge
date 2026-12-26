@@ -9,6 +9,7 @@
     #include "rules_refused.h"
 
 constexpr uint32_t SPOIL_TRIALS = 600;
+constexpr uint32_t SPOIL_FACTS = 96;
 constexpr uint32_t SPOIL_SPOTS = 1024;
 
 enum spoil_how : uint32_t {
@@ -53,7 +54,11 @@ uint32_t spoil_tables(uint8_t *at, uint64_t len, uint64_t *spots,
 bool spoil_queued_type(uint8_t *at, uint64_t len, uint32_t type);
 bool spoil_queued_items(uint8_t *at, uint64_t len, bridge_items_t items);
 bool spoil_queued_step(uint8_t *at, uint64_t len);
+bool spoil_queued_clone(uint8_t *at, uint64_t len);
 bool spoil_queued_id(uint8_t *at, uint64_t len);
+
+/* The second mark of a queue is inside of a change. */
+bool spoil_queued_mark(uint8_t *at, uint64_t len);
 
 /* The types that the first queued attach gets in turn. */
 constexpr uint32_t SPOIL_TYPES = 48;

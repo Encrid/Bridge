@@ -29,7 +29,7 @@ static int check_grants(module_t *m, uint64_t id)
             || c->on_clone == BRIDGE_ON_CLONE_SKIP
             || !storage_has_type(w->storage, id, c->type))
             continue;
-        if (!abi_is_writable(m, c))
+        if (!abi_may_hold(m, c, true))
             return (abi_refuse(m, "clone: it copies '%s', which it may not "
                 "write: no grant says so", c->name));
     }

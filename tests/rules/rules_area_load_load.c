@@ -239,5 +239,5 @@ bool rules_load(rules_try_t *t)
     }
     if (ok)
         ral_reach("load", t, KINDS, seen, RAL_KINDS);
-    return (!t->why[0]);
+    return (ok && !t->why[0]);
 }

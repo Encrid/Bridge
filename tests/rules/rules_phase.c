@@ -11,15 +11,15 @@
 static const char *const KINDS[2] = { "declared", "undeclared" };
 
 /* A phase name: 1 of the 2 the host declares, or a name near one. */
-static const char *pick_phase(rules_rng_t *r, uint32_t kind)
+static const char *pick_phase(uint64_t turn, uint32_t kind)
 {
     static const char *const DECLARED[2] = { "update", "present" };
     static const char *const OTHER[6] = { "", "Update", "updat", "update ",
         "presents", "pre" };
 
     if (!kind)
-        return (DECLARED[rules_below(r, 2)]);
-    return (OTHER[rules_below(r, 6)]);
+        return (DECLARED[turn % 2]);
+    return (OTHER[turn % 6]);
 }
 
 /* How many systems of the phase ran: sa and sb of update, sc and sd else. */
@@ -45,9 +45,9 @@ static uint32_t count_ran(bool update, uint32_t *others)
 
 /* A declared phase runs its systems alone; another is refused, and runs none. */
 static bool run_trial(plan_world_t *w, uint32_t kind, rules_try_t *t,
-    rules_rng_t *r)
+    uint64_t turn)
 {
-    const char *name = pick_phase(r, kind);
+    const char *name = pick_phase(turn, kind);
     bool lie = t->flag && !strcmp(t->flag, "lie");
     char want[64];
     int refused;
@@ -77,7 +77,6 @@ static bool run_trial(plan_world_t *w, uint32_t kind, rules_try_t *t,
 bool rules_phase(rules_try_t *t)
 {
     static plan_world_t w;
-    rules_rng_t r = { t->seed ^ 0x9b05688c2b3e6c1full };
     uint32_t reached[2] = {};
     plan_t p = {};
     bool ok;
@@ -88,7 +87,7 @@ bool rules_phase(rules_try_t *t)
         plan_add(&p, "s %s 0.1.1 - -", i < 2 ? "update" : "present");
     ok = schedule_open(&w, &p, t);
     for (uint32_t i = 0; ok && i < 8; i++) {
-        ok = run_trial(&w, i % 2, t, &r);
+        ok = run_trial(&w, i % 2, t, t->seed * 4 + i / 2);
         reached[i % 2] += ok;
     }
     plan_close(&w);

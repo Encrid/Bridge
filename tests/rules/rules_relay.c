@@ -18,7 +18,8 @@ void relay_plan(const relay_types_t *t, plan_t *p)
     relay_lay(t, &t->n, &n);
     relay_lay(t, &t->c, &c);
     relay_write_enum(&t->e, text, sizeof(text));
-    plan_add(p, "t 2 1 %u %u pl:E %s", RELAY_PRIMS[t->e.base].size,
+    plan_add(p, "t %u 1 %u %u pl:E %s", BRIDGE_ENUM
+        + t->e.bits, RELAY_PRIMS[t->e.base].size,
         RELAY_PRIMS[t->e.base].size, text);
     relay_write_struct(&t->n, text, sizeof(text));
     plan_add(p, "t 1 1 %u %u pl:N %s", n.size, n.align, text);
@@ -109,7 +110,8 @@ bool rules_relay(rules_try_t *t)
     rules_rng_t r = { t->seed ^ 0x9e3779b97f4a7c15ull };
     uint32_t reached[RELAY_KINDS] = {};
     bool ok = open_world(&w, &x, t, &r) && run_trials(&w, &x, t, reached)
-        && relay_try_large(&w, &x, t, &r);
+        && relay_try_large(&w, &x, t, &r)
+        && relay_try_frozen(t->seed % 2, t);
 
     plan_close(&w);
     if (!say_reach(t, reached) && ok)

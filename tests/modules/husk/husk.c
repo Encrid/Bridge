@@ -56,9 +56,7 @@ BRIDGE_EXPORT(init) int init(void)
     husk_heard[1] = 0;
     husk_heard[2] = 0;
     declare_both();
-#ifndef TWIN
     register_all();
-#endif
     return (0);
 }
 

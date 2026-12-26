@@ -9,6 +9,7 @@
     #include "rules.h"
 
 constexpr uint32_t RAL_MOST = 8;
+constexpr uint32_t RAL_REACHED = 64;
 
 typedef struct {
     const char *identity;
@@ -18,6 +19,9 @@ typedef struct {
 void ral_init(host_t *h);
 bool ral_create(host_t *h, rules_try_t *t);
 void ral_close(host_t *h);
+
+/* Judges the lines that a module writes in its ring with faults. */
+bool ral_try_broken(rules_rng_t *r, rules_try_t *t);
 
 void ral_state(bridge_artifact_t *a, const char *identity, const char *file);
 int ral_frame(bridge_world_t *w);
@@ -45,7 +49,6 @@ bool rules_unload_policy(rules_try_t *t);
 bool rules_unload_held(rules_try_t *t);
 bool rules_destroy(rules_try_t *t);
 bool rules_budget(rules_try_t *t);
-bool rules_bounds(rules_try_t *t);
 bool rules_reach(rules_try_t *t);
 bool rules_ring(rules_try_t *t);
 bool rules_columns(rules_try_t *t);

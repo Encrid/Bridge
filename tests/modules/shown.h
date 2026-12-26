@@ -11,7 +11,8 @@
 
     #define POS_FIELDS { int32_t x; int32_t y; }
     #define ONE_FIELDS { int32_t v; }
-    #define LABEL_FIELDS { bridge_text_t text; }
+    #define WORDS_FIELDS { bridge_text_t text; }
+    #define LABEL_FIELDS { Words words; }
     #define ZONE_FIELDS { Pos at; int32_t r; }
     #define ZEAL_VALUES { Calm, Keen }
 
@@ -19,6 +20,11 @@ BRIDGE_SCHEMA_STRUCT_TYPE(pos_t, POS_FIELDS);
 BRIDGE_SCHEMA_STRUCT_DESC(pos_t, POS_FIELDS);
 BRIDGE_SCHEMA_STRUCT_TYPE(one_t, ONE_FIELDS);
 BRIDGE_SCHEMA_STRUCT_DESC(one_t, ONE_FIELDS);
+BRIDGE_SCHEMA_STRUCT_TYPE(words_t, WORDS_FIELDS);
+BRIDGE_SCHEMA_STRUCT_DESC(words_t, WORDS_FIELDS);
+
+typedef words_t Words;
+
 BRIDGE_SCHEMA_STRUCT_TYPE(label_t, LABEL_FIELDS);
 BRIDGE_SCHEMA_STRUCT_DESC(label_t, LABEL_FIELDS);
 

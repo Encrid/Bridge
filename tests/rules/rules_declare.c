@@ -86,8 +86,9 @@ bool rules_declare(rules_try_t *t)
     for (uint32_t i = 0; ok && i < 2 * DECLARE_FAULTS; i++) {
         x.id = i;
         x.fault = i % DECLARE_FAULTS;
+        x.turn = (uint32_t)t->seed * 2 + i / DECLARE_FAULTS;
         declare_make(&x, &r);
-        declare_spoil(&x, &r);
+        declare_spoil(&x);
         if (!x.fault && t->flag && !strcmp(t->flag, "lie"))
             snprintf(x.refusal, sizeof(x.refusal), "a lie");
         ok = run_trial(&w, &x, t);

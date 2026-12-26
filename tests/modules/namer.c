@@ -37,13 +37,7 @@ BRIDGE_EXPORT(init) int init(void)
     terms[0].slot = name;
     saying = BRIDGE_ADD_SYSTEM("say", "update", terms, 1, nullptr, 0,
         nullptr, 0);
-#ifndef READER
     n.text.at = bridge_put(HELLO, n.text.len);
     BRIDGE_ATTACH(bridge_spawn(), name, n);
-#endif
-#ifdef BLANK
-    n.text.len = 0;
-    BRIDGE_ATTACH(bridge_spawn(), name, n);
-#endif
     return (0);
 }

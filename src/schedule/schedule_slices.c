@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "bridge_cut.h"
 #include "schedule.h"
 #include "schedule_share.h"
 
@@ -72,6 +73,7 @@ int schedule_room_slices(bridge_world_t *w)
     void *handed = realloc(w->run_handed, n * sizeof(*w->run_handed));
     void *callers;
     void *slices;
+    size_t jobs = n - w->worker_count * BRIDGE_CUT(slices_jobs);
 
     if (handed)
         w->run_handed = handed;
@@ -81,7 +83,8 @@ int schedule_room_slices(bridge_world_t *w)
     slices = realloc(w->run_slices, w->worker_count * sizeof(schedule_job_t));
     if (slices)
         w->run_slices = slices;
-    if (!handed || !callers || !slices)
+    if (!handed || !callers || !slices || !pool_make_room(w->pool,
+        (uint32_t)jobs))
         return (1);
     return (storage_hold_runs(w->storage, w->max_modules + w->worker_count));
 }

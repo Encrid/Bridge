@@ -7,8 +7,6 @@ decks = "worlds"
 session = "world"
 sessions = "worlds"
 BridgeC = "Bridge"
-ASM700 = ""
-IdeaTek = ""
 plugin = "module"
 plugins = "modules"
 
@@ -19,11 +17,69 @@ col = 16
 side = "false"
 why = "If the pin fails, Bridge keeps the handle of the library open, so that the library stays: docs/intern/bridge/bridge_destroy.c.md, The libraries of the backends. A case that makes the pin fail keeps that handle, and test --leaks counts it as a leak."
 
+[[branches.exception]]
+path = "src/config/config_field.c"
+line = 52
+col = 40
+side = "true"
+why = "Each kind of a field has its seeder in the table, and schema_set_type refuses each other kind: docs/intern/config/config_field.c.md. The check guards a call through a null pointer."
+
+[[branches.exception]]
+path = "src/module/module_slices.c"
+line = 22
+col = 12
+side = "false"
+why = "The first declare or find of a module makes the set, and no case gives slices to a module that names no type and has no memory left. The check guards the writes of storage_let_use, which has no test of its own."
+
+[[branches.exception]]
+path = "src/schedule/schedule_names.c"
+line = 31
+col = 13
+side = "false"
+why = "Bridge registers no system that has no full name: src/abi/abi_subscriber_room.c refuses it when there is no memory for the name. The check guards a read of the name."
+
+[[branches.exception]]
+path = "src/storage/storage_make.h"
+line = 36
+col = 9
+side = "true"
+why = "A table needs an id only below [budget] tables, and the room of the ids is that budget and the sparse sets, so an id is always left. The check guards the arrays of the tables."
+
+[[branches.exception]]
+path = "src/storage/storage_make.h"
+line = 101
+col = 9
+side = "false"
+why = "The id is 0 only if take_table_id has none left, which no world reaches: the exception for line 36 of this file. The check guards the table with the id 0."
+
+[[branches.exception]]
+path = "src/storage/storage_seeded.c"
+line = 14
+col = 9
+side = "true"
+why = "A seeded id is below [budget] types, since src/storage/storage_seed.c refuses a larger one, and the room of the types is not smaller. The check guards the array of the types."
+
+[[branches.exception]]
+path = "src/storage/storage_seeded.c"
+line = 26
+col = 18
+side = "false"
+why = "Each type that Bridge declares has a name. The check guards a read of the name."
+
+[[branches.exception]]
+path = "src/storage/storage_seeded.c"
+line = 29
+col = 26
+side = "false"
+why = "Each type that Bridge declares has a name. The check guards the comparison with the name of a seed."
+
+[[branches.exception]]
+path = "src/storage/storage_spans.c"
+line = 104
+col = 21
+side = "true"
+why = "The first publish of a module comes with its load, which moves the layout, and that publish writes each span and sets the end. The check guards the place where a later publish begins."
+
 [[dup.exception]]
 paths = ["docs/contributing/coding_style.md", "docs/contributing/coding_style_cxx.md"]
 why = "Each coding guide states each of its rules in full, for a reader of one language."
-
-[[paths.exception]]
-paths = ["tests/shared/cases/seam.toml"]
-texts = ["C\u003A/a{200}"]
-why = "The cases of a long library path claim the path that the record tells: a made-up path on a drive C, which no machine of the project holds."

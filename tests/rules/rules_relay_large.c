@@ -180,7 +180,8 @@ static bool try_large(plan_world_t *w, relay_trial_t *x, rules_try_t *t,
     ok = ok && call(w, x, &l, t);
     steps = cut_work() - steps;
     drop(&l);
-    if (!ok || steps <= LARGE_STEPS * (uint64_t)l.used)
+    if (!ok || (steps <= LARGE_STEPS * (uint64_t)l.used && !steps
+        == !cut_ticks(1)))
         return (ok);
     snprintf(t->why, sizeof(t->why), "a set %u of %u items has %llu bytes, "
         "and its relay takes %llu steps", what[0], n,
@@ -220,6 +221,24 @@ static bool try_deep(plan_world_t *w, relay_trial_t *x, rules_try_t *t,
     return (ok);
 }
 
+/* A type holds one with no description, whose name comes after each other. */
+static bool try_lost(plan_world_t *w, relay_trial_t *x, rules_try_t *t)
+{
+    large_t l;
+    bool ok = take(&l, 2);
+
+    expect_tag(x);
+    if (ok) {
+        add_type(&l, "pl:T", "uint8_t");
+        add_type(&l, "pl:X", "Y");
+    }
+    snprintf(x->refusal, RELAY_TEXT, "type 'pl:X': its descriptor says 'Y', "
+        "which is neither a type a field can be");
+    ok = ok && call(w, x, &l, t);
+    drop(&l);
+    return (ok);
+}
+
 /*
 ** The old descriptions of a save that nobody checked: many types, old names,
 ** constants or fields, and types that hold one another too deep.
@@ -229,7 +248,7 @@ bool relay_try_large(plan_world_t *w, relay_trial_t *x, rules_try_t *t,
 {
     const uint32_t depths[4] = { LARGE_LEVELS, LARGE_LEVELS + 1,
         LARGE_LEVELS + 2 + rules_below(r, 90), 4096 + rules_below(r, 3000) };
-    bool ok = true;
+    bool ok = try_lost(w, x, t);
 
     for (uint32_t i = 0; ok && i < 12; i++)
         ok = try_deep(w, x, t, (uint32_t[3]){ depths[i / 3], i % 3,

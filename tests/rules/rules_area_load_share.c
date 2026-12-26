@@ -14,30 +14,40 @@
 ** free, or by a second range past a neighbour. A reload that allocates more
 ** than its share is refused, and the old record runs on. A grow that does
 ** not fit in the arena is refused. An unload gives its share back, so that
-** a later load takes those bytes.
+** a later load takes those bytes. A refused reload does so too: a module that
+** states all the rest of the arena loads after it, and 1 byte more is refused.
 */
 
 static const char OLD[] = "game:ticker@0.1.0";
 static const char NEW[] = "game:ticker@0.2.0";
 static const char NAMER[] = "game:namer@0.1.0";
+static const char REST[] = "game:rest@0.1.0";
+static const char LAST[] = "test:last@0.1.0";
 
 constexpr uint32_t RAL_ALLOC = 40;
 constexpr uint32_t RAL_NAMER = 32;
 
-enum { RAL_IN_PLACE, RAL_PAST, RAL_EXHAUSTED, RAL_NO_FIT, RAL_GIVEN,
-    RAL_KINDS };
+enum { RAL_IN_PLACE, RAL_PAST, RAL_EXHAUSTED, RAL_SHRUNK, RAL_NO_FIT,
+    RAL_GIVEN, RAL_KINDS };
 
 static const char *const KINDS[RAL_KINDS] = { "grows in place",
-    "grows past a neighbour", "shares exhausted", "grows that do not fit",
+    "grows past a neighbour", "shares exhausted",
+    "grows in place given back", "grows that do not fit",
     "shares given back" };
 
 typedef struct {
     uint32_t budget;
     uint32_t first;
     uint32_t next;
+    bool huge;
     bool neighbour;
     uint32_t kind;
 } ral_plan_t;
+
+static int64_t get_next(const ral_plan_t *p)
+{
+    return (p->next + (p->huge ? 1ll << 32 : 0));
+}
 
 static uint32_t round8(uint32_t n)
 {
@@ -51,21 +61,24 @@ static uint32_t judge(const ral_plan_t *p)
     uint32_t extra = round8(p->next) - had;
     uint32_t free = p->budget - had - (p->neighbour ? RAL_NAMER : 0);
 
+    if (p->huge)
+        return (RAL_NO_FIT);
     if (!extra)
         return (had >= RAL_ALLOC ? RAL_IN_PLACE : RAL_EXHAUSTED);
     if (extra > free)
         return (RAL_NO_FIT);
     if (!p->neighbour)
-        return (had + extra >= RAL_ALLOC ? RAL_IN_PLACE : RAL_EXHAUSTED);
+        return (had + extra >= RAL_ALLOC ? RAL_IN_PLACE : had ? RAL_SHRUNK
+            : RAL_EXHAUSTED);
     return (extra >= RAL_ALLOC ? RAL_PAST : RAL_EXHAUSTED);
 }
 
 static void state(bridge_artifact_t *a, const char *id, const char *file,
-    uint32_t persistent)
+    int64_t persistent)
 {
     ral_state(a, id, file);
     a->cfg.spawns = 8;
-    a->cfg.persistent = persistent;
+    a->cfg.persistent = persistent ? persistent : BRIDGE_NONE;
     a->cfg.reloadable = BRIDGE_TRUE;
     a->cfg.hot_reload = BRIDGE_TRUE;
 }
@@ -84,6 +97,30 @@ static bool check_share(host_t *h, const char *id, uint32_t want,
     return (true);
 }
 
+/*
+** The free bytes of the arena are those that no share holds. A module with no
+** share loads after they are used up.
+*/
+static bool try_rest(host_t *h, const ral_plan_t *p, rules_try_t *t)
+{
+    const bool taken = p->kind == RAL_IN_PLACE || p->kind == RAL_PAST;
+    const uint32_t rest = p->budget - round8(taken ? p->next : p->first)
+        - (p->neighbour ? RAL_NAMER : 0);
+    bridge_artifact_t a;
+
+    state(&a, REST, "chatty", rest + 1);
+    if (!bridge_load(h->w, &a))
+        return (ral_why(t, "a share of %u bytes was taken, and %u are free",
+            rest + 1, rest));
+    state(&a, REST, "chatty", rest);
+    if (bridge_load(h->w, &a))
+        return (ral_why(t, "a share of the %u free bytes was refused: %s",
+            rest, ral_last_error()));
+    state(&a, LAST, "chatty", 0);
+    return ((!bridge_load(h->w, &a) || ral_why(t, "no share was refused: %s",
+        ral_last_error())) && check_share(h, LAST, 0, t));
+}
+
 static bool grow(host_t *h, const ral_plan_t *p, rules_try_t *t)
 {
     bool taken = p->kind == RAL_IN_PLACE || p->kind == RAL_PAST;
@@ -100,12 +137,13 @@ static bool grow(host_t *h, const ral_plan_t *p, rules_try_t *t)
     state(&a, NAMER, "namer", RAL_NAMER);
     if (p->neighbour && bridge_load(h->w, &a))
         return (ral_why(t, "the namer was refused: %s", ral_last_error()));
-    state(&a, NEW, "ticker-alloc", p->next);
+    state(&a, NEW, "ticker-alloc", get_next(p));
     rc = bridge_reload(h->w, &a, 1);
     if (rc != (taken ? 0 : 1))
         return (ral_why(t, "the reload gave %d: %s", rc, ral_last_error()));
-    if (p->kind == RAL_EXHAUSTED && !ral_count(nullptr, "alloc: its "
-        "persistent of"))
+    if ((p->kind == RAL_EXHAUSTED || p->kind == RAL_SHRUNK)
+        && !ral_count(nullptr, p->next ? "alloc: its persistent of"
+        : "alloc: it stated that it keeps nothing"))
         return (ral_why(t, "the reload was refused for another reason: %s",
             ral_last_error()));
     if (p->kind == RAL_NO_FIT && !ral_count(nullptr, "does not fit in the"))
@@ -117,7 +155,8 @@ static bool grow(host_t *h, const ral_plan_t *p, rules_try_t *t)
     if (ral_logs(runs, "tick", UINT32_MAX, arg) != ticks + 2
         || arg[1] != (taken ? 10u : 1u))
         return (ral_why(t, "'%s' did not tick on", runs));
-    return (check_share(h, runs, round8(taken ? p->next : p->first), t));
+    return (check_share(h, runs, round8(taken ? p->next : p->first), t)
+        && try_rest(h, p, t));
 }
 
 static bool give_back(host_t *h, rules_rng_t *r, rules_try_t *t)
@@ -147,18 +186,19 @@ static bool give_back(host_t *h, rules_rng_t *r, rules_try_t *t)
 
 static void plan(ral_plan_t *p, rules_rng_t *r, uint32_t trial)
 {
-    static const uint32_t forced[4] = { RAL_IN_PLACE, RAL_PAST,
-        RAL_EXHAUSTED, RAL_NO_FIT };
+    static const uint32_t forced[5] = { RAL_IN_PLACE, RAL_PAST,
+        RAL_EXHAUSTED, RAL_SHRUNK, RAL_NO_FIT };
     uint32_t tries = 0;
 
     do {
         p->budget = 128 + 8 * rules_below(r, 16);
-        p->first = 8 * (1 + rules_below(r, 4));
-        p->next = rules_below(r, 3) ? 40 + 8 * rules_below(r, 24) : p->first;
+        p->first = rules_below(r, 4) ? 1 + rules_below(r, 32) : 0;
+        p->next = p->first + rules_below(r, rules_below(r, 2) ? 40 : 200);
         p->neighbour = rules_below(r, 2);
+        p->huge = !rules_below(r, 16);
         p->kind = judge(p);
         tries++;
-    } while (trial < 4 && p->kind != forced[trial] && tries < 1000);
+    } while (trial < 5 && p->kind != forced[trial] && tries < 1000);
 }
 
 bool rules_share(rules_try_t *t)
@@ -189,5 +229,5 @@ bool rules_share(rules_try_t *t)
     }
     if (ok)
         ral_reach("share", t, KINDS, seen, RAL_KINDS);
-    return (!t->why[0]);
+    return (ok && !t->why[0]);
 }

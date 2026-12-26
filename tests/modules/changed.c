@@ -40,13 +40,8 @@ BRIDGE_EXPORT(grow) int grow(void)
     }
     if (frame == 1 || frame == 5)
         BRIDGE_ATTACH(one, slot[2], v);
-#if defined(CHANGED_POKE)
-    if (frame == 3)
-        BRIDGE_ATTACH(one, slot[1], v);
-#else
     if (frame == 3)
         BRIDGE_ATTACH(one, slot[0], v);
-#endif
     return (0);
 }
 
@@ -78,13 +73,7 @@ static void add_systems(void)
     bridge_term_t t[2] = {{ slot[0], BRIDGE_WRITE, BRIDGE_AND, 0 },
         { slot[1], BRIDGE_READ, BRIDGE_NOT, 0 }};
 
-#if defined(CHANGED_POKE)
-    (void)BRIDGE_ADD_SYSTEM("poke", "update", t, 2, nullptr, 0, nullptr, 0);
-#endif
     t[0] = (bridge_term_t){ slot[0], BRIDGE_READ, BRIDGE_CHANGED, 0 };
-#if defined(CHANGED_OBSERVE)
-    BRIDGE_OBSERVER("poke", BRIDGE_ON_ENTER, t, 1, nullptr, 0, nullptr, 0);
-#endif
     query[0] = BRIDGE_ADD_SYSTEM("watch", "present", t, 1, nullptr, 0,
         nullptr, 0);
     t[0].slot = slot[2];

@@ -18,7 +18,7 @@ static const char *const NAMES[RULES_TYPES] = { "shown:Pos", "shown:Mark",
 
 static void set_host(host_t *h)
 {
-    host_init(h, 0, nullptr);
+    host_init(h);
     h->cfg.backend_count = 1;
     h->cfg.budget.entities = 2 * RULES_ROOM;
     h->cfg.budget.columns = 1 << 27;
@@ -46,6 +46,7 @@ static int load(rules_world_t *s)
     a.cfg.persistent = 256;
     a.cfg.spans = 1 << 16;
     a.cfg.changes = 4096;
+    a.cfg.max_system_failures = BRIDGE_NO_LIMIT;
     if (bridge_load(s->h.w, &a))
         return (1);
     host_state_guarded(&a, QUEUED, "queued");

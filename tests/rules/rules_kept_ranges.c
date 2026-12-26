@@ -23,6 +23,7 @@ static void make(ranges_t *g, rules_rng_t *r)
     for (uint32_t i = 0; i < g->count; i++)
         g->g[i] = (bridge_range_t){ nullptr, 1 + 32 * rules_below(r, 8),
             1 + rules_below(r, 48) };
+    g->g[0].module = "pa:one";
 }
 
 /* The place in the list of the range that is number n by first id, place. */
@@ -57,12 +58,23 @@ static void state_want(ranges_t *g)
     }
 }
 
+/* A module that spawns nothing takes no id of its range, so it loads. */
+static bool load_barren(plan_world_t *w, uint32_t split, rules_try_t *t)
+{
+    const plan_module_t m = { .identity = "pa:one@0.1.0", .file = "planned",
+        .guarded = true, .spawns = BRIDGE_NONE, .split = split };
+    const plan_t p = {};
+
+    return (!plan_load(w, &p, &m) || kept_fail(t, "a module of a range that "
+        "spawns nothing, of %u slices: %s", split, plan_heard.error));
+}
+
 static bool judge(const ranges_t *g, rules_try_t *t, bool unset)
 {
     plan_world_t w = {};
 
     plan_forget();
-    host_init(&w.h, 0, nullptr);
+    host_init(&w.h);
     w.h.cfg.backend_count = 1;
     w.h.cfg.ranges = g->g;
     w.h.cfg.range_count = g->count;
@@ -74,6 +86,8 @@ static bool judge(const ranges_t *g, rules_try_t *t, bool unset)
         (void)kept_fail(t, "%u ranges, entities %s: '%s' and %u records, "
             "and the rule says '%s'", g->count, unset ? "unset" : "stated",
             plan_heard.error, plan_heard.count, g->want);
+    else if (w.h.w)
+        (void)load_barren(&w, 1 + g->count % 3, t);
     plan_close(&w);
     return (!t->why[0]);
 }

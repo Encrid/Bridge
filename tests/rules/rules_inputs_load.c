@@ -5,6 +5,7 @@
 */
 #define INPUTS_OWN
 #include "rules_inputs.h"
+#include "rules_inputs_copy.h"
 
 /* The most items of a list that is read: a rule can state a false count. */
 constexpr uint32_t MOST = 64;
@@ -49,15 +50,25 @@ static void note_artifact(const bridge_artifact_t *a)
 
 int inputs_load(bridge_world_t *w, const bridge_artifact_t *a)
 {
+    inputs_block_t *copies = nullptr;
+    int got;
+
     if (a)
         note_artifact(a);
-    return (bridge_load(w, a));
+    got = bridge_load(w, inputs_copy_artifacts(&copies, a, 1));
+    inputs_spoil(&copies);
+    return (got);
 }
 
 int inputs_reload(bridge_world_t *w, const bridge_artifact_t *a,
     uint32_t count)
 {
+    inputs_block_t *copies = nullptr;
+    int got;
+
     for (uint32_t i = 0; a && i < count && i < MOST; i++)
         note_artifact(&a[i]);
-    return (bridge_reload(w, a, count));
+    got = bridge_reload(w, inputs_copy_artifacts(&copies, a, count), count);
+    inputs_spoil(&copies);
+    return (got);
 }

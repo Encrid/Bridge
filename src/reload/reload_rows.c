@@ -21,26 +21,6 @@ void reload_set_move(const declared_type_t *c, storage_move_t *move,
     move->run_count = was->run_count;
 }
 
-void reload_settle(bridge_world_t *w, module_t *n)
-{
-    say_t about = { n, nullptr, BRIDGE_WARN };
-    uint32_t i = 0;
-
-    while (i < n->declared_count) {
-        if (n->config && n->declared[i]->replaces == n->config)
-            n->config = n->declared[i];
-        n->declared[i]->replaces = nullptr;
-        i++;
-    }
-    i = 0;
-    while (i < n->loss_count) {
-        say_about(w, &about, "module '%s' is reloaded, and '%s' is lost from "
-            "%u rows, as it accepted", n->identity, n->losses[i],
-            n->loss_rows[i] - 1);
-        i++;
-    }
-}
-
 static enum storage_moved move_all(reloading_t *r, uint32_t count)
 {
     const module_t *n = r->n;

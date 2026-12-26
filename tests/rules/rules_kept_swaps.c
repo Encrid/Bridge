@@ -17,6 +17,7 @@
 constexpr uint32_t SWAPS_TYPES = 5;
 constexpr uint32_t SWAPS_IDS = 6;
 constexpr uint32_t SWAPS_WORLDS = 8;
+constexpr uint32_t SWAPS_GROUPS = 24;
 
 static const char ME[] = "pa:one@0.1.0";
 static const char *const NAMES[SWAPS_TYPES] = { "pa:T0", "pa:T1", "pa:T2",
@@ -198,6 +199,9 @@ bool rules_swaps(rules_try_t *t)
         draw(&s, &r);
         ok = try_world(&s, i % 4 == 0, seen, t);
     }
+    for (uint32_t i = 0; ok && i < SWAPS_GROUPS; i++)
+        ok = rules_kept_group(&r, t) && rules_kept_held(&r, t)
+            && rules_kept_laid(&r, t);
     rules_need("a reload with too few references", seen[0]);
     rules_need("a reload that uses each reference", seen[1]);
     return (ok);

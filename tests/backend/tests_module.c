@@ -24,7 +24,22 @@ constexpr uint32_t TESTS_CROWD = 64;
 
 BACKEND_EXPORT void memory_release(backend_memory_t *m)
 {
+    (void)tests_live(TESTS_MEMORY, -1);
     free(m);
+}
+
+/*
+** Each image has other imports than the one before it: 0 to 6 that are no memory
+** of Bridge come first, or 64 more in 1 of 5, and 0 to 2 last. The last bit of
+** before tells the order of the 2 memories.
+*/
+static void draw_imports(backend_module_t *m)
+{
+    static _Atomic uint32_t images;
+    const uint32_t n = images++;
+
+    m->before = n % 14 + (n % 5 ? 0 : 2 * TESTS_CROWD);
+    m->after = n / 14 % 3;
 }
 
 static const char *find_path(const backend_source_t *source, char *named,
@@ -61,41 +76,32 @@ BACKEND_EXPORT backend_module_t *module_compile([[maybe_unused]] backend_t *b,
     m->keep = (void (*)(const test_api_t *))os_lib_get_symbol(lib,
         "test_keep_table");
     m->stray = os_lib_get_symbol(lib, "test_import_stray") != nullptr;
-    m->crowd = os_lib_get_symbol(lib, "test_import_crowd") != nullptr;
     m->insists = os_lib_get_symbol(lib, "test_enter_after_refusal") != nullptr;
     m->undefined = os_lib_get_symbol(lib, "test_refuse_define") != nullptr;
     m->lone = os_lib_get_symbol(lib, "test_import_shared_only") != nullptr;
-    m->unanswered = os_lib_get_symbol(lib, "test_answer_nothing") != nullptr;
-    m->reshaped = tests_find_reshape(lib);
-    m->header = os_lib_get_symbol(lib, "test_old_header") ? 128u : 0u;
-    if (os_lib_get_symbol(lib, "test_header_whole"))
-        m->header = (uint32_t)sizeof(bridge_header_t);
-    if (os_lib_get_symbol(lib, "test_header_grown"))
-        m->header = BRIDGE_HEADER_SPLIT;
+    m->demands = source->demands;
+    (void)tests_live(TESTS_IMAGE, 1);
+    draw_imports(m);
     return (m);
 }
 
 static uint32_t count_imports(const backend_module_t *m)
 {
-    if (m->crowd)
-        return (TESTS_CROWD + 2);
     if (m->lone)
         return (1);
-    return (m->stray ? 6 : 2);
+    return (m->stray ? 6 : m->before / 2 + 2 + m->after);
 }
 
 static backend_import_t get_import(const backend_module_t *m, uint32_t i)
 {
-    uint32_t first = m->stray ? 3 : 0;
+    uint32_t first = m->stray || m->lone ? 3 * m->stray : m->before / 2;
     const char *field;
 
-    if (m->crowd)
-        first = TESTS_CROWD;
     if (i < first)
-        return (TESTS_STRAYS[m->crowd ? 0 : i]);
+        return (TESTS_STRAYS[i % 3]);
     if (i >= first + 2)
         return (TESTS_STRAYS[0]);
-    field = TESTS_MEMORIES[i - first];
+    field = TESTS_MEMORIES[(i - first + (m->lone ? 0 : m->before)) % 2];
     return ((backend_import_t){ BRIDGE_NAMESPACE,
         sizeof(BRIDGE_NAMESPACE) - 1, field, strlen(field),
         BACKEND_IMPORT_MEMORY, {} });
@@ -116,6 +122,7 @@ BACKEND_EXPORT uint32_t module_list_imports(backend_module_t *m,
 
 BACKEND_EXPORT void module_destroy(backend_module_t *m)
 {
+    (void)tests_live(TESTS_IMAGE, -1);
     os_lib_close(m->lib);
     free(m);
 }

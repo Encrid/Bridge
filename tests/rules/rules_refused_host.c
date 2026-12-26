@@ -69,15 +69,19 @@ enum { IMAGE_CUT, IMAGE_DELTA, IMAGE_NONE };
 static bool try_image(refused_t *x)
 {
     uint32_t tick = (uint32_t)bridge_read_tick(x->s.h.w);
-    bool delta = x->k->arg == IMAGE_DELTA
-        && x->kind != REFUSED_BARE;
+    const bool bare = x->k->arg == IMAGE_DELTA && x->kind == REFUSED_BARE;
+    bool delta = x->k->arg == IMAGE_DELTA && !bare;
+    const int64_t none = bare ? bridge_take_delta(x->s.h.w, tick - 1,
+        (bridge_buffer_t){}) : -1;
+    const bool told = !bare || (strstr(x->heard, "it needs track_changes")
+        && bridge_read_changes(x->s.h.w, 0, nullptr, 0) == -1);
     rules_bytes_t b = rules_take(x->s.h.w, delta ? (int64_t)tick - 1 : -1);
     uint64_t cut = x->k->arg == IMAGE_CUT || (!delta
         && x->k->arg == IMAGE_DELTA) ? 8 : 0;
     int got = bridge_apply_image(x->s.h.w, b.at, (uint64_t)b.len - cut);
 
     free(b.at);
-    return (got > 0);
+    return (got > 0 && none == -1 && told);
 }
 
 /* States more types in the first section: the names of modules lie first. */
@@ -130,6 +134,32 @@ static bool try_seed_late(refused_t *x)
 
     free(b.at);
     return (got > 0);
+}
+
+enum { MATCH_TYPE, MATCH_OPER, MATCH_KEPT, MATCH_SPARSE, MATCH_ALONE,
+    MATCH_MANY };
+
+/* A good term, and then the bad one. The last query has too many of them. */
+static bool try_match(refused_t *x)
+{
+    static const struct { uint32_t type; uint8_t oper; } BAD[] = {
+        [MATCH_TYPE] = { RULES_TYPES, BRIDGE_AND },
+        [MATCH_OPER] = { RULES_POS, BRIDGE_TARGET_AND },
+        [MATCH_KEPT] = { RULES_CELL, BRIDGE_AND },
+        [MATCH_SPARSE] = { RULES_NEAR, BRIDGE_OR },
+        [MATCH_ALONE] = { RULES_MARK, BRIDGE_OR },
+        [MATCH_MANY] = { RULES_MARK, BRIDGE_AND }
+    };
+    static bridge_system_term_t terms[1024];
+    const uint32_t type = BAD[x->k->arg].type;
+    const bridge_match_t q = { terms, x->k->arg == MATCH_MANY ? 1024 : 2 };
+
+    for (uint32_t i = 0; i < q.count; i++)
+        terms[i] = (bridge_system_term_t){ .type = x->s.types[RULES_POS],
+            .oper = BRIDGE_AND };
+    terms[1].type = type == RULES_TYPES ? 100'000 : x->s.types[type];
+    terms[1].oper = BAD[x->k->arg].oper;
+    return (bridge_match(x->s.h.w, &q, nullptr, 0) < 0);
 }
 
 static bool try_lone(refused_t *x)
@@ -187,6 +217,18 @@ static const refused_trial_t HOST[] = {
     { "system-place", "bridge_set_system", "no system is at", try_lone, 2,
         0 },
     { "match-terms", "bridge_match", "it gives no term", try_lone, 3, 0 },
+    { "match-type", "bridge_match", "names type 100000", try_match,
+        MATCH_TYPE, 0 },
+    { "match-operator", "bridge_match", "its operator is", try_match,
+        MATCH_OPER, 0 },
+    { "match-kept", "bridge_match", "so it is stated optional", try_match,
+        MATCH_KEPT, 0 },
+    { "match-sparse", "bridge_match", "selects tables", try_match,
+        MATCH_SPARSE, 0 },
+    { "match-alone", "bridge_match", "a group of BRIDGE_OR alone",
+        try_match, MATCH_ALONE, 0 },
+    { "match-many", "bridge_match", "it gives 1024 terms", try_match,
+        MATCH_MANY, 0 },
     { "relay-none", "bridge_relay", "it gives no desc", try_lone, 4, 0 },
     { "sink", "bridge_destroy bridge_set_trace", "is loaded, so none",
         try_sink, 0, 0 },

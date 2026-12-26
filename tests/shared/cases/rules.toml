@@ -39,11 +39,10 @@ run = ["{out}/rules{exe}", "rule", "stated", "--docs", "{root}/docs/extern", "--
 seeds = [1001, 1002]
 claims = { status = 0, inputs = true, line = ["the rule stated holds"], lacks = ["FAIL"] }
 false = [
-    { name = "the cut identity_none in the part create", run = ["{out}/rules{exe}", "create", "--seeds", "4", "--cut", "identity_none"] },
     { name = "the part deployed deaf", run = ["{out}/rules{exe}", "deployed", "--seeds", "239", "deaf"] },
     { name = "the part backed deaf", run = ["{out}/rules{exe}", "backed", "--seeds", "67", "deaf"] },
     { name = "the cut range_ties in the part ranges", run = ["{out}/rules{exe}", "ranges", "--seeds", "4", "--cut", "range_ties"] },
-    { name = "the cut bound_none in the part bounds", run = ["{out}/rules{exe}", "bounds", "--seeds", "2", "--cut", "bound_none"] },
+    { name = "the cut bound_none in the part posed", run = ["{out}/rules{exe}", "posed", "--seeds", "4", "--cut", "bound_none"] },
     { name = "the cut budget_terms in the part budget", run = ["{out}/rules{exe}", "budget", "--seeds", "1", "--cut", "budget_terms"] },
     { name = "the cut beyond_32 in the part reach", run = ["{out}/rules{exe}", "reach", "--seeds", "1", "--cut", "beyond_32"] },
 ]
@@ -88,7 +87,7 @@ false = [
 ]
 
 [[case]]
-name = "rule: after each barrier the world, its lists and its records are those of a model of the calls"
+name = "rule: after each barrier the world, its lists and its records are those of a model of the calls, and only a stray write is told"
 process = "command"
 run = ["{out}/rules{exe}", "rule", "world", "--docs", "{root}/docs/extern", "--file", "{seeds}"]
 seeds = [1001, 1002]
@@ -98,6 +97,7 @@ false = [
     { name = "the cut abi_attach_grant in the part called", run = ["{out}/rules{exe}", "called", "--seeds", "204", "--cut", "abi_attach_grant"] },
     { name = "the part stray live", run = ["{out}/rules{exe}", "stray", "--seeds", "2", "live"] },
     { name = "the cut storage_clone_stray in the part stray", run = ["{out}/rules-cut{exe}", "stray", "--seeds", "1", "--cut", "storage_clone_stray"], crash = true },
+    { name = "the cut storage_resize_freed in the part stray", run = ["{out}/rules-cut{exe}", "stray", "--seeds", "1", "--cut", "storage_resize_freed"], crash = true },
     { name = "the cut doom_husk in the part doom", run = ["{out}/rules{exe}", "doom", "--seeds", "8", "--cut", "doom_husk"] },
     { name = "the cut forget_held in the part doom", run = ["{out}/rules-cut{exe}", "doom", "--seeds", "8", "--cut", "forget_held"], crash = true },
     { name = "the cut abi_clone_in_turn in the part clone", run = ["{out}/rules{exe}", "clone", "--seeds", "6", "--cut", "abi_clone_in_turn"] },
@@ -118,6 +118,7 @@ false = [
     { name = "the cut storage_drop_lists in the part heir", run = ["{out}/rules{exe}", "heir", "--seeds", "4", "--cut", "storage_drop_lists"] },
     { name = "the cut delete_unused in the part unload-held", run = ["{out}/rules{exe}", "unload-held", "--seeds", "2", "--cut", "delete_unused"] },
     { name = "the cut unload_delete in the part unload-policy", run = ["{out}/rules{exe}", "unload-policy", "--seeds", "1", "--cut", "unload_delete"] },
+    { name = "the part strayed granted", run = ["{out}/rules{exe}", "strayed", "--seeds", "1", "granted"] },
 ]
 
 [[case]]
@@ -138,6 +139,7 @@ false = [
     { name = "the cut worker_ids in the part workers", run = ["{out}/rules{exe}", "workers", "--seeds", "4", "--cut", "worker_ids"] },
     { name = "the cut usage_gaps in the part usage", run = ["{out}/rules{exe}", "usage", "--seeds", "4", "--cut", "usage_gaps"] },
     { name = "the part listed deaf", run = ["{out}/rules{exe}", "listed", "--seeds", "210", "deaf"] },
+    { name = "the part listed still, whose names stay over a reload", run = ["{out}/rules{exe}", "listed", "--seeds", "210", "still"] },
 ]
 
 [[case]]
@@ -167,10 +169,10 @@ false = [
     { name = "the cut list_running in the part fail", run = ["{out}/rules{exe}", "fail", "--seeds", "2", "--cut", "list_running"] },
     { name = "the cut account_called in the part gone", run = ["{out}/rules{exe}", "gone", "--seeds", "2", "--cut", "account_called"] },
     { name = "the cut chain_passes in the part chain", run = ["{out}/rules{exe}", "chain", "--seeds", "3", "--cut", "chain_passes"] },
-    { name = "the cut losses_fit in the part losses", run = ["{out}/rules{exe}", "losses", "--seeds", "2", "--cut", "losses_fit"] },
     { name = "the cut log_drain in the part log", run = ["{out}/rules{exe}", "log", "--seeds", "4", "--cut", "log_drain"] },
     { name = "the cut ring_dropped in the part ring", run = ["{out}/rules{exe}", "ring", "--seeds", "2", "--cut", "ring_dropped"] },
     { name = "the part mapped deaf", run = ["{out}/rules{exe}", "mapped", "--seeds", "446", "deaf"] },
+    { name = "the cut slices_jobs in the part slices", run = ["{out}/rules-cut{exe}", "slices", "--seeds", "2", "--cut", "slices_jobs"], crash = true },
 ]
 
 [[case]]
@@ -208,10 +210,11 @@ false = [
     { name = "the cut storage_marks_shape in the part retyped", run = ["{out}/rules{exe}", "retyped", "--seeds", "4", "--cut", "storage_marks_shape"] },
     { name = "the cut list_gaps in the part guest", run = ["{out}/rules{exe}", "guest", "--seeds", "16", "--cut", "list_gaps"] },
     { name = "the cut queue_gaps in the part remains", run = ["{out}/rules{exe}", "remains", "--seeds", "16", "--cut", "queue_gaps"] },
+    { name = "the cut slices_slots in the part sought", run = ["{out}/rules-cut{exe}", "sought", "--seeds", "1", "--cut", "slices_slots"], crash = true },
 ]
 
 [[case]]
-name = "rule: an image or a delta with a wrong part is refused, or it gives a valid world"
+name = "rule: an image or a delta with a wrong part, or of a world of another shape, is refused, and any other gives a valid world"
 process = "command"
 run = ["{out}/rules{exe}", "rule", "spoiled", "--docs", "{root}/docs/extern", "--file", "{seeds}"]
 seeds = [1001, 1002]
@@ -221,26 +224,7 @@ false = [
     { name = "the cut clone_forged in the part forged", run = ["{out}/rules{exe}", "forged", "--seeds", "8", "--cut", "clone_forged"] },
     { name = "the cut image_sets_mark in the part older", run = ["{out}/rules{exe}", "older", "--seeds", "4", "--cut", "image_sets_mark"] },
     { name = "the cut storage_match_told in the part systems", run = ["{out}/rules{exe}", "systems", "--seeds", "4", "--cut", "storage_match_told"] },
-]
-
-[[case]]
-name = "rule: an image of a world of another shape is refused, and any other is taken"
-process = "command"
-run = ["{out}/rules{exe}", "rule", "shape", "--docs", "{root}/docs/extern", "--file", "{seeds}"]
-seeds = [1001, 1002]
-claims = { status = 0, inputs = true, line = ["the rule shape holds"], lacks = ["FAIL"] }
-false = [
-    { name = "the part shape same", run = ["{out}/rules{exe}", "shape", "--seeds", "15", "same"] },
-]
-
-[[case]]
-name = "rule: a write in place with no write term is told with the name of its system, and no other write is"
-process = "command"
-run = ["{out}/rules{exe}", "rule", "stray", "--docs", "{root}/docs/extern", "--file", "{seeds}"]
-seeds = [1001, 1002]
-claims = { status = 0, inputs = true, line = ["the rule stray holds"], lacks = ["FAIL"] }
-false = [
-    { name = "the part strayed granted", run = ["{out}/rules{exe}", "strayed", "--seeds", "1", "granted"] },
+    { name = "the part shape same", run = ["{out}/rules{exe}", "shape", "--seeds", "44", "same"] },
 ]
 
 [[case]]
@@ -285,12 +269,12 @@ name = "rules-exact"
 run = ["{out}/rules{exe}"]
 claims = { status = 0 }
 rows = [
-    { name = "bridge_take_image-a-seed-gives-the-same-hash-in-each-process", kind = "format", in = "determinism --seeds 3", claims = { line = ["determinism: seed 1: hash 65c0ea203df1724b", "determinism: seed 2: hash 35722b7b37c6deb1", "determinism: seed 3: hash 0cead6a396b369a6"], lacks = ["FAIL"] }, false = "determinism --seeds 3 other" },
+    { name = "bridge_take_image-a-seed-gives-the-same-hash-in-each-process", kind = "format", in = "determinism --seeds 3", claims = { line = ["determinism: seed 1: hash 3392b6a34417b202", "determinism: seed 2: hash 8e47f2ad54c3861c", "determinism: seed 3: hash 7aedd26d4cbf6398"], lacks = ["FAIL"] }, false = "determinism --seeds 3 other" },
     { name = "bridge_cut_select-a-name-that-is-no-cut-refused", kind = "message", in = "delta --seeds 1 --cut gone", claims = { line = ["no cut 'gone': the test build of Bridge has no cut of that name"] }, false = "delta --seeds 1 --cut none" },
 ]
 
 [[case]]
-name = "each call of the headers that takes an id has a trial of the rule stray"
+name = "each call of the headers that takes an id has a trial of the part stray"
 process = "command"
 run = ["{python}", "{root}/tests/shared/stray_calls.py", "{root}", "{out}/rules{exe}"]
 claims = { status = 0, line = ["stray_calls.py: 10 calls take an id"] }

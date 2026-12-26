@@ -24,7 +24,8 @@ void plan_hear([[maybe_unused]] void *ud, const bridge_record_t *r)
     if (plan_heard.count >= PLAN_HEARD)
         return;
     *k = (plan_record_t){ .arg = { r->arg[0], r->arg[1] }, .place = r->place,
-        .barriers = r->barriers, .level = r->level };
+        .barriers = r->barriers, .len = (uint32_t)r->len,
+        .level = r->level };
     snprintf(k->text, sizeof(k->text), "%.*s", (int)r->len, r->text);
     snprintf(k->system, sizeof(k->system), "%s", r->system ? r->system
         : "");

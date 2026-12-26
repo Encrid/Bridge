@@ -11,12 +11,14 @@
 /*
 ** A rule is 1 case, and has 1 part or more: docs/contributing/tests.md. A
 ** part has fixed seeds, 1 to its count, so each run reaches each branch that
-** its generator can reach. The seeds of the file of test come after them.
+** its generator can reach. The seeds of the file of test come after them. If
+** each seed selects another fault or function, no run takes fewer seeds.
 */
 typedef struct {
     const char *rule;
     const char *part;
     uint32_t seeds;
+    bool each;
 } rules_part_t;
 
 typedef struct {

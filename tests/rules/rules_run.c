@@ -54,7 +54,10 @@ static bool reaches_all(const char *name)
     return (all);
 }
 
-/* Runs 1 seed, and folds its inputs into the digest number slot. */
+/*
+** Runs 1 seed, and folds its inputs into the digest number slot. A part that
+** tells a failure fails, also when it answers true.
+*/
 static bool run_seed(const char *name, rules_rule_fn_t run, rules_try_t *t,
     uint32_t slot)
 {
@@ -63,7 +66,7 @@ static bool run_seed(const char *name, rules_rule_fn_t run, rules_try_t *t,
     t->why[0] = '\0';
     printf("%s: seed %llu\n", name, (unsigned long long)t->seed);
     inputs_start();
-    good = run(t);
+    good = run(t) && !t->why[0];
     if (good && plan_heard.strange)
         snprintf(t->why, sizeof(t->why), "a system sees another access or a wrong index");
     good = good && !plan_heard.strange;
@@ -102,6 +105,10 @@ bool rules_run_part(const char *name, rules_rule_fn_t run,
         (unsigned long long)p->from, (unsigned long long)(p->from + p->seeds
             - 1), count, (unsigned long long)failed);
     failed += !texts_known(name);
+    if (!host_is_alone()) {
+        printf("%s: FAIL: a backend stays after its world\n", name);
+        failed++;
+    }
     if (inputs_differ())
         return ((!whole || reaches_all(name)) && !failed);
     printf("%s: FAIL: each seed has the same inputs\n", name);

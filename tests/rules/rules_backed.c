@@ -28,19 +28,25 @@ static bool try_refused(backed_t *b, rules_try_t *t)
     return (check_said(t, "a refused backend", b->says));
 }
 
-/* A library that is not there, of another ABI, or with no entry. */
+/* No library, one of another ABI, one with 1 entry only, or a module. */
+static const char *pick_library(backed_t *b, uint32_t kind)
+{
+    bridge_artifact_t a;
+
+    host_name_module(&a, "planned");
+    backed_draw_path(b);
+    return ((const char *const[4]){ b->path, BRIDGE_PLAIN_OTHER_PATH,
+        BRIDGE_HOLLOW_PATH, a.bytes }[kind]);
+}
+
 static bool try_library(backed_t *b, rules_try_t *t)
 {
-    char *path = b->path;
     bridge_backend_t *at = &b->h.backends[rules_below(&b->r, 2)];
-    const uint32_t kind = rules_below(&b->r, 3);
-    const bool was = kind && host_is_library_loaded(kind == 1
-        ? BRIDGE_PLAIN_OTHER_PATH : BRIDGE_HOLLOW_PATH);
+    const uint32_t kind = rules_below(&b->r, 4);
+    const char *path = pick_library(b, kind);
+    const bool was = kind && host_is_library_loaded(path);
     char text[256];
 
-    backed_draw_path(b);
-    if (kind)
-        path = kind == 1 ? BRIDGE_PLAIN_OTHER_PATH : BRIDGE_HOLLOW_PATH;
     at->library = path;
     if (!kind)
         snprintf(text, sizeof(text), "cannot open backend library '%s'",
@@ -50,7 +56,7 @@ static bool try_library(backed_t *b, rules_try_t *t)
             "2, and this is 1", path);
     else
         snprintf(text, sizeof(text), "backend library '%s' has no entry "
-            "'backend_create'", path);
+            "'%s'", path, kind == 2 ? "backend_create" : "backend_get_abi");
     snprintf(b->says, sizeof(b->says), "backend '%s': %s", at->name, text);
     if (!try_refused(b, t))
         return (false);
@@ -112,10 +118,74 @@ static bool try_kept(backed_t *b, rules_try_t *t)
         "a library %s after its last world", stays ? "is gone" : "stays")));
 }
 
+/* No system has the addresses for a reservation of 2^48 bytes or more. */
+static bool try_far(backed_t *b, rules_try_t *t)
+{
+    const int64_t far = 1ll << (48 + rules_below(&b->r, 14));
+    char end[64];
+
+    b->h.backends[1].library = BRIDGE_TESTS_PATH;
+    (void)backed_draw_capabilities(b);
+    b->can[0].v.i &= ~(int64_t)BACKED_COPY;
+    b->can[1].v.i = far;
+    b->h.cfg.backend_count = 1;
+    b->h.cfg.backends = &b->h.backends[1];
+    b->h.w = bridge_create(&b->h.cfg, plan_hear, nullptr);
+    if (b->h.w)
+        (void)bridge_destroy(b->h.w);
+    snprintf(end, sizeof(end), " bytes, in a reservation of %lld bytes",
+        (long long)far);
+    return ((!b->h.w && plan_said("[budget] cannot be satisfied: the "
+        "operating system would not give ") && plan_said(end)) || kept_fail(t,
+        "a reservation of %lld bytes says \"%s\"", (long long)far,
+        plan_heard.error));
+}
+
+/* A granule of the most is good, if the system has the memory for it. */
+static bool try_most(backed_t *b, rules_try_t *t)
+{
+
+    b->h.backends[1].library = BRIDGE_TESTS_PATH;
+    (void)backed_draw_capabilities(b);
+    b->can[0].v.i &= ~(int64_t)BACKED_COPY;
+    b->can[3].v.i = 1ll << 30;
+    b->h.w = bridge_create(&b->h.cfg, plan_hear, nullptr);
+    if (b->h.w)
+        (void)bridge_destroy(b->h.w);
+    return (b->h.w || plan_said("the operating system would not give")
+        || kept_fail(t, "a granule of 1073741824 is refused: %s",
+            plan_heard.error));
+}
+
+/* A granule, a reservation or a guard past its most, or an odd granule. */
+static bool try_spans(backed_t *b, rules_try_t *t)
+{
+    static const char *const NAMES[2] = { "reservation", "guard" };
+    const uint32_t k = rules_below(&b->r, 4);
+    int64_t v = k < 2 ? (1ll << 62) + 1 + rules_below(&b->r, 2)
+        * (int64_t)(rules_next(&b->r) >> 3) : 3ll << rules_below(&b->r, 28);
+
+    b->h.backends[1].library = BRIDGE_TESTS_PATH;
+    (void)backed_draw_capabilities(b);
+    b->can[0].v.i &= ~(int64_t)BACKED_COPY;
+    if (k == 3)
+        v = rules_below(&b->r, 2) ? 1ll << (31 + rules_below(&b->r, 32)) : -1;
+    b->can[k < 2 ? 1 + k : 3].v.i = v;
+    if (k < 2)
+        snprintf(b->says, sizeof(b->says), "backend 'plain' states a %s of "
+            "%lld bytes, and the most is 4611686018427387904", NAMES[k],
+            (long long)v);
+    else
+        snprintf(b->says, sizeof(b->says), "backend 'plain' states a granule "
+            "of %llu, and a granule is 0, or a power of two up to "
+            "1073741824", (unsigned long long)v);
+    return (try_refused(b, t));
+}
+
 bool rules_backed(rules_try_t *t)
 {
     static bool (*const TRIES[BACKED_KINDS])(backed_t *, rules_try_t *)
-        = { try_library, try_settings, try_kept };
+        = { try_library, try_settings, try_kept, try_spans };
     static backed_t b;
     bool ok = true;
 
@@ -127,13 +197,20 @@ bool rules_backed(rules_try_t *t)
         b.r.state = t->seed * 0x9e3779b97f4a7c15ull + i;
         (void)rules_next(&b.r);
         b.deaf = t->flag && !strcmp(t->flag, "deaf");
-        host_init(&b.h, 0, nullptr);
+        host_init(&b.h);
         plan_forget();
         ok = TRIES[kind](&b, t);
         reached[kind]++;
     }
+    for (uint32_t i = 0; i < 2; i++) {
+        memset(&b, 0, sizeof(b));
+        b.r.state = t->seed;
+        host_init(&b.h);
+        plan_forget();
+        ok = ok && (i ? try_far : try_most)(&b, t);
+    }
     printf("backed: seed %llu: %u libraries, %u lists of settings, %u "
-        "backends\n", (unsigned long long)t->seed, reached[0], reached[1],
-        reached[2]);
+        "backends, %u spans\n", (unsigned long long)t->seed, reached[0],
+        reached[1], reached[2], reached[3]);
     return (ok);
 }

@@ -134,12 +134,15 @@ static void bend_twice(const bending_t *b, uint32_t i, const char *name)
 {
     bridge_declared_t *d = get_old(b, i);
     char *at = (char *)b->o->room[i] + d->desc;
-    const char *between = rules_below(b->r, 2) ? "" : d->kind == BRIDGE_ENUM
-        ? "b, " : "char b; ";
+    static const char *const TWICE[2][4] = { [0] = { [BRIDGE_STRUCT]
+        = "{ char a; char a; }", [BRIDGE_ENUM] = "int32_t { a, a }",
+        [BRIDGE_BITMASK] = "uint32_t { a = 1, a = 2 }" }, [1] = {
+        [BRIDGE_STRUCT] = "{ char a; char b; char a; }", [BRIDGE_ENUM]
+        = "int32_t { a, b, a }", [BRIDGE_BITMASK]
+        = "uint32_t { a = 1, b = 2, a = 4 }" } };
 
-    d->desc_len = (uint32_t)(d->kind == BRIDGE_ENUM
-        ? snprintf(at, 64, "int32_t { a, %sa }", between)
-        : snprintf(at, 64, "{ char a; %schar a; }", between));
+    d->desc_len = (uint32_t)snprintf(at, 64, "%s",
+        TWICE[rules_below(b->r, 2)][d->kind]);
     b->o->was[i].len = d->desc + d->desc_len;
     snprintf(b->x->refusal, RELAY_TEXT, "type '%s': its descriptor names "
         "'a' twice", name);

@@ -20,7 +20,6 @@ static const rules_entry_t KEPT[] = {
     { "placed", rules_placed },
     { "emptied", rules_emptied },
     { "tight", rules_tight },
-    { "losses", rules_losses },
     { "workers", rules_workers },
     { "usage", rules_usage },
     { "changes", rules_changes },
@@ -33,6 +32,7 @@ static const rules_entry_t KEPT[] = {
     { "reclone", rules_reclone },
     { "refail", rules_refail },
     { "failing", rules_failing },
+    { "turned", rules_turned },
     { "world", rules_model }
 };
 

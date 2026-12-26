@@ -12,15 +12,6 @@ BRIDGE_EXPORT(shutdown) int shutdown(void)
     return (0);
 }
 
-void sliced_find(void)
-{
-    static const char NAME[] = "shown:Pos";
-    uint32_t slot = bridge_find(BRIDGE_STATE(bridge_lookup_t,
-        bridge_put(NAME, sizeof(NAME) - 1), sizeof(NAME) - 1, 0, 0, 0));
-
-    BRIDGE_LOG(BRIDGE_LOG_INFO, "found", slot, 0);
-}
-
 /* Writes 64 bytes of the persistent arena, in a variant that is refused. */
 void sliced_fill(void)
 {

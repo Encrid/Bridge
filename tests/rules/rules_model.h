@@ -27,6 +27,9 @@ constexpr uint32_t MODEL_SYSTEMS = 3;
 constexpr uint32_t MODEL_MORE = 66;
 constexpr uint32_t MODEL_PLANNED = 96;
 
+/* A read of the holders asks for the next life of an index: none may exist. */
+static_assert(MODEL_PLANNED < PLAN_SPAWNS);
+
 enum model_state : uint32_t {
     MODEL_DEAD,
     MODEL_ALIVE,
@@ -180,5 +183,6 @@ const plan_record_t *model_find_record(uint32_t *at, const char *text);
 
 bool rules_model(rules_try_t *t);
 bool rules_failing(rules_try_t *t);
+bool rules_turned(rules_try_t *t);
 
 #endif

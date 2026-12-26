@@ -61,7 +61,10 @@ static bool give(cells_t *s, rules_rng_t *r, rules_try_t *t)
         "refused: %s", plan_heard.error));
 }
 
-/* The cells come in the order of the entities, each with its own value. */
+/*
+** The cells come in the order of the entities, each with its own value. With no
+** room for them, the count is the same, and no cell is written.
+*/
 static bool judge(const cells_t *s, uint32_t k, rules_try_t *t)
 {
     const bool none = s->storage[k] == BRIDGE_TABLE
@@ -70,8 +73,14 @@ static bool judge(const cells_t *s, uint32_t k, rules_try_t *t)
     bridge_cell_t cells[CELLS_ENTITIES] = {};
     const int got = bridge_read_cells(s->w.h.w, s->types[k], cells,
         CELLS_ENTITIES);
+    bridge_cell_t spare = { .id = 77 };
     int n = 0;
 
+    if (bridge_read_cells(s->w.h.w, s->types[k], nullptr, 9) != got
+        || bridge_read_cells(s->w.h.w, s->types[k], &spare, 0) != got
+        || spare.id != 77)
+        return (kept_fail(t, "storage %u gives another count with no room",
+            s->storage[k]));
     for (uint32_t e = 0; !none && e < CELLS_ENTITIES; e++) {
         if (!s->value[k][e])
             continue;

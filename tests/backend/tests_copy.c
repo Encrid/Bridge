@@ -16,7 +16,6 @@ BACKEND_EXPORT int instance_copy(backend_instance_t *to,
         snprintf(err->text, sizeof(err->text), "the module asks it to fail");
         return (1);
     }
-    if (!os_lib_get_symbol(to->m->lib, "test_copy_nothing"))
-        memcpy(to->own, from->own, sizeof(to->own));
+    memcpy(to->own, from->own, sizeof(to->own));
     return (0);
 }

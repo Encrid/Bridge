@@ -241,16 +241,23 @@ static bool spoil_free_more(rules_bytes_t *b, const spoil_marks_t *m)
     return (used < refs[0]);
 }
 
-/* A gap of the free space reaches into the place after it. */
+/*
+** A gap of the free space reaches into the place after it. That place is
+** longer than the step, else the gap touches the next one, or the end.
+*/
 static bool spoil_gap(rules_bytes_t *b, uint32_t region)
 {
     uint64_t len;
     uint32_t *space = spoil_body(*b, SPOIL_SPACE, &len);
     const uint32_t count = spoil_region(&space, region)[0];
+    uint32_t i = 0;
 
-    if (count)
-        space[3] += STEP;
-    return (count != 0);
+    while (i < count && space[2 + 2 * i] + space[3 + 2 * i] + STEP
+        >= (i + 1 < count ? space[4 + 2 * i] : space[1]))
+        i++;
+    if (i < count)
+        space[3 + 2 * i] += STEP;
+    return (i < count);
 }
 
 static bool spoil_gap_columns(rules_bytes_t *b, const spoil_marks_t *m)
@@ -269,6 +276,64 @@ static bool spoil_gap_heap(rules_bytes_t *b, const spoil_marks_t *m)
 {
     (void)m;
     return (spoil_gap(b, 2));
+}
+
+/* A gap of the columns starts between 2 places where a column can start. */
+static bool spoil_gap_step(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    uint32_t *p = spoil_body(*b, SPOIL_SPACE, &len);
+
+    (void)m;
+    if (!p[0])
+        return (false);
+    p[2] += 4;
+    p[3] -= 4;
+    return (true);
+}
+
+/* The free space ends between 2 places where a column can start. */
+static bool spoil_used_step(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+
+    (void)m;
+    spoil_body(*b, SPOIL_SPACE, &len)[1] += 4;
+    return (true);
+}
+
+/* The free space of the arena ends between 2 of its steps. */
+static bool spoil_used_arena(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    uint32_t *at = spoil_body(*b, SPOIL_SPACE, &len);
+
+    (void)m;
+    spoil_region(&at, 1)[1] -= 4;
+    return (true);
+}
+
+static bool spoil_used_heap(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    (void)m;
+    *spoil_heap(*b).used += STEP / 2u;
+    return (true);
+}
+
+/* The last block of the heap starts between 2 steps, and ends in the heap. */
+static bool spoil_block_step(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    const spoil_heap_t h = spoil_heap(*b);
+    uint32_t *block = h.block;
+
+    (void)m;
+    for (uint32_t i = 1; i < h.count; i++)
+        block += 6u + block[1] / 4u;
+    if (!h.count)
+        return (false);
+    block[0] += STEP / 2u;
+    *h.used += STEP;
+    return (true);
 }
 
 /* The free space uses more than its region has. */
@@ -382,6 +447,36 @@ static bool spoil_named(rules_bytes_t *b, const spoil_marks_t *m)
     return (false);
 }
 
+/* The first system comes last, after the systems of another module. */
+static bool spoil_apart(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    spoil_kinds_t k;
+    uint8_t name[512];
+    uint8_t *a;
+    uint8_t *c;
+    size_t size;
+    size_t stem;
+
+    (void)m;
+    spoil_read_kinds(*b, &k);
+    a = (uint8_t *)(k.systems + 1);
+    c = a;
+    for (uint32_t i = 1; i < k.systems[0]; i++)
+        c += 4 + (*(uint32_t *)(void *)c + 3u) / 4u * 4u;
+    size = 4 + (*(uint32_t *)(void *)a + 3u) / 4u * 4u;
+    stem = *(uint32_t *)(void *)a;
+    while (a[3 + stem] != ':')
+        stem--;
+    if (k.systems[0] < 3 || size > sizeof(name) || memcmp(a + 4, a + size + 4,
+        stem) || !memcmp(a + 4, c + 4, stem))
+        return (false);
+    memcpy(name, a, size);
+    c += 4 + (*(uint32_t *)(void *)c + 3u) / 4u * 4u;
+    memmove(a, a + size, (size_t)(c - a) - size);
+    memcpy(c - size, name, size);
+    return (true);
+}
+
 /* The first module states more failures, or more ids, than it can have. */
 static bool spoil_failures(rules_bytes_t *b, const spoil_marks_t *m)
 {
@@ -413,6 +508,15 @@ static bool spoil_change_id(rules_bytes_t *b, const spoil_marks_t *m)
 }
 
 /* A list has its place between 2 steps of 8 bytes. */
+static bool spoil_clone_made(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    uint8_t *changes = (uint8_t *)spoil_body(*b, SPOIL_CHANGES, &len);
+
+    (void)m;
+    return (spoil_queued_clone(changes, len));
+}
+
 static bool spoil_items_step(rules_bytes_t *b, const spoil_marks_t *m)
 {
     uint64_t len;
@@ -477,22 +581,93 @@ static bool spoil_rows_types(rules_bytes_t *b, const spoil_marks_t *m)
     return (spoil_rows(b, 2));
 }
 
-/* The first range of a share is before the arena. */
-static bool spoil_share_low(rules_bytes_t *b, const spoil_marks_t *m)
+/* The share of the first module. */
+static uint32_t *find_shares(rules_bytes_t b)
+{
+    spoil_heap_t h = spoil_heap(b);
+    uint32_t *share = h.block;
+
+    for (uint32_t i = 0; i < h.count; i++)
+        share += 6u + share[1] / 4u;
+    return (share);
+}
+
+/* The share after this one. A range holds its bytes up to its use. */
+static uint32_t *skip_share(uint32_t *share)
+{
+    uint32_t *at = share + 4;
+
+    for (uint32_t i = 1; i <= share[0]; i++) {
+        const uint32_t used = i < share[1] ? at[1]
+            : i == share[1] ? share[2] - at[0] : 0;
+
+        at += 2u + (used + 7u) / 8u * 2u;
+    }
+    return (at);
+}
+
+/* The first share that has a range, or null. */
+static uint32_t *find_share(rules_bytes_t b)
+{
+    uint64_t len;
+    const uint32_t *end = spoil_body(b, SPOIL_SPACE, &len) + len / 4u;
+    uint32_t *share = find_shares(b);
+
+    while (share + 6 <= end && !share[0])
+        share += 4;
+    return (share + 6 > end ? nullptr : share);
+}
+
+/* A share with no range has bytes left. */
+static bool spoil_share_none(rules_bytes_t *b, const spoil_marks_t *m)
 {
     uint64_t len;
     const uint32_t *end = spoil_body(*b, SPOIL_SPACE, &len) + len / 4u;
-    spoil_heap_t h = spoil_heap(*b);
-    uint32_t *share = h.block;
+    uint32_t *share = find_shares(*b);
 
     (void)m;
-    for (uint32_t i = 0; i < h.count; i++)
-        share += 6u + share[1] / 4u;
-    while (share + 6 <= end && !share[0])
-        share += 4;
-    if (share + 6 > end)
+    while (share + 4 <= end && share[0])
+        share = skip_share(share);
+    if (share + 4 > end)
         return (false);
-    share[4] = STEP;
+    share[3] = STEP;
+    return (true);
+}
+
+/* The first range of a share is before the arena. */
+static bool spoil_share_low(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint32_t *share = find_share(*b);
+
+    (void)m;
+    if (share)
+        share[4] = STEP;
+    return (share != nullptr);
+}
+
+/* A share starts between 2 steps of the arena, and ends where it did. */
+static bool spoil_share_step(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint32_t *share = find_share(*b);
+
+    (void)m;
+    if (!share)
+        return (false);
+    share[4] += 4;
+    share[5] -= 4;
+    return (true);
+}
+
+/* The next place in a share is between 2 steps of the arena. */
+static bool spoil_share_next(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint32_t *share = find_share(*b);
+
+    (void)m;
+    if (!share || share[3] < 4u)
+        return (false);
+    share[2] += 4;
+    share[3] -= 4;
     return (true);
 }
 
@@ -576,7 +751,235 @@ static bool spoil_messages(rules_bytes_t *b, const spoil_marks_t *m)
     return (true);
 }
 
+/* The end of the manifest moves by some words, and the sections after it. */
+static uint32_t *move_end(rules_bytes_t *b, int64_t words)
+{
+    uint64_t len;
+    uint8_t *body = (uint8_t *)spoil_body(*b, 0, &len);
+    const uint64_t now = len + (uint64_t)(4 * words);
+    uint8_t *from = body + (len + 7u) / 8u * 8u;
+    uint8_t *to = body + (now + 7u) / 8u * 8u;
+
+    memmove(to, from, (size_t)(b->at + b->len - from));
+    if (now % 8u)
+        memset(body + now, 0, 4);
+    b->len += to - from;
+    memcpy(b->at + 24, &b->len, 8);
+    memcpy(body - 8, &now, 8);
+    return ((uint32_t *)(void *)(body + len));
+}
+
+/* An image of v0.20.0 ends its manifest before the types that modules found. */
+static bool spoil_unsought(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+
+    (void)m;
+    (void)move_end(b, -2 * (int64_t)spoil_body(*b, 0, &len)[0]);
+    return (true);
+}
+
+/* The last module found a type that the world does not have. */
+static bool spoil_sought(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint32_t *end = move_end(b, 1);
+
+    (void)m;
+    end[-2] = 1;
+    end[0] = NONE - 7u;
+    return (true);
+}
+
+/* The last module asks for a type that the world does not have. */
+static bool spoil_asked(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint32_t *end = move_end(b, 1);
+
+    (void)m;
+    end[-1] = 1;
+    end[0] = NONE - 7u;
+    return (true);
+}
+
+/* The last module found more types than the section has bytes for. */
+static bool spoil_sought_most(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    (void)m;
+    move_end(b, 0)[-2] = 1u << 30;
+    return (true);
+}
+
+/* The name of the first type is longer than the section. */
+static bool spoil_long(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    uint32_t *w = spoil_body(*b, 0, &len);
+
+    (void)m;
+    for (uint32_t n = *w++; n; n--)
+        w += 2 + (w[0] + 3) / 4;
+    w[1 + 6] = 1u << 30;
+    return (true);
+}
+
+/* The list of the kept tables has no first one. */
+static bool spoil_unkept(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    static uint64_t spots[SPOIL_SPOTS];
+    uint64_t len;
+    uint32_t *tables = spoil_body(*b, SPOIL_TABLES, &len);
+    uint32_t count = 0;
+    uint32_t *head;
+
+    (void)m;
+    (void)spoil_tables((uint8_t *)tables, len, spots, &count);
+    head = tables + spots[0] / 4u - 2;
+    if (!count || !head[0])
+        return (false);
+    head[0] = 0;
+    return (true);
+}
+
+/* The flag of the singleton after the type of the cells is 2. */
+static bool spoil_set_flag(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    const uint32_t high = spoil_body(*b, 2, &len)[0];
+    uint32_t *at = spoil_body(*b, SPOIL_CELLS, &len) + m->given;
+
+    if (!m->given)
+        return (false);
+    at += (high + 63u) / 64u * 2u + (high + 1u) / 2u * 2u;
+    at[2] = 2;
+    return (true);
+}
+
+/* The first free entry of the references is before itself in their list. */
+static bool spoil_free_ring(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    uint32_t *refs = spoil_body(*b, SPOIL_REFS, &len);
+
+    (void)m;
+    if (refs[1])
+        refs[4 - 8 + 8ull * refs[1] + 6] = refs[1];
+    return (refs[1] != 0);
+}
+
+/* The first message has other bytes than its type. */
+static bool spoil_message_size(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    uint32_t *at = spoil_body(*b, SPOIL_MESSAGES, &len);
+
+    (void)m;
+    if (!at[0] || at[2] == NONE)
+        return (false);
+    at[3]--;
+    return (true);
+}
+
+/* The messages are neither new nor old. */
+static bool spoil_fresh(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+
+    (void)m;
+    spoil_body(*b, SPOIL_MESSAGES, &len)[1] = 2;
+    return (true);
+}
+
+/* The second type of the image is the first one again. */
+static bool spoil_twice(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    uint32_t *w = spoil_body(*b, 0, &len);
+    uint32_t words;
+    uint32_t more;
+
+    (void)m;
+    for (uint32_t n = *w++; n; n--)
+        w += 2 + (w[0] + 3) / 4;
+    w++;
+    words = 7 + (w[6] + 3) / 4;
+    more = 7 + (w[words + 6] + 3) / 4;
+    if (words != more)
+        return (false);
+    memcpy(w + words, w, 4ull * words);
+    return (true);
+}
+
+/* The first type comes 2 times, and the third one has a name past the end. */
+static bool spoil_twice_long(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint32_t *w;
+    uint64_t len;
+
+    if (!spoil_twice(b, m))
+        return (false);
+    w = spoil_body(*b, 0, &len);
+    for (uint32_t n = *w++; n; n--)
+        w += 2 + (w[0] + 3) / 4;
+    w += 1 + 2 * (7 + (w[1 + 6] + 3) / 4);
+    w[6] = 1u << 30;
+    return (true);
+}
+
+/* The first type has a longer name than a type can have. */
+static bool spoil_long_name(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    uint32_t *w = spoil_body(*b, 0, &len);
+
+    (void)m;
+    for (uint32_t n = *w++; n; n--)
+        w += 2 + (w[0] + 3) / 4;
+    w[1 + 6] = 256;
+    return (len > 1024);
+}
+
+/* The last message ends past the use of the messages. */
+static bool spoil_message_end(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    uint32_t *at = spoil_body(*b, SPOIL_MESSAGES, &len);
+
+    (void)m;
+    if (!at[0])
+        return (false);
+    at[0] -= 8;
+    return (true);
+}
+
+/* The section ends in the bytes of its last message. */
+static bool spoil_message_cut(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    uint32_t *at = spoil_body(*b, SPOIL_MESSAGES, &len);
+
+    (void)m;
+    if (!at[0] || at[2] == NONE)
+        return (false);
+    spoil_end(b, at, len, 4);
+    return (true);
+}
+
 static const spoil_fact_t FACTS[] = {
+    { spoil_unsought, "it does not tell which types its modules found" },
+    { spoil_sought, "a module found a type that it cannot find here" },
+    { spoil_asked, "a module found a type that it cannot find here" },
+    { spoil_sought_most, "it ends inside the section" },
+    { spoil_long, "it ends inside the section" },
+    { spoil_unkept, "the free or kept tables do not form one list" },
+    { spoil_set_flag, "a flag is neither 0 nor 1" },
+    { spoil_free_ring, "the references do not form their lists" },
+    { spoil_message_size, "a message breaks a rule of the messages" },
+    { spoil_message_end, "a message breaks a rule of the messages" },
+    { spoil_message_cut, "it ends inside the section" },
+    { spoil_twice_long, "it ends inside the section" },
+    { spoil_long_name, "is not in this world" },
+    { spoil_fresh, "its messages are more than [budget] messages" },
+    { spoil_twice, "its types differ from the types of this world" },
     { spoil_dead_room, "a table breaks a rule of the tables" },
     { spoil_messages, "its messages are more than [budget] messages" },
     { spoil_unborn, "an entity of the index is not where its table" },
@@ -594,6 +997,11 @@ static const spoil_fact_t FACTS[] = {
     { spoil_gap_columns, "two places of the shared memory overlap" },
     { spoil_gap_arena, "two places of the shared memory overlap" },
     { spoil_gap_heap, "two places of the shared memory overlap" },
+    { spoil_gap_step, "a gap of free space breaks the order of the gaps" },
+    { spoil_used_step, "its free space has more gaps than the region" },
+    { spoil_used_arena, "its free space has more gaps than the region" },
+    { spoil_used_heap, "its free space has more gaps than the region" },
+    { spoil_block_step, "a block of the heap is outside the heap or out" },
     { spoil_region_used, "its free space has more gaps than the region" },
     { spoil_cells_place, "two places of the shared memory overlap" },
     { spoil_cells_low, "the cells of a type are outside" },
@@ -602,9 +1010,11 @@ static const spoil_fact_t FACTS[] = {
     { spoil_unnamed, "a table breaks a rule of the tables" },
     { spoil_set_type, "a table holds a type that no table can hold" },
     { spoil_named, "it leaves out a system of this world" },
+    { spoil_apart, "the systems of a module do not follow each other" },
     { spoil_failures, "a module breaks a rule of the modules" },
     { spoil_ids_next, "a module breaks a rule of the modules" },
     { spoil_change_id, "a queued change breaks a rule of its op" },
+    { spoil_clone_made, "a queued change holds a value outside its" },
     { spoil_items_step, "a queued change holds a value outside its" },
     { spoil_share, "a share has more ranges than the image holds" },
     { spoil_before, "a reference points outside its pool" },
@@ -614,6 +1024,9 @@ static const spoil_fact_t FACTS[] = {
     { spoil_rows_most, "a table of the rows differs from its table" },
     { spoil_rows_types, "a table of the rows differs from its table" },
     { spoil_share_low, "a share is outside the persistent arena" },
+    { spoil_share_step, "a share is outside the persistent arena" },
+    { spoil_share_none, "the use of a share is outside the share" },
+    { spoil_share_next, "the use of a share is outside the share" },
     { spoil_two_sets, "a row of a sparse set holds no live entity" },
 };
 

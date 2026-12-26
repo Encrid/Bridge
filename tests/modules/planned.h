@@ -15,6 +15,7 @@ constexpr uint32_t PLANNED_NONE = UINT32_MAX;
 constexpr uint32_t PLANNED_CALLS = 400;
 constexpr uint32_t PLANNED_ACTORS = 8;
 constexpr uint32_t PLANNED_TURNS = 12;
+constexpr uint32_t PLANNED_LINES = 32;
 
 /*
 ** Who makes the calls of a plan: the actors ca and cb, then the observers oa
@@ -48,8 +49,12 @@ typedef struct {
 typedef struct {
     uint32_t types[PLANNED_MOST];
     uint32_t sizes[PLANNED_MOST];
+    uint32_t aligns[PLANNED_MOST];
+    uint32_t counted[2];
     uint32_t layouts[PLANNED_MOST];
     bool sparse[PLANNED_MOST];
+    bool plain[PLANNED_MOST];
+    bool sliced[PLANNED_MOST];
     uint32_t type_count;
     uint32_t systems[PLANNED_MOST];
     uint32_t drops[PLANNED_MOST];
@@ -62,6 +67,8 @@ typedef struct {
     uint32_t sought;
     uint32_t stem_len;
     char stem[24];
+    uint32_t kept_at;
+    uint32_t gives;
     uint32_t share[2];
     bool follows;
     bool lists[PLANNED_MOST];
@@ -87,6 +94,16 @@ typedef struct {
     uint32_t last;
     uint64_t doomed;
     uint64_t target;
+    uint32_t room;
+    uint32_t queued;
+    uint32_t lines_raw[PLANNED_LINES][5];
+    uint32_t line_count;
+    uint32_t line_run;
+    uint32_t late_when;
+    uint32_t late_entry;
+    uint32_t late_words;
+    uint32_t units;
+    uint32_t rest;
 } planned_t;
 
 extern planned_t planned;
@@ -104,6 +121,14 @@ void planned_declare_raw(const test_api_t *api, planned_line_t *l);
 void planned_find(const test_api_t *api, planned_line_t *l);
 void planned_set_seek(const test_api_t *api, planned_line_t *l);
 void planned_seek(const test_api_t *api);
+void planned_say_head(const test_api_t *api, bool words);
+void planned_add_lines(const test_api_t *api, planned_line_t *l);
+void planned_put_lines(const test_api_t *api);
+void planned_set_late(const test_api_t *api, planned_line_t *l);
+void planned_call_late(const test_api_t *api, uint32_t when);
+void planned_use(const test_api_t *api, planned_line_t *l);
+void planned_work(const test_api_t *api, bool sliced);
+void planned_rest(const test_api_t *api);
 void planned_add_alone(const test_api_t *api, planned_line_t *l);
 void planned_add_filter(const test_api_t *api, planned_line_t *l);
 void planned_add_system(const test_api_t *api, planned_line_t *l);
@@ -124,6 +149,7 @@ uint32_t planned_put_value(const test_api_t *api, uint32_t type,
 
 void planned_tell(const test_api_t *api, uint32_t watcher);
 void planned_write_share(const test_api_t *api);
+void planned_queue(const test_api_t *api);
 bool planned_see(const test_api_t *api, uint32_t k);
 uint32_t planned_count_carriers(const test_api_t *api);
 void planned_say(const test_api_t *api, const char *text, uint32_t a0,

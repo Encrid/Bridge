@@ -727,6 +727,9 @@ Each change takes 24 bytes or more of `changes` of the module that queued it: *T
 Thus the `changes` of the modules that an observer hears bound its list at a barrier.
 A module that makes many changes can spread them over barriers with `changes_left`, and a system with a query walks many entities with no list.
 
+A list of an observer of a message holds the values of the messages of a barrier.
+It has room for `spans` divided by 16 messages at most, whatever their size. Bridge stops the module when a barrier has more.
+
 The author of a module states a value for `spans`, and the deployment can correct it. A reload that states more gets more.
 
 ### The reservations
@@ -951,6 +954,13 @@ The result is 1 if a pinned module is loaded and the call comes from another thr
 Then Bridge destroys nothing, and the world stays whole. Call again from the thread that loaded the module, after the sink returns.
 A host that ignores the result can lose a world that stays.
 
+Do not call `bridge_create` or `bridge_destroy` from `DllMain`, or from a destructor that runs while Windows unloads a library.
+At `threads` above 1, `bridge_destroy` waits for each thread of the world to end, and `bridge_create` does so when it fails.
+Windows lets no thread end while such a function runs. So the call never returns.
+A library that keeps a world exports a function that destroys it, and its user calls that function before `FreeLibrary`.
+
+A process can end while a world is there. Its threads end with it, and no `shutdown` runs.
+
 ## bridge_load
 
 `bridge_load` loads a module onto a world.
@@ -1029,6 +1039,13 @@ From the sink, the result is 1, with no record.
 
 A type that only modules of the list declare may change, and its rows move once.
 A type that another loaded module declares may not change, and the record names that module.
+
+The new instances start in the order in which the modules were loaded, whatever the order of the list. So the order of the list changes nothing.
+But a module that only found a type starts after the modules of the list that declared it. So does a module whose type has a field of a type that it does not declare.
+If each module that is left waits, the first one of them that was loaded starts.
+
+A type cannot change if a new instance that started before holds it with the old layout. The record names that module.
+An example is a module that was loaded first, and whose new version is the first one that finds the type, in its `reload`.
 
 A list of more than one needs every module on a backend with `BACKEND_SIDE_BY_SIDE`.
 Bridge refuses such a list, and names the module: `a group needs every module on a backend that reloads side by side`.
@@ -1674,10 +1691,15 @@ A host that runs a frame between two takes never meets this rule.
 
 - `the image is refused: <reason>`
 
-The reason tells the first check that failed. When a type of the world differs from the image, the reason is one of these:
+The reason tells the first check that failed.
+When a type of the image differs from the types of the world, the reason names the first one, by the ids of the image.
+It is one of these:
 
 - `type '<type>' is at id <id> in the image and at id <id> in this world`
+- `type '<type>' is <bytes> bytes in the image and <bytes> bytes in this world`
+- `type '<type>' has other fields or another storage in the image`
 - `type '<type>' of the image is not in this world`
+- `type '<type>' has another place among the types of its storage in the image`
 
 With `track_changes` and a sparse set, an image of a build before v0.19.0 has this reason:
 
@@ -2171,6 +2193,7 @@ A function writes one of these records when it refuses the call, and gives 1:
 - `a module with the identity '<module>' is refused: an identity has the form namespace:name@version`
 - `no module '<module>' is loaded, so none is unloaded`
 - `module '<module>' is not reloaded: nothing of that name is loaded`
+- `module '<module>' is not reloaded: the group names it twice`
 
 The reason of `the world has stopped` is in *A stopped world*.
 A call from another thread while a call of the world runs gives 1 and writes no record: *The library*.
@@ -2187,8 +2210,10 @@ The world of the host can differ from the world of the image:
 - `its types differ from the types of this world`
 - `it holds another count of types`
 - `it names a system that this world does not have`
+- `a module found a type that it cannot find here`
 - `it holds another count of systems`
 - `it leaves out a system of this world`
+- `the systems of a module do not follow each other`
 - `its references are more than [budget] references`
 - `a table block is outside [budget] columns`
 - `a system matches more tables than [budget] tables`
@@ -2261,6 +2286,7 @@ The bytes of an image or of a joined delta can be damaged:
 - `it is shorter than its header`
 - `it is not an image of Bridge`
 - `it has another version`
+- `it does not tell which types its modules found: another version of Bridge took it`
 - `it is another kind of image`
 - `its length differs from the length it states`
 - `a flag is neither 0 nor 1`
@@ -2294,6 +2320,7 @@ The host can be out of memory:
 - `there is no memory for the check of the world`
 - `there is no memory for a copy of the world`
 - `there is no memory for the marks of a queue`
+- `there is no memory for the types that a module found`
 - `there is no memory for the ranges of a share`
 - `there is no memory for the gaps of its free space`
 - `there is no memory for the seed`

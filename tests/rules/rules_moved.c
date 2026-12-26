@@ -48,6 +48,7 @@ typedef struct {
     uint32_t sent;
     bool full;
     bool refs;
+    bool bare;
 } moved_t;
 
 static bool is_ref(const moved_t *s, uint32_t k)
@@ -70,6 +71,7 @@ static int load(moved_t *s, const moved_type_t *to, const char *const *losses,
             : BRIDGE_TAG, to[k].storage, to[k].size, is_ref(s, k) ? 8
             : to[k].size ? 4 : 1, NAMES[k], is_ref(s, k)
             ? "{ bridge_ref_clear_t who; }" : TEXT[to[k].size / 4]);
+    plan_add(&p, "y %s", NAMES[0]);
     plan_add(&p, "s update - - -");
     return (plan_load(&s->w, &p, &m));
 }
@@ -238,6 +240,8 @@ static uint32_t draw_move(const moved_t *s, rules_rng_t *r, moved_type_t *to,
         if (off && to[k].storage != s->type[k].storage && rules_below(r, 2))
             losses[count++] = NAMES[k];
     }
+    if (s->bare)
+        to[0].storage = BRIDGE_MESSAGE;
     return (count);
 }
 
@@ -282,6 +286,27 @@ static bool go_back(moved_t *s, rules_rng_t *r, rules_try_t *t)
     return (ok);
 }
 
+/* The world says each loss that it took, with the rows that were off. */
+static bool says_losses(const moved_t *s, const char *const *losses,
+    uint32_t count, rules_try_t *t)
+{
+    char text[PLAN_LINE];
+    uint32_t off;
+
+    for (uint32_t i = 0; i < count; i++) {
+        uint32_t k = 0;
+
+        while (NAMES[k] != losses[i])
+            k++;
+        (void)count_held(s, k, &off);
+        snprintf(text, sizeof(text), "module '%s' is reloaded, and '%s' is "
+            "lost from %u rows, as it accepted", ME, NAMES[k], off);
+        if (plan_count_said(text, ME) != 1)
+            return (kept_fail(t, "no record says \"%s\"", text));
+    }
+    return (true);
+}
+
 static bool turn(moved_t *s, rules_rng_t *r, uint32_t seen[5], rules_try_t *t)
 {
     moved_type_t to[MOVED_TYPES];
@@ -297,6 +322,9 @@ static bool turn(moved_t *s, rules_rng_t *r, uint32_t seen[5], rules_try_t *t)
     if (!got != !why[0] || (got && !plan_said(why)))
         return (kept_fail(t, "the reload gives %d and says \"%s\", and the "
             "model says \"%s\"", got, plan_heard.error, why));
+    if (plan_count_said("acts", ME) != !got)
+        return (kept_fail(t, "the reload gives %d, and the module goes on "
+            "%u times", got, plan_count_said("acts", ME)));
     for (uint32_t k = 0; k < MOVED_TYPES; k++)
         seen[3] += !got && s->sent && s->type[k].storage == BRIDGE_MESSAGE
             && to[k].storage != BRIDGE_MESSAGE;
@@ -304,6 +332,8 @@ static bool turn(moved_t *s, rules_rng_t *r, uint32_t seen[5], rules_try_t *t)
     seen[1] += !got && count;
     if (got)
         return (judge(s, "after a refused reload", t));
+    if (!says_losses(s, losses, count, t))
+        return (false);
     for (uint32_t k = 0; k < MOVED_TYPES; k++)
         if (s->type[k].size < to[k].size) {
             seen[2] += s->has[0][k];
@@ -324,7 +354,8 @@ static void set_batch(host_t *h, void *ud)
 
 /*
 ** The world 0 starts with sparse sets only, which take no component away. The
-** worlds 1 to 3 have a type with a reference.
+** worlds 1 to 3 have a type with a reference. In the last one, a type that no
+** entity carries becomes a message first.
 */
 static bool try_world(moved_t *s, rules_rng_t *r, uint32_t i, uint32_t seen[5],
     rules_try_t *t)
@@ -332,20 +363,25 @@ static bool try_world(moved_t *s, rules_rng_t *r, uint32_t i, uint32_t seen[5],
     bool ok;
 
     *s = (moved_t){ .w = { .wide = true, .roomy = true, .set = set_batch,
-        .ud = s }, .full = !i, .refs = i && i < 4 };
+        .ud = s }, .full = !i, .refs = i && i < 4,
+        .bare = i + 1 == MOVED_WORLDS };
     for (uint32_t k = 0; k < MOVED_TYPES; k++)
         s->type[k] = (moved_type_t){ !i ? BRIDGE_SPARSE_SET
             : 1 + rules_below(r, MOVED_LAYOUTS - is_ref(s, k)),
             4 * (rules_below(r, 4) != 0) };
+    if (s->bare)
+        s->type[0].storage = 1 + rules_below(r, BRIDGE_SINGLETON - 1);
     if (s->refs)
         s->type[MOVED_TYPES - 1].size = 8;
     ok = (!plan_open(&s->w) && !load(s, s->type, nullptr, 0, false)
         && !bridge_spawn(s->w.h.w, ME, s->ids + 1, MOVED_IDS))
         || kept_fail(t, "no world: %s", plan_heard.error);
     for (uint32_t k = 0; ok && k < MOVED_TURNS; k++) {
-        ok = edit(s, r, 8) || kept_fail(t, "no write: %s", plan_heard.error);
-        ok = ok && judge(s, "after the writes", t) && go_back(s, r, t)
-            && turn(s, r, seen, t);
+        ok = edit(s, r, s->bare ? 0 : 8)
+            || kept_fail(t, "no write: %s", plan_heard.error);
+        ok = ok && judge(s, "after the writes", t)
+            && (s->bare || go_back(s, r, t)) && turn(s, r, seen, t);
+        s->bare = false;
     }
     plan_close(&s->w);
     return (ok);

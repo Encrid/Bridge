@@ -214,6 +214,7 @@ The budget sizes it when the world is made: `docs/intern/block/block_budget.c.md
 | `w` | The world. |
 | `index` | Where each entity is, by index, as items of `bridge_entity_t`. Never the copy in the block. |
 | `high` | The indexes from `high` on were never used. |
+| `high_most` | The highest `high` before an apply: `storage_usage.c.md`. |
 | `free_head` | The first free index of the common space. The free indexes make a list through the `row` of their items in `index`, whose `table` is `DEAD`. |
 | `ranged`, `spare` | The bit arrays of the ranges of ids: `docs/intern/storage/storage_range.c.md`. Null with no range. |
 | `refs`, `ref_free`, `ref_high` | The pool of the index of references, its free list, and the first entry never used: `docs/intern/storage/storage_ref_index.c.md`. Null with no budget. |
@@ -224,6 +225,7 @@ The budget sizes it when the world is made: `docs/intern/block/block_budget.c.md
 | `tables`, `table_room` | The tables, by id, and how many ids there may be beside 0: `[budget] tables` plus `[budget] sparse_sets`. |
 | `table_free`, `table_next` | The free list of table ids. |
 | `table_high` | The table ids from `table_high` on were never used. |
+| `table_most` | The highest `table_high` before an apply. |
 | `hash`, `hash_room` | A set to its table, by open addressing. `hash_room` is a power of two: `docs/intern/storage/storage_made.c.md`, *The hash of tables*. |
 | `sets` | For each table, which types its entities carry: `words` words each. |
 | `columns` | For each table and type, where the column of the type is, and 0 if it has none. |
@@ -285,10 +287,6 @@ Either table may be 0, which is no table.
 What an observer is told of: the id of an entity, the set it carried, `before`, and the set it carries now, `after`.
 `attached` is the set of what an attach wrote a value of.
 `before` and `after` are null for an entity that carried nothing, or that is gone.
-
-### value_reader_t
-
-A function that reads the bytes of a value, `read`, and the context it gets, `ctx`.
 
 ### convert_t
 

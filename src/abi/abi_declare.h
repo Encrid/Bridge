@@ -71,9 +71,11 @@ bool abi_is_listed(char **list, uint32_t count, const char *name);
 
 bool abi_is_foreign(const module_t *m, const char *name);
 
-bool abi_is_writable(const module_t *m, const declared_type_t *c);
 
 bool abi_find_type(void *ctx, const char *bare, schema_named_t *named);
+
+const module_t *abi_find_rival(const module_t *o, const module_t *m,
+    const declared_type_t *c);
 
 void abi_say_others(const module_t *m, const declared_type_t *c,
     abi_others_t *others);
@@ -95,7 +97,7 @@ int abi_check_relay_list(relaying_t *l, const char *path,
 int abi_relay_list(relaying_t *l, const relay_at_t *at,
     const schema_field_t *old, const schema_field_t *new);
 
-bool abi_names_superseded(const declared_type_t *c);
+bool abi_names_relaid(const declared_type_t *c);
 
 const declared_type_t *abi_find_holder(const module_t *m,
     const declared_type_t *c, const module_t **by);

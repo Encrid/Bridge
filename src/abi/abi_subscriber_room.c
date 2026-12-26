@@ -9,6 +9,7 @@
 
 #include "abi_subscribe.h"
 #include "bits.h"
+#include "bridge_cut.h"
 
 static_assert(alignof(system_term_t) % alignof(uint64_t) == 0);
 static_assert(sizeof(declared_type_t *) % alignof(uint64_t) == 0);
@@ -52,12 +53,15 @@ static bool name_system(subscribing_t *g)
     const module_t *m = g->m;
     bridge_system_t *s = g->s;
     uint32_t room = m->spans_len / (uint32_t)sizeof(bridge_trigger_t);
-    char full[256];
+    uint32_t copies = 1u + BRIDGE_CUT(trace_name_moves);
+    char full[512];
 
-    snprintf(full, sizeof(full), "%s:%s", m->stem, g->name);
+    snprintf(full, 256, "%s:%s", m->stem, g->name);
     s->name = copy_text(g->name, strlen(g->name));
     s->full_len = (uint32_t)strlen(full);
-    s->full = copy_text(full, s->full_len);
+    if (copies > 1u)
+        memcpy(full + s->full_len + 1u, full, s->full_len);
+    s->full = copy_text(full, copies * (s->full_len + 1u) - 1u);
     s->named = schedule_find_name(&m->w->order, full);
     if (g->events) {
         s->pending_room = room;

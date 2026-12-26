@@ -36,24 +36,6 @@ int storage_test_load(storage_test_t *t, const bridge_artifact_t *a)
     return (1);
 }
 
-int storage_test_try_load(storage_test_t *t, const bridge_artifact_t *a)
-{
-    if (!bridge_load(t->w, a))
-        return (0);
-    printf("not loaded\n");
-    return (1);
-}
-
-void storage_test_load_reloadable(bridge_world_t *w, bridge_artifact_t *a)
-{
-    a->cfg.reloadable = BRIDGE_TRUE;
-    a->cfg.hot_reload = BRIDGE_TRUE;
-    if (w && !bridge_load(w, a))
-        return;
-    printf("FAIL: not loaded\n");
-    exit(1);
-}
-
 int storage_test_reopen(storage_test_t *t, bridge_sink_fn_t sink,
     const bridge_artifact_t *a)
 {

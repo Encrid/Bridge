@@ -184,8 +184,10 @@ static bool refuse(plan_world_t *w, answers_model_t *x, uint32_t which,
         got = bridge_run_phase(w->h.w, "update");
     else if (which == 1)
         got = plan_load(w, &p, &m);
-    else
+    else if (which == 2)
         got = bridge_unload(w->h.w, m.identity);
+    else
+        got = bridge_set_order(w->h.w, nullptr, 0);
     answers_refuse(x);
     return (got == 1 || kept_fail(t, "the stopped world gives %d", got));
 }
@@ -287,7 +289,7 @@ static bool step(plan_world_t *w, answers_model_t *x, rules_rng_t *r,
     x->said_count = 0;
     pass_time(x, r);
     if (x->world_stopped)
-        ok = what < 6 ? refuse(w, x, what / 2, t) : load(w, x, x->holder,
+        ok = what < 8 ? refuse(w, x, what / 2, t) : load(w, x, x->holder,
             true, r, t);
     else if (x->third && rules_below(r, 8) == 0)
         ok = unload_third(w, x, t);

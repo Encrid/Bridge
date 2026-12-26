@@ -94,6 +94,17 @@ static bool is_row(const listed_system_t *s, const bridge_system_row_t *row)
             : row->phase && !strcmp(row->phase, PHASES[s->phase])));
 }
 
+/* The profile names a system by its module with no version. */
+static bool is_full(const listed_system_t *s, const char *name)
+{
+    char want[40];
+
+    (void)snprintf(want, sizeof(want), "%.*s:%c%c",
+        (int)strcspn(LISTED_NAMES[s->module], "@"), LISTED_NAMES[s->module],
+        s->observer ? 'o' : 's', 'a' + s->slot);
+    return (name && !strcmp(name, want));
+}
+
 static bool judge_rows(listed_t *l, rules_try_t *t)
 {
     int max = offer(l, l->count);
@@ -111,12 +122,16 @@ static bool judge_rows(listed_t *l, rules_try_t *t)
     if (!judge_room("bridge_profile", got, l->count, max,
         sizeof(*room.calls), t))
         return (false);
-    for (int i = 0; i < max && i < got; i++)
+    for (int i = 0; i < max && i < got; i++) {
         if (room.calls[i].calls != l->s[i].calls
             || (l->s[i].calls == 0 && room.calls[i].nanos))
-            return (kept_fail(t, "%s has %llu calls, and not %llu",
-                room.calls[i].name, (unsigned long long)room.calls[i].calls,
+            return (kept_fail(t, "place %d has %llu calls, and not %llu",
+                i, (unsigned long long)room.calls[i].calls,
                 (unsigned long long)l->s[i].calls));
+        if (!is_full(&l->s[i], room.calls[i].name))
+            return (kept_fail(t, "the profile has '%.40s' at place %d",
+                room.calls[i].name ? room.calls[i].name : "", i));
+    }
     return (true);
 }
 
@@ -197,6 +212,25 @@ bool listed_judge(listed_t *l, rules_try_t *t)
 }
 
 /* Each type by its place and by its name, with a room and without one. */
+/* A place past the list of the types names none, in each call that takes 1. */
+static bool names_none(const listed_t *l, uint32_t count, rules_try_t *t)
+{
+    const bridge_system_term_t term = { .type = count, .oper = BRIDGE_AND,
+        .access = BRIDGE_READ };
+    const bridge_match_t q = { .terms = &term, .count = 1 };
+    const void *items = nullptr;
+    char says[80];
+
+    snprintf(says, sizeof(says), "term 0 names type %u, and the world has %u",
+        count, count);
+    plan_forget();
+    return ((bridge_read_value(l->w.h.w, 0, count, (bridge_buffer_t){}) == -1
+        && bridge_read_list(l->w.h.w, (bridge_list_ref_t){ 0, count, 0 },
+        &items, nullptr) == -1 && bridge_match(l->w.h.w, &q, nullptr, 0) < 0
+        && plan_said(says)) || kept_fail(t, "of %u types, a call takes the "
+        "type %u: %s", count, count, plan_heard.error));
+}
+
 bool listed_judge_types(listed_t *l, rules_try_t *t)
 {
     const bridge_description_t *d = (const void *)room.bytes;
@@ -225,5 +259,5 @@ bool listed_judge_types(listed_t *l, rules_try_t *t)
     if (bridge_describe(w, "pa:None", 0, (bridge_buffer_t){}) || (count > 0
         && bridge_describe(w, nullptr, (uint32_t)count, (bridge_buffer_t){})))
         return (kept_fail(t, "a type that is not there has a size"));
-    return (true);
+    return (names_none(l, (uint32_t)count, t));
 }

@@ -42,6 +42,7 @@ typedef struct {
     strayed_model_t m;
     strayed_model_t kept;
     uint32_t warned[STRAYED_SYSTEMS];
+    uint32_t late;
     uint32_t seed;
 } strayed_t;
 
@@ -52,6 +53,7 @@ static uint32_t granted;
 static uint32_t applied;
 static uint32_t refused;
 static uint32_t joined;
+static uint32_t alone;
 
 static void set_checks(host_t *h, void *ud)
 {
@@ -120,10 +122,10 @@ static bool open_one(strayed_t *s, bool *checks, rules_try_t *t)
 /* The host gives a value, or turns a toggle, of 1 random entity. */
 static bool edit(strayed_t *s, rules_rng_t *r, rules_try_t *t)
 {
-    const uint32_t type = rules_below(r, STRAYED_TYPES);
+    const bool turns = rules_below(r, 3) == 0;
+    const uint32_t type = turns ? STRAYED_BIT : rules_below(r, STRAYED_TYPES);
     const uint32_t k = type == STRAYED_WORLD ? 0 : 2 * rules_below(r,
         STRAYED_ENTITIES / 2);
-    const bool turns = type == STRAYED_BIT && rules_below(r, 2);
     uint8_t value[STRAYED_BYTES];
     uint32_t on = rules_below(r, 2);
     bridge_edit_t e = { turns ? BRIDGE_EDIT_TOGGLE : BRIDGE_EDIT_ATTACH,
@@ -215,8 +217,13 @@ static bool check_warned(const strayed_t *s, bool checks, uint32_t run,
         "declare to write";
     char text[96];
     uint32_t want;
-    uint32_t total = 0;
-    uint32_t got;
+    uint32_t total = checks ? s->late : 0;
+    uint32_t got = plan_count_said("system 'late' wrote a column that it did "
+        "not declare to write", ME);
+
+    if (got != total)
+        return (kept_fail(t, "run %u: the system late is named %u times, and "
+            "it wrote %u columns with no term", run, got, total));
 
     for (uint32_t i = 0; i < STRAYED_SYSTEMS; i++) {
         snprintf(text, sizeof(text), TEXT, (char)('a' + i));
@@ -234,9 +241,19 @@ static bool check_warned(const strayed_t *s, bool checks, uint32_t run,
         plan_heard.error));
 }
 
-/* The barrier after the system late gives 1 entity the number of the run. */
+/*
+** The barrier after the system late gives 1 entity the number of the run. A
+** system that runs alone has this barrier inside its run, and its own write
+** before it draws the warning, but not the write of the barrier.
+*/
 static bool end_frame(strayed_t *s, uint32_t run, rules_try_t *t)
 {
+    const strayed_poke_t p = strayed_poke_late(s->seed, run);
+
+    s->late = p.made;
+    alone += p.made;
+    if (p.made)
+        s->m.value[STRAYED_NEAR][p.entity][p.byte] ^= p.mask;
     memset(s->m.value[STRAYED_ROW][run % STRAYED_ENTITIES], (int)run,
         STRAYED_BYTES);
     return (!bridge_run_phase(s->w.h.w, "present") || kept_fail(t,
@@ -326,9 +343,11 @@ static bool run_frame(strayed_t *s, bool checks, uint32_t run, rules_rng_t *r,
     rules_try_t *t)
 {
     const uint32_t step = rules_below(r, 4);
-    bool ok = edit(s, r, t) && (give_text(s, rules_below(r,
+    const bool last = rules_below(r, 2) != 0;
+    bool ok = (last || edit(s, r, t)) && (give_text(s, rules_below(r,
         STRAYED_ENTITIES), rules_below(r, 8) != 0, (char)('a' + rules_below(r,
-        26))) || kept_fail(t, "no text: %s", plan_heard.error));
+        26))) || kept_fail(t, "no text: %s", plan_heard.error))
+        && (!last || edit(s, r, t));
 
     if (ok && (run == 1 || step < 2))
         ok = (run == 1 || judge_delta(s, t)) && carry(s, run > 1 && step, t);
@@ -368,6 +387,7 @@ bool rules_strayed(rules_try_t *t)
     for (uint32_t i = 0; i < STRAYED_TYPES; i++)
         rules_need(TYPES[i], strays[i]);
     rules_need("a toggle that a system turns with no term", flips);
+    rules_need("a write with no term before a barrier of its run", alone);
     rules_need("a write with its term", granted);
     rules_need("a delta that is refused for a write with no term", refused);
     rules_need("a delta that is applied", joined);

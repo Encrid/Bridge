@@ -18,7 +18,7 @@ why = "no world is there yet, and bridge_set_order has its own trials"
 [[group]]
 doc = "docs/extern/bridge.h.md"
 heading = "An image refused"
-count = 108
+count = 112
 why = "the rule spoiled gives each wrong image, and checks that the world stays as it was"
 
 [[group]]
@@ -67,7 +67,7 @@ why = "a stopped world gives no image, and it refuses each call before any work"
 doc = "docs/extern/bridge.h.md"
 heading = "Out of memory"
 count = 1
-why = "the group storage-fail refuses each allocation"
+why = "the rule memory refuses each allocation"
 
 [[group]]
 doc = "docs/extern/bridge_abi.h.md"
@@ -123,14 +123,14 @@ doc = "docs/extern/bridge.h.md"
 heading = "A load that failed"
 rest = 19
 trial = "init-conflict"
-why = "each goes the way back of a load; the group storage-fail refuses the memory"
+why = "each goes the way back of a load; the rule memory refuses the memory"
 
 [[group]]
 doc = "docs/extern/bridge.h.md"
 heading = "A reload"
-rest = 4
+rest = 3
 trial = "again-status"
-why = "2 of them tell what a reload did, and refuse nothing; the group storage-fail refuses the memory"
+why = "2 of them tell what a reload did, and refuse nothing; the rule memory refuses the memory"
 
 [[group]]
 doc = "docs/extern/bridge_abi.h.md"

@@ -3,6 +3,9 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include <string.h>
+
+#include "bridge_cut.h"
 #include "reload.h"
 
 void reload_retire(reloading_t *r)
@@ -28,14 +31,15 @@ void reload_retire(reloading_t *r)
     old->image = nullptr;
 }
 
-static void forget_config(module_t *n)
+static void find_config(module_t *n)
 {
-    uint32_t i = 0;
+    const declared_type_t *was = n->config;
+    bool cut = BRIDGE_CUT(reload_config);
 
-    while (i < n->declared_count && n->declared[i] != n->config)
-        i++;
-    if (i == n->declared_count)
-        n->config = nullptr;
+    n->config = nullptr;
+    for (uint32_t i = 0; was && !cut && i < n->declared_count; i++)
+        if (!strcmp(n->declared[i]->name, was->name))
+            n->config = n->declared[i];
 }
 
 void reload_swap(reloading_t *r)
@@ -49,10 +53,10 @@ void reload_swap(reloading_t *r)
     if (r->side_by_side)
         module_shut_down(w, old);
     module_drop_systems(w, old);
+    find_config(n);
     module_release_types(w, old, true);
     old->id_count = 0;
     old->id_next = 0;
-    forget_config(n);
     block_take_place(w, n, old);
     module_discard(w, old);
     (void)schedule_build(w, r->err.text, sizeof(r->err.text));

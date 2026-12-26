@@ -58,6 +58,13 @@ void word_make_system(word_plan_t *q, rules_rng_t *r)
         BRIDGE_AND });
 }
 
+/* A system with no term, which walks nothing. */
+void word_make_termless(word_plan_t *q, rules_rng_t *r)
+{
+    word_make_system(q, r);
+    q->p.steps[q->p.step_count - 1].words[8] = 0;
+}
+
 /* A system after the observer hear. */
 void word_make_second(word_plan_t *q, rules_rng_t *r)
 {

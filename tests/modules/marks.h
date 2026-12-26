@@ -14,29 +14,13 @@
 BRIDGE_SCHEMA_STRUCT_TYPE(marks_t, MARKS_FIELDS);
 BRIDGE_SCHEMA_STRUCT_DESC(marks_t, MARKS_FIELDS);
 
-    #if defined(MARKS_B_AND)
-constexpr uint8_t MARKS_B_OPER = BRIDGE_AND;
-    #else
 constexpr uint8_t MARKS_B_OPER = BRIDGE_NOT;
-    #endif
 
-    #if defined(MARKS_OBS_READ)
-constexpr uint8_t MARKS_OBS_ACCESS = BRIDGE_READ;
-    #else
 constexpr uint8_t MARKS_OBS_ACCESS = BRIDGE_WRITE;
-    #endif
 
-    #if defined(MARKS_T_READ)
-constexpr uint8_t MARKS_T_ACCESS = BRIDGE_READ;
-    #else
 constexpr uint8_t MARKS_T_ACCESS = BRIDGE_WRITE;
-    #endif
 
-    #if defined(MARKS_STRAY_WRITE)
-constexpr uint8_t MARKS_STRAY_ACCESS = BRIDGE_WRITE;
-    #else
 constexpr uint8_t MARKS_STRAY_ACCESS = BRIDGE_READ;
-    #endif
 
 enum marks_type : uint32_t {
     MARKS_A,

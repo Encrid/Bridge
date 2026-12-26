@@ -131,6 +131,22 @@ static void draw_setting(filled_t *x, rules_rng_t *r, uint32_t i)
     }
 }
 
+/* A setting of any kind that names no field. */
+static void draw_strange(filled_t *x, rules_rng_t *r)
+{
+    const enum filled_kind k = rules_below(r, FILLED_KINDS);
+    bridge_setting_t *s = &x->s[x->setting_count++];
+
+    x->f[x->count].items = rules_below(r, FILLED_ITEMS);
+    s->key = "f";
+    s->v = draw_value(x, r, k, &s->kind);
+    if (!rules_below(r, 3))
+        return;
+    draw_items(x, r, x->count, k);
+    s->kind = BRIDGE_LIST;
+    s->v.l = &x->lists[x->count];
+}
+
 /* A setting for most fields, for the plan, and at times for no field. */
 void filled_draw_settings(filled_t *x, rules_rng_t *r)
 {
@@ -152,8 +168,7 @@ void filled_draw_settings(filled_t *x, rules_rng_t *r)
             draw_setting(x, r, i);
     }
     if (!rules_below(r, 16))
-        x->s[x->setting_count++] = (bridge_setting_t){ "f", BRIDGE_INT, {},
-            { .i = 1 } };
+        draw_strange(x, r);
     for (uint32_t i = x->setting_count - 1; i; i--) {
         k = rules_below(r, i + 1);
         kept = x->s[i];
@@ -190,6 +205,41 @@ static bool judge_row(const plan_world_t *p, const filled_t *x,
                 "settings give %u", when, i, x->plan.lines[3], row[i],
                 x->row[i]));
     return (true);
+}
+
+/*
+** A reload gives the component 1 more field. Its other fields keep their
+** values, and it stays the settings of its module: another one cannot have it.
+*/
+static bool try_wider(plan_world_t *p, const filled_t *x, plan_module_t m,
+    rules_rng_t *r, rules_try_t *t)
+{
+    static filled_t wide;
+    char *line = wide.plan.lines[3];
+    const char *end;
+
+    wide = *x;
+    end = strrchr(x->plan.lines[3], '}');
+    wide.size = (x->size + 7u) / 8 * 8 + 8;
+    snprintf(line, PLAN_LINE, "t %u %u %u 8%.*suint64_t zz; }",
+        BRIDGE_STRUCT, BRIDGE_SINGLETON, wide.size,
+        (int)(end - strstr(x->plan.lines[3], " pl:C")),
+        strstr(x->plan.lines[3], " pl:C"));
+    filled_draw_settings(&wide, r);
+    m.settings = wide.s;
+    m.setting_count = wide.setting_count;
+    m.fails = false;
+    if (plan_load(p, &wide.plan, &m))
+        return (kept_fail(t, "a reload with another layout was refused: %s",
+            plan_heard.error));
+    m.identity = "pl:next@0.1.0";
+    m.file = "planned-two";
+    m.reload = false;
+    if (!plan_load(p, &wide.plan, &m) || !plan_said("its config is 'pl:C', "
+        "which is already the settings of module 'pl:filled@0.1.0'"))
+        return (kept_fail(t, "2 modules have 1 config: %s",
+            plan_heard.error));
+    return (judge_row(p, &wide, t, "a reload with another layout"));
 }
 
 /*
@@ -233,15 +283,16 @@ static bool try_component(plan_world_t *p, filled_t *x, rules_rng_t *r,
     m.reload = true;
     if (plan_load(p, &x->plan, &m))
         return (kept_fail(t, "a reload was refused: %s", plan_heard.error));
-    return (judge_row(p, x, t, "a reload"));
+    return (judge_row(p, x, t, "a reload") && try_wider(p, x, m, r, t));
 }
 
 bool rules_filled(rules_try_t *t)
 {
     static filled_t x;
     const plan_module_t again = { .identity = FILLED_ME, .file = "planned" };
-    plan_world_t p = {};
+    plan_world_t p = { .wide = true };
     rules_rng_t r = { t->seed * 0x9e3779b97f4a7c15ull + 7 };
+    bridge_budget_t used;
     bool ok = !plan_open(&p) || kept_fail(t, "no world: %s",
         plan_heard.error);
 
@@ -254,7 +305,10 @@ bool rules_filled(rules_try_t *t)
                 "no load after a refusal: %s", plan_heard.error));
         (void)bridge_unload(p.h.w, FILLED_ME);
         ok = ok && (!bridge_run_phase(p.h.w, "update") || kept_fail(t,
-            "the world stays stopped: %s", plan_heard.error));
+            "the world stays stopped: %s", plan_heard.error))
+            && !bridge_usage(p.h.w, &used, nullptr) && (!used.heap
+            || kept_fail(t, "%llu bytes of text stay after the module",
+            (unsigned long long)used.heap));
     }
     plan_close(&p);
     printf("filled: seed %llu: %u loads, %u refusals\n",

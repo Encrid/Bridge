@@ -45,7 +45,7 @@ def staged(config, mode):
         link = {'link': ['{out}/bridge-cut{library}'], 'renamed': ['{out}/bridge-relay-undescribed.a'],
                 'stray': ['{out}/bridge-gone.a'], 'dist': ['{dist}/scratch/bridge-cut.a'],
                 'outside': ['{dist}/bridge-cut.a']}.get(mode, [])
-        artifacts.append({'name': 'seam-shipped', 'kind': 'program', 'link': link})
+        artifacts.append({'name': 'rules-shipped', 'kind': 'program', 'link': link})
     return artifacts
 
 

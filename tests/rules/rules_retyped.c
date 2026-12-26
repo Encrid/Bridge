@@ -183,7 +183,7 @@ bool rules_retyped(rules_try_t *t)
 {
     static rules_world_t s;
     rules_rng_t r = { t->seed ^ 0x94d049bb133111ebull };
-    uint32_t turn = rules_below(&r, TURNS);
+    uint32_t turn = (uint32_t)(t->seed % TURNS);
     bool ok = !rules_open_with(&s, t->seed, 8, set) && load(&s, turn);
 
     if (!ok)

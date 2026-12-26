@@ -121,20 +121,41 @@ static bool judge(deployed_t *d, rules_try_t *t)
         return (kept_fail(t, "a deployment %s%s: %s", d->count
             ? "is taken in spite of: " : "with no fault is refused",
             d->count ? d->says[0] : "", plan_heard.error));
+    if (d->count && plan_heard.count != 1)
+        return (kept_fail(t, "a refusal is %u records, and it is 1",
+            plan_heard.count));
     return (!d->count || said || kept_fail(t, "a refusal must say \"%s\" or "
         "\"%s\", and it says: %s", d->says[0], d->says[1],
         plan_heard.error));
 }
 
+/* A good deployment with no sink gives no world. */
+static bool try_sinkless(rules_try_t *t)
+{
+    bridge_world_t *w;
+    host_t h;
+
+    host_init(&h);
+    plan_forget();
+    w = bridge_create(&h.cfg, nullptr, nullptr);
+    if (!w)
+        w = bridge_create(nullptr, plan_hear, nullptr);
+    if (!w)
+        return (!plan_heard.count || kept_fail(t, "a world with no sink or "
+            "no config says %s", plan_heard.error));
+    (void)bridge_destroy(w);
+    return (kept_fail(t, "a world with no sink or no config is made"));
+}
+
 bool rules_deployed(rules_try_t *t)
 {
     static deployed_t d;
-    bool ok = true;
+    bool ok = try_sinkless(t);
 
     memset(reached, 0, sizeof(reached));
     for (uint32_t i = 0; ok && i < 24; i++) {
         d = (deployed_t){ .r = { t->seed * 0x9e3779b97f4a7c15ull + i } };
-        host_init(&d.h, 0, nullptr);
+        host_init(&d.h);
         draw_good(&d);
         draw_faults(&d);
         if (t->flag && !strcmp(t->flag, "deaf"))

@@ -600,6 +600,8 @@ The code of the module keeps these rules:
 - Bridge runs slice 0 in the instance of the module, and each other slice in the worker of its number. No worker calls `init`.
 - On a backend that copies, each worker begins as a copy of the own memory of the instance, made after `init` and after each `reload`. Later changes of that memory do not reach it.
 - On a backend whose instances share their globals, the slices share that memory. So on each backend, keep the state of the module in the world: *The state of a module*.
+- BB-Native up to v0.19.0 and BB-Wasm up to v0.22.0 change a bit of a toggle as a part of a word of 64 rows. Row `r` is in word `r / 64`.
+  When 2 slices turn rows of the same word on or off, one of the writes can be lost. With these versions, a system that can do so does not split.
 - A native split system changes no global variable of its module. Its slices see the same globals at the same time, so such a change is a race.
 
 ### A pinned system
@@ -1345,8 +1347,8 @@ An item of an array of `count` items is `count` times smaller than the field.
 
 - The types change only in `bridge_load`, `bridge_unload` and `bridge_reload`. Thus each call of one phase sees the same list.
 - An index can change at each load, unload and reload. A module keeps a name, and not an index.
-- In a reload of a list, a module sees the new declaration of a type after the module before it declared it.
-- Thus a host puts a module that declares from `describe` after the declarers of those types in the list.
+- In a reload of a list, the new instances start in load order: `docs/extern/bridge.h.md`, *bridge_reload*. A module sees the new declaration of each type that a module before it declared.
+- Thus a host loads a module that declares from `describe` after the declarers of those types. The order of the list of the reload does not matter.
 - A module that declares a type from `describe` is a declarer. A change of the layout then needs it in the list of the reload.
 
 A module sees every type, its own and those of the other modules. A declaration is no data, and the grants still guard each value.
@@ -1381,8 +1383,12 @@ The next barrier turns each asked type into a slot, and lays the span region out
 A slot never appears in a call: the span region keeps the layout of the last barrier, also after an apply.
 A second ask of a type before the barrier asks for nothing more, so the type gets one slot.
 
-An image does not hold which types a module found. So after an apply, the first `find` in a phase can give `BRIDGE_NO_SLOT` here and the slot in the other world.
-In a module that runs on peers, call `find` in `init` and not in a phase. This comes from reading the code, and no test has shown it yet.
+An image holds which types each module found in a phase, and their slots. So after an apply, each `find` gives the same as in the world of the image.
+A slot that the module found here and not there is gone: `find` gives `BRIDGE_NO_SLOT` for its type until the module asks again.
+
+A module that keeps a slot of a phase keeps it in the world, for example in its persistent memory. Then the slot comes from the image with the types: *The state of a module*.
+A system only reads by a slot of a phase. It cannot state the slot among its changes, so a write by it is refused: *add_system*.
+In `shutdown`, and for a `bridge_write` of the host as the module, only the grants of the module decide.
 
 ## queued
 

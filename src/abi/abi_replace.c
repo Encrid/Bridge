@@ -24,14 +24,23 @@ static declared_type_t *find_named(const bridge_world_t *w, const char *name)
 
 static bool is_reloaded(const module_t *m, const declared_type_t *c)
 {
-    const module_t *old = m->reloads;
+    const module_t *o = m->w->modules;
     uint32_t i = 0;
+    bool cut = BRIDGE_CUT(declare_twice);
 
-    if (!old)
+    if (abi_declares(m, c) & !cut)
         return (false);
-    while (i < old->declared_count && old->declared[i] != c)
-        i++;
-    return (i < old->declared_count);
+    while (o) {
+        if ((o != m->reloads && !o->regrouping) || i == o->declared_count) {
+            o = o->next;
+            i = 0;
+        } else if (o->declared[i] == c) {
+            return (true);
+        } else {
+            i++;
+        }
+    }
+    return (false);
 }
 
 static int replace_changed(declaring_t *g)
@@ -81,7 +90,7 @@ int abi_replace_type(declaring_t *g)
     bool moves = BRIDGE_CUT(abi_declare_same_layout);
 
     g->c = c;
-    changed = changed || (c && abi_names_superseded(c));
+    changed = changed || (c && abi_names_relaid(c));
     if (!c)
         return (0);
     if (abi_check_same_on_destroy(g) || abi_check_same_on_clone(g))

@@ -56,4 +56,5 @@ void storage_image_manifest(const storage_t *r, image_out_t *o)
 {
     storage_image_kinds(r, o);
     put_systems(r->w, o);
+    storage_image_found(r->w, o);
 }

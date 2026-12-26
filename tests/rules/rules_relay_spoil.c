@@ -60,7 +60,7 @@ uint32_t relay_pick(const relay_struct_t *s, rules_rng_t *r, uint32_t want)
 void relay_spoil(relay_trial_t *x, rules_rng_t *r)
 {
     x->old = x->now;
-    x->old.c.renames = false;
+    x->old.c.renames = 0;
     x->tag = false;
     x->on_enum = x->kind < 4;
     x->on_list = false;

@@ -48,6 +48,12 @@ void relay_check_enum(relay_trial_t *x, const char *what)
     if (x->undescribed)
         snprintf(x->refusal, RELAY_TEXT, "%s has no old description here",
             what);
+    else if (x->old.e.bits != x->now.e.bits && x->on_enum)
+        snprintf(x->refusal, RELAY_TEXT, "%s is a bitmask here and was an "
+            "enum", what);
+    else if (x->old.e.bits != x->now.e.bits)
+        snprintf(x->refusal, RELAY_TEXT, "%.*s is of another type than it "
+            "was", (int)(strstr(what, " of type") - what), what);
     else if (was->size != is->size)
         snprintf(x->refusal, RELAY_TEXT, "%s is an integer of %u bytes here "
             "and was one of %u", what, is->size, was->size);

@@ -1,0 +1,355 @@
+/*
+** Copyright (C) 2026 Enkrid
+**
+** Under the GNU Affero General Public License, version 3 only: see license.
+*/
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "rules_model.h"
+
+constexpr uint32_t VALUES = 7;
+constexpr int64_t ENTRY = 32;
+constexpr int64_t HEAD = 128;
+constexpr uint64_t START = 64;
+constexpr uint32_t INDEX = 3;
+constexpr uint32_t CELLS = 6;
+constexpr uint32_t REFERENCES = 7;
+constexpr int64_t SEEDS = 2048;
+constexpr uint32_t FRAMES = 6;
+constexpr uint32_t TWIN = 5;
+
+typedef struct {
+    model_t m;
+    rules_bytes_t base;
+    rules_bytes_t good[2];
+    uint8_t *now;
+    uint32_t got[2];
+    uint32_t ranges;
+    bool bare;
+} turned_t;
+
+/* The last value is that of the word 32 bytes before: 1 entry of a pool. */
+static void turn_word(uint8_t *at, int64_t i, uint64_t turn)
+{
+    uint32_t was;
+    uint32_t last;
+    uint32_t now;
+
+    memcpy(&was, at + i, 4);
+    memcpy(&last, at + (i < ENTRY ? i : i - ENTRY), 4);
+    now = (const uint32_t[VALUES]){ was + 1u, was - 1u, was ? 0 : 7,
+        UINT32_MAX - (was == UINT32_MAX), was ^ 0x8000'0000u, was + 64u,
+        last == was ? was + 2u : last }[turn % VALUES];
+    memcpy(at + i, &now, 4);
+}
+
+/* A world that took wrong bytes is a valid world: it takes its own image. */
+static bool judge_taken(turned_t *x, rules_try_t *t)
+{
+    bridge_world_t *w = x->m.w.h.w;
+    rules_bytes_t own = rules_take(w, -1);
+    const bool ok = own.len > 0 && !bridge_apply_image(w, own.at,
+        (uint64_t)own.len);
+
+    free(own.at);
+    if (bridge_run_phase(w, "update") == 1)
+        return (kept_fail(t, "the world that took it runs no phase: %s",
+            plan_heard.error));
+    return ((ok || kept_fail(t, "the world that took it refuses its own "
+        "image: %s", plan_heard.error)) && (!bridge_apply_image(w, x->base.at,
+        (uint64_t)x->base.len) || kept_fail(t, "the world that took it "
+        "refuses the base: %s", plan_heard.error)));
+}
+
+/* The world has the base before and after each wrong word. */
+static bool try_word(turned_t *x, uint8_t *at, uint32_t k, rules_try_t *t)
+{
+    bridge_world_t *w = x->m.w.h.w;
+    rules_bytes_t now = { .at = x->now };
+    int got;
+
+    plan_forget();
+    got = bridge_apply_image(w, at, (uint64_t)x->good[k].len);
+    x->got[got == 0]++;
+    if (got == 0 && !judge_taken(x, t))
+        return (false);
+    if (got && !plan_heard.count)
+        return (kept_fail(t, "a refusal with no text"));
+    now.len = bridge_take_image(w, (bridge_buffer_t){ now.at,
+        (uint64_t)x->base.len });
+    return (rules_same(x->base, now, t, got ? "after the refusal"
+        : "after the base again"));
+}
+
+/*
+** 1 of 3 words of the entity index, of the cells and of the references, which
+** are 4 of 5 words of an image, and each other word.
+*/
+static bool is_turned(rules_bytes_t b, int64_t i, uint64_t seed)
+{
+    uint64_t in = (uint64_t)i;
+    const uint32_t part = rules_find_section(b, &in);
+
+    return ((part != INDEX && part != CELLS && part != REFERENCES)
+        || in < START || ((uint64_t)i / 4u + seed) % 3u == 0);
+}
+
+/*
+** Changes the words of an image and of a delta in turn: docs/extern/
+** bridge.h.md, *bridge_apply_image*. 3 seeds in a row reach each place, and 7
+** give a word 7 values. With zeros, only the words of 0 change, each to 1.
+*/
+static bool try_words(turned_t *x, uint32_t k, bool zeros, rules_try_t *t)
+{
+    static const uint32_t ONE = 1;
+    const int64_t len = x->good[k].len;
+    rules_bytes_t bad = rules_guard(x->good[k].at, len);
+    uint32_t was;
+    bool ok = bad.at != nullptr;
+
+    for (int64_t i = 0; ok && i + 4 <= len; i += 4) {
+        memcpy(&was, bad.at + i, 4);
+        if ((zeros && was) || !is_turned(x->good[k], i, t->seed))
+            continue;
+        turn_word(bad.at, i, t->seed + (uint64_t)i / 4u);
+        if (zeros)
+            memcpy(bad.at + i, &ONE, 4);
+        ok = try_word(x, bad.at, k, t);
+        if (!ok)
+            printf("turned: seed %llu: word %lld of the %s, which was %u\n",
+                (unsigned long long)t->seed, (long long)i / 4, k ? "image"
+                : "delta", was);
+        memcpy(bad.at + i, &was, 4);
+    }
+    rules_unguard(bad);
+    return (ok);
+}
+
+/* The bytes end in the head, or 1 word before their end. */
+static bool try_ends(turned_t *x, uint32_t k, rules_try_t *t)
+{
+    const int64_t len = x->good[k].len;
+    rules_bytes_t bad;
+    bool ok = true;
+
+    for (int64_t i = 0; ok && i <= HEAD; i++) {
+        bad = rules_guard(x->good[k].at, i < HEAD ? i : len - 4);
+        plan_forget();
+        ok = bad.at && bridge_apply_image(x->m.w.h.w, bad.at,
+            (uint64_t)bad.len) == 1 && plan_heard.count == 1;
+        rules_unguard(bad);
+        if (!ok)
+            return (kept_fail(t, "%lld bytes of %lld are taken, or refused with no text",
+                (long long)bad.len, (long long)len));
+    }
+    return (ok);
+}
+
+/* A world with no module takes the ids of its types from the bytes. */
+static bool try_seeds(turned_t *x, rules_try_t *t)
+{
+    const int64_t len = x->good[1].len;
+    rules_bytes_t bad = rules_guard(x->good[1].at, len);
+    plan_world_t w = { .wide = true, .roomy = true };
+    uint32_t was;
+    bool ok = bad.at && !plan_open(&w);
+
+    for (int64_t i = 0; ok && i < SEEDS && i + 4 <= len; i += 4) {
+        memcpy(&was, bad.at + i, 4);
+        turn_word(bad.at, i, t->seed + (uint64_t)i / 4u);
+        plan_forget();
+        if (!bridge_seed_image(w.h.w, bad.at, (uint64_t)len)) {
+            ok = bridge_run_phase(w.h.w, "update") != 1;
+            plan_close(&w);
+            ok = ok && !plan_open(&w);
+        } else {
+            ok = plan_heard.count > 0;
+        }
+        memcpy(bad.at + i, &was, 4);
+    }
+    ok = (ok && !bridge_seed_image(w.h.w, bad.at, (uint64_t)len))
+        || kept_fail(t, "no seed after wrong ones: %s", plan_heard.error);
+    plan_close(&w);
+    rules_unguard(bad);
+    return (ok);
+}
+
+static bool run(const model_t *m, rules_try_t *t)
+{
+    return ((!bridge_run_phase(m->w.h.w, "update")
+        && !bridge_run_phase(m->w.h.w, "present")) || kept_fail(t, "a frame: "
+        "%s", plan_heard.error));
+}
+
+static void set_ranges(host_t *h, void *ud)
+{
+    static const bridge_range_t RANGES[2] = { { "pa:one", 100, 150 },
+        { nullptr, 300, 200 } };
+    const turned_t *x = ud;
+
+    h->cfg.ranges = RANGES;
+    h->cfg.range_count = x->ranges;
+    if (x->bare)
+        h->cfg.budget.references = BRIDGE_NONE;
+}
+
+static void set_share(bridge_module_config_t *cfg, void *ud)
+{
+    const uint32_t *share = ud;
+
+    cfg->persistent = *share;
+}
+
+/* 2 types of 1 entity name the same target: only their types differ. */
+static void add_twins(plan_t *p)
+{
+    static const uint64_t MADE[2] = { 0, 1 };
+    uint8_t value[PLAYED_SIZE] = {};
+    uint32_t seed = 0;
+
+    while (!value[PLAYED[TWIN].ref_at[0]])
+        played_fill(value, &PLAYED[TWIN], ++seed, MADE, 2);
+    plan_add(p, "c 0 2 %u,1,2,%u,%u,1,3,%u", PLAYED_ATTACH, seed,
+        PLAYED_ATTACH, seed);
+}
+
+static bool has_references(const model_t *m)
+{
+    bool has = false;
+
+    for (uint32_t k = 0; k < m->type_count; k++)
+        has |= m->types[k].l->ref[0] != 0;
+    return (has);
+}
+
+/* In 1 of 4 seeds no type has a reference, and the world has no room for 1. */
+static bool open_model(turned_t *x, rules_rng_t *r, rules_try_t *t)
+{
+    bool ok = model_open(&x->m, r, t);
+
+    x->bare = t->seed % 4 == 3;
+    while (ok && x->bare && has_references(&x->m)) {
+        plan_close(&x->m.w);
+        plan_close(&x->m.peer);
+        ok = model_open(&x->m, r, t);
+    }
+    return (ok);
+}
+
+/*
+** The type comes in 1 frame and goes in the next one. When it comes, an
+** observer leaves changes and a message in its queue.
+*/
+static void leave_changes(plan_t *p, const char *stem, bool bare)
+{
+    static const uint32_t LAYOUTS[4] = { 4, 1, TWIN, TWIN };
+    const played_layout_t *l;
+
+    for (uint32_t i = 0; i < (bare ? 2 : 4); i++) {
+        l = &PLAYED[LAYOUTS[i]];
+        plan_add(p, "t %u %u %u %u %s:%c %s", 1 + 128 * LAYOUTS[i],
+            i == 1 ? BRIDGE_MESSAGE : BRIDGE_TABLE, l->size, l->align, stem,
+            "VMRS"[i], l->desc);
+    }
+    if (!bare)
+        add_twins(p);
+    plan_add(p, "o 1 0.1.1 - 0,1 -");
+    plan_add(p, "a 1 %s", bare ? "0,1" : "0,1,2,3");
+    for (uint32_t i = 1; i <= FRAMES; i++) {
+        plan_add(p, i > 1 ? "c 0 %u %u,1,0,%u" : "c 0 %u 0,0,0,0,%u,1,0,%u",
+            i, i % 2 ? PLAYED_ATTACH : PLAYED_DETACH, i);
+        plan_add(p, "c 2 %u %u,1,1,%u,%u,1,0,%u", i, PLAYED_SEND, i,
+            PLAYED_ATTACH, i + 9);
+    }
+}
+
+/*
+** 2 modules more each have a share that they write, and find types in a
+** phase. The share of the first one grows past that of the second.
+*/
+static bool open_world(turned_t *x, rules_rng_t *r, rules_try_t *t)
+{
+    static const char *const READS[MODEL_TYPES] = { "pa:T0", "pa:T1", "pa:T2",
+        "pa:T3", "pa:T4", "pa:T5", "pa:T6", "pa:T7" };
+    static const char *const NAMES[2] = { "pb:two@0.1.0", "pc:three@0.1.0" };
+    static const char *const FILES[2] = { "planned-two", "planned-three" };
+    static const bridge_order_t ORDER[] = { { "pa:one:ca", "pb:two:ca" },
+        { "pa:one:cb", "pb:two:ca" }, { "pa:one:ca", "pc:three:ca" },
+        { "pa:one:cb", "pc:three:ca" }, { "pb:two:ca", "pc:three:ca" } };
+    const plan_module_t one = { .identity = "pa:one@0.1.0",
+        .file = "planned", .failures = BRIDGE_NO_LIMIT,
+        .split = x->m.type_count % 2 ? 4 : 1 };
+    uint32_t share;
+    bool ok;
+
+    x->ranges = 2 * rules_below(r, 2);
+    plan_close(&x->m.w);
+    x->m.w.set = set_ranges;
+    x->m.w.ud = x;
+    x->m.w.order = ORDER;
+    x->m.w.order_count = sizeof(ORDER) / sizeof(*ORDER);
+    ok = !plan_open(&x->m.w) && !plan_load(&x->m.w, &x->m.plan, &one);
+    for (uint32_t i = 0; ok && i < 3; i++) {
+        const plan_module_t m = { .identity = NAMES[i % 2],
+            .file = FILES[i % 2], .reload = i == 2, .state = set_share,
+            .spawns = 4, .ud = &share, .reads = READS,
+            .read_count = x->m.type_count };
+        plan_t p = {};
+
+        share = 64 + 128 * i;
+        leave_changes(&p, i % 2 ? "pc" : "pb", x->bare);
+        plan_add(&p, "s present - - -");
+        plan_add(&p, "m %u 1", 40 + 64 * i);
+        plan_add(&p, "g %u pa:T 0 0", 1 + rules_below(r, x->m.type_count));
+        ok = !plan_load(&x->m.w, &p, &m);
+    }
+    return (ok || kept_fail(t, "no modules: %s", plan_heard.error));
+}
+
+/* The base, a delta that follows it, and the image after that. */
+static bool take_all(turned_t *x, rules_try_t *t)
+{
+    bridge_world_t *w = x->m.w.h.w;
+    const uint32_t since = (uint32_t)bridge_read_tick(w);
+
+    x->base = rules_take(w, -1);
+    x->now = malloc(x->base.len > 0 ? (size_t)x->base.len : 1);
+    if (!x->now || !run(&x->m, t) || bridge_run_phase(w, "update"))
+        return (false);
+    x->good[0] = rules_take(w, since);
+    x->good[1] = rules_take(w, -1);
+    return (true);
+}
+
+bool rules_turned(rules_try_t *t)
+{
+    static turned_t x;
+    static uint32_t reached[2];
+    rules_rng_t r = { t->seed ^ 0x94d049bb133111ebull };
+    bool ok;
+
+    x = (turned_t){};
+    ok = open_model(&x, &r, t) && open_world(&x, &r, t) && run(&x.m, t);
+    if (ok)
+        ok = take_all(&x, t);
+    ok = ok && !bridge_apply_image(x.m.w.h.w, x.base.at, (uint64_t)x.base.len)
+        && try_ends(&x, 0, t) && try_ends(&x, 1, t)
+        && try_words(&x, 0, false, t) && try_words(&x, 1, false, t)
+        && (!x.bare || try_words(&x, 0, true, t)) && try_seeds(&x, t);
+    reached[0] += x.got[0];
+    reached[1] += x.got[1];
+    rules_need("a wrong word that is refused", reached[0]);
+    rules_need("a wrong word that is taken", reached[1]);
+    printf("turned: seed %llu: %lld and %lld bytes, %u refused, %u taken\n",
+        (unsigned long long)t->seed, (long long)x.good[0].len,
+        (long long)x.good[1].len, x.got[0], x.got[1]);
+    plan_close(&x.m.w);
+    plan_close(&x.m.peer);
+    free(x.base.at);
+    free(x.now);
+    free(x.good[0].at);
+    free(x.good[1].at);
+    return (ok);
+}

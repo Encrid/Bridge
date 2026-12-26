@@ -24,7 +24,9 @@ const filled_is_t FILLED_IS[FILLED_KINDS] = {
     { "bridge_text_t", 8, 4, 0, 0 },
     { "E", 0, 0, 0, 0 },
     { "B", 0, 0, 0, 0 },
-    { "S", 4, 2, 0, 0 }
+    { "S", 4, 2, 0, 0 },
+    { "bridge_ref_keep_t", 8, 8, 0, 0 },
+    { "bridge_ref_clear_t", 8, 8, 0, 0 }
 };
 
 uint32_t filled_size(const filled_t *x, enum filled_kind k, uint32_t *align)

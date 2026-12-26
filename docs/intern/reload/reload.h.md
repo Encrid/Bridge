@@ -26,6 +26,8 @@ A reload in progress.
 | Function | Source | Result |
 | --- | --- | --- |
 | `reload_refuse` | `src/reload/reload_check.c` | Says why a module is not reloaded: `docs/intern/reload/reload_check.c.md`, *Functions*. |
+| `reload_check_twice` | `src/reload/reload_order.c` | Refuses a group that names a module twice: `docs/intern/reload/reload_order.c.md`, *A module named twice*. |
+| `reload_lead` | `src/reload/reload_lead.c` | Puts the finders of a type after its declarers: `docs/intern/reload/reload_lead.c.md`, *The order*. |
 | `reload_check` | `src/reload/reload_check.c` | Checks a reload: `docs/intern/reload/reload_check.c.md`, *Functions*. |
 | `reload_grow_share` | `src/reload/reload_share.c` | Grows the share of the module: `docs/intern/reload/reload_share.c.md`, *A share that a reload grows*. |
 | `reload_give_back` | `src/reload/reload_share.c` | Gives the growth back: `docs/intern/reload/reload_share.c.md`, *Functions*. Nothing that lives was allocated from it. |
@@ -37,7 +39,7 @@ A reload in progress.
 | `reload_swap` | `src/bridge/bridge_reload.c` | Puts a new record in the place of its old: `docs/intern/bridge/bridge_reload.c.md`, *Functions*. |
 | `reload_undo` | `src/reload/reload_fail.c` | Takes a new instance back out: `docs/intern/reload/reload_fail.c.md`, *Functions*. |
 | `reload_set_move` | `src/reload/reload_rows.c` | Writes the move of one type: `docs/intern/reload/reload_rows.c.md`, *Functions*. |
-| `reload_settle` | `src/reload/reload_rows.c` | Settles a reloaded module after the rows moved: `docs/intern/reload/reload_rows.c.md`, *Functions*. |
+| `reload_settle` | `src/reload/reload_settle.c` | Settles a reloaded module after the rows moved: `docs/intern/reload/reload_settle.c.md`. |
 | `reload_refuse_move` | `src/reload/reload_rows.c` | Writes why the rows did not move: `docs/intern/reload/reload_rows.c.md`, *Functions*. |
 | `reload_move_group` | `src/reload/reload_group_rows.c` | Moves the rows of a group as one: `docs/intern/reload/reload_group_rows.c.md`, *One move for the list*. |
 | `reload_commit_group` | `src/reload/reload_group_rows.c` | Commits a group reload: `docs/intern/reload/reload_group_rows.c.md`, *The commit*. |

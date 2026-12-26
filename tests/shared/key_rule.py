@@ -43,6 +43,9 @@ import oracle
 # all the files that include it and not each file, comments finds no comment, and pch reads no -include-pch.
 # A mode that claims a tree of another text stops at the seed that gives it, once each kind reached its edges. The
 # mode kept and the modes of PROMISED run each seed, because they also claim that no tree has another text.
+# The line of the claim does not name the mode. Its count is that of the fails, and in kept also of the kinds that
+# miss an edge. A cut counts only if it fails in its own way: by a tree of another text, or in PROMISED by a broken
+# promise and no such tree. A cut that fails in another way, or misses an edge, thus counts 0, and --break tells it.
 PROMISED = ('own', 'defines', 'counted', 'comments')
 MACRO_NAMES = ('M1', 'M2', 'M3')
 UNUSED = ('U0', 'U1', 'U2')
@@ -78,10 +81,11 @@ KINDS = {
     'winapi': {'other': ('other', None)},
     'macro': {'other': ('other', None), 'given': ('other', None), 'unset': ('same', 'share'),
               'twice': ('other', None), 'blind': ('other', None), 'guarded': ('other', None)},
-    'pch': {'header': ('other', None)},
     'spelled': {'digraph': ('other', None), 'spliced': ('other', None)},
     'own': {'same': ('same', 'split')},
     'mixed': {'any': (None, None)},
+    # The last kind: only 1 seed has it, so it moves no draw of another kind.
+    'pch': {'header': ('other', None)},
 }
 
 
@@ -379,6 +383,18 @@ def judged(seed, one, text, tree, dumps, found):
     return []
 
 
+def digest_of(pairs):
+    # The drawn values of 1 seed, with no name of the seed or of its folder.
+    made = hashlib.sha256()
+    for one in pairs:
+        home = one['home']
+        made.update(repr([word.replace(str(home), '') for word in one['line'][1:]]).encode())
+        for path in sorted(home.rglob('*')):
+            if path.is_file():
+                made.update(path.relative_to(home).as_posix().encode() + path.read_bytes())
+    return made.hexdigest()[:16]
+
+
 def checked(modes, store, seed, work, reach, memo, pool):
     draw = random.Random(seed)
     pairs = []
@@ -392,6 +408,7 @@ def checked(modes, store, seed, work, reach, memo, pool):
             # The first word is the zig of the case, as in a dump: key_counted reads the names of its headers.
             line = [store['zig']] + command(draw, kind, edge)[1:]
             pairs.append({'kind': kind, 'edge': edge, 'home': home, 'line': line})
+    memo.setdefault('digests', []).append(digest_of([one for one in pairs if one['kind'] != 'pch']))
     befores = each_mode(pool, modes, lambda mode, rewrite: [keyed(rewrite, one['home'], one['line'], b'rewrite.py',
                                                                     mode) for one in pairs])
     firsts = texts(store, [((seed, one['kind'], one['edge'], 0, tuple(one['line'])), one['home'], one['line'])
@@ -551,6 +568,7 @@ def main():
         print('row %d:' % (number + 1), flush=True)
         print('the texts of zig: %d run, %d read from the store' % (store['ran'], store['read']))
         told(mode, ran[mode], failed[mode], failing[mode], reach[mode])
+        print('inputs: ' + ' '.join(memo['digests'][:ran[mode]]))
         print('row %d done' % (number + 1))
         print('', flush=True)
 
@@ -565,11 +583,15 @@ def told(mode, seeds, failed, failing, reach):
                                          counts['promise'], counts['error']))
     print('reach: ' + ', '.join('%s %d same %d other %d over' % (kind, found['same'], found['other'], found['over'])
                                  for kind, found in reach.items()))
-    edges = all(found['edges'] == set(KINDS[kind]) for kind, found in reach.items())
-    print('the key rule, %s: each kind reaches its edges: %s' % (mode, 'yes' if edges else 'no'))
-    print('the key rule, %s: fails in at least 1 pair: %s' % (mode, 'yes' if failed else 'no'))
-    print('the key rule, %s: fails through another text: %s' % (mode, 'yes' if counts['text'] else 'no'))
-    print('the key rule, %s: breaks a promise: %s' % (mode, 'yes' if counts['promise'] else 'no'))
+    missed = [kind for kind, found in reach.items() if found['edges'] != set(KINDS[kind])]
+    print('the kinds that miss an edge: %s' % (', '.join(missed) or 'none'))
+    if mode == 'kept':
+        fails = len(failed) + len(missed)
+    elif missed or (mode in PROMISED and counts['text']):
+        fails = 0
+    else:
+        fails = counts['promise' if mode in PROMISED else 'text']
+    print('the key rule: %d seeds, %d pairs, %d fail' % (seeds, pairs, fails))
 
 if __name__ == '__main__':
     main()

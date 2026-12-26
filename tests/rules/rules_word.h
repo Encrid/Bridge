@@ -90,7 +90,6 @@ void word_make_tag(word_plan_t *q, rules_rng_t *r);
 void word_make_kinds(word_plan_t *q, rules_rng_t *r);
 void word_make_again(word_plan_t *q, rules_rng_t *r);
 void word_make_message(word_plan_t *q, rules_rng_t *r);
-void word_make_single(word_plan_t *q, rules_rng_t *r);
 void word_make_set(word_plan_t *q, rules_rng_t *r);
 void word_make_direct(word_plan_t *q, rules_rng_t *r);
 void word_make_text(word_plan_t *q, rules_rng_t *r);
@@ -102,6 +101,7 @@ void word_make_group(word_plan_t *q, rules_rng_t *r);
 void word_make_changed(word_plan_t *q, rules_rng_t *r);
 void word_make_target(word_plan_t *q, rules_rng_t *r);
 void word_make_follow(word_plan_t *q, rules_rng_t *r);
+void word_make_termless(word_plan_t *q, rules_rng_t *r);
 void word_make_observer(word_plan_t *q, rules_rng_t *r);
 void word_make_hearer(word_plan_t *q, rules_rng_t *r);
 

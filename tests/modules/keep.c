@@ -31,11 +31,7 @@ BRIDGE_EXPORT(init) int init(void)
 
 BRIDGE_EXPORT(reload) int reload(void)
 {
-#ifdef FAIL_RELOAD
-    return (7);
-#else
     return (init());
-#endif
 }
 
 BRIDGE_EXPORT(shutdown) int shutdown(void)

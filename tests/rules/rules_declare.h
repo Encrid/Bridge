@@ -56,6 +56,7 @@ typedef struct {
 typedef struct {
     uint32_t id;
     uint32_t fault;
+    uint32_t turn;
     declare_consts_t e;
     declare_consts_t b;
     declare_struct_t n;
@@ -68,7 +69,7 @@ typedef struct {
 extern const char *const DECLARE_FAULT_NAMES[DECLARE_FAULTS];
 
 void declare_make(declare_trial_t *x, rules_rng_t *r);
-void declare_spoil(declare_trial_t *x, rules_rng_t *r);
+void declare_spoil(declare_trial_t *x);
 void declare_lay(const declare_trial_t *x, const declare_struct_t *s,
     declare_laid_t *l);
 void declare_write_struct(const declare_trial_t *x, const declare_struct_t *s,

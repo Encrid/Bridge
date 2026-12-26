@@ -105,6 +105,7 @@ struct storage {
     bridge_world_t *w;
     bridge_entity_t *index;
     uint32_t high;
+    uint32_t high_most;
     uint32_t free_head;
     uint64_t *ranged;
     uint64_t *spare;
@@ -124,6 +125,7 @@ struct storage {
     uint32_t table_room;
     uint32_t table_free;
     uint32_t table_high;
+    uint32_t table_most;
     uint32_t *table_next;
     uint32_t *hash;
     uint32_t hash_room;
@@ -216,11 +218,6 @@ typedef struct {
 } seen_t;
 
 typedef struct {
-    storage_read_fn_t read;
-    void *ctx;
-} value_reader_t;
-
-typedef struct {
     storage_t *r;
     const storage_move_t *moves;
     uint32_t count;
@@ -232,5 +229,9 @@ void storage_seat_seed(const storage_t *r, const char *name,
     storage_type_t *type);
 
 void storage_drop_seeds(storage_t *r);
+
+uint32_t storage_most_ids(const storage_t *r);
+
+uint32_t storage_most_tables(const storage_t *r);
 
 #endif

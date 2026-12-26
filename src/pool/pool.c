@@ -46,6 +46,15 @@ pool_t *pool_create(uint32_t workers, uint32_t most_jobs, size_t stack)
     return (p);
 }
 
+bool pool_make_room(pool_t *p, uint32_t jobs)
+{
+    uint32_t *order = realloc(p->order, (size_t)jobs * sizeof(*order));
+
+    if (order)
+        p->order = order;
+    return (order != nullptr);
+}
+
 void pool_destroy(pool_t *p)
 {
     uint32_t i = 0;

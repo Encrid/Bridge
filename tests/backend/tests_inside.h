@@ -69,13 +69,12 @@ struct backend_module {
     void *lib;
     void (*keep)(const test_api_t *);
     bool stray;
-    bool crowd;
     bool insists;
     bool undefined;
     bool lone;
-    bool unanswered;
-    uint32_t reshaped;
-    uint32_t header;
+    uint32_t before;
+    uint32_t after;
+    enum backend_capability demands;
 };
 
 constexpr uint32_t TESTS_OWN_BYTES = 64;
@@ -83,6 +82,7 @@ constexpr uint32_t TESTS_OWN_BYTES = 64;
 struct backend_func {
     backend_instance_t *instance;
     void *fn;
+    bool system;
     backend_func_t *next;
 };
 
@@ -120,18 +120,34 @@ static inline backend_instance_t *tests_get_instance(const test_api_t *api)
     return ((backend_instance_t *)base);
 }
 
+void tests_claim(const backend_instance_t *i, enum tests_entry entry,
+    uint32_t left);
+
+/* What is left of the room of changes, or 0 if the header does not tell it. */
+static inline uint32_t tests_get_left(const backend_instance_t *i)
+{
+    const bridge_header_t *h = (const void *)i->api.private_base;
+
+    return (h->size > offsetof(bridge_header_t, changes_left)
+        ? h->changes_left : 0);
+}
+
 static inline uint64_t tests_enter(const test_api_t *api,
     enum tests_entry entry, const uint64_t *args)
 {
     backend_instance_t *i = tests_get_instance(api);
     uint64_t result = 0;
+    uint32_t left;
 
     if (!i->calling || (i->refused && !i->m->insists) || !i->fns[entry])
         return (0);
     if (i->calling != os_get_thread_id())
         return (0);
-    if (!i->fns[entry](i->uds[entry], args, &result))
+    left = tests_get_left(i);
+    if (!i->fns[entry](i->uds[entry], args, &result)) {
+        tests_claim(i, entry, left);
         return (result);
+    }
     i->refused = 1;
     return (0);
 }
@@ -150,21 +166,29 @@ static inline void tests_take_memories(test_api_t *api,
     }
 }
 
-static inline bool tests_knows_header(const test_api_t *api, uint32_t known,
+static inline bool tests_knows_header(const test_api_t *api,
     backend_err_t *err)
 {
     uint32_t size = ((const bridge_header_t *)api->private_base)->size;
-    uint32_t whole = known ? known : (uint32_t)sizeof(bridge_header_t);
 
-    if (size == whole || (!known && size == BRIDGE_HEADER_SPLIT))
+    if (size == sizeof(bridge_header_t) || size == BRIDGE_HEADER_SPLIT)
         return (true);
     snprintf(err->text, sizeof(err->text), "the header has %u bytes, and "
-        "this backend knows only a header of %u", size, whole);
+        "this backend knows %u and %u", size, BRIDGE_HEADER_SPLIT,
+        (uint32_t)sizeof(bridge_header_t));
     return (false);
 }
 
+enum tests_life : uint32_t {
+    TESTS_IMAGE,
+    TESTS_INSTANCE,
+    TESTS_MEMORY,
+    TESTS_LIVES
+};
+
+uint32_t tests_live(enum tests_life kind, int32_t by);
+void tests_demand(const backend_instance_t *i, enum backend_capability kind);
 void tests_fill_api(test_api_t *api);
-uint32_t tests_find_reshape(void *lib);
 
 uint64_t tests_spawn(const test_api_t *api);
 void tests_destroy(const test_api_t *api, uint64_t id);
@@ -175,7 +199,7 @@ uint32_t tests_alloc(const test_api_t *api, uint32_t len);
 
 void tests_trap(const test_api_t *api);
 void tests_spend(const test_api_t *api, uint64_t units);
-void tests_wait(const test_api_t *api, uint64_t nanos);
+uint32_t tests_wait(const test_api_t *api, uint64_t nanos);
 int tests_grow(const test_api_t *api, uint64_t bytes);
 int tests_grow_elements(const test_api_t *api, uint64_t elements);
 

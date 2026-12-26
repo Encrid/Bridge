@@ -35,13 +35,18 @@ static void clone(const test_api_t *api, const uint32_t *w)
     }
 }
 
-/* Says "holders" with how many there are and a sum of their ids. */
+/*
+** Says "holders" with how many there are and a sum of their ids. A later entity
+** of the same index has none, as the ids of the holders name this one.
+*/
 static void tell_holders(const test_api_t *api, uint32_t slot, uint64_t id)
 {
     const uint64_t room[2 * PLAYED_MADE] = {};
     const uint32_t out = test_put(api, room, sizeof(room));
-    const uint32_t n = api->holders(api, TEST_STATE(api, bridge_holders_t,
-        slot, id, out, sizeof(room)));
+    const bool later = api->holders(api, TEST_STATE(api, bridge_holders_t,
+        slot, id + (1ull << 32), out, sizeof(room))) != 0;
+    const uint32_t n = later ? UINT32_MAX : api->holders(api, TEST_STATE(api,
+        bridge_holders_t, slot, id, out, sizeof(room)));
     uint32_t sum = 0;
     uint32_t low;
 
@@ -75,6 +80,7 @@ void planned_play(const test_api_t *api, const uint32_t *w)
 {
     const uint64_t id = played_id(planned.made, planned.made_count, w[1]);
 
+    planned_queue(api);
     if (w[0] == PLAYED_SPAWN)
         keep_id(api, api->spawn(api));
     else if (w[0] == PLAYED_CLONE)
