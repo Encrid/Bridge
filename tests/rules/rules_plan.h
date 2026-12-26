@@ -62,9 +62,8 @@
 ** - b <events> <name> <phase> <terms> <changes> <count> <before> <count>: a
 **   system, or an observer, with lists of slots that go over as they are:
 **   tests/modules/planned_state_raw.c.
-** - k <phase> <run> <type> <before> <changes>: a system in order that reads
-**   its type, of a kind of enum bridge_run. It says "ran" as the system of the
-**   letter s.
+** - k <phase> <run> <terms> <before> <changes>: a system in order, of a kind
+**   of enum bridge_run. It says "ran" as the system of the letter s.
 ** - d <kind> <on_unload> <storage> <on_destroy> <on_clone> <size> <align>
 **   <zero> <name> <descriptor>: a type whose numbers go over as they are.
 **   The byte of the name before the place zero is 0, if that is not 0. The

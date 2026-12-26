@@ -90,7 +90,7 @@ static bool load(plan_world_t *w, late_t *l, uint32_t which)
     plan_add(&p, "t %u %u 0 1 pa:Few ", BRIDGE_TAG, BRIDGE_TABLE);
     plan_add(&p, "t %u %u 4 4 pa:Pos { uint32_t v; }", BRIDGE_STRUCT,
         BRIDGE_TABLE);
-    plan_add(&p, "k update %u 0 - -", l->run);
+    plan_add(&p, "k update %u 0.1.1 - -", l->run);
     if (l->used[which])
         plan_add(&p, "m %u 0", 8 * l->used[which]);
     if (!which || l->when == LATE_RELOAD)

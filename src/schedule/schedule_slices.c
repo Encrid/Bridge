@@ -81,7 +81,7 @@ int schedule_room_slices(bridge_world_t *w)
     slices = realloc(w->run_slices, w->worker_count * sizeof(schedule_job_t));
     if (slices)
         w->run_slices = slices;
-    if (!handed || !callers || !slices)
+    if (!handed || !callers || !slices || !pool_make_room(w->pool, (uint32_t)n))
         return (1);
     return (storage_hold_runs(w->storage, w->max_modules + w->worker_count));
 }

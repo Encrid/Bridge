@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "rules_area_world.h"
+#include "rules_kept.h"
 
 constexpr uint32_t SLICES_ITEMS = 10;
 constexpr uint32_t SLICES_MOST = 4;
@@ -80,5 +81,5 @@ bool rules_slices(rules_try_t *t)
     }
     if (a.h.w)
         (void)bridge_destroy(a.h.w);
-    return (ok);
+    return (ok && rules_shown(&a.r, t));
 }

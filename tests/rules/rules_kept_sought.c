@@ -17,7 +17,9 @@
 ** the worlds, the module keeps each slot in its persistent memory. It reads a
 ** column by it from then on, and never asks again. In the other half, it can
 ** have 1 to 3 slices, and each of them gives a new entity the type pb:N. The
-** finds move the lists of the slots, which each slice reads. In a late world
+** finds make the lists of the slots longer, and each slice reads them, in a
+** later phase or in the same level as the finds. That is also so in the first
+** phase after the image, and after a reload of the module. In a late world
 ** an observer finds, so the image holds a type that waits for a barrier. The
 ** peer then does not know the types, or asks for them too, or has their slots.
 */
@@ -30,15 +32,17 @@ static const char SECOND[] = "pb:two@0.1.0";
 static const char *const GRANTS[SOUGHT_TYPES] = { "pa:T0", "pa:T1", "pa:T2",
     "pa:T3" };
 
-/* The phases before the image, the types found in init, and the unload. */
+/* The phases before the image, the types found in init, and the 2 changes. */
 typedef struct {
     plan_world_t w[2];
     uint32_t runs[2];
     uint32_t early;
     uint32_t types;
     uint32_t goes;
+    uint32_t renews;
     bool kept;
     uint32_t split;
+    bool near;
     bool late;
     uint32_t peer;
     bridge_edit_t e;
@@ -88,21 +92,15 @@ static bool ask_late(sought_t *s, uint32_t i)
         && !bridge_write(w, SECOND, &s->e, 1));
 }
 
-static bool open_world(sought_t *s, uint32_t i, rules_try_t *t)
+/* The plan of the module that finds, which a reload of it has too. */
+static bool load_second(sought_t *s, uint32_t i, bool reload)
 {
-    const plan_module_t a = { .identity = FIRST, .file = i ? "planned-three"
-        : "planned" };
     const plan_module_t b = { .identity = SECOND, .file = i ? "planned-four"
         : "planned-two", .reads = GRANTS, .read_count = SOUGHT_TYPES,
-        .split = (uint8_t)s->split, .guarded = true, .state = state };
+        .split = (uint8_t)s->split, .guarded = true, .state = state,
+        .reload = reload };
     plan_t p = {};
-    bool ok;
 
-    s->w[i] = (plan_world_t){ .wide = true };
-    for (uint32_t k = 0; k < s->types; k++)
-        plan_add(&p, "t 1 %u 4 4 pa:T%u { uint32_t v; }", 1 + k % 2, k);
-    ok = !plan_open(&s->w[i]) && !plan_load(&s->w[i], &p, &a);
-    p = (plan_t){};
     plan_add(&p, "t 1 1 4 4 pb:N { uint32_t v; }");
     for (uint32_t k = 0; k < s->types; k++)
         if (s->early >> k & 1)
@@ -113,8 +111,23 @@ static bool open_world(sought_t *s, uint32_t i, rules_try_t *t)
         plan_add(&p, "o %u 0.1.1 - - -", (uint32_t)BRIDGE_ON_ATTACH);
     plan_add(&p, "s update 0.1.1 - -");
     if (s->split)
-        plan_add(&p, "k present %u 0 - 0", BRIDGE_RUN_SPLIT);
-    ok = ok && !plan_load(&s->w[i], &p, &b);
+        plan_add(&p, "k %s %u 0.1.1 - 0", s->near ? "update" : "present",
+            BRIDGE_RUN_SPLIT);
+    return (!plan_load(&s->w[i], &p, &b));
+}
+
+static bool open_world(sought_t *s, uint32_t i, rules_try_t *t)
+{
+    const plan_module_t a = { .identity = FIRST, .file = i ? "planned-three"
+        : "planned" };
+    plan_t p = {};
+    bool ok;
+
+    s->w[i] = (plan_world_t){ .wide = true };
+    for (uint32_t k = 0; k < s->types; k++)
+        plan_add(&p, "t 1 %u 4 4 pa:T%u { uint32_t v; }", 1 + k % 2, k);
+    ok = !plan_open(&s->w[i]) && !plan_load(&s->w[i], &p, &a)
+        && load_second(s, i, false);
     plan_forget();
     for (uint32_t k = 0; ok && k < s->runs[i]; k++)
         ok = !bridge_run_phase(s->w[i].h.w, "update")
@@ -135,6 +148,7 @@ static bool open_world(sought_t *s, uint32_t i, rules_try_t *t)
 static bool run(sought_t *s, uint32_t i, uint32_t *gave)
 {
     plan_forget();
+    s->e.type = plan_find_type(s->w[i].h.w, "pb:N");
     if (s->late && bridge_write(s->w[i].h.w, SECOND, &s->e, 1))
         return (false);
     if (bridge_run_phase(s->w[i].h.w, "update")
@@ -172,7 +186,8 @@ static bool judge_round(sought_t *s, uint32_t round, rules_try_t *t)
     bool ok = true;
 
     for (uint32_t i = 0; ok && i < 2; i++)
-        ok = (round != s->goes || !bridge_unload(s->w[i].h.w, FIRST))
+        ok = (round != s->renews || load_second(s, i, true))
+            && (round != s->goes || !bridge_unload(s->w[i].h.w, FIRST))
             && run(s, i, &gave[i]) && !bridge_checksum(s->w[i].h.w, &sums[i])
             && judge_kept(s, round, t);
     if (t->why[0])
@@ -225,7 +240,9 @@ static bool try_world(sought_t *s, rules_rng_t *r, rules_try_t *t)
     s->peer = rules_below(r, 3);
     s->kept = s->kept && !s->late;
     s->split = s->kept || s->late ? 0 : rules_below(r, 4);
+    s->near = rules_below(r, 2);
     s->goes = rules_below(r, 2 * SOUGHT_ROUNDS);
+    s->renews = s->kept ? UINT32_MAX : rules_below(r, 2 * SOUGHT_ROUNDS);
     for (uint32_t i = 0; i < 2; i++)
         s->runs[i] = rules_below(r, 3);
     for (uint32_t i = 0; ok && i < 2; i++)

@@ -43,7 +43,7 @@ static bool load(barred_t *s)
         BRIDGE_TABLE);
     plan_add(&p[1], "f pb:Seen 4");
     plan_add(&p[1], "n 2");
-    plan_add(&p[1], "k update %u 0 - -", BRIDGE_RUN_SPLIT);
+    plan_add(&p[1], "k update %u 0.1.1 - -", BRIDGE_RUN_SPLIT);
     return (!plan_load(&s->w, &p[0], &other) && !plan_load(&s->w, &p[1],
         &me));
 }

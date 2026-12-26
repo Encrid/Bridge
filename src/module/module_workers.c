@@ -67,24 +67,6 @@ static int make_worker(module_t *m, const bridge_module_config_t *cfg,
     return (0);
 }
 
-static int give_slices(module_t *m)
-{
-    bridge_system_t *s;
-    bool any = false;
-
-    for (uint32_t i = 0; i < m->system_count; i++) {
-        s = m->systems[i];
-        if (!s->split)
-            continue;
-        s->slices = calloc(m->split, sizeof(*s->slices));
-        if (!s->slices)
-            return (-1);
-        s->slices[0].fn = s->one.fn;
-        any = true;
-    }
-    return (any);
-}
-
 int module_make_workers(module_t *m, const bridge_module_config_t *cfg,
     backend_err_t *err)
 {
@@ -92,13 +74,8 @@ int module_make_workers(module_t *m, const bridge_module_config_t *cfg,
 
     if (m->split < 2)
         return (0);
-    given = give_slices(m);
-    if (given > 0)
-        m->workers = calloc(m->split - 1u, sizeof(*m->workers));
-    if (m->workers)
-        m->w->worker_count += m->split - 1u;
-    if (given < 0 || (given > 0 && !m->workers)
-        || (m->workers && schedule_room_slices(m->w)))
+    given = module_take_slices(m);
+    if (given < 0)
         return (module_fail(err, "out of memory: there was none for the "
             "slices of its systems"));
     for (uint8_t i = 1; given > 0 && i < m->split; i++) {

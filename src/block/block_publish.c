@@ -4,6 +4,7 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include "block.h"
+#include "bridge_cut.h"
 
 static void stop_full(bridge_world_t *w, module_t *m, const char *list)
 {
@@ -35,7 +36,7 @@ void block_publish_all(bridge_world_t *w)
         list = nullptr;
         if (!m->stopped && !m->main && storage_publish(w->storage, m, &list))
             stop_full(w, m, list);
-        m->published++;
+        m->published += !m->main | BRIDGE_CUT(publish_worker);
         m = all ? m->next : m->next_work;
     }
 }
