@@ -21,7 +21,7 @@ build.ready = lambda args, here=False: (config, values)
 build.made = lambda config, values, tree: []
 leaks.listed = lambda config, values: ({}, {})
 fail.listed = lambda config, values: {}
-rewrite.each = lambda config, values, use, tests=False: []
+rewrite.each = lambda config, values, use, about, tests=False: []
 rewrite.copy_area = lambda root, where, more=(): None
 rewrite.settled = lambda values, run: None
 test.groups_of = lambda config, values, folder: []

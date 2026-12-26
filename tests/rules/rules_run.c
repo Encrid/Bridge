@@ -81,7 +81,8 @@ static bool run_seed(const char *name, rules_rule_fn_t run, rules_try_t *t,
 /*
 ** Runs the seeds of the plan and then the count seeds of more. A digest of the
 ** output is of 1 seed of more, or of 1 seed of the plan if more has none. All
-** the inputs of the part must not be the same.
+** the inputs of the part must not be the same. A run with a cut or a flag is a
+** false variant, so it stops at its first failed seed.
 */
 bool rules_run_part(const char *name, rules_rule_fn_t run,
     const rules_plan_t *p, const uint64_t *more, uint32_t count)
@@ -89,15 +90,16 @@ bool rules_run_part(const char *name, rules_rule_fn_t run,
     const rules_part_t *part = rules_find_part(name);
     const bool whole = part && p->from == 1 && p->seeds >= part->seeds;
     rules_try_t t = { .first = p->from, .flag = p->flag, .sizes = p->sizes };
+    const bool stops = p->first || p->cut || p->flag;
     uint64_t failed = 0;
 
     need_count = 0;
     inputs_open();
-    for (uint64_t i = 0; i < p->seeds && !(p->first && failed); i++) {
+    for (uint64_t i = 0; i < p->seeds && !(stops && failed); i++) {
         t.seed = p->from + i;
         failed += !run_seed(name, run, &t, (uint32_t)(count ? i % count : i));
     }
-    for (uint32_t i = 0; i < count && !(p->first && failed); i++) {
+    for (uint32_t i = 0; i < count && !(stops && failed); i++) {
         t.seed = more[i];
         failed += !run_seed(name, run, &t, i);
     }
