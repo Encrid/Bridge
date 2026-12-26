@@ -172,6 +172,7 @@ false = [
     { name = "the cut log_drain in the part log", run = ["{out}/rules{exe}", "log", "--seeds", "4", "--cut", "log_drain"] },
     { name = "the cut ring_dropped in the part ring", run = ["{out}/rules{exe}", "ring", "--seeds", "2", "--cut", "ring_dropped"] },
     { name = "the part mapped deaf", run = ["{out}/rules{exe}", "mapped", "--seeds", "446", "deaf"] },
+    { name = "the cut slices_jobs in the part slices", run = ["{out}/rules-cut{exe}", "slices", "--seeds", "2", "--cut", "slices_jobs"], crash = true },
 ]
 
 [[case]]
@@ -209,6 +210,7 @@ false = [
     { name = "the cut storage_marks_shape in the part retyped", run = ["{out}/rules{exe}", "retyped", "--seeds", "4", "--cut", "storage_marks_shape"] },
     { name = "the cut list_gaps in the part guest", run = ["{out}/rules{exe}", "guest", "--seeds", "16", "--cut", "list_gaps"] },
     { name = "the cut queue_gaps in the part remains", run = ["{out}/rules{exe}", "remains", "--seeds", "16", "--cut", "queue_gaps"] },
+    { name = "the cut slices_slots in the part sought", run = ["{out}/rules-cut{exe}", "sought", "--seeds", "1", "--cut", "slices_slots"], crash = true },
 ]
 
 [[case]]
