@@ -74,10 +74,15 @@ void storage_image_modules(const storage_t *r, image_out_t *o)
 
 void storage_image_found(const bridge_world_t *w, image_out_t *o)
 {
+    bool cut = BRIDGE_CUT(image_asked);
+    uint32_t asked;
+
     for (const module_t *m = w->modules; m; m = m->next) {
+        asked = cut ? 0 : m->asked_count;
         image_put_u32(o, m->found_count);
+        image_put_u32(o, asked);
         for (uint32_t i = m->declared_count - m->found_count;
-            i < m->declared_count; i++)
+            i < m->declared_count + asked; i++)
             image_put_u32(o, m->declared[i]->type->id);
     }
 }

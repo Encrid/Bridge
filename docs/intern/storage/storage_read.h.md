@@ -11,6 +11,7 @@ After the first refusal, `why` holds the reason and `pos` is at `end`. So each r
 `image_get` copies only when `write` is set. An apply reads each section twice: once to check, then once to write.
 `section`, `high` and `last` carry what a section needs from the sections before it, in both passes.
 `line` holds a reason that names a type.
+A `found_t` holds how many types a module found and asked for, and their storage ids in the image.
 
 ## Functions
 

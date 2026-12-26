@@ -11,6 +11,12 @@
     #include "storage_inside.h"
 
 typedef struct {
+    uint32_t found;
+    uint32_t asked;
+    const uint8_t *ids;
+} found_t;
+
+typedef struct {
     const uint8_t *at;
     uint64_t pos;
     uint64_t end;
@@ -96,8 +102,9 @@ void storage_restore_found(storage_t *r, image_in_t *in);
 
 declared_type_t *storage_find_declared(const bridge_world_t *w, uint32_t id);
 
-void storage_say_moved(const bridge_world_t *w, image_in_t *in,
-    const uint8_t *type);
+bool storage_is_kind(const declared_type_t *c, image_in_t *in);
+
+void storage_say_moved(const bridge_world_t *w, image_in_t *in);
 
 void storage_restore_world(storage_t *r, image_in_t *in);
 

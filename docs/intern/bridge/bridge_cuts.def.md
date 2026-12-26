@@ -94,3 +94,10 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `move_refs_first` | A move counts the references in the order of its entities, so one can lack those that a later one gives back. |
 | `read_past` | A delta reads the stamp of 1 reference past the last one. |
 | `handed_freed` | The cells of a table that was given back still say that it carries its types. |
+| `reload_group_rival` | A change of a type in a group passes over the new instances that hold the type as it was. |
+| `reload_group_order` | The new instances of a group start as the host lists them. |
+| `trace_name_moves` | The end of a run gives the name of its system at another address than the begin. |
+| `image_asked` | An image leaves out the types that wait for a barrier. |
+| `usage_most_ids` | The most entities are those of the last image. |
+| `usage_most_tables` | The most tables are those of the last image. |
+| `image_say_first` | The reason of a refused image names the type where the walk stopped, also when the world has it as it is. |
