@@ -157,6 +157,7 @@ static const cuts_entry_t CUTS[] = {
     { "reload_group_rival", "swaps --seeds 16" },
     { "reload_group_order", "swaps --seeds 2" },
     { "reload_group_finder", "swaps --seeds 8" },
+    { "reload_group_field", "swaps --seeds 1" },
     { "reload_config", "swaps --seeds 1" },
     { "declare_twice", "swaps --seeds 16" },
     { "setting_bool", "settings --seeds 4 valid" },

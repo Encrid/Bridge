@@ -235,6 +235,19 @@ static bool forge_blocks(forged_t *f)
     return (true);
 }
 
+/* The heap says that it is whole, and the section ends before its block. */
+static bool forge_no_block(forged_t *f)
+{
+    uint64_t len;
+    uint32_t *at = spoil_body(*f->b, SPOIL_SPACE, &len);
+    uint32_t *flag = find_flag(f);
+
+    flag[0] = 0;
+    flag[-2] = 1;
+    spoil_end(f->b, at, len, (uint64_t)(flag + 2 - at));
+    return (true);
+}
+
 /* The heap of the image has a block of another length at this place. */
 static bool has_other(const forged_t *f, uint32_t place, uint32_t bytes)
 {
@@ -312,6 +325,7 @@ static const struct {
     { forge_rows, "the join differs from the state that the delta states" },
     { forge_most, "the tables of the delta are more than [budget] columns" },
     { forge_blocks, "it ends inside the section" },
+    { forge_no_block, "it ends inside the section" },
     { forge_flag, "the head of the heap of the delta is not 0 or 1" },
     { forge_entry_pad, "an entry of the heap of the delta is out of its order" },
     { forge_step, "an entry of the heap of the delta is out of its order" },

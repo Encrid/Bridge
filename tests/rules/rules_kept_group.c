@@ -97,9 +97,15 @@ static void draw(group_t *g, rules_rng_t *r)
     g->twice = g->count == 2 && !rules_below(r, 6);
 }
 
+/* A module that uses pb:T0, or its field in pb:H, and did not declare it. */
+static bool waits(const group_state_t *s)
+{
+    return (s->way == GROUP_FINDS || (s->way == GROUP_NONE && s->nested));
+}
+
 /*
-** The modules start in the order of their load. One that only found pb:T0
-** starts after the last one of the list that declared it.
+** The modules start in the order of their load. One that waits starts after the
+** last one of the list that declared pb:T0.
 */
 static void line_up(const group_t *g, uint32_t *line)
 {
@@ -109,11 +115,11 @@ static void line_up(const group_t *g, uint32_t *line)
     for (uint32_t i = 0; i < g->count; i++)
         last = g->state[0][i].way == GROUP_DECLARES ? i : last;
     for (uint32_t i = 0; i < g->count; i++) {
-        if (i < last && g->state[0][i].way == GROUP_FINDS)
+        if (i < last && waits(&g->state[0][i]))
             continue;
         line[n++] = i;
         for (uint32_t k = 0; i == last && k < last; k++)
-            if (g->state[0][k].way == GROUP_FINDS)
+            if (waits(&g->state[0][k]))
                 line[n++] = k;
     }
 }
@@ -304,6 +310,61 @@ static bool try_config(bool turned, rules_try_t *t)
     return (ok);
 }
 
+/*
+** The first of 2 modules found pb:T0, which the second one declares, and the
+** type of the second one has a field of a type of the first, and then one of
+** its own type. The 2 wait for each other, so they start in the order of their
+** load, and the type of the first can change. The third module, which declares
+** pb:T0 too, is loaded before them. The first one finds it in its init, or
+** late, in a phase. When the second one declares the type of the field too, as
+** its own, it does not wait, and pb:T0 can change too, as the third one then
+** declares nothing.
+*/
+static bool try_ring(bool turned, bool late, bool own, rules_try_t *t)
+{
+    static const char *const GRANTS[3] = { "pb:T0", "pb:In", "pb:Out" };
+    static plan_stated_t made[2];
+    static plan_t p[5];
+    plan_world_t w = {};
+    bridge_artifact_t a[2];
+    bool ok = !plan_open(&w);
+
+    for (uint32_t i = 0; ok && i < 5; i++) {
+        const uint32_t k = i < 3 ? (i + 2) % 3 : i - 3;
+        const plan_module_t m = { .identity = IDENTITIES[k], .file = FILES[k],
+            .grants = GRANTS, .grant_count = k == 1 ? 0 : 3, .guarded = true,
+            .reload = i > 2 };
+
+        p[i] = (plan_t){};
+        if (k == 1 || (k && !own))
+            plan_add(&p[i], own && i > 2 ? "t 1 1 8 4 pb:T0 { uint32_t a; "
+                "uint32_t b; }" : "t 1 1 4 4 pb:T0 { uint32_t a; }");
+        else if (!k)
+            plan_add(&p[i], (own ? i < 3 : late) ? "g 1 pb:T 0 0"
+                : "f pb:T0 0");
+        if (!k || (k == 1 && own))
+            plan_add(&p[i], i > 2 ? "t 1 1 8 4 pb:In { uint32_t a; "
+                "uint32_t b; }" : "t 1 1 4 4 pb:In { uint32_t a; }");
+        if (k == 1)
+            plan_add(&p[i], "t 1 1 4 4 pb:Own { uint32_t a; }");
+        if (k == 1)
+            plan_add(&p[i], "t 1 1 %u 4 pb:Out { In v; Own w; }", i > 2 ? 12
+                : 8);
+        plan_add(&p[i], "s update - - -");
+        if (i < 3)
+            ok = !plan_load(&w, &p[i], &m) && !bridge_run_phase(w.h.w,
+                "update");
+        else {
+            plan_state(&made[i - 3], &w, &p[i], &m);
+            a[(i - 3) ^ turned] = made[i - 3].a;
+        }
+    }
+    ok = (ok && !bridge_reload(w.h.w, a, 2)) || kept_fail(t, "2 modules that "
+        "wait for each other: %s", plan_heard.error);
+    plan_close(&w);
+    return (ok);
+}
+
 bool rules_kept_group(rules_rng_t *r, rules_try_t *t)
 {
     static uint32_t seen[2];
@@ -313,7 +374,9 @@ bool rules_kept_group(rules_rng_t *r, rules_try_t *t)
     bool fit;
     bool ok;
 
-    if (!try_config(rules_below(r, 2), t))
+    if (!try_config(rules_below(r, 2), t) || !try_ring(rules_below(r, 2),
+        rules_below(r, 2), false, t) || !try_ring(rules_below(r, 2), false,
+        true, t))
         return (false);
     draw(&g, r);
     fit = fits(&g) && !g.odd && !g.twice;

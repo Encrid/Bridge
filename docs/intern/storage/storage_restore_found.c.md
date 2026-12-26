@@ -30,4 +30,4 @@ The 2 counts of an image can be so large that their sum wraps in 32 bits. So the
 | `drop_found` | Takes the found and the asked types out of a module. |
 | `put_found` | Gives a module the found and the asked types of the image, in place of its own. |
 | `read_found` | Reads the list of one module, and makes the room in the first read. |
-| `storage_restore_found` | Reads the list of each module. |
+| `storage_restore_found` | Reads the list of each module, and gives its fields to its slices. |

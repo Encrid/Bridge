@@ -26,8 +26,9 @@ static bool is_reloaded(const module_t *m, const declared_type_t *c)
 {
     const module_t *o = m->w->modules;
     uint32_t i = 0;
+    bool cut = BRIDGE_CUT(declare_twice);
 
-    if (abi_declares(m, c) && !BRIDGE_CUT(declare_twice))
+    if (abi_declares(m, c) & !cut)
         return (false);
     while (o) {
         if ((o != m->reloads && !o->regrouping) || i == o->declared_count) {

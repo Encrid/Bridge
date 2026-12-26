@@ -73,15 +73,15 @@ static void read_found(storage_t *r, image_in_t *in, module_t *m)
     for (uint32_t i = 0; f.ids && !in->why && i < all; i++)
         (void)image_check(in, find_free(r, m, f.ids, i) != nullptr,
             "a module found a type that it cannot find here");
-    if (in->write && !in->why)
+    if (in->why)
+        return;
+    if (in->write)
         put_found(r, m, &f);
-    else if (!in->why)
+    else
         (void)image_check_room(in, abi_grow_slots(m, m->declared_count
             - m->found_count + (all > most ? all : most) + 1u)
             && storage_make_writable(r, m), "there is no memory for the "
             "types that a module found");
-    for (uint32_t i = 0; m->workers && i + 1u < m->split; i++)
-        schedule_share_fields(m->workers[i], m);
 }
 
 void storage_restore_found(storage_t *r, image_in_t *in)
@@ -93,6 +93,8 @@ void storage_restore_found(storage_t *r, image_in_t *in)
         return;
     while (m && !in->why) {
         read_found(r, in, m);
+        for (uint32_t i = 0; m->workers && i + 1u < m->split; i++)
+            schedule_share_fields(m->workers[i], m);
         m = m->next;
     }
 }

@@ -159,7 +159,7 @@ static void break_length(worded_t *w, rules_rng_t *r, uint32_t i,
         snprintf(f->digits, WORDED_WORD, "%070u", 9);
     if (how == 3)
         f->digits[0] = '1';
-    if (!how && i + 1 < w->fields) {
+    if (!how && i + 1 < w->fields && rules_below(r, 2)) {
         f[1].array = true;
         f[1].list = false;
         set_count(&f[1], r, 1 + rules_below(r, 9));

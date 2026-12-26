@@ -8,12 +8,24 @@
 #include "bridge_cut.h"
 #include "reload.h"
 
+static bool is_of(const module_t *m, const module_t *o, uint32_t i)
+{
+    const declared_type_t *c = m->declared[i];
+    bool of = false;
+
+    if (!m->policy[i])
+        return (abi_declares(o, c));
+    for (uint32_t k = 0; k < c->dep_count; k++)
+        of |= abi_declares(o, c->deps[k]) && !abi_declares(m, c->deps[k]);
+    return (of && !BRIDGE_CUT(reload_group_field));
+}
+
 static bool waits_for(const module_t *m, const module_t *o)
 {
     uint32_t end = m->declared_count + m->asked_count;
     uint32_t i = 0;
 
-    while (i < end && (m->policy[i] || !abi_declares(o, m->declared[i])))
+    while (i < end && !is_of(m, o, i))
         i++;
     return (i < end && !BRIDGE_CUT(reload_group_finder));
 }

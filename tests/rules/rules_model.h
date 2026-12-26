@@ -27,6 +27,9 @@ constexpr uint32_t MODEL_SYSTEMS = 3;
 constexpr uint32_t MODEL_MORE = 66;
 constexpr uint32_t MODEL_PLANNED = 96;
 
+/* A read of the holders asks for the next life of an index: none may exist. */
+static_assert(MODEL_PLANNED < PLAN_SPAWNS);
+
 enum model_state : uint32_t {
     MODEL_DEAD,
     MODEL_ALIVE,
