@@ -39,6 +39,13 @@ constexpr uint32_t REFUSED_ENTITIES = 8192;
 constexpr uint32_t REFUSED_TABLES = 256;
 constexpr uint32_t REFUSED_FULL = 512;
 
+/* Where 2 ranges start. An image grows with the highest id, so all lie low. */
+constexpr uint32_t REFUSED_FEW = 1400;
+constexpr uint32_t REFUSED_HOST = 1450;
+
+/* The modules of a pass. A world holds their libraries open. */
+constexpr uint32_t REFUSED_HELD = 3;
+
 typedef struct refused refused_t;
 
 typedef struct {
@@ -67,6 +74,7 @@ struct refused {
     char unheld[240];
     char heard[REFUSED_HEARD];
     uint32_t heard_len;
+    void *libraries[REFUSED_HELD];
 };
 
 extern const char REFUSED_ME[];

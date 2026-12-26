@@ -25,10 +25,11 @@ static bool try_spawn(refused_t *x)
 /* 2 good ids of the range that the steps never take, and then a bad one. */
 static bool try_spawn_at(refused_t *x)
 {
-    uint64_t ids[3] = { 7ull << 32 | 3250, 7ull << 32 | 3251, 0 };
+    constexpr uint32_t AT = REFUSED_HOST + 150;
+    uint64_t ids[3] = { 7ull << 32 | AT, 7ull << 32 | (AT + 1), 0 };
 
-    ids[2] = x->k->arg == FEW_RANGE ? 7ull << 32 | 2900 : x->k->arg
-        == FEW_BORN ? 3252 : ids[0];
+    ids[2] = x->k->arg == FEW_RANGE ? 7ull << 32 | (REFUSED_FEW - 10) : x->k->arg
+        == FEW_BORN ? AT + 2 : ids[0];
     return (bridge_spawn_at(x->s.h.w, x->k->arg == FEW_NONE ? nullptr : ids,
         3));
 }
