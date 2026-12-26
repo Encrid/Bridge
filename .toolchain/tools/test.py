@@ -632,14 +632,30 @@ def copies_of(case, copies):
     return 1 if case.get('alone') else copies
 
 
+def twins_of(rows, flipped):
+    first = {}
+    return [at if at in flipped else first.setdefault(repr((row['in'], row['claims'])), at)
+            for at, row in enumerate(rows)]
+
+
+def folded(run, rows, flipped):
+    twins = twins_of(rows, flipped)
+    taken = sorted(flipped) + sorted(set(twins) - flipped)
+    found, ends, tail = run([rows[at] for at in taken], frozenset(taken.index(at) for at in flipped))
+    return [found[taken.index(at)] for at in twins], ends, [(line, frozenset(taken[at] for at in named))
+                                                            for line, named in tail]
+
+
 def masked(config, values, outputs, group, where, case, copies, counted, failing):
-    rows, forward, kept = case['rows'], list(range(len(case['rows']))), {}
+    rows, kept = case['rows'], {}
     count = copies_of(case, copies)
 
     def world(flipped):
         if flipped not in kept:
-            kept[flipped] = raced(config, values, outputs, group, '%s/world_%d' % (where, len(kept)), case, flipped,
-                                  count, counted, failing, forward)
+            place = '%s/world_%d' % (where, len(kept))
+            kept[flipped] = folded(lambda mine, false: raced(
+                config, values, outputs, group, place, dict(case, rows=mine), false, count, counted, failing,
+                list(range(len(mine)))), rows, flipped)
         return kept[flipped]
 
     found, shown = [(True, 'fails, as it must')] * len(rows), None
@@ -1239,6 +1255,7 @@ def main():
         return print('no case: %s holds no case' % folder)
     groups = seeds_added(chosen_groups(config, groups, args), args.seeds)
     copies = args.copies or config['test'].get('copies') or die('.toolchain/project.toml: write [test] copies')
+    copies = args.copies or 1 if args.broken else copies
     own = not (args.broken or args.toolchain or args.k or args.part or args.group)
     rounds = args.rounds or 1
     failing = failing_of(args, config, values, groups)

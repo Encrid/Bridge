@@ -1,0 +1,10 @@
+code = ["tests/shared/folds.py", ".toolchain/tools/test.py"]
+
+[[case]]
+name = "the worlds of a table"
+run = ["{python}", "{root}/tests/shared/folds.py", "{root}", "{seeds}"]
+seeds = [1, 2, 3, 4]
+claims = { status = 0 }
+rows = [
+    { name = "folds: a false row that disturbs a true row is named, also when it comes later in the table", in = "kept", claims = { inputs = true, line = ["the rule of the worlds: 0 fail"] }, false = ["behind", "twins"] },
+]
