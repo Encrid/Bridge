@@ -55,6 +55,7 @@ static const storage_test_case_t CASES[] = {
     { "deep", storage_test_go_deep, &FOUR_THREADS },
     { "growth", storage_test_grow_by_share, &ONE_TABLE },
     { "growthpast", storage_test_grow_past, &ONE_TABLE },
+    { "guards", storage_test_call_guards, &PLAIN },
     { "configbadkind", storage_test_config_bad_kind, &PLAIN },
     { "weigh", storage_test_weigh, &ONE_OF_EACH },
     { "baseline", storage_test_take_baseline, &PLAIN },
