@@ -191,11 +191,11 @@ static bool try_world(swaps_t *s, bool less, uint32_t seen[2], rules_try_t *t)
 ** other one declares that type for the first time. The group is taken in
 ** each order, and the value stays: docs/extern/bridge.h.md, *bridge_reload*.
 ** With twice, the last module also states the type as it was before, and that
-** is refused.
+** is refused. With nested, both have a type with a field of that type too.
 */
-static bool try_group(bool turned, bool twice, rules_try_t *t)
+static bool try_group(bool turned, bool twice, bool nested, rules_try_t *t)
 {
-    static const char *const GRANTS[1] = { "pb:T" };
+    static const char *const GRANTS[2] = { "pb:T", "pb:H" };
     static const uint32_t SEVEN = 7;
     static const char *const TEXT[2] = { "t 1 1 4 4 pb:T { uint32_t a; }",
         "t 1 1 8 4 pb:T { uint32_t a; uint32_t b; }" };
@@ -210,12 +210,14 @@ static bool try_group(bool turned, bool twice, rules_try_t *t)
         const uint32_t which = i / 2 ? i % 2 ^ turned : 1 - i % 2;
         const plan_module_t m = { .identity = which ? "pb:two@0.1.0" : ME,
             .file = which ? "planned-two" : "planned", .grants = GRANTS,
-            .grant_count = 1 - which, .guarded = true, .reload = i / 2 };
+            .grant_count = 2 - 2 * which, .guarded = true, .reload = i / 2 };
         static plan_t p[2];
 
         p[which] = (plan_t){};
         if (which || i / 2)
             plan_add(&p[which], "%s", TEXT[i / 2]);
+        if (nested)
+            plan_add(&p[which], "t 1 1 %u 4 pb:H { T v; }", i / 2 ? 8 : 4);
         if (twice && i == 3)
             plan_add(&p[which], "%s", TEXT[0]);
         if (i < 2)
@@ -231,8 +233,9 @@ static bool try_group(bool turned, bool twice, rules_try_t *t)
         }
     }
     ok = (ok && !bridge_reload(w.h.w, a, 2) == !twice) || kept_fail(t, "a "
-        "group with a new declarer %s%s: %s", turned ? "last" : "first",
-        twice ? " that states 2 layouts" : "", plan_heard.error);
+        "group with a new declarer %s%s%s: %s", turned ? "last" : "first",
+        twice ? " that states 2 layouts" : "", nested ? ", and a type with "
+        "it" : "", plan_heard.error);
     (void)bridge_read_value(w.h.w, e.id, plan_find_type(w.h.w, "pb:T"),
         (bridge_buffer_t){ now, twice ? 4 : 8 });
     ok = ok && ((now[0] == SEVEN && !now[1]) || kept_fail(t, "after the "
@@ -253,8 +256,8 @@ bool rules_swaps(rules_try_t *t)
         draw(&s, &r);
         ok = try_world(&s, i % 4 == 0, seen, t);
     }
-    for (uint32_t i = 0; ok && i < 4; i++)
-        ok = try_group(i % 2 != 0, i > 1, t);
+    for (uint32_t i = 0; ok && i < 6; i++)
+        ok = try_group(i % 2 != 0, i / 2 == 1, i > 3, t);
     rules_need("a reload with too few references", seen[0]);
     rules_need("a reload that uses each reference", seen[1]);
     return (ok);
