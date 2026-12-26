@@ -3,6 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -14,6 +15,23 @@
 ** refused while there is one.
 */
 static _Atomic uint32_t opened;
+
+/* The room of the backends. One that no world destroys keeps no memory. */
+constexpr uint32_t TESTS_ROOMS = 64;
+static _Atomic bool taken[TESTS_ROOMS];
+static backend_t rooms[TESTS_ROOMS];
+
+static backend_t *take_room(void)
+{
+    uint32_t i = 0;
+
+    while (i < TESTS_ROOMS && atomic_exchange(&taken[i], true))
+        i++;
+    if (i == TESTS_ROOMS)
+        return (nullptr);
+    rooms[i] = (backend_t){};
+    return (&rooms[i]);
+}
 
 static int take_setting(backend_t *b, const backend_setting_t *s)
 {
@@ -38,9 +56,13 @@ BACKEND_EXPORT backend_t *backend_create(const backend_setting_t *settings,
     uint32_t count, backend_err_t *err)
 {
     constexpr size_t room = sizeof(err->text);
-    backend_t *b = calloc(1, sizeof(*b));
+    backend_t *b = take_room();
     uint32_t k = 0;
 
+    if (!b) {
+        snprintf(err->text, room, "%u backends are open", TESTS_ROOMS);
+        return (nullptr);
+    }
     while (k < count && take_setting(b, settings + k))
         k++;
     if (k < count && settings[k].key && !strcmp(settings[k].key, "alone"))
@@ -56,7 +78,7 @@ BACKEND_EXPORT backend_t *backend_create(const backend_setting_t *settings,
         opened++;
         return (b);
     }
-    free(b);
+    taken[b - rooms] = false;
     return (nullptr);
 }
 
@@ -69,7 +91,7 @@ BACKEND_EXPORT void backend_destroy(backend_t *b)
     const uint32_t lives[TESTS_LIVES] = { tests_live(TESTS_IMAGE, 0),
         tests_live(TESTS_INSTANCE, 0), tests_live(TESTS_MEMORY, 0) };
 
-    free(b);
+    taken[b - rooms] = false;
     if (--opened || !(lives[0] | lives[1] | lives[2]))
         return;
     printf("FAIL: %u images, %u instances and %u memories stay after their "
