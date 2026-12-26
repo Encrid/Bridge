@@ -600,6 +600,8 @@ The code of the module keeps these rules:
 - Bridge runs slice 0 in the instance of the module, and each other slice in the worker of its number. No worker calls `init`.
 - On a backend that copies, each worker begins as a copy of the own memory of the instance, made after `init` and after each `reload`. Later changes of that memory do not reach it.
 - On a backend whose instances share their globals, the slices share that memory. So on each backend, keep the state of the module in the world: *The state of a module*.
+- BB-Native up to v0.19.0 and BB-Wasm up to v0.22.0 change a bit of a toggle as a part of a word of 64 rows. Row `r` is in word `r / 64`.
+  When 2 slices turn rows of the same word on or off, one of the writes can be lost. With these versions, a system that can do so does not split.
 - A native split system changes no global variable of its module. Its slices see the same globals at the same time, so such a change is a race.
 
 ### A pinned system
