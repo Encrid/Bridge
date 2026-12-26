@@ -32,6 +32,7 @@ static const rules_entry_t KEPT[] = {
     { "reclone", rules_reclone },
     { "refail", rules_refail },
     { "failing", rules_failing },
+    { "turned", rules_turned },
     { "world", rules_model }
 };
 

@@ -180,5 +180,6 @@ const plan_record_t *model_find_record(uint32_t *at, const char *text);
 
 bool rules_model(rules_try_t *t);
 bool rules_failing(rules_try_t *t);
+bool rules_turned(rules_try_t *t);
 
 #endif
