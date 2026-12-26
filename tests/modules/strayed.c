@@ -100,8 +100,12 @@ TEST(sc)
 /* An attach that its system states: the barrier writes, and no system. */
 TEST(late)
 {
+    const strayed_poke_t p = strayed_poke_late(seed, runs[0]);
     uint8_t value[STRAYED_BYTES];
 
+    if (p.made)
+        api->shared_base[find_value(api, STRAYED_NEAR, p.entity) + p.byte]
+            ^= p.mask;
     memset(value, (int)(runs[0] & 0xff), sizeof(value));
     TEST_ATTACH(api, ids[runs[0] % STRAYED_ENTITIES], slots[STRAYED_ROW],
         value);
@@ -166,7 +170,6 @@ TEST(init)
     const bridge_given_t *given = (const bridge_given_t *)(api->private_base
         + test_get_header(api)->settings);
     uint32_t before = 0;
-    int none = 0;
 
     seed = (uint32_t)given->v.i;
     memset(runs, 0, sizeof(runs));
@@ -184,8 +187,14 @@ TEST(init)
     api->attach(api, 0, slots[STRAYED_WORLD], BRIDGE_ZEROED);
     for (uint32_t i = 0; i < STRAYED_SYSTEMS; i++)
         before = add_system(api, i, before);
-    TEST_ADD_SYSTEM(api, "late", "present", &none, 0, &slots[STRAYED_ROW], 1,
-        nullptr, 0);
+    api->add_system(api, test_put(api, &(bridge_system_statement_t){
+        .struct_size = sizeof(bridge_system_statement_t),
+        .name = test_put(api, "late", 4), .name_len = 4,
+        .phase = test_put(api, "present", 7), .phase_len = 7,
+        .changes = test_put(api, &slots[STRAYED_ROW], sizeof(uint32_t)),
+        .change_count = 1, .idle = BRIDGE_IDLE_RUN,
+        .run = strayed_alone(seed) ? BRIDGE_RUN_EXCLUSIVE
+            : BRIDGE_RUN_SHARED }, sizeof(bridge_system_statement_t)));
     return (0);
 }
 
