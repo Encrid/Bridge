@@ -103,6 +103,7 @@ typedef struct {
     uint32_t late_entry;
     uint32_t late_words;
     uint32_t units;
+    uint32_t rest;
 } planned_t;
 
 extern planned_t planned;
@@ -126,6 +127,8 @@ void planned_put_lines(const test_api_t *api);
 void planned_set_late(const test_api_t *api, planned_line_t *l);
 void planned_call_late(const test_api_t *api, uint32_t when);
 void planned_use(const test_api_t *api, planned_line_t *l);
+void planned_work(const test_api_t *api, bool sliced);
+void planned_rest(const test_api_t *api);
 void planned_add_alone(const test_api_t *api, planned_line_t *l);
 void planned_add_filter(const test_api_t *api, planned_line_t *l);
 void planned_add_system(const test_api_t *api, planned_line_t *l);

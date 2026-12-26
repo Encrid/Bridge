@@ -34,6 +34,8 @@ static const char *const OURS[] = { "trapped: the module asked for it",
     "the module asks it to fail", "no exported function '<export>'",
     "cannot open the library '<path>'",
     "the tests' backend defines no entry '<entry>' for this module",
+    ("the tests' backend opens a module's library by its path, and was "
+        "handed neither that nor bytes that are it"),
     "it was not handed both memories", "trapped: the timeout passed",
     "trapped: the work limit is used up",
     "nothing answers its import 'elsewhere::number'" };

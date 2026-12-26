@@ -58,12 +58,15 @@ void tests_spend(const test_api_t *api, uint64_t units)
     i->work -= units;
 }
 
-void tests_wait(const test_api_t *api, uint64_t nanos)
+/* Gives the count of the waits of all instances of this library, from 1. */
+uint32_t tests_wait(const test_api_t *api, uint64_t nanos)
 {
+    static _Atomic uint32_t waits;
     backend_instance_t *i = tests_get_instance(api);
 
     if (i->timeout && nanos > i->timeout)
         end_call(i, "the timeout passed");
+    return (++waits);
 }
 
 int tests_grow(const test_api_t *api, uint64_t bytes)

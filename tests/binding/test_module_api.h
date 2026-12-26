@@ -50,7 +50,7 @@ struct test_api {
     uint8_t *own;
     void (*trap)(const test_api_t *api);
     void (*spend)(const test_api_t *api, uint64_t units);
-    void (*wait)(const test_api_t *api, uint64_t nanos);
+    uint32_t (*wait)(const test_api_t *api, uint64_t nanos);
     int (*grow)(const test_api_t *api, uint64_t bytes);
     int (*grow_elements)(const test_api_t *api, uint64_t elements);
 };
