@@ -39,7 +39,7 @@ A reload in progress.
 | `reload_swap` | `src/bridge/bridge_reload.c` | Puts a new record in the place of its old: `docs/intern/bridge/bridge_reload.c.md`, *Functions*. |
 | `reload_undo` | `src/reload/reload_fail.c` | Takes a new instance back out: `docs/intern/reload/reload_fail.c.md`, *Functions*. |
 | `reload_set_move` | `src/reload/reload_rows.c` | Writes the move of one type: `docs/intern/reload/reload_rows.c.md`, *Functions*. |
-| `reload_settle` | `src/reload/reload_rows.c` | Settles a reloaded module after the rows moved: `docs/intern/reload/reload_rows.c.md`, *Functions*. |
+| `reload_settle` | `src/reload/reload_settle.c` | Settles a reloaded module after the rows moved: `docs/intern/reload/reload_settle.c.md`. |
 | `reload_refuse_move` | `src/reload/reload_rows.c` | Writes why the rows did not move: `docs/intern/reload/reload_rows.c.md`, *Functions*. |
 | `reload_move_group` | `src/reload/reload_group_rows.c` | Moves the rows of a group as one: `docs/intern/reload/reload_group_rows.c.md`, *One move for the list*. |
 | `reload_commit_group` | `src/reload/reload_group_rows.c` | Commits a group reload: `docs/intern/reload/reload_group_rows.c.md`, *The commit*. |

@@ -200,7 +200,7 @@ bool rules_swaps(rules_try_t *t)
         ok = try_world(&s, i % 4 == 0, seen, t);
     }
     for (uint32_t i = 0; ok && i < SWAPS_GROUPS; i++)
-        ok = rules_kept_group(&r, t);
+        ok = rules_kept_group(&r, t) && rules_kept_held(&r, t);
     rules_need("a reload with too few references", seen[0]);
     rules_need("a reload that uses each reference", seen[1]);
     return (ok);
