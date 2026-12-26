@@ -15,7 +15,8 @@
 ** *Listing what runs* and *Turning a system off* of
 ** docs/extern/bridge.h.md. After each step each function that lists gives
 ** the whole count, the first items and no byte after them, and a frame calls
-** exactly the systems that are on.
+** exactly the systems that are on. The name that a trace gives of a system
+** stays at its place until its module unloads or reloads: *bridge_trace_t*.
 */
 constexpr uint32_t LISTED_MODULES = 3;
 constexpr uint32_t LISTED_SYSTEMS = 3;
@@ -36,6 +37,14 @@ typedef struct {
     bool off;
 } listed_system_t;
 
+/* A name of the trace: where it was at the first step, and its bytes. */
+typedef struct {
+    const char *at;
+    char text[24];
+    uint32_t len;
+    uint32_t module;
+} listed_name_t;
+
 typedef struct {
     plan_world_t w;
     rules_rng_t r;
@@ -45,8 +54,12 @@ typedef struct {
     uint32_t module_count;
     uint32_t heard[2];
     uint32_t hears;
+    listed_name_t names[LISTED_MOST];
+    uint32_t name_count;
+    uint32_t moved;
     bool stopped;
     bool deaf;
+    bool still;
 } listed_t;
 
 extern const char *const LISTED_NAMES[LISTED_MODULES];

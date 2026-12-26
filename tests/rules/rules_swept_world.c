@@ -65,7 +65,7 @@ static void add_kinds(plan_t *p)
 ** The first module has a type of each storage, with a reference, a list and
 ** a string. In version 1 of a module, 1 type is wider. In version 2, it has
 ** 1 more system, and its own type has 1 more field. The last system runs in
-** slices.
+** slices. An observer of the second module finds a type of the first one.
 */
 static void make_plan(plan_t *p, uint32_t which, uint32_t version)
 {
@@ -86,6 +86,10 @@ static void make_plan(plan_t *p, uint32_t which, uint32_t version)
     plan_add(p, "s present 4.2.1 - -");
     plan_add(p, "o %u 0.1.1 - 1 -", (uint32_t)BRIDGE_ON_ATTACH);
     plan_add(p, "o %u 0.1.1,5.1.1 - - -", (uint32_t)BRIDGE_ON_LEAVE);
+    if (!which)
+        plan_add(p, "t 1 1 4 4 pa:N0 { uint32_t v; }");
+    if (which == 1)
+        plan_add(p, "g 1 pa:N 0 2");
     if (version > 1)
         plan_add(p, "s update 4.1.1 0 -");
     if (version > 1 && which > 1)
@@ -105,9 +109,11 @@ static void set_share(bridge_module_config_t *cfg, void *ud)
 static plan_module_t make_module(uint32_t which, bool reload)
 {
     static bool AS[2] = { false, true };
+    static const char *const READS[1] = { "pa:N0" };
 
     return ((plan_module_t){ .identity = ID[which], .file = FILES[which],
-        .grants = GRANTS, .grant_count = which ? TYPES : 0,
+        .grants = GRANTS, .grant_count = which ? TYPES : 0, .reads = READS,
+        .read_count = which == 1,
         .split = 1 + (which > 0), .guarded = true, .reload = reload,
         .state = set_share, .ud = &AS[reload] });
 }
@@ -154,14 +160,18 @@ static bool frame(plan_world_t *w)
         && !bridge_run_phase(w->h.w, "present"));
 }
 
-static bool fill(swept_t *s, uint64_t draw, uint32_t count)
+/*
+** The world of an image, or the one that takes it, can be before its next
+** frame. Then the type that an observer finds waits for a barrier.
+*/
+static bool fill(swept_t *s, uint64_t draw, uint32_t count, bool waits)
 {
     rules_rng_t r = { draw };
 
     s->w = WORLD;
     return (!plan_open(&s->w) && load(&s->w, 0, 0, false)
         && load(&s->w, 1, 0, false) && play(&s->w, &r, count)
-        && frame(&s->w));
+        && (waits || frame(&s->w)));
 }
 
 static bool fail(swept_t *s, const char *what, rules_try_t *t)
@@ -181,7 +191,7 @@ bool swept_peer(swept_t *s, rules_try_t *t)
     const plan_module_t other = { .identity = ID[2], .file = FILES[2] };
     plan_t first = {};
     int64_t tick;
-    bool ok = fill(s, s->draw + 2, 2 * ENTITIES);
+    bool ok = fill(s, s->draw + 2, 2 * ENTITIES, s->draw >> 40 & 1);
 
     if (ok) {
         s->image = rules_take(s->w.h.w, -1);
@@ -234,7 +244,8 @@ bool swept_open(swept_t *s, const swept_t *peer, rules_try_t *t)
             (uint64_t)s->image.len);
         return (ok || fail(s, "no world", t));
     }
-    ok = fill(s, s->draw, ENTITIES);
+    ok = fill(s, s->draw, ENTITIES, s->call == SWEPT_IMAGE
+        && s->draw >> 41 & 1);
     w = s->w.h.w;
     if (ok && s->call == SWEPT_DELTA)
         ok = !bridge_apply_image(w, s->image.at, (uint64_t)s->image.len);

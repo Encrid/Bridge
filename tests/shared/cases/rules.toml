@@ -139,6 +139,7 @@ false = [
     { name = "the cut worker_ids in the part workers", run = ["{out}/rules{exe}", "workers", "--seeds", "4", "--cut", "worker_ids"] },
     { name = "the cut usage_gaps in the part usage", run = ["{out}/rules{exe}", "usage", "--seeds", "4", "--cut", "usage_gaps"] },
     { name = "the part listed deaf", run = ["{out}/rules{exe}", "listed", "--seeds", "210", "deaf"] },
+    { name = "the part listed still, whose names stay over a reload", run = ["{out}/rules{exe}", "listed", "--seeds", "210", "still"] },
 ]
 
 [[case]]

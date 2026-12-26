@@ -142,7 +142,7 @@ static bool try_reload(refused_t *x)
 enum { GROUP_NONE, GROUP_TWICE, GROUP_VERSION, GROUP_LAST, GROUP_BUILT,
     GROUP_SPLIT, GROUP_GONE };
 
-/* The first module of the group starts, and the last one fails. */
+/* The first module of the group starts, and then the module b fails. */
 static bool try_group(refused_t *x)
 {
     const uint32_t kind = x->k->arg;

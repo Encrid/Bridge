@@ -17,7 +17,9 @@
 ** the worlds, the module keeps each slot in its persistent memory. It reads a
 ** column by it from then on, and never asks again. In the other half, it can
 ** have 1 to 3 slices, and each of them gives a new entity the type pb:N. The
-** finds move the lists of the slots, which each slice reads.
+** finds move the lists of the slots, which each slice reads. In a late world
+** an observer finds, so the image holds a type that waits for a barrier. The
+** peer then does not know the types, or asks for them too, or has their slots.
 */
 constexpr uint32_t SOUGHT_TYPES = 4;
 constexpr uint32_t SOUGHT_ROUNDS = 4;
@@ -37,6 +39,10 @@ typedef struct {
     uint32_t goes;
     bool kept;
     uint32_t split;
+    bool late;
+    uint32_t peer;
+    bridge_edit_t e;
+    uint32_t value;
 } sought_t;
 
 static void state(bridge_module_config_t *cfg, void *ud)
@@ -71,6 +77,17 @@ static bool judge_first(const sought_t *s, rules_try_t *t)
         "give %u slots, and init found %u", s->types, read_gave(), want));
 }
 
+/* An entity of a late world gets the type pb:N, so the observer finds. */
+static bool ask_late(sought_t *s, uint32_t i)
+{
+    bridge_world_t *w = s->w[i].h.w;
+
+    s->e = (bridge_edit_t){ .kind = BRIDGE_EDIT_ATTACH,
+        .type = plan_find_type(w, "pb:N"), .value = &s->value };
+    return (!bridge_spawn(w, SECOND, &s->e.id, 1)
+        && !bridge_write(w, SECOND, &s->e, 1));
+}
+
 static bool open_world(sought_t *s, uint32_t i, rules_try_t *t)
 {
     const plan_module_t a = { .identity = FIRST, .file = i ? "planned-three"
@@ -90,7 +107,10 @@ static bool open_world(sought_t *s, uint32_t i, rules_try_t *t)
     for (uint32_t k = 0; k < s->types; k++)
         if (s->early >> k & 1)
             plan_add(&p, "f pa:T%u 0", k);
-    plan_add(&p, "g %u pa:T %u %u", s->types, s->kept, s->split > 0);
+    plan_add(&p, "g %u pa:T %u %u", s->types, s->kept, s->late ? 2
+        : s->split > 0);
+    if (s->late)
+        plan_add(&p, "o %u 0.1.1 - - -", (uint32_t)BRIDGE_ON_ATTACH);
     plan_add(&p, "s update 0.1.1 - -");
     if (s->split)
         plan_add(&p, "k present %u 0 - 0", BRIDGE_RUN_SPLIT);
@@ -98,10 +118,13 @@ static bool open_world(sought_t *s, uint32_t i, rules_try_t *t)
     plan_forget();
     for (uint32_t k = 0; ok && k < s->runs[i]; k++)
         ok = !bridge_run_phase(s->w[i].h.w, "update")
-            && (k || judge_first(s, t))
+            && (k || s->late || judge_first(s, t))
             && !bridge_run_phase(s->w[i].h.w, "present");
     if (t->why[0])
         return (false);
+    if (ok && i && s->late && s->peer)
+        ok = ask_late(s, i) && (s->peer == 1
+            || !bridge_run_phase(s->w[i].h.w, "update"));
     return (ok || kept_fail(t, "no world: %s", plan_heard.error));
 }
 
@@ -112,6 +135,8 @@ static bool open_world(sought_t *s, uint32_t i, rules_try_t *t)
 static bool run(sought_t *s, uint32_t i, uint32_t *gave)
 {
     plan_forget();
+    if (s->late && bridge_write(s->w[i].h.w, SECOND, &s->e, 1))
+        return (false);
     if (bridge_run_phase(s->w[i].h.w, "update")
         || bridge_run_phase(s->w[i].h.w, "present") || plan_heard.error[0])
         return (false);
@@ -182,6 +207,9 @@ static bool fill(sought_t *s, rules_try_t *t)
         e.value = &value;
         ok = !bridge_write(w, i < s->types ? FIRST : SECOND, &e, 1);
     }
+    s->value = value;
+    s->e = e;
+    s->e.value = &s->value;
     return (ok || kept_fail(t, "no row: %s", plan_heard.error));
 }
 
@@ -193,7 +221,10 @@ static bool try_world(sought_t *s, rules_rng_t *r, rules_try_t *t)
     s->early = rules_below(r, 1u << SOUGHT_TYPES)
         & rules_below(r, 1u << SOUGHT_TYPES);
     s->kept = rules_below(r, 2);
-    s->split = s->kept ? 0 : rules_below(r, 4);
+    s->late = !rules_below(r, 4);
+    s->peer = rules_below(r, 3);
+    s->kept = s->kept && !s->late;
+    s->split = s->kept || s->late ? 0 : rules_below(r, 4);
     s->goes = rules_below(r, 2 * SOUGHT_ROUNDS);
     for (uint32_t i = 0; i < 2; i++)
         s->runs[i] = rules_below(r, 3);

@@ -616,7 +616,7 @@ static bool spoil_unsought(rules_bytes_t *b, const spoil_marks_t *m)
     uint64_t len;
 
     (void)m;
-    (void)move_end(b, -(int64_t)spoil_body(*b, 0, &len)[0]);
+    (void)move_end(b, -2 * (int64_t)spoil_body(*b, 0, &len)[0]);
     return (true);
 }
 
@@ -626,14 +626,47 @@ static bool spoil_sought(rules_bytes_t *b, const spoil_marks_t *m)
     uint32_t *end = move_end(b, 1);
 
     (void)m;
+    end[-2] = 1;
+    end[0] = NONE - 7u;
+    return (true);
+}
+
+/* The last module asks for a type that the world does not have. */
+static bool spoil_asked(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint32_t *end = move_end(b, 1);
+
+    (void)m;
     end[-1] = 1;
     end[0] = NONE - 7u;
+    return (true);
+}
+
+/* The second type of the image is the first one again. */
+static bool spoil_twice(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    uint32_t *w = spoil_body(*b, 0, &len);
+    uint32_t words;
+    uint32_t more;
+
+    (void)m;
+    for (uint32_t n = *w++; n; n--)
+        w += 2 + (w[0] + 3) / 4;
+    w++;
+    words = 7 + (w[6] + 3) / 4;
+    more = 7 + (w[words + 6] + 3) / 4;
+    if (words != more)
+        return (false);
+    memcpy(w + words, w, 4ull * words);
     return (true);
 }
 
 static const spoil_fact_t FACTS[] = {
     { spoil_unsought, "it does not tell which types its modules found" },
     { spoil_sought, "a module found a type that it cannot find here" },
+    { spoil_asked, "a module found a type that it cannot find here" },
+    { spoil_twice, "its types differ from the types of this world" },
     { spoil_dead_room, "a table breaks a rule of the tables" },
     { spoil_messages, "its messages are more than [budget] messages" },
     { spoil_unborn, "an entity of the index is not where its table" },

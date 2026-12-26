@@ -19,6 +19,7 @@
 constexpr uint32_t SHAPE_TYPES = 4;
 constexpr uint32_t SHAPE_ENTITIES = 6;
 constexpr int SHAPE_SYSTEMS = 16;
+constexpr uint32_t SHAPE_MOVED = 4;
 
 enum shape_part {
     PART_NONE, PART_THREADS, PART_PROFILE, PART_VALIDATE, PART_GAP,
@@ -299,5 +300,7 @@ bool rules_shape(rules_try_t *t)
     plan_close(&s[0].w);
     printf("shape: seed %llu: part %u, %u taken, %u refused\n",
         (unsigned long long)t->seed, s[0].part, reached[1], reached[0]);
+    for (uint32_t i = 0; ok && i < SHAPE_MOVED; i++)
+        ok = rules_shape_moved(&r, t);
     return (ok);
 }
