@@ -27,28 +27,28 @@ false = { run = ["{python}", "{root}/tests/shared/cut_builds.py", "{root}", "{ta
 name = "a shipped program that links a cut archive is a cut build in the package"
 process = "command"
 run = ["{python}", "{root}/tests/shared/cut_builds.py", "{root}", "{target}", "{root}/.toolchain/config/artifacts.toml", "link"]
-claims = { status = 0, line = ["a cut build in the package: seam-shipped", "cut builds in the package: 1"] }
+claims = { status = 0, line = ["a cut build in the package: rules-shipped", "cut builds in the package: 1"] }
 false = { run = ["{python}", "{root}/tests/shared/cut_builds.py", "{root}", "{target}", "{root}/.toolchain/config/artifacts.toml", "unlinked"] }
 
 [[case]]
 name = "a shipped program that links a test archive with a cut define and no -cut in its name is a cut build in the package"
 process = "command"
 run = ["{python}", "{root}/tests/shared/cut_builds.py", "{root}", "{target}", "{root}/.toolchain/config/artifacts.toml", "renamed"]
-claims = { status = 0, line = ["a cut build in the package: seam-shipped", "cut builds in the package: 1"] }
+claims = { status = 0, line = ["a cut build in the package: rules-shipped", "cut builds in the package: 1"] }
 false = { run = ["{python}", "{root}/tests/shared/cut_builds.py", "{root}", "{target}", "{root}/.toolchain/config/artifacts.toml", "unlinked"] }
 
 [[case]]
 name = "a shipped program that links a file under the build output that names no artifact is refused, so no link escapes the check"
 process = "command"
 run = ["{python}", "{root}/tests/shared/cut_builds.py", "{root}", "{target}", "{root}/.toolchain/config/artifacts.toml", "stray"]
-claims = { status = 2, line = ["cut_builds.py: seam-shipped links the file bridge-gone.a of the build output, which names no artifact"] }
+claims = { status = 2, line = ["cut_builds.py: rules-shipped links the file bridge-gone.a of the build output, which names no artifact"] }
 false = { run = ["{python}", "{root}/tests/shared/cut_builds.py", "{root}", "{target}", "{root}/.toolchain/config/artifacts.toml", "unlinked"] }
 
 [[case]]
 name = "a shipped program that links the cut archive by another spelling of the build output, through the dist folder, is a cut build in the package"
 process = "command"
 run = ["{python}", "{root}/tests/shared/cut_builds.py", "{root}", "{target}", "{root}/.toolchain/config/artifacts.toml", "dist"]
-claims = { status = 0, line = ["a cut build in the package: seam-shipped", "cut builds in the package: 1"] }
+claims = { status = 0, line = ["a cut build in the package: rules-shipped", "cut builds in the package: 1"] }
 false = { run = ["{python}", "{root}/tests/shared/cut_builds.py", "{root}", "{target}", "{root}/.toolchain/config/artifacts.toml", "outside"] }
 
 [[case]]
