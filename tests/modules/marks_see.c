@@ -5,11 +5,7 @@
 */
 #include "marks.h"
 
-#if defined(MARKS_SINGLE) || defined(MARKS_DIRECT)
-constexpr enum marks_type SEE_SECOND = MARKS_G;
-#else
 constexpr enum marks_type SEE_SECOND = MARKS_B;
-#endif
 
 static uint32_t see_q;
 static uint32_t seet_q;

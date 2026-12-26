@@ -8,11 +8,7 @@
 
     #include "bridge_schema.h"
 
-    #ifdef WIDE
-        #define TICK_FIELDS { uint32_t n; uint32_t more; }
-    #else
         #define TICK_FIELDS { uint32_t n; }
-    #endif
     #define EXTRA_FIELDS { uint32_t unused; }
 
 BRIDGE_SCHEMA_STRUCT_TYPE(tick_t, TICK_FIELDS);

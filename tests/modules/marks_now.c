@@ -5,11 +5,7 @@
 */
 #include "marks.h"
 
-#if defined(MARKS_X_SHARED)
-constexpr uint32_t XAT_RUN = BRIDGE_RUN_SHARED;
-#else
 constexpr uint32_t XAT_RUN = BRIDGE_RUN_EXCLUSIVE;
-#endif
 
 static uint32_t self_q;
 static uint32_t xat_q;

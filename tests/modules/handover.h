@@ -40,7 +40,6 @@ uint32_t handover_clone(uint64_t first, uint32_t count, const char *word);
         bridge_send(slot, bridge_put(&(word_t){ n, frame }, \
             sizeof(word_t)))
 
-
 /* Adds 2 systems that write 1 component in 1 phase, with no order. */
 void handover_clash(uint32_t slot);
 

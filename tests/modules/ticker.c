@@ -32,12 +32,6 @@ static void register_tick(void)
 
     tick = BRIDGE_DECLARE_AS(BRIDGE_STRUCT, "game:Tick", tick_t,
         BRIDGE_DELETE, BRIDGE_TABLE, ON_DESTROY);
-#ifdef TAG
-    BRIDGE_DECLARE_TAG("game:Flag", BRIDGE_DELETE, BRIDGE_TABLE);
-#endif
-#ifdef TAG_STRUCT
-    BRIDGE_COMPONENT("game:Flag", extra_t, BRIDGE_DELETE, BRIDGE_TABLE);
-#endif
     terms[0].slot = tick;
     ticking = BRIDGE_ADD_SYSTEM("advance", "update", terms, 1, nullptr, 0,
         nullptr, 0);
@@ -60,17 +54,11 @@ BRIDGE_EXPORT(init) int init(void)
 BRIDGE_EXPORT(reload) int reload(void)
 {
     register_tick();
-#ifndef NO_EXTRA
     BRIDGE_COMPONENT("game:Extra", extra_t, BRIDGE_DELETE, BRIDGE_TABLE);
-#endif
 #ifdef ALLOC
     bridge_alloc(40);
 #endif
-#ifdef FAIL_RELOAD
-    return (5);
-#else
     return (0);
-#endif
 }
 
 BRIDGE_EXPORT(shutdown) int shutdown(void)

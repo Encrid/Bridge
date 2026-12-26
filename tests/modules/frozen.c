@@ -6,11 +6,7 @@
 #include "bridge_schema.h"
 #include "test_offsets.h"
 
-#if defined(FROZEN_TURNED)
-    #define VEC2_FIELDS { float y; float x; }
-#else
     #define VEC2_FIELDS { float x; float y; }
-#endif
 
 BRIDGE_SCHEMA_STRUCT_TYPE(vec2_t, VEC2_FIELDS);
 BRIDGE_SCHEMA_STRUCT_DESC(vec2_t, VEC2_FIELDS);

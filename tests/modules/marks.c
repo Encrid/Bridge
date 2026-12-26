@@ -5,11 +5,7 @@
 */
 #include "marks.h"
 
-#if defined(MARKS_SINGLE)
-    #define MARKS_G_KEPT BRIDGE_SINGLETON
-#else
     #define MARKS_G_KEPT BRIDGE_DIRECT_INDEXED
-#endif
 
 uint32_t marks_slot[MARKS_TYPES];
 
@@ -41,9 +37,6 @@ static int register_all(void)
     marks_add_kept();
     marks_add_order();
     marks_add_now();
-#ifdef MARKS_LEVEL
-    marks_add_level();
-#endif
     return (0);
 }
 

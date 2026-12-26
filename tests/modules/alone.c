@@ -11,34 +11,12 @@
 BRIDGE_SCHEMA_STRUCT_TYPE(mark_t, MARK_FIELDS);
 BRIDGE_SCHEMA_STRUCT_DESC(mark_t, MARK_FIELDS);
 
-#if defined(ALONE_ZERO)
-constexpr uint32_t MAKE_RUN = 0;
-#elif defined(ALONE_FIVE)
-constexpr uint32_t MAKE_RUN = 5;
-#elif defined(ALONE_SPLIT)
-constexpr uint32_t MAKE_RUN = BRIDGE_RUN_SPLIT;
-#elif defined(ALONE_SHARED)
-constexpr uint32_t MAKE_RUN = BRIDGE_RUN_SHARED;
-#else
 constexpr uint32_t MAKE_RUN = BRIDGE_RUN_EXCLUSIVE;
-#endif
 
-#if defined(ALONE_LOOSE)
-constexpr uint32_t COUNT_BEFORE = 0;
-#else
 constexpr uint32_t COUNT_BEFORE = 1;
-#endif
 
-#if defined(ALONE_OUTSIDE)
-constexpr uint32_t OUT_SHIFT = 0;
-constexpr bool OUT_HEADER = true;
-#elif defined(ALONE_ODD)
-constexpr uint32_t OUT_SHIFT = 4;
-constexpr bool OUT_HEADER = false;
-#else
 constexpr uint32_t OUT_SHIFT = 0;
 constexpr bool OUT_HEADER = false;
-#endif
 
 static uint32_t mark;
 static uint32_t seen;
