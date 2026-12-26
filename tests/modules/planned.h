@@ -68,6 +68,7 @@ typedef struct {
     uint32_t stem_len;
     char stem[24];
     uint32_t kept_at;
+    uint32_t gives;
     uint32_t share[2];
     bool follows;
     bool lists[PLANNED_MOST];

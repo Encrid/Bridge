@@ -13,6 +13,7 @@
 ** module may only read. The barrier leaves them, and its record counts the
 ** calls of all the slices of that frame: docs/extern/bridge_abi.h.md,
 ** *Messages*. No slice has a record of its own, in this frame or a later one.
+** In a second world, the module has a grant of the type, and none is left.
 */
 constexpr uint32_t BARRED_FRAMES = 3;
 constexpr uint32_t BARRED_MOST = 6;
@@ -25,6 +26,7 @@ typedef struct {
     plan_world_t w;
     uint32_t slices;
     uint32_t rows;
+    bool may;
     uint64_t ids[BARRED_MOST];
 } barred_t;
 
@@ -32,7 +34,8 @@ static bool load(barred_t *s)
 {
     const plan_module_t other = { .identity = OTHER, .file = "planned-two" };
     const plan_module_t me = { .identity = ME, .file = "planned",
-        .reads = READS, .read_count = 1, .split = (uint8_t)s->slices,
+        .reads = READS, .read_count = 1, .grants = READS,
+        .grant_count = s->may, .split = (uint8_t)s->slices,
         .failures = BRIDGE_NO_LIMIT };
     plan_t p[2] = {};
 
@@ -40,7 +43,7 @@ static bool load(barred_t *s)
         BRIDGE_TABLE);
     plan_add(&p[1], "f pb:Seen 4");
     plan_add(&p[1], "n 2");
-    plan_add(&p[1], "k update %u 0 -", BRIDGE_RUN_SPLIT);
+    plan_add(&p[1], "k update %u 0 - -", BRIDGE_RUN_SPLIT);
     return (!plan_load(&s->w, &p[0], &other) && !plan_load(&s->w, &p[1],
         &me));
 }
@@ -87,6 +90,28 @@ static bool lists_slices(const barred_t *s)
     return (n == 1 && rows[0].slices == s->slices);
 }
 
+/* A slice may destroy what its module may write. */
+static bool destroy_all(uint32_t slices, rules_try_t *t)
+{
+    static barred_t s;
+    uint32_t left = 0;
+    uint32_t type = 0;
+    bool ok;
+
+    s = (barred_t){ .w = { .gap = BRIDGE_NONE }, .slices = slices,
+        .may = true };
+    ok = !plan_open(&s.w) && load(&s) && add_rows(&s, BARRED_MOST);
+    if (ok)
+        type = plan_find_type(s.w.h.w, READS[0]);
+    ok = ok && !bridge_run_phase(s.w.h.w, "update");
+    for (uint32_t i = 0; ok && i < s.rows; i++)
+        left += bridge_read_value(s.w.h.w, s.ids[i], type,
+            (bridge_buffer_t){}) != BRIDGE_READ_DEAD;
+    plan_close(&s.w);
+    return ((ok && !left) || kept_fail(t, "%u entities are left after the "
+        "destroys of %u slices: %s", left, slices, plan_heard.error));
+}
+
 bool rules_barred(rules_try_t *t)
 {
     static barred_t s;
@@ -107,8 +132,9 @@ bool rules_barred(rules_try_t *t)
                 plan_heard.error));
         }
     }
-    ok = (ok && lists_slices(&s) && add_rows(&s, 0)) || kept_fail(t, "no world, or an entity is "
-        "gone, or the list lacks slices: %s", plan_heard.error);
+    ok = (ok && lists_slices(&s) && add_rows(&s, 0)) || kept_fail(t, "no "
+        "world, or an entity is gone, or the list lacks slices: %s",
+        plan_heard.error);
     plan_close(&s.w);
-    return (ok);
+    return (ok && destroy_all(s.slices, t));
 }

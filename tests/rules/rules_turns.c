@@ -199,7 +199,7 @@ static bool open_world(plan_world_t *w, turns_plan_t *p, bool alone,
 
         plan_add(&lines, "t 1 1 4 4 %.2s:T { uint32_t v; }", ID[i]);
         for (uint32_t k = 0; k < m->count; k++)
-            plan_add(&lines, "k %s %u 0 %s", PHASES[m->s[k].phase],
+            plan_add(&lines, "k %s %u 0 %s -", PHASES[m->s[k].phase],
                 (uint32_t)(shared ? BRIDGE_RUN_SHARED : m->s[k].run),
                 alone ? find_before(m, k) : "-");
         ok = !plan_load(w, &lines, &s);
@@ -408,6 +408,7 @@ bool rules_turns(rules_try_t *t)
     if (ok && memcmp(sums[0], sums[1], sizeof(sums[0])))
         ok = kept_fail(t, "%u threads give other lines or bytes than 1",
             p.threads);
+    ok = ok && rules_turns_watch(2 + (uint32_t)(t->seed % 3), t);
     printf("turns: seed %llu: %u threads%s%s\n",
         (unsigned long long)t->seed, p.threads, alone ? ", 1 order" : "",
         p.meet ? ", 2 at the same time" : "");

@@ -6,7 +6,7 @@
 #include "planned.h"
 #include "reach.h"
 
-/* g <count> <stem> <kept> */
+/* g <count> <stem> <kept> <gives> */
 void planned_set_seek(const test_api_t *api, planned_line_t *l)
 {
     const char *stem;
@@ -18,6 +18,7 @@ void planned_set_seek(const test_api_t *api, planned_line_t *l)
         : (uint32_t)sizeof(planned.stem);
     memcpy(planned.stem, stem, planned.stem_len);
     planned.kept_at = planned_read_number(l) ? api->alloc(api, 40) : 0;
+    planned.gives = planned_read_number(l);
 }
 
 /*

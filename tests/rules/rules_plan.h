@@ -34,8 +34,10 @@
 ** - p <on_unload>: the policy of the types that the next lines declare.
 ** - f <name> <size>: finds a type, as api->find does. With a size that is
 **   not 0, it has a place in the plan as one of the letter t.
-** - g <count> <stem>: the system sa finds the types <stem>0, <stem>1, ... at
-**   each run, and says "found" with how many gave a slot.
+** - g <count> <stem> <kept> <gives>: the system sa finds the types <stem>0,
+**   <stem>1, ... at each run, and says "found" with how many gave a slot. If
+**   gives is 1, each slice of a split system gives the first type of the plan
+**   to a new entity.
 ** - l 1: each system of the letter s says "led" too, with the first 4
 **   types that have a column in its first span, as bits. With l 2, it says
 **   "carried" with the count of the entities that have the first type. With
@@ -56,8 +58,9 @@
 ** - b <events> <name> <phase> <terms> <changes> <count> <before> <count>: a
 **   system, or an observer, with lists of slots that go over as they are:
 **   tests/modules/planned_state_raw.c.
-** - k <phase> <run> <type> <before>: a system in order that reads its type,
-**   of a kind of enum bridge_run. It says "ran" as the system of the letter s.
+** - k <phase> <run> <type> <before> <changes>: a system in order that reads
+**   its type, of a kind of enum bridge_run. It says "ran" as the system of the
+**   letter s.
 ** - d <kind> <on_unload> <storage> <on_destroy> <on_clone> <size> <align>
 **   <zero> <name> <descriptor>: a type whose numbers go over as they are.
 **   The byte of the name before the place zero is 0, if that is not 0. The
