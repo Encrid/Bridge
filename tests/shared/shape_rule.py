@@ -6,9 +6,10 @@ import hashlib
 import os
 import random
 import shutil
-import subprocess
 import sys
 from pathlib import Path
+
+import oracle
 
 # The rule of the key of a compile: for a drawn project of sources, headers, macros and -D flags, and a drawn copy
 # of it in a tree with a changed source, and in half of the seeds a changed header too, the command that shaped of
@@ -28,7 +29,8 @@ from pathlib import Path
 # The rule counts the compiles of that artifact that stay in the tree.
 # The line of the claim does not name the mode. Its count is that of the fails, and in kept also of the kinds that no
 # seed reached. A cut counts only if it reaches the kinds of PROOF and fails in its own way, so in every seed if PROOF
-# says so. Else it counts 0, and --break tells it.
+# says so. Else it counts 0, and --break tells it. A cut stops at the first seed that proves it. kept runs each seed.
+# The texts of zig come from the store of oracle.py, so the runs of 1 build folder share them.
 # The headers of zig name MA to MD and MG, so system_read keeps them: the macros of the project have other names.
 MACROS = ('SHAPE_A', 'SHAPE_B', 'SHAPE_C', 'SHAPE_D')
 DEFINES = ('SHAPE_A=1', 'SHAPE_B=2', 'SHAPE_C', 'SHAPE_D=4', 'MK_TAIL=1', 'NDEBUG')
@@ -95,24 +97,23 @@ def drawn(seed, home):
     return defines, tree, digest
 
 
-def preprocessed(zig, jobs, memo):
+def preprocessed(store, jobs, memo):
     # Each job is a home and the flags of 1 command. The rule runs the new jobs at the same time, since each zig cc
     # -E uses most of its time to start.
     todo = sorted({job for job in jobs} - set(memo))
 
     def one(job):
-        done = subprocess.run([zig, 'cc', '-E', '-P'] + list(job[1]), cwd=job[0], capture_output=True, text=True)
-        return done.stdout if done.returncode == 0 else 'error: ' + done.stderr
+        return oracle.stored(store, Path(job[0]), job[1], ['-E', '-P'] + list(job[1]))[0]
     with concurrent.futures.ThreadPoolExecutor(min(8, os.cpu_count() or 1)) as pool:
         memo.update(zip(todo, pool.map(one, todo)))
     return [memo[job] for job in jobs]
 
 
-def checked(build, scan, zig, home, seed, memo, counts):
+def checked(build, scan, store, home, seed, memo, counts):
     defines, tree, digest = drawn(seed, home)
     plain = ['src/c%d.c' % n for n in range(COUNT)]
     clean = {'root': home.as_posix(), 'sources': plain, 'plain': plain, 'include': ['-Iinclude'],
-             'plain_include': ['-Iinclude'], 'flags': [], 'defines': defines, 'inputs': [], 'zig': zig}
+             'plain_include': ['-Iinclude'], 'flags': [], 'defines': defines, 'inputs': [], 'zig': store['zig']}
     copied = dict(clean, sources=[(tree / one).as_posix() for one in plain],
                   include=['-I' + (tree / 'include').as_posix()], tree=tree.as_posix())
     fed = dict(clean, sources=[FED], plain=[FED], defines=defines + ['-DSHAPE_G=7'], inputs=['gen'])
@@ -125,7 +126,7 @@ def checked(build, scan, zig, home, seed, memo, counts):
             counts['drops'] += len(mine['defines']) - len(kept)
             counts['moves'] += source != mine['sources'][number]
             reached = build.reach(scan.full(home), source, include, shape)
-            counts['system'] += sum(1 for one in kept if scan.system_read(one, zig) and reached is not None
+            counts['system'] += sum(1 for one in kept if scan.system_read(one, store['zig']) and reached is not None
                                     and not scan.macro_used(one, reached, shape))
             counts['fed'] += bool(mine['inputs'])
             counts['given'] += mine is given and source == mine['sources'][number]
@@ -135,7 +136,7 @@ def checked(build, scan, zig, home, seed, memo, counts):
         fed_flags = ['-I' + one for one in mine['inputs']]
         jobs += [(str(home), tuple(mine['include'] + fed_flags + mine['defines'] + [mine['sources'][number]])),
                  (str(home), tuple(include + fed_flags + kept + [source]))]
-    texts = preprocessed(zig, jobs, memo)
+    texts = preprocessed(store, jobs, memo)
     failed = []
     for (mine, number, source, include, kept), whole, given in zip(found, texts[0::2], texts[1::2]):
         if given.replace(tree.as_posix() + '/', '') != whole.replace(tree.as_posix() + '/', ''):
@@ -161,6 +162,10 @@ def cut(build, scan, mode):
                                                                      if not one.startswith('-D')], memo)
 
 
+def proven(mode, failed, counts):
+    return mode != 'kept' and bool(failed) and all(counts[kind] for kind in PROOF[mode][0])
+
+
 def main():
     root, zig, work = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[4])
     seeds = [int(one) for one in Path(sys.argv[3]).read_text(encoding='utf-8').split()]
@@ -168,7 +173,7 @@ def main():
     import build
     import scan
     kept = (scan.macro_used, build.changed_in, scan.system_read, build.shaped, build.reach)
-    memo = {}
+    memo, store = {}, oracle.opened(zig, Path(sys.argv[5]) / 'shape' / 'oracle')
     for number, line in enumerate(sys.stdin):
         mode = line.strip()
         print('row %d:' % (number + 1), flush=True)
@@ -177,22 +182,24 @@ def main():
         counts, failed, failing = {'drops': 0, 'moves': 0, 'system': 0, 'fed': 0, 'given': 0}, [], 0
         digests = []
         for seed in seeds:
-            found, digest = checked(build, scan, zig, work / 'shape' / str(seed), seed, memo, counts)
+            if proven(mode, failed, counts):
+                break
+            found, digest = checked(build, scan, store, work / 'shape' / str(seed), seed, memo, counts)
             failed, failing = failed + found, failing + bool(found)
             digests.append(digest)
         for one in failed[:3]:
             print(one)
         print('the shape rule, %s: %d seeds, %d fail in %d seeds, reach: %d drops, %d moves, %d system keeps, %d fed, '
-              '%d given' % (mode, len(seeds), len(failed), failing, counts['drops'], counts['moves'], counts['system'],
-                            counts['fed'], counts['given']))
+              '%d given' % (mode, len(digests), len(failed), failing, counts['drops'], counts['moves'],
+                            counts['system'], counts['fed'], counts['given']))
         needed, every = PROOF.get(mode, (tuple(counts), False))
         missed = sum(not counts[kind] for kind in needed)
         if mode == 'kept':
             fails = len(failed) + missed
         else:
-            fails = 0 if missed or failing < (len(seeds) if every else 1) else len(failed)
+            fails = 0 if missed or failing < (len(digests) if every else 1) else len(failed)
         print('inputs: ' + ' '.join(digests))
-        print('the shape rule: %d seeds, %d fail' % (len(seeds), fails))
+        print('the shape rule: %d seeds, %d fail' % (len(digests), fails))
         print('row %d done' % (number + 1))
         print('', flush=True)
 
