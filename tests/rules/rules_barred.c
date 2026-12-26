@@ -78,6 +78,15 @@ static bool says_all(const barred_t *s)
     return (warned == 1 && plan_count_said(want, ME) == 1);
 }
 
+/* The list of the systems tells the slices of the system that has some. */
+static bool lists_slices(const barred_t *s)
+{
+    bridge_system_row_t rows[2] = {};
+    const int n = bridge_list_systems(s->w.h.w, rows, 2);
+
+    return (n == 1 && rows[0].slices == s->slices);
+}
+
 bool rules_barred(rules_try_t *t)
 {
     static barred_t s;
@@ -98,8 +107,8 @@ bool rules_barred(rules_try_t *t)
                 plan_heard.error));
         }
     }
-    ok = (ok && add_rows(&s, 0)) || kept_fail(t, "no world, or an entity is "
-        "gone: %s", plan_heard.error);
+    ok = (ok && lists_slices(&s) && add_rows(&s, 0)) || kept_fail(t, "no world, or an entity is "
+        "gone, or the list lacks slices: %s", plan_heard.error);
     plan_close(&s.w);
     return (ok);
 }

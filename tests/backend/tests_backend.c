@@ -9,6 +9,9 @@
 
 #include "tests_inside.h"
 
+/* The backends of this library that a world has open. */
+static _Atomic uint32_t opened;
+
 static int take_setting(backend_t *b, const backend_setting_t *s)
 {
     static const char *const keys[4] = { "capabilities", "reservation",
@@ -43,15 +46,25 @@ BACKEND_EXPORT backend_t *backend_create(const backend_setting_t *settings,
     else if (b->told != 15u)
         snprintf(err->text, room, "it was not told its 'capabilities', and "
             "the shape of a block it asks for");
-    if (k == count && b->told == 15u)
+    if (k == count && b->told == 15u) {
+        opened++;
         return (b);
+    }
     free(b);
     return (nullptr);
 }
 
+/* The last world of the library has destroyed each instance that it made. */
 BACKEND_EXPORT void backend_destroy(backend_t *b)
 {
+    const uint32_t lives = tests_count_lives();
+
     free(b);
+    if (--opened || !lives)
+        return;
+    printf("FAIL: %u instances stay after their last world\n", lives);
+    (void)fflush(stdout);
+    abort();
 }
 
 BACKEND_EXPORT enum backend_capability backend_get_capabilities(backend_t *b)

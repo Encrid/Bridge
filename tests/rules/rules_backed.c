@@ -112,6 +112,21 @@ static bool try_kept(backed_t *b, rules_try_t *t)
         "a library %s after its last world", stays ? "is gone" : "stays")));
 }
 
+/* A granule of the most is good, if the system has the memory for it. */
+static bool try_most(backed_t *b, rules_try_t *t)
+{
+    b->h.backends[1].library = BRIDGE_TESTS_PATH;
+    (void)backed_draw_capabilities(b);
+    b->can[0].v.i &= ~(int64_t)BACKED_COPY;
+    b->can[3].v.i = 1ll << 30;
+    b->h.w = bridge_create(&b->h.cfg, plan_hear, nullptr);
+    if (b->h.w)
+        (void)bridge_destroy(b->h.w);
+    return (b->h.w || plan_said("the operating system would not give")
+        || kept_fail(t, "a granule of 1073741824 is refused: %s",
+            plan_heard.error));
+}
+
 /* A granule, a reservation or a guard past its most, or an odd granule. */
 static bool try_spans(backed_t *b, rules_try_t *t)
 {
@@ -157,6 +172,11 @@ bool rules_backed(rules_try_t *t)
         ok = TRIES[kind](&b, t);
         reached[kind]++;
     }
+    memset(&b, 0, sizeof(b));
+    b.r.state = t->seed;
+    host_init(&b.h, 0, nullptr);
+    plan_forget();
+    ok = ok && try_most(&b, t);
     printf("backed: seed %llu: %u libraries, %u lists of settings, %u "
         "backends, %u spans\n", (unsigned long long)t->seed, reached[0],
         reached[1], reached[2], reached[3]);

@@ -9,6 +9,14 @@
 
 #include "tests_inside.h"
 
+/* The instances that no world has destroyed. */
+static _Atomic uint32_t lives;
+
+uint32_t tests_count_lives(void)
+{
+    return (lives);
+}
+
 BACKEND_EXPORT backend_instance_t *instance_create(backend_module_t *m,
     const backend_memory_import_t *memories, uint32_t count,
     backend_err_t *err)
@@ -27,8 +35,10 @@ BACKEND_EXPORT backend_instance_t *instance_create(backend_module_t *m,
     if (!i->api.shared_base || !i->api.private_base)
         snprintf(err->text, sizeof(err->text), "it was not handed both "
             "memories");
-    else if (tests_knows_header(&i->api, m->header, err))
+    else if (tests_knows_header(&i->api, m->header, err)) {
+        lives++;
         return (i);
+    }
     free(i);
     return (nullptr);
 }
@@ -42,6 +52,7 @@ BACKEND_EXPORT void instance_destroy(backend_instance_t *i)
         free(f);
         f = i->funcs;
     }
+    lives--;
     free(i);
 }
 
