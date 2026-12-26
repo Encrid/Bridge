@@ -102,6 +102,10 @@ bool rules_run_part(const char *name, rules_rule_fn_t run,
         (unsigned long long)p->from, (unsigned long long)(p->from + p->seeds
             - 1), count, (unsigned long long)failed);
     failed += !texts_known(name);
+    if (!host_is_alone()) {
+        printf("%s: FAIL: a backend stays after its world\n", name);
+        failed++;
+    }
     if (inputs_differ())
         return ((!whole || reaches_all(name)) && !failed);
     printf("%s: FAIL: each seed has the same inputs\n", name);

@@ -9,7 +9,10 @@
 
 #include "tests_inside.h"
 
-/* The backends of this library that a world has open. */
+/*
+** The backends of this library that a world has open. The setting alone is
+** refused while there is one.
+*/
 static _Atomic uint32_t opened;
 
 static int take_setting(backend_t *b, const backend_setting_t *s)
@@ -22,7 +25,7 @@ static int take_setting(backend_t *b, const backend_setting_t *s)
     while (k < 4 && (!s->key || strcmp(s->key, keys[k])))
         k++;
     if (k == 4)
-        return (0);
+        return (s->key && !strcmp(s->key, "alone") && !opened);
     if (!k)
         b->capabilities = (enum backend_capability)s->v.i;
     else
@@ -40,7 +43,10 @@ BACKEND_EXPORT backend_t *backend_create(const backend_setting_t *settings,
 
     while (k < count && take_setting(b, settings + k))
         k++;
-    if (k < count)
+    if (k < count && settings[k].key && !strcmp(settings[k].key, "alone"))
+        snprintf(err->text, room, "%u backends stay after their worlds",
+            opened);
+    else if (k < count)
         snprintf(err->text, room, "it knows no setting '%.100s'",
             settings[k].key ? settings[k].key : "");
     else if (b->told != 15u)
@@ -68,16 +74,6 @@ BACKEND_EXPORT void backend_destroy(backend_t *b)
         return;
     printf("FAIL: %u images, %u instances and %u memories stay after their "
         "last world\n", lives[0], lives[1], lives[2]);
-    (void)fflush(stdout);
-    abort();
-}
-
-/* Each world has destroyed its backend when the library leaves the process. */
-[[gnu::destructor]] static void judge_opened(void)
-{
-    if (!opened)
-        return;
-    printf("FAIL: %u backends stay after their worlds\n", opened);
     (void)fflush(stdout);
     abort();
 }

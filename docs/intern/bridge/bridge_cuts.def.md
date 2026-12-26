@@ -101,6 +101,7 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `reload_config` | A reload forgets the settings component of the module. |
 | `declare_twice` | A new instance can state a type 2 ways. |
 | `publish_worker` | A barrier counts a worker as published, so its slice can keep old spans. |
+| `backend_stays` | The end of a world leaves its backends as they are. |
 | `trace_name_moves` | The end of a run gives the name of its system at another address than the begin. |
 | `image_asked` | An image leaves out the types that wait for a barrier. |
 | `usage_most_ids` | The most entities are those of the last image. |

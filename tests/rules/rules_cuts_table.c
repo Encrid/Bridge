@@ -271,7 +271,8 @@ static const cuts_entry_t CUTS[] = {
     { "usage_most_ids", "sought --seeds 8" },
     { "usage_most_tables", "doom --seeds 8" },
     { "image_say_first", "shape --seeds 8" },
-    { "publish_worker", "slices --seeds 40" }
+    { "publish_worker", "slices --seeds 40" },
+    { "backend_stays", "slices --seeds 1" }
 };
 
 uint32_t cuts_list(const cuts_entry_t **cuts)

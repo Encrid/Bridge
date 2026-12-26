@@ -3,6 +3,8 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include <string.h>
+
 #include "host.h"
 
 static const bridge_setting_t HOST_KEEPS[4] = {
@@ -43,4 +45,25 @@ void host_init(host_t *h)
     h->cfg.phases = h->phases;
     h->cfg.phase_count = 2;
     h->cfg.budget = budget;
+}
+
+static void ignore([[maybe_unused]] void *ud,
+    [[maybe_unused]] const bridge_record_t *r)
+{
+}
+
+bool host_is_alone(void)
+{
+    bridge_setting_t own[2][5];
+    host_t h;
+
+    host_init(&h);
+    for (uint32_t i = 0; i < 2; i++) {
+        own[i][0] = (bridge_setting_t){ "alone", BRIDGE_INT, {}, { .i = 1 } };
+        memcpy(own[i] + 1, h.backends[i].settings, 4 * sizeof(**own));
+        h.backends[i].settings = own[i];
+        h.backends[i].setting_count = 5;
+    }
+    h.w = bridge_create(&h.cfg, ignore, nullptr);
+    return (h.w && !bridge_destroy(h.w));
 }
