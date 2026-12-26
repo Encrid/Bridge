@@ -108,6 +108,23 @@ static bool judge_words(rules_try_t *t)
     return (n == 5 || kept_fail(t, "the init reads %u words", n));
 }
 
+/* Init reads its settings at the start of the arena, and a system has none. */
+static bool judge_given(rules_try_t *t)
+{
+    uint32_t n = 0;
+
+    for (uint32_t i = 0; i < plan_heard.count; i++) {
+        const plan_record_t *k = &plan_heard.r[i];
+
+        if (strcmp(k->text, "given"))
+            continue;
+        if (n++ ? k->arg[0] || k->arg[1] : k->arg[0] != 152 || !k->arg[1])
+            return (kept_fail(t, "call %u has %u settings at %u", n,
+                k->arg[1], k->arg[0]));
+    }
+    return (n > 1 || kept_fail(t, "%u calls tell their settings", n));
+}
+
 /*
 ** The header of a module of 1 slice ends at 148 bytes, with zeros past it.
 ** That of a module of more has its slice and the count of them there: init
@@ -156,7 +173,7 @@ static bool overlap_slices(uint32_t threads, uint32_t split, rules_try_t *t)
     most = split > 1 ? WATCH_LONG : 0;
     ok = ok && !bridge_run_phase(w.h.w, "update");
     plan_close(&w);
-    if (!ok || !judge_words(t) || !judge_heads(split, t))
+    if (!ok || !judge_words(t) || !judge_given(t) || !judge_heads(split, t))
         return (false);
     return (split < 2 || met >= 2 || kept_fail(t, "%u slices of %u run "
         "beside each other on %u threads", met, split, threads));

@@ -81,20 +81,22 @@ static void say_owned(const test_api_t *api)
 }
 
 /*
-** Says "head" with the 4 bytes at 132 of the header and those at 148, and
-** first "word" with each of 5 other places and its 4 bytes. The numbers are
-** those of a module of v0.16.0, and not those of the header of now.
+** Says "given" with the 4 bytes at 120 of the header and those at 124, and
+** "head" with those at 132 and at 148. Init first says "word" with each of 5
+** other places and its 4 bytes. The numbers are those of a module of v0.16.0,
+** and not those of the header of now.
 */
 void planned_say_head(const test_api_t *api, bool words)
 {
-    static const uint32_t AT[7] = { 132, 148, 0, 4, 64, 68, 72 };
+    static const uint32_t AT[9] = { 132, 148, 120, 124, 0, 4, 64, 68, 72 };
     const uint8_t *h = (const uint8_t *)test_get_header(api);
-    uint32_t v[7];
+    uint32_t v[9];
 
-    for (uint32_t i = 0; i < 7; i++)
+    for (uint32_t i = 0; i < 9; i++)
         memcpy(&v[i], h + AT[i], sizeof(v[i]));
-    for (uint32_t i = 2; words && i < 7; i++)
+    for (uint32_t i = 4; words && i < 9; i++)
         planned_say(api, "word", AT[i], v[i]);
+    planned_say(api, "given", v[2], v[3]);
     planned_say(api, "head", v[0], v[1]);
 }
 
