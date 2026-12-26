@@ -87,7 +87,8 @@ static const planned_letter_t LETTERS[] = { { 't', planned_declare },
     { 'd', planned_declare_raw },
     { 'b', planned_state_lists }, { 'e', planned_call_raw },
     { 'z', planned_set_ends }, { 'm', take_share },
-    { 'n', set_skips }, { 'w', set_counted }, { 'g', planned_set_seek } };
+    { 'n', set_skips }, { 'w', set_counted }, { 'g', planned_set_seek },
+    { 'j', planned_add_lines } };
 
 static void follow_line(const test_api_t *api, const char *at, uint32_t len)
 {
