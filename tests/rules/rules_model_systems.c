@@ -86,7 +86,10 @@ static uint32_t count_rows(const model_t *m, const model_query_t *q)
     return (n);
 }
 
-/* Each system says 1 time how many rows it walks, or it is skipped. */
+/*
+** Each system says 1 time how many rows it walks, or it is skipped. Those that
+** run have the places from 0, and one that is skipped has none.
+*/
 bool model_judge_systems(const model_t *m, rules_try_t *t)
 {
     char name[4] = "sa";
@@ -94,6 +97,7 @@ bool model_judge_systems(const model_t *m, rules_try_t *t)
     uint32_t want;
     uint32_t at;
     uint32_t len;
+    uint32_t places = 0;
 
     for (uint32_t i = 0; i < m->system_count; i++) {
         name[1] = (char)('a' + i);
@@ -110,6 +114,8 @@ bool model_judge_systems(const model_t *m, rules_try_t *t)
                 "%u rows, and the model %u", name, m->systems[i].count,
                 m->systems[i].type[0], (uint32_t)m->systems[i].oper[0],
                 k ? k->arg[0] : UINT32_MAX, want));
+        places |= 1u << k->place % 32;
     }
-    return (true);
+    return (!(places & (places + 1)) || kept_fail(t, "the systems that run "
+        "have the places %#x", places));
 }
