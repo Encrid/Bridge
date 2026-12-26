@@ -88,7 +88,7 @@ static const planned_letter_t LETTERS[] = { { 't', planned_declare },
     { 'b', planned_state_lists }, { 'e', planned_call_raw },
     { 'z', planned_set_ends }, { 'm', take_share },
     { 'n', set_skips }, { 'w', set_counted }, { 'g', planned_set_seek },
-    { 'j', planned_add_lines } };
+    { 'j', planned_add_lines }, { 'h', planned_set_late } };
 
 static void follow_line(const test_api_t *api, const char *at, uint32_t len)
 {
@@ -152,6 +152,7 @@ TEST(shutdown)
     int answer;
 
     planned_tell_end(api);
+    planned_call_late(api, 1);
     answer = planned_act(api, PLANNED_ENDS);
     return (planned_end(api, planned.last) | answer);
 }

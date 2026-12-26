@@ -35,6 +35,7 @@ static const rules_part_t PARTS[] = {
     { "retype", "relisted", 300 },
     { "world", "world", 8 },
     { "world", "called", 204 },
+    { "world", "late", 8 },
     { "world", "stray", 8 },
     { "world", "doom", 8 },
     { "world", "clone", 6 },

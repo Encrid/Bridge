@@ -89,6 +89,7 @@ static const bridge_query_t *say_query(const test_api_t *api, uint32_t k)
     if (!k) {
         planned_write_share(api);
         planned_seek(api);
+        planned_call_late(api, 0);
     }
     if (!planned_see(api, k))
         planned_say(api, "strange memory", k, 0);

@@ -96,6 +96,9 @@ typedef struct {
     uint32_t lines_raw[PLANNED_LINES][5];
     uint32_t line_count;
     uint32_t line_run;
+    uint32_t late_when;
+    uint32_t late_entry;
+    uint32_t late_words;
 } planned_t;
 
 extern planned_t planned;
@@ -115,6 +118,8 @@ void planned_set_seek(const test_api_t *api, planned_line_t *l);
 void planned_seek(const test_api_t *api);
 void planned_add_lines(const test_api_t *api, planned_line_t *l);
 void planned_put_lines(const test_api_t *api);
+void planned_set_late(const test_api_t *api, planned_line_t *l);
+void planned_call_late(const test_api_t *api, uint32_t when);
 void planned_add_alone(const test_api_t *api, planned_line_t *l);
 void planned_add_filter(const test_api_t *api, planned_line_t *l);
 void planned_add_system(const test_api_t *api, planned_line_t *l);

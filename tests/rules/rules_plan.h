@@ -77,6 +77,8 @@
 **   the place of the text from the start of the scratch arena, and its length.
 **   The system sa writes them in the ring as they are:
 **   tests/modules/planned_lines.c.
+** - h <when> <entry> <words>: 1 late call of alloc or of find, in the system sa
+**   or in shutdown: tests/modules/planned_late.c.
 ** A list is "-", or numbers that a comma parts. A term is
 ** <type>.<access>.<operator>, and a target term adds 16 times its field to its
 ** operator. A type, a system and an observer are each named by their place in
