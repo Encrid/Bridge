@@ -267,7 +267,7 @@ name = "rules-exact"
 run = ["{out}/rules{exe}"]
 claims = { status = 0 }
 rows = [
-    { name = "bridge_take_image-a-seed-gives-the-same-hash-in-each-process", kind = "format", in = "determinism --seeds 3", claims = { line = ["determinism: seed 1: hash b9a6296665758fe8", "determinism: seed 2: hash 0ea8477106e1dd6e", "determinism: seed 3: hash df274483b9d51dce"], lacks = ["FAIL"] }, false = "determinism --seeds 3 other" },
+    { name = "bridge_take_image-a-seed-gives-the-same-hash-in-each-process", kind = "format", in = "determinism --seeds 3", claims = { line = ["determinism: seed 1: hash 3392b6a34417b202", "determinism: seed 2: hash 8e47f2ad54c3861c", "determinism: seed 3: hash 7aedd26d4cbf6398"], lacks = ["FAIL"] }, false = "determinism --seeds 3 other" },
     { name = "bridge_cut_select-a-name-that-is-no-cut-refused", kind = "message", in = "delta --seeds 1 --cut gone", claims = { line = ["no cut 'gone': the test build of Bridge has no cut of that name"] }, false = "delta --seeds 1 --cut none" },
 ]
 

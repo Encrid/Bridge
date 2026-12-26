@@ -63,23 +63,23 @@ static void put_found(const storage_t *r, module_t *m, const found_t *f)
 
 static void read_found(storage_t *r, image_in_t *in, module_t *m)
 {
-    uint32_t own = m->declared_count + m->asked_count;
-    uint32_t base = m->declared_count - m->found_count;
+    uint32_t most = m->found_count + m->asked_count;
     found_t f = { .found = image_u32(in) };
-    uint32_t count;
+    uint64_t all;
 
     f.asked = image_u32(in);
     f.ids = image_take(in, 4ull * f.found + 4ull * f.asked);
-    count = base + f.found + f.asked;
-    for (uint32_t i = 0; f.ids && i < count - base && !in->why; i++)
+    all = (uint64_t)f.found + f.asked;
+    for (uint32_t i = 0; f.ids && !in->why && i < all; i++)
         (void)image_check(in, find_free(r, m, f.ids, i) != nullptr,
             "a module found a type that it cannot find here");
     if (in->write && !in->why)
         put_found(r, m, &f);
     else if (!in->why)
-        (void)image_check_room(in, abi_grow_slots(m, (count > own ? count
-            : own) + 1u) && storage_make_writable(r, m), "there is no "
-            "memory for the types that a module found");
+        (void)image_check_room(in, abi_grow_slots(m, m->declared_count
+            - m->found_count + (all > most ? all : most) + 1u)
+            && storage_make_writable(r, m), "there is no memory for the "
+            "types that a module found");
     for (uint32_t i = 0; m->workers && i + 1u < m->split; i++)
         schedule_share_fields(m->workers[i], m);
 }

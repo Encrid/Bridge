@@ -68,6 +68,7 @@ static bool say_type(const bridge_world_t *w, image_in_t *in)
     if (in->why)
         return (true);
     c = find_named(w, name, v[6]);
+    v[6] = v[6] > NAME_MOST ? NAME_MOST : v[6];
     if (c && storage_is_kind(c, &whole) && !BRIDGE_CUT(image_say_first))
         return (false);
     say_place(c, in, v, (const char *)name);

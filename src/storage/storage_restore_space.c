@@ -6,18 +6,18 @@
 #include "storage.h"
 #include "storage_read.h"
 
-static void read_gaps(image_in_t *in, region_t *space, uint32_t count,
-    uint32_t used)
+static void read_gaps(image_in_t *in, region_t *space, const region_t *read,
+    uint32_t step)
 {
     uint64_t end = 0;
     range_t gap;
 
-    for (uint32_t i = 0; i < count; i++) {
+    for (uint32_t i = 0; i < read->count; i++) {
         gap.at = image_u32(in);
         gap.len = image_u32(in);
         if (!image_check(in, gap.len && (!i || gap.at > end)
-            && (uint64_t)gap.at + gap.len < used, "a gap of free space "
-            "breaks the order of the gaps"))
+            && (gap.at | gap.len) % step == 0 && (uint64_t)gap.at + gap.len
+            < read->used, "a gap of free space breaks the order of the gaps"))
             return;
         end = (uint64_t)gap.at + gap.len;
         if (in->write)
@@ -25,23 +25,24 @@ static void read_gaps(image_in_t *in, region_t *space, uint32_t count,
     }
 }
 
-static uint32_t read_region(image_in_t *in, region_t *space)
+static uint32_t read_region(image_in_t *in, region_t *space, uint32_t step)
 {
-    uint32_t count = image_u32(in);
-    uint32_t used = image_u32(in);
+    region_t read = { .count = image_u32(in) };
 
-    if (!image_check(in, used <= space->len && 8ull * count <= in->end
-        - in->pos, "its free space has more gaps than the region holds")
-        || !image_check_room(in, region_make_room(space, count), "there is "
-            "no memory for the gaps of its free space"))
+    read.used = image_u32(in);
+    if (!image_check(in, read.used <= space->len && read.used % step == 0
+        && 8ull * read.count <= in->end - in->pos, "its free space has more "
+        "gaps than the region holds")
+        || !image_check_room(in, region_make_room(space, read.count), "there "
+            "is no memory for the gaps of its free space"))
         return (0);
-    read_gaps(in, space, count, used);
+    read_gaps(in, space, &read, step);
     if (in->write) {
-        space->count = count;
-        space->used = used;
-        space->peak = used > space->peak ? used : space->peak;
+        space->count = read.count;
+        space->used = read.used;
+        space->peak = read.used > space->peak ? read.used : space->peak;
     }
-    return (used);
+    return (read.used);
 }
 
 static uint32_t read_block(bridge_world_t *w, image_in_t *in, uint32_t i,
@@ -68,7 +69,7 @@ static uint32_t read_block(bridge_world_t *w, image_in_t *in, uint32_t i,
 
 static void read_heap(bridge_world_t *w, image_in_t *in)
 {
-    uint32_t used = read_region(in, &w->heap.space);
+    uint32_t used = read_region(in, &w->heap.space, HEAP_STEP);
     uint32_t count = image_u32(in);
     uint32_t dying = image_u32(in);
     uint32_t doomed = 0;
@@ -91,8 +92,8 @@ void storage_restore_space(storage_t *r, image_in_t *in)
     bridge_world_t *w = r->w;
     uint32_t ranges;
 
-    (void)read_region(in, &w->column_space);
-    (void)read_region(in, &w->arena_space);
+    (void)read_region(in, &w->column_space, COLUMN);
+    (void)read_region(in, &w->arena_space, 8);
     ranges = image_u32(in);
     image_pad(in, 4);
     read_heap(w, in);

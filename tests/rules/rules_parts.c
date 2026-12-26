@@ -22,7 +22,7 @@ static const rules_part_t PARTS[] = {
     { "stated", "budget", 1 },
     { "stated", "unfit", 12 },
     { "stated", "reach", 1 },
-    { "descriptor", "declare", 3 },
+    { "descriptor", "declare", 4 },
     { "descriptor", "worded", 16 },
     { "statements", "abi-fault", 13 },
     { "statements", "word", 25 },
@@ -121,7 +121,7 @@ static const rules_part_t PARTS[] = {
     { "spoiled", "systems", 4 },
     { "spoiled", "shape", 44, true },
     { "world", "strayed", 8 },
-    { "cuts", "cuts", 260 },
+    { "cuts", "cuts", 264 },
     { "guarded", "guarded", 26 },
     { "fenced", "fenced", 86 }
 };

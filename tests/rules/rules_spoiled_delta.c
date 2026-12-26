@@ -225,6 +225,16 @@ static bool forge_flag(forged_t *f)
     return (true);
 }
 
+/* The heap says that it is whole, and states more blocks than it has. */
+static bool forge_blocks(forged_t *f)
+{
+    uint32_t *flag = find_flag(f);
+
+    flag[0] = 0;
+    flag[-2] += 1u << 20;
+    return (true);
+}
+
 /* The heap of the image has a block of another length at this place. */
 static bool has_other(const forged_t *f, uint32_t place, uint32_t bytes)
 {
@@ -301,6 +311,7 @@ static const struct {
     { forge_run_none, "a run of the delta is out of its order or past the" },
     { forge_rows, "the join differs from the state that the delta states" },
     { forge_most, "the tables of the delta are more than [budget] columns" },
+    { forge_blocks, "it ends inside the section" },
     { forge_flag, "the head of the heap of the delta is not 0 or 1" },
     { forge_entry_pad, "an entry of the heap of the delta is out of its order" },
     { forge_step, "an entry of the heap of the delta is out of its order" },

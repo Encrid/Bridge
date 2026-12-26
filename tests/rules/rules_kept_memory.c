@@ -15,8 +15,11 @@ static const char *const CALLS[3] = { "malloc", "calloc", "realloc" };
 static const char *const ROOMS[3] = { "the gaps of its free space",
     "the ranges of a share", "the marks of a queue" };
 
+static const char FORGED[] = "the free entities do not form one list";
+
 static uint32_t reached[3];
 static uint32_t finds;
+static uint32_t forged;
 
 /* The turns of the refusals are counted in this file: sweep.h. */
 void kept_refuse(const char *call, unsigned at)
@@ -118,38 +121,64 @@ static bool leave_gaps(host_t *h, int64_t grown)
     return (ok);
 }
 
-/* A refused apply names the memory, and leaves the world as it was. */
+/*
+** The free entities of the image begin at another place, or there are none. An
+** apply sees that only after it wrote the world, so it puts the world back.
+*/
+static void forge(rules_bytes_t image)
+{
+    uint64_t at;
+    uint32_t head;
+
+    if (rules_section(image, 2, &at) < 8)
+        return;
+    memcpy(&head, image.at + at + 20, 4);
+    head = !head;
+    memcpy(image.at + at + 20, &head, 4);
+}
+
+/*
+** A refused apply names the memory, or what is wrong in the image, and leaves
+** the world as it was. The world runs its next phase.
+*/
 static bool judge(host_t *h, rules_bytes_t was, int got, rules_try_t *t)
 {
     rules_bytes_t now = rules_take(h->w, -1);
     bool ok = rules_same(was, now, t, "after the refusal");
+    const bool wrong = strstr(rules_last_say(), FORGED) != nullptr;
 
     free(now.at);
     for (uint32_t i = 0; i < 3; i++)
         reached[i] += strstr(rules_last_say(), ROOMS[i]) != nullptr;
-    if (got == 1 && strstr(rules_last_say(), "there is no memory for "))
-        return (ok);
+    forged += wrong;
+    if (got == 1 && (wrong || strstr(rules_last_say(),
+        "there is no memory for ")))
+        return (ok && (!bridge_run_phase(h->w, "update") || kept_fail(t,
+            "no phase after the refusal: %.300s", rules_last_say())));
     return (kept_fail(t, "with no memory the apply gave %d: %.300s", got,
         rules_last_say()));
 }
 
-/* Refuses call at of a function in 1 apply. Tells if there was such a call. */
-static bool refuse(rules_bytes_t image, const char *call, unsigned at,
-    rules_try_t *t)
+/*
+** Refuses call at of a function in 1 apply. Tells if there was such a call. A
+** world that waits ran a phase, so it found a type, and its queue has marks.
+*/
+static bool refuse(rules_bytes_t image, bool waits, const char *call,
+    unsigned at, rules_try_t *t)
 {
     static host_t h;
     rules_bytes_t was = {};
     bool refused = false;
     int got;
 
-    if (open_world(&h, 0)) {
+    if (open_world(&h, 0) && (!waits || !bridge_run_phase(h.w, "update"))) {
         was = rules_take(h.w, -1);
         rules_forget();
         sweep_refuse(call, at);
         got = bridge_apply_image(h.w, image.at, (uint64_t)image.len);
         refused = sweep_is_refused();
         sweep_refuse(call, 0);
-        if (refused ? !judge(&h, was, got, t) : got)
+        if (refused || waits ? !judge(&h, was, got, t) : got)
             (void)kept_fail(t, "%s %u: the apply gave %d: %.300s", call, at,
                 got, rules_last_say());
     } else
@@ -203,35 +232,51 @@ static bool find_later(rules_try_t *t)
 /*
 ** An image that Bridge has no memory for is refused with a reason that names
 ** the memory, and not a fault of the image. The rule refuses each call of an
-** allocation of the apply in turn, and the world keeps its state.
+** allocation of the apply in turn, and the world keeps its state. It does the
+** same with an image that is wrong and has no mark of a queue. Bridge then
+** needs no memory to put back a world whose queues have marks.
 */
+static bool sweep(rules_bytes_t image, bool waits, rules_try_t *t)
+{
+    unsigned at;
+
+    for (uint32_t i = 0; i < 3 && !t->why[0]; i++) {
+        at = 1;
+        while (refuse(image, waits, CALLS[i], at, t) && !t->why[0])
+            at++;
+        printf("memory: %u calls of %s refused\n", at - 1, CALLS[i]);
+    }
+    return (!t->why[0]);
+}
+
 bool rules_memory(rules_try_t *t)
 {
     static host_t h;
     rules_rng_t r = { t->seed ^ 0xa0761d6478bd642full };
     const uint32_t frames = 1 + rules_below(&r, 3);
     const int64_t grown = 64 + 16 * rules_below(&r, 8);
-    rules_bytes_t image = {};
-    unsigned at;
+    rules_bytes_t image[2] = {};
 
     if (!open_world(&h, grown) || !leave_gaps(&h, grown))
         (void)kept_fail(t, "no server: %.300s", rules_last_say());
+    if (h.w) {
+        image[1] = rules_take(h.w, -1);
+        forge(image[1]);
+    }
     for (uint32_t i = 0; h.w && i < frames; i++)
         (void)bridge_run_phase(h.w, "update");
     if (h.w) {
-        image = rules_take(h.w, -1);
+        image[0] = rules_take(h.w, -1);
         (void)bridge_destroy(h.w);
     }
-    for (uint32_t i = 0; i < 3 && !t->why[0]; i++) {
-        at = 1;
-        while (refuse(image, CALLS[i], at, t) && !t->why[0])
-            at++;
-        printf("memory: %u calls of %s refused\n", at - 1, CALLS[i]);
+    for (uint32_t i = 0; i < 2; i++) {
+        (void)(!t->why[0] && sweep(image[i], i, t));
+        free(image[i].at);
     }
-    free(image.at);
     if (!t->why[0])
         (void)find_later(t);
     rules_need("a find with no memory in a phase", finds);
+    rules_need("a wrong image that a written world refuses", forged);
     for (uint32_t i = 0; i < 3 && !t->why[0]; i++)
         if (!reached[i])
             (void)kept_fail(t, "no refusal was for %s", ROOMS[i]);

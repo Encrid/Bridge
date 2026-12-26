@@ -23,6 +23,24 @@ static uint32_t draw_turn(const model_t *m, rules_rng_t *r)
     return (1 + rules_below(r, m->planned - 1));
 }
 
+/*
+** An entity that is gone, whose index a later one has. The holders of the later
+** one are not its own. Any entity if there is none.
+*/
+static uint32_t draw_gone(const model_t *m, rules_rng_t *r)
+{
+    const uint32_t first = rules_below(r, m->count);
+
+    for (uint32_t i = 0; i < m->count; i++) {
+        const uint32_t e = (first + i) % m->count;
+
+        for (uint32_t k = e + 1; e && k < m->count; k++)
+            if ((uint32_t)m->made[k] == (uint32_t)m->made[e])
+                return (e);
+    }
+    return (draw_turn(m, r));
+}
+
 /* Gives a type that the call can name, or UINT32_MAX. */
 static uint32_t draw_type(const model_t *m, rules_rng_t *r, uint32_t kind)
 {
@@ -50,6 +68,8 @@ bool model_draw_call(model_t *m, rules_rng_t *r, uint32_t *w)
     w[1] = w[0] == PLAYED_SPAWN ? 0 : draw_turn(m, r);
     if (w[0] == PLAYED_DESTROY && !rules_below(r, 4))
         w[1] = PLAYED_NEXT + rules_below(r, 8);
+    if (w[0] == PLAYED_HOLDERS && m->count && rules_below(r, 2))
+        w[1] = draw_gone(m, r);
     w[2] = 0;
     w[3] = w[0] == PLAYED_RESIZE ? rules_below(r, 13) : rules_below(r, 8)
         * rules_below(r, 1000);

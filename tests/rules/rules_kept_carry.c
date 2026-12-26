@@ -32,23 +32,29 @@ static bool is_short(rules_bytes_t delta, rules_bytes_t whole, rules_try_t *t)
 
 /*
 ** The peer has the messages of the image. A peak of it is not less than its
-** use, and not less than it was.
+** use, and not less than it was. The ones of the ids and of the tables are no
+** more than the larger one of the two worlds.
 */
 static bool judge_peaks(const bridge_budget_t *was, bridge_world_t *w,
     bridge_world_t *peer, rules_try_t *t)
 {
     static uint64_t held;
     bridge_budget_t from;
+    bridge_budget_t high;
     bridge_budget_t used;
     bridge_budget_t most;
 
-    if (bridge_usage(w, &from, nullptr) || bridge_usage(peer, &used, &most))
+    if (bridge_usage(w, &from, &high) || bridge_usage(peer, &used, &most))
         return (kept_fail(t, "no usage"));
     if (most.entities < was->entities || most.columns < was->columns
         || most.heap < was->heap || most.references < was->references
         || most.persistent < was->persistent || most.tables < was->tables
         || most.messages < was->messages)
         return (kept_fail(t, "an apply makes a peak of use less"));
+    if ((most.entities > was->entities && most.entities > high.entities)
+        || (most.tables > was->tables && most.tables > high.tables))
+        return (kept_fail(t, "an apply makes a peak of ids or of tables that "
+            "no world had"));
     if (used.messages)
         rules_need("messages in an image that a peer takes", ++held);
     return ((used.messages == from.messages && most.entities >= used.entities
