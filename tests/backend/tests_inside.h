@@ -183,7 +183,14 @@ static inline bool tests_knows_header(const test_api_t *api, uint32_t known,
     return (false);
 }
 
-uint32_t tests_count_lives(void);
+enum tests_life : uint32_t {
+    TESTS_IMAGE,
+    TESTS_INSTANCE,
+    TESTS_MEMORY,
+    TESTS_LIVES
+};
+
+uint32_t tests_live(enum tests_life kind, int32_t by);
 void tests_demand(const backend_instance_t *i, enum backend_capability kind);
 void tests_fill_api(test_api_t *api);
 uint32_t tests_find_reshape(void *lib);

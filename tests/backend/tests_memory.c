@@ -20,6 +20,7 @@ BACKEND_EXPORT backend_memory_t *memory_adopt([[maybe_unused]] backend_t *b,
 {
     backend_memory_t *m = malloc(sizeof(*m));
 
+    (void)tests_live(TESTS_MEMORY, 1);
     m->ptr = ptr;
     m->len = len;
     return (m);

@@ -87,6 +87,7 @@ static const bridge_query_t *say_query(const test_api_t *api, uint32_t k)
     uint32_t rows = 0;
 
     if (!k) {
+        api->spend(api, planned.units);
         planned_write_share(api);
         planned_seek(api);
         planned_call_late(api, 0);

@@ -54,15 +54,20 @@ BACKEND_EXPORT backend_t *backend_create(const backend_setting_t *settings,
     return (nullptr);
 }
 
-/* The last world of the library has destroyed each instance that it made. */
+/*
+** The last world of the library has destroyed each image, each instance and each
+** memory that it made.
+*/
 BACKEND_EXPORT void backend_destroy(backend_t *b)
 {
-    const uint32_t lives = tests_count_lives();
+    const uint32_t lives[TESTS_LIVES] = { tests_live(TESTS_IMAGE, 0),
+        tests_live(TESTS_INSTANCE, 0), tests_live(TESTS_MEMORY, 0) };
 
     free(b);
-    if (--opened || !lives)
+    if (--opened || !(lives[0] | lives[1] | lives[2]))
         return;
-    printf("FAIL: %u instances stay after their last world\n", lives);
+    printf("FAIL: %u images, %u instances and %u memories stay after their "
+        "last world\n", lives[0], lives[1], lives[2]);
     (void)fflush(stdout);
     abort();
 }
