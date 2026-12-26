@@ -73,7 +73,8 @@ static bool try_image(refused_t *x)
     bool delta = x->k->arg == IMAGE_DELTA && !bare;
     const int64_t none = bare ? bridge_take_delta(x->s.h.w, tick - 1,
         (bridge_buffer_t){}) : -1;
-    const bool told = !bare || strstr(x->heard, "it needs track_changes");
+    const bool told = !bare || (strstr(x->heard, "it needs track_changes")
+        && bridge_read_changes(x->s.h.w, 0, nullptr, 0) == -1);
     rules_bytes_t b = rules_take(x->s.h.w, delta ? (int64_t)tick - 1 : -1);
     uint64_t cut = x->k->arg == IMAGE_CUT || (!delta
         && x->k->arg == IMAGE_DELTA) ? 8 : 0;

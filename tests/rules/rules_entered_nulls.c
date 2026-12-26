@@ -112,6 +112,26 @@ static int64_t bare_spawn(bridge_world_t *w)
     return (bridge_spawn(w, "pb:two@0.1.0", &id, 1));
 }
 
+/* The last 2 types of the list: a toggle of another module, and a message. */
+static int64_t edit_two(bridge_world_t *w, uint32_t kind, uint32_t type)
+{
+    static const uint8_t bytes[8192];
+    const bridge_edit_t e = { kind, type, kind == BRIDGE_EDIT_TOGGLE,
+        bytes };
+
+    return (bridge_write(w, "pb:two@0.1.0", &e, 1));
+}
+
+static int64_t big_send(bridge_world_t *w)
+{
+    return (edit_two(w, BRIDGE_EDIT_SEND, 5));
+}
+
+static int64_t strange_toggle(bridge_world_t *w)
+{
+    return (edit_two(w, BRIDGE_EDIT_TOGGLE, 4));
+}
+
 static int64_t none_spawn(bridge_world_t *w)
 {
     return (bridge_spawn(w, ENTERED_ME, nullptr, 0));
@@ -169,6 +189,11 @@ static const struct {
         "nothing: it gives no bytes" },
     { "a module with no spawns", bare_spawn, 1, "module 'pb:two@0.1.0' "
         "spawns nothing: it holds 0 ids, and 1 are asked" },
+    { "a message past the scratch arena", big_send, 1, "module "
+        "'pb:two@0.1.0' writes nothing: the value of 'pb:B' does not fit in "
+        "its scratch arena" },
+    { "a toggle with no grant", strange_toggle, 1, "module 'pb:two@0.1.0' "
+        "writes nothing: it may not toggle 'pa:X': no grant says so" },
     { "no spawn", none_spawn, 0, "" },
     { "an empty alloc", empty_alloc, 0, "" }
 };

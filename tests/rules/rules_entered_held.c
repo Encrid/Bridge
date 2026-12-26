@@ -105,6 +105,25 @@ static bool try_each(held_t *s, bool apart, rules_try_t *t)
         == loaded || kept_fail(t, "a refused call changed the modules")));
 }
 
+/* A name with no version is that of the module, but not of 1 beside it. */
+static bool try_names(held_t *s, rules_try_t *t)
+{
+    static const char *const NAMES[3] = { "test:ba", "test:bads",
+        "test:bad" };
+    static const char *const SAYS[3] = { STOPPED, STOPPED,
+        "no module 'test:bad' is loaded, so none is unloaded" };
+
+    for (uint32_t i = 0; i < 3; i++) {
+        plan_forget();
+        if (bridge_unload(s->w.h.w, NAMES[i]) != 1 || plan_heard.count != 1
+            || strcmp(plan_heard.error, SAYS[i]))
+            return (kept_fail(t, "an unload of '%s' in a stopped world says "
+                "\"%s\", and not \"%s\"", NAMES[i], plan_heard.error,
+                SAYS[i]));
+    }
+    return (true);
+}
+
 bool entered_try_held(uint64_t seed, rules_try_t *t)
 {
     static held_t s;
@@ -118,7 +137,7 @@ bool entered_try_held(uint64_t seed, rules_try_t *t)
         (void)bridge_checksum(s.w.h.w, &sums[1]);
     if (ok && sums[0] != sums[1])
         ok = kept_fail(t, "a refused call changed the world");
-    ok = ok && stop(&s, t) && try_each(&s, false, t);
+    ok = ok && stop(&s, t) && try_each(&s, false, t) && try_names(&s, t);
     plan_close(&s.w);
     return (ok);
 }

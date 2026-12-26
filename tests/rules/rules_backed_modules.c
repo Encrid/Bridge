@@ -64,6 +64,7 @@ static void state(bridge_module_config_t *c, void *ud)
     c->hot_reload = x->wants[6] ? BRIDGE_TRUE : BRIDGE_FALSE;
     c->reloadable = x->fixed ? BRIDGE_FALSE : BRIDGE_TRUE;
     c->split = x->wants[7] ? 2 : 1;
+    c->spawns = x->wants[0] ? BRIDGE_NONE : 64;
 }
 
 /* The text of the refusal, or an empty one for a module that loads. */

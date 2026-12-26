@@ -109,6 +109,7 @@ static const rooms_list_t LISTS_OF[] = {
 static void state_bare(bridge_module_config_t *cfg, [[maybe_unused]] void *ud)
 {
     cfg->spawns = BRIDGE_NONE;
+    cfg->scratch = 4096;
 }
 
 static void state_share(bridge_module_config_t *cfg, [[maybe_unused]] void *ud)
@@ -139,17 +140,22 @@ static bool open_world(plan_world_t *w, rules_try_t *t)
 {
     const plan_module_t one = { .identity = ENTERED_ME, .file = "planned",
         .state = state_share };
+    static const char *const TOGGLE[1] = { "pa:X" };
     const plan_module_t two = { .identity = ROOMS_TWO, .file = "planned",
-        .state = state_bare };
+        .reads = TOGGLE, .read_count = 1, .state = state_bare };
     plan_t p[2] = {};
 
     plan_add(&p[0], "t 1 %u 4 4 pa:T { uint32_t v; }", BRIDGE_TABLE);
     plan_add(&p[0], "t 1 %u 4 4 pa:U { uint32_t v; }", BRIDGE_SPARSE_SET);
     plan_add(&p[0], "t 1 %u 4 4 pa:V { uint32_t v; }", BRIDGE_MESSAGE);
     plan_add(&p[0], "t 1 %u 4 4 pa:W { uint32_t v; }", BRIDGE_TABLE);
+    plan_add(&p[0], "t 1 %u 4 4 pa:X { uint32_t v; }", BRIDGE_TOGGLE);
     plan_add(&p[0], "s update 0.1.1 - -");
     plan_add(&p[0], "s update 0.1.1,3.1.1 0 -");
     plan_add(&p[0], "s update 0.1.1 0,1 -");
+    plan_add(&p[1], "t 1 %u 8192 4 pb:B { uint32_t v[2048]; }",
+        BRIDGE_MESSAGE);
+    plan_add(&p[1], "f pa:X 4");
     plan_add(&p[1], "s present - - -");
     return ((!plan_open(w) && !plan_load(w, &p[0], &one)
         && !plan_load(w, &p[1], &two) && !bridge_run_phase(w->h.w, "update")
