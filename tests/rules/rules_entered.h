@@ -50,4 +50,8 @@ bool entered_has_place(const entered_fn_t *f, int64_t *want);
 /* Judges each function in a stopped world, and beside a pinned module. */
 bool entered_try_held(uint64_t seed, rules_try_t *t);
 
+/* Judges each list in each room, and each call that lacks a thing. */
+bool entered_try_rooms(rules_try_t *t);
+bool entered_try_nulls(bridge_world_t *w, rules_try_t *t);
+
 #endif
