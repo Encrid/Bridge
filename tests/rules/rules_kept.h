@@ -76,6 +76,7 @@ bool rules_outgrown(rules_try_t *t);
 bool rules_moved(rules_try_t *t);
 bool rules_swaps(rules_try_t *t);
 bool rules_kept_group(rules_rng_t *r, rules_try_t *t);
+bool rules_kept_held(rules_rng_t *r, rules_try_t *t);
 bool rules_tight(rules_try_t *t);
 bool rules_crowded(rules_try_t *t);
 bool rules_halted(rules_try_t *t);

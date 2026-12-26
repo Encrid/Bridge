@@ -31,15 +31,13 @@ Where the component layout changed, it copies the value field by field, in the r
 
 ## After the move
 
-No type replaces another any more.
-A warning names each loss that the reload accepted, with the number of rows that lost something under that name.
+`docs/intern/reload/reload_settle.c.md` ends the reload of each type that moved.
 
 ## Functions
 
 | Function | Result |
 | --- | --- |
 | `reload_set_move` | Writes the move of the rows of a type to the type made in its place: the whole value, or the runs of `declare`. |
-| `reload_settle` | Marks that no type replaces another any more. Says each loss that the reload accepted, with its number of rows. |
 | `move_all` | Takes room for the moves, writes the move of each type that replaces another, and hands them to `storage_convert`. Gives `STORAGE_NO_MEMORY` if there is no room. |
 | `reload_refuse_move` | Writes why the rows of `count` components did not move: no memory to carry the values, or no room where they go. Gives 1. |
 | `reload_move_rows` | Moves the rows of each type that the reload made in the place of another, all of them or none. 1 and why if not. |
