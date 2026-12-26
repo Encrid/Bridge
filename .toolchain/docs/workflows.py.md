@@ -12,6 +12,7 @@ The section ends at the next heading of level 2. A missing command gives the fau
 | --- | --- |
 | `faults(root, paths, targets, every)` | Gives the faults of the matrix of each workflow. |
 | `targeted(text)` | Gives the keys `target` and `gates` of each row of a matrix that names a target. |
+| `axis_of(text)` | Gives the gates of the axis `gates` of a matrix, in a pull request into `main`: *The jobs of ci.yml*. |
 | `job_faults(path, text)` | Gives the faults of the gates of the jobs of a workflow: *The jobs of ci.yml*. |
 | `command_of(text)` | Gives the words of a command before the first word that holds `$`, `"`, `<` or a backtick. |
 | `words_of(command)` | Gives the sorted words of a command. Thus the order of its words does not count. |
@@ -35,10 +36,10 @@ The step `Runner` of `ci.yml`, `warm.yml` and `release.yml` gives the runner wha
 
 ## The jobs of ci.yml
 
-The job `gate` has 1 job for each target. The job runs its gates one after the other on 1 build folder, so each gate uses the objects of the gate before it.
+The job `gate` has 1 job for each target and gate. The jobs run at the same time, and each has a build folder of its own.
 A pull request into `dev` has the gate `test`. A pull request into `main` has 4 gates: `test`, `break`, `branches` and `leaks`.
 
-A gate runs also when `check` or a gate before it failed, so 1 run shows the faults of each gate. No case runs 2 times on 1 kind of build:
+A gate runs also when `check` or another gate failed, so 1 run shows the faults of each gate. No case runs 2 times on 1 kind of build:
 
 | Gate | The build | The cases |
 | --- | --- | --- |
@@ -47,8 +48,8 @@ A gate runs also when `check` or a gate before it failed, so 1 run shows the fau
 | `branches` | With the probes of `--branches`. | As written. |
 | `leaks` | With the counts of `--leaks`. | As written. |
 
-The line `gates` of a target in the matrix names the gates of its job. A target can have 2 or more lines with different gates, and then each line is a job of its own.
-Use that only for a target where 1 job ends later than 2 jobs, with the wait for a runner. A macOS runner can wait longer than its gates take, so a macOS target gets 1 job.
+The axis `gates` of the matrix holds the gates, and each target runs each of them. Its first list is for a pull request into `main`, and its second list for the others.
+A line `gates` in the row of a target can name gates too. A free account of GitHub runs 20 jobs at the same time, and 5 on macOS, so the 20 jobs of a run fit.
 `job_faults` checks that the jobs of each target together run each gate 1 time:
 
 - `<path>: no job of <target> runs the gate <gate>`, also for a target with no `gates`;
@@ -57,7 +58,7 @@ Use that only for a target where 1 job ends later than 2 jobs, with the wait for
 
 The keys of a target in the matrix can be in each order.
 
-A job has a limit of 120 minutes. A project whose gates take longer divides them into 2 jobs.
+A job has a limit of 120 minutes.
 Each job prepares its runner with `runner.py`, and runs `fetch`. The job with the gate `test` also runs `check` before its gates, and `pack` after them.
 
 The gate runs only for the groups that `scope.py` gives for the pull request: `.toolchain/docs/scope.py.md`. A pull request into `main` runs it for those groups and for the groups that state `whole = true`.
@@ -69,7 +70,10 @@ The step keeps the output of `scope.py` in a variable first. Thus a fault of the
 The variable `PYTHONUNBUFFERED` makes the runner write each line at once. Thus a job that stops at its limit still shows its last case.
 
 The job `check` has a job for each target, with the name `check (<target>, <runner>, <architecture>)`. The rules of the branches `dev` and `main` ask for these 6 names.
-Each such job waits for all the jobs of `gate`, and passes only if each of them passed.
+Each such job waits for all the jobs of `gate`, and passes only if each of them passed. A cancelled or skipped job of `gate` is not a pass.
+
+A step whose condition is false does not run, and its job stays green. So the step `Ran` ends each job of `gate`.
+It fails the job if `scope.py` named groups and the step of the gate did not pass. The case `ci_jobs` holds this rule.
 
 ## The cache of zig
 
@@ -89,12 +93,15 @@ A job takes the newest entry of its target and digests. Else it takes the newest
 zig keys each object of the global cache by the digest of its inputs. Thus an older entry gives the same result as a new one.
 A new version of zig starts a new entry, so the entries do not grow with no end.
 
-`warm.yml` also keeps the local cache of zig and `build/trees`, the syntax trees of the copy in which calls can fail, in a second entry.
-`test --build` builds each artifact and the copy that the cases need, so it makes each tree of that copy.
+`warm.yml` also keeps the local cache of zig in a second entry, with the objects of `test --build`. It saves the entry before the builds of `--branches` and `--leaks`, whose objects no pull request into `dev` uses.
+A pull request into `main` restores no local cache. Thus it builds its libraries and tests itself.
 
 Its key holds the same digest, which takes in `.toolchain/tools`, and the commit. A job takes only an entry of that digest.
 The code of `build.py` is not an input of the steps that zig runs, so an entry of other tools could give old outputs.
-`rewrite.py` keys each tree by the digests of its inputs and of `rewrite.py`. The entries of `dev` stay under 10 GB.
+
+A third entry keeps `build/trees/results`, the small results of the syntax trees of each gate: `.toolchain/docs/rewrite.py.md`, *The kept results*.
+Each result has a key of all its inputs, so the entry needs no digest of the toolchain. A changed source, header, flag or tool makes only its own results again.
+No entry holds a tree, because the trees take about 200 times the space.
 
 A push to `dev` does not stop the run of `warm.yml` that runs. A newer push replaces a run that waits.
 A new run of a pull request stops the older run of that pull request.

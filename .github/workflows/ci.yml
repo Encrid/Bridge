@@ -12,31 +12,28 @@ concurrency:
 
 jobs:
   gate:
-    name: gate (${{ matrix.target }}, ${{ github.base_ref == 'main' && matrix.gates || 'test' }})
+    name: gate (${{ matrix.target }}, ${{ matrix.gates }})
     strategy:
       fail-fast: false
       matrix:
+        target: [x86_64-linux-gnu, aarch64-linux-gnu, aarch64-macos, x86_64-windows-gnu, aarch64-windows-gnu]
+        gates: ${{ fromJSON(github.base_ref == 'main' && '["test", "break", "branches", "leaks"]' || '["test"]') }}
         include:
           - target: x86_64-linux-gnu
             runner: ubuntu-latest
             architecture: x64
-            gates: test break branches leaks
           - target: aarch64-linux-gnu
             runner: ubuntu-24.04-arm
             architecture: arm64
-            gates: test break branches leaks
           - target: aarch64-macos
             runner: macos-latest
             architecture: arm64
-            gates: test break branches leaks
           - target: x86_64-windows-gnu
             runner: windows-latest
             architecture: x64
-            gates: test break branches leaks
           - target: aarch64-windows-gnu
             runner: windows-11-arm
             architecture: arm64
-            gates: test break branches leaks
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
     env:
@@ -65,9 +62,13 @@ jobs:
             zig-${{ matrix.target }}-${{ hashFiles('.toolchain/toolchain.toml') }}-
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
-          path: |
-            build/zig-cache/local
-            build/trees
+          path: build/trees/results
+          key: results-${{ matrix.target }}-${{ github.sha }}
+          restore-keys: results-${{ matrix.target }}-
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        if: github.base_ref != 'main'
+        with:
+          path: build/zig-cache/local
           key: zig-local-${{ matrix.target }}-${{ hashFiles('.toolchain/toolchain.toml', '.toolchain/graph.zig', '.toolchain/config/**', '.toolchain/runtime/**', '.toolchain/tools/**') }}-${{ github.sha }}
           restore-keys: zig-local-${{ matrix.target }}-${{ hashFiles('.toolchain/toolchain.toml', '.toolchain/graph.zig', '.toolchain/config/**', '.toolchain/runtime/**', '.toolchain/tools/**') }}-
       - name: Runner
@@ -106,25 +107,45 @@ jobs:
             echo "gates=$GATES" >> "$GITHUB_OUTPUT"
           fi
       - name: Test
+        id: test
         if: ${{ !cancelled() && contains(steps.scope.outputs.gates, 'test') }}
         env:
           PICKED: ${{ steps.scope.outputs.groups }}
         run: python project.py test $PICKED
       - name: Break
-        if: ${{ !cancelled() && contains(steps.scope.outputs.gates, 'break') && env.INTO == 'main' }}
+        id: break
+        if: ${{ !cancelled() && contains(steps.scope.outputs.gates, 'break') }}
         env:
           PICKED: ${{ steps.scope.outputs.groups }}
         run: python project.py test --break --masks all $PICKED
       - name: Branches
-        if: ${{ !cancelled() && contains(steps.scope.outputs.gates, 'branches') && env.INTO == 'main' }}
+        id: branches
+        if: ${{ !cancelled() && contains(steps.scope.outputs.gates, 'branches') }}
         env:
           PICKED: ${{ steps.scope.outputs.groups }}
         run: python project.py test --branches $PICKED
       - name: Leaks
-        if: ${{ !cancelled() && contains(steps.scope.outputs.gates, 'leaks') && env.INTO == 'main' }}
+        id: leaks
+        if: ${{ !cancelled() && contains(steps.scope.outputs.gates, 'leaks') }}
         env:
           PICKED: ${{ steps.scope.outputs.groups }}
         run: python project.py test --leaks $PICKED
+      - name: Ran
+        if: ${{ !cancelled() }}
+        env:
+          SCOPE: ${{ steps.scope.outcome }}
+          PICKED: ${{ steps.scope.outputs.groups }}
+          OUTCOME: ${{ matrix.gates == 'test' && steps.test.outcome || matrix.gates == 'break' && steps.break.outcome || matrix.gates == 'branches' && steps.branches.outcome || matrix.gates == 'leaks' && steps.leaks.outcome }}
+        run: |
+          if [ "$SCOPE" != success ]; then
+            echo "the step scope did not name the groups"
+            exit 1
+          elif [ -z "$PICKED" ]; then
+            echo "no case group tests this change, so no gate runs"
+          elif [ "$OUTCOME" != success ]; then
+            echo "the gate of this job ended with: ${OUTCOME:-no result}"
+            exit 1
+          fi
       - name: Pack
         if: contains(matrix.gates, 'test')
         run: python project.py pack --target ${{ matrix.target }}

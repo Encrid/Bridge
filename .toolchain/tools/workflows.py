@@ -1,6 +1,7 @@
 # Copyright (C) 2026 Enkrid
 #
 # Under the GNU Affero General Public License, version 3 only: see license.
+import json
 import re
 
 from shared import arguments, config_of, ours, report
@@ -14,6 +15,7 @@ COMMAND = re.compile(r'\bpython ((?:project\.py (?:check|test|pack)|\.toolchain/
 ROW = re.compile(r'^( *)- .*(?:\n(?:\1  .*|[ \t]*(?:#.*)?$))*', re.M)
 KEY = r'^%s(?:- |  )(target|gates): *([^\s#].*?)\s*(?:\s#.*)?$'
 STEP = re.compile(r"contains\(steps\.scope\.outputs\.gates, '([^']+)'\)")
+AXIS = re.compile(r"^ *gates: \$\{\{ .*?'(\[[^']*\])'", re.M)
 SPAN = re.compile(r'`python ([^`\n]+)`')
 
 
@@ -34,11 +36,18 @@ def faults(root, paths, targets, every):
     return found
 
 
+def axis_of(text):
+    axis = AXIS.search(text)
+    return [gate for job in json.loads(axis[1]) for gate in job.split()] if axis else []
+
+
 def job_faults(path, text):
     steps = list(dict.fromkeys(STEP.findall(text)))
     jobs = {}
     for row in targeted(text):
         jobs.setdefault(row['target'], []).extend(row.get('gates', '').split())
+    for gates in jobs.values():
+        gates += axis_of(text)
     found = ['%s: no step runs the gate %s of %s' % (path, gate, target) for target, gates in jobs.items()
              for gate in dict.fromkeys(gates) if gate not in steps]
     for target, gates in jobs.items():
