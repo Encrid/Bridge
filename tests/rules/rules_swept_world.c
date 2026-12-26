@@ -52,6 +52,15 @@ const char *const SWEPT_NAMES[SWEPT_CALLS] = { "bridge_create",
     "bridge_take_image", "bridge_relay", "bridge_unload",
     "the first bridge_take_image" };
 
+/* The third module has an enum, an old name, and texts in its config. */
+static void add_kinds(plan_t *p)
+{
+    plan_add(p, "t %u 1 1 1 pc:Kind uint8_t { A, B }", BRIDGE_ENUM);
+    plan_add(p, "t 1 1 4 4 pc:Was { uint32_t is; } was { is old; }");
+    plan_add(p, "t 1 5 %u 4 pc:Set { bridge_text_t plan[%u]; }",
+        8 * (p->count + 2), p->count + 2);
+}
+
 /*
 ** The first module has a type of each storage, with a reference, a list and
 ** a string. In version 1 of a module, 1 type is wider. In version 2, it has
@@ -79,6 +88,8 @@ static void make_plan(plan_t *p, uint32_t which, uint32_t version)
     plan_add(p, "o %u 0.1.1,5.1.1 - - -", (uint32_t)BRIDGE_ON_LEAVE);
     if (version > 1)
         plan_add(p, "s update 4.1.1 0 -");
+    if (version > 1 && which > 1)
+        add_kinds(p);
     plan_add(p, "k present %u 0 - -", (uint32_t)BRIDGE_RUN_SPLIT);
 }
 
@@ -104,9 +115,10 @@ static plan_module_t make_module(uint32_t which, bool reload)
 static bool load(plan_world_t *w, uint32_t which, uint32_t version,
     bool reload)
 {
-    const plan_module_t m = make_module(which, reload);
+    plan_module_t m = make_module(which, reload);
     plan_t p;
 
+    m.config = which > 1 && version > 1 ? "pc:Set" : nullptr;
     make_plan(&p, which, version);
     return (plan_load(w, &p, &m) == 0);
 }

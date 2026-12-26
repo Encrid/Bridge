@@ -53,6 +53,29 @@ static void state(bridge_artifact_t *a, const char *name, int64_t share)
     a->cfg.read_count = name[0] == 'q';
 }
 
+/* The second module declares nothing, and finds a type in a phase. */
+static bool load_finder(host_t *h)
+{
+    static const char *const READS[1] = { "pa:T0" };
+    const plan_module_t m[2] = { { .identity = "pa:one@0.1.0",
+        .file = "planned" }, { .identity = "pb:two@0.1.0",
+        .file = "planned-two", .reads = READS, .read_count = 1 } };
+    const plan_world_t none = {};
+    bool ok = true;
+
+    for (uint32_t i = 0; ok && i < 2; i++) {
+        plan_stated_t s;
+        plan_t p = {};
+
+        plan_add(&p, i ? "g 1 pa:T" : "t 1 1 4 4 pa:T0 { uint32_t v; }");
+        if (i)
+            plan_add(&p, "s update - - -");
+        plan_state(&s, &none, &p, &m[i]);
+        ok = !bridge_load(h->w, &s.a);
+    }
+    return (ok);
+}
+
 /* The share of ticker is after the one of queued, so a reload gives a range. */
 static bool open_world(host_t *h, int64_t grown)
 {
@@ -66,7 +89,7 @@ static bool open_world(host_t *h, int64_t grown)
     state(&a, "queued", 16);
     ok = h->w && !bridge_load(h->w, &a);
     state(&a, "ticker", 16);
-    ok = ok && !bridge_load(h->w, &a);
+    ok = ok && !bridge_load(h->w, &a) && load_finder(h);
     state(&a, "queued", grown);
     return (ok && (!grown || !bridge_reload(h->w, &a, 1)));
 }

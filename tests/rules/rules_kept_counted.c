@@ -76,9 +76,13 @@ static bool judge(const counted_t *s, uint32_t i, rules_try_t *t)
 {
     uint32_t room;
     uint32_t want;
+    const void *at;
     int64_t n;
 
     for (uint32_t k = 0; k < COUNTED_IDS; k++) {
+        if (bridge_read_list(s->w[i].h.w, (bridge_list_ref_t){ s->ids[k],
+            plan_find_type(s->w[i].h.w, NAME), 4 }, &at, nullptr) != -1)
+            return (kept_fail(t, "a field that is no list is read"));
         room = 0;
         n = read_list(s, i, k, &room);
         want = s->count < s->room[k] ? s->count : s->room[k];

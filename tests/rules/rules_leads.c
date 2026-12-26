@@ -34,6 +34,7 @@ typedef struct {
     uint32_t has[LEADS_IDS];
     uint32_t ties;
     uint32_t tables;
+    uint32_t empties;
 } leads_t;
 
 /* An empty table goes at once in some worlds, so a set has no table. */
@@ -163,12 +164,42 @@ static bool judge(leads_t *s, uint32_t i, rules_try_t *t)
         NAMES[lead]));
 }
 
+/* A match of the host gives the entities that have each type of system i. */
+static bool match(leads_t *s, uint32_t i, rules_try_t *t)
+{
+    bridge_system_term_t terms[LEADS_TYPES] = {};
+    uint64_t ids[LEADS_IDS] = {};
+    uint32_t mask = 0;
+    uint32_t want = 0;
+    int got;
+
+    for (uint32_t n = 0; n < s->terms[i]; n++) {
+        terms[n] = (bridge_system_term_t){ plan_find_type(s->w.h.w,
+            NAMES[s->term[i][n]]), BRIDGE_READ, BRIDGE_AND, 0 };
+        mask |= 1u << s->term[i][n];
+        s->empties += !count_type(s, s->term[i][n]) && n && count_type(s,
+            s->term[i][0]) && !(mask >> LEADS_TABLE);
+    }
+    got = bridge_match(s->w.h.w, &(bridge_match_t){ terms, s->terms[i], 0 },
+        ids, LEADS_IDS);
+    for (uint32_t k = 0; k < LEADS_IDS; k++) {
+        if ((s->has[k] & mask) != mask)
+            continue;
+        want++;
+        for (uint32_t n = 0; n < LEADS_IDS; n++)
+            got -= ids[n] == s->ids[k];
+    }
+    return (!got || kept_fail(t, "a match of the types %x differs in %d of "
+        "%u entities", mask, got, want));
+}
+
 bool rules_leads(rules_try_t *t)
 {
     static leads_t s;
     static uint32_t ties;
     static uint32_t tables;
     static uint32_t skipped;
+    static uint32_t empties;
     const plan_module_t m = { .identity = ME, .file = "planned" };
     rules_rng_t r = { t->seed ^ 0x510e527fade682d1ull };
     plan_t p = {};
@@ -186,11 +217,12 @@ bool rules_leads(rules_try_t *t)
             && !bridge_run_phase(s.w.h.w, "update")) || kept_fail(t,
             "no phase: %s", plan_heard.error);
         for (uint32_t i = 0; ok && i < LEADS_SYSTEMS; i++)
-            ok = judge(&s, i, t);
+            ok = judge(&s, i, t) && match(&s, i, t);
     }
     plan_close(&s.w);
     rules_need("a tie of 2 sets with rows", ties += s.ties);
     rules_need("a system with no row is skipped", skipped += s.skipped);
     rules_need("a walk of tables beside a set", tables += s.tables);
+    rules_need("a match with a set of no entity", empties += s.empties);
     return (ok);
 }

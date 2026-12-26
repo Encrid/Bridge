@@ -13,6 +13,7 @@
 */
 static uint32_t slots[STRAYED_TYPES];
 static uint32_t text_slot;
+static uint32_t none_slot;
 static uint64_t ids[STRAYED_ENTITIES];
 static uint32_t runs[STRAYED_SYSTEMS];
 static uint32_t seed;
@@ -112,12 +113,15 @@ TEST(late)
     return (0);
 }
 
-/* Each system runs after the one that is added before it. */
+/*
+** Each system runs after the one that is added before it. Its last term is one
+** that no entity must have, and none has it.
+*/
 static uint32_t add_system(const test_api_t *api, uint32_t system,
     uint32_t before)
 {
     static const char NAMES[STRAYED_SYSTEMS][3] = { "sa", "sb", "sc" };
-    bridge_term_t terms[STRAYED_TYPES];
+    bridge_term_t terms[STRAYED_TYPES + 1];
     uint32_t count = 0;
     uint32_t access;
 
@@ -128,6 +132,7 @@ static uint32_t add_system(const test_api_t *api, uint32_t system,
                 access == STRAYED_WRITES ? BRIDGE_WRITE : BRIDGE_READ,
                 type < STRAYED_CELL ? BRIDGE_AND : BRIDGE_OPTIONAL, 0 };
     }
+    terms[count++] = (bridge_term_t){ none_slot, BRIDGE_READ, BRIDGE_NOT, 0 };
     return (TEST_ADD_SYSTEM(api, NAMES[system], "update", terms, count,
         nullptr, 0, &before, system ? 1 : 0));
 }
@@ -176,6 +181,7 @@ TEST(init)
     declare(api);
     text_slot = declare_text(api, "st:Text");
     (void)declare_text(api, "st:Other");
+    none_slot = declare_text(api, "st:None");
     for (uint32_t k = 0; k < STRAYED_ENTITIES; k++) {
         ids[k] = api->spawn(api);
         test_log(api, BRIDGE_LOG_INFO, &(bridge_line_t){ "made", 4,

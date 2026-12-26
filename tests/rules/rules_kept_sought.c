@@ -215,7 +215,8 @@ bool rules_sought(rules_try_t *t)
 
     for (uint32_t i = 0; ok && i < SOUGHT_WORLDS; i++) {
         s = (sought_t){};
-        ok = try_world(&s, &r, t) && rules_kept_orphan(i, t);
+        ok = try_world(&s, &r, t) && rules_kept_orphan(i, t)
+            && rules_kept_alone((uint32_t)t->seed * SOUGHT_WORLDS + i, t);
     }
     return (ok);
 }

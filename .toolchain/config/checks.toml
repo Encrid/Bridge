@@ -20,6 +20,13 @@ side = "false"
 why = "If the pin fails, Bridge keeps the handle of the library open, so that the library stays: docs/intern/bridge/bridge_destroy.c.md, The libraries of the backends. A case that makes the pin fail keeps that handle, and test --leaks counts it as a leak."
 
 [[branches.exception]]
+path = "src/config/config_field.c"
+line = 52
+col = 40
+side = "true"
+why = "Each kind of a field has its seeder in the table, and schema_set_type refuses each other kind: docs/intern/config/config_field.c.md. The check guards a call through a null pointer."
+
+[[branches.exception]]
 path = "src/schedule/schedule_names.c"
 line = 31
 col = 13

@@ -6,23 +6,38 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "rules_kept.h"
 #include "rules_schedule.h"
 
 constexpr uint32_t CHAIN_ENTITIES = 6;
 
 /*
 ** Observer k hears T<k> enter, and attaches T<k+1>: so hop k of the chain
-** of hops observers runs at barrier k after the write.
+** of hops observers runs at barrier k after the write. The module before it
+** hears each T<k> too, and changes nothing.
 */
 static bool open_chain(plan_world_t *w, uint32_t hops, rules_try_t *t)
 {
+    static const char *const T[5] = { "pa:T0", "pa:T1", "pa:T2", "pa:T3",
+        "pa:T4" };
+    const plan_module_t quiet = { .identity = "pb:quiet@0.1.0",
+        .file = "planned-two", .grants = T, .grant_count = 5 };
+    const plan_module_t one = { .identity = "pa:one@0.1.0",
+        .file = "planned" };
     plan_t p = {};
 
+    w->passes = hops;
+    schedule_add_types(&p, "pa", hops + 1);
+    for (uint32_t k = 0; k < hops; k++)
+        plan_add(&p, "o 1 %u.1.1 - - -", k);
+    if (plan_open(w) || plan_load(w, &p, &quiet))
+        return (kept_fail(t, "no world: %s", plan_heard.error));
+    p = (plan_t){};
     schedule_add_types(&p, "pa", hops + 1);
     for (uint32_t k = 0; k < hops; k++)
         plan_add(&p, "o 1 %u.1.1 - %u %u", k, k + 1, k + 1);
-    w->passes = hops;
-    return (schedule_open(w, &p, t));
+    return (!plan_load(w, &p, &one)
+        || kept_fail(t, "no chain: %s", plan_heard.error));
 }
 
 /* The barrier of the record "told <k>" of id, and how many it has. */
@@ -35,6 +50,7 @@ static uint32_t find_hop(uint64_t id, uint32_t k, uint32_t *times)
     *times = 0;
     for (uint32_t i = 0; i < plan_heard.count && i < PLAN_HEARD; i++)
         if (!strcmp(plan_heard.r[i].text, text)
+            && !strcmp(plan_heard.r[i].identity, "pa:one@0.1.0")
             && plan_heard.r[i].arg[1] == (uint32_t)id) {
             barrier = plan_heard.r[i].barriers;
             (*times)++;

@@ -63,6 +63,7 @@ bool kept_fail(rules_try_t *t, const char *format, ...);
 
 bool rules_sought(rules_try_t *t);
 bool rules_kept_orphan(uint32_t draw, rules_try_t *t);
+bool rules_kept_alone(uint32_t draw, rules_try_t *t);
 bool rules_filtered(rules_try_t *t);
 bool rules_aging(rules_try_t *t);
 bool rules_leaves(rules_try_t *t);
