@@ -33,7 +33,7 @@ static const char *pick_library(backed_t *b, uint32_t kind)
 {
     bridge_artifact_t a;
 
-    host_name_module(&a, "planned");
+    host_name_module(&a, "undefined");
     backed_draw_path(b);
     return ((const char *const[4]){ b->path, BRIDGE_PLAIN_OTHER_PATH,
         BRIDGE_HOLLOW_PATH, a.bytes }[kind]);
@@ -187,8 +187,12 @@ bool rules_backed(rules_try_t *t)
     static bool (*const TRIES[BACKED_KINDS])(backed_t *, rules_try_t *)
         = { try_library, try_settings, try_kept, try_spans };
     static backed_t b;
+    bridge_artifact_t planned;
+    void *held;
     bool ok = true;
 
+    host_name_module(&planned, "planned");
+    held = host_hold_library(planned.bytes);
     memset(reached, 0, sizeof(reached));
     for (uint32_t i = 0; ok && i < BACKED_TRIES; i++) {
         const uint32_t kind = i % BACKED_KINDS;
@@ -209,6 +213,7 @@ bool rules_backed(rules_try_t *t)
         plan_forget();
         ok = ok && (i ? try_far : try_most)(&b, t);
     }
+    host_drop_library(held);
     printf("backed: seed %llu: %u libraries, %u lists of settings, %u "
         "backends, %u spans\n", (unsigned long long)t->seed, reached[0],
         reached[1], reached[2], reached[3]);

@@ -147,8 +147,14 @@ static bool try_sinkless(rules_try_t *t)
     return (kept_fail(t, "a world with no sink or no config is made"));
 }
 
+/*
+** The libraries of the backends stay open, so no world of the part loads them
+** again: macOS checks a library each time that it loads.
+*/
 bool rules_deployed(rules_try_t *t)
 {
+    void *const held[2] = { host_hold_library(BRIDGE_TESTS_ALL_PATH),
+        host_hold_library(BRIDGE_TESTS_PATH) };
     static deployed_t d;
     bool ok = try_sinkless(t);
 
@@ -163,6 +169,8 @@ bool rules_deployed(rules_try_t *t)
         plan_forget();
         ok = judge(&d, t);
     }
+    host_drop_library(held[0]);
+    host_drop_library(held[1]);
     printf("deployed: seed %llu: %u worlds, %u refusals\n",
         (unsigned long long)t->seed, reached[0], reached[1]);
     return (ok);

@@ -13,7 +13,8 @@ The build of Bridge that ships has no cut and no state of a cut: `docs/intern/br
 2. `bridge_cut_select` refuses a name that is not a cut, and a row claims the refusal.
 3. The program `rules` runs the build that ships. A run with a cut runs the same words in `rules-cut`, which links the archive `bridge-cut`: `tests/support/cut`. Each artifact names its program in the define `TEST_CUT_PROGRAM`, so `test.py` builds both programs for a case of one.
 4. The program prints `cut: <name>` once it selects a cut. The case of `tests/shared/cut_names.py` claims 2 things. Each cut is selected by a run, and each selected name is a cut.
-5. The table of `tests/rules/rules_cuts_table.c` gives each cut the run that must notice it. The rule `cuts` starts that run 2 times. With the cut `none`, the run must pass, so the test build acts as the build that ships. With the cut, it must find a fault. A cut that ends the process is in a false row of its own.
+5. The table of `tests/rules/rules_cuts_table.c` gives each cut the run that must notice it. The rule `cuts` starts that run 2 times. With the cut `none`, it must pass, so the test build acts as the build that ships. With the cut, it must find a fault. A cut that ends the process is in a false row of its own.
+   A run with a cut ends itself after 30 seconds, and the rule `cuts` then fails with its name.
 
 No package can hold a cut: `BRIDGE_CUT(name)` is `false` in it, and the cases of `tests/shared/cut_builds.py` refuse a shipped artifact that links the test build.
 
