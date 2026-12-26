@@ -8,12 +8,6 @@
 
 #include "host.h"
 
-void host_state_built(bridge_artifact_t *a, const char *identity,
-    const char *path)
-{
-    host_state_plain(a, identity, path);
-}
-
 static const char *keep_path(const char *file)
 {
     static char paths[32][512];

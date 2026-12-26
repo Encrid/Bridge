@@ -48,8 +48,6 @@ BACKEND_EXPORT backend_func_t *instance_get_func(backend_instance_t *i,
     snprintf(symbol, sizeof(symbol), "%s%.150s", i->m->keep ? "" : "module_",
         name);
     fn = os_lib_get_symbol(i->m->lib, symbol);
-    if (i->copied && os_lib_get_symbol(i->m->lib, "test_copy_blind"))
-        fn = nullptr;
     if (!fn) {
         snprintf(err->text, sizeof(err->text), "no exported function '%s'",
             symbol);

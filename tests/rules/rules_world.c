@@ -18,7 +18,7 @@ static const char *const NAMES[RULES_TYPES] = { "shown:Pos", "shown:Mark",
 
 static void set_host(host_t *h)
 {
-    host_init(h, 0, nullptr);
+    host_init(h);
     h->cfg.backend_count = 1;
     h->cfg.budget.entities = 2 * RULES_ROOM;
     h->cfg.budget.columns = 1 << 27;

@@ -74,7 +74,7 @@ static bool judge(const ranges_t *g, rules_try_t *t, bool unset)
     plan_world_t w = {};
 
     plan_forget();
-    host_init(&w.h, 0, nullptr);
+    host_init(&w.h);
     w.h.cfg.backend_count = 1;
     w.h.cfg.ranges = g->g;
     w.h.cfg.range_count = g->count;

@@ -82,7 +82,7 @@ static bool open_world(host_t *h, int64_t grown)
     bridge_artifact_t a;
     bool ok;
 
-    host_init(h, 0, nullptr);
+    host_init(h);
     h->cfg.budget.sparse_sets = 2;
     h->cfg.track_changes = BRIDGE_TRUE;
     h->w = bridge_create(&h->cfg, rules_hear, nullptr);

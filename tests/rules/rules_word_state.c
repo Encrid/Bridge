@@ -4,7 +4,6 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include <stdio.h>
-#include <string.h>
 
 #include "rules_word.h"
 
@@ -55,14 +54,6 @@ void word_make_message(word_plan_t *q, rules_rng_t *r)
     abi_decl_t d = abi_pos("");
 
     d.storage = BRIDGE_MESSAGE;
-    declare(q, r, d, 0);
-}
-
-void word_make_single(word_plan_t *q, rules_rng_t *r)
-{
-    abi_decl_t d = abi_pos("");
-
-    d.storage = BRIDGE_SINGLETON;
     declare(q, r, d, 0);
 }
 

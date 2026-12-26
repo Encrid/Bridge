@@ -80,7 +80,7 @@ static bool open_world(rules_world_t *s, rules_rng_t *r)
     const uint32_t count = r->state & 1 ? FIRST : 2 * PAGE - 1 - IDS;
     bridge_artifact_t a;
 
-    host_init(&s->h, 0, nullptr);
+    host_init(&s->h);
     s->h.sink = rules_hear;
     s->h.cfg.backend_count = 1;
     s->h.cfg.budget.entities = 4 * PAGE - 1;
