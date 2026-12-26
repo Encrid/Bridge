@@ -19,6 +19,9 @@ void ral_init(host_t *h);
 bool ral_create(host_t *h, rules_try_t *t);
 void ral_close(host_t *h);
 
+/* Judges the lines that a module writes in its ring with faults. */
+bool ral_try_broken(rules_rng_t *r, rules_try_t *t);
+
 void ral_state(bridge_artifact_t *a, const char *identity, const char *file);
 int ral_frame(bridge_world_t *w);
 

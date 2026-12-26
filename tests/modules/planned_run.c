@@ -144,8 +144,12 @@ static void write_counts(const test_api_t *api)
 
 TEST(sa)
 {
+    int answer;
+
     write_counts(api);
-    return (say_rows(api, 0));
+    answer = say_rows(api, 0);
+    planned_put_lines(api);
+    return (answer);
 }
 
 TEST(sb)

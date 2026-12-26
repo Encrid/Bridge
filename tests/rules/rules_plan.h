@@ -73,6 +73,10 @@
 **   writes is 1, the system sa writes 4 to 7 of them at each run.
 ** - w <at> <count>: at each run, the system sa writes the count of the list
 **   at a byte of its first type, in each row of its first table.
+** - j <lines>: 5 numbers for each line: an observer or 0, a system, a level,
+**   the place of the text from the start of the scratch arena, and its length.
+**   The system sa writes them in the ring as they are:
+**   tests/modules/planned_lines.c.
 ** A list is "-", or numbers that a comma parts. A term is
 ** <type>.<access>.<operator>, and a target term adds 16 times its field to its
 ** operator. A type, a system and an observer are each named by their place in

@@ -15,6 +15,7 @@ constexpr uint32_t PLANNED_NONE = UINT32_MAX;
 constexpr uint32_t PLANNED_CALLS = 400;
 constexpr uint32_t PLANNED_ACTORS = 8;
 constexpr uint32_t PLANNED_TURNS = 12;
+constexpr uint32_t PLANNED_LINES = 32;
 
 /*
 ** Who makes the calls of a plan: the actors ca and cb, then the observers oa
@@ -92,6 +93,9 @@ typedef struct {
     uint64_t target;
     uint32_t room;
     uint32_t queued;
+    uint32_t lines_raw[PLANNED_LINES][5];
+    uint32_t line_count;
+    uint32_t line_run;
 } planned_t;
 
 extern planned_t planned;
@@ -109,6 +113,8 @@ void planned_declare_raw(const test_api_t *api, planned_line_t *l);
 void planned_find(const test_api_t *api, planned_line_t *l);
 void planned_set_seek(const test_api_t *api, planned_line_t *l);
 void planned_seek(const test_api_t *api);
+void planned_add_lines(const test_api_t *api, planned_line_t *l);
+void planned_put_lines(const test_api_t *api);
 void planned_add_alone(const test_api_t *api, planned_line_t *l);
 void planned_add_filter(const test_api_t *api, planned_line_t *l);
 void planned_add_system(const test_api_t *api, planned_line_t *l);
