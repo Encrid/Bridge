@@ -1,0 +1,107 @@
+/*
+** Copyright (C) 2026 Enkrid
+**
+** Under the GNU Affero General Public License, version 3 only: see license.
+*/
+#include <stdio.h>
+#include <string.h>
+
+#include "rules_kept.h"
+
+/*
+** A singleton and a direct-indexed type take their bytes at declare, and so do
+** the cells of the lists of a type. A world with exactly these bytes takes the
+** type. With 16 bytes less, the module does not load, and the record names the
+** type, the bytes that it asks for and the columns:
+** docs/extern/bridge_abi.h.md, *Messages*.
+*/
+constexpr uint32_t UNFIT_WIDE = 1 << 20;
+constexpr uint32_t UNFIT_LESS = 16;
+constexpr uint32_t UNFIT_KINDS = 3;
+constexpr uint32_t UNFIT_LISTS = 3;
+
+static const char ME[] = "pa:one@0.1.0";
+
+typedef struct {
+    enum bridge_storage storage;
+    uint32_t lists;
+    uint32_t numbers;
+    uint32_t entities;
+    uint32_t size;
+} unfit_t;
+
+static void set_entities(host_t *h, void *ud)
+{
+    const unfit_t *u = ud;
+
+    h->cfg.budget.entities = u->entities;
+    h->cfg.budget.direct_indexed = 1;
+}
+
+/* Loads the type in a world of these columns, and gives the bytes in use. */
+static int try_columns(unfit_t *u, uint64_t columns, uint64_t *used)
+{
+    const plan_module_t me = { .identity = ME, .file = "planned" };
+    plan_world_t w = { .gap = BRIDGE_NONE, .columns = columns,
+        .set = set_entities, .ud = u };
+    bridge_budget_t now = {};
+    plan_t p = {};
+    int rc;
+
+    plan_add(&p, "t %u %u %u 4 pa:Row { uint32_t v[%u]; %s }", BRIDGE_STRUCT,
+        u->storage, u->size, u->numbers, u->lists ? u->lists == 1
+        ? "bridge_text_t a;" : u->lists == 2 ? "bridge_text_t a; "
+        "bridge_text_t b;" : "bridge_text_t a[3];" : "");
+    if (plan_open(&w))
+        return (-1);
+    rc = plan_load(&w, &p, &me);
+    (void)bridge_usage(w.h.w, &now, nullptr);
+    *used = now.columns;
+    plan_close(&w);
+    return (rc);
+}
+
+static void expect(const unfit_t *u, uint32_t columns, char *text, size_t room)
+{
+    const char *also = u->lists ? ", and the cells of its lists" : "";
+
+    if (u->storage == BRIDGE_SINGLETON)
+        snprintf(text, room, "type 'pa:Row' is a singleton, and [budget] "
+            "columns of %u bytes has no room for its %u bytes%s", columns,
+            u->size, also);
+    else if (u->storage == BRIDGE_TABLE)
+        snprintf(text, room, "type 'pa:Row' holds %u lists or strings, and "
+            "[budget] columns of %u bytes has no room for their cells",
+            u->lists, columns);
+    else
+        snprintf(text, room, "type 'pa:Row' is direct-indexed, and [budget] "
+            "columns of %u bytes has no room for a cell of %u bytes for each "
+            "of %u entities%s", columns, u->size, u->entities, also);
+}
+
+bool rules_unfit(rules_try_t *t)
+{
+    static const enum bridge_storage KINDS[UNFIT_KINDS] = { BRIDGE_SINGLETON,
+        BRIDGE_DIRECT_INDEXED, BRIDGE_TABLE };
+    rules_rng_t r = { t->seed * 0x9e3779b97f4a7c15ull + 83 };
+    unfit_t u = { .storage = KINDS[t->seed % UNFIT_KINDS] };
+    char text[256];
+    uint64_t need;
+    uint64_t used;
+
+    u.lists = u.storage == BRIDGE_TABLE ? 1 + rules_below(&r, UNFIT_LISTS)
+        : (uint32_t)(t->seed / UNFIT_KINDS % (UNFIT_LISTS + 1));
+    u.numbers = 8 + rules_below(&r, 40);
+    u.entities = 64 * (2 + rules_below(&r, 8));
+    u.size = 4 * u.numbers + 8 * u.lists;
+    if (try_columns(&u, UNFIT_WIDE, &need) || !need)
+        return (kept_fail(t, "no load with room: %s", plan_heard.error));
+    if (try_columns(&u, need, &used) || used != need)
+        return (kept_fail(t, "no load with the %llu bytes that it needs: %s",
+            (unsigned long long)need, plan_heard.error));
+    expect(&u, (uint32_t)need - UNFIT_LESS, text, sizeof(text));
+    if (try_columns(&u, need - UNFIT_LESS, &used) <= 0 || !plan_said(text))
+        return (kept_fail(t, "%llu bytes do not give '%s', but '%s'",
+            (unsigned long long)need - UNFIT_LESS, text, plan_heard.error));
+    return (true);
+}

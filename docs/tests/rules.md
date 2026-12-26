@@ -24,7 +24,7 @@ Each fault of the list `false` runs 1 part, with a cut of the test build or with
 | --- | --- | --- |
 | `refused` | A refused call of the host or of a module changes nothing. | `refused`, `entered` |
 | `memory` | A call of the system that fails at any place is told, and the world stays as it was. A phase asks the system for no memory. | `swept`, `memory`, `still` |
-| `stated` | A config of the host is taken, or its first fault is told and there is no world. | `create`, `deployed`, `backed`, `ranges`, `bounds`, `budget`, `reach`, `posed` |
+| `stated` | A config of the host is taken, or its first fault is told and there is no world. | `create`, `deployed`, `backed`, `ranges`, `bounds`, `budget`, `reach`, `posed`, `unfit` |
 | `descriptor` | The descriptor of a type gives the layout that C gives, or it is refused. | `declare`, `worded` |
 | `statements` | A wrong word of a call of a module is refused, and its twin with no fault is taken. | `abi-fault`, `word`, `named`, `stated`, `terms`, `found` |
 | `retype` | A type that changes keeps each value that fits its new layout. | `reload`, `relay`, `relisted`, `moved`, `swaps` |
