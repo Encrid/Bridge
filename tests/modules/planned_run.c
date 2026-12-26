@@ -109,12 +109,23 @@ static const bridge_query_t *say_query(const test_api_t *api, uint32_t k)
     return (q);
 }
 
+/* Each slice gives the first type of the plan to a new entity. */
+static void give_first(const test_api_t *api, uint32_t k)
+{
+    if (!planned.sliced[k] || !planned.gives)
+        return;
+    planned_queue(api);
+    api->attach(api, api->spawn(api), planned.types[0], planned_put_value(api,
+        0, 1));
+}
+
 /* A system that adds a type gives it to its first entity, and says it. */
 static int say_rows(const test_api_t *api, uint32_t k)
 {
     const bridge_query_t *q = say_query(api, k);
     uint64_t id;
 
+    give_first(api, k);
     if (planned.adds[k] && q->spans) {
         memcpy(&id, api->shared_base + get_blocks(api)[test_get_span(api, q,
             0, 1)[0]], sizeof(id));

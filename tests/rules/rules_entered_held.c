@@ -43,7 +43,7 @@ static bool open_world(held_t *s, bool whole, rules_try_t *t)
 
     *s = (held_t){ .w = { .wide = true } };
     plan_add(&p, "t 1 %u 4 4 pa:T { uint32_t v; }", BRIDGE_TABLE);
-    plan_add(&p, "k update %u 0 -", whole ? BRIDGE_RUN_SHARED
+    plan_add(&p, "k update %u 0 - -", whole ? BRIDGE_RUN_SHARED
         : BRIDGE_RUN_PINNED);
     return ((!plan_open(&s->w) && !plan_load(&s->w, &p, &m))
         || kept_fail(t, "no world: %s", plan_heard.error));

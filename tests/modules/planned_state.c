@@ -93,10 +93,13 @@ void planned_add_kind(const test_api_t *api, planned_line_t *l)
     st.run = (enum bridge_run)planned_read_number(l);
     term.slot = planned.types[planned_read_number(l) % PLANNED_MOST];
     st.before = put_slots(api, l, planned.systems, &st.before_count);
+    st.changes = put_slots(api, l, planned.types, &st.change_count);
     st.terms = test_put(api, &term, sizeof(term));
     st.name = test_put(api, name, 2);
     st.phase = test_put(api, phase, st.phase_len);
-    planned.drops[k] = planned.skips > 1;
+    planned.stated[0] = term;
+    planned.follows = false;
+    keep_statement(k, 1);
     planned.sliced[k] = st.run == BRIDGE_RUN_SPLIT;
     planned.systems[k] = api->add_system(api, test_put(api, &st, sizeof(st)));
 }

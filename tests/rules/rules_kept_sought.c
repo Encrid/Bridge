@@ -15,7 +15,9 @@
 ** the same in both, and the sums are the same, also after the module that
 ** declares the types unloads: docs/extern/bridge_abi.h.md, find. In half of
 ** the worlds, the module keeps each slot in its persistent memory. It reads a
-** column by it from then on, and never asks again.
+** column by it from then on, and never asks again. In the other half, it can
+** have 1 to 3 slices, and each of them gives a new entity the type pb:N. The
+** finds move the lists of the slots, which each slice reads.
 */
 constexpr uint32_t SOUGHT_TYPES = 4;
 constexpr uint32_t SOUGHT_ROUNDS = 4;
@@ -34,6 +36,7 @@ typedef struct {
     uint32_t types;
     uint32_t goes;
     bool kept;
+    uint32_t split;
 } sought_t;
 
 static void state(bridge_module_config_t *cfg, void *ud)
@@ -48,7 +51,7 @@ static bool open_world(sought_t *s, uint32_t i, rules_try_t *t)
         : "planned" };
     const plan_module_t b = { .identity = SECOND, .file = i ? "planned-four"
         : "planned-two", .reads = GRANTS, .read_count = SOUGHT_TYPES,
-        .state = state };
+        .split = (uint8_t)s->split, .guarded = true, .state = state };
     plan_t p = {};
     bool ok;
 
@@ -61,22 +64,29 @@ static bool open_world(sought_t *s, uint32_t i, rules_try_t *t)
     for (uint32_t k = 0; k < s->types; k++)
         if (s->early >> k & 1)
             plan_add(&p, "f pa:T%u 0", k);
-    plan_add(&p, "g %u pa:T %u", s->types, s->kept);
+    plan_add(&p, "g %u pa:T %u %u", s->types, s->kept, s->split > 0);
     plan_add(&p, "s update 0.1.1 - -");
+    if (s->split)
+        plan_add(&p, "k present %u 0 - 0", BRIDGE_RUN_SPLIT);
     ok = ok && !plan_load(&s->w[i], &p, &b);
     for (uint32_t k = 0; ok && k < s->runs[i]; k++)
-        ok = !bridge_run_phase(s->w[i].h.w, "update");
+        ok = !bridge_run_phase(s->w[i].h.w, "update")
+            && !bridge_run_phase(s->w[i].h.w, "present");
     return (ok || kept_fail(t, "no world: %s", plan_heard.error));
 }
 
-/* How many of the types the finds of the next phase give, or false. */
+/*
+** How many of the types the finds of the next phase give, or false. The slices
+** run after them, and no call is refused.
+*/
 static bool run(sought_t *s, uint32_t i, uint32_t *gave)
 {
     const plan_record_t *k = plan_heard.r;
 
     plan_forget();
     *gave = UINT32_MAX;
-    if (bridge_run_phase(s->w[i].h.w, "update"))
+    if (bridge_run_phase(s->w[i].h.w, "update")
+        || bridge_run_phase(s->w[i].h.w, "present") || plan_heard.error[0])
         return (false);
     for (uint32_t n = 0; n < plan_heard.count && n < PLAN_HEARD; n++)
         if (!strcmp(k[n].text, "found"))
@@ -117,6 +127,9 @@ static bool judge_round(sought_t *s, uint32_t round, rules_try_t *t)
             && judge_kept(s, round, t);
     if (t->why[0])
         return (false);
+    if (ok && plan_count_said("strange memory", SECOND))
+        return (kept_fail(t, "a system sees memory that is not as it "
+            "states"));
     if (!ok)
         return (kept_fail(t, "no round: %s", plan_heard.error));
     if (gave[0] != gave[1])
@@ -155,6 +168,7 @@ static bool try_world(sought_t *s, rules_rng_t *r, rules_try_t *t)
     s->early = rules_below(r, 1u << SOUGHT_TYPES)
         & rules_below(r, 1u << SOUGHT_TYPES);
     s->kept = rules_below(r, 2);
+    s->split = s->kept ? 0 : rules_below(r, 4);
     s->goes = rules_below(r, 2 * SOUGHT_ROUNDS);
     for (uint32_t i = 0; i < 2; i++)
         s->runs[i] = rules_below(r, 3);
@@ -176,7 +190,7 @@ bool rules_sought(rules_try_t *t)
 
     for (uint32_t i = 0; ok && i < SOUGHT_WORLDS; i++) {
         s = (sought_t){};
-        ok = try_world(&s, &r, t);
+        ok = try_world(&s, &r, t) && rules_kept_orphan(i, t);
     }
     return (ok);
 }
