@@ -138,8 +138,9 @@ def counted(config, values, phases=None):
                  if any((act, place) == ('give', 'result') or (act == 'take' and place[0].isdigit())
                         for act, _, place, _ in effects)}
     root, where = Path(values['root']), rewrite.new_tree(values, 'leaks')
+    every = {**calls, **names}
     files = rewrite.united(rewrite.each(config, values, lambda top, path, tree: rewrite.found(
-        top, path, tree, {**calls, **names}, callbacks), True))
+        top, path, tree, every, callbacks), ('found', sorted(every), sorted(callbacks)), True))
     if phases:
         phases.done('the trees')
     rewrite.copy_area(root, where, [path for (path, _, _, _), _ in files])

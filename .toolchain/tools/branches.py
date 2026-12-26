@@ -2,6 +2,7 @@
 #
 # Under the GNU Affero General Public License, version 3 only: see license.
 import fnmatch
+import hashlib
 from pathlib import Path
 
 import fail
@@ -9,6 +10,7 @@ import rewrite
 import unprobed
 from shared import die, part_of
 
+OWN = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
 DECIDED = {'IfStmt': 0, 'WhileStmt': 0, 'DoStmt': 1, 'ConditionalOperator': 0, 'ForStmt': 2}
 LOGICAL = ('&&', '||')
 UNMEASURED = ('ConstantExpr', 'UnaryExprOrTypeTraitExpr', 'GenericSelectionExpr', 'StaticAssertDecl', 'EnumDecl')
@@ -234,7 +236,7 @@ class Probing:
 def walked(root, path, found):
     probing = Probing(root)
     probing.walk(found)
-    return probing
+    return {'edits': probing.edits, 'skips': probing.skips, 'decided': probing.decided}
 
 
 def rewritten(text, path, edits, prefix, part, outer=(0, '', '')):
@@ -275,7 +277,7 @@ def mine(config, path, named, claimed=None):
 def gathered(found, probings, only=None):
     for probing in probings:
         for name, tables in found.items():
-            for path, table in getattr(probing, name).items():
+            for path, table in probing[name].items():
                 if only is None or path in only:
                     tables.setdefault(path, type(table)()).update(table)
 
@@ -286,7 +288,7 @@ def headers_probed(config, values, found):
     headers = {path for path in missing if path.endswith('.h')}
     if headers:
         gathered(found, [probing for probing, _ in rewrite.each(
-            config, values, lambda top, path, tree: walked(top, path, tree), tests=rewrite.EVERY,
+            config, values, lambda top, path, tree: walked(top, path, tree), ('walked', OWN), tests=rewrite.EVERY,
             picked=unprobed.tests_reading(root, headers))], headers)
     return unprobed.rows_of(config, values, missing.difference(*found.values()))
 
@@ -295,13 +297,14 @@ def probed(config, values, named=(), claimed=None):
     calls, root = fail.listed(config, values), Path(values['root'])
     edits, skips, outers, decided = {}, {}, {}, {}
     trees = rewrite.each(config, values, lambda top, path, tree: (walked(top, path, tree),
-                                                                  rewrite.found(top, path, tree, calls)))
+                                                                  rewrite.found(top, path, tree, calls)),
+                         ('probed', OWN, sorted(calls)))
     for (probing, _), _ in trees:
-        for path, table in probing.edits.items():
+        for path, table in probing['edits'].items():
             edits.setdefault(path, {}).update(table)
-        for path, table in probing.skips.items():
+        for path, table in probing['skips'].items():
             skips.setdefault(path, {}).update(table)
-        for path, spots in probing.decided.items():
+        for path, spots in probing['decided'].items():
             decided.setdefault(path, set()).update(spots)
     missing = headers_probed(config, values, {'edits': edits, 'skips': skips, 'decided': decided})
     for (name, used, declared, _), parts in rewrite.united([(found, parts) for (_, found), parts in trees]):
