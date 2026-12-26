@@ -42,6 +42,8 @@ typedef struct {
 void backed_draw_path(backed_t *b);
 void backed_draw_settings(backed_t *b, char *text, size_t room);
 uint32_t backed_draw_capabilities(backed_t *b);
+bool backed_try_bytes(backed_t *b, plan_world_t *w, const plan_t *p,
+    rules_try_t *t);
 bool backed_try_modules(backed_t *b, uint32_t can, rules_try_t *t);
 
 #endif

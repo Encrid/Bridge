@@ -107,9 +107,10 @@ static const bridge_query_t *say_query(const test_api_t *api, uint32_t k)
     uint32_t rows = 0;
 
     if (!k) {
-        api->spend(api, planned.units);
+        planned_work(api, planned.sliced[k]);
         planned_write_share(api);
-        planned_seek(api);
+        if (planned.gives != 2)
+            planned_seek(api);
         planned_call_late(api, 0);
     }
     if (!planned_see(api, k))
@@ -134,7 +135,7 @@ static const bridge_query_t *say_query(const test_api_t *api, uint32_t k)
 /* Each slice gives the first type of the plan to a new entity. */
 static void give_first(const test_api_t *api, uint32_t k)
 {
-    if (!planned.sliced[k] || !planned.gives)
+    if (!planned.sliced[k] || planned.gives != 1)
         return;
     planned_queue(api);
     api->attach(api, api->spawn(api), planned.types[0], planned_put_value(api,

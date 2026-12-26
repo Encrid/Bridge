@@ -167,6 +167,7 @@ TEST(shutdown)
     int answer;
 
     planned_tell_end(api);
+    planned_rest(api);
     planned_call_late(api, 1);
     answer = planned_act(api, PLANNED_ENDS);
     return (planned_end(api, planned.last) | answer);
