@@ -1345,8 +1345,8 @@ An item of an array of `count` items is `count` times smaller than the field.
 
 - The types change only in `bridge_load`, `bridge_unload` and `bridge_reload`. Thus each call of one phase sees the same list.
 - An index can change at each load, unload and reload. A module keeps a name, and not an index.
-- In a reload of a list, a module sees the new declaration of a type after the module before it declared it.
-- Thus a host puts a module that declares from `describe` after the declarers of those types in the list.
+- In a reload of a list, the new instances start in load order: `docs/extern/bridge.h.md`, *bridge_reload*. A module sees the new declaration of each type that a module before it declared.
+- Thus a host loads a module that declares from `describe` after the declarers of those types. The order of the list of the reload does not matter.
 - A module that declares a type from `describe` is a declarer. A change of the layout then needs it in the list of the reload.
 
 A module sees every type, its own and those of the other modules. A declaration is no data, and the grants still guard each value.
@@ -1385,7 +1385,8 @@ An image holds which types each module found in a phase, and their slots. So aft
 A slot that the module found here and not there is gone: `find` gives `BRIDGE_NO_SLOT` for its type until the module asks again.
 
 A module that keeps a slot of a phase keeps it in the world, for example in its persistent memory. Then the slot comes from the image with the types: *The state of a module*.
-A slot of a phase only reads. No system can state it among its changes, so a write by it is refused: *add_system*.
+A system only reads by a slot of a phase. It cannot state the slot among its changes, so a write by it is refused: *add_system*.
+In `shutdown`, and for a `bridge_write` of the host as the module, only the grants of the module decide.
 
 ## queued
 

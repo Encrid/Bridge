@@ -267,6 +267,7 @@ struct module {
     uint32_t mark_at;
     module_t *reloads;
     bool regrouping;
+    module_t *anew;
     module_t *lender;
     uint32_t lent;
     uint32_t range;

@@ -38,20 +38,13 @@ static const module_t *find_declarer(const module_t *m,
     const declared_type_t *type)
 {
     const module_t *o = m->w->modules;
-    uint32_t d;
+    const module_t *rival = nullptr;
 
-    while (o) {
-        d = 0;
-        while (o != m->reloads && !o->regrouping
-            && d < o->declared_count + o->asked_count
-            && o->declared[d] != type)
-            d++;
-        if (o != m->reloads && !o->regrouping
-            && d < o->declared_count + o->asked_count)
-            return (o);
+    while (o && !rival) {
+        rival = abi_find_rival(o, m, type);
         o = o->next;
     }
-    return (nullptr);
+    return (rival);
 }
 
 const declared_type_t *abi_find_holder(const module_t *m,

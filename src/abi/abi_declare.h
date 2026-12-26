@@ -74,6 +74,9 @@ bool abi_is_foreign(const module_t *m, const char *name);
 
 bool abi_find_type(void *ctx, const char *bare, schema_named_t *named);
 
+const module_t *abi_find_rival(const module_t *o, const module_t *m,
+    const declared_type_t *c);
+
 void abi_say_others(const module_t *m, const declared_type_t *c,
     abi_others_t *others);
 

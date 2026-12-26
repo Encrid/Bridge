@@ -10,11 +10,14 @@ The list is replaced at one barrier, or not at all.
 Every member must run on a backend that holds both instances at once, or Bridge refuses the list and names the member.
 Bridge marks each old as regrouping before any new instance starts.
 A member whose old is marked already names that module a second time, also with another version, so Bridge refuses the list.
+
 So a member that supersedes a shared type does not read another member of the list as a rival declarer.
+A member that started keeps the types that it declared or found. Its old names it in `anew`, so a later member cannot change such a type.
+`docs/intern/reload/reload_order.c.md` tells in which order the members start.
 
 ## The order of the steps
 
-1. It validates every member, and marks each old as regrouping.
+1. It puts the members in the order of their load, validates each one, and marks each old as regrouping.
 2. It grows, records and starts each new instance beside its old.
 3. It checks the schedule once, for the whole list.
 4. It moves the rows once, for every changed type of the list.
