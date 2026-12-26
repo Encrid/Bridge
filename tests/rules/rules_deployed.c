@@ -133,11 +133,15 @@ static bool try_sinkless(rules_try_t *t)
     host_t h;
 
     host_init(&h, 0, nullptr);
+    plan_forget();
     w = bridge_create(&h.cfg, nullptr, nullptr);
     if (!w)
-        return (true);
+        w = bridge_create(nullptr, plan_hear, nullptr);
+    if (!w)
+        return (!plan_heard.count || kept_fail(t, "a world with no sink or "
+            "no config says %s", plan_heard.error));
     (void)bridge_destroy(w);
-    return (kept_fail(t, "a world with no sink is made"));
+    return (kept_fail(t, "a world with no sink or no config is made"));
 }
 
 bool rules_deployed(rules_try_t *t)

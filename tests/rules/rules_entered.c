@@ -218,5 +218,6 @@ bool rules_entered(rules_try_t *t)
         ok = kept_fail(t, "the world differs from its twin");
     printf("entered: seed %llu: %u frames\n", (unsigned long long)t->seed,
         ENTERED_FRAMES);
-    return (ok && entered_try_held(t->seed, t));
+    return (ok && entered_try_held(t->seed, t)
+        && entered_try_rooms(t));
 }
