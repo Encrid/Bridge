@@ -24,6 +24,7 @@ It runs between 2 batches. A thread that wakes late finds no job left, so it doe
 
 `pool_destroy` sets `quit`, and then, for each worker that runs, sets its event, waits for its thread to end and frees its event.
 Then it frees the event `done`, the workers and the indexes of `order`.
+The wait has no limit, so the caller must not hold the loader lock of Windows: `docs/extern/bridge.h.md`, *bridge_destroy*.
 
 ## Functions
 
