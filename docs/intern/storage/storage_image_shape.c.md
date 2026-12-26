@@ -19,6 +19,9 @@ An apply refuses an image whose shape differs from the world.
 Each knob changes what a run does with the same state, so a peer with another knob would part from the world.
 The sum leaves out the order of the systems, since an apply sorts the systems as the image lists them.
 
+The hash of the shape starts from `IMAGE_SHAPE_BASIS`, which is not the usual start value of FNV-1a.
+No page of `docs/extern` tells how the shape is hashed, so the value stays.
+
 ## Functions
 
 | Function | Result |
@@ -27,4 +30,4 @@ The sum leaves out the order of the systems, since an apply sorts the systems as
 | `put_knobs` | Puts the knobs and the id ranges. |
 | `put_order` | Puts the phases and the pairs of `[order]`. |
 | `put_systems` | Puts the count of the systems and the sum of the hashes of their names. |
-| `storage_image_shape` | Gives the FNV-1a hash of the shape. |
+| `storage_image_shape` | Gives the hash of the shape: FNV-1a from `IMAGE_SHAPE_BASIS`, a start value of its own. |

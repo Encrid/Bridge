@@ -12,7 +12,7 @@
 static inline uint64_t hash_fnv1a(const void *bytes, size_t len)
 {
     const uint8_t *at = bytes;
-    uint64_t h = 1'469'598'103'934'665'603ull;
+    uint64_t h = 14'695'981'039'346'656'037ull;
     size_t i = 0;
 
     while (i < len) {
