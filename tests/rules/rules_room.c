@@ -6,7 +6,7 @@
 #include <stdio.h>
 
 #include "played.h"
-#include "rules_plan.h"
+#include "rules_kept.h"
 #include "rules_spoiled.h"
 
 constexpr uint32_t ROOM_TYPES = 3;
@@ -15,6 +15,7 @@ constexpr uint32_t ROOM_WORLDS = 16;
 constexpr uint32_t ROOM_FRAMES = 6;
 constexpr uint32_t ROOM_CLONES = 12;
 constexpr uint32_t ROOM_REFS = 60;
+constexpr uint32_t ROOM_OLD = 8;
 
 static const char ME[] = "pa:one@0.1.0";
 static const char *const NAMES[ROOM_TYPES] = { "pa:Row", "pa:Near",
@@ -66,15 +67,18 @@ static void state_clones(plan_t *p, bool refs)
         plan_add(p, "c 0 %u %s", i, line);
 }
 
-/* How many changes the last record says that the barrier did not apply. */
+/* How many changes a record says that the barrier did not apply. */
 static uint32_t read_unapplied(void)
 {
     static const char KEY[] = "Not applied, of the changes it asked: ";
-    const char *at = strstr(plan_heard.error, KEY);
+    const char *at = nullptr;
     uint32_t n = 0;
 
+    for (uint32_t k = 0; !at && k < plan_heard.count && k < PLAN_HEARD; k++)
+        at = strstr(plan_heard.r[k].text, KEY);
     return (at && sscanf(at + sizeof(KEY) - 1, "%u", &n) == 1 ? n : 0);
 }
+
 /* A world of 1 table type and 2 sparse sets, with that much of columns. */
 static bool open_with(room_world_t *s, uint64_t columns)
 {
@@ -161,15 +165,44 @@ static bool check_one(room_world_t *s, uint32_t i, rules_try_t *t)
     return (!t->why[0]);
 }
 
+/*
+** Gives the last ids of the world back, until new ones take their places. The
+** edits of the old ids name no entity, so no budget counts them.
+*/
+static bool renew(room_world_t *s, bridge_edit_t *e)
+{
+    static const uint32_t zero[16];
+    uint64_t *last = s->ids + ROOM_IDS - ROOM_OLD;
+    bridge_edit_t gone[ROOM_OLD] = {};
+    bool taken = false;
+
+    for (uint32_t i = 0; i < ROOM_OLD; i++)
+        e[i] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, s->types[i % ROOM_TYPES],
+            last[i], zero };
+    for (uint32_t k = 0; !taken && k < ROOM_IDS; k++) {
+        for (uint32_t i = 0; i < ROOM_OLD; i++)
+            gone[i] = (bridge_edit_t){ .kind = BRIDGE_EDIT_DESTROY,
+                .id = last[i] };
+        if (bridge_write(s->w.h.w, ME, gone, ROOM_OLD)
+            || bridge_spawn(s->w.h.w, ME, last, ROOM_OLD))
+            return (false);
+        for (uint32_t i = 0; i < ROOM_OLD * ROOM_OLD; i++)
+            taken = taken || (uint32_t)last[i / ROOM_OLD]
+                == (uint32_t)e[i % ROOM_OLD].id;
+    }
+    return (taken);
+}
+
 static bool run_trial(room_world_t *s, rules_rng_t *r, rules_try_t *t)
 {
-    static bridge_edit_t e[ROOM_IDS * ROOM_TYPES];
-    uint32_t n = 0;
+    static bridge_edit_t e[ROOM_IDS * ROOM_TYPES + ROOM_OLD];
+    uint32_t n = ROOM_OLD;
     uint32_t told;
     bool ok = true;
 
     for (uint32_t k = 0; k < ROOM_TYPES; k++)
         s->types[k] = plan_find_type(s->w.h.w, NAMES[k]);
+    ok = renew(s, e) || kept_fail(t, "no new ids: %s", plan_heard.error);
     for (uint32_t i = 0; i < ROOM_IDS; i++) {
         s->wants[i] = i < ROOM_TYPES ? 1u << i : 1 + rules_below(r, 7);
         n += ask(s, i, e + n);
