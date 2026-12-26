@@ -5,7 +5,7 @@ targets = ["x86_64-windows-gnu", "x86_64-linux-gnu", "aarch64-macos", "aarch64-l
 [test]
 no_reason = 58
 no_inputs = 1
-refusal = '^Traceback \(most recent call last\):|ERROR: AddressSanitizer|ERROR: LeakSanitizer|runtime error:|Assertion failed:|Assertion .+ failed\.'
+refusal = '^Traceback \(most recent call last\):|ERROR: AddressSanitizer|ERROR: LeakSanitizer|runtime error:|Assertion failed:|Assertion .+ failed\.|^no (rule|cut) .|^no (seed in the file|messages in the documents|mode)'
 cases = "tests/shared/cases"
 timeout = 120
 copies = 2

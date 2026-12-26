@@ -505,6 +505,8 @@ def judged(config, group, broken, run):
     refused = unclaimed(config, '\n'.join(said for _, said in ends), named_of(claims, mine) + mine[MEANT])
     if refused and not (broken and held):
         return False, (ONLY if broken else UNNAMED) % refused[0], ends
+    if broken and not held and code and not any(said.strip() for _, said in ends):
+        return False, SILENT % status(code), ends
     return varied(held, broken, claims[:1], ends[0][1], mine.get('seeds')) + (ends,)
 
 
@@ -721,6 +723,7 @@ MEANT = 'the refusals that the false inputs of a run cause'
 RAN = 'the programs of a run'
 CRASHES = 'if the false variant of a run states a crash'
 ONLY = 'fails only by a refusal, not by its claim: %s'
+SILENT = 'proves no claim: the command ended with %s and wrote nothing'
 UNNAMED = 'refused, and no claim names it: %s'
 USE = re.compile(r'[A-Za-z0-9_-]+')
 GIVEN = {'masks': None, 'seeds': None, 'broken': False}
