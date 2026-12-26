@@ -11,13 +11,15 @@
 /*
 ** A singleton and a direct-indexed type take their bytes at declare, and so do
 ** the cells of the lists of a type. A world with exactly these bytes takes the
-** type. With 16 bytes less, the module does not load, and the record names the
-** type, the bytes that it asks for and the columns:
+** type. They are the bytes of the values and of the cells, and at most 96 more
+** for their places. With 16 less, the module does not load, and the record
+** names the type, the bytes that it asks for and the columns:
 ** docs/extern/bridge_abi.h.md, *Messages*. No columns have room for a type of
 ** 2^31 bytes or more.
 */
 constexpr uint32_t UNFIT_WIDE = 1 << 20;
 constexpr uint32_t UNFIT_LESS = 16;
+constexpr uint32_t UNFIT_SLACK = 96;
 constexpr uint32_t UNFIT_KINDS = 3;
 constexpr uint32_t UNFIT_LISTS = 3;
 
@@ -60,6 +62,15 @@ static int try_columns(unfit_t *u, uint64_t columns, uint64_t *used)
     *used = now.columns;
     plan_close(&w);
     return (rc);
+}
+
+/* The bytes of the values, and a cell of 8 bytes for each list of each. */
+static uint64_t count_bytes(const unfit_t *u)
+{
+    const uint64_t holders = u->storage == BRIDGE_SINGLETON ? 1 : u->entities;
+
+    return (holders * (8ull * u->lists + (u->storage == BRIDGE_TABLE ? 0
+        : u->size)));
 }
 
 static void expect(const unfit_t *u, uint32_t columns, char *text, size_t room)
@@ -110,6 +121,10 @@ bool rules_unfit(rules_try_t *t)
     u.size = 4 * u.numbers + 8 * u.lists;
     if (try_columns(&u, UNFIT_WIDE, &need) || !need)
         return (kept_fail(t, "no load with room: %s", plan_heard.error));
+    if (need < count_bytes(&u) || need > count_bytes(&u) + UNFIT_SLACK)
+        return (kept_fail(t, "a type takes %llu bytes, and its values have "
+            "%llu", (unsigned long long)need,
+            (unsigned long long)count_bytes(&u)));
     if (try_columns(&u, need, &used) || used != need)
         return (kept_fail(t, "no load with the %llu bytes that it needs: %s",
             (unsigned long long)need, plan_heard.error));

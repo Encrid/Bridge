@@ -3,6 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include <stdlib.h>
 #include <string.h>
 
 #include "rules_kept_handover.h"
@@ -167,6 +168,7 @@ bool rules_refail(rules_try_t *t)
         handover_learn(&s, false);
     ok = ok && add_module(&s, "adder:adder@0.1.0", "handover-adder", t)
         && fail(&s, &r, t) && go_on(&s, rules_below(&r, 2), t);
+    free(s.last.at);
     plan_close(&s.w);
     return (ok);
 }

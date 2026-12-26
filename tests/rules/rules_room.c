@@ -263,6 +263,19 @@ static bool run_trial(room_world_t *s, rules_rng_t *r, rules_try_t *t)
     return (ok);
 }
 
+/* A clone that the write left has no room: a row of its type has none too. */
+static bool has_none(const room_world_t *s, rules_try_t *t)
+{
+    static const uint32_t zero[16];
+    const uint32_t type = plan_find_type(s->w.h.w, NAMES[0]);
+    const bridge_edit_t e = { BRIDGE_EDIT_ATTACH, type, s->ids[0], zero };
+
+    (void)bridge_write(s->w.h.w, ME, &e, 1);
+    return (bridge_read_value(s->w.h.w, s->ids[0], type, (bridge_buffer_t){})
+        % 3 == 0 || kept_fail(t, "clones are left for want of room, and a "
+        "row of their type fits right after"));
+}
+
 /* The clones of a frame are there, or the record counts them. */
 static bool run_clones(room_world_t *s, rules_rng_t *r, rules_try_t *t)
 {
@@ -292,6 +305,9 @@ static bool run_clones(room_world_t *s, rules_rng_t *r, rules_try_t *t)
             snprintf(t->why, sizeof(t->why), "frame %u: %u entities, and %u "
                 "with the clones that the record does not count: %s", i, has,
                 want, plan_heard.error);
+        if (!t->why[0] && !s->refs && i > 1 && read_unapplied()
+            && !has_none(s, t))
+            break;
     }
     plan_close(&s->w);
     s->clones = false;

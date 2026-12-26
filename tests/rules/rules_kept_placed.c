@@ -197,7 +197,7 @@ static bool fill_world(placed_t *s, rules_rng_t *r, rules_try_t *t)
 }
 
 /* The usage counts each entity that is alive, and what the module holds. */
-static bool judge_usage(const placed_t *s, uint64_t *first, rules_try_t *t)
+static bool judge_usage(const placed_t *s, rules_try_t *t)
 {
     bridge_module_usage_row_t row = {};
     bridge_budget_t used = {};
@@ -208,9 +208,7 @@ static bool judge_usage(const placed_t *s, uint64_t *first, rules_try_t *t)
     if (bridge_usage(s->w.h.w, &used, nullptr)
         || bridge_module_usage(s->w.h.w, &row, 1) != 1)
         return (kept_fail(t, "no usage: %s", plan_heard.error));
-    if (!*first)
-        *first = used.entities - row.entities - alive;
-    return (used.entities == *first + row.entities + alive || kept_fail(t,
+    return (used.entities == row.entities + alive || kept_fail(t,
         "the usage is %llu entities, with %llu of the module and %llu alive",
         (unsigned long long)used.entities, (unsigned long long)row.entities,
         (unsigned long long)alive));
@@ -321,9 +319,7 @@ bool rules_placed(rules_try_t *t)
     bool ok = true;
 
     for (uint32_t i = 0; ok && i < 4; i++) {
-        uint64_t first = 0;
-
-        ok = open_world(&s, &r, t) && judge_usage(&s, &first, t)
+        ok = open_world(&s, &r, t) && judge_usage(&s, t)
             && (i % 2 || fill_world(&s, &r, t));
         for (uint32_t k = 0; ok && k < PLACED_STEPS; k++) {
             const uint32_t op = rules_below(&r, 9);
@@ -332,7 +328,7 @@ bool rules_placed(rules_try_t *t)
             ok = op < 2 ? try_in(&s, &r, t) : op < 4 ? try_at(&s, &r, t)
                 : op < 7 ? try_spawn(&s, &r, t) : op < 8
                 ? try_destroy(&s, 4, &r, t) : try_image(&s, &r, t);
-            ok = ok && judge_usage(&s, &first, t);
+            ok = ok && judge_usage(&s, t);
         }
         plan_forget();
         ok = ok && try_destroy(&s, 1, &r, t);

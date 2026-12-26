@@ -9,6 +9,7 @@
     #include "rules.h"
 
 constexpr uint32_t RAL_MOST = 8;
+constexpr uint32_t RAL_REACHED = 64;
 
 typedef struct {
     const char *identity;

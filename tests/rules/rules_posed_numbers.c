@@ -14,10 +14,18 @@ static const char *const LIMITS[POSED_LIMITS] = { "max_system_failures",
 static const char *const AMOUNTS[POSED_AMOUNTS] = { "spawns", "persistent",
     "changes", "loss_count" };
 
-/* 0, the word that the other kind of number takes, or a lower number. */
-static int64_t draw_bad(posed_t *p, int64_t other)
+/*
+** The number of a kind and a field. Each seed takes the next 2 of them, so
+** that a row of seeds takes each one.
+*/
+static uint32_t take_pair(posed_t *p, uint32_t amounts, uint32_t fields)
 {
-    const uint32_t k = rules_below(&p->r, 4);
+    return ((2 * p->seed + p->turns[amounts]++) % (4 * fields));
+}
+
+/* 0, the word that the other kind of number takes, or a lower number. */
+static int64_t draw_bad(posed_t *p, uint32_t k, int64_t other)
+{
 
     if (k == 3)
         return (INT64_MIN + rules_below(&p->r, 9));
@@ -30,9 +38,10 @@ static void break_limit(posed_t *p)
     int64_t *const at[POSED_LIMITS] = { &c->max_system_failures,
         &c->work_limit, &c->memory_limit, &c->element_limit,
         &c->init_timeout, &c->reload_timeout, &c->shutdown_timeout };
-    const uint32_t k = rules_below(&p->r, POSED_LIMITS);
+    const uint32_t pair = take_pair(p, 0, POSED_LIMITS);
+    const uint32_t k = pair % POSED_LIMITS;
 
-    *at[k] = draw_bad(p, BRIDGE_NONE);
+    *at[k] = draw_bad(p, pair / POSED_LIMITS, BRIDGE_NONE);
     if (*at[k])
         posed_say(p, "%s is %lld, which is neither a limit nor "
             "BRIDGE_NO_LIMIT", LIMITS[k], (long long)*at[k]);
@@ -45,9 +54,10 @@ static void break_amount(posed_t *p)
     bridge_module_config_t *c = &p->a.cfg;
     int64_t *const at[POSED_AMOUNTS] = { &c->spawns, &c->persistent,
         &c->changes, &c->loss_count };
-    const uint32_t k = rules_below(&p->r, POSED_AMOUNTS);
+    const uint32_t pair = take_pair(p, 1, POSED_AMOUNTS);
+    const uint32_t k = pair % POSED_AMOUNTS;
 
-    *at[k] = draw_bad(p, BRIDGE_NO_LIMIT);
+    *at[k] = draw_bad(p, pair / POSED_AMOUNTS, BRIDGE_NO_LIMIT);
     if (*at[k])
         posed_say(p, "%s is %lld, which is neither an amount nor "
             "BRIDGE_NONE", AMOUNTS[k], (long long)*at[k]);
@@ -60,7 +70,7 @@ static void unset_size(posed_t *p)
     bridge_module_config_t *c = &p->a.cfg;
     uint32_t *const at[3] = { &c->scratch, &c->log_ring, &c->spans };
     static const char *const NAMES[3] = { "scratch", "log_ring", "spans" };
-    const uint32_t k = rules_below(&p->r, 3);
+    const uint32_t k = p->seed % 3;
 
     *at[k] = 0;
     posed_say(p, "%s is unset", NAMES[k]);

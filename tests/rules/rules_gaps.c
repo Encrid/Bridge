@@ -236,6 +236,39 @@ static bool judge(const gaps_t *s, uint32_t f, rules_try_t *t)
         s->said[n]));
 }
 
+/*
+** With no clock, Bridge reads that of the platform. A gap of an hour holds the
+** line of a system that fails again. A gap of 1 ms lets it out at some run, and
+** the time of the system comes to more than 0. No line is late by the load of
+** the machine, as each wait has 2^24 runs.
+*/
+static bool try_platform(bool lengthy, rules_try_t *t)
+{
+    plan_world_t w = { .gap = lengthy ? 3'600'000 : 1, .profile = true };
+    const plan_module_t m = { .identity = ME, .file = "planned",
+        .failures = BRIDGE_NO_LIMIT };
+    bridge_profile_row_t row = {};
+    plan_t p = {};
+    uint32_t said = 0;
+    bool ok;
+
+    plan_add(&p, "s update - - -");
+    plan_add(&p, "r 0 0 1");
+    ok = !plan_open(&w) && !plan_load(&w, &p, &m);
+    for (uint32_t i = 0; ok && i < 1u << 24 && (i < 3 || !row.nanos
+        || (!lengthy && said < 2)); i++) {
+        plan_forget();
+        ok = !bridge_run_phase(w.h.w, "update")
+            && bridge_profile(w.h.w, &row, 1) == 1;
+        said += plan_said("system 'sa' failed: it answered 3");
+    }
+    plan_close(&w);
+    return ((ok && row.nanos && (lengthy ? said == 1 : said == 2))
+        || kept_fail(t, "with the clock of the platform, %u lines come, and "
+        "the system takes %llu ns: %s", said, (unsigned long long)row.nanos,
+        plan_heard.error));
+}
+
 bool rules_gaps(rules_try_t *t)
 {
     static gaps_t s;
@@ -261,6 +294,7 @@ bool rules_gaps(rules_try_t *t)
         account(&s, f);
         ok = ok && judge(&s, f, t);
     }
+    ok = ok && try_platform(t->seed % 2 != 0, t);
     plan_forget();
     s.said_count = 0;
     flush(&s);

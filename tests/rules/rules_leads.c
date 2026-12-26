@@ -171,6 +171,7 @@ static bool match(leads_t *s, uint32_t i, rules_try_t *t)
     uint64_t ids[LEADS_IDS] = {};
     uint32_t mask = 0;
     uint32_t want = 0;
+    uint32_t times = 0;
     int got;
 
     for (uint32_t n = 0; n < s->terms[i]; n++) {
@@ -187,7 +188,9 @@ static bool match(leads_t *s, uint32_t i, rules_try_t *t)
             continue;
         want++;
         for (uint32_t n = 0; n < LEADS_IDS; n++)
-            got -= ids[n] == s->ids[k];
+            times += ids[n] == s->ids[k];
+        got -= times == 1;
+        times = 0;
     }
     return (!got || kept_fail(t, "a match of the types %x differs in %d of "
         "%u entities", mask, got, want));
