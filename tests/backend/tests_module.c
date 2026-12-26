@@ -24,6 +24,7 @@ constexpr uint32_t TESTS_CROWD = 64;
 
 BACKEND_EXPORT void memory_release(backend_memory_t *m)
 {
+    (void)tests_live(TESTS_MEMORY, -1);
     free(m);
 }
 
@@ -81,6 +82,7 @@ BACKEND_EXPORT backend_module_t *module_compile([[maybe_unused]] backend_t *b,
     m->lone = os_lib_get_symbol(lib, "test_import_shared_only") != nullptr;
     m->unanswered = os_lib_get_symbol(lib, "test_answer_nothing") != nullptr;
     m->demands = source->demands;
+    (void)tests_live(TESTS_IMAGE, 1);
     draw_imports(m);
     m->reshaped = tests_find_reshape(lib);
     m->header = os_lib_get_symbol(lib, "test_old_header") ? 128u : 0u;
@@ -132,6 +134,7 @@ BACKEND_EXPORT uint32_t module_list_imports(backend_module_t *m,
 
 BACKEND_EXPORT void module_destroy(backend_module_t *m)
 {
+    (void)tests_live(TESTS_IMAGE, -1);
     os_lib_close(m->lib);
     free(m);
 }

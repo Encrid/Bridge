@@ -29,10 +29,21 @@ static const backed_demand_t DEMANDS[BACKED_DEMANDS] = {
     { "split", BACKED_SIDE | BACKED_COPY, 2 }
 };
 
+/* Whether the module uses 1 more than the most of each limit, or the most. */
 typedef struct {
     bool wants[BACKED_DEMANDS];
+    bool over[4];
     bool fixed;
 } backed_wants_t;
+
+/* The timeout of a reload is as long as that of an init. */
+static void add_use(plan_t *p, const backed_wants_t *x)
+{
+    plan_add(p, "s update - - -");
+    plan_add(p, "u %u %u %u %u", (uint32_t)DEMANDS[1].much + x->over[1],
+        (uint32_t)DEMANDS[2].much + x->over[2], (uint32_t)DEMANDS[3].much
+        + x->over[3], (uint32_t)DEMANDS[0].much + x->over[0]);
+}
 
 /* All of the 8 abilities, but each of them is absent 1 time in 6. */
 uint32_t backed_draw_capabilities(backed_t *b)
@@ -80,21 +91,51 @@ static void expect(backed_t *b, const backed_wants_t *x, uint32_t can)
     if (x->wants[6] && x->fixed)
         snprintf(b->says, sizeof(b->says), "is refused: hot_reload is "
             "stated, and its author states it is not reloadable");
+    else if (x->wants[3] && x->over[3])
+        snprintf(b->says, sizeof(b->says), "trapped: the timeout passed");
 }
 
-static bool run(plan_world_t *w, const char *identity, rules_try_t *t)
+/* A start tells the limit of its memory and its elements, if it passes it. */
+static bool grows(const backed_wants_t *x, const char *identity,
+    rules_try_t *t)
 {
+    static const char *const SAYS[2] = { "memory", "elements" };
+
+    for (uint32_t i = 0; i < 2; i++)
+        if (plan_count_said(SAYS[i], identity) != (x->wants[1 + i]
+            && x->over[1 + i]))
+            return (kept_fail(t, "%s passes its limit of %s: %u, %u",
+                identity, SAYS[i], x->wants[1 + i], x->over[1 + i]));
+    return (true);
+}
+
+static bool run(plan_world_t *w, const backed_wants_t *x,
+    const char *identity, rules_try_t *t)
+{
+    const bool ends = x->wants[0] && x->over[0];
+    int got;
+
+    if (!grows(x, identity, t))
+        return (false);
     plan_forget();
-    return ((!bridge_run_phase(w->h.w, "update") && plan_count_said("ran",
-        identity) == 1) || kept_fail(t, "%s does not run: %s", identity,
+    got = bridge_run_phase(w->h.w, "update");
+    return ((!got && plan_count_said("ran", identity) == !ends && (!ends
+        || plan_said("trapped: the work limit is used up"))) || kept_fail(t,
+        "%s does not run as its work limit tells: %s", identity,
         plan_heard.error));
 }
 
-/* A list that names a module 2 times is refused, and then 1 reload is not. */
+/*
+** A list that names a module 2 times is refused, and then 1 reload is not, if
+** its reload ends in time. A backend that can not reload side by side has shut
+** the old module down before that, so the module is stopped.
+*/
 static bool try_again(backed_t *b, plan_world_t *w, const plan_t *p,
     const plan_module_t *m, uint32_t can, rules_try_t *t)
 {
     static plan_stated_t s;
+    const backed_wants_t *x = m->ud;
+    const bool late = x->wants[4] && x->over[3];
     bridge_artifact_t twice[2];
 
     plan_state(&s, w, p, m);
@@ -104,26 +145,34 @@ static bool try_again(backed_t *b, plan_world_t *w, const plan_t *p,
         m->identity, can & BACKED_SIDE ? "the group names it twice"
         : "a group needs every module on a backend that reloads side by "
         "side");
+    plan_forget();
     if (bridge_reload(w->h.w, twice, 2) != 1 || !plan_said(b->says))
         return (kept_fail(t, "a list of 2 says \"%s\", and not \"%s\"",
             plan_heard.error, b->says));
-    if (!run(w, m->identity, t))
-        return (false);
-    return ((!bridge_reload(w->h.w, twice, 1) || kept_fail(t, "%s is not "
-        "reloaded: %s", m->identity, plan_heard.error))
-        && run(w, m->identity, t));
+    plan_forget();
+    if (bridge_reload(w->h.w, twice, 1) != late || (late
+        && !plan_said("trapped: the timeout passed")))
+        return (kept_fail(t, "a reload of %s that is %s: %s", m->identity,
+            late ? "late" : "in time", plan_heard.error));
+    if (!late || can & BACKED_SIDE)
+        return (run(w, x, m->identity, t));
+    plan_forget();
+    return ((!bridge_run_phase(w->h.w, "update") && !plan_heard.count)
+        || kept_fail(t, "%s is not stopped: %s", m->identity,
+            plan_heard.error));
 }
 
-static bool judge(backed_t *b, plan_world_t *w, const char *identity,
+static bool judge(backed_t *b, plan_world_t *w, const plan_module_t *m,
     int got, rules_try_t *t)
 {
     if ((got != 0) != (b->says[0] != '\0'))
-        return (kept_fail(t, "%s %s, and the model says \"%s\": %s", identity,
-            got ? "is refused" : "loads", b->says, plan_heard.error));
+        return (kept_fail(t, "%s %s, and the model says \"%s\": %s",
+            m->identity, got ? "is refused" : "loads", b->says,
+            plan_heard.error));
     if (got)
         return (plan_said(b->says) || kept_fail(t, "%s says \"%s\", and not "
-            "\"%s\"", identity, plan_heard.error, b->says));
-    return (run(w, identity, t));
+            "\"%s\"", m->identity, plan_heard.error, b->says));
+    return (run(w, m->ud, m->identity, t));
 }
 
 /* A backend that defines no entry for a module: the module does not load. */
@@ -147,10 +196,9 @@ bool backed_try_modules(backed_t *b, uint32_t can, rules_try_t *t)
     static const char *const NAMES[BACKED_MODULES] = { "pa:one@0.1.0",
         "pb:two@0.1.0", "pa:three@0.1.0" };
     plan_world_t w = { .h = b->h };
-    plan_t p = {};
+    plan_t p;
     bool ok = true;
 
-    plan_add(&p, "s update - - -");
     for (uint32_t i = 0; ok && i < BACKED_MODULES; i++) {
         backed_wants_t x = { .fixed = rules_below(&b->r, 3) == 0 };
         const plan_module_t m = { .identity = NAMES[i], .file = "planned",
@@ -158,9 +206,13 @@ bool backed_try_modules(backed_t *b, uint32_t can, rules_try_t *t)
 
         for (uint32_t k = 0; k < BACKED_DEMANDS; k++)
             x.wants[k] = rules_below(&b->r, 4) == 0;
+        for (uint32_t k = 0; k < 4; k++)
+            x.over[k] = rules_below(&b->r, 3) == 0;
+        p = (plan_t){};
+        add_use(&p, &x);
         expect(b, &x, can);
         plan_forget();
-        ok = judge(b, &w, NAMES[i], plan_load(&w, &p, &m), t);
+        ok = judge(b, &w, &m, plan_load(&w, &p, &m), t);
         if (!ok || b->says[0])
             continue;
         ok = !x.wants[6] || try_again(b, &w, &p, &m, can, t);
