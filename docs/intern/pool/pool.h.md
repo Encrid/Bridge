@@ -48,6 +48,7 @@ No thread takes a lock. A take adds 1 to `claim`, and a job done takes 1 from `l
 | `pool_create` | `src/pool/pool.c` | Makes a pool: `docs/intern/pool/pool.c.md`, *Functions*. |
 | `pool_destroy` | `src/pool/pool.c` | Frees a pool: `docs/intern/pool/pool.c.md`, *Functions*. |
 | `pool_run` | `src/pool/pool_run.c` | Runs a batch of jobs: `docs/intern/pool/pool_run.c.md`, *Functions*. |
+| `pool_make_room` | `src/pool/pool.c` | Makes the room of a pool for more jobs: `docs/intern/pool/pool.c.md`, *The jobs of the slices*. |
 | `pool_run_alone` | `src/pool/pool_run.c` | Runs a batch on the calling thread: `docs/intern/pool/pool_run.c.md`, *Functions*. |
 | `pool_finish_job` | `src/pool/pool_job.c` | Counts a job as done: `docs/intern/pool/pool_job.c.md`, *Functions*. |
 | `pool_run_taken` | `src/pool/pool_job.c` | Runs the jobs that a thread can take: `docs/intern/pool/pool_job.c.md`, *Functions*. |

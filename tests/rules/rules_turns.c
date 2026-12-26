@@ -199,7 +199,7 @@ static bool open_world(plan_world_t *w, turns_plan_t *p, bool alone,
 
         plan_add(&lines, "t 1 1 4 4 %.2s:T { uint32_t v; }", ID[i]);
         for (uint32_t k = 0; k < m->count; k++)
-            plan_add(&lines, "k %s %u 0 %s -", PHASES[m->s[k].phase],
+            plan_add(&lines, "k %s %u 0.1.1 %s -", PHASES[m->s[k].phase],
                 (uint32_t)(shared ? BRIDGE_RUN_SHARED : m->s[k].run),
                 alone ? find_before(m, k) : "-");
         ok = !plan_load(w, &lines, &s);

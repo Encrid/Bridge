@@ -94,7 +94,7 @@ static void make_plan(plan_t *p, uint32_t which, uint32_t version)
         plan_add(p, "s update 4.1.1 0 -");
     if (version > 1 && which > 1)
         add_kinds(p);
-    plan_add(p, "k present %u 0 - -", (uint32_t)BRIDGE_RUN_SPLIT);
+    plan_add(p, "k present %u 0.1.1 - -", (uint32_t)BRIDGE_RUN_SPLIT);
 }
 
 /* A reload states less room for ids, and 1 more page of its share. */

@@ -41,6 +41,8 @@ struct pool {
 [[nodiscard]] pool_t *pool_create(uint32_t workers, uint32_t most_jobs,
     size_t stack);
 
+[[nodiscard]] bool pool_make_room(pool_t *p, uint32_t jobs);
+
 void pool_destroy(pool_t *p);
 
 void pool_run(pool_t *p, const pool_batch_t *batch);

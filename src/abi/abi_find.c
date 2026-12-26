@@ -73,15 +73,23 @@ int abi_find(void *ud, const uint64_t *at, uint64_t *r)
 
 bool abi_grow_slots(module_t *m, size_t n)
 {
-    void *declared = realloc(m->declared, n * sizeof(*m->declared));
-    void *policy = realloc(m->policy, n * sizeof(*m->policy));
-    void *writes = realloc(m->may_write, n * sizeof(*m->may_write));
+    void *declared;
+    void *policy;
+    void *writes;
 
+    if (n <= m->slot_room)
+        return (true);
+    declared = realloc(m->declared, n * sizeof(*m->declared));
+    policy = realloc(m->policy, n * sizeof(*m->policy));
+    writes = realloc(m->may_write, n * sizeof(*m->may_write));
     if (declared)
         m->declared = declared;
     if (policy)
         m->policy = policy;
     if (writes)
         m->may_write = writes;
-    return (declared && policy && writes);
+    if (!declared || !policy || !writes)
+        return (false);
+    m->slot_room = (uint32_t)n;
+    return (true);
 }

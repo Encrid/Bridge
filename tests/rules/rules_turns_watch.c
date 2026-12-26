@@ -163,7 +163,7 @@ static bool overlap_slices(uint32_t threads, uint32_t split, rules_try_t *t)
 
     plan_add(&p, "t 1 1 4 4 pa:T { uint32_t v; }");
     plan_add(&p, "l 4");
-    plan_add(&p, "k update %u 0 - -", (uint32_t)BRIDGE_RUN_SPLIT);
+    plan_add(&p, "k update %u 0.1.1 - -", (uint32_t)BRIDGE_RUN_SPLIT);
     plan_forget();
     ok = (!plan_open(&w) && !plan_load(&w, &p, &m)
         && !bridge_set_trace(w.h.w, hear_slice, nullptr)) || kept_fail(t,
