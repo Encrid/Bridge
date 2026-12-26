@@ -34,10 +34,11 @@ typedef struct {
     enum relay_what what;
 } relay_field_t;
 
+/* The field fr had the name gr, and it is 1 of so many old names, or none. */
 typedef struct {
     relay_field_t f[RELAY_FIELDS];
     uint32_t n;
-    bool renames;
+    uint32_t renames;
 } relay_struct_t;
 
 /* An enum, or a bitmask with bits, which has an unsigned integer. */

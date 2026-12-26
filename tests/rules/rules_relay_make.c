@@ -64,7 +64,8 @@ static void make_component(relay_struct_t *c, rules_rng_t *r)
 {
     relay_field_t roles[6];
 
-    *c = (relay_struct_t){ .n = 5 + rules_below(r, 2), .renames = true };
+    *c = (relay_struct_t){ .n = 5 + rules_below(r, 2), .renames = 1
+        + rules_below(r, 3) };
     for (uint32_t i = 0; i < 6; i++)
         roles[i].count = (uint8_t)i;
     relay_shuffle(roles, c->n, r);

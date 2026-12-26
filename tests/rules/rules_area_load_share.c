@@ -22,6 +22,7 @@ static const char OLD[] = "game:ticker@0.1.0";
 static const char NEW[] = "game:ticker@0.2.0";
 static const char NAMER[] = "game:namer@0.1.0";
 static const char REST[] = "game:rest@0.1.0";
+static const char LAST[] = "test:last@0.1.0";
 
 constexpr uint32_t RAL_ALLOC = 40;
 constexpr uint32_t RAL_NAMER = 32;
@@ -94,7 +95,10 @@ static bool check_share(host_t *h, const char *id, uint32_t want,
     return (true);
 }
 
-/* The free bytes of the arena are those that no share holds. */
+/*
+** The free bytes of the arena are those that no share holds. A module with no
+** share loads after they are used up.
+*/
 static bool try_rest(host_t *h, const ral_plan_t *p, rules_try_t *t)
 {
     const bool taken = p->kind == RAL_IN_PLACE || p->kind == RAL_PAST;
@@ -107,8 +111,12 @@ static bool try_rest(host_t *h, const ral_plan_t *p, rules_try_t *t)
         return (ral_why(t, "a share of %u bytes was taken, and %u are free",
             rest + 1, rest));
     state(&a, REST, "chatty", rest);
-    return (!bridge_load(h->w, &a) || ral_why(t, "a share of the %u free "
-        "bytes was refused: %s", rest, ral_last_error()));
+    if (bridge_load(h->w, &a))
+        return (ral_why(t, "a share of the %u free bytes was refused: %s",
+            rest, ral_last_error()));
+    state(&a, LAST, "chatty", 0);
+    return ((!bridge_load(h->w, &a) || ral_why(t, "no share was refused: %s",
+        ral_last_error())) && check_share(h, LAST, 0, t));
 }
 
 static bool grow(host_t *h, const ral_plan_t *p, rules_try_t *t)
