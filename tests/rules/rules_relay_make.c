@@ -11,13 +11,18 @@ const relay_prim_t RELAY_PRIMS[10] = { { "int8_t", 1 }, { "uint8_t", 1 },
     { "int16_t", 2 }, { "uint16_t", 2 }, { "int32_t", 4 }, { "uint32_t", 4 },
     { "int64_t", 8 }, { "uint64_t", 8 }, { "float", 4 }, { "double", 8 } };
 
-/* An enum of 16 or 32 bits, of 3 to 5 constants that rise from 0 to 2. */
+/*
+** An enum of 16 or 32 bits, or a bitmask of 16 to 64, of 3 to 5 constants that
+** rise from 0 to 2.
+*/
 static void make_enum(relay_enum_t *e, rules_rng_t *r)
 {
     int32_t v = (int32_t)rules_below(r, 3);
 
     *e = (relay_enum_t){ .base = (uint8_t)(2 + rules_below(r, 4)),
-        .n = 3 + rules_below(r, 3) };
+        .bits = rules_below(r, 2), .n = 3 + rules_below(r, 3) };
+    if (e->bits)
+        e->base = (uint8_t)(3 + 2 * rules_below(r, 3));
     for (uint32_t i = 0; i < e->n; i++) {
         snprintf(e->names[i], sizeof(e->names[i]), "K%u", i);
         e->values[i] = v;

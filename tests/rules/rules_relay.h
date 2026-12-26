@@ -40,8 +40,10 @@ typedef struct {
     bool renames;
 } relay_struct_t;
 
+/* An enum, or a bitmask with bits, which has an unsigned integer. */
 typedef struct {
     uint8_t base;
+    bool bits;
     char names[RELAY_CONSTANTS][4];
     int32_t values[RELAY_CONSTANTS];
     uint32_t n;
