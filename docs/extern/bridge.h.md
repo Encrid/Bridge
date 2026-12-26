@@ -954,6 +954,13 @@ The result is 1 if a pinned module is loaded and the call comes from another thr
 Then Bridge destroys nothing, and the world stays whole. Call again from the thread that loaded the module, after the sink returns.
 A host that ignores the result can lose a world that stays.
 
+Do not call `bridge_create` or `bridge_destroy` from `DllMain`, or from a destructor that runs while Windows unloads a library.
+At `threads` above 1, `bridge_destroy` waits for each thread of the world to end, and `bridge_create` does so when it fails.
+Windows lets no thread end while such a function runs. So the call never returns.
+A library that keeps a world exports a function that destroys it, and its user calls that function before `FreeLibrary`.
+
+A process can end while a world is there. Its threads end with it, and no `shutdown` runs.
+
 ## bridge_load
 
 `bridge_load` loads a module onto a world.
