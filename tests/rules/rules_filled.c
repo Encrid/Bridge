@@ -292,6 +292,7 @@ bool rules_filled(rules_try_t *t)
     const plan_module_t again = { .identity = FILLED_ME, .file = "planned" };
     plan_world_t p = { .wide = true };
     rules_rng_t r = { t->seed * 0x9e3779b97f4a7c15ull + 7 };
+    bridge_budget_t used;
     bool ok = !plan_open(&p) || kept_fail(t, "no world: %s",
         plan_heard.error);
 
@@ -304,7 +305,10 @@ bool rules_filled(rules_try_t *t)
                 "no load after a refusal: %s", plan_heard.error));
         (void)bridge_unload(p.h.w, FILLED_ME);
         ok = ok && (!bridge_run_phase(p.h.w, "update") || kept_fail(t,
-            "the world stays stopped: %s", plan_heard.error));
+            "the world stays stopped: %s", plan_heard.error))
+            && !bridge_usage(p.h.w, &used, nullptr) && (!used.heap
+            || kept_fail(t, "%llu bytes of text stay after the module",
+            (unsigned long long)used.heap));
     }
     plan_close(&p);
     printf("filled: seed %llu: %u loads, %u refusals\n",

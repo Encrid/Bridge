@@ -49,7 +49,9 @@ static bool judge_taken(turned_t *x, rules_try_t *t)
         (uint64_t)own.len);
 
     free(own.at);
-    (void)bridge_run_phase(w, "update");
+    if (bridge_run_phase(w, "update") == 1)
+        return (kept_fail(t, "the world that took it runs no phase: %s",
+            plan_heard.error));
     return ((ok || kept_fail(t, "the world that took it refuses its own "
         "image: %s", plan_heard.error)) && (!bridge_apply_image(w, x->base.at,
         (uint64_t)x->base.len) || kept_fail(t, "the world that took it "
@@ -118,11 +120,12 @@ static bool try_ends(turned_t *x, uint32_t k, rules_try_t *t)
 
     for (int64_t i = 0; ok && i <= HEAD; i++) {
         bad = rules_guard(x->good[k].at, i < HEAD ? i : len - 4);
+        plan_forget();
         ok = bad.at && bridge_apply_image(x->m.w.h.w, bad.at,
-            (uint64_t)bad.len) == 1;
+            (uint64_t)bad.len) == 1 && plan_heard.count == 1;
         rules_unguard(bad);
         if (!ok)
-            return (kept_fail(t, "%lld bytes of %lld are taken",
+            return (kept_fail(t, "%lld bytes of %lld are taken, or refused with no text",
                 (long long)bad.len, (long long)len));
     }
     return (ok);
@@ -142,8 +145,9 @@ static bool try_seeds(turned_t *x, rules_try_t *t)
         turn_word(bad.at, i, t->seed + (uint64_t)i / 4u);
         plan_forget();
         if (!bridge_seed_image(w.h.w, bad.at, (uint64_t)len)) {
+            ok = bridge_run_phase(w.h.w, "update") != 1;
             plan_close(&w);
-            ok = !plan_open(&w);
+            ok = ok && !plan_open(&w);
         } else {
             ok = plan_heard.count > 0;
         }
@@ -305,6 +309,7 @@ static bool take_all(turned_t *x, rules_try_t *t)
 bool rules_turned(rules_try_t *t)
 {
     static turned_t x;
+    static uint32_t reached[2];
     rules_rng_t r = { t->seed ^ 0x94d049bb133111ebull };
     bool ok;
 
@@ -316,6 +321,10 @@ bool rules_turned(rules_try_t *t)
         && try_ends(&x, 0, t) && try_ends(&x, 1, t)
         && try_words(&x, 0, false, t) && try_words(&x, 1, false, t)
         && (!x.bare || try_words(&x, 0, true, t)) && try_seeds(&x, t);
+    reached[0] += x.got[0];
+    reached[1] += x.got[1];
+    rules_need("a wrong word that is refused", reached[0]);
+    rules_need("a wrong word that is taken", reached[1]);
     printf("turned: seed %llu: %lld and %lld bytes, %u refused, %u taken\n",
         (unsigned long long)t->seed, (long long)x.good[0].len,
         (long long)x.good[1].len, x.got[0], x.got[1]);

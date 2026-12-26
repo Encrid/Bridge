@@ -31,8 +31,8 @@ static void break_flag(posed_t *p)
         &c->pinned };
     static const char *const NAMES[3] = { "reloadable", "hot_reload",
         "pinned" };
-    const uint32_t k = rules_below(&p->r, 3);
-    const uint8_t v = rules_below(&p->r, 2) ? 0 : (uint8_t)(3
+    const uint32_t k = p->seed % 3;
+    const uint8_t v = p->seed / 3 % 2 ? 0 : (uint8_t)(3
         + rules_below(&p->r, 253));
 
     *at[k] = (enum bridge_flag)v;
@@ -45,7 +45,7 @@ static void break_flag(posed_t *p)
 
 static void break_answer(posed_t *p)
 {
-    p->a.cfg.on_error = (enum bridge_on_error)(rules_below(&p->r, 2) ? 0
+    p->a.cfg.on_error = (enum bridge_on_error)(p->seed % 2 ? 0
         : 3 + rules_below(&p->r, 253));
     posed_say(p, "on_error is unset");
 }

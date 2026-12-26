@@ -191,7 +191,21 @@ bool ral_list(bridge_world_t *w, const ral_module_t *want, uint32_t count,
     return (true);
 }
 
-/* Prints what a seed reached, and fails a seed that reached none of a kind. */
+/* Gives how often the seeds up to now reached a kind, by its name. */
+static uint64_t add_reached(const char *name, uint32_t count)
+{
+    static const char *names[RAL_REACHED];
+    static uint64_t counts[RAL_REACHED];
+    uint32_t i = 0;
+
+    while (i < RAL_REACHED - 1 && names[i] && names[i] != name)
+        i++;
+    names[i] = name;
+    counts[i] += count;
+    return (counts[i]);
+}
+
+/* Prints what a seed reached. The seeds of a run reach each kind together. */
 void ral_reach(const char *rule, rules_try_t *t, const char *const *names,
     const uint32_t *counts, uint32_t count)
 {
@@ -200,6 +214,5 @@ void ral_reach(const char *rule, rules_try_t *t, const char *const *names,
         printf("%s %s %u", i ? "," : "", names[i], counts[i]);
     printf("\n");
     for (uint32_t i = 0; i < count; i++)
-        if (!counts[i])
-            (void)ral_why(t, "the seed reached no %s", names[i]);
+        rules_need(names[i], add_reached(names[i], counts[i]));
 }

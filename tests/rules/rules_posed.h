@@ -13,7 +13,8 @@
 ** a limit 1 time in 2, and then 1 fault of it. The load, or the reload of the
 ** module, says the text of that fault, and the world keeps its modules. With
 ** no fault, it works: docs/extern/bridge.h.md, *A module refused*. Each seed
-** takes each fault 1 time.
+** takes each fault 1 time, and 16 seeds in a row take each bad number of each
+** field.
 */
 constexpr uint32_t POSED_SETTINGS = 5;
 constexpr uint32_t POSED_ITEMS = 4;
@@ -32,6 +33,7 @@ typedef struct {
     host_t h;
     rules_rng_t r;
     uint32_t seed;
+    uint32_t turns[2];
     bridge_artifact_t a;
     bridge_setting_t s[POSED_SETTINGS];
     bridge_setting_list_t l[POSED_SETTINGS];

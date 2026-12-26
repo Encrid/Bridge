@@ -245,6 +245,7 @@ static bool load_others(plan_world_t *w, const plan_t *p, rules_rng_t *r,
         ". It is also declared by ");
     char name[FOUND_NAME];
     bool ok = true;
+    size_t at;
 
     for (uint32_t i = 0; ok && i < count; i++) {
         const plan_module_t m = { .identity = name, .file = FILES[i],
@@ -253,8 +254,9 @@ static bool load_others(plan_world_t *w, const plan_t *p, rules_rng_t *r,
         snprintf(name, sizeof(name), "p%c:n%0*u@0.1.0", (char)('b' + i),
             (lengthy ? 66 : 1) + (int)rules_below(r, lengthy ? 3 : 48), i);
         ok = !plan_load(w, p, &m);
-        len += (size_t)snprintf(text + len, len < FOUND_ROOM ? FOUND_ROOM
-            - len : 0, "%s'%s'", i ? ", " : "", name);
+        at = len < FOUND_ROOM ? len : FOUND_ROOM - 1;
+        len = at + (size_t)snprintf(text + at, FOUND_ROOM - at, "%s'%s'",
+            i ? ", " : "", name);
     }
     return (ok);
 }
@@ -306,6 +308,50 @@ static bool try_storage(rules_rng_t *r, bool stays, bool lengthy,
     return (ok);
 }
 
+/* The published FNV-1a of 64 bits of a text, XOR the kind of a struct. */
+static unsigned long long get_print(const char *text)
+{
+    return (rules_hash((rules_bytes_t){ (uint8_t *)text,
+        (int64_t)strlen(text) }) ^ BRIDGE_STRUCT);
+}
+
+/*
+** The record of a refused layout has the 2 fingerprints. 2 descriptors can
+** have 1 fingerprint, and they are still 2 layouts:
+** docs/extern/bridge_schema.h.md, *Layouts*. The first 2 are such a pair.
+*/
+static bool try_twins(uint32_t to, rules_rng_t *r, rules_try_t *t)
+{
+    static plan_world_t w;
+    char other[PLAN_LINE];
+    const char *const twins[3] = { "{ float v; uint8_t xeu32anwioudda; }",
+        "{ uint32_t v; uint8_t utalqlo304pwja; }", other };
+    const plan_module_t one = { .identity = FIRST, .file = "planned" };
+    const plan_module_t two = { .identity = SECOND, .file = "planned-two",
+        .grants = GRANTS, .grant_count = 2 };
+    plan_t p = {};
+    char text[PLAN_LINE];
+    bool ok;
+
+    w = (plan_world_t){};
+    snprintf(other, sizeof(other), "{ uint32_t v%x; uint8_t w; }",
+        rules_below(r, 1 << 20));
+    snprintf(text, sizeof(text), "type 'pa:T0' has another component layout "
+        "here: fingerprint %016llx, and it was declared with %016llx",
+        get_print(twins[to]), get_print(twins[1]));
+    plan_add(&p, "t 1 1 8 4 pa:T0 %s", twins[1]);
+    ok = !plan_open(&w) && !plan_load(&w, &p, &one);
+    p = (plan_t){};
+    plan_add(&p, "t 1 1 8 4 pa:T0 %s", twins[to]);
+    ok = ok && !plan_load(&w, &p, &two) == (to == 1) && (to == 1
+        || plan_said(text)) && get_print(twins[0]) == get_print(twins[1]);
+    if (!ok)
+        snprintf(t->why, sizeof(t->why), "no record \"%s\": %s", text,
+            plan_heard.error);
+    plan_close(&w);
+    return (ok);
+}
+
 /*
 ** A type that a module found and then declares is a type that it declares:
 ** docs/extern/bridge_abi.h.md, find. So a world whose module finds its types
@@ -317,6 +363,9 @@ bool rules_found(rules_try_t *t)
     rules_rng_t r = { t->seed ^ 0x1f83d9abfb41bd6bull };
     found_trial_t x;
     bool ok = true;
+
+    for (uint32_t i = 0; ok && i < 3; i++)
+        ok = try_twins(i, &r, t);
 
     for (uint32_t i = 0; ok && i < 6; i++) {
         draw(&x, &r);
