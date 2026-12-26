@@ -7,12 +7,42 @@
 
 #include "abi_entry.h"
 #include "block.h"
+#include "schema.h"
 #include "storage_test.h"
+
+/* A size and an alignment that no declared type has. */
+static bool find_bad(void *ctx, [[maybe_unused]] const char *bare,
+    schema_named_t *named)
+{
+    const uint32_t *laid = ctx;
+
+    *named = (schema_named_t){ .kind = BRIDGE_STRUCT, .size = laid[0],
+        .align = laid[1] };
+    return (true);
+}
+
+/* The reader of a descriptor refuses such a type for a field and for items. */
+static void read_bad_types(void)
+{
+    static const char *const TEXTS[2] = { "{ T f; }",
+        "{ struct { bridge_items_t head; T items[2]; } f; }" };
+    uint32_t laid[5][2] = { { 0, 1 }, { 16, 16 }, { 6, 4 }, { 8, 0 },
+        { 6, 3 } };
+    char why[200] = {};
+    schema_t out = {};
+
+    for (uint32_t i = 0; i < 10; i++) {
+        const schema_source_t source = { BRIDGE_STRUCT, TEXTS[i % 2],
+            find_bad, laid[i / 2], why, sizeof(why), false };
+
+        printf("read %d: %s\n", !schema_parse(&source, &out), why);
+    }
+}
 
 /*
 ** Checks that no call of a host reaches: the room of the marks, the bounds of
-** the block, and the entity index in the block. Each one guards memory, so
-** this case calls it in a direct way.
+** the block, the entity index in the block, and the size of a type that a
+** field names. Each one guards memory, so this case calls it in a direct way.
 */
 enum storage_test_end storage_test_call_guards(storage_test_t *t)
 {
@@ -31,5 +61,6 @@ enum storage_test_end storage_test_call_guards(storage_test_t *t)
     t->w->shared_len = 0;
     printf("loaded %d\n", !bridge_load(t->w, &a));
     t->w->shared_len = kept;
+    read_bad_types();
     return (STORAGE_TEST_DONE);
 }

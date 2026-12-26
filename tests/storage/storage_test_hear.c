@@ -18,12 +18,6 @@ void storage_test_hear_nothing([[maybe_unused]] void *ud,
 {
 }
 
-void storage_test_hear_memory([[maybe_unused]] void *ud,
-    const bridge_record_t *r)
-{
-    printf("%.*s\n", (int)r->len, r->text);
-}
-
 void storage_test_hear_counts(void *ud, const bridge_record_t *r)
 {
     storage_test_t *t = ud;
