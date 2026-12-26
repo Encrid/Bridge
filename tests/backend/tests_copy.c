@@ -11,6 +11,7 @@
 BACKEND_EXPORT int instance_copy(backend_instance_t *to,
     const backend_instance_t *from, backend_err_t *err)
 {
+    to->copied = true;
     if (os_lib_get_symbol(to->m->lib, "test_copy_fails")) {
         snprintf(err->text, sizeof(err->text), "the module asks it to fail");
         return (1);

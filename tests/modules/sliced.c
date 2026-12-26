@@ -34,6 +34,10 @@ static uint32_t frame;
 TEST_EXPORT void test_copy_fails(void)
 {
 }
+#elif defined(SLICED_BLIND)
+TEST_EXPORT void test_copy_blind(void)
+{
+}
 #endif
 
 BRIDGE_EXPORT(seed) int seed(void)

@@ -312,7 +312,7 @@ sources = ["tests/modules/leave.c", "tests/binding/offsets_*.c"]
 [[modules]]
 name = "sliced"
 sources = ["tests/modules/sliced.c", "tests/modules/sliced_reload.c", "tests/binding/offsets_*.c"]
-variants = [{ name = "sliced-keep", defines = ["SLICED_KEEP"] }, { name = "sliced-fill", defines = ["SLICED_FILL"] }, { name = "sliced-copy-fails", defines = ["SLICED_COPY_FAILS"] }, { name = "sliced-get", defines = ["SLICED_GET"] }]
+variants = [{ name = "sliced-keep", defines = ["SLICED_KEEP"] }, { name = "sliced-fill", defines = ["SLICED_FILL"] }, { name = "sliced-copy-fails", defines = ["SLICED_COPY_FAILS"] }, { name = "sliced-blind", defines = ["SLICED_BLIND"] }, { name = "sliced-get", defines = ["SLICED_GET"] }]
 
 [[modules]]
 name = "join"
