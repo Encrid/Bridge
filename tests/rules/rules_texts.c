@@ -20,7 +20,7 @@ static const char *const NAMES[DOCS] = { "bridge.h.md", "bridge_abi.h.md",
 static char docs[DOCS][DOC_ROOM];
 static const char *lines[LINES];
 static uint32_t line_count;
-static bool told[LINES];
+static bool told[2][LINES];
 static bool is_new;
 static bool is_cut;
 static char strange[STRANGE][512];
@@ -130,7 +130,10 @@ static bool is_end(const char *text, size_t len)
     return (false);
 }
 
-/* Each line that the text fits is told: some lines have no word of their own. */
+/*
+** Each line that the text fits is told: some lines have no word of their own.
+** A cut text fits lines that it is not of, so it tells none of the others.
+*/
 static bool is_text(const char *text, size_t len)
 {
     bool found = false;
@@ -138,8 +141,8 @@ static bool is_text(const char *text, size_t len)
     for (uint32_t i = 0; i < line_count; i++) {
         if ((is_cut && *lines[i] == '<') || !fits(lines[i], text, len))
             continue;
-        is_new = is_new || !told[i];
-        told[i] = true;
+        is_new = is_new || !told[is_cut][i];
+        told[is_cut][i] = true;
         found = true;
     }
     return (found);

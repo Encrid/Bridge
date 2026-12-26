@@ -22,7 +22,8 @@ const worded_type_t WORDED_TYPE[WORDED_TYPES] = {
 /* A name is its letter and its turn, and has 63 bytes at times. */
 static void draw_name(char *out, rules_rng_t *r, char letter, uint32_t turn)
 {
-    int len = snprintf(out, WORDED_WORD, "%c%u", letter, turn);
+    int len = snprintf(out, WORDED_WORD, "%s%c%u", rules_below(r, 4) ? ""
+        : "_", letter, turn);
 
     if (rules_below(r, 16))
         return;
@@ -132,12 +133,11 @@ static void break_counts(worded_t *w, rules_rng_t *r)
 ** item more, or more than 64 bits hold. A field can follow it. A name that
 ** is as long as a number of 70 digits would not fit in a reason with it.
 */
-static void break_length(worded_t *w, rules_rng_t *r)
+static void break_length(worded_t *w, rules_rng_t *r, uint32_t i,
+    uint32_t how)
 {
-    const uint32_t i = w->fields - 1 - rules_below(r, 2) % w->fields;
     worded_field_t *f = &w->f[i];
     const worded_type_t *t = &WORDED_TYPE[f->type];
-    const uint32_t how = rules_below(r, 4);
     uint64_t at = 0;
 
     for (uint32_t k = 0; k < i; k++) {
@@ -159,6 +159,15 @@ static void break_length(worded_t *w, rules_rng_t *r)
     if (how == 3)
         f->digits[0] = '1';
     f->name[how == 3 ? 2 : WORDED_NAME_MOST] = '\0';
+}
+
+/* The last field takes all the room, and the struct ends on a multiple of 8. */
+static void break_pads(worded_t *w, rules_rng_t *r)
+{
+    w->fields = 2;
+    w->f[0].type = 8 + rules_below(r, 2);
+    w->f[1].type = rules_below(r, 8);
+    break_length(w, r, 1, 0);
 }
 
 static void break_list(worded_t *w, rules_rng_t *r, bool bytes)
@@ -226,7 +235,10 @@ void worded_draw(worded_t *w, rules_rng_t *r, uint32_t breaks)
     else if (breaks == B_TWICE)
         break_names(w, r);
     else if (breaks == B_LENGTH)
-        break_length(w, r);
+        break_length(w, r, w->fields - 1 - rules_below(r, 2) % w->fields,
+            rules_below(r, 4));
+    else if (breaks == B_PADS)
+        break_pads(w, r);
     else if (breaks == B_ROOM || breaks == B_BYTES)
         break_list(w, r, breaks == B_BYTES);
     else if (breaks == B_NUMBER)
