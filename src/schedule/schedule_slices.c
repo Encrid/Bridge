@@ -73,7 +73,7 @@ int schedule_room_slices(bridge_world_t *w)
     void *handed = realloc(w->run_handed, n * sizeof(*w->run_handed));
     void *callers;
     void *slices;
-    size_t jobs = BRIDGE_CUT(slices_jobs) ? w->max_systems : n;
+    size_t jobs = n - w->worker_count * BRIDGE_CUT(slices_jobs);
 
     if (handed)
         w->run_handed = handed;
