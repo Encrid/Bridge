@@ -13,6 +13,9 @@ constexpr uint32_t VALUES = 7;
 constexpr int64_t ENTRY = 32;
 constexpr int64_t HEAD = 128;
 constexpr uint64_t START = 64;
+constexpr uint32_t INDEX = 3;
+constexpr uint32_t CELLS = 6;
+constexpr uint32_t REFERENCES = 7;
 constexpr int64_t SEEDS = 2048;
 constexpr uint32_t FRAMES = 6;
 constexpr uint32_t TWIN = 5;
@@ -80,13 +83,17 @@ static bool try_word(turned_t *x, uint8_t *at, uint32_t k, rules_try_t *t)
         : "after the base again"));
 }
 
-/* All words of the header and of the start of a section, 1 of 3 of the rest. */
+/*
+** 1 of 3 words of the entity index, of the cells and of the references, which
+** are 4 of 5 words of an image, and each other word.
+*/
 static bool is_turned(rules_bytes_t b, int64_t i, uint64_t seed)
 {
     uint64_t in = (uint64_t)i;
+    const uint32_t part = rules_find_section(b, &in);
 
-    return (!rules_find_section(b, &in) || in < START
-        || ((uint64_t)i / 4u + seed) % 3u == 0);
+    return ((part != INDEX && part != CELLS && part != REFERENCES)
+        || in < START || ((uint64_t)i / 4u + seed) % 3u == 0);
 }
 
 /*

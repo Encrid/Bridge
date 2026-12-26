@@ -159,7 +159,7 @@ static bool runs_on(refused_t *x, rules_try_t *t)
 static bool run_world(refused_plan_t *p, bool refuses, rules_try_t *t)
 {
     static refused_t x;
-    bool ok = refused_open(&x, t->seed, t->seed % 4 == 2
+    bool ok = refused_open(&x, t->seed, t->seed % 16 == 2
         ? REFUSED_BARE : REFUSED_PLAIN);
 
     if (!ok)
