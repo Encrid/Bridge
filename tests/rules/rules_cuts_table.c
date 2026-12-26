@@ -182,6 +182,7 @@ static const cuts_entry_t CUTS[] = {
     { "config_declared", "settings --seeds 4 undeclared" },
     { "config_heap", "settings --seeds 4 heap" },
     { "clock_flush", "stray --seeds 2" },
+    { "clock_at", "stray --seeds 2" },
     { "identity_none", "posed --seeds 4" },
     { "create_sink", "deployed --seeds 1" },
     { "backend_named", "posed --seeds 4" },

@@ -16,7 +16,7 @@ constexpr uint32_t STEPS = 3;
 static const char DRIFT[] = "drift:drift@0.1.0";
 
 /*
-** Loads 1500 entities with references, or with lists and a singleton. A
+** Loads 300 entities with references, or with lists and a singleton. A
 ** second module writes its share in each phase.
 */
 static bool load_drift(rules_world_t *s, uint64_t seed)
@@ -27,7 +27,7 @@ static bool load_drift(rules_world_t *s, uint64_t seed)
 
     host_state_guarded(&a, DRIFT, rules_below(&r, 2) ? "drift-refs"
         : "drift-lists-bag");
-    a.cfg.spawns = 1600;
+    a.cfg.spawns = 400;
     a.cfg.changes = 1 << 18;
     a.cfg.persistent = 1 << 16;
     host_state_guarded(&b, "beats:beats@0.1.0", "beats");

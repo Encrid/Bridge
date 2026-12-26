@@ -11,7 +11,7 @@ static const char T_ID[] = "t:t@0.1.0";
 static const char FEW_ID[] = "few:few@0.1.0";
 
 /* An id of the range of few that its spawn did not hand out yet. */
-constexpr uint64_t HELD = 1ull << 32 | 3003;
+constexpr uint64_t HELD = 1ull << 32 | (REFUSED_FEW + 3);
 
 /* The call in the init of a load, after good work of each kind. */
 static bool try_init(refused_t *x)

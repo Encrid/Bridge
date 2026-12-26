@@ -17,6 +17,7 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `relay_old_renames` | The renames of an old description are read. |
 | `schema_name_twice` | A type can have 2 fields or 2 constants of one name. |
 | `clock_flush` | `bridge_flush_clock` takes no count of `clock_back`, so the end of a world does not tell it. |
+| `clock_at` | The record of a clock that went back reads the clock once more. |
 | `storage_clone_stray` | The barrier reads the state of the source of a clone, also when its index is past the entity index. |
 | `storage_delete_lists` | A delete at an unload does not free the lists of the other types of each carrier. |
 | `storage_delta_modules` | `apply_delta` does not check the modules before the join of the sections. |

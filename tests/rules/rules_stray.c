@@ -23,18 +23,20 @@ static char tried[256];
 
 typedef struct {
     uint64_t now;
-    uint64_t back;
+    uint64_t reads;
     uint64_t told;
+    bool rises;
 } clock_run_t;
 
 static clock_run_t clock_run;
-/* Each read after the first one gives an earlier time. */
+
+/* Each read after the first one gives an earlier time, or a later one. */
 static uint64_t read_time(void *ud)
 {
     clock_run_t *c = ud;
 
-    c->back++;
-    return (c->now -= 1000);
+    c->reads++;
+    return (c->now += c->rises ? 1000 : -1000ull);
 }
 
 /* Adds the reads that a line of the clock tells. */
@@ -78,7 +80,7 @@ static void hear(void *ud, const bridge_record_t *r)
 
 static void set(host_t *h)
 {
-    clock_run = (clock_run_t){ .now = 1ull << 40 };
+    clock_run = (clock_run_t){ .now = 1ull << 40, .rises = clock_run.rises };
     h->sink = hear;
     h->cfg.clock = read_time;
     h->cfg.clock_ud = &clock_run;
@@ -192,7 +194,8 @@ static bool host_keeps(rules_world_t *s, rules_try_t *t)
 /* The first read of a clock can go back from nothing. Each other one is told. */
 static bool tells_clock(rules_try_t *t)
 {
-    const uint64_t back = clock_run.back ? clock_run.back - 1u : 0;
+    const uint64_t back = clock_run.reads && !clock_run.rises
+        ? clock_run.reads - 1u : 0;
 
     if (clock_run.told == back)
         return (true);
@@ -223,21 +226,42 @@ static bool run(rules_try_t *t, int64_t twin, rules_bytes_t *b)
 }
 
 /*
+** The line of the clock takes the time that Bridge read last, and reads the
+** clock no more: docs/intern/bridge/bridge_clock.c.md. So the same work reads a
+** clock that rises as often as one that falls.
+*/
+static bool reads_once(rules_try_t *t, int64_t twin, rules_bytes_t *b)
+{
+    const uint64_t fell = clock_run.reads;
+    bool ok;
+
+    clock_run.rises = true;
+    ok = run(t, twin, b);
+    clock_run.rises = false;
+    if (ok && clock_run.reads != fell)
+        snprintf(t->why, sizeof(t->why), "a clock that falls is read %llu "
+            "times, and one that rises %llu times", (unsigned long long)fell,
+            (unsigned long long)clock_run.reads);
+    return (ok && clock_run.reads == fell);
+}
+
+/*
 ** An id of a module or a host can name no live entity: a dead one, another
 ** generation, or an index past the world. Each call that takes an id then
 ** does what docs/extern/bridge_abi.h.md says of a dead id. So the world is
 ** the same as its twin, whose module does that in place of the call.
 ** The clock of the host goes back at each read, also at the last call of the
-** module, in its shutdown. The lines tell each of these reads.
+** module, in its shutdown. The lines tell each of these reads, and add none.
 */
 bool rules_stray(rules_try_t *t)
 {
-    static rules_bytes_t b[2][FRAMES];
+    static rules_bytes_t b[3][FRAMES];
     const bool live = t->flag && !strcmp(t->flag, "live");
     bool ok;
 
     memset(b, 0, sizeof(b));
-    ok = run(t, live ? 2 : 0, b[0]) && run(t, 1, b[1]);
+    ok = run(t, live ? 2 : 0, b[0]) && reads_once(t, live ? 2 : 0, b[2])
+        && run(t, 1, b[1]);
     for (uint32_t i = 0; ok && i < FRAMES; i++) {
         ok = !find_other(b[0][i], b[1][i], 2);
         if (!ok)
@@ -245,7 +269,7 @@ bool rules_stray(rules_try_t *t)
                 "with the stray id %u did not act as for a dead id", i % 7,
                 i / 7);
     }
-    for (uint32_t i = 0; i < 2 * FRAMES; i++)
+    for (uint32_t i = 0; i < 3 * FRAMES; i++)
         free(b[i / FRAMES][i % FRAMES].at);
     if (t->seed == t->first)
         printf("stray: tried%s\n", tried);

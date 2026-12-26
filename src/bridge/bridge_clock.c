@@ -45,7 +45,8 @@ void bridge_say_clock(bridge_world_t *w)
         return;
     back = atomic_exchange_explicit(&w->clock_back, 0, memory_order_relaxed);
     about.amount = back;
-    about.at = atomic_load_explicit(&w->clock_last, memory_order_relaxed);
+    about.at = atomic_load_explicit(&w->clock_last, memory_order_relaxed)
+        * !BRIDGE_CUT(clock_at);
     say_gapped(w, &about, "the clock of the host went back on %llu reads, "
         "so Bridge kept its last time", (unsigned long long)back);
 }

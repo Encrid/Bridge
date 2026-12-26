@@ -21,9 +21,12 @@ static const char KIND_ID[] = "kind:kind@0.1.0";
 static const char HOLDER_ID[] = "holder:holder@0.1.0";
 static const char *const GRANT[3] = { "t:Row", "kind:body_t",
     "kind:vec2_t" };
-static const bridge_range_t RANGES[4] = { { "few:few", 3000, 6 },
-    { nullptr, 3100, 200 }, { "sliced:sliced", 1500, 900 },
-    { "sliced:other", 2500, 300 } };
+static const bridge_range_t RANGES[4] = { { "few:few", REFUSED_FEW, 6 },
+    { nullptr, REFUSED_HOST, 200 }, { "sliced:sliced", 1100, 120 },
+    { "sliced:other", 1250, 120 } };
+
+static const char *const PASSES[REFUSED_HELD] = { "refuser", "kinds",
+    "finds_row" };
 
 static refused_t *hears;
 
@@ -130,6 +133,10 @@ bool refused_open(refused_t *x, uint64_t seed, enum refused_world kind)
 
     *x = (refused_t){ .r = { seed ^ 0x5bd1e995ull }, .kind = kind };
     hears = x;
+    for (uint32_t i = 0; i < REFUSED_HELD; i++) {
+        host_name_module(&a, PASSES[i]);
+        x->libraries[i] = host_hold_library(a.bytes);
+    }
     refused_state(&a, A_ID, "refuser-a", &none);
     refused_state(&b, B_ID, "refuser-b", &none);
     ok = !rules_open_with(&x->s, seed, RULES_SMALL, set)
@@ -152,6 +159,10 @@ void refused_close(refused_t *x)
     x->side = (rules_bytes_t){};
     if (x->s.h.w)
         rules_close(&x->s, &t);
+    for (uint32_t i = 0; i < REFUSED_HELD; i++) {
+        host_drop_library(x->libraries[i]);
+        x->libraries[i] = nullptr;
+    }
 }
 
 /* Keeps what the world said, if the holder did not do its steps so far. */
@@ -204,10 +215,10 @@ void refused_pass(refused_t *x)
     bridge_artifact_t a;
     bridge_artifact_t b;
 
-    refused_state(&a, T_ID, "refuser", &none);
-    host_state_guarded(&b, KIND_ID, "kinds");
+    refused_state(&a, T_ID, PASSES[0], &none);
+    host_state_guarded(&b, KIND_ID, PASSES[1]);
     if (!bridge_load(x->s.h.w, &a) && !bridge_load(x->s.h.w, &b)) {
-        host_state_guarded(&b, HOLDER_ID, "finds_row");
+        host_state_guarded(&b, HOLDER_ID, PASSES[2]);
         b.cfg.write = GRANT;
         b.cfg.write_count = 3;
         x->held += !bridge_load(x->s.h.w, &b);
