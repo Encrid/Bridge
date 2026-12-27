@@ -7,6 +7,7 @@
 
 #include "abi_declare.h"
 #include "abi_describe.h"
+#include "bridge_cut.h"
 
 static uint32_t find_slot(const module_t *m, const declared_type_t *c)
 {
@@ -62,8 +63,8 @@ int abi_find(void *ud, const uint64_t *at, uint64_t *r)
         return (0);
     i = find_slot(d.m, c);
     if (i == d.m->declared_count + d.m->asked_count) {
-        if (abi_make_slots(d.m))
-            return (1);
+        if (BRIDGE_CUT(find_takes))
+            free(malloc(1));
         ask_found(d.m, c);
     }
     if (i < d.m->declared_count)
@@ -71,25 +72,13 @@ int abi_find(void *ud, const uint64_t *at, uint64_t *r)
     return (0);
 }
 
-bool abi_grow_slots(module_t *m, size_t n)
+bool abi_make_slots(module_t *m)
 {
-    void *declared;
-    void *policy;
-    void *writes;
+    const size_t n = (size_t)m->w->max_types + 1u;
 
-    if (n <= m->slot_room)
-        return (true);
-    declared = realloc(m->declared, n * sizeof(*m->declared));
-    policy = realloc(m->policy, n * sizeof(*m->policy));
-    writes = realloc(m->may_write, n * sizeof(*m->may_write));
-    if (declared)
-        m->declared = declared;
-    if (policy)
-        m->policy = policy;
-    if (writes)
-        m->may_write = writes;
-    if (!declared || !policy || !writes)
-        return (false);
-    m->slot_room = (uint32_t)n;
-    return (true);
+    m->declared = calloc(n, sizeof(*m->declared));
+    m->policy = calloc(n, sizeof(*m->policy));
+    m->may_write = calloc(n, sizeof(*m->may_write));
+    return (m->declared && m->policy && m->may_write
+        && storage_make_writable(m->w->storage, m));
 }

@@ -18,6 +18,7 @@ Each thing that they use got its room when the world was made or when a module l
 | What a schedule is made in | At create | `[budget] systems` squared, in bits. |
 | The block of ids of a module | At load | `spawns` long. |
 | The queue of changes of a module | At load | `changes` bytes. |
+| The slots of a module, for the types that it declares or finds | At load | `[budget] types` and 1 more: `docs/intern/abi/abi_find.c.md`. |
 | The list of who triggered an observer | At load | As many records as the `spans` of the module can publish. |
 | The marks that order the queues | When a module gets a system, and before a lifecycle call | One for each system of the module. |
 | The heap that orders the runs of a barrier | At create | `[budget] modules` long. |
@@ -157,7 +158,6 @@ A system and an observer are a query and a function either way, so one record se
 | `declared`, `policy`, `may_write`, `declared_count` | By slot: the component, what the module stated for unload, and whether its grants let it write the component. |
 | `asked_count` | How many types `find` asked for in a phase, after the slots, until the next barrier holds them: `docs/intern/abi/abi_find.c.md`. |
 | `found_count` | How many of the last slots a barrier made of such types. The slots before them come from `init` or `reload`. |
-| `slot_room` | How many slots the 3 lists by slot have room for: `docs/intern/abi/abi_find.c.md`, *The room of the slots*. |
 | `systems`, `system_count`, `observers`, `observer_count` | Its systems and its observers, by slot. |
 | `work_limit` | The work limit set before each dispatch. |
 | `ids`, `id_count`, `id_next`, `id_room` | The ids that it may hand out, taken from storage at a barrier: the block, how many, the next, and the room. |

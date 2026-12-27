@@ -288,7 +288,7 @@ A record names a key as a TOML file does: `[budget] entities` is `entities` of `
 | --- | --- |
 | `entities` | The size of the entity index. Index 0 is no entity, thus the world holds `entities` minus 1 entities. |
 | `tables` | The tables at one time. A table holds the entities that carry one set of components: an archetype. |
-| `types` | The declared types at one time: the components, and the structs, enums and bitmasks that their fields name. |
+| `types` | The declared types at one time: the components, and the structs, enums and bitmasks that their fields name. Each loaded module takes about 13 bytes of the memory of the host for each of them. |
 | `systems` | The systems and the observers at one time. |
 | `terms` | The most terms that one system or one observer can have. |
 | `modules` | The modules that are loaded at one time. |
@@ -2320,7 +2320,6 @@ The host can be out of memory:
 - `there is no memory for the check of the world`
 - `there is no memory for a copy of the world`
 - `there is no memory for the marks of a queue`
-- `there is no memory for the types that a module found`
 - `there is no memory for the ranges of a share`
 - `there is no memory for the gaps of its free space`
 - `there is no memory for the seed`

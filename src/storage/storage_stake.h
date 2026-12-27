@@ -28,8 +28,7 @@ static inline bool has_apart_stake(const storage_t *r, const module_t *m,
     get_carried(r, index, carried);
     while (w < r->words) {
         any |= carried[w];
-        if (m->writable)
-            written |= carried[w] & m->writable[w];
+        written |= carried[w] & m->writable[w];
         w++;
     }
     return (written || !any);
@@ -52,7 +51,7 @@ static inline bool is_held(const storage_t *r, uint32_t index)
         return (false);
     if (r->apart)
         return (has_apart_stake(r, m, index));
-    while (t && m->writable && w < r->words) {
+    while (t && w < r->words) {
         written |= set[w] & m->writable[w];
         w++;
     }

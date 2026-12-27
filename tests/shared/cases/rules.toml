@@ -209,7 +209,6 @@ false = [
     { name = "the cut storage_marks_shape in the part retyped", run = ["{out}/rules-cut{exe}", "retyped", "--seeds", "4", "--cut", "storage_marks_shape"] },
     { name = "the cut list_gaps in the part guest", run = ["{out}/rules-cut{exe}", "guest", "--seeds", "16", "--cut", "list_gaps"] },
     { name = "the cut queue_gaps in the part remains", run = ["{out}/rules-cut{exe}", "remains", "--seeds", "16", "--cut", "queue_gaps"] },
-    { name = "the cut slices_slots in the part sought", run = ["{out}/rules-cut{exe}", "sought", "--seeds", "1", "--cut", "slices_slots"], crash = true },
 ]
 
 [[case]]

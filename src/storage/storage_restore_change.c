@@ -6,9 +6,11 @@
 #include "storage.h"
 #include "storage_read.h"
 
-static declared_type_t *find_declared(const module_t *m, uint32_t id,
+static declared_type_t *find_declared(const module_t *k, uint32_t id,
     bool *may)
 {
+    const module_t *m = k->main ? k->main : k;
+
     for (uint32_t i = 0; i < m->declared_count - m->found_count; i++) {
         if (m->declared[i]->type->id == id) {
             *may = m->may_write[i];

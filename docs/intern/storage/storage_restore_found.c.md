@@ -12,14 +12,13 @@ The asked types of the image take the places after the slots. So the next barrie
 The count of the users of each type follows. The shape is equal, so each type that has no other holder is in the list of the image.
 
 The apply lays the span region of each module out after it, so no slot is without its columns.
-The workers of a split module share the arrays of the slots, so they get the new arrays at once.
+The workers of a split module share the lists of the slots, and get the new count at the next hand-out: `docs/intern/schedule/schedule_slices.c.md`.
 
 ## The checks
 
 An image that ends before this part comes from a version of Bridge that did not write it, and is refused with that reason.
 Each type must be a type of this world that the module may hold and holds in no other slot.
-Only the first read asks for memory: it makes the room for the slots, and never less than the module uses now.
-The second read, and the read that puts the world back, have the room that they need.
+So the slots are never more than the types of the world. The module has the room for them: `docs/intern/abi/abi_find.c.md`, *The room of the slots*.
 The 2 counts of an image can be so large that their sum wraps in 32 bits. So the walk of the types counts in 64 bits.
 
 ## Functions
@@ -29,5 +28,5 @@ The 2 counts of an image can be so large that their sum wraps in 32 bits. So the
 | `find_free` | Gives the type at place `i` of the list, or null if the module may not hold it, or holds it already before that place. |
 | `drop_found` | Takes the found and the asked types out of a module. |
 | `put_found` | Gives a module the found and the asked types of the image, in place of its own. |
-| `read_found` | Reads the list of one module, and makes the room in the first read. |
-| `storage_restore_found` | Reads the list of each module, and gives its fields to its slices. |
+| `read_found` | Reads the list of one module. |
+| `storage_restore_found` | Reads the list of each module. |

@@ -11,12 +11,11 @@ Each split system gets a slot of `slice_t` for each slice. Slot 0 holds the func
 
 The room comes before the first worker, since a lack of memory must refuse the start, and never stop a phase.
 
-- The lists of the slots may not move while a slice reads them: `docs/intern/abi/abi_find.c.md`, *The room of the slots*.
-- Each worker is 1 more job of a level: `docs/intern/schedule/schedule_slices.c.md`.
+Each worker is 1 more job of a level: `docs/intern/schedule/schedule_slices.c.md`.
 
 ## Functions
 
 | Function | Result |
 | --- | --- |
-| `make_room` | Takes the list of the workers and the room of the slots, and grows the room of a dispatch. False if the memory is short. |
+| `make_room` | Takes the list of the workers, and grows the room of a dispatch. False if the memory is short. |
 | `module_take_slices` | Gives each split system its slots of `slice_t`, then makes the room. 1 if a system splits, 0 if none, -1 if the memory is short. |

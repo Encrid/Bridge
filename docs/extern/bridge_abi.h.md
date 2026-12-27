@@ -1647,7 +1647,6 @@ When a singleton or a direct-indexed type holds lists, its reason ends with `, a
 - `type '<type>' is a message, and holds a list, a string or a reference that clears or cascades`
 - `type '<type>' states on_destroy <item> here, and it was declared with <item>`
 - `type '<type>' states on_clone <item> here, and it was declared with <item>`
-- `out of memory: there was none for what it declares`
 - `out of memory: there was none for type '<type>'`
 - `out of memory: there was none for the descriptor of '<type>'`
 - `type '<type>' holds a reference that clears or cascades, and [budget] references is none`
@@ -1679,7 +1678,6 @@ When other modules declare the type, the reason of a layout ends with `. It is a
 
 - `queued: its room lies outside the scratch arena`
 - `queued: its room is not at a multiple of 8`
-An ask can also fail for want of memory, with the reason that `declare` writes for its slots.
 
 ### At a reload
 

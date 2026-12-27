@@ -80,7 +80,7 @@ static inline bool has_declared(const storage_t *r, const module_t *m,
     uint64_t met = 0;
     uint32_t w = 0;
 
-    while (m->writable && w < r->words) {
+    while (w < r->words) {
         met |= set[w] & m->writable[r->words + w];
         w++;
     }
