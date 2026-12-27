@@ -13,15 +13,17 @@ The ids added at or after `since` are thus a tail of the block. The rest of the 
 `ids_log` holds the count of ids added since the load, the last restore, or the clone of a worker.
 It also holds a ring of the last 16 refills that added ids. Each entry holds the tick of the refill and the count before it.
 `tick` is the tick of the last change that a delta cannot send as a tail.
-These changes are a refill that returns ids, a restore, and a refill outside a barrier.
+These changes are a refill that returns ids, and a restore.
 
 ## A refill outside a barrier
 
 A barrier advances the tick, so the ids of a refill at a barrier come after each image of an earlier tick.
 A refill outside a barrier does not advance it.
 Such refills are a spawn of the host that finds too few ids (`refill_short`), and the first refill of a load (`start_loaded`).
-An image taken at that same tick then holds the new ids, but a delta of that tick would count them in the tail again.
-So such a refill sets `tick`, and each delta of a `since` at or before it holds the whole block.
+An image taken at that same tick can then hold the new ids, and a delta of that tick counts them in the tail again.
+
+The delta is still right, because the tail is then the whole block. The spawn that asks for the refill takes each id that the block had before it.
+No image of the tick of a load holds the module, as the load ends with a barrier.
 
 ## The tail
 

@@ -50,18 +50,16 @@ static int queue_all(module_t *m, const bridge_edit_t *edits, uint32_t count)
     uint64_t turn = m->turn;
     uint32_t i = 0;
 
-    m->skipped = 0;
-    m->list_from = was[0];
     m->turn = TURN_LIFECYCLE | m->w->turns++;
     while (i < count && !queue_edit(m, edits ? &edits[i] : nullptr))
         i++;
     if (i == count) {
+        m->list_from = was[0];
         block_note_work(m->w, m);
         return (0);
     }
     m->queue_len = was[0];
     m->mark_count = was[1];
-    m->list_from = 0;
     m->turn = turn;
     block_write_room(m);
     return (1);

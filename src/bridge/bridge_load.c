@@ -64,7 +64,6 @@ static int start_loaded(const module_check_t *k, module_t *m,
 
     storage_mark_ids(w->storage, m);
     short_ids = block_refill(w, m);
-    m->ids_log.tick = w->ticks;
     if (short_ids && m->range)
         return (module_fail(err, "its spawns of %lld do not fit in the free "
             "ids of [ranges] range %u", (long long)k->cfg->spawns,

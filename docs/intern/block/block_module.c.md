@@ -31,7 +31,7 @@ The header is the `bridge_header_t` at offset 0 of the private memory: `docs/ext
 | --- | --- |
 | `abi` | `BRIDGE_ABI`: the number of the module seam. |
 | `scratch`, `scratch_len` | Where the scratch arena begins, and its length in bytes. |
-| `ring`, `ring_len`, `ring_tail` | Where the log ring begins, its length in records, and the count of records drained. |
+| `ring`, `ring_len` | Where the log ring begins, and its length in records. `ring_tail` begins at 0, and `block_drain` writes it: `docs/intern/block/block_log.c.md`. |
 | `queries` | The start of the span region. |
 | `observers` | After the queries. |
 | `column_base` | After the lists. |
