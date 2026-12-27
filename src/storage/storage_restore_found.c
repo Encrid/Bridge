@@ -5,7 +5,6 @@
 */
 #include "abi.h"
 #include "bridge_cut.h"
-#include "schedule_share.h"
 #include "storage.h"
 #include "storage_read.h"
 
@@ -64,7 +63,6 @@ static void put_found(const storage_t *r, module_t *m, const found_t *f)
 
 static void read_found(storage_t *r, image_in_t *in, module_t *m)
 {
-    uint32_t most = m->found_count + m->asked_count;
     found_t f = { .found = image_u32(in) };
     uint64_t all;
 
@@ -78,11 +76,6 @@ static void read_found(storage_t *r, image_in_t *in, module_t *m)
         return;
     if (in->write)
         put_found(r, m, &f);
-    else
-        (void)image_check_room(in, abi_grow_slots(m, m->declared_count
-            - m->found_count + (all > most ? all : most) + 1u)
-            && storage_make_writable(r, m), "there is no memory for the "
-            "types that a module found");
 }
 
 void storage_restore_found(storage_t *r, image_in_t *in)
@@ -92,10 +85,6 @@ void storage_restore_found(storage_t *r, image_in_t *in)
     if (m && !image_check(in, in->pos < in->end, "it does not tell which "
         "types its modules found: another version of Bridge took it"))
         return;
-    while (m && !in->why) {
+    for (; m && !in->why; m = m->next)
         read_found(r, in, m);
-        for (uint32_t i = 0; m->workers && i + 1u < m->split; i++)
-            schedule_share_fields(m->workers[i], m);
-        m = m->next;
-    }
 }

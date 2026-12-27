@@ -10,8 +10,7 @@
 
 bool storage_make_writable(storage_t *r, module_t *m)
 {
-    if (!m->writable)
-        m->writable = calloc(2 * (size_t)r->words, sizeof(*m->writable));
+    m->writable = calloc(2 * (size_t)r->words, sizeof(*m->writable));
     return (m->writable != nullptr);
 }
 

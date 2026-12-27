@@ -190,8 +190,9 @@ static bool refuse(rules_bytes_t image, bool waits, const char *call,
 }
 
 /*
-** A find in a phase takes memory for its slot. With none, the system fails with
-** a reason that names the memory, and the next phase gives each slot.
+** A phase takes no memory: docs/extern/bridge.h.md, *Out of memory*. So the
+** finds of a phase succeed while each call for memory is refused, and the next
+** phase gives each slot.
 */
 static bool find_later(rules_try_t *t)
 {
@@ -199,33 +200,30 @@ static bool find_later(rules_try_t *t)
         "pa:T3" };
     const plan_module_t a = { .identity = "pa:one@0.1.0", .file = "planned" };
     const plan_module_t b = { .identity = "pb:two@0.1.0",
-        .file = "planned-two", .reads = GRANTS, .read_count = 4,
-        .failures = BRIDGE_NO_LIMIT };
+        .file = "planned-two", .reads = GRANTS, .read_count = 4 };
     plan_world_t w = {};
     plan_t p[2] = {};
-    bool refused = true;
-    bool ok = true;
+    bool refused;
+    bool ok;
 
     for (uint32_t k = 0; k < 4; k++)
         plan_add(&p[0], "t 1 1 4 4 %s { uint32_t v; }", GRANTS[k]);
     plan_add(&p[1], "g 4 pa:T");
     plan_add(&p[1], "s update - - -");
-    for (unsigned at = 1; ok && refused; at++) {
-        ok = !plan_open(&w) && !plan_load(&w, &p[0], &a)
-            && !plan_load(&w, &p[1], &b);
-        plan_forget();
-        sweep_refuse("realloc", at);
-        (void)bridge_run_phase(w.h.w, "update");
+    ok = !plan_open(&w) && !plan_load(&w, &p[0], &a)
+        && !plan_load(&w, &p[1], &b);
+    plan_forget();
+    for (uint32_t i = 0; ok && i < 2; i++) {
+        sweep_plan("malloc=1 calloc=1 realloc=1");
+        ok = !bridge_run_phase(w.h.w, "update");
         refused = sweep_is_refused();
-        sweep_refuse("realloc", 0);
-        finds += refused;
-        ok = ok && plan_said("memory") == refused;
-        ok = ok && !bridge_run_phase(w.h.w, "update")
-            && !bridge_run_phase(w.h.w, "update")
-            && plan_count_said("found", b.identity) >= 2;
-        plan_close(&w);
+        sweep_refuse("malloc", 0);
+        ok = (ok && !refused) || kept_fail(t, "a find in a phase asks for "
+            "memory: %s", plan_heard.error);
     }
-    return (ok || kept_fail(t, "a find with no memory in a phase: %s",
+    finds += plan_count_said("found", b.identity) == 2;
+    plan_close(&w);
+    return (ok || t->why[0] || kept_fail(t, "no finder: %s",
         plan_heard.error));
 }
 
@@ -275,7 +273,7 @@ bool rules_memory(rules_try_t *t)
     }
     if (!t->why[0])
         (void)find_later(t);
-    rules_need("a find with no memory in a phase", finds);
+    rules_need("a find in a phase with no memory", finds);
     rules_need("a wrong image that a written world refuses", forged);
     for (uint32_t i = 0; i < 3 && !t->why[0]; i++)
         if (!reached[i])

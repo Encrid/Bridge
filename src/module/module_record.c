@@ -103,7 +103,7 @@ module_t *module_record(bridge_world_t *w, const bridge_artifact_t *a,
     m->on = o;
     copy_stated(m, cfg);
     whole = alloc_room(m, cfg);
-    whole = copy_phases(w, m, cfg) && whole;
+    whole = copy_phases(w, m, cfg) && abi_make_slots(m) && whole;
     m->read = copy_list(cfg->read, cfg->read_count);
     m->read_count = m->read ? cfg->read_count : 0;
     m->write = copy_list(cfg->write, cfg->write_count);

@@ -27,11 +27,11 @@ The barrier calls it for each module with work, before the publish. In `init` an
 
 ## The room of the slots
 
-The slices of a split module read the lists of the slots while another system of the module asks for a type. A list that grows then would free what a slice reads.
-So a module with workers takes the room for each type of `[budget] types` and 1 more at its start: `docs/intern/module/module_slices.c.md`. A `find` in a phase then moves no list.
+A phase takes no memory: `docs/intern/inside.h.md`, *Nothing is allocated in a phase*. So a `find` in a phase has its room already.
+A module holds each type in 1 slot at most, and a world has at most `[budget] types` types. So `abi_make_slots` takes that many slots and 1 more, once, in the record of the module: `docs/intern/module/module_record.c.md`.
+The lists then never move. So the slices of a split module can read them while another system of the module asks for a type.
 
-That is 13 bytes for each type: a pointer, a policy and a flag. With 1024 types, such a module takes 13 KiB. A module with no slices takes only what it uses.
-`slot_room` counts the slots that the lists have room for, and `abi_grow_slots` does nothing if they fit.
+A slot is 13 bytes: a pointer, a policy and a flag. The 2 sets of `writable` add 1 bit each. So a module takes 13.25 bytes for each type of `[budget] types`, and 13 more: 13581 bytes with 1024 types.
 
 2 modules can ask for 1 type at once, on 2 threads. So the count of the users of a type is atomic.
 
@@ -42,5 +42,5 @@ That is 13 bytes for each type: a pointer, a policy and a flag. With 1024 types,
 | `find_slot` | Where the type is among the slots and the asked types of the module, or their count. |
 | `ask_found` | Puts the type after the asked types of the module, as a user of it. |
 | `abi_hold_asked` | Turns the asked types of the module into slots. |
-| `abi_grow_slots` | Makes the room of a module for `n` slots, if it has less. Gives false if there is no memory. |
+| `abi_make_slots` | Makes the room of a module for a slot of each type that the world can have, and its 2 sets of `writable`. Gives false if there is no memory. |
 | `abi_find` | The slot of the type, or `BRIDGE_NO_SLOT`. 1 with a refusal. |

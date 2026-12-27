@@ -300,6 +300,7 @@ static const cuts_entry_t CUTS[] = {
     { "others_none", "found --seeds 1" },
     { "heap_full", "brim --seeds 1" },
     { "phase_from_twice", "mapped --seeds 40" },
+    { "find_takes", "sought --seeds 1" },
     { "validate_any", "strayed --seeds 8" },
     { "convert_cells", "relisted --seeds 16" },
     { "gap_sum", "gaps --seeds 4" }

@@ -121,7 +121,7 @@ static const rules_part_t PARTS[] = {
     { "spoiled", "systems", 4 },
     { "spoiled", "shape", 44, true },
     { "world", "strayed", 8 },
-    { "cuts", "cuts", 296 },
+    { "cuts", "cuts", 297 },
     { "guarded", "guarded", 26 },
     { "fenced", "fenced", 86 }
 };

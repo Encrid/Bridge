@@ -206,7 +206,6 @@ struct module {
     uint32_t declared_count;
     uint32_t asked_count;
     uint32_t found_count;
-    uint32_t slot_room;
     bridge_system_t **systems;
     uint32_t system_count;
     bridge_system_t **observers;

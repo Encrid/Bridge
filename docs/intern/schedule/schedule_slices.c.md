@@ -14,7 +14,8 @@ A barrier counts only the modules in `published`. A worker can be on the work li
 A new worker starts with a `published` that differs from that of the module, so its first hand-out copies.
 A pinned module gives the jobs of its workers to its own thread, so its slices run one after another.
 
-First, `sync_worker` gives the worker the fields of `module_t` that can change after the clone: `docs/intern/schedule/schedule_share.h.md`.
+First, `sync_worker` gives the worker the 2 fields of `module_t` that change after the clone and that a slice reads: `access_at` and `declared_count`.
+A `find` of a type in a system with no slices adds a slot at the barrier, and the publish then moves the access table. The lists of the slots do not move.
 
 ## The fold
 
