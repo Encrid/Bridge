@@ -59,6 +59,10 @@ int reload_move_group(reloading_t *reloads, uint32_t count, char *why,
 
     for (uint32_t i = 0; i < count; i++)
         total += add_moves(reloads, i, nullptr, nullptr);
+    if (reload_check_left(reloads, count, &reloads[0].err)) {
+        snprintf(why, len, "%s", reloads[0].err.text);
+        return (1);
+    }
     moved = total ? do_moves(reloads, count, total) : STORAGE_MOVED;
     if (moved != STORAGE_MOVED) {
         reload_refuse_move(&reloads[0], moved, total);

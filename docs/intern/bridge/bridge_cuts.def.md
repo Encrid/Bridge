@@ -102,7 +102,6 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places.
 | `reload_group_finder` | A module of a group that found a type can start before the one that declared it. |
 | `reload_group_field` | A field of a type states no order in a group: the module that declared the type of the field can start last. |
 | `reload_holds_old` | After a move to another storage layout, a type of another module still has a field of the old type. |
-| `reload_holds_relaid` | The holder of a type gets the new type also when its layout changed. |
 | `moved_names_moved` | A type counts as changed when a field type only moved to another storage layout. |
 | `reload_config` | A reload forgets the settings component of the module. |
 | `declare_twice` | A new instance can state a type 2 ways. |
@@ -113,6 +112,8 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places.
 | `reload_group_near` | A member of a group waits only for the types of its own fields. |
 | `group_moves_twice` | A type that 2 members declare counts as 2 moves. |
 | `reload_orphan` | A reload cannot change a type that no module declares. |
+| `stake_worker` | A slice other than the first cannot destroy what its module may write. |
+| `reload_left` | A reload takes a type that would keep the old layout of a field. |
 | `tables_left` | An apply leaves the first table past the ones of the image as it was. |
 | `slices_jobs` | The pool has room for the jobs of the systems only, and not for those of the slices. |
 | `trace_name_moves` | The end of a run gives the name of its system at another address than the begin. |
