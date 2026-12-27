@@ -41,9 +41,9 @@ static void put_table(const storage_t *r, uint32_t t, image_out_t *o)
     const table_t *tab = &r->tables[t];
 
     image_put_u32(o, get_flags(tab));
-    image_put_u32(o, tab->live ? tab->rows : 0);
-    image_put_u32(o, tab->live ? tab->room : 0);
-    image_put_u32(o, tab->live ? tab->block : 0);
+    image_put_u32(o, tab->rows);
+    image_put_u32(o, tab->room);
+    image_put_u32(o, tab->block);
     image_put_u32(o, tab->kept ? tab->emptied : 0);
     image_put_u32(o, tab->kept ? tab->keep_prev : 0);
     image_put_u32(o, tab->kept ? tab->keep_next : 0);
