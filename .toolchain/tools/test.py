@@ -1123,9 +1123,12 @@ def changed(args, run, write, prepared=None, uses=None, phases=None):
     scope = build.kept(config, set(args.part)) if args.part else config
     written = write(dict(scope, dumped=needed_only(scope, values, uses)) if uses else scope, values)
     rewrite.settled(values, run)
+    start = time.monotonic()
     made = build.made(needed_only(config, values, uses) if uses else config, values, rewrite.tree(values, run))
     if phases:
         phases.done('the build of the counted tree')
+    else:
+        print('the build of the %s tree took %.1f s' % (run, time.monotonic() - start))
     unlinked = [name for name, paths in made if not paths]
     if unlinked:
         die('the cases need what is linked: ' + ' '.join(unlinked))

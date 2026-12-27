@@ -14,6 +14,7 @@ Then each tool but `clean.py` calls `keep_inside()`. Thus a tool that runs alone
 | --- | --- |
 | `CACHES` | The variable of each cache of zig, with its folder in `[build] cache`: `global` and `local`. |
 | `TEMPS` | The variables of the temporary folder: `TMP`, `TEMP` and `TMPDIR`. |
+| `WHOLE_PATH` | The variable that keeps the whole `PATH` for the steps of a build: `.toolchain/docs/build.py.md`, *The folders of PATH*. |
 | `OUTSIDE` | The scripts that do not call `keep_inside()` when they import `shared.py`: `clean.py`, as it removes `build`. |
 | `INSIDE` | False for a tool of `OUTSIDE`. For each other tool, its value comes from the call of `keep_inside()`, and nothing reads it. |
 | `LOCAL` | The name of the file of the settings of one machine in `.toolchain/config`: `toolchain.local.toml`. |
@@ -53,6 +54,8 @@ Then each tool but `clean.py` calls `keep_inside()`. Thus a tool that runs alone
 | `expanded(items, values)` | Gives the items of a list with the value of each variable. |
 | `files(root, patterns)` | Gives the files of `root` that match the patterns. Each file comes one time, in the order of the patterns. |
 | `status(code)` | Gives an exit status as a decimal number and as a hexadecimal number. |
+| `zig_env(**more)` | Gives the environment of the tool with the variables `more`, for a start of zig. On Windows, `PATH` has only the folder of the system, and `WHOLE_PATH` keeps the whole one: `.toolchain/docs/build.py.md`, *The folders of PATH*. |
+| `zig_only()` | Gives the tool the `PATH` of `zig_env` for the block of its `with`, for tools that start zig themselves. |
 | `run(argv, root, env)` | Runs a command in `root`, and writes its output. It gives the command the environment `env`, or the environment of the tool. It stops the tool if the command fails. |
 | `this_target(targets)` | Gives the target whose `runs_on` is this machine, or nothing. |
 | `macos_sdk()` | Gives the path of the SDK of macOS and no reason, or no path and the reason, as the section *Variables* tells. |
