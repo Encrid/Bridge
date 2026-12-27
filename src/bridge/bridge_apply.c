@@ -51,29 +51,27 @@ static int apply_now(bridge_world_t *w, const void *at, uint64_t len)
 
 int bridge_apply_image(bridge_world_t *w, const void *at, uint64_t len)
 {
-    bool owner;
     int result = -1;
 
-    if (!at || !bridge_enter(w, &owner))
+    if (!at || !bridge_own(w))
         return (-1);
-    if (owner && !bridge_check_call(w, nullptr))
+    if (!bridge_check_call(w, nullptr))
         result = apply_now(w, at, len);
-    bridge_leave(w, owner);
+    bridge_leave(w, true);
     return (result);
 }
 
 int bridge_seed_image(bridge_world_t *w, const void *at, uint64_t len)
 {
     char why[256] = "a seed needs a world with no modules";
-    bool owner;
     int result = -1;
 
-    if (!at || !bridge_enter(w, &owner))
+    if (!at || !bridge_own(w))
         return (-1);
-    if (owner && !bridge_check_call(w, nullptr))
+    if (!bridge_check_call(w, nullptr))
         result = w->modules || storage_seed_image(w->storage, at, len, why);
     if (result > 0)
         say_error(w, "the seed is refused: %s", why);
-    bridge_leave(w, owner);
+    bridge_leave(w, true);
     return (result);
 }

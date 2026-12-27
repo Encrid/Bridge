@@ -71,14 +71,12 @@ static void close_backends(bridge_world_t *w)
 
 int bridge_destroy(bridge_world_t *w)
 {
-    bool owner;
-
     if (!w)
         return (0);
-    if (!bridge_enter(w, &owner) || !owner)
+    if (!bridge_own(w))
         return (1);
     if (bridge_check_entry(w)) {
-        bridge_leave(w, owner);
+        bridge_leave(w, true);
         return (1);
     }
     end_modules(w);

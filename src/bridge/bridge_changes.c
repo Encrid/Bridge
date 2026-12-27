@@ -7,27 +7,24 @@
 
 int64_t bridge_read_tick(bridge_world_t *w)
 {
-    bool owner;
-    int64_t result = -1;
+    int64_t result;
 
-    if (!bridge_enter(w, &owner))
+    if (!bridge_own(w))
         return (-1);
-    if (owner)
-        result = w->ticks;
-    bridge_leave(w, owner);
+    result = w->ticks;
+    bridge_leave(w, true);
     return (result);
 }
 
 int bridge_read_changes(bridge_world_t *w, uint32_t since,
     bridge_changed_t *out, int max)
 {
-    bool owner;
     int result = -1;
 
-    if (!bridge_enter(w, &owner))
+    if (!bridge_own(w))
         return (-1);
-    if (owner && w->track_changes)
+    if (w->track_changes)
         result = storage_list_changes(w->storage, since, out, max);
-    bridge_leave(w, owner);
+    bridge_leave(w, true);
     return (result);
 }
