@@ -123,6 +123,8 @@ def plant_refusals(files, said, at, kind, one, two):
         files[group['doc']] = '%s### %s\n\n%s%s' % (head, name, title, rest)
         return ['%s, %s: the list does not state this heading' % (group['doc'], name)], said
     if place == 'trial':
+        if 'refused: %s of ' % group['trial'] not in said:
+            return [], said
         said = re.sub(r'(?m)^refused: %s of ' % re.escape(group['trial']), 'refused: %s of ' % name, said)
         same = [one for one in checks.tomllib.loads(GIVEN['files'][path])['group']
                 if one.get('trial') == group['trial']]
