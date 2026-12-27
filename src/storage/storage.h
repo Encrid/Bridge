@@ -18,6 +18,7 @@ typedef struct bridge_system bridge_system_t;
 typedef struct storage storage_t;
 typedef struct storage_type storage_type_t;
 typedef struct storage_terms storage_terms_t;
+typedef struct declared_type declared_type_t;
 
 typedef struct {
     uint32_t *at;
@@ -91,6 +92,7 @@ typedef struct {
     enum bridge_storage kept;
     uint32_t lists;
     const char *name;
+    declared_type_t *declared;
 } storage_shape_t;
 
 [[nodiscard]] storage_type_t *storage_declare(storage_t *r,
