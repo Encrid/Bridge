@@ -138,3 +138,4 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `phase_from_twice` | A config can map 1 name of a phase 2 times, and the first map holds. |
 | `validate_any` | A system with a write term can change each column with no warning. |
 | `convert_cells` | A reload leaves the cells of the lists of a value empty. |
+| `gap_sum` | The next line of a fault that a gap held back gives the count of the records and not of the changes. |
