@@ -23,7 +23,6 @@ static inline void fold_worker(module_t *m, module_t *k)
     k->barred = 0;
     k->unhanded = 0;
     k->skipped = 0;
-    k->changed_now = 0;
 }
 
 static inline void storage_fold_workers(bridge_world_t *w)
