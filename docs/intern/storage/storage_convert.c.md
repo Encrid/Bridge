@@ -22,7 +22,7 @@ Last, each block of the heap that an old type owned passes to its new type, with
 The value of a singleton is on index 0.
 At the end, storage settles the index of references, and forgets the fold with `forget_all`: `docs/intern/storage/storage_forget.h.md`.
 Then it destroys the holders that a cascade doomed: `docs/intern/storage/storage_refs.c.md`, *The doom*.
-The release of each old type then frees each empty table: `docs/intern/module/module_types.c.md`.
+The release or the delete of each old type then frees each empty table: `docs/intern/module/module_types.c.md` and `docs/intern/module/module_replaced.c.md`.
 
 ## The room of a conversion
 
