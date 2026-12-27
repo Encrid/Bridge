@@ -12,7 +12,7 @@ An entity that went changes nothing. The call already refused a field that is no
 The head of a list is in the column of its type. So a resize stamps that column in the table of the entity, as a write of a value does.
 A system can resize a list that it states as a change, with no write term on its type: then no term stamps the column.
 With the stamp, a filter of changes and `bridge_read_changes` see the resize.
-A singleton has no column, and takes no stamp.
+A singleton has no column, so only its items take a stamp.
 
 The new block holds 0 after the items that move: `docs/intern/storage/storage_list_put.c.md`, *The queued form*.
 

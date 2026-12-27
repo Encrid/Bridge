@@ -12,7 +12,6 @@
 
 typedef struct cell_mark {
     uint32_t holders;
-    uint32_t born;
     uint32_t size;
     bool toggle;
     uint32_t *ticks;

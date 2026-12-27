@@ -60,7 +60,6 @@ uint32_t storage_take_ranged(storage_t *r, uint32_t place)
         if (bits) {
             bits = g->low * 64ull + (uint64_t)__builtin_ctzll(bits);
             bits_clear(r->spare, (uint32_t)bits);
-            stamp_page(r, (uint32_t)bits);
             return ((uint32_t)bits);
         }
         g->low++;
@@ -83,7 +82,6 @@ void storage_free_ranged(storage_t *r, uint32_t index)
             hi = mid;
     }
     bits_set(r->spare, index);
-    stamp_page(r, index);
     if (ranges[lo].low > index / 64)
         ranges[lo].low = index / 64;
 }

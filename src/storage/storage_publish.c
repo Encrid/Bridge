@@ -45,7 +45,6 @@ static int write_all(publish_t *p)
     if (BRIDGE_CUT(publish_packed))
         return (1);
     p->again = true;
-    p->full = nullptr;
     return (storage_publish_spans(p) || storage_publish_lists(p));
 }
 

@@ -5,7 +5,7 @@ This file stamps the pages of the entity index and the slots of the cells for a 
 ## The pages
 
 `page_stamps` holds a tick for each page of `STAMP_PAGE` entries of the index. It is null while `track_changes` is off, and `stamp_page` then does nothing.
-Each write of an entry, a spare bit or a husk bit stamps its page.
+Each write of an entry or of a husk bit stamps its page. A spare bit changes only together with the entry of its index.
 A tick comes after another by the rule of `is_since`: `docs/intern/storage/storage_since.h.md`.
 
 `cell_stamps` holds a tick for each slot of the section 6, by `2 * id + kind`: `docs/intern/storage/storage_cell_marks.h.md`.

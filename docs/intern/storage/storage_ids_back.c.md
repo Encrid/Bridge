@@ -12,6 +12,7 @@ Then two peers, one of which tried that load, would have two checksums, and thei
 No barrier runs between the start of a module and its failure, so no entity table holds one of these ids.
 No reader of the shared index ever saw one, since only a barrier hands an id out.
 So Bridge can write each entry back as it was, and no observer hears of it.
+The take of the ids stamped their pages at the tick of now, so to give them back stamps nothing.
 
 ## The order
 

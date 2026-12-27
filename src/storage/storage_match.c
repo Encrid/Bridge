@@ -73,7 +73,6 @@ int storage_match(const storage_t *r, storage_match_t *m)
 {
     uint32_t lead = pick_lead(r, m->query);
 
-    m->count = 0;
     if (lead != WALK_TABLES && lead)
         take_table(r, m, lead);
     for (uint32_t t = 1; lead == WALK_TABLES && t < r->table_high; t++)
