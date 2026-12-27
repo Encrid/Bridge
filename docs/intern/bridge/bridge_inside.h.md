@@ -27,6 +27,7 @@ Each `_now` function does the work of its public function, once the call has the
 | `bridge_find_range` | `src/bridge/bridge_spawn_at.c` | Finds the range that names a module: `docs/intern/bridge/bridge_spawn_at.c.md`, *Functions*. |
 | `bridge_find_pinned` | `src/bridge/bridge_stop.c` | Finds a module pinned to another thread: `docs/intern/bridge/bridge_stop.c.md`, *Functions*. |
 | `bridge_enter` | `src/bridge/bridge_check.c` | Claims the world: `docs/intern/bridge/bridge_check.c.md`, *Functions*. |
+| `bridge_own` | `src/bridge/bridge_inside.h` | Claims the world with `bridge_enter`, for a call that needs it alone. Gives whether this call took it. |
 | `bridge_leave` | `src/bridge/bridge_check.c` | Gives the world back: `docs/intern/bridge/bridge_check.c.md`, *Functions*. |
 | `bridge_check_entry` | `src/bridge/bridge_check.c` | Checks the thread of a call: `docs/intern/bridge/bridge_check.c.md`, *Functions*. |
 | `bridge_check_call` | `src/bridge/bridge_check.c` | Checks a call before it runs: `docs/intern/bridge/bridge_check.c.md`, *Functions*. |

@@ -30,13 +30,12 @@ static int list_after(bridge_world_t *w, const bridge_system_t *s,
 int bridge_system_after(bridge_world_t *w, uint32_t system, uint32_t *out,
     int max)
 {
-    bool owner;
     int result = -1;
 
-    if (!bridge_enter(w, &owner))
+    if (!bridge_own(w))
         return (-1);
-    if (owner && system < w->system_count)
+    if (system < w->system_count)
         result = list_after(w, w->systems[system], out, max);
-    bridge_leave(w, owner);
+    bridge_leave(w, true);
     return (result);
 }

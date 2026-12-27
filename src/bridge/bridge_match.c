@@ -83,13 +83,12 @@ int bridge_match(bridge_world_t *w, const bridge_match_t *query,
     uint64_t *out, int max)
 {
     storage_match_t m = { query, out, max, 0 };
-    bool owner;
     int result = -1;
 
-    if (!bridge_enter(w, &owner))
+    if (!bridge_own(w))
         return (-1);
-    if (owner && !check_query(w, query))
+    if (!check_query(w, query))
         result = storage_match(w->storage, &m);
-    bridge_leave(w, owner);
+    bridge_leave(w, true);
     return (result);
 }

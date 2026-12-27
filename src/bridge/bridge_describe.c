@@ -34,27 +34,23 @@ static int64_t describe_now(bridge_world_t *w, const char *name,
 int64_t bridge_describe(bridge_world_t *w, const char *name, uint32_t index,
     bridge_buffer_t out)
 {
-    bool owner;
-    int64_t result = -1;
+    int64_t result;
 
-    if (!bridge_enter(w, &owner))
+    if (!bridge_own(w))
         return (-1);
-    if (owner)
-        result = describe_now(w, name, index, out);
-    bridge_leave(w, owner);
+    result = describe_now(w, name, index, out);
+    bridge_leave(w, true);
     return (result);
 }
 
 int bridge_count_types(bridge_world_t *w)
 {
-    bool owner;
-    int result = -1;
+    int result;
 
-    if (!bridge_enter(w, &owner))
+    if (!bridge_own(w))
         return (-1);
-    if (owner)
-        result = (int)w->listed_count;
-    bridge_leave(w, owner);
+    result = (int)w->listed_count;
+    bridge_leave(w, true);
     return (result);
 }
 
@@ -63,19 +59,17 @@ int64_t bridge_read_list(bridge_world_t *w, bridge_list_ref_t ref,
 {
     const declared_type_t *c;
     storage_list_view_t view = {};
-    bool owner;
     int64_t result = -1;
 
-    if (!bridge_enter(w, &owner))
+    if (!bridge_own(w))
         return (-1);
-    c = owner && items && ref.type < w->listed_count ? w->listed[ref.type]
-        : nullptr;
+    c = items && ref.type < w->listed_count ? w->listed[ref.type] : nullptr;
     if (c)
         result = storage_read_list(w->storage, c->type, &ref, &view);
     if (result >= 0)
         *items = view.items;
     if (result >= 0 && room)
         *room = view.room;
-    bridge_leave(w, owner);
+    bridge_leave(w, true);
     return (result);
 }

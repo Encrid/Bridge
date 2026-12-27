@@ -8,14 +8,14 @@ Bridge calls the sink inside a function of the world, while that function is in 
 A second call of the world from the sink would run on that work, for example free a module that a drain still reads.
 A module gets no world, so only the sink calls the world on the thread whose call runs.
 Then `bridge_enter` finds the id of its own thread in `caller`, and does not claim the world: `owner` stays false.
-Each function but `bridge_list_modules` then gives 1 and writes no record, since a record calls the sink again.
+Each function that needs the claim asks `bridge_own`, which gives false then. The function gives 1, or -1 if it only reads, and writes no record, since a record calls the sink again.
 
 This test comes first. Else a sink that calls on a stopped world would get a record, and call again with no end.
-`bridge_list_modules` only reads, so the sink can call it.
+The sink can call 4 functions that only read lists: `bridge_list_modules`, `bridge_profile`, `bridge_usage` and `bridge_module_usage`. These ask `bridge_enter`.
 
 ## A call from another thread
 
-Each function of the world claims the world with `bridge_enter` before it reads or changes anything.
+Each function of the world claims the world with `bridge_own` or `bridge_enter` before it reads or changes anything.
 It gives the world back with `bridge_leave` when it returns, and `bridge_destroy` gives nothing back, since it frees the world.
 The claim is one atomic compare-exchange of `caller`: 0 becomes the id of the calling thread, and another value stays.
 A call that finds the id of its own thread comes from the sink: *A call from the sink*.

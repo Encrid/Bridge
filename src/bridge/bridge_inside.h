@@ -46,6 +46,14 @@ const module_t *bridge_find_pinned(const bridge_world_t *w);
 
 [[nodiscard]] bool bridge_enter(bridge_world_t *w, bool *owner);
 
+[[nodiscard]] static inline bool bridge_own(bridge_world_t *w)
+{
+    bool owner;
+
+    (void)bridge_enter(w, &owner);
+    return (owner);
+}
+
 void bridge_leave(bridge_world_t *w, bool owner);
 
 [[nodiscard]] int bridge_check_entry(bridge_world_t *w);

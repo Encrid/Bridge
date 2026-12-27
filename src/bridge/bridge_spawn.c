@@ -77,13 +77,11 @@ static int spawn_now(bridge_world_t *w, const char *identity, uint64_t *ids,
 int bridge_spawn(bridge_world_t *w, const char *identity, uint64_t *ids,
     uint32_t count)
 {
-    bool owner;
-    int result = 1;
+    int result;
 
-    if (!bridge_enter(w, &owner))
+    if (!bridge_own(w))
         return (1);
-    if (owner)
-        result = spawn_now(w, identity, ids, count);
-    bridge_leave(w, owner);
+    result = spawn_now(w, identity, ids, count);
+    bridge_leave(w, true);
     return (result);
 }

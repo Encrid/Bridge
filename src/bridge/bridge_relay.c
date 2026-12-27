@@ -43,13 +43,12 @@ static int64_t relay_now(bridge_world_t *w, const bridge_relay_t *r)
 
 int64_t bridge_relay(bridge_world_t *w, const bridge_relay_t *r)
 {
-    bool owner;
     int64_t result = -1;
 
-    if (!bridge_enter(w, &owner))
+    if (!bridge_own(w))
         return (-1);
-    if (owner && r)
+    if (r)
         result = relay_now(w, r);
-    bridge_leave(w, owner);
+    bridge_leave(w, true);
     return (result);
 }

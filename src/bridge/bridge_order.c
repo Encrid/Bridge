@@ -43,12 +43,11 @@ int bridge_set_order_now(bridge_world_t *w, const bridge_order_t *pairs,
 int bridge_set_order(bridge_world_t *w, const bridge_order_t *pairs,
     uint32_t count)
 {
-    bool owner;
     int result;
 
-    if (!bridge_enter(w, &owner) || !owner)
+    if (!bridge_own(w))
         return (1);
     result = bridge_set_order_now(w, pairs, count);
-    bridge_leave(w, owner);
+    bridge_leave(w, true);
     return (result);
 }
