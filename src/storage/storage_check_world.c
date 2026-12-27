@@ -5,10 +5,11 @@
 */
 #include <stdlib.h>
 
+#include "bridge_cut.h"
 #include "storage.h"
 #include "storage_read.h"
 
-static bool check_heap(const bridge_world_t *w, range_t *list)
+static uint64_t check_heap(const bridge_world_t *w, range_t *list)
 {
     const heap_t *h = &w->heap;
     uint32_t count = h->space.count;
@@ -20,7 +21,7 @@ static bool check_heap(const bridge_world_t *w, range_t *list)
     return (storage_check_apart(list, count, h->space.used));
 }
 
-static bool check_arena(const bridge_world_t *w, range_t *list)
+static uint64_t check_arena(const bridge_world_t *w, range_t *list)
 {
     uint32_t count = w->arena_space.count;
 
@@ -64,17 +65,19 @@ void storage_keep_peaks(storage_t *r, uint32_t *peaks, bool put)
 bool storage_check_world(storage_t *r, image_in_t *in)
 {
     range_t *list = malloc((size_t)count_room(r) * sizeof(*list));
-    bool apart;
+    uint64_t lost;
 
     if (!list)
         return (image_refuse(in, "there is no memory for the check of "
             "the world"));
-    apart = storage_check_columns(r, list) && check_heap(r->w, list)
-        && check_arena(r->w, list);
+    lost = storage_check_columns(r, list) | check_heap(r->w, list)
+        | check_arena(r->w, list);
     free(list);
-    return (image_check(in, apart, "two places of the shared memory "
-        "overlap") && storage_check_index(r, in)
+    return (image_check(in, lost != SPACE_OVERLAPS, "two places of the "
+        "shared memory overlap") && storage_check_index(r, in)
         && storage_check_tables(r, in) && storage_check_sets(r, in)
         && storage_check_refs(r, in) && storage_check_lists(r, in)
-        && storage_check_queues(r, in));
+        && storage_check_queues(r, in) && image_check(in, !lost
+            || BRIDGE_CUT(space_lost), "a part of the shared memory is no "
+            "gap, and nothing holds it"));
 }

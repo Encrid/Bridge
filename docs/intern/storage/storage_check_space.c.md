@@ -12,8 +12,8 @@ In the order of their start, each place must start at or after the end of the pl
 
 | Function | Result |
 | --- | --- |
-| `by_at` | Orders two places by their start. |
-| `storage_check_apart` | Sorts places and tells if they do not overlap and end below `used`. |
+| `by_at` | Orders two places by their start, and an empty one before one with bytes. |
+| `storage_check_apart` | Sorts places, and gives how many bytes below `used` none of them holds. `SPACE_OVERLAPS` if two overlap, or if one ends past `used`. |
 | `add_place` | Adds a place of `len` bytes, rounded up to 16. |
 | `add_columns` | Adds each place in the columns. |
-| `storage_check_columns` | Tells if the places in the columns do not overlap. |
+| `storage_check_columns` | Gives this for the places in the columns. |

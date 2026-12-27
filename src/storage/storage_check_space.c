@@ -13,20 +13,24 @@ static int by_at(const void *a, const void *b)
     const range_t *x = a;
     const range_t *y = b;
 
-    return ((x->at > y->at) - (x->at < y->at));
+    if (x->at == y->at)
+        return ((x->len > y->len) - (x->len < y->len));
+    return (x->at > y->at ? 1 : -1);
 }
 
-bool storage_check_apart(range_t *list, uint32_t count, uint32_t used)
+uint64_t storage_check_apart(range_t *list, uint32_t count, uint32_t used)
 {
     uint64_t end = 0;
+    uint64_t sum = 0;
 
     qsort(list, count, sizeof(*list), by_at);
     for (uint32_t i = 0; i < count; i++) {
         if (list[i].at < end)
-            return (false);
+            return (SPACE_OVERLAPS);
         end = (uint64_t)list[i].at + list[i].len;
+        sum += list[i].len;
     }
-    return (end <= used);
+    return (end <= used ? used - sum : SPACE_OVERLAPS);
 }
 
 static uint32_t add_place(range_t *list, uint32_t count, uint64_t at,
@@ -61,7 +65,7 @@ static uint32_t add_columns(const storage_t *r, range_t *list)
     return (count);
 }
 
-bool storage_check_columns(const storage_t *r, range_t *list)
+uint64_t storage_check_columns(const storage_t *r, range_t *list)
 {
     return (storage_check_apart(list, add_columns(r, list),
         r->w->column_space.used));

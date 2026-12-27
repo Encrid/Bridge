@@ -174,8 +174,10 @@ bool storage_check_index(const storage_t *r, image_in_t *in);
 
 bool storage_check_tables(const storage_t *r, image_in_t *in);
 
-bool storage_check_columns(const storage_t *r, range_t *list);
+uint64_t storage_check_columns(const storage_t *r, range_t *list);
 
-bool storage_check_apart(range_t *list, uint32_t count, uint32_t used);
+constexpr uint64_t SPACE_OVERLAPS = UINT64_MAX;
+
+uint64_t storage_check_apart(range_t *list, uint32_t count, uint32_t used);
 
 #endif

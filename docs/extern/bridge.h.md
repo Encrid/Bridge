@@ -2280,6 +2280,7 @@ The bytes of an image or of a joined delta can be damaged:
 - `the free or kept tables do not form one list`
 - `two tables hold one set, or a system does not list the tables it matches`
 - `two places of the shared memory overlap`
+- `a part of the shared memory is no gap, and nothing holds it`
 - `a bit is set past its count`
 - `a section is out of its order`
 - `a section reaches past the end of the image`
