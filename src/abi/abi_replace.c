@@ -103,6 +103,5 @@ int abi_replace_type(declaring_t *g)
     g->c = nullptr;
     free(c->runs);
     c->runs = nullptr;
-    c->run_count = 0;
     return (0);
 }

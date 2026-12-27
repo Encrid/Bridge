@@ -12,7 +12,6 @@ An exclusive system runs it alone at each change: `docs/intern/abi/abi_now.c.md`
 4. The spans are published again: `docs/intern/block/block_publish.c.md`.
 5. Storage ends the publish, and the layout counts as not moved. When `validate` is on, the columns become the baseline of the next check: `docs/intern/storage/storage_validate.c.md`.
 
-Step 1 first sorts the work list: `docs/intern/block/block_sort.c.md`.
 
 ## The asked types
 

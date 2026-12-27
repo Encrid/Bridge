@@ -70,7 +70,6 @@ int reload_refuse_move(reloading_t *r, enum storage_moved moved,
 [[nodiscard]] int reload_move_group(reloading_t *reloads, uint32_t count,
     char *why, size_t len);
 
-void reload_commit_group(bridge_world_t *w, reloading_t *reloads,
-    uint32_t count);
+void reload_commit_group(reloading_t *reloads, uint32_t count);
 
 #endif

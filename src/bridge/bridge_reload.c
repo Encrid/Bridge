@@ -55,8 +55,6 @@ void reload_swap(reloading_t *r)
     module_drop_systems(w, old);
     find_config(n);
     module_release_types(w, old, true);
-    old->id_count = 0;
-    old->id_next = 0;
     block_take_place(w, n, old);
     module_discard(w, old);
     (void)schedule_build(w, r->err.text, sizeof(r->err.text));

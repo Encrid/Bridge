@@ -16,7 +16,6 @@ static void reset_runs(module_t *k)
     k->instance = nullptr;
     k->memory = nullptr;
     k->priv = nullptr;
-    k->priv_len = 0;
     k->priv_reserve = 0;
     k->ring_tail = 0;
     k->id_count = 0;

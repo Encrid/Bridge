@@ -30,7 +30,6 @@ void block_publish_all(bridge_world_t *w)
     module_t *m;
     const char *list;
 
-    block_sort_work(w);
     m = all ? w->modules : w->work;
     while (m) {
         list = nullptr;

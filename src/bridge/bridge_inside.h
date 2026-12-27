@@ -87,7 +87,7 @@ void bridge_give_turns(bridge_world_t *w, uint32_t turns, uint32_t barriers);
 int bridge_list_modules_now(bridge_world_t *w, bridge_module_info_t *out,
     int max);
 
-int bridge_usage_now(bridge_world_t *w, bridge_budget_t *used,
+void bridge_usage_now(bridge_world_t *w, bridge_budget_t *used,
     bridge_budget_t *most);
 
 int bridge_module_usage_now(bridge_world_t *w, bridge_module_usage_row_t *out,

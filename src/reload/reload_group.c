@@ -106,7 +106,7 @@ int bridge_reload_group_now(bridge_world_t *w,
             say_error(w, "no module of the group is reloaded: %s", why);
         return (group_fail(w, reloads, done, count));
     }
-    reload_commit_group(w, reloads, count);
+    reload_commit_group(reloads, count);
     free(reloads);
     block_barrier(w);
     return (0);

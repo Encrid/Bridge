@@ -18,5 +18,5 @@ The barrier writes the offset of a block it took, and drops it when it marks the
 | `heap_room` | How long the block at `at` is. |
 | `heap_doom` | Marks the block at `at` as dying, and counts an edit. |
 | `heap_settle` | Gives each dying block back to the region, and drops it from the record. Counts an edit when one was dying. |
-| `heap_doom_type` | Marks each block of a type as dying: the type goes. Counts an edit. |
+| `heap_doom_type` | Marks each block of a type as dying: the type goes. `heap_settle` counts the edit. |
 | `heap_rekey` | Gives each block of one type to another: a reload moved the rows. Counts an edit. |

@@ -74,14 +74,12 @@ int reload_move_group(reloading_t *reloads, uint32_t count, char *why,
     return (0);
 }
 
-void reload_commit_group(bridge_world_t *w, reloading_t *reloads,
-    uint32_t count)
+void reload_commit_group(reloading_t *reloads, uint32_t count)
 {
     uint32_t i = 0;
 
     while (i < count) {
         reload_swap(&reloads[i]);
-        bridge_resume(w, reloads[i].n);
         i++;
     }
 }

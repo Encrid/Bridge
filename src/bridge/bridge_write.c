@@ -50,7 +50,6 @@ static int queue_all(module_t *m, const bridge_edit_t *edits, uint32_t count)
     uint64_t turn = m->turn;
     uint32_t i = 0;
 
-    m->refused = 0;
     m->skipped = 0;
     m->list_from = was[0];
     m->turn = TURN_LIFECYCLE | m->w->turns++;

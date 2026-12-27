@@ -74,7 +74,6 @@ int module_check(module_check_t *k)
 
     k->cfg = cfg;
     k->id = cfg->identity;
-    k->demands = 0;
     if (check_whose(k) || module_check_flags(k) || module_check_phases(k))
         return (1);
     if (module_check_stated(k) || module_check_fit(k)

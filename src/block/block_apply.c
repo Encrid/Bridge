@@ -19,7 +19,6 @@ static void refill_all(bridge_world_t *w, bool hold)
 
 void block_apply(bridge_world_t *w, bool hold)
 {
-    block_sort_work(w);
     block_hand_out(w);
     storage_apply(w->storage);
     refill_all(w, hold);
