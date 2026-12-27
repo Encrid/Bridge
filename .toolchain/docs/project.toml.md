@@ -576,6 +576,7 @@ An exception lets a case keep a resource by design, for `test --leaks`.
 | `kind` | The kind of the resource: `memory`, the function that takes the resource of a pair, or a kind of `kinds`. |
 | `why` | The reason the case keeps the resource. |
 | `system` | The system that the exemption applies on. An exemption with no `system` applies on each system. |
+| `count` | The exact count of the resources that the case keeps. An exemption with no `count` excuses each count. |
 
 For example:
 

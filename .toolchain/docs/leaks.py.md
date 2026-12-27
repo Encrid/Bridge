@@ -131,6 +131,7 @@ A line whose counts do not fit the kinds stops the report: `<file>: a line of <p
 `[[leaks.exception]]` of `project.toml` marks a resource that a case keeps by design.
 Each exemption names a `case` and a `kind`, and states a `why`. The `case` can contain `*`.
 An exemption can also name a `system`. Then the exemption is used and checked on that system alone.
+An exemption with a `count` excuses exactly that number of kept resources, so a further leak of the case still shows.
 
 `reported` excuses a kept resource that an exemption matches. A case whose kept resources are all excused counts as exempt.
 An exemption without a `why` is a fault, and excuses no resource.
@@ -165,5 +166,5 @@ An exemption that excuses no kept resource is a fault, so a case that gives the 
 | `rewritten(text, path, used, ends, declared, names, kinds, outer)` | Gives a file with its count, inside `outer`, the layer of `fail.py`. |
 | `counted(config, values, phases)` | Writes the copies with the counts and the layers, as *The steps* tells. It gives the files that count, and the kinds. When `phases` is given, the trees and the rewrite each print how long they took. |
 | `added(path, files, slots)` | Gives the counts of one case, added kind by kind from the lines of its file. |
-| `excused(listed, system, case, kind)` | Tells if `listed` holds an exemption for this kept resource on this system, and counts the match. |
+| `excused(listed, system, case, kind, count)` | Tells if `listed` holds an exemption for this kind and this count of kept resources on this system, and counts the match. |
 | `reported(files, kinds, cases, excepted, system)` | Writes the report, as *The report* tells. `cases` gives the file of the lines of each case. |
