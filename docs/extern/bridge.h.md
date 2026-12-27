@@ -2169,7 +2169,7 @@ Each record of Bridge has the level `BRIDGE_ERR`, unless its group tells another
 - `[budget] <key> is unset`
 - `[budget] <key> of <number> is more than an offset of 32 bits can reach`
 - `[budget] types of <number>, rounded up to a multiple of 64, is more than a count of 32 bits holds`
-- `[budget] tables, sparse_sets and types come to <number>, which is more than a count of 32 bits holds`
+- `[budget] tables, sparse_sets and 2 times types come to <number>, which is more than a count of 32 bits holds`
 - `[budget] tables and sparse_sets come to <count> table ids, and a table_hash_fill of <number> holds at most <count>`
 - `[budget] <key> is <number>, which is neither a count nor none`
 - `[budget] heap is <number>, which is less than a block of 16 bytes`

@@ -7,7 +7,7 @@ This file refuses the counts of a budget that storage cannot hold in 32 bits. It
 `block_check_budget` calls these checks after the keys of the budget: `docs/intern/block/block_budget.c.md`, *The checks*.
 
 1. Refuse `types` past `UINT32_MAX` once rounded up to a multiple of 64. Storage keeps a bit for each type.
-2. Refuse `tables`, `sparse_sets` and `types` whose sum and 1 pass `UINT32_MAX`. The column region keeps a range for each.
+2. Refuse `tables`, `sparse_sets` and 2 times `types` whose sum and 1 pass `UINT32_MAX`. The list of the gaps of the column region has room for as many: `docs/intern/block/block_create.c.md`, *The lists of gaps*.
 3. Refuse table ids past `STORAGE_HASH_MOST` times `table_hash_fill`, divided by 100. The table ids are `tables`, `sparse_sets` and 1.
 
 Each check adds in 64 bits, and a `sparse_sets` of `BRIDGE_NONE` counts as 0.
