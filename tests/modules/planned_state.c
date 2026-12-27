@@ -49,7 +49,7 @@ static uint32_t put_slots(const test_api_t *api, planned_line_t *l,
 static void keep_statement(uint32_t k, uint32_t terms)
 {
     planned.lists[k] = planned.follows;
-    planned.drops[k] = planned.skips > 1;
+    planned.drops[k] = planned.skips > 1 ? planned.skips - 1 : 0;
     planned.asked_count[k] = terms;
     memcpy(planned.asked[k], planned.stated, sizeof(planned.stated));
 }

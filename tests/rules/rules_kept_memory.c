@@ -248,6 +248,8 @@ bool rules_memory(rules_try_t *t)
     const int64_t grown = 64 + 16 * rules_below(&r, 8);
     rules_bytes_t image[2] = {};
 
+    /* The gate refuses the memory of each call, also of a take. */
+    inputs_stay();
     if (!open_world(&h, grown) || !leave_gaps(&h, grown))
         (void)kept_fail(t, "no server: %.300s", rules_last_say());
     if (h.w) {

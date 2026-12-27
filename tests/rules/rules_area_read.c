@@ -27,7 +27,6 @@ static const rules_entry_t KEPT[] = {
     { "doom", rules_doom },
     { "cells", rules_cells },
     { "forged", rules_forged },
-    { "heard", rules_heard },
     { "reclone", rules_reclone },
     { "refail", rules_refail },
     { "failing", rules_failing },

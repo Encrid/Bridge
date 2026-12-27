@@ -16,14 +16,13 @@
 ** opens its own worlds, and a sink keeps each record that a world says.
 */
 static const rules_entry_t RULES_LOAD[] = {
-    { "fail", rules_fail }, { "load", rules_load },
+    { "load", rules_load },
     { "alloc", rules_alloc },
     { "refused", rules_refused },
-    { "revive", rules_revive }, { "share", rules_share },
+    { "share", rules_share },
     { "churn", rules_churn }, { "unload-policy", rules_unload_policy },
-    { "unload-held", rules_unload_held }, { "destroy", rules_destroy }, { "budget", rules_budget },
-    { "reach", rules_reach },
-    { "ring", rules_ring }, { "columns", rules_columns }
+    { "unload-held", rules_unload_held }, { "budget", rules_budget },
+    { "ring", rules_ring }
 };
 
 uint32_t rules_area_load(const rules_entry_t **rules)

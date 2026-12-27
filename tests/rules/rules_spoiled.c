@@ -416,6 +416,8 @@ bool rules_spoiled(rules_try_t *t)
     rules_bytes_t b[4] = {};
     bool ok = refused_open(&x, t->seed, REFUSED_WIDE) && load_drift(&x.s, t->seed);
 
+    /* It judges the marks of the rows, which an apply drops. */
+    inputs_stay();
     if (!ok)
         snprintf(t->why, sizeof(t->why), "no world: %.300s",
             rules_last_say());

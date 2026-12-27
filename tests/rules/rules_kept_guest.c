@@ -242,6 +242,8 @@ bool rules_guest(rules_try_t *t)
     rules_rng_t r = { t->seed * 0x9e3779b97f4a7c15ull + 137 };
     bool ok;
 
+    /* It judges the marks of the rows, which an apply drops. */
+    inputs_stay();
     memset(&s, 0, sizeof(s));
     draw_types(&s, &r);
     draw_calls(&s, &r);

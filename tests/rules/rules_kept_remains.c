@@ -169,9 +169,12 @@ bool rules_remains(rules_try_t *t)
     static const char *const WHEN[2] = { "while the changes wait",
         "after the barrier" };
     remains_t s[2] = {};
-    bool ok = run_world(&s[0], t->seed, false, t)
-        && run_world(&s[1], t->seed, true, t);
+    bool ok;
 
+    /* It judges the marks of the rows, which an apply drops. */
+    inputs_stay();
+    ok = run_world(&s[0], t->seed, false, t)
+        && run_world(&s[1], t->seed, true, t);
     for (uint32_t k = 0; ok && k < 2; k++)
         ok = rules_same(s[0].image[k], s[1].image[k], t, WHEN[k])
             && rules_same(s[0].delta[k], s[1].delta[k], t, WHEN[k])

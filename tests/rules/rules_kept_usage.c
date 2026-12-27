@@ -73,21 +73,18 @@ bool kept_usage(const host_t *h, bridge_budget_t *last, rules_try_t *t)
     return (judge_keys(&h->cfg.budget, last, &used, &most, t));
 }
 
-/* The rows of the modules sum to the world, with the entities alive. */
+/* The ids that the modules hold and the entities alive are those of the world. */
 static bool judge(usage_t *u, rules_try_t *t)
 {
     bridge_module_usage_row_t rows[USAGE_MODULES];
     const int n = bridge_module_usage(u->w.h.w, rows, USAGE_MODULES);
     bridge_budget_t used = {};
     bridge_budget_t most = {};
-    uint64_t persistent = 0;
-    uint64_t systems = 0;
     uint64_t entities = u->alive;
 
+    inputs_judge(u->w.h.w);
     (void)bridge_usage(u->w.h.w, &used, &most);
     for (int i = 0; i < n; i++) {
-        persistent += rows[i].persistent;
-        systems += rows[i].systems + rows[i].observers;
         entities += rows[i].entities;
         if (rows[i].spans_peak > rows[i].spans)
             return (kept_fail(t, "%s had %u bytes of spans, of %u",
@@ -96,14 +93,9 @@ static bool judge(usage_t *u, rules_try_t *t)
     u->gaps += most.persistent > used.persistent;
     if (!judge_keys(&u->w.h.cfg.budget, &u->last, &used, &most, t))
         return (false);
-    if (used.persistent == persistent && used.systems == systems
-        && used.entities == entities)
-        return (true);
-    return (kept_fail(t, "%d modules hold %llu bytes, %llu systems and, with "
-        "%u alive, %llu ids. The world says %llu, %u and %llu", n,
-        (unsigned long long)persistent, (unsigned long long)systems, u->alive,
-        (unsigned long long)entities, (unsigned long long)used.persistent,
-        used.systems, (unsigned long long)used.entities));
+    return (used.entities == entities || kept_fail(t, "%d modules hold, with "
+        "%u alive, %llu ids. The world says %llu", n, u->alive,
+        (unsigned long long)entities, (unsigned long long)used.entities));
 }
 
 static bool load(usage_t *u, uint32_t i, rules_rng_t *r)

@@ -266,6 +266,8 @@ bool rules_aging(rules_try_t *t)
         - rules_below(&r, AGING_ROUNDS);
     bool ok;
 
+    /* It judges the marks of the rows, which an apply drops. */
+    inputs_stay();
     memset(s, 0, sizeof(s));
     s[0].step = 1;
     s[0].tables = rules_below(&r, 2) * AGING_TABLES;

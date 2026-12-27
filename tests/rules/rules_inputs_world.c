@@ -25,6 +25,7 @@ static void hear_text(void *ud, const bridge_record_t *r)
     const inputs_sink_t *s = ud;
 
     texts_hear(r);
+    inputs_hear_stop(r->text);
     s->sink(s->ud, r);
 }
 
@@ -53,6 +54,7 @@ bridge_world_t *inputs_create(const bridge_config_t *cfg,
     w = bridge_create(inputs_copy_config(&copies, cfg), s ? hear_text
         : nullptr, s);
     inputs_spoil(&copies);
+    inputs_track(w, cfg && cfg->track_changes == BRIDGE_TRUE);
     return (w);
 }
 

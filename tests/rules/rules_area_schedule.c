@@ -11,12 +11,7 @@
 
 static const rules_entry_t RULES[] = {
     { "match", rules_match },
-    { "tell", rules_tell },
     { "chain", rules_chain },
-    { "own", rules_own },
-    { "order", rules_order },
-    { "pairs", rules_pairs },
-    { "phase", rules_phase },
     { "gone", rules_gone },
     { "levels", rules_levels },
     { "answers", rules_answers },

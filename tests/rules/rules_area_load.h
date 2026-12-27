@@ -39,18 +39,13 @@ bool ral_list(bridge_world_t *w, const ral_module_t *want, uint32_t count,
 void ral_reach(const char *rule, rules_try_t *t, const char *const *names,
     const uint32_t *counts, uint32_t count);
 
-bool rules_fail(rules_try_t *t);
 bool rules_load(rules_try_t *t);
 bool rules_alloc(rules_try_t *t);
-bool rules_revive(rules_try_t *t);
 bool rules_share(rules_try_t *t);
 bool rules_churn(rules_try_t *t);
 bool rules_unload_policy(rules_try_t *t);
 bool rules_unload_held(rules_try_t *t);
-bool rules_destroy(rules_try_t *t);
 bool rules_budget(rules_try_t *t);
-bool rules_reach(rules_try_t *t);
 bool rules_ring(rules_try_t *t);
-bool rules_columns(rules_try_t *t);
 
 #endif

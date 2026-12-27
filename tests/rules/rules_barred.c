@@ -42,7 +42,7 @@ static bool load(barred_t *s)
     plan_add(&p[0], "t %u %u 4 4 pb:Seen { uint32_t v; }", BRIDGE_STRUCT,
         BRIDGE_TABLE);
     plan_add(&p[1], "f pb:Seen 4");
-    plan_add(&p[1], "n 2");
+    plan_add(&p[1], "n %u", 2 + s->may);
     plan_add(&p[1], "k update %u 0.1.1 - -", BRIDGE_RUN_SPLIT);
     return (!plan_load(&s->w, &p[0], &other) && !plan_load(&s->w, &p[1],
         &me));
@@ -90,7 +90,7 @@ static bool lists_slices(const barred_t *s)
     return (n == 1 && rows[0].slices == s->slices);
 }
 
-/* A slice may destroy what its module may write. */
+/* Each slice may destroy its part of what its module may write. */
 static bool destroy_all(uint32_t slices, rules_try_t *t)
 {
     static barred_t s;

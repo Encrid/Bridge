@@ -24,19 +24,18 @@ Each fault of the list `false` runs 1 part, with a cut of the test build or with
 | --- | --- | --- |
 | `refused` | A refused call of the host or of a module changes nothing. So does each wrong word of an image that is refused. | `refused`, `entered`, `turned` |
 | `memory` | A call of the system that fails at any place is told, and the world stays as it was. | `swept`, `memory` |
-| `stated` | A config of the host is taken, or its first fault is told and there is no world. | `deployed`, `backed`, `ranges`, `budget`, `reach`, `posed`, `unfit` |
+| `stated` | A config of the host is taken, or its first fault is told and there is no world. | `deployed`, `backed`, `ranges`, `budget`, `posed`, `unfit` |
 | `descriptor` | The descriptor of a type gives the layout that C gives, or it is refused. | `declare`, `worded` |
 | `statements` | A wrong word of a call of a module is refused, and its twin with no fault is taken. | `abi-fault`, `word`, `named`, `stated`, `terms`, `found` |
 | `retype` | A type that changes keeps each value that fits its new layout. | `reload`, `relay`, `relisted`, `moved`, `swaps` |
-| `world` | After each barrier, the world, its lists and its records are those of a model of the calls. Only a write in place with no write term is told, with its system. | `world`, `called`, `stray`, `strayed`, `doom`, `clone`, `tell`, `match`, `alloc`, `room`, `full`, `columns`, `cells`, `changes`, `filtered`, `aging`, `late`, `grown`. Of an unload and of the room: `leaves`, `written`, `heard`, `heir`, `posts`, `leads`, `given`, `gaps`, `placed`, `emptied`, `tight`, `outgrown`, `orphans`, `strips`, `staked`, `counted`, `unload-held`, `unload-policy` |
-| `modules` | A module that loads, reloads, fails or goes leaves the modules, the ids and the memory of the model. | `load`, `lives`, `destroy`, `revive`, `refail`, `reclone`, `churn`, `share`, `ranged`, `workers`, `usage`, `listed` |
-| `order` | The systems run in the order of the pairs, of the accesses and of the registration. | `levels`, `order`, `own`, `pairs` |
-| `phase` | A phase runs each system 1 time, and its answers give the records and the counts of the model. | `answers`, `phase`, `turns`, `slices`, `fail`, `gone`, `chain`, `log`, `ring`, `mapped`, `barred` |
+| `world` | After each barrier, the world, its lists and its records are those of a model of the calls. Only a write in place with no write term is told, with its system. | `world`, `called`, `stray`, `strayed`, `doom`, `clone`, `match`, `alloc`, `room`, `full`, `cells`, `changes`, `filtered`, `aging`, `late`, `grown`. Of an unload and of the room: `leaves`, `written`, `heir`, `posts`, `leads`, `given`, `gaps`, `placed`, `emptied`, `tight`, `outgrown`, `orphans`, `strips`, `staked`, `counted`, `unload-held`, `unload-policy` |
+| `modules` | A module that loads, reloads, fails or goes leaves the modules, the ids and the memory of the model. | `load`, `lives`, `refail`, `reclone`, `churn`, `share`, `ranged`, `workers`, `usage`, `listed` |
+| `phase` | A phase runs each system 1 time, in the order of the pairs, of the accesses and of the registration. The answers give the records and the counts of the model. | `levels`, `answers`, `turns`, `slices`, `gone`, `chain`, `log`, `ring`, `mapped`, `barred` |
 | `settings` | A setting gives the bytes of the model, or 1 refusal. | `settings`, `filled` |
 | `peers` | A world that takes the images and the deltas of another is equal to it. | `delta`, `size`, `determinism`, `joined`, `failing`, `retyped`, `guest`, `remains`, `halted`, `brim`, `returned`, `shares`, `dropped`, `traces`, `sought` |
 | `spoiled` | An image or a delta with a wrong part, or of a world of another shape, is refused. Any other gives a valid world. | `spoiled`, `forged`, `crowded`, `older`, `systems`, `shape` |
 | `cuts` | Each cut of `src/bridge/bridge_cuts.def` breaks the run of its rule. | `cuts` |
-| `guarded` | The test build with no cut holds the first 25 parts. It reads or writes no byte past a block of its heap, and no phase takes memory. | `guarded` |
+| `guarded` | The test build with no cut holds the first 24 parts. It reads or writes no byte past a block of its heap, and no phase takes memory. | `guarded` |
 | `fenced` | The same claim, for the other parts. | `fenced` |
 
 The programs `region` and `pool` hold the rules of the free space and of the pool: `tests/shared/cases/region.toml` and `tests/shared/cases/pool.toml`.
@@ -61,13 +60,26 @@ It compares the steps of the relay with the bytes of the set, and it measures no
 Only the test build counts steps, so the program `rules` always reads 0. The rule `guarded` runs `relay` in the test build with no cut, and holds this claim there.
 
 The part `aging` needs a world that is older than 2^31 ticks. The test build moves the tick by 2^26 at each step: `docs/intern/bridge/bridge_ticks.c.md`.
-In the program `rules`, the tick passes one multiple of 2^29.
+In the program `rules`, the tick passes one multiple of 2^29. The rule `fenced` runs `aging` in the test build with all its seeds, and holds this claim there.
 
 The test build takes its memory from `tests/support/guard.c`. Each block ends at a page with no access, and a freed block loses its pages.
 So a read past a block ends the run. A byte that nobody wrote holds a pattern, and not a 0.
 
 While a phase runs, that build counts each call of Bridge that takes a block, pages or a thread. A seed with such a call fails.
 So `guarded` and `fenced` hold this claim for each part: a phase and its barriers take no memory. The program `rules` cannot count these calls.
+
+Each part also holds the claims of the world. `tests/rules/rules_inputs_laws.c` and `tests/rules/rules_inputs_back.c` judge them in 1 place:
+
+- After each phase, what `bridge_usage` tells of the world is what its lists hold. That is the modules, systems, types, terms and bytes of the shares.
+- 1 phase of 2 makes 1 barrier or more, and a tick for each.
+- After that phase, the world goes back to the image from before it. Then it goes on, by a delta if it tracks changes, else by the image from after it. Each time it gives the bytes that are due.
+- At its end, a world takes its own image and gives the same bytes. Then it unloads its modules, and it uses nothing of its budget but entities.
+
+The first claim holds in each seed, and the others in 1 seed of 4. The other seeds run a world as a host does.
+The part goes on after that as if nothing had happened, so its own claims hold for a world that an image made.
+An apply drops the marks of the rows. So a part that judges the length or the bytes of a delta calls `inputs_stay`, and its worlds do not go back.
+A part needs no such claim of its own.
+
 Each part tells how many phases it ran. A part that runs none states `idle` in `tests/rules/rules_parts.c`, and any other part must run 1 or more.
 
 ## The model

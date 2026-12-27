@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "rules_kept.h"
+#include "rules_schedule.h"
 
 /*
 ** A list of 2 or 3 loaded modules is reloaded, in each order of the list. The
@@ -16,6 +17,9 @@
 ** each of the two has another fault. The order of the list changes nothing:
 ** each order has the same answer, the same reason and the same world after it:
 ** docs/extern/bridge.h.md, *bridge_reload*.
+** Each module takes bytes of its share, and its new version states a larger one
+** and takes bytes of that. The systems of 2 modules have a pair of the
+** deployment, and run in that order after the group too.
 */
 constexpr uint32_t GROUP = 3;
 constexpr uint32_t GROUP_TURNS = 6;
@@ -57,6 +61,8 @@ typedef struct {
     bool twice;
     uint32_t first;
     uint32_t who;
+    int64_t share[2][GROUP];
+    uint32_t pair[2];
 } group_t;
 
 typedef struct {
@@ -64,6 +70,7 @@ typedef struct {
     char why[PLAN_LINE];
     uint64_t sum;
     uint32_t value[2];
+    uint64_t held;
 } group_end_t;
 
 /* Before the reload, no module can find pb:T0 in init, or nest it, too early. */
@@ -95,6 +102,17 @@ static void draw(group_t *g, rules_rng_t *r)
     g->odd = rules_below(r, 8) ? 0 : 1 + rules_below(r, 3);
     g->blank = rules_below(r, 2);
     g->twice = g->count == 2 && !rules_below(r, 6);
+    for (uint32_t i = 0; i < GROUP; i++) {
+        g->share[0][i] = 8 + 8 * rules_below(r, 9);
+        g->share[1][i] = g->share[0][i] + 8 * rules_below(r, 9);
+    }
+    g->pair[0] = rules_below(r, GROUP);
+    g->pair[1] = (g->pair[0] + 1 + rules_below(r, GROUP - 1)) % GROUP;
+}
+
+static void set_share(bridge_module_config_t *cfg, void *ud)
+{
+    cfg->persistent = *(int64_t *)ud;
 }
 
 /* A module that uses pb:T0, or its field in pb:H, and did not declare it. */
@@ -156,7 +174,7 @@ static bool fits(group_t *g)
     return (true);
 }
 
-static void state(const group_t *g, uint32_t i, bool after, plan_t *p,
+static void state(group_t *g, uint32_t i, bool after, plan_t *p,
     plan_module_t *m)
 {
     static const char *const GRANTS[2] = { "pb:T0", "pb:H" };
@@ -165,11 +183,14 @@ static void state(const group_t *g, uint32_t i, bool after, plan_t *p,
         "t 1 1 8 4 pb:T0 { uint32_t a; uint32_t b; }" };
     const group_state_t *s = &g->state[after][i];
     const uint32_t k = g->order[i];
+    const int64_t more = g->share[after][i] - (after ? g->share[0][i] : 0);
 
     *p = (plan_t){};
     *m = (plan_module_t){ .identity = IDENTITIES[k], .file = FILES[k],
         .grants = GRANTS, .grant_count = k == 1 ? 0 : 2, .guarded = true,
-        .reload = after };
+        .reload = after, .state = set_share, .ud = &g->share[after][i] };
+    if (more)
+        plan_add(p, "m %u 0", (uint32_t)more);
     if (s->nested && s->early)
         plan_add(p, "t 1 1 4 4 pb:H { T0 v; }");
     if (s->way == GROUP_FINDS)
@@ -185,7 +206,7 @@ static void state(const group_t *g, uint32_t i, bool after, plan_t *p,
         m->identity = i ? "px:none@0.1.0" : "py:none@0.1.0";
 }
 
-static bool open_world(plan_world_t *w, const group_t *g, uint64_t *id)
+static bool open_world(plan_world_t *w, group_t *g, uint64_t *id)
 {
     static const uint32_t SEVEN = 7;
     bridge_edit_t e = { .kind = BRIDGE_EDIT_ATTACH, .value = &SEVEN };
@@ -206,13 +227,17 @@ static bool open_world(plan_world_t *w, const group_t *g, uint64_t *id)
 }
 
 /* The turn names the place in the list of each module of it. */
-static bool try_turn(const group_t *g, const uint8_t *turn, group_end_t *end,
+static bool try_turn(group_t *g, const uint8_t *turn, group_end_t *end,
     rules_try_t *t)
 {
+    static const char *const SYSTEMS[GROUP] = { "pa:one:sa", "pb:two:sa",
+        "pc:three:sa" };
+    const bridge_order_t pair = { SYSTEMS[g->pair[0]], SYSTEMS[g->pair[1]] };
     static plan_stated_t made[GROUP];
     static plan_t p[GROUP];
-    plan_world_t w = {};
+    plan_world_t w = { .order = &pair, .order_count = 1 };
     bridge_artifact_t a[GROUP];
+    bridge_budget_t used = {};
     const uint32_t count = g->count + g->twice;
     plan_module_t m;
     uint64_t id;
@@ -238,6 +263,12 @@ static bool try_turn(const group_t *g, const uint8_t *turn, group_end_t *end,
     ok = ok && ((!bridge_run_phase(w.h.w, "update")
         && !bridge_checksum(w.h.w, &end->sum)) || kept_fail(t, "no phase "
             "after the group: %s", plan_heard.error));
+    ok = ok && (schedule_place(IDENTITIES[g->pair[0]], "sa")
+        < schedule_place(IDENTITIES[g->pair[1]], "sa") || kept_fail(t,
+            "after a group that gives %d, '%s' does not run before '%s'",
+            end->gave, pair.before, pair.after));
+    (void)bridge_usage(w.h.w, &used, nullptr);
+    end->held = used.persistent;
     if (ok && plan_find_type(w.h.w, "pb:T0") != UINT32_MAX)
         (void)bridge_read_value(w.h.w, id, plan_find_type(w.h.w, "pb:T0"),
             (bridge_buffer_t){ end->value, sizeof(end->value) });
@@ -253,7 +284,14 @@ static bool judge(const group_t *g, const group_end_t *end, bool fit,
     rules_try_t *t)
 {
     bool stays = !fit;
+    uint64_t held = 0;
 
+    for (uint32_t i = 0; i < GROUP; i++)
+        held += (uint64_t)g->share[fit && i < g->count][i];
+    if (!end->gave == fit && end->held != held)
+        return (kept_fail(t, "after a group that gives %d, the shares have "
+            "%llu bytes, and not %llu", end->gave,
+            (unsigned long long)end->held, (unsigned long long)held));
     for (uint32_t i = 0; i < GROUP; i++)
         stays = stays || g->state[i < g->count][i].way == GROUP_DECLARES;
     if (!end->gave != fit)
