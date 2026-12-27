@@ -2,7 +2,7 @@
 
 This file copies the marks of the empty tables, and puts them back after a refused move: `docs/intern/storage/storage_saved.h.md`.
 
-The marks of a table are its rows of `stamps` and of `col_hash`. A move can free an empty table when `[budget] tables` is full, and `forget_marks` then clears them.
+The marks of a table are its row of `stamps`. A move can free an empty table when `[budget] tables` is full, and `forget_marks` then clears it.
 A system stamps each table of its list, also an empty one, so these stamps are not always 0.
 A table with rows is never freed by a move, so the copy has these rows of the empty tables alone.
 

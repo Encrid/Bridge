@@ -7,7 +7,7 @@ This file takes the terms of a system or of an observer at a load, and forgets t
 Storage has `[budget] systems` records, for the systems and the observers together.
 The module that registers counted first, so a free record exists.
 A record has its own part of each list: `[budget] terms` terms, and a `list` and a `pos` of `table_room` plus 2 places each.
-A new system gets each live table that it reads, and storage marks it `changed`, so its module gets its spans.
+A new system gets each live table that it reads, and its load or its reload then writes all spans again.
 A forgotten system gives its place in `systems` to the last system.
 A forgotten observer gives its place to the observers after it, in their order, since storage tells the observers in the order they came.
 

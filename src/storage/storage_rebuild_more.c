@@ -42,16 +42,10 @@ void storage_rebuild_directory(storage_t *r)
 {
     uint32_t *rows = (uint32_t *)(void *)(r->w->shared + r->w->directory);
     uint32_t *blocks = rows + r->table_room + 1;
-    table_t *tab;
 
     for (uint32_t t = 0; t <= r->table_room; t++) {
-        tab = &r->tables[t];
-        rows[t] = tab->rows;
-        blocks[t] = tab->block;
-        tab->touched = false;
-        tab->reshaped = false;
-        tab->incoming = 0;
-        tab->sized = false;
+        rows[t] = r->tables[t].rows;
+        blocks[t] = r->tables[t].block;
         storage_note_filled(r, t);
     }
 }

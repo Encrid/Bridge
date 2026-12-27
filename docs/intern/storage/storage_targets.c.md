@@ -14,7 +14,7 @@ A row passes when each term that a table cannot answer passes:
 `storage_has_type` of `src/storage/storage_holders.c` tells whether the row or the target carries the component. A target that is gone carries nothing.
 Toggle bits are not tested: a system writes them between barriers.
 
-The ids go from `at` of the publish, on a bound of 8, and the query slot of the system says how many and where.
+The ids go from `at` of the publish, which is on a bound of 8. The query slot of the system says how many and where.
 `lead_rows` keeps whether the list holds an id, for `BRIDGE_IDLE_SKIP`.
 The module of such a system stays on the work list, so each barrier writes the list again: `docs/intern/block/block_work.c.md`.
 

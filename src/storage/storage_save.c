@@ -78,7 +78,4 @@ void storage_forget_saved(storage_saved_t *s)
     free(s->sets);
     free(s->marks);
     free(s->blocks);
-    s->sets = nullptr;
-    s->marks = nullptr;
-    s->blocks = nullptr;
 }

@@ -8,7 +8,9 @@ An image holds no value that the world can build from the state.
 For each live table, it builds the hash of the sets, the slot of a sparse set, the columns and the length of the block.
 Then it seats each row of a sparse set in the cells of its type.
 Then it builds the shown index, the lists of the terms and the directory: `docs/intern/storage/storage_rebuild_more.c.md`.
-No table is dirty after it, and no entity is doomed.
+The read of the tables cleared each table and its columns, so no mark of the old state stays.
+
+No table is dirty before it, and no entity is doomed: each barrier leaves none. The test build claims it.
 
 ## Functions
 

@@ -32,7 +32,6 @@ void storage_drop_cells(storage_t *r, const storage_type_t *type,
             drop_cell(r, type, policy, index);
         index++;
     }
-    sweep_sets(r);
 }
 
 static void drop_member(storage_t *r, const storage_type_t *type,

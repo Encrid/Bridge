@@ -72,7 +72,6 @@ static int list_query(publish_t *p, bridge_system_t *sys, uint32_t q)
     uint32_t tables = s->picks ? lead != 0 : s->matched;
     uint32_t count = 0;
 
-    p->at = (p->at + 7u) & ~7ull;
     slot->at = (uint32_t)p->at;
     for (uint32_t k = 0; k < tables; k++)
         if (list_table(p, &x, list[k], &count))
