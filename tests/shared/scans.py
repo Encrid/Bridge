@@ -18,7 +18,7 @@ CASE_FORMS = (
     '[test]\nenv = { %s = "1" }\n', CASE + 'env = { %s = "1" }\n', CASE + 'false = { env = { %s = "1" } }\n',
     CASE + 'false = [{ run = ["a"] }, { env = { %s = "1" } }]\n', CASE + 'stdin = "+refuse malloc +env %s=1 run"\n',
     CASE + 'rows = [{ name = "a", in = "+env %s=1 run" }]\n', CASE + 'rows = [{ name = "a", in = "b", false = "+env %s=1" }]\n',
-    CASE + 'script = [{ type = "+env %s=1 run" }]\n')
+    CASE + 'script = [{ type = "+env %s=1 run" }]\n', CASE + 'helper = { stdin = "+env %s=1 run" }\n')
 ID_FORMS = ('uint64_t id', 'const uint64_t *ids, uint32_t count', 'const planted_t *given', 'bridge_world_t *w, planted_t given')
 CUTS = {
     'exempt': (("if one[1] not in reads_ok]", 'if False]'),),
@@ -38,6 +38,8 @@ CUTS = {
     'said': ((" or not is_said(text, texts)]", ']'),),
     'trial': (("        if count and group", '        if False and group'),),
     'selected': (('for name in listed if name not in picks]', 'for name in ()]'),),
+    'both': (('for name in used ^ set(listed)]', 'for name in set(listed) - used]'),),
+    'unread': (('for name in used ^ set(listed)]', 'for name in used - set(listed)]'),),
     'no cut': (("for name in picks if name not in (*listed, 'none')]", 'for name in ()]'),),
 }
 GIVEN = {}
@@ -46,7 +48,7 @@ GIVEN = {}
 def prepared(root, program):
     done = subprocess.run(['git', '-C', str(root), 'ls-files', '-z'], capture_output=True, check=True)
     wanted = re.compile(r'tests/.*\.[ch]|tests/shared/.*\.toml|\.toolchain/.*\.(?:toml|h|c|py)|docs/extern/.*|include/.*|'
-                        r'src/bridge/bridge_cuts\.def')
+                        r'src/.*\.[ch]|src/bridge/bridge_cuts\.def')
     names = [name for name in done.stdout.decode('utf-8').split('\0') if wanted.fullmatch(name) and (root / name).is_file()]
     GIVEN['files'] = {name: (root / name).read_text(encoding='utf-8') for name in names if not name.endswith('.local.toml')}
     for check, part in RUNS.items():
@@ -142,10 +144,13 @@ def plant_refusals(files, said, at, kind, one, two):
 
 def plant_cuts(files, said, at, kind, one, two):
     table, listed = 'tests/rules/rules_cuts_table.c', 'src/bridge/bridge_cuts.def'
-    name, place = 'planted_%d' % at, of(('cut', 'row', 'false', 'none', 'dropped', 'dropped'), kind)
+    name, place = 'planted_%d' % at, of(('cut', 'source', 'row', 'false', 'none', 'dropped', 'dropped'), kind)
     if place == 'cut':
         files[listed] = files[listed].replace('_ABI(X) X(', '_ABI(X) X(%s) X(' % name, 1)
-        return ['the cut %s is selected by no run' % name], said
+        return ['the cut %s is selected by no run' % name, 'the cut %s is in the sources or in the list, and not in both' % name], said
+    if place == 'source':
+        files['src/planted_%d.c' % at] = of(('int a = BRIDGE_CUT(%s);\n', '#define A !BRIDGE_CUT(%s)\n'), one) % name
+        return ['the cut %s is in the sources or in the list, and not in both' % name], said
     if place in ('row', 'none'):
         files[table] += '\n    { "%s", "world --seeds 1" },\n' % ('none' if place == 'none' else name)
         return ['a run selects %s, which is no cut' % name] * (place == 'row'), said

@@ -31,6 +31,8 @@ static void read_words(int count, char **words, rules_plan_t *p)
             p->docs = words[++i];
         else if (!strcmp(words[i], "--cut") && i + 1 < count)
             p->cut = words[++i];
+        else if (!strcmp(words[i], "--build") && i + 1 < count)
+            (void)cut_build(words[++i]);
         else if (!strcmp(words[i], "--large"))
             p->sizes = RULES_SIZES;
         else if (!strcmp(words[i], "--half"))
@@ -73,13 +75,13 @@ rules_rule_fn_t rules_find(const char *name)
 ** The last line of a run that finds no fault names the rule. The rules that run
 ** parts run them with --first, and the digests of a case are only its own.
 */
-static int end(const char *rule, const rules_plan_t *p, bool good)
+static int end(const char *rule, const rules_plan_t *p, int status)
 {
     if (!p->first)
         inputs_print();
-    if (good)
+    if (!status)
         printf("the rule %s holds\n", rule);
-    return (good ? 0 : 1);
+    return (status);
 }
 
 /* Runs each part of the rule with its fixed seeds, then those of the file. */
@@ -90,21 +92,23 @@ static int run_whole(const char *rule, rules_plan_t *p)
     const uint32_t count = rules_list_parts(&parts);
     const uint32_t seeds = p->file ? rules_read_seeds(p->file, more) : 0;
     uint32_t ran = 0;
-    bool good = !p->file || seeds;
+    int status = p->file && !seeds;
+    int got;
 
-    if (!good)
+    if (status)
         printf("no seed in the file %s\n", p->file);
     for (uint32_t i = 0; i < count; i++) {
         if (strcmp(parts[i].rule, rule))
             continue;
         ran++;
         p->seeds = parts[i].seeds;
-        good = rules_run_part(parts[i].part, rules_find(parts[i].part), p,
-            more, seeds) && good;
+        got = rules_run_part(parts[i].part, rules_find(parts[i].part), p,
+            more, seeds);
+        status = got == 1 || !status ? got : status;
     }
     if (!ran)
         printf("no rule '%s'\n", rule);
-    return (ran ? end(rule, p, good) : 2);
+    return (ran ? end(rule, p, status) : 2);
 }
 
 /*
@@ -143,6 +147,5 @@ int main(int argc, char **argv)
 {
     setvbuf(stdout, nullptr, _IONBF, 0);
     texts_call_here();
-    (void)cut_self(argv[0]);
     return (argc > 1 ? run(argc, argv) : rows_run(run));
 }

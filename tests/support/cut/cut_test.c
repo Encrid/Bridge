@@ -11,7 +11,7 @@
 #include "bridge_cut_test.h"
 #include "host.h"
 
-const char *cut_self(const char *set)
+const char *cut_build(const char *set)
 {
     return (set);
 }
@@ -66,14 +66,13 @@ static void start_limit(const char *cut, bool late)
 
 /*
 ** Selects the cut of the test build of Bridge, and gives -1 so the run goes on.
-** Refuses a name that is no cut with 1.
+** Refuses a name that is no cut with CUT_CRASHED.
 */
 int cut_pick(int count, char **words, const char *cut)
 {
     if (bridge_cut_select(cut)) {
-        printf("no cut '%s': the test build of Bridge has no cut of that "
-            "name\n", cut);
-        return (1);
+        printf("the test build of Bridge has no cut '%s'\n", cut);
+        return (CUT_CRASHED);
     }
     printf("cut: %s\n", bridge_cut_name());
     start_limit(cut, count && !strcmp(words[count - 1], "--late"));

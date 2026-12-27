@@ -48,7 +48,8 @@ static bool reaches_all(const char *name)
         printf("%s: %s: %llu\n", name, needs[i].what,
             (unsigned long long)needs[i].count);
         if (!needs[i].count)
-            printf("%s: FAIL: no seed reached: %s\n", name, needs[i].what);
+            printf("no seed reached, in the part %s: %s\n", name,
+                needs[i].what);
         all = all && needs[i].count;
     }
     return (all);
@@ -82,9 +83,10 @@ static bool run_seed(const char *name, rules_rule_fn_t run, rules_try_t *t,
 ** Runs the seeds of the plan and then the count seeds of more. A digest of the
 ** output is of 1 seed of more, or of 1 seed of the plan if more has none. All
 ** the inputs of the part must not be the same. A run with a cut or a flag is a
-** false variant, so it stops at its first failed seed.
+** false variant, so it stops at its first failed seed. Gives 0, 1 for a failed
+** seed, and RULES_UNREACHED for a part that only checks less than it says.
 */
-bool rules_run_part(const char *name, rules_rule_fn_t run,
+int rules_run_part(const char *name, rules_rule_fn_t run,
     const rules_plan_t *p, const uint64_t *more, uint32_t count)
 {
     const rules_part_t *part = rules_find_part(name);
@@ -111,10 +113,11 @@ bool rules_run_part(const char *name, rules_rule_fn_t run,
         printf("%s: FAIL: a backend stays after its world\n", name);
         failed++;
     }
-    if (inputs_differ())
-        return ((!whole || reaches_all(name)) && !failed);
-    printf("%s: FAIL: each seed has the same inputs\n", name);
-    return (false);
+    if (!inputs_differ())
+        printf("no seed reached, in the part %s: other inputs\n", name);
+    else if (failed || !whole || reaches_all(name))
+        return (failed != 0);
+    return (failed ? 1 : RULES_UNREACHED);
 }
 
 uint32_t rules_read_seeds(const char *path, uint64_t *seeds)
