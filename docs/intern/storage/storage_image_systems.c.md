@@ -17,6 +17,7 @@ The order of the tables of a match sets the order of the rows that a system walk
 ## The messages
 
 The section 11 holds `message_used` and `messages_fresh`, then each message of the last call.
+The take is a call of the host, so `messages_fresh` is 1 in each image. An apply refuses another value.
 A message puts its head and its bytes, and zeros up to 8 bytes in place of the pad of the buffer.
 
 ## Functions

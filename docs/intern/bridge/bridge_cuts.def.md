@@ -163,3 +163,4 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places.
 | `triggered_word` | A barrier runs the observers of the first 64 jobs alone. |
 | `matrix_word` | The order between 2 systems goes through a third one in its first word alone. |
 | `restore_turned` | An apply takes the systems of a module in any order. |
+| `index_past` | The index past `high` keeps what the world held before an apply. |

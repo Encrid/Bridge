@@ -90,7 +90,7 @@ void storage_restore_messages(storage_t *r, image_in_t *in)
     uint32_t at = 0;
     uint32_t size = 1;
 
-    if (!image_check(in, used <= w->messages_len && fresh <= 1u, "its "
+    if (!image_check(in, used <= w->messages_len && fresh == 1u, "its "
         "messages are more than [budget] messages"))
         return;
     while (at < used && size && !in->why) {
@@ -100,6 +100,5 @@ void storage_restore_messages(storage_t *r, image_in_t *in)
     if (!in->write)
         return;
     w->message_used = used;
-    w->messages_fresh = fresh;
     w->message_peak = used > w->message_peak ? used : w->message_peak;
 }
