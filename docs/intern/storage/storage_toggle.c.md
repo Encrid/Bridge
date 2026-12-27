@@ -10,7 +10,7 @@ A table that waits empty has no column, so it has no count.
 
 Storage counts at three times:
 
-1. At the barrier, `storage_end_publish` counts each toggle of each live table, touched or not. A bit that a system writes under a read term is then right again.
+1. At a barrier and after an apply, `storage_end_publish` counts each toggle of each live table, touched or not. A bit that a system writes under a read term is then right again.
 2. After each level, `account_job` counts the toggles that each due system writes, in the tables of the walk of `docs/intern/storage/storage_written.h.md`.
 3. After the barrier of `bridge_write`, `storage_set_toggle` counts the column of each bit it sets.
 

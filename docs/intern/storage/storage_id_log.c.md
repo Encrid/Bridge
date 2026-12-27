@@ -22,7 +22,9 @@ A refill outside a barrier does not advance it.
 Such refills are a spawn of the host that finds too few ids (`refill_short`), and the first refill of a load (`start_loaded`).
 An image taken at that same tick can then hold the new ids, and a delta of that tick counts them in the tail again.
 
-The delta is still right, because the tail is then the whole block. The spawn that asks for the refill takes each id that the block had before it.
+A peer takes only a delta of a later tick than `since`, so a barrier ran between them. That barrier filled the block again.
+The spawn that asked for the first refill took each id that the block had before it. So the 2 refills added at least as many ids as the block holds, also when few ids are free.
+The tail is then the whole block, and the delta is right.
 No image of the tick of a load holds the module, as the load ends with a barrier.
 
 ## The tail

@@ -48,6 +48,8 @@ If the reload fails, `src/reload/reload_fail.c` puts each parked system back, as
 A parked system is out of the schedule too: `docs/intern/schedule/schedule_marks.c.md`, *Neighbors*.
 `abi_unpark` marks the system dirty, so the next build gives its group its levels again.
 
+`abi_unpark` puts the module on the work list too, so the next barrier writes its spans, even if nothing else asks for a whole publish.
+
 Each reload ends with `swap` or with `src/reload/reload_fail.c`, and neither leaves a system parked.
 So no system is parked when `abi_park` parks it, and `abi_park` does not test it.
 The places it had are free again, since whatever took them was dropped.

@@ -87,7 +87,6 @@ static void convert_all(const convert_t *c)
     storage_settle_refs(r);
     forget_all(r);
     storage_doom(r);
-    free_kept(r, true);
 }
 
 enum storage_moved storage_convert(storage_t *r, const storage_move_t *moves,
