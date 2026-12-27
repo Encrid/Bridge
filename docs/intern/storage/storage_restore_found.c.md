@@ -18,7 +18,11 @@ The workers of a split module share the lists of the slots, and get the new coun
 
 An image that ends before this part comes from a version of Bridge that did not write it, and is refused with that reason.
 Each type must be a type of this world that the module may hold and holds in no other slot.
-So the slots are never more than the types of the world. The module has the room for them: `docs/intern/abi/abi_find.c.md`, *The room of the slots*.
+
+This check also keeps `put_found` inside of its lists, which do not grow: `docs/intern/abi/abi_find.c.md`, *The room of the slots*.
+With it, no 2 slots of the module name 1 type. So the slots are never more than the types of the world.
+A list that names a type 2 times could be longer than the room. The test build claims the room before the write.
+
 The 2 counts of an image can be so large that their sum wraps in 32 bits. So the walk of the types counts in 64 bits.
 
 ## Functions
