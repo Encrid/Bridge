@@ -25,7 +25,9 @@ static const rules_entry_t WORLD_RULES[] = {
     { "listed", rules_listed },
     { "stated", rules_stated },
     { "slices", rules_slices },
-    { "cuts", rules_cuts },
+    { "cuts-first", rules_cuts_first },
+    { "cuts-second", rules_cuts_second },
+    { "cuts-third", rules_cuts_third },
     { "guarded", rules_guarded },
     { "fenced", rules_fenced }
 };

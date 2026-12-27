@@ -6,5 +6,5 @@ run = ["{python}", "{root}/tests/shared/drawn.py", "{root}", "{case}", "{seeds}"
 seeds = [1, 2, 3, 4]
 claims = { status = 0 }
 rows = [
-    { name = "drawn: the tree has no fault of the 4 checks of checks.py, and each planted fault is told", in = "scans", claims = { inputs = true, line = ["the rule scans: 0 fail"] }, false = ["scans exempt", "scans sources", "scans python", "scans sets", "scans unused", "scans id", "scans struct", "scans tried", "scans place", "scans call", "scans reads", "scans heading", "scans gone", "scans count", "scans said", "scans trial", "scans selected", "scans no cut"] },
+    { name = "drawn: the tree has no fault of the 4 checks of checks.py, and each planted fault is told", in = "scans", claims = { inputs = true, line = ["the rule scans: 0 fail"] }, false = ["scans exempt", "scans sources", "scans python", "scans sets", "scans unused", "scans id", "scans struct", "scans tried", "scans place", "scans call", "scans reads", "scans heading", "scans gone", "scans count", "scans said", "scans trial", "scans selected", "scans ruled", "scans no cut"] },
 ]

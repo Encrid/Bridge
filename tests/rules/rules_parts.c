@@ -111,13 +111,15 @@ static const rules_part_t PARTS[] = {
     { "spoiled", "systems", 4 },
     { "spoiled", "shape", 46, true },
     { "world", "strayed", 8, true },
-    { "cuts", "cuts", CUTS_COUNT, .idle = true },
+    { "cuts-first", "cuts-first", CUTS_FIRST, .idle = true },
+    { "cuts-second", "cuts-second", CUTS_SECOND, .idle = true },
+    { "cuts-third", "cuts-third", CUTS_THIRD, .idle = true },
     { "guarded", "guarded", GUARDED_PARTS, .idle = true },
     { "fenced", "fenced", FENCED_PARTS, .idle = true }
 };
 
 static_assert(sizeof(PARTS) / sizeof(*PARTS) == GUARDED_PARTS + FENCED_PARTS
-    + 3);
+    + CUTS_SHARES + 2);
 
 uint32_t rules_list_parts(const rules_part_t **parts)
 {

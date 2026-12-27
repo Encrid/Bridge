@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "abi_declare.h"
+#include "bridge_cut.h"
 
 static declared_type_t *alloc_type(declaring_t *g)
 {
@@ -33,7 +34,8 @@ static declared_type_t *take_room(declaring_t *g, declared_type_t *c,
         c->zero = calloc(1, shape->size ? shape->size : 1);
     if (!c->type || c->zero)
         return (c);
-    storage_undeclare(g->m->w->storage, c->type);
+    if (!BRIDGE_CUT(abi_unmade_stays))
+        storage_undeclare(g->m->w->storage, c->type);
     module_free_type(c);
     return (nullptr);
 }

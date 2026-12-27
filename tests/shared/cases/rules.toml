@@ -3,7 +3,7 @@ code = ["include/**", "docs/extern/**", "src/bridge/bridge_image.c", "src/bridge
 # 1 rule is 1 case: docs/contributing/tests.md. A run of a rule has the fixed
 # seeds of each of its parts, tests/rules/rules_parts.c, and then the seeds of
 # the case for each part. Each fault runs the 1 part that must find it.
-# The rules cuts, guarded and fenced run parts of the other rules, whose cases have
+# The rules of the cuts, guarded and fenced run parts of the other rules, whose cases have
 # the copies, so each of them is alone.
 
 [[case]]
@@ -30,6 +30,7 @@ claims = { status = 0, inputs = true, line = ["the rule memory holds"], lacks = 
 false = [
     { name = "the part swept twice", run = ["{out}/rules{exe}", "swept", "--seeds", "84", "twice"] },
     { name = "the cut storage_memory_told in the part memory", run = ["{out}/rules-cut{exe}", "memory", "--seeds", "2", "--cut", "storage_memory_told"] },
+    { name = "the cut abi_unmade_stays in the part swept", run = ["{out}/rules-cut{exe}", "swept", "--seeds", "1", "--from", "15", "--cut", "abi_unmade_stays"], crash = true },
 ]
 
 [[case]]
@@ -151,6 +152,8 @@ false = [
     { name = "the cut ring_dropped in the part ring", run = ["{out}/rules-cut{exe}", "ring", "--seeds", "2", "--cut", "ring_dropped"] },
     { name = "the part mapped deaf", run = ["{out}/rules{exe}", "mapped", "--seeds", "446", "deaf"] },
     { name = "the cut slices_jobs in the part slices", run = ["{out}/rules-cut{exe}", "slices", "--seeds", "2", "--cut", "slices_jobs"], crash = true },
+    { name = "the cut shared_held in the part levels", run = ["{out}/rules-cut{exe}", "levels", "--seeds", "1", "--cut", "shared_held"] },
+    { name = "the cut pool_held in the part slices", run = ["{out}/rules-cut{exe}", "slices", "--seeds", "1", "--cut", "pool_held"] },
 ]
 
 [[case]]
@@ -204,17 +207,39 @@ false = [
 ]
 
 [[case]]
-name = "rule: each cut of the code breaks the run of its rule"
+name = "rule: each cut of the first share of the table breaks the run of its rule"
 process = "command"
 alone = true
-run = ["{out}/rules{exe}", "rule", "cuts", "--docs", "{root}/docs/extern", "--build", "{out}/rules-cut{exe}", "--file", "{seeds}"]
+run = ["{out}/rules{exe}", "rule", "cuts-first", "--docs", "{root}/docs/extern", "--build", "{out}/rules-cut{exe}", "--file", "{seeds}"]
 seeds = [1001, 1002]
-claims = { status = 0, inputs = true, line = ["the rule cuts holds"], refused = ["no seed reached, in the part delta: a list that an attach gives"] }
+claims = { status = 0, inputs = true, line = ["the rule cuts-first holds"], refused = ["no seed reached, in the part delta: a list that an attach gives"] }
 false = [
-    { name = "the part cuts none", run = ["{out}/rules{exe}", "cuts", "--seeds", "1", "--build", "{out}/rules-cut{exe}", "none"] },
-    { name = "the part cuts patient", run = ["{out}/rules{exe}", "cuts", "--seeds", "1", "--build", "{out}/rules-cut{exe}", "patient"] },
-    { name = "the part cuts known", run = ["{out}/rules{exe}", "cuts", "--seeds", "1", "--build", "{out}/rules-cut{exe}", "known"] },
-    { name = "the part cuts reached", run = ["{out}/rules{exe}", "cuts", "--seeds", "1", "--build", "{out}/rules-cut{exe}", "reached"] },
+    { name = "the part cuts-first none", run = ["{out}/rules{exe}", "cuts-first", "--seeds", "1", "--build", "{out}/rules-cut{exe}", "none"] },
+    { name = "the part cuts-first patient", run = ["{out}/rules{exe}", "cuts-first", "--seeds", "1", "--build", "{out}/rules-cut{exe}", "patient"] },
+    { name = "the part cuts-first known", run = ["{out}/rules{exe}", "cuts-first", "--seeds", "1", "--build", "{out}/rules-cut{exe}", "known"] },
+    { name = "the part cuts-first reached", run = ["{out}/rules{exe}", "cuts-first", "--seeds", "1", "--build", "{out}/rules-cut{exe}", "reached"] },
+]
+
+[[case]]
+name = "rule: each cut of the second share of the table breaks the run of its rule"
+process = "command"
+alone = true
+run = ["{out}/rules{exe}", "rule", "cuts-second", "--docs", "{root}/docs/extern", "--build", "{out}/rules-cut{exe}", "--file", "{seeds}"]
+seeds = [1001, 1002]
+claims = { status = 0, inputs = true, line = ["the rule cuts-second holds"] }
+false = [
+    { name = "the part cuts-second none", run = ["{out}/rules{exe}", "cuts-second", "--seeds", "1", "--build", "{out}/rules-cut{exe}", "none"] },
+]
+
+[[case]]
+name = "rule: each cut of the third share of the table breaks the run of its rule"
+process = "command"
+alone = true
+run = ["{out}/rules{exe}", "rule", "cuts-third", "--docs", "{root}/docs/extern", "--build", "{out}/rules-cut{exe}", "--file", "{seeds}"]
+seeds = [1001, 1002]
+claims = { status = 0, inputs = true, line = ["the rule cuts-third holds"] }
+false = [
+    { name = "the part cuts-third none", run = ["{out}/rules{exe}", "cuts-third", "--seeds", "1", "--build", "{out}/rules-cut{exe}", "none"] },
 ]
 
 [[case]]

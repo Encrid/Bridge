@@ -329,12 +329,11 @@ static const cuts_entry_t CUTS[] = {
     { "tables_left", "world --seeds 1 --from 2" },
     { "forget_held", "doom --seeds 1" },
     { "lent_early", "reclone --seeds 1 --from 2" },
-    { "shared_held", "levels --seeds 1" },
-    { "pool_held", "slices --seeds 1" },
     { "change_worker", "sought --seeds 1" }
 };
 
 static_assert(sizeof(CUTS) / sizeof(*CUTS) == CUTS_COUNT);
+static_assert(CUTS_FIRST + CUTS_SECOND + CUTS_THIRD == CUTS_COUNT);
 
 uint32_t cuts_list(const cuts_entry_t **cuts)
 {

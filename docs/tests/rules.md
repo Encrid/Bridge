@@ -34,7 +34,7 @@ Each fault of the list `false` runs 1 part, with a cut of the test build or with
 | `settings` | A setting gives the bytes of the model, or 1 refusal. | `settings`, `filled` |
 | `peers` | A world that takes the images and the deltas of another is equal to it. | `delta`, `size`, `determinism`, `joined`, `failing`, `retyped`, `guest`, `remains`, `halted`, `brim`, `returned`, `shares`, `dropped`, `traces`, `sought` |
 | `spoiled` | An image or a delta with a wrong part, or of a world of another shape, is refused. Any other gives a valid world. | `spoiled`, `forged`, `crowded`, `older`, `systems`, `shape` |
-| `cuts` | Each cut of `src/bridge/bridge_cuts.def` breaks the run of its rule. | `cuts` |
+| `cuts-first`, `cuts-second`, `cuts-third` | Each cut of `src/bridge/bridge_cuts.def` breaks the run of its rule. Row n of the table of the cuts is in 1 of the 3 rules, by n modulo 3, so no case is long. | The rule is its part. |
 | `guarded` | The test build with no cut holds the first 25 parts. It reads or writes no byte past a block of its heap, and no phase takes memory. | `guarded` |
 | `fenced` | The same claim, for the other parts. | `fenced` |
 
