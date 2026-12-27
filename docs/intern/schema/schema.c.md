@@ -6,7 +6,7 @@ What a descriptor may say is `docs/intern/schema/schema.h.md`, *The type set*.
 ## The steps
 
 1. `schema_parse` empties `out`, and starts a reader at the first character of the text.
-2. It sets the last value to -1, below zero, so that the first counted constant is 0.
+2. It sets the last value to -1, so that the first counted constant is 0.
 3. It reads the first token.
 4. `parse_body` reads the body that the kind of the source names, and the token after it.
 5. For a struct, a `was` there begins its renames, which `schema_parse_was` reads.

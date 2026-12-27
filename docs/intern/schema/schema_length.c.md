@@ -7,7 +7,7 @@ This file reads the length of an inline array, and gives the count reader that a
 The length is a number from 1. `schema_get_count` reads it with `strtoull` in base 0, so `0x10` is 16.
 A token that does not begin with a digit is no number. Thus a name is refused, also a `constexpr` name, as the preprocessor does not replace it.
 
-A number past 64 bits sets `ERANGE`, and the reader counts it as too long, not as a wrong word.
+`strtoull` gives the largest number for one past 64 bits. This is past each limit, so the number is too long, and not a wrong word.
 A number of 64 digits or more does not fit the token, so the reader cuts it. It counts it as too long too.
 
 The array must keep offset + size + 8 <= `UINT32_MAX`, as `docs/intern/schema/schema_struct.c.md` tells.

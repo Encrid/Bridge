@@ -15,7 +15,6 @@ static int seed_item(config_seed_t *seed, const schema_field_t *field,
         .v = s->v.l->items[i] };
 
     one.offset += i * field->size;
-    one.count = 1;
     one.array = false;
     return (config_seed_field(seed, &one, &item));
 }
