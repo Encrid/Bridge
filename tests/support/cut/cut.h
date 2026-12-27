@@ -27,6 +27,13 @@ constexpr int CUT_LATE = 3;
 void cut_close(bool closed);
 uint32_t cut_taken(void);
 
+/*
+** What the test build has of the operating system: the bytes of its reservations,
+** and its events and threads. The build that ships gives 0.
+*/
+int64_t cut_held(void);
+int32_t cut_lent(void);
+
 int cut_pick(int count, char **words, const char *cut);
 
 #endif

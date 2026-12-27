@@ -6,7 +6,7 @@
 #include <string.h>
 
 #define INPUTS_OWN
-#include "rules_inputs.h"
+#include "rules.h"
 
 /*
 ** A delta holds only what changed since its tick: docs/extern/bridge.h.md,
@@ -14,10 +14,7 @@
 ** delta, and compare them with the image from before it. The form of a section
 ** is in docs/intern/storage/storage_image.h.md.
 */
-enum {
-    DELTA_WORLD = 2, DELTA_KIND = 2, DELTA_INDEX = 3, DELTA_REFS = 7,
-    DELTA_SPACE = 8
-};
+enum { DELTA_WORLD = 1, DELTA_INDEX = 2, DELTA_REFS = 6, DELTA_SPACE = 7 };
 
 typedef struct {
     const uint8_t *was;
@@ -40,14 +37,21 @@ static uint64_t read_u64(const uint8_t *at)
     return (v);
 }
 
-/* The head of a delta holds 16 bytes more: its first tick, and a sum. */
-static const uint8_t *find_section(const uint8_t *image, uint32_t id)
+static const uint8_t *find_section(rules_bytes_t image, uint32_t id)
 {
-    const uint8_t *at = image + (read_u32(image + 12) == DELTA_KIND ? 56 : 40);
+    uint64_t at;
 
-    while (read_u32(at) != id)
-        at += 16 + (read_u64(at + 8) + 7) / 8 * 8;
-    return (at + 16);
+    (void)rules_section(image, id, &at);
+    if (!at)
+        inputs_break("gives an image with no section", id + 1ull, 0);
+    return (at ? image.at + at + 16 : nullptr);
+}
+
+static uint64_t get_len(rules_bytes_t image, uint32_t id)
+{
+    uint64_t at;
+
+    return (rules_section(image, id, &at));
 }
 
 /* An entry of an image: the target, the holder, the type and the links. */
@@ -100,7 +104,7 @@ static bool is_target_same(const delta_pair_t *p, uint64_t target)
     return (same);
 }
 
-static void judge_refs(const delta_pair_t *p, const uint8_t *delta)
+static void judge_refs(const delta_pair_t *p, rules_bytes_t delta)
 {
     const uint8_t *refs = find_section(delta, DELTA_REFS);
     const uint32_t runs = read_u32(refs + 12) ? read_u32(refs + 16) : 0;
@@ -120,7 +124,7 @@ static void judge_refs(const delta_pair_t *p, const uint8_t *delta)
 }
 
 /* The list of the blocks of the heap, after the 3 regions of the section. */
-static const uint8_t *find_heap(const uint8_t *image)
+static const uint8_t *find_heap(rules_bytes_t image)
 {
     const uint8_t *at = find_section(image, DELTA_SPACE);
 
@@ -130,7 +134,7 @@ static const uint8_t *find_heap(const uint8_t *image)
 }
 
 /* The block that an entry of a delta was before, or null, and the last one. */
-static const uint8_t *find_block(const uint8_t *was, const uint8_t *block,
+static const uint8_t *find_block(rules_bytes_t was, const uint8_t *block,
     uint32_t *last)
 {
     const uint8_t *at = find_heap(was);
@@ -152,7 +156,7 @@ static const uint8_t *find_block(const uint8_t *was, const uint8_t *block,
 ** An entry tells a block with other bytes, or a block whose neighbor before it
 ** is another one. Such a neighbor went away, or has an entry of its own.
 */
-static void judge_heap(const uint8_t *was, const uint8_t *delta)
+static void judge_heap(rules_bytes_t was, rules_bytes_t delta)
 {
     const uint8_t *heap = find_heap(delta);
     const uint32_t n = read_u32(heap + 8) ? read_u32(heap + 16) : 0;
@@ -175,11 +179,11 @@ static void judge_heap(const uint8_t *was, const uint8_t *delta)
 }
 
 /* A section comes in parts only if that is shorter than the whole section. */
-static void judge_len(const uint8_t *after, const uint8_t *delta, uint32_t id,
+static void judge_len(rules_bytes_t after, rules_bytes_t delta, uint32_t id,
     uint32_t more)
 {
-    const uint64_t is = read_u64(find_section(delta, id) - 8);
-    const uint64_t most = read_u64(find_section(after, id) - 8) + more;
+    const uint64_t is = get_len(delta, id);
+    const uint64_t most = get_len(after, id) + more;
 
     if (is > most)
         inputs_break("gives a delta with a section that is longer than whole",
@@ -190,12 +194,20 @@ static void judge_len(const uint8_t *after, const uint8_t *delta, uint32_t id,
 ** A phase of more than 1 barrier can change a thing at one and change it back
 ** at the next, so the claims are for the phases of 1 barrier.
 */
-void inputs_judge_delta(const uint8_t *before, const uint8_t *after,
-    const uint8_t *delta)
+void inputs_judge_delta(rules_bytes_t before, rules_bytes_t after,
+    rules_bytes_t delta)
 {
+    static const uint32_t READ[4] = { DELTA_WORLD, DELTA_INDEX, DELTA_REFS,
+        DELTA_SPACE };
     const delta_pair_t refs = { find_section(before, DELTA_REFS),
         find_section(after, DELTA_REFS) };
+    bool whole = true;
 
+    for (uint32_t i = 0; i < 4; i++)
+        whole = find_section(before, READ[i]) && find_section(after, READ[i])
+            && find_section(delta, READ[i]) && whole;
+    if (!whole)
+        return;
     judge_len(after, delta, DELTA_INDEX, 8);
     judge_len(after, delta, DELTA_REFS, 0);
     if (read_u32(find_section(after, DELTA_WORLD)) != 1

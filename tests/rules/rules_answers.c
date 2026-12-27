@@ -354,9 +354,13 @@ static bool leave(plan_world_t *w, answers_model_t *x, rules_try_t *t)
     if (bridge_unload(w->h.w, ANSWERS_ID[which]))
         return (kept_fail(t, "no unload: %s", plan_heard.error));
     x->m[which] = (answers_module_t){};
-    return (judge_said(x, t) && ask_stop(w, x, t) && (x->world_stopped
-        || bridge_run_phase(w->h.w, "update") != 1 || kept_fail(t,
-            "the world does not run again: %s", plan_heard.error)));
+    if (!judge_said(x, t) || !ask_stop(w, x, t))
+        return (false);
+    if (x->world_stopped)
+        return (true);
+    plan_forget();
+    x->said_count = 0;
+    return (run(w, x, 0, t) && judge_said(x, t) && ask_stop(w, x, t));
 }
 
 /*

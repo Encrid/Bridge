@@ -31,6 +31,7 @@ typedef struct {
 typedef void (*deployed_fault_fn_t)(deployed_t *d);
 
 void deployed_say(deployed_t *d, const char *format, ...);
+bool deployed_reach(rules_try_t *t);
 uint32_t deployed_key_faults(const deployed_fault_fn_t **faults);
 uint32_t deployed_budget_faults(const deployed_fault_fn_t **faults);
 uint32_t deployed_list_faults(const deployed_fault_fn_t **faults);

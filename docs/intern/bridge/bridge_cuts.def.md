@@ -115,6 +115,7 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places.
 | `group_moves_twice` | A type that 2 members declare counts as 2 moves. |
 | `reload_orphan` | A reload cannot change a type that no module declares. |
 | `gaps_of_types` | The list of what is free in the columns has room for 1 block of each type, and not for 2. |
+| `off_hears` | An observer that is off gets each event in its list. |
 | `replaced_stays` | A type that no module declared stays after a reload replaced it. |
 | `stake_worker` | A slice other than the first cannot destroy what its module may write. |
 | `reload_left` | A reload takes a type that would keep the old layout of a field. |
@@ -165,5 +166,7 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places.
 | `share_moved` | The mark of the shares does not see that an early range of a share has another place. |
 | `triggered_word` | A barrier runs the observers of the first 64 jobs alone. |
 | `matrix_word` | The order between 2 systems goes through a third one in its first word alone. |
+| `shared_held` | The end of a world keeps the reservation of the shared block. |
+| `pool_held` | The end of a world keeps its pool, with the event and the thread of each worker. |
 | `restore_turned` | An apply takes the systems of a module in any order. |
 | `index_past` | The index past `high` keeps what the world held before an apply. |

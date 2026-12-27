@@ -97,11 +97,18 @@ static void make_plan(plan_t *p, uint32_t which, uint32_t version)
     plan_add(p, "k present %u 0.1.1 - -", (uint32_t)BRIDGE_RUN_SPLIT);
 }
 
-/* A reload states less room for ids, and 1 more page of its share. */
+/*
+** A reload states less room for ids, and 1 more page of its share. Each module
+** names its phases as the world does.
+*/
 static void set_share(bridge_module_config_t *cfg, void *ud)
 {
+    static const bridge_phase_name_t PHASES[2] = { { "update", "update" },
+        { "present", "present" } };
     const bool *reload = ud;
 
+    cfg->phases = PHASES;
+    cfg->phase_count = 2;
     cfg->persistent = *reload ? 8192 : 4096;
     cfg->spawns = *reload ? 1 : 64;
 }

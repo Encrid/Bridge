@@ -82,6 +82,7 @@ typedef struct {
     model_trigger_t told[MODEL_TOLD];
     uint32_t told_count;
     uint32_t told_from;
+    bool off;
 } model_watcher_t;
 
 /* What a read of the holders gives, or a message. */
@@ -132,6 +133,7 @@ typedef struct {
     uint32_t dark;
     uint32_t past;
     uint32_t again;
+    uint32_t lost;
     model_said_t held[MODEL_TOLD];
     uint32_t held_count;
     model_said_t sent[MODEL_TOLD];
@@ -178,6 +180,7 @@ bool model_judge_cells(const model_t *m, uint32_t k, rules_try_t *t);
 bool model_passes(const model_t *m, const model_query_t *q, uint32_t e);
 bool model_judge_systems(const model_t *m, rules_try_t *t);
 bool model_judge_match(model_t *m, rules_rng_t *r, rules_try_t *t);
+bool model_switch(model_t *m, rules_rng_t *r, rules_try_t *t);
 bool model_judge_said(model_t *m, rules_try_t *t);
 bool model_judge_told(model_t *m, uint32_t i, rules_try_t *t);
 const plan_record_t *model_find_record(uint32_t *at, const char *text);

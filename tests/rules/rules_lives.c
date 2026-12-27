@@ -100,22 +100,26 @@ static bool is_alive(const lives_t *s, uint64_t id)
 }
 
 /* The lines "began" and "ended" with their numbers, and each error. */
+static bool read_line(uint32_t i, char *is, size_t len)
+{
+    const plan_record_t *r = &plan_heard.r[i];
+    const bool said = !strcmp(r->text, "began") || !strcmp(r->text, "ended");
+
+    if (said)
+        snprintf(is, len, "%s %u %u", r->text, r->arg[0], r->arg[1]);
+    else
+        snprintf(is, len, "%s", r->text);
+    return (said || r->level <= BRIDGE_ERR);
+}
+
 static bool judge_lines(const lives_t *s, uint32_t step, rules_try_t *t)
 {
     char is[PLAN_LINE + 32];
     uint32_t n = 0;
 
     for (uint32_t i = 0; i < plan_heard.count && i < PLAN_HEARD; i++) {
-        const plan_record_t *r = &plan_heard.r[i];
-        const bool said = !strcmp(r->text, "began")
-            || !strcmp(r->text, "ended");
-
-        if (!said && r->level > BRIDGE_ERR)
+        if (!read_line(i, is, sizeof(is)))
             continue;
-        snprintf(is, sizeof(is), "%s", r->text);
-        if (said)
-            snprintf(is, sizeof(is), "%s %u %u", r->text, r->arg[0],
-                r->arg[1]);
         if (n == s->count || strcmp(is, s->want[n]))
             return (kept_fail(t, "step %u, line %u is \"%.200s\", not "
                 "\"%.200s\"", step, n, is, n < s->count ? s->want[n]
@@ -224,12 +228,72 @@ static bool open_world(lives_t *s, rules_rng_t *r, rules_try_t *t)
     return (true);
 }
 
+/* The end of the world gives each line 1 time, in any order. */
+static bool judge_end(const lives_t *s, rules_try_t *t)
+{
+    char is[PLAN_LINE + 32];
+    uint32_t left = (1u << s->count) - 1;
+    uint32_t k;
+
+    for (uint32_t i = 0; i < plan_heard.count && i < PLAN_HEARD; i++) {
+        if (!read_line(i, is, sizeof(is)))
+            continue;
+        for (k = 0; k < s->count; k++)
+            if (left >> k & 1 && !strcmp(is, s->want[k]))
+                break;
+        if (k == s->count)
+            return (kept_fail(t, "the end of the world says \"%.200s\"", is));
+        left &= ~(1u << k);
+    }
+    return (!left || kept_fail(t, "the end of the world lacks %#x of its %u "
+        "lines", left, s->count));
+}
+
+/*
+** Two more modules load last, and one of them can go before the world does. The
+** end of the world shuts each module that is loaded down 1 time, and none that
+** went before: *bridge_destroy* of docs/extern/bridge.h.md.
+*/
+static bool end_world(lives_t *s, rules_rng_t *r, rules_try_t *t)
+{
+    static const char *const LAST[2] = { "pc:three@0.1.0", "pd:four@0.1.0" };
+    static const char *const FILES[2] = { "planned-three", "planned-four" };
+    const uint32_t goes = rules_below(r, 3);
+    uint64_t doomed;
+    bool ok = true;
+
+    for (uint32_t i = 0; ok && i < 2; i++) {
+        const plan_module_t m = { .identity = LAST[i], .file = FILES[i] };
+        plan_t p = {};
+
+        ok = !bridge_spawn(s->w.h.w, LIVES_OTHER, &doomed, 1);
+        plan_add(&p, "t %u %u 8 8 %.2s:Ref { bridge_ref_clear_t to; }",
+            BRIDGE_STRUCT, BRIDGE_TABLE, LAST[i]);
+        plan_add(&p, "z %u 0 0 %u %u", LIVES_STEPS + 1 + i, (uint32_t)doomed,
+            (uint32_t)(doomed >> 32));
+        ok = ok && !plan_load(&s->w, &p, &m);
+    }
+    ok = ok && (goes > 1 || !bridge_unload(s->w.h.w, LAST[goes]));
+    if (!ok)
+        (void)kept_fail(t, "no more modules: %s", plan_heard.error);
+    s->count = 0;
+    if (s->is == IS_RUNNING)
+        want_end(s, &s->old, 1);
+    for (uint32_t i = 0; i < 2; i++)
+        if (i != goes)
+            want(s, "ended %u 1", LIVES_STEPS + 1 + i);
+    plan_forget();
+    plan_close(&s->w);
+    return (ok && judge_end(s, t));
+}
+
 bool rules_lives(rules_try_t *t)
 {
     static lives_t s;
     rules_rng_t r = { t->seed * 0x9e3779b97f4a7c15ull + 71 };
     bool ok;
 
+    inputs_meet(false);
     plan_room.leaves = true;
     memset(&s, 0, sizeof(s));
     ok = open_world(&s, &r, t);
@@ -239,12 +303,10 @@ bool rules_lives(rules_try_t *t)
             : start(&s, &r, i, t);
         ok = ok && judge_lines(&s, i, t) && judge_state(&s, i, t);
     }
-    s.count = 0;
-    if (s.is == IS_RUNNING)
-        want_end(&s, &s.old, 1);
-    plan_forget();
-    plan_close(&s.w);
-    ok = ok && judge_lines(&s, LIVES_STEPS, t);
+    if (ok)
+        ok = end_world(&s, &r, t);
+    else
+        plan_close(&s.w);
     printf("lives: seed %llu: %u steps\n", (unsigned long long)t->seed,
         LIVES_STEPS);
     return (ok);

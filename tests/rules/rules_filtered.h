@@ -63,6 +63,7 @@ uint32_t filtered_count(const filtered_t *f, uint32_t mask);
 void filtered_draw(filtered_t *f, rules_rng_t *r);
 void filtered_give(filtered_t *f, uint32_t e, uint32_t k);
 void filtered_move(filtered_t *f, uint32_t e, uint32_t to);
+bool filtered_rest(rules_try_t *t);
 bool filtered_judge(filtered_t *f, uint32_t phase, rules_try_t *t);
 
 #endif

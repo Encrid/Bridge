@@ -64,7 +64,8 @@ static bool judge_heard(const model_t *m, uint32_t i, rules_try_t *t)
 
     name[6] = (char)('a' + i);
     for (uint32_t s = 0; s < m->sent_count; s++) {
-        if (m->sent[s].arg[0] != m->watchers[i].type[0])
+        if (m->sent[s].arg[0] != m->watchers[i].type[0]
+            || m->watchers[i].off)
             continue;
         k = model_find_record(&at, name);
         if (!k || k->arg[1] != m->sent[s].arg[1])
@@ -76,11 +77,51 @@ static bool judge_heard(const model_t *m, uint32_t i, rules_try_t *t)
         "than the %u messages", name, n));
 }
 
+/*
+** 1 observer of 4 is off for a step, and another draw comes with the next one.
+** It hears no event of that step, and none of them later: docs/extern/bridge.h.md,
+** *Turning a system off*.
+*/
+bool model_switch(model_t *m, rules_rng_t *r, rules_try_t *t)
+{
+    bridge_system_row_t rows[2 * MODEL_WATCHERS + MODEL_SYSTEMS + 4];
+    const int n = bridge_list_systems(m->w.h.w, rows,
+        sizeof(rows) / sizeof(*rows));
+    uint32_t found = 0;
+
+    for (int k = 0; k < n; k++) {
+        const char *name = rows[k].name + strlen(rows[k].name) - 2;
+        const uint32_t i = (uint32_t)(name[1] - 'a');
+
+        if (name[0] != 'o' || i >= m->watcher_count)
+            continue;
+        m->watchers[i].off = !rules_below(r, 4);
+        found += !bridge_set_system(m->w.h.w, (uint32_t)k,
+            !m->watchers[i].off);
+    }
+    return (found == m->watcher_count || kept_fail(t, "%u of %u observers "
+        "have a switch: %s", found, m->watcher_count, plan_heard.error));
+}
+
+/* What an observer that is off would hear is lost. */
+static void lose(model_t *m, model_watcher_t *k)
+{
+    uint32_t sent = 0;
+
+    for (uint32_t s = 0; s < m->sent_count; s++)
+        sent += m->sent[s].arg[0] == k->type[0];
+    m->lost += k->events == BRIDGE_ON_MESSAGE ? sent : k->told_count;
+    k->told_count = 0;
+}
+
 /* Holds what the observers and the holders say against the model. */
 bool model_judge_said(model_t *m, rules_try_t *t)
 {
     bool ok = judge_holders(m, t) && judge_strays(m, t);
 
+    for (uint32_t i = 0; i < m->watcher_count; i++)
+        if (m->watchers[i].off)
+            lose(m, &m->watchers[i]);
     for (uint32_t i = 0; ok && i < m->watcher_count; i++)
         ok = m->watchers[i].events == BRIDGE_ON_MESSAGE
             ? judge_heard(m, i, t) : model_judge_told(m, i, t);

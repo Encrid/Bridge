@@ -103,27 +103,22 @@ static uint32_t get_type(const uint32_t *set)
 /* Gives the table of the sparse set the 1 type that no table holds. */
 static bool forge(const crowded_t *s, rules_bytes_t b)
 {
-    static uint64_t spots[SPOIL_SPOTS];
     static spoil_kinds_t kinds;
-    uint64_t len;
-    uint32_t *tables = spoil_body(b, SPOIL_TABLES, &len);
-    uint32_t count = 0;
+    const spoil_list_t *x = spoil_list_tables(b);
     bool held[32 * CROWDED_WORDS + 1] = {};
     uint32_t at = UINT32_MAX;
 
-    (void)spoil_tables((uint8_t *)tables, len, spots, &count);
     spoil_read_kinds(b, &kinds);
-    for (uint32_t i = 0; i < count; i++) {
-        const uint32_t type = get_type(tables + spots[i] / 4u
-            + CROWDED_RECORD);
+    for (uint32_t i = 0; i < x->count; i++) {
+        const uint32_t type = get_type(x->at[i] + CROWDED_RECORD);
 
         held[type] = true;
         if (type < SPOIL_IDS && kinds.kept[type] == BRIDGE_SPARSE_SET)
             at = i;
     }
-    for (uint32_t type = 0; at < count && type < SPOIL_IDS; type++)
+    for (uint32_t type = 0; at < x->count && type < SPOIL_IDS; type++)
         if (kinds.kept[type] == BRIDGE_TABLE && !held[type]) {
-            retype(s, b, at, tables + spots[at] / 4u, type);
+            retype(s, b, at, x->at[at], type);
             return (true);
         }
     return (false);

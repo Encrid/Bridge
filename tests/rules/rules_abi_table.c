@@ -24,6 +24,7 @@ static const abi_fault_t ABI_FAULTS[] = {
     { "on_unload_unset", abi_make_on_unload_unset, 1 },
     { "declare_late", abi_make_declare_late, 1 },
     { "size_other", abi_make_size_other, 1 },
+    { "declare_unread", abi_make_unread, 1 },
     { "declare_stated_outside", abi_make_declare_stated, 2 },
     { "add_system_stated_outside", abi_make_add_system_stated, 2 },
     { "observe_stated_outside", abi_make_observe_stated, 2 },

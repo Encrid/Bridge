@@ -24,7 +24,7 @@
 constexpr uint32_t AGING_TYPES = 6;
 constexpr uint32_t AGING_PLAIN = 4;
 constexpr uint32_t AGING_ENTITIES = 9;
-constexpr uint32_t AGING_ALL = 128;
+constexpr uint32_t AGING_ALL = 160;
 constexpr uint32_t AGING_HELD = 32;
 constexpr uint32_t AGING_REFS = 4;
 constexpr uint32_t AGING_TABLES = 2;

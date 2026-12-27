@@ -15,7 +15,7 @@ claims = { status = 0, inputs = true, line = ["the rule refused holds"], lacks =
 false = [
     { name = "the cut alloc_zero in the part refused", run = ["{out}/rules-cut{exe}", "refused", "--seeds", "2", "--cut", "alloc_zero"] },
     { name = "the cut strip_deleted in the part refused", run = ["{out}/rules-cut{exe}", "refused", "--seeds", "1", "load-name", "--cut", "strip_deleted"], crash = true },
-    { name = "the cut tables_left in the part turned", run = ["{out}/rules-cut{exe}", "turned", "--seeds", "1", "--cut", "tables_left"], crash = true },
+    { name = "a claim of the source that is false", run = ["{out}/rules-cut{exe}", "turned", "--seeds", "1", "--cut", "claim_turned"], crash = true },
     { name = "the part entered between", run = ["{out}/rules{exe}", "entered", "--seeds", "30", "between"] },
     { name = "a text that no document states", run = ["{out}/rules{exe}", "refused", "--seeds", "1", "--docs", "{root}/docs/extern", "--half"] },
 ]
@@ -81,7 +81,7 @@ false = [
     { name = "the cut reload_holder in the part reload", run = ["{out}/rules-cut{exe}", "reload", "--seeds", "3", "--cut", "reload_holder"] },
     { name = "the cut relay_enum_gain in the part relay", run = ["{out}/rules-cut{exe}", "relay", "--seeds", "3", "--cut", "relay_enum_gain"] },
     { name = "the cut relay_items_gone in the part relay", run = ["{out}/rules-cut{exe}", "relay", "--seeds", "8", "--cut", "relay_items_gone"], crash = true },
-    { name = "the cut relay_levels in the part relay", run = ["{out}/rules-cut{exe}", "relay", "--seeds", "3", "--cut", "relay_levels"], crash = true },
+    { name = "the cut relay_levels in the part relay", run = ["{out}/rules-cut{exe}", "relay", "--seeds", "1", "--cut", "relay_levels"], crash = true },
     { name = "the part relisted lossy", run = ["{out}/rules{exe}", "relisted", "--seeds", "300", "lossy"] },
 ]
 
@@ -98,7 +98,6 @@ false = [
     { name = "the cut storage_clone_stray in the part stray", run = ["{out}/rules-cut{exe}", "stray", "--seeds", "1", "--cut", "storage_clone_stray"], crash = true },
     { name = "the cut storage_resize_freed in the part stray", run = ["{out}/rules-cut{exe}", "stray", "--seeds", "1", "--cut", "storage_resize_freed"], crash = true },
     { name = "the cut doom_husk in the part doom", run = ["{out}/rules-cut{exe}", "doom", "--seeds", "8", "--cut", "doom_husk"] },
-    { name = "the cut forget_held in the part doom", run = ["{out}/rules-cut{exe}", "doom", "--seeds", "8", "--cut", "forget_held"], crash = true },
     { name = "the cut abi_clone_in_turn in the part clone", run = ["{out}/rules-cut{exe}", "clone", "--seeds", "6", "--cut", "abi_clone_in_turn"] },
     { name = "the cut match_and in the part match", run = ["{out}/rules-cut{exe}", "match", "--seeds", "3", "--cut", "match_and"] },
     { name = "the cut alloc_zero in the part alloc", run = ["{out}/rules-cut{exe}", "alloc", "--seeds", "4", "--cut", "alloc_zero"] },
@@ -127,7 +126,6 @@ false = [
     { name = "the cut skip_init in the part load", run = ["{out}/rules-cut{exe}", "load", "--seeds", "2", "--cut", "skip_init"] },
     { name = "the cut destroy_shutdown in the part lives", run = ["{out}/rules-cut{exe}", "lives", "--seeds", "197", "--cut", "destroy_shutdown"] },
     { name = "the cut refail_unpublished in the part refail", run = ["{out}/rules-cut{exe}", "refail", "--seeds", "16", "--cut", "refail_unpublished"] },
-    { name = "the cut lent_early in the part reclone", run = ["{out}/rules-cut{exe}", "reclone", "--seeds", "8", "--cut", "lent_early"], crash = true },
     { name = "the cut unload_share in the part churn", run = ["{out}/rules-cut{exe}", "churn", "--seeds", "3", "--cut", "unload_share"] },
     { name = "the cut grow_share in the part share", run = ["{out}/rules-cut{exe}", "share", "--seeds", "2", "--cut", "grow_share"] },
     { name = "the cut worker_ids in the part workers", run = ["{out}/rules-cut{exe}", "workers", "--seeds", "4", "--cut", "worker_ids"] },

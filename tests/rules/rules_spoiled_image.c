@@ -502,15 +502,15 @@ static bool spoil_named(rules_bytes_t *b, const spoil_marks_t *m)
     spoil_read_kinds(*b, &k);
     a = k.systems + 1;
     for (uint32_t i = 0; i + 1u < k.systems[0]; i++) {
-        c = a + 1u + (a[0] + 3u) / 4u;
+        c = spoil_pass_text(a);
         for (uint32_t j = i + 1u; j < k.systems[0]; j++) {
             if (c[0] == a[0]) {
                 memcpy(c + 1, a + 1, a[0]);
                 return (true);
             }
-            c += 1u + (c[0] + 3u) / 4u;
+            c = spoil_pass_text(c);
         }
-        a += 1u + (a[0] + 3u) / 4u;
+        a = spoil_pass_text(a);
     }
     return (false);
 }
@@ -662,12 +662,9 @@ static bool spoil_items_step(rules_bytes_t *b, const spoil_marks_t *m)
 /* A share takes from a range after its last one. */
 static bool spoil_share(rules_bytes_t *b, const spoil_marks_t *m)
 {
-    spoil_heap_t h = spoil_heap(*b);
-    uint32_t *share = h.block;
+    uint32_t *share = spoil_heap(*b).end;
 
     (void)m;
-    for (uint32_t i = 0; i < h.count; i++)
-        share += 6u + share[1] / 4u;
     share[1] = share[0] + 1u;
     return (true);
 }
@@ -714,17 +711,6 @@ static bool spoil_rows_types(rules_bytes_t *b, const spoil_marks_t *m)
     return (spoil_rows(b, 2));
 }
 
-/* The share of the first module. */
-static uint32_t *find_shares(rules_bytes_t b)
-{
-    spoil_heap_t h = spoil_heap(b);
-    uint32_t *share = h.block;
-
-    for (uint32_t i = 0; i < h.count; i++)
-        share += 6u + share[1] / 4u;
-    return (share);
-}
-
 /* The share after this one. A range holds its bytes up to its use. */
 static uint32_t *skip_share(uint32_t *share)
 {
@@ -744,7 +730,7 @@ uint32_t *spoil_find_share(rules_bytes_t b)
 {
     uint64_t len;
     const uint32_t *end = spoil_body(b, SPOIL_SPACE, &len) + len / 4u;
-    uint32_t *share = find_shares(b);
+    uint32_t *share = spoil_heap(b).end;
 
     while (share + 6 <= end && !share[0])
         share += 4;
@@ -756,7 +742,7 @@ static bool spoil_share_none(rules_bytes_t *b, const spoil_marks_t *m)
 {
     uint64_t len;
     const uint32_t *end = spoil_body(*b, SPOIL_SPACE, &len) + len / 4u;
-    uint32_t *share = find_shares(*b);
+    uint32_t *share = spoil_heap(*b).end;
 
     (void)m;
     while (share + 4 <= end && share[0])
@@ -827,19 +813,15 @@ static bool is_listed(rules_bytes_t b, uint32_t t)
 */
 static bool spoil_two_sets(rules_bytes_t *b, const spoil_marks_t *m)
 {
-    static uint64_t spots[SPOIL_SPOTS];
-    uint64_t len;
-    uint32_t *tables = spoil_body(*b, SPOIL_TABLES, &len);
+    const spoil_list_t *x = spoil_list_tables(*b);
     uint32_t *empty = nullptr;
     uint32_t *sparse = nullptr;
-    uint32_t count = 0;
     spoil_kinds_t k;
 
     (void)m;
     spoil_read_kinds(*b, &k);
-    (void)spoil_tables((uint8_t *)tables, len, spots, &count);
-    for (uint32_t i = 0; i < count; i++) {
-        uint32_t *p = tables + spots[i] / 4u;
+    for (uint32_t i = 0; i < x->count; i++) {
+        uint32_t *p = x->at[i];
         const uint64_t set = p[10] * (1ull << 32) + p[9];
 
         if (!(p[0] & 1u) || !set || (set & (set - 1u)))
@@ -859,20 +841,15 @@ static bool spoil_two_sets(rules_bytes_t *b, const spoil_marks_t *m)
 /* A table that is gone has room for rows. */
 static bool spoil_dead_room(rules_bytes_t *b, const spoil_marks_t *m)
 {
-    static uint64_t spots[SPOIL_SPOTS];
-    uint64_t len;
-    uint32_t *tables = spoil_body(*b, SPOIL_TABLES, &len);
-    uint32_t count = 0;
+    const spoil_list_t *x = spoil_list_tables(*b);
+    uint32_t i = 0;
 
     (void)m;
-    (void)spoil_tables((uint8_t *)tables, len, spots, &count);
-    for (uint32_t i = 0; i < count; i++) {
-        if (tables[spots[i] / 4u] & 1u)
-            continue;
-        tables[spots[i] / 4u + 2u] = 64;
-        return (true);
-    }
-    return (false);
+    while (i < x->count && x->at[i][0] & 1u)
+        i++;
+    if (i < x->count)
+        x->at[i][2] = 64;
+    return (i < x->count);
 }
 
 static bool spoil_messages(rules_bytes_t *b, const spoil_marks_t *m)
@@ -945,12 +922,9 @@ static bool spoil_sought_most(rules_bytes_t *b, const spoil_marks_t *m)
 /* The name of the first type is longer than the section. */
 static bool spoil_long(rules_bytes_t *b, const spoil_marks_t *m)
 {
-    uint64_t len;
-    uint32_t *w = spoil_body(*b, 0, &len);
+    uint32_t *w = spoil_find_types(*b);
 
     (void)m;
-    for (uint32_t n = *w++; n; n--)
-        w += 2 + (w[0] + 3) / 4;
     w[1 + 6] = 1u << 30;
     return (true);
 }
@@ -958,18 +932,12 @@ static bool spoil_long(rules_bytes_t *b, const spoil_marks_t *m)
 /* The list of the kept tables has no first one. */
 static bool spoil_unkept(rules_bytes_t *b, const spoil_marks_t *m)
 {
-    static uint64_t spots[SPOIL_SPOTS];
-    uint64_t len;
-    uint32_t *tables = spoil_body(*b, SPOIL_TABLES, &len);
-    uint32_t count = 0;
-    uint32_t *head;
+    const spoil_list_t *x = spoil_list_tables(*b);
 
     (void)m;
-    (void)spoil_tables((uint8_t *)tables, len, spots, &count);
-    head = tables + spots[0] / 4u - 2;
-    if (!count || !head[0])
+    if (!x->count || !x->head[2])
         return (false);
-    head[0] = 0;
+    x->head[2] = 0;
     return (true);
 }
 
@@ -1022,18 +990,33 @@ static bool spoil_fresh(rules_bytes_t *b, const spoil_marks_t *m)
     return (true);
 }
 
+/* The head tells a kind that no take gives. */
+static bool spoil_kind(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    static const uint32_t OTHER = 3;
+
+    (void)m;
+    memcpy(b->at + 12, &OTHER, sizeof(OTHER));
+    return (true);
+}
+
+/* The messages are of the call before, but each take ends their time. */
+static bool spoil_heard(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+
+    (void)m;
+    spoil_body(*b, SPOIL_MESSAGES, &len)[1] = 0;
+    return (true);
+}
+
 /*
 ** The first type has another word: its id at 0, its place among the types of
 ** its storage at 1, its size at 3 or the sum of its fields at 4.
 */
 static bool spoil_type(rules_bytes_t *b, uint32_t word)
 {
-    uint64_t len;
-    uint32_t *w = spoil_body(*b, 0, &len);
-
-    for (uint32_t n = *w++; n; n--)
-        w += 2 + (w[0] + 3) / 4;
-    w[1 + word]++;
+    spoil_find_types(*b)[1 + word]++;
     return (true);
 }
 
@@ -1064,15 +1047,11 @@ static bool spoil_type_fields(rules_bytes_t *b, const spoil_marks_t *m)
 /* The second type of the image is the first one again. */
 static bool spoil_twice(rules_bytes_t *b, const spoil_marks_t *m)
 {
-    uint64_t len;
-    uint32_t *w = spoil_body(*b, 0, &len);
+    uint32_t *w = spoil_find_types(*b) + 1;
     uint32_t words;
     uint32_t more;
 
     (void)m;
-    for (uint32_t n = *w++; n; n--)
-        w += 2 + (w[0] + 3) / 4;
-    w++;
     words = 7 + (w[6] + 3) / 4;
     more = 7 + (w[words + 6] + 3) / 4;
     if (words != more)
@@ -1084,14 +1063,10 @@ static bool spoil_twice(rules_bytes_t *b, const spoil_marks_t *m)
 /* The first type comes 2 times, and the third one has a name past the end. */
 static bool spoil_twice_long(rules_bytes_t *b, const spoil_marks_t *m)
 {
-    uint32_t *w;
-    uint64_t len;
+    uint32_t *w = spoil_find_types(*b);
 
     if (!spoil_twice(b, m))
         return (false);
-    w = spoil_body(*b, 0, &len);
-    for (uint32_t n = *w++; n; n--)
-        w += 2 + (w[0] + 3) / 4;
     w += 1 + 2 * (7 + (w[1 + 6] + 3) / 4);
     w[6] = 1u << 30;
     return (true);
@@ -1101,12 +1076,10 @@ static bool spoil_twice_long(rules_bytes_t *b, const spoil_marks_t *m)
 static bool spoil_long_name(rules_bytes_t *b, const spoil_marks_t *m)
 {
     uint64_t len;
-    uint32_t *w = spoil_body(*b, 0, &len);
-    const uint8_t *end = (const uint8_t *)w + len;
+    const uint8_t *end = (const uint8_t *)spoil_body(*b, 0, &len) + len;
+    uint32_t *w = spoil_find_types(*b);
 
     (void)m;
-    for (uint32_t n = *w++; n; n--)
-        w += 2 + (w[0] + 3) / 4;
     w[1 + 6] = 256;
     if ((const uint8_t *)(w + 8) + 256 > end)
         return (false);
@@ -1155,6 +1128,8 @@ static const spoil_fact_t FACTS[] = {
     { spoil_twice_long, "it ends inside the section" },
     { spoil_long_name, "is not in this world" },
     { spoil_fresh, "its messages are more than [budget] messages" },
+    { spoil_kind, "it is another kind of image" },
+    { spoil_heard, "its messages are more than [budget] messages" },
     { spoil_type_id, "' is at id " },
     { spoil_type_place, "' has another place among the types of its storage" },
     { spoil_type_size, " bytes in this world" },

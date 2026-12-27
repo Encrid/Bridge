@@ -12,7 +12,7 @@
 static const char ME[] = "pa:one@0.1.0";
 
 /* T0 and T1 are in tables. T2 and T3 are sparse sets. M is a message. */
-static bool open_world(changes_t *s, rules_try_t *t)
+bool changes_open(changes_t *s, rules_try_t *t)
 {
     const plan_module_t m = { .identity = ME, .file = "planned" };
     char name[16];
@@ -111,7 +111,7 @@ static bool fill(rules_try_t *t)
     bool ok;
 
     s = (changes_t){ .w = { .set = set_tables } };
-    ok = open_world(&s, t) && !bridge_spawn(s.w.h.w, ME, s.ids, 3);
+    ok = changes_open(&s, t) && !bridge_spawn(s.w.h.w, ME, s.ids, 3);
     for (uint32_t i = 0; i < 3; i++)
         e[i] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, s.types[i ? 1 + i : 0],
             s.ids[i], &value };
@@ -134,7 +134,7 @@ static bool copy(const changes_t *s, rules_try_t *t)
     bool ok = true;
 
     other = (changes_t){};
-    ok = open_world(&other, t) && !bridge_apply_image(other.w.h.w, image.at,
+    ok = changes_open(&other, t) && !bridge_apply_image(other.w.h.w, image.at,
         (uint64_t)image.len);
     for (uint32_t since = 0; ok && since < 64; since++) {
         memset(b, 0, sizeof(b));
@@ -164,10 +164,11 @@ bool rules_changes(rules_try_t *t)
     bool ok;
 
     s = (changes_t){};
-    ok = open_world(&s, t) && changes_judge(&s, 0, &none, t);
+    ok = changes_open(&s, t) && changes_judge(&s, 0, &none, t);
     for (uint32_t i = 0; ok && i < 96; i++)
         ok = (rules_below(&r, 6) || kept_age(&s.w, &r, t)) && step(&s, &r, t);
-    ok = ok && copy(&s, t) && fill(t);
+    ok = ok && copy(&s, t) && fill(t) && changes_open_late(&r, t)
+        && changes_move_nothing(t);
     if (ok && !s.emptied)
         ok = kept_fail(t, "no sparse set lost its last row");
     plan_close(&s.w);

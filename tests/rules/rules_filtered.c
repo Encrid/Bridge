@@ -233,7 +233,7 @@ bool rules_filtered(rules_try_t *t)
     static filtered_t f;
     static uint32_t copied;
     rules_rng_t r = { t->seed ^ 0xbf58476d1ce4e5b9ull };
-    bool ok = true;
+    bool ok = t->seed % 4 || filtered_rest(t);
 
     for (uint32_t world = 0; ok && world < 8; world++) {
         f = (filtered_t){ .w = { .set = set, .wide = true }, .now = 1 };

@@ -12,7 +12,10 @@
 ** types, and 1 barrier empties 1 table at most. The model holds the tables by
 ** their sets, as docs/extern/bridge.h.md, *The empty tables*, gives them. The
 ** table of a sparse set takes no id of the budget. A peer that takes the image
-** sees the same entities, also when each table is in use.
+** sees the same entities, also when each table is in use. Another one lives as
+** long as the world, and follows it by a delta over 1 step or more. Some of the
+** types are tags. So the id of a table goes to a set with the same columns and
+** other tags, and the peer must take that set too.
 */
 constexpr uint32_t EMPTIED_TYPES = 6;
 constexpr uint32_t EMPTIED_SPARSE = 2;
@@ -36,6 +39,8 @@ typedef struct {
     bool taken[EMPTIED_SETS];
     uint32_t tables;
     uint32_t keeps;
+    uint32_t tags;
+    int64_t since;
     uint32_t reached[4];
 } emptied_t;
 
@@ -71,17 +76,21 @@ static bool load_seer(emptied_t *s)
     return (!plan_load(&s->w, &p, &m));
 }
 
-static bool open_emptied(emptied_t *s, uint32_t tables, uint32_t keeps)
+static bool open_emptied(emptied_t *s, uint32_t tables, uint32_t keeps,
+    uint32_t tags)
 {
     const plan_module_t me = { .identity = ME, .file = "planned",
         .failures = BRIDGE_NO_LIMIT };
     plan_t p = {};
 
-    *s = (emptied_t){ .tables = tables, .keeps = keeps };
+    *s = (emptied_t){ .tables = tables, .keeps = keeps, .tags = tags,
+        .since = -1 };
     s->w = (plan_world_t){ .wide = true, .set = set_emptied, .ud = s };
     for (uint32_t k = 0; k < EMPTIED_TYPES; k++)
-        plan_add(&p, "t 1 %u 4 4 %s { uint32_t v; }", k < EMPTIED_TYPES
-            - EMPTIED_SPARSE ? 1u : 2u, NAMES[k]);
+        plan_add(&p, tags >> k & 1 ? "t %u %u 0 1 %s "
+            : "t %u %u 4 4 %s { uint32_t v; }", tags >> k & 1
+            ? (uint32_t)BRIDGE_TAG : 1u, k < EMPTIED_TYPES - EMPTIED_SPARSE
+            ? 1u : 2u, NAMES[k]);
     if (plan_open(&s->w) || plan_load(&s->w, &p, &me)
         || !load_seer(s)
         || bridge_spawn(s->w.h.w, ME, s->ids, EMPTIED_ENTITIES))
@@ -182,6 +191,14 @@ static uint32_t follow(emptied_t *s, const emptied_step_t *p)
     return (gone);
 }
 
+/* A barrier that moves no entity. */
+static void pass_barrier(emptied_t *s)
+{
+    for (uint32_t k = 1; k < EMPTIED_SETS; k++)
+        s->age[k] += s->age[k] != 0;
+    end_ages(s);
+}
+
 /* The frame has 1 barrier. Its system runs before that, and tells what it sees. */
 static bool run_seer(emptied_t *s, uint32_t step, rules_try_t *t)
 {
@@ -196,9 +213,7 @@ static bool run_seer(emptied_t *s, uint32_t step, rules_try_t *t)
     for (uint32_t i = 0; i < plan_heard.count; i++)
         if (!strcmp(plan_heard.r[i].text, "carried"))
             seen = plan_heard.r[i].arg[0];
-    for (uint32_t k = 1; k < EMPTIED_SETS; k++)
-        s->age[k] += s->age[k] != 0;
-    end_ages(s);
+    pass_barrier(s);
     return (seen == carriers || kept_fail(t, "step %u: a module sees %u "
         "entities with '%s', and there are %u", step, seen, NAMES[0],
         carriers));
@@ -215,7 +230,7 @@ static bool write_sets(const emptied_t *s, const emptied_step_t *p)
             if ((s->has[p->e[i]] ^ p->want[i]) >> k & 1)
                 edits[n++] = (bridge_edit_t){ p->want[i] >> k & 1
                     ? BRIDGE_EDIT_ATTACH : BRIDGE_EDIT_DETACH, s->types[k],
-                    s->ids[p->e[i]], &VALUE };
+                    s->ids[p->e[i]], s->tags >> k & 1 ? nullptr : &VALUE };
     return (!bridge_write(s->w.h.w, ME, edits, n));
 }
 
@@ -279,16 +294,11 @@ static bool judge_emptied(const emptied_t *s, uint32_t step, rules_try_t *t)
         "model has %u", step, n, owed));
 }
 
-/*
-** Storage keeps an empty table for table_keep barriers. It frees the oldest
-** one before that only if a new set finds no table. Thus a kept table makes
-** no change fail, and a change fails only if each table has a row.
-*/
 /* The peer of the world counts the same entities by the tables that it has. */
 static bool follow_peer(emptied_t *s, uint32_t step, rules_try_t *t)
 {
     static emptied_t peer;
-    bool ok = open_emptied(&peer, s->tables, s->keeps)
+    bool ok = open_emptied(&peer, s->tables, s->keeps, s->tags)
         || kept_fail(t, "no peer: %s", plan_heard.error);
 
     ok = ok && kept_carry(&s->w, &peer.w, -1, t);
@@ -298,14 +308,45 @@ static bool follow_peer(emptied_t *s, uint32_t step, rules_try_t *t)
     return (ok);
 }
 
+/* The first carry gives the whole image, and each later one a delta. */
+static bool follow_mate(emptied_t *s, emptied_t *mate, rules_try_t *t)
+{
+    const bool ok = kept_carry(&s->w, &mate->w, s->since, t);
+
+    s->since = bridge_read_tick(s->w.h.w);
+    return (ok);
+}
+
+/*
+** The module that counts declares no type of its own, so its unload removes
+** none. It has 1 barrier, and that frees only the tables whose time is over.
+*/
+static bool drop_seer(emptied_t *s, uint32_t *kept, rules_try_t *t)
+{
+    if (bridge_unload(s->w.h.w, SEER))
+        return (kept_fail(t, "no unload: %s", plan_heard.error));
+    pass_barrier(s);
+    *kept += find_oldest(s) != 0;
+    return (judge_emptied(s, EMPTIED_STEPS, t));
+}
+
+/*
+** Storage keeps an empty table for table_keep barriers. It frees the oldest
+** one before that only if a new set finds no table. Thus a kept table makes
+** no change fail, and a change fails only if each table has a row.
+*/
 bool rules_emptied(rules_try_t *t)
 {
     static emptied_t s;
+    static emptied_t mate;
     static uint32_t reached[4];
+    static uint32_t kept;
     rules_rng_t r = { t->seed ^ 0x1f83d9abfb41bd6bull };
     const uint32_t tables = 2 + rules_below(&r, 5);
-    bool ok = open_emptied(&s, tables, t->seed % 4 ? 1 + rules_below(&r, 4)
-        : 100'000);
+    const uint32_t keeps = t->seed % 4 ? 1 + rules_below(&r, 4) : 100'000;
+    const uint32_t tags = 2 * rules_below(&r, EMPTIED_SETS / 2);
+    bool ok = open_emptied(&s, tables, keeps, tags)
+        && open_emptied(&mate, tables, keeps, tags);
 
     if (!ok)
         (void)kept_fail(t, "no world: %s", plan_heard.error);
@@ -317,8 +358,11 @@ bool rules_emptied(rules_try_t *t)
         (void)follow(&s, &p);
         ok = ok && judge_emptied(&s, i, t) && (run_seer(&s, i, t)
             && judge_emptied(&s, i, t))
-            && (i % 8 != 7 || follow_peer(&s, i, t));
+            && (i % 8 != 7 || follow_peer(&s, i, t))
+            && (rules_below(&r, 3) || follow_mate(&s, &mate, t));
     }
+    ok = ok && drop_seer(&s, &kept, t);
+    plan_close(&mate.w);
     plan_close(&s.w);
     for (uint32_t i = 0; i < 4; i++)
         reached[i] += s.reached[i];
@@ -326,5 +370,6 @@ bool rules_emptied(rules_try_t *t)
     rules_need("the oldest kept table that gives its place", reached[1]);
     rules_need("a change that finds no table", reached[2]);
     rules_need("a kept table that reaches its end", reached[3]);
+    rules_need("a kept table that stays over an unload with no type", kept);
     return (ok);
 }

@@ -262,11 +262,23 @@ static void judge_value(called_t *c)
         c->bytes += (c->len[1] + 7u) & ~7u;
 }
 
+/* The type that a call names: by its name, or by its index with no name. */
+static uint32_t find_named(const called_t *c)
+{
+    uint32_t i = 0;
+
+    if (!get_name_len(c))
+        return (c->extra);
+    while (i < CALLED_TYPES && strcmp(TYPES[i].name, c->name))
+        i++;
+    return (i);
+}
+
 static void judge_look(called_t *c, const called_world_t *s)
 {
     const uint32_t len = get_name_len(c);
     const char *entry = ENTRIES[c->entry];
-    uint32_t i = c->extra;
+    const uint32_t i = find_named(c);
 
     judge_stated(c, sizeof(bridge_lookup_t));
     if (len > 127)
@@ -278,9 +290,6 @@ static void judge_look(called_t *c, const called_world_t *s)
         say(c, "describe: its room lies outside the scratch arena");
     if (c->entry == C_DESCRIBE && c->at[1] == AT_ODD)
         say(c, "describe: its room is not at a multiple of 8");
-    if (len)
-        for (i = 0; i < CALLED_TYPES && strcmp(TYPES[i].name, c->name);)
-            i++;
     c->gives = c->entry == C_FIND ? BRIDGE_NO_SLOT : 0;
     if (i >= CALLED_TYPES)
         return;
@@ -470,6 +479,9 @@ static void add_calls(plan_t *p, called_world_t *s, rules_rng_t *r)
         draw(c, r);
         if (c->entry == C_QUEUED && queued && rules_below(r, 3) == 0)
             c->len[0] = queued - 8 * rules_below(r, 2);
+        if (c->entry == C_DESCRIBE && find_named(c) < CALLED_TYPES
+            && rules_below(r, 3) == 0)
+            c->len[1] = s->sizes[find_named(c)] - 8 * rules_below(r, 2);
         judge(c, s, queued);
         if (c->entry >= C_CLONE)
             queued += BRIDGE_CHANGE_BYTES(c->bytes);

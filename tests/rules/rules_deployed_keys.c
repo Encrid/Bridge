@@ -186,8 +186,9 @@ static void pass_counts(deployed_t *d)
 }
 
 /*
-** The tables or the sparse sets are at their limit, and not past it. So the
-** refusal is that of the memory, which they make too long.
+** The tables or the sparse sets are at their limit, and not past it. With the
+** tables, the types are too: the 3 counts come to 4294967295. So the refusal
+** is that of the memory, which they make too long.
 */
 static void reach_limits(deployed_t *d)
 {
@@ -197,27 +198,33 @@ static void reach_limits(deployed_t *d)
     b->sparse_sets = rules_below(&d->r, 9);
     if (rules_below(&d->r, 2))
         b->sparse_sets = (int64_t)(UINT32_MAX / (4 * b->entities));
-    else
+    else {
         b->tables = (uint32_t)((UINT64_C(1) << 31)
             * d->h.cfg.table_hash_fill / 100 - (uint64_t)b->sparse_sets - 1);
+        b->types = (uint32_t)(UINT32_MAX - b->tables
+            - (uint64_t)b->sparse_sets - 1);
+    }
     b->sparse_sets = b->sparse_sets ? b->sparse_sets : BRIDGE_NONE;
     deployed_say(d, "[budget] cannot be satisfied: the shared memory would "
         "be ");
 }
 
+/* The least count that is too many for the ids, or the most that is a count. */
 static void pass_sets(deployed_t *d)
 {
     bridge_budget_t *b = &d->h.cfg.budget;
     const uint64_t n = b->entities;
     const bool sparse = rules_below(&d->r, 2) != 0;
     const uint64_t most = UINT32_MAX / (sparse ? 4 * n : n / 8 + 8);
+    const uint64_t past = !sparse && rules_below(&d->r, 2) ? UINT32_MAX
+        : most + 1;
 
     d->h.cfg.table_hash_fill = 99;
-    *(sparse ? &b->sparse_sets : &b->direct_indexed) = (int64_t)most + 1;
+    *(sparse ? &b->sparse_sets : &b->direct_indexed) = (int64_t)past;
     deployed_say(d, "[budget] cannot be satisfied: %s of %" PRIu64 ", with "
         "%s for each of %" PRIu64 " entities, is more than an offset of 32 "
         "bits can reach", sparse ? "sparse_sets" : "direct_indexed",
-        most + 1, sparse ? "four bytes" : "a bit", n);
+        past, sparse ? "four bytes" : "a bit", n);
 }
 
 /* The columns alone are 1 byte too long, with the parts before them. */

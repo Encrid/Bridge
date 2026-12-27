@@ -85,3 +85,17 @@ void abi_base(abi_plan_t *p, rules_rng_t *r)
     act.change_count = 2;
     abi_subscribe_plan(p, &act, 0);
 }
+
+/*
+** Adds a spawn after the last step, at the time of that step. The module says
+** the id that it gets: after a refused call it makes no other one.
+*/
+void abi_go_on(abi_plan_t *p)
+{
+    const abi_step_t *last = &p->steps[p->step_count - 1];
+    const int64_t when = last->words[1];
+
+    if (p->spawns == BRIDGE_NONE && last->words[0] != ABI_SPAWN)
+        p->spawns = 1;
+    abi_step(p, &(abi_step_t){ { ABI_SPAWN, when, 1, 1 }, 4 });
+}

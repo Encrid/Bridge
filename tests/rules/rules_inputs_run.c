@@ -62,6 +62,8 @@ int inputs_order(bridge_world_t *w, const bridge_order_t *pairs,
     }
     got = bridge_set_order(w, inputs_copy_order(&copies, pairs, count),
         count);
+    if (!got)
+        inputs_tell_order(w, pairs, count);
     inputs_spoil(&copies);
     return (got);
 }

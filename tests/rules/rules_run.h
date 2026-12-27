@@ -49,5 +49,6 @@ rules_rule_fn_t rules_find(const char *name);
 [[nodiscard]] uint32_t rules_read_seeds(const char *path, uint64_t *seeds);
 int rules_run_part(const char *name, rules_rule_fn_t run,
     const rules_plan_t *p, const uint64_t *more, uint32_t count);
+bool rules_move_all(const char *rule);
 
 #endif

@@ -58,7 +58,7 @@ static bool has(const shape_t *s, enum shape_part part)
 
 static void set_budget(shape_t *s, bridge_budget_t *b)
 {
-    b->sparse_sets = 4 + 4 * has(s, PART_SETS);
+    b->sparse_sets = SHAPE_TYPES + 1 + 4 * has(s, PART_SETS);
     b->direct_indexed = 4 + 4 * has(s, PART_DIRECT);
     b->references = 64 + 64 * has(s, PART_REFERENCES);
     b->entities *= 1 + has(s, PART_ENTITIES);

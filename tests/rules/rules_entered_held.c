@@ -77,10 +77,27 @@ static bool judge(held_t *s, const char *says, bool refused, rules_try_t *t)
         plan_heard.error, says));
 }
 
-/* Each function, and the world is as it was after those that are refused. */
-static bool try_each(held_t *s, bool apart, rules_try_t *t)
+/*
+** The backend holds 1 instance, so a reload that fails stops the module and
+** takes its systems. No thread holds the world then.
+*/
+static bool let_go(held_t *s, rules_try_t *t)
 {
-    const enum entered_check least = apart ? HELD : BOTH;
+    const plan_module_t m = { .identity = ENTERED_ME, .file = "missing",
+        .reload = true };
+    const plan_t p = {};
+
+    return (plan_load(&s->w, &p, &m) == 1 || kept_fail(t, "a reload with no "
+        "file works"));
+}
+
+/*
+** Each function, on another thread if apart, and the world is as it was after
+** those that are refused: as a thread holds it, or as it stopped.
+*/
+static bool try_each(held_t *s, bool apart, bool held, rules_try_t *t)
+{
+    const enum entered_check least = held ? HELD : BOTH;
     const uint32_t loaded = (uint32_t)bridge_list_modules(s->w.h.w, nullptr,
         0);
     host_thread_t thread = { .run = call_apart, .arg = s };
@@ -90,7 +107,7 @@ static bool try_each(held_t *s, bool apart, rules_try_t *t)
 
     for (uint32_t i = 0; ok && i < count; i++) {
         s->f = &functions[i];
-        if (!apart && !strcmp(s->f->name, "bridge_destroy"))
+        if (!held && !strcmp(s->f->name, "bridge_destroy"))
             continue;
         plan_forget();
         if (apart) {
@@ -99,7 +116,7 @@ static bool try_each(held_t *s, bool apart, rules_try_t *t)
         } else {
             call(s);
         }
-        ok = judge(s, apart ? PINNED : STOPPED, s->f->check >= least, t);
+        ok = judge(s, held ? PINNED : STOPPED, s->f->check >= least, t);
     }
     return (ok && ((uint32_t)bridge_list_modules(s->w.h.w, nullptr, 0)
         == loaded || kept_fail(t, "a refused call changed the modules")));
@@ -128,16 +145,18 @@ bool entered_try_held(uint64_t seed, rules_try_t *t)
 {
     static held_t s;
     uint64_t sums[2] = {};
-    bool ok = open_world(&s, seed % 2, t);
+    const bool whole = seed % 2;
+    bool ok = open_world(&s, whole, t);
 
     if (ok)
         (void)bridge_checksum(s.w.h.w, &sums[0]);
-    ok = ok && try_each(&s, true, t);
+    ok = ok && try_each(&s, true, true, t);
     if (ok)
         (void)bridge_checksum(s.w.h.w, &sums[1]);
     if (ok && sums[0] != sums[1])
         ok = kept_fail(t, "a refused call changed the world");
-    ok = ok && stop(&s, t) && try_each(&s, false, t) && try_names(&s, t);
+    ok = ok && (whole || let_go(&s, t)) && stop(&s, t)
+        && try_each(&s, !whole, false, t) && try_names(&s, t);
     plan_close(&s.w);
     return (ok);
 }

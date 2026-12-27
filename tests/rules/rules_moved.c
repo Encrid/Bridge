@@ -12,7 +12,9 @@
 /*
 ** A reload moves components to other storage layouts, some with a field more.
 ** Each entity keeps its values, or the reload is refused and nothing moved:
-** docs/extern/bridge_abi.h.md, *When a type changes*.
+** docs/extern/bridge_abi.h.md, *When a type changes*. That is also so for a
+** module that stopped, and its reload lets a world that it stopped run again:
+** *bridge_reload* of docs/extern/bridge.h.md.
 */
 constexpr uint32_t MOVED_TYPES = 4;
 constexpr uint32_t MOVED_IDS = 6;
@@ -49,6 +51,7 @@ typedef struct {
     bool full;
     bool refs;
     bool bare;
+    bool fatal;
     uint32_t moves;
 } moved_t;
 
@@ -64,7 +67,8 @@ static int load(moved_t *s, const moved_type_t *to, const char *const *losses,
         "{ uint32_t a; uint32_t b; }" };
     const plan_module_t m = { .identity = ME, .file = "planned",
         .guarded = true, .reload = reload, .losses = losses,
-        .loss_count = loss_count, .spawns = MOVED_IDS };
+        .loss_count = loss_count, .spawns = MOVED_IDS, .failures = 1,
+        .fails = s->fatal };
     plan_t p = {};
 
     for (uint32_t k = 0; k < MOVED_TYPES; k++)
@@ -74,6 +78,8 @@ static int load(moved_t *s, const moved_type_t *to, const char *const *losses,
             ? "{ bridge_ref_clear_t who; }" : TEXT[to[k].size / 4]);
     plan_add(&p, "y %s", NAMES[0]);
     plan_add(&p, "s update - - -");
+    plan_add(&p, "s present - - -");
+    plan_add(&p, "r 0 1 1");
     return (plan_load(&s->w, &p, &m));
 }
 
@@ -370,18 +376,45 @@ static bool judge_twin(const moved_t *s, const moved_type_t *to,
     return (ok);
 }
 
+/*
+** The system of the phase present fails, so its module stops, and the world
+** with it if it is fatal. A stopped world runs no phase.
+*/
+static bool stop(const moved_t *s, rules_try_t *t)
+{
+    static uint32_t stopped[2];
+    char text[PLAN_LINE];
+
+    rules_need("a stopped module that a reload moves", ++stopped[0]);
+    stopped[1] += s->fatal;
+    rules_need("a stopped world that a reload runs again", stopped[1]);
+    snprintf(text, sizeof(text), "module '%s' is stopped: its system 'sb' "
+        "reached its max_system_failures of 1", ME);
+    plan_forget();
+    return ((!bridge_run_phase(s->w.h.w, "present")
+        && plan_count_said(text, ME) == 1
+        && !bridge_run_phase(s->w.h.w, "update") != s->fatal)
+        || kept_fail(t, "the module does not stop: %s", plan_heard.error));
+}
+
 static bool turn(moved_t *s, rules_rng_t *r, uint32_t seen[6], rules_try_t *t)
 {
     moved_type_t to[MOVED_TYPES];
     const char *losses[MOVED_TYPES];
     const uint32_t count = draw_move(s, r, to, losses);
-    rules_bytes_t was = rules_take(s->w.h.w, -1);
+    rules_bytes_t was = {};
     char why[PLAN_LINE];
     uint32_t off;
     int got;
     bool same;
+    bool stops;
 
     judge_move(s, to, losses, count, why);
+    stops = !why[0] && !rules_below(r, 3);
+    if (stops && !stop(s, t))
+        return (false);
+    if (!stops || !s->fatal)
+        was = rules_take(s->w.h.w, -1);
     plan_forget();
     got = load(s, to, losses, count, true);
     if (!got != !why[0] || (got && !plan_said(why)))
@@ -396,7 +429,7 @@ static bool turn(moved_t *s, rules_rng_t *r, uint32_t seen[6], rules_try_t *t)
     seen[0] += got != 0;
     seen[1] += !got && count;
     same = got || (says_losses(s, losses, count, t)
-        && judge_twin(s, to, losses, count, was, t));
+        && (!was.at || judge_twin(s, to, losses, count, was, t)));
     free(was.at);
     if (got || !same)
         return (same && judge(s, "after a refused reload", t));
@@ -449,7 +482,7 @@ static bool try_world(moved_t *s, rules_rng_t *r, uint32_t i, uint32_t seen[6],
 
     *s = (moved_t){ .w = { .wide = true, .roomy = true, .set = set_batch,
         .ud = s }, .full = !i, .refs = i && i < 4,
-        .bare = i + 1 == MOVED_WORLDS };
+        .bare = i + 1 == MOVED_WORLDS, .fatal = rules_below(r, 2) };
     for (uint32_t k = 0; k < MOVED_TYPES; k++)
         s->type[k] = (moved_type_t){ !i ? BRIDGE_SPARSE_SET
             : 1 + rules_below(r, MOVED_LAYOUTS - is_ref(s, k)),

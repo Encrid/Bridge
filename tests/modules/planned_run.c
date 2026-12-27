@@ -90,7 +90,7 @@ static const bridge_query_t *say_ids(const test_api_t *api,
 }
 
 /* Says "owned" with the count of the owned ranges and the sum of their bytes. */
-static void say_owned(const test_api_t *api)
+void planned_say_owned(const test_api_t *api)
 {
     const uint32_t *owned = (const uint32_t *)(api->private_base
         + test_get_header(api)->owned);
@@ -185,13 +185,13 @@ static const bridge_query_t *say_query(const test_api_t *api, uint32_t k)
     }
     if (!planned_see(api, k) || !planned_see_table(api))
         planned_say(api, "strange memory", k, 0);
-    if (!sees_apart(api, k))
+    if (planned.home == api->private_base && !sees_apart(api, k))
         planned_say(api, "strange memory", k, 5);
     if (planned.lists[k] && q->at % sizeof(uint64_t))
         planned_say(api, "strange memory", k, 3);
     if (planned.lists[k])
         return (say_ids(api, q));
-    if (!sees_columns(api, k))
+    if (planned.home == api->private_base && !sees_columns(api, k))
         planned_say(api, "strange memory", k, 2);
     for (uint32_t i = 0; i < q->spans; i++)
         rows += test_get_rows(api, test_get_span(api, q, i, 0));
@@ -201,7 +201,7 @@ static const bridge_query_t *say_query(const test_api_t *api, uint32_t k)
     else if (planned.leads == 4)
         planned_say_head(api, false);
     else if (planned.leads == 3)
-        say_owned(api);
+        planned_say_owned(api);
     else if (planned.leads == 2)
         planned_say(api, "carried", planned_count_carriers(api), 0);
     else if (planned.leads && q->spans)

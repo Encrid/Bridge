@@ -28,7 +28,6 @@ typedef struct {
     bridge_range_t g[PLACED_RANGES];
     uint32_t spawns;
     uint32_t home;
-    uint32_t fewer;
     uint32_t born[PLACED_ENTITIES];
     uint32_t range[PLACED_ENTITIES];
     bool alive[PLACED_ENTITIES];
@@ -95,7 +94,7 @@ static bool open_world(placed_t *s, rules_rng_t *r, rules_try_t *t)
 }
 
 static uint32_t ended;
-static uint32_t fewer;
+static uint32_t dropped;
 
 /* The free indices of range k, or of the common space with 0. */
 static uint32_t count_free(const placed_t *s, uint32_t k)
@@ -215,15 +214,57 @@ static bool try_spawn(placed_t *s, rules_rng_t *r, rules_try_t *t)
     for (uint32_t i = 0; fits && i < count; i++) {
         index = (uint32_t)ids[i];
         if (index >= PLACED_ENTITIES || s->range[index] != s->home
-            || s->alive[index]
-            || ids[i] >> 32 < s->born[index]
-            || ids[i] >> 32 > (uint64_t)s->born[index] + s->fewer)
+            || s->alive[index] || ids[i] >> 32 != s->born[index])
             return (kept_fail(t, "a module gets the id %llx",
                 (unsigned long long)ids[i]));
         s->alive[index] = true;
-        s->born[index] = (uint32_t)(ids[i] >> 32);
     }
     return (true);
+}
+
+static uint32_t get_next(uint32_t born)
+{
+    return (born == PLACED_LAST - 1 ? 1 : born + 1);
+}
+
+/*
+** The index of an image shows the generation of each entity. A reload drops so
+** many ids that the module held: each of them has its next generation, and each
+** other index has the one that it had.
+*/
+static bool drop(placed_t *s, uint32_t count, rules_try_t *t)
+{
+    rules_bytes_t b = rules_take(s->w.h.w, -1);
+    uint32_t found = 0;
+    uint32_t high = 0;
+    uint32_t born;
+    uint64_t at = 0;
+    bool ok = b.len > 0 && rules_section(b, PLACED_INDEX, &at) > 8;
+
+    if (ok)
+        memcpy(&high, b.at + at + 16, 4);
+    for (uint32_t i = 1; ok && i < high; i++) {
+        memcpy(&born, b.at + at + 16 + 8 + 12ull * i + 8, 4);
+        if (born == s->born[i])
+            continue;
+        ok = !s->alive[i] && s->range[i] == s->home
+            && born == get_next(s->born[i]);
+        s->born[i] = born;
+        found++;
+    }
+    free(b.at);
+    dropped += count;
+    return ((ok && found == count) || kept_fail(t, "a reload drops %u ids, "
+        "and %u have another generation", count, found));
+}
+
+/* The ids that the module holds for its next spawns. */
+static uint32_t count_held(const placed_t *s)
+{
+    bridge_module_usage_row_t row = {};
+
+    (void)bridge_module_usage(s->w.h.w, &row, 1);
+    return ((uint32_t)row.entities);
 }
 
 /*
@@ -233,17 +274,16 @@ static bool try_spawn(placed_t *s, rules_rng_t *r, rules_try_t *t)
 static bool try_reload(placed_t *s, rules_rng_t *r, rules_try_t *t)
 {
     plan_t p = {};
-    const uint32_t was = s->spawns;
+    const uint32_t held = count_held(s);
     plan_module_t m = { .identity = ME, .file = "planned", .reload = true };
 
     plan_add(&p, "l 5");
     plan_add(&p, "s update - - -");
     s->spawns = 1 + rules_below(r, PLACED_LIST);
     m.spawns = s->spawns;
-    s->fewer += s->spawns < was;
-    fewer += s->spawns < was;
-    return (!plan_load(&s->w, &p, &m) || kept_fail(t, "no reload: %s",
-        plan_heard.error));
+    if (plan_load(&s->w, &p, &m))
+        return (kept_fail(t, "no reload: %s", plan_heard.error));
+    return (drop(s, held > s->spawns ? held - s->spawns : 0, t));
 }
 
 /* Each second world has no index left that was never taken. */
@@ -288,7 +328,7 @@ static bool try_destroy(placed_t *s, uint32_t of, rules_rng_t *r,
         e[n++] = (bridge_edit_t){ BRIDGE_EDIT_DESTROY, 0,
             (uint64_t)s->born[i] << 32 | i, nullptr };
         s->alive[i] = false;
-        s->born[i] = s->born[i] == PLACED_LAST - 1 ? 1 : s->born[i] + 1;
+        s->born[i] = get_next(s->born[i]);
     }
     return (!bridge_write(s->w.h.w, ME, e, n) || kept_fail(t, "a destroy of "
         "%u entities changes nothing with one: %s", n, plan_heard.error));
@@ -426,6 +466,6 @@ bool rules_placed(rules_try_t *t)
         plan_close(&s.w);
     }
     rules_need("an image whose index ends in a range", ended);
-    rules_need("a reload that states fewer ids", fewer);
+    rules_need("an id that a reload drops", dropped);
     return (ok);
 }

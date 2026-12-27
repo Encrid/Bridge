@@ -85,7 +85,8 @@ int bridge_destroy(bridge_world_t *w)
     bridge_flush_clock(w);
     free_schedule(w);
     block_destroy(w);
-    pool_destroy(w->pool);
+    if (!BRIDGE_CUT(pool_held))
+        pool_destroy(w->pool);
     free_names(w);
     close_backends(w);
     free(w);

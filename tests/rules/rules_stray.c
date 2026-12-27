@@ -86,6 +86,8 @@ static void set(host_t *h)
     h->cfg.clock = read_time;
     h->cfg.clock_ud = &clock_run;
     h->cfg.failure_gap = 1000;
+    /* Each write is a barrier, and an old empty table would go at one. */
+    h->cfg.table_keep = 100'000;
     h->cfg.budget.entities = ENTITIES;
     h->cfg.budget.sparse_sets = 4;
     h->cfg.budget.direct_indexed = 4;
@@ -117,16 +119,9 @@ static bool load(rules_world_t *s, uint64_t seed, int64_t twin)
 */
 static uint32_t find_other(rules_bytes_t was, rules_bytes_t now, uint32_t first)
 {
-    uint64_t at[2];
-    uint64_t len[2];
-
-    for (uint32_t id = first; id < 8; id++) {
-        len[0] = rules_section(was, id, &at[0]);
-        len[1] = rules_section(now, id, &at[1]);
-        if (!at[0] || !at[1] || len[0] != len[1]
-            || memcmp(was.at + at[0], now.at + at[1], (size_t)len[0] + 16))
+    for (uint32_t id = first; id < 8; id++)
+        if (!rules_same_section(was, now, id))
             return (id + 1);
-    }
     return (0);
 }
 

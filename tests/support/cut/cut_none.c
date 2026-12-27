@@ -35,6 +35,16 @@ uint32_t cut_taken(void)
     return (0);
 }
 
+int64_t cut_held(void)
+{
+    return (0);
+}
+
+int32_t cut_lent(void)
+{
+    return (0);
+}
+
 /* Sets how far a barrier moves the tick. Gives whether this build can. */
 bool cut_ticks(uint32_t step)
 {

@@ -351,7 +351,6 @@ static bool try_types(refused_t *x, const rules_bytes_t *b, rules_try_t *t)
     return (ok);
 }
 
-/* Applies each spoiled delta or image to a world that holds the base. */
 /* The cells of the delta end before each of their 8 bytes. */
 static bool try_cuts(refused_t *x, const rules_bytes_t *b, rules_try_t *t)
 {
@@ -375,6 +374,7 @@ static bool try_cuts(refused_t *x, const rules_bytes_t *b, rules_try_t *t)
     return (ok);
 }
 
+/* Applies each spoiled delta or image to a world that holds the base. */
 static bool try_each(refused_t *x, const rules_bytes_t *b, rules_try_t *t)
 {
     spoil_marks_t m;

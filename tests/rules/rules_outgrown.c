@@ -45,6 +45,7 @@ static void keep_tables(host_t *h, [[maybe_unused]] void *ud)
 {
     h->cfg.table_keep = 100'000;
     h->cfg.budget.messages = 1 << 14;
+    h->cfg.budget.references = OUTGROWN_FRAMES * OUTGROWN_IDS;
 }
 
 static void set_spans(bridge_module_config_t *cfg, void *ud)

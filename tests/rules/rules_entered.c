@@ -187,6 +187,7 @@ bool rules_entered(rules_try_t *t)
 
     /* It calls from other threads, which may not take an image. */
     inputs_stay();
+    inputs_meet(false);
     memset(s, 0, sizeof(s));
     functions_count = entered_list(&functions);
     first = (uint32_t)(t->seed % functions_count);

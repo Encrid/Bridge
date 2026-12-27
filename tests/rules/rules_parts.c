@@ -46,7 +46,7 @@ static const rules_part_t PARTS[] = {
     { "world", "full", 4 },
     { "world", "grown", 4, .idle = true },
     { "world", "cells", 12, .idle = true },
-    { "world", "changes", 4, .idle = true },
+    { "world", "changes", 4 },
     { "world", "placed", 8 },
     { "world", "emptied", 12 },
     { "world", "tight", 4 },

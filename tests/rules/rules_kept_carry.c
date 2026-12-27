@@ -7,21 +7,15 @@
 #include <string.h>
 
 #include "rules_kept.h"
+#include "rules_spoiled.h"
 
 /* The ranges of the shares, which section 8 states after its 2 regions. */
 static uint32_t count_ranges(rules_bytes_t whole)
 {
-    uint64_t at;
-    uint32_t n;
+    uint64_t len;
+    uint32_t *space = spoil_body(whole, SPOIL_SPACE, &len);
 
-    (void)rules_section(whole, 7, &at);
-    at += 16;
-    for (uint32_t i = 0; i < 2; i++) {
-        memcpy(&n, whole.at + at, sizeof(n));
-        at += 8 + 8ull * n;
-    }
-    memcpy(&n, whole.at + at, sizeof(n));
-    return (n);
+    return (spoil_region(&space, 2)[-2]);
 }
 
 /*

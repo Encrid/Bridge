@@ -19,7 +19,9 @@
 ** list that does not is refused too: no description of the world can then tell
 ** the old layout of pb:D0 that such a type has. A move
 ** of pb:D0 to another storage layout changes no layout, so none refuses it. Nor
-** does a type that only the first module found, late.
+** does a type that only the first module found, late. If a type at a depth of 2
+** or more refuses it, a last module can declare pb:Near, which has a field of
+** pb:D0: then the nearest one is named, and that is pb:Near.
 */
 constexpr uint32_t DEEP_TYPES = 5;
 constexpr uint32_t DEEP_MODULES = 3;
@@ -30,6 +32,8 @@ static const char *const ID[DEEP_MODULES] = { "pa:one@0.1.0", "pb:two@0.1.0",
     "pc:three@0.1.0" };
 static const char *const FILES[DEEP_MODULES] = { "planned", "planned-two",
     "planned-three" };
+static const char NEAR[] = "pd:four@0.1.0";
+static const char *const NEAR_GRANTS[2] = { "pb:D0", "pb:Near" };
 static const char *const NAMES[DEEP_TYPES] = { "pb:D0", "pb:D1", "pb:D2",
     "pb:D3", "pb:D4" };
 
@@ -63,6 +67,7 @@ typedef struct {
     bool late;
     bool full;
     bool again;
+    bool near;
     uint32_t lacks;
     enum deep_change change;
     uint32_t value[DEEP_ROWS][2];
@@ -244,6 +249,18 @@ static uint32_t find_last(const deep_t *d)
     return (last);
 }
 
+/* The module of pb:Near comes last, so its type is after all others. */
+static bool load_near(const deep_t *d, plan_world_t *w)
+{
+    static plan_t p;
+    const plan_module_t m = { .identity = NEAR, .file = "planned-four",
+        .grants = NEAR_GRANTS, .grant_count = 2 };
+
+    p = (plan_t){};
+    plan_add(&p, "t 1 1 8 4 pb:Near { D0 v; }");
+    return (!d->near || !plan_load(w, &p, &m));
+}
+
 static bool try_list(const deep_t *d, plan_world_t *w, bool full,
     rules_try_t *t)
 {
@@ -265,8 +282,8 @@ static bool try_list(const deep_t *d, plan_world_t *w, bool full,
     }
     if (holder)
         (void)snprintf(want, sizeof(want), "and '%s', which module '%s' "
-            "declares, has a field of it", NAMES[holder],
-            ID[get_owner(d, holder)]);
+            "declares, has a field of it", d->near ? "pb:Near"
+            : NAMES[holder], d->near ? NEAR : ID[get_owner(d, holder)]);
     else if (d->lacks && d->change != DEEP_MOVED)
         (void)snprintf(want, sizeof(want), "type '%s' has a field of '%s', "
             "which has another component layout here, and no module of the "
@@ -285,7 +302,7 @@ static bool try_list(const deep_t *d, plan_world_t *w, bool full,
 
 bool rules_kept_deep(uint32_t turn, rules_rng_t *r, rules_try_t *t)
 {
-    static uint32_t seen[5];
+    static uint32_t seen[6];
     static plan_t p;
     deep_t d;
     plan_world_t w = { .wide = true, .set = set_budget, .ud = &d };
@@ -295,6 +312,7 @@ bool rules_kept_deep(uint32_t turn, rules_rng_t *r, rules_try_t *t)
     bool ok;
 
     draw(&d, turn, r);
+    d.near = find_holder(&d) > 1 && d.value[0][0] % 2;
     stays = !d.gone[get_owner(&d, d.top)];
     full = d.full && find_last(&d) == d.top && !find_holder(&d);
     ok = !plan_open(&w);
@@ -305,7 +323,8 @@ bool rules_kept_deep(uint32_t turn, rules_rng_t *r, rules_try_t *t)
     ok = ok && !bridge_run_phase(w.h.w, "update") && give(&d, &w);
     for (uint32_t i = 1; ok && i < DEEP_MODULES; i++)
         ok = !d.gone[i] || !bridge_unload(w.h.w, ID[i]);
-    ok = (ok || kept_fail(t, "no world: %s", plan_heard.error))
+    ok = ((ok && load_near(&d, &w)) || kept_fail(t, "no world: %s",
+        plan_heard.error))
         && try_list(&d, &w, full, t) && (!stays || judge(&d, &w, t));
     ok = ok && (!bridge_run_phase(w.h.w, "update") || kept_fail(t, "no phase "
         "after a change of pb:D0: %s", plan_heard.error));
@@ -314,12 +333,14 @@ bool rules_kept_deep(uint32_t turn, rules_rng_t *r, rules_try_t *t)
         && d.gone[1];
     seen[4] += d.lacks && d.listed[2] && d.change;
     seen[2] += full && d.split && d.gone[1] && d.again;
+    seen[5] += d.near;
     seen[3] += d.late && d.gone[1] && d.gone[2];
     rules_need("a type that holds another one deep", seen[0]);
     rules_need("a list that states a type again that no module had", seen[1]);
     rules_need("a list that lacks a type between 2 others", seen[4]);
     rules_need("a list with no room for a type that 2 modules declare", seen[2]);
     rules_need("a type that only its old finder has", seen[3]);
+    rules_need("a near holder that comes after a deep one", seen[5]);
     plan_close(&w);
     return (ok);
 }

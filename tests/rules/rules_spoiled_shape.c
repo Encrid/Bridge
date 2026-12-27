@@ -125,17 +125,19 @@ static uint32_t find_tables(spots_t *s)
     return (0);
 }
 
-uint32_t spoil_tables(uint8_t *at, uint64_t len, uint64_t *spots,
-    uint32_t *count)
+const spoil_list_t *spoil_list_tables(rules_bytes_t b)
 {
     static spots_t s;
-    uint32_t words;
+    static spoil_list_t x;
 
-    s = (spots_t){ .at = at, .len = len };
-    words = find_tables(&s);
-    memcpy(spots, s.spot, sizeof(s.spot));
-    *count = s.count;
-    return (words);
+    s = (spots_t){};
+    s.at = (uint8_t *)spoil_body(b, SPOIL_TABLES, &s.len);
+    (void)find_tables(&s);
+    x.count = s.count;
+    for (uint32_t i = 0; i < x.count; i++)
+        x.at[i] = (uint32_t *)(void *)(s.at + s.spot[i]);
+    x.head = x.count ? x.at[0] - 4 : (uint32_t *)(void *)s.at;
+    return (&x);
 }
 
 /* Finds the head of the heap of a delta and of each entry of it. */
@@ -247,7 +249,6 @@ static bool spoil_head(const spots_t *s, spoil_t *p, rules_rng_t *r)
     return (k < 7);
 }
 
-/* Changes 1 field of a queued change, or makes its queue and it longer. */
 /* The next change of an operation from a random one, or that random one. */
 static uint32_t pick_change(const spots_t *s, rules_rng_t *r, uint32_t op)
 {
@@ -406,6 +407,7 @@ static void spoil_value(const spots_t *s, uint64_t at, uint32_t turn)
         set(s, at + 24 + 4ull * (turn % words), VALUES[turn / 2 % 4]);
 }
 
+/* Changes 1 field of a queued change, or makes its queue and it longer. */
 static void spoil_change(const spots_t *s, rules_rng_t *r, uint32_t turn)
 {
     static const uint32_t HOWS[15] = { 0, 4, 1, 0, 4, 1, 2, 4, 1, 0, 4, 1, 3,

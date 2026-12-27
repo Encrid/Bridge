@@ -75,15 +75,8 @@ static void say_trial(const refused_t *x, rules_try_t *t)
 */
 static bool same_tables(rules_bytes_t was, rules_bytes_t now, rules_try_t *t)
 {
-    uint64_t at[2];
-    uint64_t len[2];
-
     for (uint32_t id = 3; id < 5; id++) {
-        len[0] = rules_section(was, id, &at[0]);
-        len[1] = rules_section(now, id, &at[1]);
-        if (at[0] && at[1] && len[0] == len[1]
-            && !memcmp(was.at + at[0], now.at + at[1],
-            (size_t)len[0] + 16))
+        if (rules_same_section(was, now, id))
             continue;
         snprintf(t->why, sizeof(t->why), "right after: section %u of the "
             "images differs", id + 1);
@@ -224,15 +217,18 @@ static bool same_twin(const refused_plan_t *p, rules_try_t *t)
 ** world*, *bridge_load*, *bridge_reload* and *bridge_set_order*. A world
 ** makes 1 refused call after the other, with valid work between them. A
 ** twin does the valid work alone, and both have the same image after each
-** step, so state outside the image shows too. The flag names 1 trial.
+** step, so state outside the image shows too. In a seed that goes back to the
+** images of before its phases, only the first world does, so the twin shows
+** that no step of it depends on that. The flag names 1 trial.
 */
 bool rules_refused(rules_try_t *t)
 {
     static refused_plan_t p[2];
     bool ok = take_trials(&p[0], t) && take_trials(&p[1], t);
 
-    ok = ok && run_world(&p[0], true, t) && run_world(&p[1], false, t)
-        && same_twin(p, t);
+    ok = ok && run_world(&p[0], true, t);
+    inputs_stay();
+    ok = ok && run_world(&p[1], false, t) && same_twin(p, t);
     printf("refused: seed %llu: %u trials\n", (unsigned long long)t->seed,
         ok ? p[0].count : 0);
     drop(&p[0]);

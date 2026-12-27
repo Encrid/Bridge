@@ -56,7 +56,7 @@ typedef struct {
     levels_pairs_t pairs;
 } levels_state_t;
 
-/* A refusal: its text, and the systems that a cycle can name. */
+/* A refusal: its text, and the systems that the record of a cycle can name. */
 typedef struct {
     char text[320];
     bool cycle;

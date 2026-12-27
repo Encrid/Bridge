@@ -33,7 +33,7 @@ static void print_state(const levels_state_t *s)
             levels_name(s->pairs.pair[i][1]));
 }
 
-/* The text of a refusal is that of the model, or names 1 of a cycle. */
+/* The text of a refusal is that of the model, and it names the system of no. */
 static bool says(const levels_refusal_t *no)
 {
     if (!plan_said(no->text))

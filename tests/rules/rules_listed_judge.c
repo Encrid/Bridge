@@ -211,7 +211,6 @@ bool listed_judge(listed_t *l, rules_try_t *t)
     return (ok);
 }
 
-/* Each type by its place and by its name, with a room and without one. */
 /* A place past the list of the types names none, in each call that takes 1. */
 static bool names_none(const listed_t *l, uint32_t count, rules_try_t *t)
 {
@@ -231,6 +230,7 @@ static bool names_none(const listed_t *l, uint32_t count, rules_try_t *t)
         "type %u: %s", count, count, plan_heard.error));
 }
 
+/* Each type by its place and by its name, with a room and without one. */
 bool listed_judge_types(listed_t *l, rules_try_t *t)
 {
     const bridge_description_t *d = (const void *)room.bytes;

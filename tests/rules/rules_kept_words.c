@@ -241,9 +241,11 @@ static bool close_cycle(words_t *s, rules_try_t *t)
     if (first == last)
         return (true);
     s->order[s->pairs] = (bridge_order_t){ s->name[last], s->name[first] };
-    return (bridge_set_order(s->w.h.w, s->order, s->pairs + 1)
-        || kept_fail(t, "%s runs before %s, and after it", s->name[first],
-            s->name[last]));
+    plan_forget();
+    return ((bridge_set_order(s->w.h.w, s->order, s->pairs + 1)
+        && strstr(plan_heard.error, "[order] contradicts itself: "))
+        || kept_fail(t, "%s runs before %s, and after it: %s", s->name[first],
+            s->name[last], plan_heard.error));
 }
 
 static bool fill(uint32_t turn, bool hears, rules_rng_t *r, rules_try_t *t)

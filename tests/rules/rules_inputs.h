@@ -8,6 +8,14 @@
 
     #include "bridge.h"
 
+/* The laws read the lists of a world with at most so many modules. */
+constexpr int INPUTS_MODULES = 256;
+
+/* What a world did for the claims that move it: rules_inputs_back.c. */
+enum inputs_way {
+    INPUTS_BACK, INPUTS_ON, INPUTS_WAITED, INPUTS_AGAIN, INPUTS_WAYS
+};
+
 /*
 ** The digest of the inputs of a seed: docs/contributing/tests.md, *The inputs
 ** of a rule*. It is a hash of what a rule hands to Bridge: the settings, the
@@ -42,17 +50,18 @@ int inputs_seed(bridge_world_t *w, const void *at, uint64_t len);
 [[nodiscard]] int inputs_destroy(bridge_world_t *w);
 void inputs_judge(bridge_world_t *w);
 void inputs_judge_tick(bridge_world_t *w);
-void inputs_judge_delta(const uint8_t *before, const uint8_t *after,
-    const uint8_t *delta);
 void inputs_break(const char *law, uint64_t is, uint64_t due);
 uint8_t *inputs_take(bridge_world_t *w, int64_t *len);
 void inputs_track(const bridge_world_t *w, bool tracks);
 void inputs_note_apply(const bridge_world_t *w);
 void inputs_stay(void);
+bool inputs_take_stay(void);
 void inputs_name_dead(void);
 void inputs_settle_doubt(bool dead);
 void inputs_doubt(uint32_t holder);
-void inputs_go_on(uint64_t seed);
+void inputs_go_on(bool back);
+void inputs_count_way(enum inputs_way way);
+uint64_t inputs_take_ways(enum inputs_way way);
 bool inputs_moves(void);
 bool inputs_stopped(void);
 void inputs_hear_stop(const char *text);
@@ -64,6 +73,15 @@ void inputs_rerun(bridge_world_t *w);
 void inputs_run_once(bool once);
 void inputs_note_reload(const bridge_world_t *w);
 void inputs_drop(const bridge_world_t *w);
+void inputs_start_story(const bridge_world_t *w, const bridge_config_t *cfg);
+void inputs_tell_story(const bridge_world_t *w, const bridge_artifact_t *a,
+    uint32_t count);
+void inputs_tell_order(const bridge_world_t *w, const bridge_order_t *pairs,
+    uint32_t count);
+void inputs_drop_story(const bridge_world_t *w);
+void inputs_meet_peer(bridge_world_t *w);
+void inputs_open_peers(void);
+void inputs_meet(bool meets);
 void inputs_go_back(bridge_world_t *w, bool ran);
 const char *inputs_take_broken(void);
 [[nodiscard]] int inputs_run_phase(bridge_world_t *w, const char *phase);

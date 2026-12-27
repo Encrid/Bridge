@@ -4,6 +4,7 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "rules_kept.h"
@@ -233,8 +234,32 @@ static void end_kept(leaves_t *s)
 }
 
 /*
+** The host takes an image, turns 1 half of the toggles off, and applies the
+** image. The system of the next phase runs before a barrier. It finds as many
+** bits on as the count says: docs/extern/bridge_abi.h.md, *Storage layouts*.
+*/
+static bool judge_applied(const leaves_t *s, bridge_edit_t *e, rules_try_t *t)
+{
+    static const uint32_t OFF = 0;
+    const rules_bytes_t was = rules_take(s->w.h.w, -1);
+    bool ok;
+
+    for (uint32_t i = 0; i < LEAVES_FULL / 2; i++) {
+        e[i].kind = BRIDGE_EDIT_TOGGLE;
+        e[i].value = &OFF;
+    }
+    ok = was.len > 0 && !bridge_write(s->w.h.w, STAYS, e, LEAVES_FULL / 2)
+        && !bridge_run_phase(s->w.h.w, "update")
+        && !bridge_apply_image(s->w.h.w, was.at, (uint64_t)was.len)
+        && !bridge_run_phase(s->w.h.w, "update");
+    free(was.at);
+    return (ok || kept_fail(t, "no phase after the image: %s",
+        plan_heard.error));
+}
+
+/*
 ** As many entities as the bits of a word get a toggle that no other has. A
-** system then finds as many bits on as the count says.
+** system then finds as many bits on as the count says, also after an image.
 */
 static bool judge_full(const leaves_t *s, rules_try_t *t)
 {
@@ -246,9 +271,10 @@ static bool judge_full(const leaves_t *s, rules_try_t *t)
         return (kept_fail(t, "no ids: %s", plan_heard.error));
     for (uint32_t i = 0; i < LEAVES_FULL; i++)
         e[i] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, type, ids[i], ids };
-    return ((!bridge_write(s->w.h.w, STAYS, e, LEAVES_FULL)
-        && !bridge_run_phase(s->w.h.w, "update"))
-        || kept_fail(t, "no full table: %s", plan_heard.error));
+    if (bridge_write(s->w.h.w, STAYS, e, LEAVES_FULL)
+        || bridge_run_phase(s->w.h.w, "update"))
+        return (kept_fail(t, "no full table: %s", plan_heard.error));
+    return (judge_applied(s, e, t));
 }
 
 /*
@@ -435,8 +461,8 @@ bool rules_leaves(rules_try_t *t)
     for (uint32_t i = 0; ok && i < 16; i++) {
         s = (leaves_t){ .w = { .wide = true, .set = set_keeps, .ud = &s } };
         draw(&s, &r);
-        ok = (load_both(&s, &r) && fill(&s, &r) && fill_bags(&s, 0, &r)) || kept_fail(t,
-            "no world: %s", plan_heard.error);
+        ok = (load_both(&s, &r) && fill(&s, &r) && fill_bags(&s, 0, &r))
+            || kept_fail(t, "no world: %s", plan_heard.error);
         plan_forget();
         ok = ok && (!bridge_unload(s.w.h.w, GOES) || kept_fail(t,
             "no unload: %s", plan_heard.error));

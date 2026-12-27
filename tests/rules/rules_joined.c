@@ -286,6 +286,28 @@ static bool fill_types(plan_world_t *w)
         == (int)(JOINED_FULL * JOINED_FILLS));
 }
 
+/* 1 entity has each type of the world, so its table has all columns. */
+static bool give_all(plan_world_t *w)
+{
+    static const char *const IDS[JOINED_FULL] = { "pa:one@0.1.0",
+        "pb:two@0.1.0", "pc:three@0.1.0", "pd:four@0.1.0" };
+    static const uint32_t VALUE = 7;
+    bridge_edit_t e[JOINED_FILLS];
+    char name[16];
+    uint64_t id;
+    bool ok = !bridge_spawn(w->h.w, IDS[0], &id, 1);
+
+    for (uint32_t i = 0; ok && i < JOINED_FULL; i++) {
+        for (uint32_t k = 0; k < JOINED_FILLS; k++) {
+            snprintf(name, sizeof(name), "%.2s:F%u", IDS[i], k);
+            e[k] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, plan_find_type(w->h.w,
+                name), id, &VALUE };
+        }
+        ok = !bridge_write(w->h.w, IDS[i], e, JOINED_FILLS);
+    }
+    return (ok);
+}
+
 /*
 ** A world with all the types of its budget seeds a peer of that budget. The 64
 ** types are of the plans, so no types come before them.
@@ -307,7 +329,9 @@ static bool judge_full(rules_try_t *t)
             image = rules_take(w[i].h.w, -1);
     }
     free(image.at);
-    ok = ok || kept_fail(t, "no seed of a full world: %s", plan_heard.error);
+    ok = (ok && give_all(&w[0])) || kept_fail(t, "no seed of a full world: %s",
+        plan_heard.error);
+    ok = ok && kept_carry(&w[0], &w[1], -1, t);
     plan_close(&w[1]);
     plan_close(&w[0]);
     plan_room.far = far;
@@ -490,8 +514,6 @@ static bool judge_changes(joined_t *a, uint32_t since, uint32_t changed,
 static bool run_peer(joined_t s[3], rules_try_t *t)
 {
     rules_bytes_t own[2] = {};
-    uint64_t at[2] = {};
-    uint64_t len[2] = {};
     bool ok = carry(&s[0], &s[1], -1, t);
 
     for (uint32_t i = 0; ok && i < 2; i++) {
@@ -499,13 +521,10 @@ static bool run_peer(joined_t s[3], rules_try_t *t)
             "world %u does not run: %s", i, plan_heard.error);
         own[i] = rules_take(s[i].w.h.w, -1);
     }
-    for (uint32_t id = 0; ok && id < RULES_SECTIONS; id++) {
-        for (uint32_t i = 0; i < 2; i++)
-            len[i] = rules_section(own[i], id, &at[i]);
-        ok = id == JOINED_SPACE || (len[0] == len[1] && !memcmp(own[0].at
-            + at[0], own[1].at + at[1], len[0] + 16)) || kept_fail(t, "a "
-            "peer that runs has another section %u than its server", id + 1);
-    }
+    for (uint32_t id = 0; ok && id < RULES_SECTIONS; id++)
+        ok = id == JOINED_SPACE || rules_same_section(own[0], own[1], id)
+            || kept_fail(t, "a peer that runs has another section %u than its "
+                "server", id + 1);
     free(own[0].at);
     free(own[1].at);
     return (ok);

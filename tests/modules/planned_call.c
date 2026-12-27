@@ -73,6 +73,8 @@ void planned_add_ids([[maybe_unused]] const test_api_t *api,
 int planned_act(const test_api_t *api, uint32_t actor)
 {
     planned.runs[actor]++;
+    if (!planned_see_room(api))
+        planned_say(api, "strange memory", actor, 6);
     if (actor < PLANNED_WATCHES && test_get_query(api,
         planned.actors[actor])->spans)
         planned_say(api, "strange memory", actor, 4);

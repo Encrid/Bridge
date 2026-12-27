@@ -96,6 +96,7 @@ static uint32_t put_name(const test_api_t *api, const raw_call_t *c)
     return (put(api, c->at[0], name, len));
 }
 
+/* In a full scratch arena the lookup lies over the room, so it is no filler. */
 static void look(const test_api_t *api, const raw_call_t *c)
 {
     const uint32_t name = put_name(api, c);
@@ -103,6 +104,9 @@ static void look(const test_api_t *api, const raw_call_t *c)
     const bridge_lookup_t l = { sizeof(l) + c->delta, name, c->name_len,
         c->extra, room, c->len[1] };
     const uint32_t at = put(api, c->stated, &l, sizeof(l));
+    const bool inside = c->len[1] && (c->at[1] <= AT_ODD
+        || c->at[1] == AT_END);
+    const uint8_t was = inside ? api->private_base[room] : 0;
     uint32_t r;
 
     if (c->entry == RAW_FIND) {
@@ -110,8 +114,7 @@ static void look(const test_api_t *api, const raw_call_t *c)
         return;
     }
     r = api->describe(api, at);
-    planned_say(api, "gave", r, c->len[1] && (c->at[1] <= AT_ODD
-        || c->at[1] == AT_END) && api->private_base[room] != RAW_FILL);
+    planned_say(api, "gave", r, inside && api->private_base[room] != was);
 }
 
 static uint32_t put_clone(const test_api_t *api, const raw_call_t *c)

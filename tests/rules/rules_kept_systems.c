@@ -11,7 +11,7 @@
 #include "rules_spoiled.h"
 
 constexpr uint32_t SYSTEM_MOST = 16;
-constexpr uint32_t WRONG_KINDS = 4;
+constexpr uint32_t WRONG_KINDS = 5;
 
 static const char RULE[] = "a system breaks a rule of the systems";
 static const char MANY[] = "a system matches more tables than [budget] "
@@ -69,7 +69,10 @@ static const char *break_one(rules_bytes_t *b, rules_rng_t *r, uint32_t kind,
         return (kind == 2 ? MANY : RULE);
     for (uint32_t i = 0; i < n; i++)
         if (!v[at[i] + 4] && !v[at[i] + 5]) {
-            put_table(b, head, v + at[i]);
+            if (kind == 3)
+                put_table(b, head, v + at[i]);
+            else
+                v[at[i] + 5] = 2;
             return (RULE);
         }
     return (nullptr);
@@ -77,8 +80,8 @@ static const char *break_one(rules_bytes_t *b, rules_rng_t *r, uint32_t kind,
 
 /*
 ** A system of an image that breaks a rule is refused with the text of that
-** rule: a wrong flag and a table for a system with no terms never tell of
-** [budget] tables. Only too many tables do.
+** rule: a wrong flag, and a table or a flag for a system with no terms, never
+** tell of [budget] tables. Only too many tables do.
 */
 bool rules_systems(rules_try_t *t)
 {

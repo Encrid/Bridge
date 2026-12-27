@@ -25,7 +25,7 @@
 ** In 1 of 3 worlds the finds come after the image, and a delta takes them.
 ** The module can have a grant to write the types. It asks to destroy an entity
 ** of 1 type in each round: it goes only if the module may write that type and
-** has found it, so it goes in both worlds, or in none.
+** has found it. A model of the finds tells which of them go, in each world.
 */
 constexpr uint32_t SOUGHT_TYPES = 4;
 constexpr uint32_t SOUGHT_ROUNDS = 4;
@@ -54,6 +54,7 @@ typedef struct {
     uint32_t peer;
     bool delta;
     bool writes;
+    bool knows;
     uint64_t doomed[SOUGHT_ROUNDS];
     bridge_edit_t e;
     uint32_t value;
@@ -193,15 +194,32 @@ static bool judge_kept(const sought_t *s, uint32_t round, rules_try_t *t)
 
 /*
 ** The module asks to destroy the entity of the round, in one world. The barrier
-** of a phase with no find decides it, so only the finds before it count.
+** of a phase with no find decides it, so only the finds before it count. An
+** entity that lost its only type with the module pa carries nothing, so it
+** goes too: docs/extern/bridge_abi.h.md, *destroy*.
 */
-static bool ask_end(const sought_t *s, uint32_t i, uint32_t round)
+static bool ask_end(const sought_t *s, uint32_t i, uint32_t round,
+    rules_try_t *t)
 {
+    static uint32_t seen[2];
     const bridge_edit_t e = { .kind = BRIDGE_EDIT_DESTROY,
         .id = s->doomed[round] };
+    bridge_world_t *w = s->w[i].h.w;
+    const bool found = s->knows || s->early >> round % s->types & 1;
+    const bool goes = round > s->goes || (s->writes && found);
+    int is;
 
-    return (bridge_write(s->w[i].h.w, SECOND, &e, 1) != 1
-        && !bridge_run_phase(s->w[i].h.w, "present"));
+    if (bridge_write(w, SECOND, &e, 1) == 1
+        || bridge_run_phase(w, "present"))
+        return (false);
+    is = bridge_read_value(w, e.id, plan_find_type(w, "pb:N"),
+        (bridge_buffer_t){});
+    seen[goes]++;
+    rules_need("a destroy of what the module may not write", seen[0]);
+    rules_need("a destroy that a find allows", seen[1]);
+    return ((is == BRIDGE_READ_DEAD) == goes || kept_fail(t, "world %u, round "
+        "%u: the destroyed entity reads %d, and the module %s destroy it", i,
+        round, is, goes ? "may" : "may not"));
 }
 
 static bool judge_round(sought_t *s, uint32_t round, rules_try_t *t)
@@ -211,7 +229,7 @@ static bool judge_round(sought_t *s, uint32_t round, rules_try_t *t)
     bool ok = true;
 
     for (uint32_t i = 0; ok && i < 2; i++)
-        ok = ask_end(s, i, round)
+        ok = ask_end(s, i, round, t)
             && (round != s->renews || load_second(s, i, true))
             && (round != s->goes || !bridge_unload(s->w[i].h.w, FIRST))
             && run(s, i, &gave[i]) && !bridge_checksum(s->w[i].h.w, &sums[i])
@@ -227,6 +245,7 @@ static bool judge_round(sought_t *s, uint32_t round, rules_try_t *t)
         return (kept_fail(t, "%u and %u phases before the image, round %u: "
             "the finds give %u slots, and %u in the peer", s->runs[0],
             s->runs[1], round, gave[0], gave[1]));
+    s->knows = true;
     return (sums[0] == sums[1] || kept_fail(t, "%u and %u phases before the "
         "image: the sums differ after the round %u", s->runs[0], s->runs[1],
         round));
@@ -301,6 +320,7 @@ static bool renew_first(sought_t *s, rules_rng_t *r, rules_try_t *t)
 
     if (s->kept || !rules_below(r, 3))
         return (true);
+    s->knows = false;
     rules_need("a delta over a reload", ++seen);
     return ((!bridge_spawn(s->w[0].h.w, SECOND, ids, 1 + rules_below(r, 8))
         && run(s, 0, &gave) && load_second(s, 0, true)) || kept_fail(t, "no reload for a delta: "
@@ -324,6 +344,7 @@ static bool carry(sought_t *s, rules_rng_t *r, rules_try_t *t)
         if (!run(s, 0, &gave))
             return (kept_fail(t, "no phase for a delta: %s",
                 plan_heard.error));
+    s->knows = true;
     rules_need("finds in a delta", ++seen);
     return (renew_first(s, r, t) && kept_carry(&s->w[0], &s->w[1], since, t));
 }
@@ -377,6 +398,7 @@ static bool try_world(sought_t *s, uint32_t world, rules_rng_t *r, rules_try_t *
     }
     for (uint32_t i = 0; ok && i < 2; i++)
         ok = open_world(s, i, t);
+    s->knows = s->runs[0] && !s->late;
     ok = ok && fill_doomed(s, t) && fill(s, t) && carry(s, r, t);
     for (uint32_t k = 0; ok && k < SOUGHT_ROUNDS; k++)
         ok = judge_round(s, k, t);

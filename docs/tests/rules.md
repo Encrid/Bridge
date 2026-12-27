@@ -64,6 +64,7 @@ In the program `rules`, the tick passes one multiple of 2^29. The rule `fenced` 
 
 The test build takes its memory from `tests/support/guard.c`. Each block ends at a page with no access, and a freed block loses its pages.
 So a read past a block ends the run. A byte that nobody wrote holds a pattern, and not a 0.
+That build also counts the bytes of its reservations, and its events and threads. After the last seed of a part, no world is there, and both counts must be 0.
 
 While a phase runs, that build counts each call of Bridge that takes a block, pages or a thread. A seed with such a call fails.
 So `guarded` and `fenced` hold this claim for each part: a phase and its barriers take no memory. The program `rules` cannot count these calls.
@@ -75,13 +76,36 @@ Each part also holds the claims of the world. `tests/rules/rules_inputs_laws.c` 
 - After 1 phase of 2, the world goes back to the image from before it. 1 time of 4 it waits for the next phase, so it goes back over 2. 1 time of 4 it goes back only before the next phase, after the calls of the host. Then it goes on, by a delta if it tracks changes, else by the newest image. Each time it gives the bytes that are due.
 - Such a delta holds no section that is longer than the whole one. After 1 barrier, it holds no block of the heap with the bytes that it had. It holds no reference that stays, if each holder of its target keeps its references.
 - At its end, a world takes its own image and gives the same bytes. Then it unloads its modules, and it uses nothing of its budget but entities.
+- A world also goes back to its first image before it ends. It runs its first phase 2 times from there, and both runs give the same bytes and the same answer.
+- After each reload, a new world loads the last version of each module and takes the image of the world. It gives the same bytes and uses as much of each key of the budget. So nothing of an older version stays. `tests/rules/rules_inputs_peer.c` judges it.
 
-- In 1 seed of 4, a world also goes back to its first image before it ends. It runs its first phase 2 times from there, and both runs give the same bytes.
-
-The first 2 claims hold in each seed, and the others in 1 seed of 4. The other seeds run a world as a host does.
+The first 2 claims and the last one hold in each seed, and the others in 1 seed of 4. The other seeds run a world as a host does.
 The part goes on after that as if nothing had happened, so its own claims hold for a world that an image made.
-An apply drops the marks of the rows. So a part that judges the length or the bytes of a delta calls `inputs_stay`, and its worlds do not go back.
 A part needs no such claim of its own.
+
+A part that calls `inputs_stay` has no world that goes back. One that calls `inputs_run_once` has no phase that runs again:
+
+| Parts | Call | Reason |
+| --- | --- | --- |
+| `aging`, `joined`, `guest`, `remains`, `size`, `spoiled`, `strayed` | `inputs_stay` | They judge the length or the bytes of a delta. An apply drops the marks of the rows, so the next delta is another one. |
+| The second world of `refused` | `inputs_stay` | It is the twin of the first one, which does go back. So the twin shows that no step depends on that. |
+| `entered` | `inputs_stay` | It calls from other threads, which may not take an image. |
+| `memory` | `inputs_stay` | It refuses the memory of each call in turn, also that of a take. |
+| `failing`, `halted`, `stray` | `inputs_run_once` | Their modules count their runs in their own memory, which no image holds. |
+| A plan with a line `r` | `inputs_run_once` | The line gives an answer for each run of a system, and the module counts these runs. |
+
+A new world cannot take the image in 5 cases, and then the claim looks at no image:
+
+- A type has only a finder, or only a field that names it. No module of a new world declares it.
+- A module stopped. It has no system in its world.
+- The modules keep in their own memory what they tell, and a native module has 1 memory for all worlds. `lives` and `entered` call `inputs_meet` for that, and `inputs_run_once` does it too.
+- `swept` refuses 1 call for memory in each reload. A new world would take that refusal in its place, so `swept` calls `inputs_meet` too.
+- The last world of `share` reloads a module whose reload adds no system. A load of it adds 1, so `share` calls `inputs_meet` before that world.
+
+A part that reloads must have a new world that took an image, or it fails. Each part prints how often.
+
+Any other part that runs a phase must have a world that goes back, or it fails. Each part prints how often its worlds went back, went on by a delta, waited and ran again.
+The rules `world`, `modules`, `phase` and `peers` fail if the worlds of all their parts together never did 1 of these 4.
 
 Each part tells how many phases it ran. A part that runs none states `idle` in `tests/rules/rules_parts.c`, and any other part must run 1 or more.
 
@@ -106,7 +130,7 @@ A file that many modules share keeps 1 plan for all of them. The line `l 6` then
 
 A set of types, systems or jobs is a list of words of 64 bits. So a rule must reach the second word too:
 
-- In 1 seed of 4, `plan_open` loads a module of 62 types before the others. So the types of the other modules lie in 2 words.
+- In 3 seeds of 8, `plan_open` loads a module of 62 types before the others. So the types of the other modules lie in 2 words. Seed 2 is one of them, and its worlds go back too.
 - A part that counts modules or types lets this module go after its first load. The types that came after it keep their ids.
 - `levels` gives a world 63, 64, 65, 127, 128 or 129 systems or observers, over as many modules or fewer. The first write triggers only those of the second word.
 

@@ -38,12 +38,6 @@ typedef struct {
     const char *text;
 } link_t;
 
-typedef struct {
-    uint32_t *head;
-    uint32_t *at[SPOIL_SPOTS];
-    uint32_t count;
-} tables_t;
-
 static uint32_t change(uint32_t was, uint32_t more, uint32_t high)
 {
     if (more == HIGH)
@@ -55,26 +49,11 @@ static uint32_t change(uint32_t was, uint32_t more, uint32_t high)
     return (more == MOST ? NONE - 1u : was + more);
 }
 
-static const tables_t *find_tables(rules_bytes_t b)
-{
-    static uint64_t spots[SPOIL_SPOTS];
-    static tables_t x;
-    uint64_t len;
-    uint32_t *body = spoil_body(b, SPOIL_TABLES, &len);
-
-    x.count = 0;
-    (void)spoil_tables((uint8_t *)body, len, spots, &x.count);
-    for (uint32_t i = 0; i < x.count; i++)
-        x.at[i] = body + spots[i] / 4u;
-    x.head = x.count ? x.at[0] - 4 : body;
-    return (&x);
-}
-
 /* A word of the first table with 2 rows, that is gone, or that is kept. */
 static bool spoil_table(rules_bytes_t *b, uint32_t kind, uint32_t word,
     uint32_t more)
 {
-    const tables_t *x = find_tables(*b);
+    const spoil_list_t *x = spoil_list_tables(*b);
     uint32_t i = 0;
     uint32_t *p;
 
@@ -93,7 +72,7 @@ static bool spoil_table(rules_bytes_t *b, uint32_t kind, uint32_t word,
 static bool spoil_table_head(rules_bytes_t *b, uint32_t where, uint32_t word,
     uint32_t more)
 {
-    const tables_t *x = find_tables(*b);
+    const spoil_list_t *x = spoil_list_tables(*b);
 
     if (!x->count || !x->head[where])
         return (false);
@@ -307,7 +286,7 @@ static bool spoil_system_list(rules_bytes_t *b, uint32_t where, uint32_t word,
     uint32_t more)
 {
     uint64_t len;
-    const uint32_t high = find_tables(*b)->head[0];
+    const uint32_t high = spoil_list_tables(*b)->head[0];
     uint32_t *at = spoil_body(*b, SPOIL_SYSTEMS, &len);
     const uint32_t *end = at + len / 4u;
 
@@ -388,44 +367,21 @@ static bool spoil_queue_word(rules_bytes_t *b, uint32_t where, uint32_t word,
     return (true);
 }
 
-/* The rows of a table, by its count of them: there is 1 mark for a sum. */
-static uint32_t *find_rows(rules_bytes_t b, uint32_t t, const uint32_t *p,
-    uint32_t from)
-{
-    uint64_t len;
-    uint32_t *rows = spoil_body(b, 4, &len);
-
-    for (uint64_t i = from; i + 6 <= len / 4u; i += 2)
-        if (rows[i] == t && rows[i + 1] == p[1] && rows[i + 2]
-            && rows[i + 2] < SPOIL_IDS && !rows[i + 3])
-            return (rows + i);
-    return (nullptr);
-}
-
 /* 2 tables with the same counts: the rows of the first one come 2 times. */
 static bool spoil_rows_twice(rules_bytes_t *b, uint32_t where, uint32_t word,
     uint32_t more)
 {
-    const tables_t *x = find_tables(*b);
-    uint64_t len;
-    const uint32_t *body = spoil_body(*b, 4, &len);
-    uint32_t *old = nullptr;
-    uint32_t from = 2;
+    const spoil_list_t *x = spoil_list_rows(*b);
 
     (void)word;
     (void)more;
-    for (uint32_t i = 0; i < x->count; i++) {
-        uint32_t *now = x->at[i][1]
-            ? find_rows(*b, i + 1u, x->at[i], from) : old;
+    for (uint32_t i = 1; i < x->count; i++) {
+        const uint32_t *old = x->at[i - 1u];
 
-        if (!now)
-            return (false);
-        if (now != old && old && now[1] == old[1] && now[2] == old[2]) {
-            now[where] = old[where];
+        if (x->at[i][1] == old[1] && x->at[i][2] == old[2]) {
+            x->at[i][where] = old[where];
             return (true);
         }
-        from = now != old ? (uint32_t)(now - body) + 4u : from;
-        old = now;
     }
     return (false);
 }
@@ -434,7 +390,7 @@ static bool spoil_rows_twice(rules_bytes_t *b, uint32_t where, uint32_t word,
 static bool spoil_row_old(rules_bytes_t *b, uint32_t where, uint32_t word,
     uint32_t more)
 {
-    const tables_t *x = find_tables(*b);
+    const spoil_list_t *x = spoil_list_tables(*b);
     spoil_kinds_t k;
 
     (void)where;
@@ -446,7 +402,7 @@ static bool spoil_row_old(rules_bytes_t *b, uint32_t where, uint32_t word,
 
         if (!p[1] || !set || k.kept[__builtin_ctzll(set)] != BRIDGE_SPARSE_SET)
             continue;
-        rows = find_rows(*b, i + 1u, p, 2);
+        rows = spoil_find_rows(*b, i + 1u);
         if (!rows)
             return (false);
         rows[word] += more;
@@ -588,11 +544,10 @@ static bool spoil_entry_back(rules_bytes_t *b, uint32_t where, uint32_t word,
     uint32_t more)
 {
     uint64_t len;
-    uint32_t *at = spoil_body(*b, SPOIL_SPACE, &len);
-    const uint32_t *end = at + len / 4u;
+    const uint32_t *end = spoil_body(*b, SPOIL_SPACE, &len) + len / 4u;
+    uint32_t *at = spoil_find_heap(*b) + 2;
 
-    (void)spoil_region(&at, where);
-    at += 2u + 2ull * at[0] + 2;
+    (void)where;
     if (at[0] != 1 || at[2] < 2)
         return (false);
     at += 4;
@@ -610,11 +565,9 @@ static bool spoil_entry_back(rules_bytes_t *b, uint32_t where, uint32_t word,
 static bool spoil_entry_word(rules_bytes_t *b, uint32_t where, uint32_t word,
     uint32_t more)
 {
-    uint64_t len;
-    uint32_t *at = spoil_body(*b, SPOIL_SPACE, &len);
+    uint32_t *at = spoil_find_heap(*b) + 2;
 
-    (void)spoil_region(&at, where);
-    at += 2u + 2ull * at[0] + 2;
+    (void)where;
     if (at[0] != 1 || !at[2])
         return (false);
     at[4 + word] = more ? more : at[4];
@@ -625,21 +578,13 @@ static bool spoil_entry_word(rules_bytes_t *b, uint32_t where, uint32_t word,
 static bool spoil_table_again(rules_bytes_t *b, uint32_t where, uint32_t word,
     uint32_t more)
 {
-    const tables_t *x = find_tables(*b);
-    uint64_t len;
-    uint32_t *rows = spoil_body(*b, where, &len);
+    const spoil_list_t *x = spoil_list_rows(*b);
 
-    for (uint64_t i = word + 6; rows[0] > 1 && i + 6 <= len / 4u; i += 2) {
-        const uint32_t t = rows[i];
-
-        if (t > rows[word] && t <= x->count && rows[i + 1]
-            && rows[i + 1] == x->at[t - 1u][1] && rows[i + 2]
-            && rows[i + 2] < SPOIL_IDS && rows[i + 3] <= 1) {
-            rows[i] = rows[word] + more;
-            return (true);
-        }
-    }
-    return (false);
+    (void)where;
+    (void)word;
+    if (x->count > 1)
+        x->at[1][0] = x->at[0][0] + more;
+    return (x->count > 1);
 }
 
 static const link_t DELTA_LINKS[] = {

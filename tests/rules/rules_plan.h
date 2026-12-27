@@ -43,7 +43,7 @@
 **   types that have a column in its first span, as bits. With l 2, it says
 **   "carried" with the count of the entities that have the first type. With
 **   l 3, it says "owned" with the owned ranges and the sum of their bytes.
-**   With l 4, init and each system say "head" with the size of the header,
+**   With l 7, shutdown says that. With l 4, init and each system say "head" with the size of the header,
 **   and the slice and 65536 times the slices that follow it, and "given" with
 **   the place and the count of the settings. Init says "word" with some
 **   places of the header too, and what is there.
@@ -231,6 +231,7 @@ int plan_leave(plan_world_t *p);
 
 int plan_open_seeded(plan_world_t *p);
 uint32_t plan_find_type(bridge_world_t *w, const char *name);
+bool plan_is_stopped(bridge_world_t *w, const char *identity);
 
 void plan_add(plan_t *p, const char *format, ...);
 void plan_hear(void *ud, const bridge_record_t *r);
