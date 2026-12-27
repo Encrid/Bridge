@@ -313,6 +313,13 @@ def read_tree(path, key):
     return stored
 
 
+def read_shared(path, key):
+    try:
+        return read_tree(path, key)
+    except PermissionError:
+        return None
+
+
 def boxed(value):
     if isinstance(value, dict):
         return ['dict', [[boxed(key), boxed(one)] for key, one in value.items()]]
@@ -344,7 +351,7 @@ def result_path(folder, key, mark):
 
 def result_of(root, folder, key, job, use, mark):
     path = result_path(folder, key, mark)
-    stored = read_tree(path, key)
+    stored = read_shared(path, key)
     if stored is not None:
         return unboxed(stored)
     hits = use(root, job[0], kept_tree(root, folder, key, job[1]))
@@ -357,7 +364,10 @@ def written(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile('w', encoding='utf-8', dir=path.parent, suffix='.part', delete=False) as out:
         out.write(json.dumps(value))
-    os.replace(out.name, path)
+    try:
+        os.replace(out.name, path)
+    except PermissionError:
+        os.unlink(out.name)
 
 
 def pruned(folder, keys):
@@ -374,11 +384,11 @@ def pruned(folder, keys):
 
 def kept_tree(root, folder, key, command):
     path = folder / (key + '.json')
-    stored = read_tree(path, key)
+    stored = read_shared(path, key)
     if stored is not None:
         return stored
     with locks.uses_locked(['trees.' + key[-2:]], 'the trees', folder / 'locks'):
-        stored = read_tree(path, key)
+        stored = read_shared(path, key)
         if stored is not None:
             return stored
         with locks.one_of('dumps', SLOTS[0], 'the trees'):
