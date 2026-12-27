@@ -15,14 +15,10 @@
 static inline void destroy_entity(storage_t *r, uint32_t index)
 {
     uint64_t id = (uint64_t)r->index[index].generation << 32 | index;
-    uint32_t from = r->index[index].table;
 
     get_carried(r, index, r->before);
     tell_observers(r, &(seen_t){ id, r->before, nullptr, nullptr });
-    storage_doom_gone(r, index, r->before, nullptr);
     kill_entity(r, index);
-    if (from && !r->tables[from].rows)
-        free_table(r, from);
 }
 
 static inline void sweep_sets(storage_t *r)

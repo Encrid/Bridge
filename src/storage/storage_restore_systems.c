@@ -76,8 +76,6 @@ static uint32_t read_message(storage_t *r, image_in_t *in, uint32_t at,
     if (in->write) {
         memcpy(r->w->messages + at, &id, 4);
         memcpy(r->w->messages + at + 4, &size, 4);
-        memset(r->w->messages + at + MESSAGE_HEAD + size, 0, end - at
-            - MESSAGE_HEAD - size);
     }
     image_get(in, r->w->messages + at + MESSAGE_HEAD, size);
     image_pad(in, (8u - size % 8u) % 8u);

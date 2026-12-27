@@ -8,6 +8,7 @@
 
     #include <string.h>
 
+    #include "bridge_cut.h"
     #include "storage_inside.h"
 
 static inline void fold_worker(module_t *m, module_t *k)
@@ -18,7 +19,7 @@ static inline void fold_worker(module_t *m, module_t *k)
     m->barred += k->barred;
     m->unhanded += k->unhanded;
     m->skipped += k->skipped;
-    m->changed_now |= k->changed_now;
+    m->changed_now |= k->changed_now & !BRIDGE_CUT(slices_settled);
     k->barred = 0;
     k->unhanded = 0;
     k->skipped = 0;

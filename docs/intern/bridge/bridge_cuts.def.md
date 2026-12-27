@@ -154,3 +154,7 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places.
 | `batch_unticked` | The tick does not grow after the runs of a level, nor at a barrier. |
 | `barrier_unticked` | A barrier that triggers no observer leaves the tick as it is. |
 | `clone_chained` | A clone whose source is a clone of the same barrier copies the values that its source has by then. |
+| `slices_settled` | The changes of a slice do not count as changes of its module when a barrier settles the failures. |
+| `settle_unsorted` | A barrier writes its records in the order in which the modules came to the work list. |
+| `target_dead` | A restore takes an image in which a reference names an entity that is dead. |
+| `apply_uncounted` | An apply of an image or a delta leaves the count of each toggle in its column as it was. |

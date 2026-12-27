@@ -4,6 +4,7 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include "block.h"
+#include "bridge_cut.h"
 #include "bridge_inside.h"
 #include "say.h"
 #include "schedule.h"
@@ -38,7 +39,8 @@ static int apply_now(bridge_world_t *w, const void *at, uint64_t len)
     (void)schedule_build(w, why, sizeof(why));
     w->layout_moved = 1;
     block_publish_all(w);
-    storage_end_publish(w->storage);
+    if (!BRIDGE_CUT(apply_uncounted))
+        storage_end_publish(w->storage);
     if (w->validate)
         storage_validate_baseline(w->storage);
     w->layout_moved = 0;
