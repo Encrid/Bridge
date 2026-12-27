@@ -32,7 +32,7 @@ bool storage_make_refs(storage_t *r)
 
 void storage_drop_refs(storage_t *r)
 {
-    for (uint32_t id = 0; r->types && id <= r->type_room; id++)
+    for (uint32_t id = 0; r->types && id < r->type_room; id++)
         if (r->types[id]) {
             free(r->types[id]->ref_at);
             free(r->types[id]->lists);

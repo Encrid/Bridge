@@ -15,6 +15,9 @@ The list takes one mark of the queue. Since the load, the marks have room for a 
 The refusal also sets the turn of the module back, and `bridge_write` gives the turn of the list back: `docs/intern/bridge/bridge_turns.c.md`.
 Then the call writes the reason, and changes nothing.
 
+A call that did not get the world is refused too, but it gives no turn back: `owner` guards that step.
+Another call holds the world then, and only that call may write `turns`.
+
 ## The barrier
 
 `queue_all` puts the module on the work list once the whole list is queued, so a refused list leaves no work.

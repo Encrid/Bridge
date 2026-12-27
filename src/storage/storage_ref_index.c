@@ -22,9 +22,7 @@ static void link_target(storage_t *r, uint32_t e)
     uint32_t *head = &r->by_target[(uint32_t)r->refs[e].target];
     uint32_t tail;
 
-    stamp_ref(r, e, r->refs[e].target);
     stamp_ref(r, *head, r->refs[e].target);
-    r->refs[e].t_next = 0;
     if (!*head) {
         *head = e;
         r->refs[e].t_prev = e;

@@ -26,7 +26,6 @@ static void retype(storage_t *r, uint32_t index, void *ctx)
 
     fold_in(r, index);
     set_take(get_work(r, index), move->from->id);
-    fold_in(r, to);
     set_put(get_work(r, to), move->to->id);
 }
 

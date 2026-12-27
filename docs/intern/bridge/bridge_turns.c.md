@@ -8,6 +8,7 @@ So a refused load and a refused write give their turns back. Else 2 peers with e
 
 The changes that wait in a queue keep their order, since no change of the refused call stays.
 A barrier starts the count again. If the call ran one, there is nothing to give back.
+A write that comes while another call holds the world gives nothing back: `docs/intern/bridge/bridge_write.c.md`.
 
 A refused reload gives no turn back. It puts the old instance on the work list, since the next barrier must publish its spans again.
 The work list is in the image too, so the image differs until that barrier in each case.
