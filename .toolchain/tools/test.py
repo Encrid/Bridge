@@ -1091,8 +1091,8 @@ def needed_only(config, values, uses, shipped=False):
         mine, output = build.output_of(config, values, artifact)
         for name in dict.fromkeys([stem(output.name), mine['name']]):
             named.setdefault(name, []).append(artifact)
-        program = config['kinds'][artifact['kind']].get('output', '').endswith('{exe}')
-        order.append((artifact, program and (artifact.get('test') or not shipped)))
+        linked = config['kinds'][artifact['kind']].get('output', '').endswith(('{exe}', '.a'))
+        order.append((artifact, linked and (artifact.get('test') or not shipped)))
     kept, seen, waiting = set(), set(), [stem(text) for text in strings(uses)]
     todo = [artifact for artifact, droppable in order if not droppable]
     while todo or waiting:
@@ -1165,9 +1165,15 @@ def counted_tree(args, phases=None):
     return changed(args, 'leaks', lambda config, values: leaks.counted(config, values, phases), phases=phases)
 
 
+def untold(case):
+    return dict({key: value for key, value in case.items() if key != 'false'},
+                **{'rows': [{key: value for key, value in row.items() if key != 'false'} for row in case['rows']]}
+                if 'rows' in case else {})
+
+
 def failing_of(args, config, values, groups, both=False):
     uses = [use for _, cases in groups for case in cases
-            for use in ((case, made_false(case)) if both else (made_false(case) if args.broken else case,))
+            for use in ((case, made_false(case)) if both or args.broken else (untold(case),))
             if use.get('fail') or use.get('sweep') or use.get('hold')]
     if not uses:
         return None

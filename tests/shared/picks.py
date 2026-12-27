@@ -10,10 +10,10 @@ import sys
 import types
 from pathlib import Path
 
-# The dump rule. Each seed draws a project of 2 parts: programs with sources from 1 pool, and 1 archive. It draws the
-# programs that the picked cases run. changed of test.py, with the uses of the picked cases, gives the configuration
+# The dump rule. Each seed draws a project of 2 parts: programs with sources from 1 pool, 1 library, and 1 archive that
+# 1 program links. It draws the programs that the picked cases run. changed of test.py, with the uses of the picked cases, gives the configuration
 # to write, which gives it to dump_jobs of rewrite.py. The rule: the jobs dump each source of the picked programs and
-# of each artifact that is not a program, and no other source. Each job has the parts of each artifact of the whole
+# of each artifact that is no program and no archive, and no other source. An archive counts if a picked program links it. Each job has the parts of each artifact of the whole
 # project that compiles its source. build.made and settled of rewrite.py are stubs, so nothing compiles.
 # Each seed also forces 2 programs that no case runs: 1 with a source of its own, and 1 of the other part with a
 # source of a picked program. The rule counts its reach: the sources that it drops, and the parts that come from a
@@ -29,8 +29,9 @@ from pathlib import Path
 # holds, and the runs with none.
 # The build rule. On the project of the dump rule, it gives the uses of the picked cases to changed of test.py, and
 # their -k to built_of of test.py. build.made is a stub that keeps the names of the artifacts that it gets. The rule:
-# changed builds each picked program, each artifact that is not a program, and no other artifact. built_of also
-# builds each program with no test = true. Each seed forces the picked program pt of the kind tool, whose file is
+# changed builds each picked program, the archive that it links, each other artifact that is no program, and no more.
+# built_of also builds each program and archive with no test = true. failing_of gives it the uses: a program that only
+# the false variant runs is one of them with --break, and else not. Each seed forces the picked program pt of the kind tool, whose file is
 # t_pt, and its case runs pt by the name of the artifact. It also forces the program pd with test = true, which no
 # case runs, and the file pd, which is not a program and thus always builds. The rule counts its reach: the
 # artifacts that changed drops, the shipped programs that only built_of keeps, the cases that name their program by
@@ -41,7 +42,8 @@ from pathlib import Path
 # as it did. wide makes -k pick in each group, also with --group. quiet stops for no -k that no name holds. made
 # makes changed build each artifact, as it did. every makes built_of build each artifact. unshipped makes built_of
 # drop the shipped programs. stem finds an artifact only by the name of its file. twin keeps each artifact with the
-# file name of an artifact that is not a program, as it did, so it also keeps the dropped program pd.
+# file name of an artifact that is not a program, as it did, so it also keeps the dropped program pd. archive keeps each
+# archive, as it did. told makes failing_of give the names of the false variant to each run, as it did.
 TARGETS = '["x86_64-linux-gnu", "aarch64-linux-gnu", "aarch64-macos", "x86_64-windows-gnu", ' \
           '"aarch64-windows-gnu"]'
 PARTS = '[parts.a]\nname = "A"\nfolder = "a"\nuses = []\nthird_party = []\n\n' \
@@ -67,13 +69,15 @@ CUTS = {
                   'needed_only(config, values, cases_of(config, values, args))'),
     'stem': ('test.py', "        for name in dict.fromkeys([stem(output.name), mine['name']]):\n",
              "        for name in [stem(output.name)]:\n"),
+    'archive': ('test.py', ".endswith(('{exe}', '.a'))", ".endswith('{exe}')"),
+    'told': ('test.py', 'else (untold(case),))', 'else (case,))'),
     'twin': ('test.py', '    todo = [artifact for artifact, droppable in order if not droppable]\n',
              '    todo = [one for artifact, droppable in order if not droppable\n'
              '            for one in named[stem(build.output_of(config, values, artifact)[1].name)]]\n'),
 }
 # The rule that each cut must break. A run of a cut runs that rule only, and stops at the first seed that proves it.
 RULE_OF = {'whole': 'dump', 'parts': 'dump', 'first': 'pick', 'stored': 'pick', 'wide': 'pick', 'quiet': 'pick',
-           'made': 'build', 'every': 'build', 'unshipped': 'build', 'stem': 'build', 'twin': 'build'}
+           'archive': 'build', 'told': 'build', 'made': 'build', 'every': 'build', 'unshipped': 'build', 'stem': 'build', 'twin': 'build'}
 WORDS = ('red', 'blue', 'green', 'tall', 'wide', 'flat')
 
 
@@ -105,19 +109,37 @@ def drawn_project(draw, home):
     programs.append(('pd', draw.choice('ab'), ['src/d.c'], 'program'))
     programs.append(('ps', 'b' if lead[1] == 'a' else 'a', [lead[2][0]], 'program'))
     programs.append(('pt', draw.choice('ab'), [draw.choice(pool)], 'tool'))
-    archives = [('lib', 'a', [draw.choice(pool)], 'archive'), ('pd', draw.choice('ab'), ['src/e.c'], 'file')]
+    archives = [('lib', 'a', ['src/f.c'], 'archive'), ('dyn', 'a', [draw.choice(pool)], 'library'), ('pd', draw.choice('ab'), ['src/e.c'], 'file')]
     text = '[project]\nname = "picks"\ntargets = %s\n\n%s%s' % (TARGETS, PARTS, TOOL)
-    for name, part, sources, kind in programs + archives:
+    linker = draw.choice(programs)[0]
+    for name, part, sources, kind in archives + programs:
         text += '\n[[artifact]]\nname = "%s"\nkind = "%s"\npart = "%s"\nsources = [%s]\n%s' % (
             name, kind, part, ', '.join('"%s"' % one for one in sources),
             'test = true\n' if (name, kind) == ('pd', 'program') else '')
+        text += 'link = ["{out}/lib.a"]\n' if name == linker and kind != 'file' else ''
     (home / '.toolchain').mkdir(parents=True)
     (home / 'src').mkdir()
     (home / 'tests' / 'cases').mkdir(parents=True)
     (home / '.toolchain' / 'project.toml').write_text(text, encoding='utf-8')
-    for source in pool + ['src/d.c', 'src/e.c']:
+    for source in pool + ['src/d.c', 'src/e.c', 'src/f.c']:
         (home / source).write_text('int f_%s(void) { return 1; }\n' % Path(source).stem, encoding='utf-8')
-    return programs + archives, picked
+    return programs + archives, picked, linker in picked
+
+
+def needed(artifacts, picked, linked):
+    return [one for one in artifacts if one[0] in picked or one[3] in ('library', 'file') or linked and one[3] == 'archive']
+
+
+def failing_uses(test, prepared, picked, broken):
+    # The programs that failing_of names for a case whose true run and false variant each run 1 program.
+    given = []
+    case = {'name': 'a', 'run': [picked[0]], 'fail': {'open': 1}, 'false': {'run': ['pd']}}
+    saved, test.changed = test.changed, lambda args, run, write, prepared, uses: given.extend(uses) or (0, 0, 0, 0, 0)
+    try:
+        test.failing_of(types.SimpleNamespace(part=None, broken=broken), *prepared, [('g', [case])])
+    finally:
+        test.changed = saved
+    return {name for name in (picked[0], 'pd') if name in test.strings(given)}
 
 
 def dumped_of(test, home, picked):
@@ -156,33 +178,34 @@ def built_of(test, home, picked):
             test.build.made, test.cases_of = made, lambda config, values, args: cases_of(picked)
             test.rewrite.settled = lambda values, run: None
             prepared = test.build.ready(test.shared.arguments(), True)
+            given['uses'] = [failing_uses(test, prepared, picked, broken) for broken in (False, True)]
             test.changed(types.SimpleNamespace(part=None, group=None, k=None), 'fail', lambda config, values: {},
                          prepared, uses=cases_of(picked))
             test.built_of(test.options())
     finally:
         sys.argv = saved
-    return given['runs']
+    return given['runs'] + given['uses']
 
 
 def build_checked(test, home, seed, reach):
-    artifacts, picked = drawn_project(random.Random(seed), home)
-    fail = sorted((name, kind) for name, _, _, kind in artifacts if name in picked or kind in ('archive', 'file'))
+    artifacts, picked, linked = drawn_project(random.Random(seed), home)
+    fail = sorted((name, kind) for name, _, _, kind in needed(artifacts, picked, linked))
     shipped = sorted(set(fail) | {(name, kind) for name, _, _, kind in artifacts if (name, kind) != ('pd', 'program')})
     reach['dropped'] += len(artifacts) - len(fail)
     reach['shipped'] += len(shipped) - len(fail)
     reach['named'] += 'pt' in picked
+    reach['linked'] += linked
     reach['twin'] += ('pd', 'file') in fail and 'pd' not in picked
-    found = built_of(test, home, picked)
-    if found == [fail, shipped]:
+    found, rule = built_of(test, home, picked), [fail, shipped, {picked[0]}, {picked[0], 'pd'}]
+    if found == rule:
         return False
-    print('seed %d: the picks %s build %s, and the rule gives %s' % (seed, ' '.join(picked), found, [fail, shipped]),
-          flush=True)
+    print('seed %d: the picks %s build %s, and the rule gives %s' % (seed, ' '.join(picked), found, rule), flush=True)
     return True
 
 
 def dump_checked(test, home, seed, reach):
-    artifacts, picked = drawn_project(random.Random(seed), home)
-    kept = [one for one in artifacts if one[0] in picked or one[3] == 'archive']
+    artifacts, picked, linked = drawn_project(random.Random(seed), home)
+    kept = [one for one in needed(artifacts, picked, linked) if one[3] != 'file']
     sources = {source for _, _, mine, _ in kept for source in mine}
     parts = {source: {part for _, part, mine, _ in artifacts if source in mine} for source in sources}
     reach['dropped'] += len({source for _, _, mine, _ in artifacts for source in mine} - sources)
@@ -309,7 +332,7 @@ def rules_of(test, mode, seeds, work):
              '-k that no name holds': 'lost'}
     dumps = {'dropped sources': 'dropped', 'parts from programs that no case runs': 'parts'}
     builds = {'artifacts that changed drops': 'dropped', 'shipped programs that only built_of keeps': 'shipped',
-              'cases that name the artifact': 'named', 'files with the name of a dropped program': 'twin'}
+              'cases that name the artifact': 'named', 'picked programs that link the archive': 'linked', 'files with the name of a dropped program': 'twin'}
     checks = (('pick', picks, lambda seed, reach: bool(pick_checked(test, seed, reach))),
               ('dump', dumps, lambda seed, reach: dump_checked(test, work / 'dump' / str(seed), seed, reach)),
               ('build', builds, lambda seed, reach: build_checked(test, work / 'build' / str(seed), seed, reach)))
