@@ -20,6 +20,13 @@ constexpr int CUT_CRASHED = 2;
 constexpr uint32_t CUT_SECONDS = 30;
 constexpr int CUT_LATE = 3;
 
+/*
+** From closed on, the test build counts each call of Bridge that takes memory
+** or a thread. The build that ships counts none.
+*/
+void cut_close(bool closed);
+uint32_t cut_taken(void);
+
 int cut_pick(int count, char **words, const char *cut);
 
 #endif

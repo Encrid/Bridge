@@ -27,7 +27,7 @@ static inline bool is_apart(const storage_t *r, const bridge_system_t *s,
     if (s->applied & !BRIDGE_CUT(written_gone))
         return (true);
     if (!q->matched)
-        return (false);
+        return (BRIDGE_CUT(written_idle) && term->stated == BRIDGE_TARGET_AND);
     return ((term->stated == BRIDGE_TARGET_AND || r->tables[q->list[0]].set)
         && (kept == BRIDGE_TABLE || kept == BRIDGE_TOGGLE));
 }

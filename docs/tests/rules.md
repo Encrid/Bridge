@@ -23,7 +23,7 @@ Each fault of the list `false` runs 1 part, with a cut of the test build or with
 | Rule | The claim | The parts |
 | --- | --- | --- |
 | `refused` | A refused call of the host or of a module changes nothing. So does each wrong word of an image that is refused. | `refused`, `entered`, `turned` |
-| `memory` | A call of the system that fails at any place is told, and the world stays as it was. A phase asks the system for no memory. | `swept`, `memory`, `still` |
+| `memory` | A call of the system that fails at any place is told, and the world stays as it was. | `swept`, `memory` |
 | `stated` | A config of the host is taken, or its first fault is told and there is no world. | `deployed`, `backed`, `ranges`, `budget`, `reach`, `posed`, `unfit` |
 | `descriptor` | The descriptor of a type gives the layout that C gives, or it is refused. | `declare`, `worded` |
 | `statements` | A wrong word of a call of a module is refused, and its twin with no fault is taken. | `abi-fault`, `word`, `named`, `stated`, `terms`, `found` |
@@ -36,7 +36,7 @@ Each fault of the list `false` runs 1 part, with a cut of the test build or with
 | `peers` | A world that takes the images and the deltas of another is equal to it. | `delta`, `size`, `determinism`, `joined`, `failing`, `retyped`, `guest`, `remains`, `halted`, `brim`, `returned`, `shares`, `dropped`, `traces`, `sought` |
 | `spoiled` | An image or a delta with a wrong part, or of a world of another shape, is refused. Any other gives a valid world. | `spoiled`, `forged`, `crowded`, `older`, `systems`, `shape` |
 | `cuts` | Each cut of `src/bridge/bridge_cuts.def` breaks the run of its rule. | `cuts` |
-| `guarded` | The test build with no cut holds the first 26 parts, and reads or writes no byte past a block of its heap. | `guarded` |
+| `guarded` | The test build with no cut holds the first 25 parts. It reads or writes no byte past a block of its heap, and no phase takes memory. | `guarded` |
 | `fenced` | The same claim, for the other parts. | `fenced` |
 
 The programs `region` and `pool` hold the rules of the free space and of the pool: `tests/shared/cases/region.toml` and `tests/shared/cases/pool.toml`.
@@ -65,6 +65,10 @@ In the program `rules`, the tick passes one multiple of 2^29.
 
 The test build takes its memory from `tests/support/guard.c`. Each block ends at a page with no access, and a freed block loses its pages.
 So a read past a block ends the run. A byte that nobody wrote holds a pattern, and not a 0.
+
+While a phase runs, that build counts each call of Bridge that takes a block, pages or a thread. A seed with such a call fails.
+So `guarded` and `fenced` hold this claim for each part: a phase and its barriers take no memory. The program `rules` cannot count these calls.
+Each part tells how many phases it ran. A part that runs none states `idle` in `tests/rules/rules_parts.c`, and any other part must run 1 or more.
 
 ## The model
 
