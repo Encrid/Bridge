@@ -11,6 +11,10 @@ A reload gives the new module the place of the old one.
 
 `block_sort_work` sorts the work list by `place` with a merge sort of linked records.
 `block_sort_list` splits a list in 2 halves, sorts each half, and `merge_work` merges the two.
+`settle_all` of storage sorts the list at each apply: `docs/intern/storage/storage_settle.h.md`.
+The steps of an apply before that sort do not depend on the order, and the steps after it put no module on the list.
+An observer can run in a worker, which comes on the list then. So `finish_barrier` sorts again, before each log is drained.
+
 `block_sort_work` sorts only when a module came on the list since the last sort.
 The sort needs no memory, and the depth of its calls is the base-2 logarithm of the length of the list.
 

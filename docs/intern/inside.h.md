@@ -83,7 +83,6 @@ Storage holds the rows of a component, and this record is what a load checks.
 | `replaces` | At a reload, the type of this name whose rows become the rows of this type when the reload holds. |
 | `superseded` | That another type of this name will take the place of this type. |
 | `level` | How many fields are between this type and the one of a look through the fields: `docs/intern/abi/abi_moved.c.md` and `docs/intern/reload/reload_lead.c.md`. |
-| `listed` | Where the type is in the list of `describe`, set each time the list is made: `docs/intern/abi/abi_listed.c.md`. |
 | `runs`, `run_count` | On the type that is superseded, which bytes of its value are which bytes of the value of its successor. |
 | `uses` | The first use of it by a system, or `nullptr`: `docs/intern/schedule/schedule_uses.c.md`, *The index*. |
 | `lists`, `list_count` | Its list fields and strings, as storage keeps them: `docs/intern/storage/storage_lists.c.md`. |
@@ -149,7 +148,7 @@ A system and an observer are a query and a function either way, so one record se
 | `identity`, `ns`, `stem` | Its identity, its namespace, and its identity without the version. |
 | `on`, `image`, `instance` | Its backend, its loaded image and its instance. |
 | `memory` | Its private block, as its backend sees it. |
-| `priv`, `priv_len`, `priv_reserve` | The private block, its length, and the address space reserved for it. |
+| `priv`, `priv_reserve` | The private block, and the address space reserved for it. |
 | `scratch`, `scratch_len` | Where the scratch arena is, and its length. |
 | `ring`, `ring_len`, `ring_tail` | The start of the log ring, how many records it holds, and how many records were drained. |
 | `spans`, `spans_len` | The span region: the query slots, the lists of the observers, `column_base` and the spans. |

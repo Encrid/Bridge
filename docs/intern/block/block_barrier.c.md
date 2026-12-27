@@ -13,7 +13,7 @@ This file runs the barrier: what happens between two phases, in an order that ne
 10. The work list keeps the modules that still have work: `docs/intern/block/block_work.c.md`.
 11. The count of barriers goes up by 1.
 
-Steps 1 and 8 first sort the work list: `docs/intern/block/block_sort.c.md`.
+Step 2 sorts the work list at its end, and step 8 sorts it again: `docs/intern/block/block_sort.c.md`.
 An exclusive system runs steps 1 to 5 alone at each change: `docs/intern/abi/abi_now.c.md`.
 
 ## The trace

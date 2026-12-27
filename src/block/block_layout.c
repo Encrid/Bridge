@@ -24,7 +24,6 @@ static int lay_sparse(bridge_world_t *w, const bridge_budget_t *budget,
     uint64_t entities = budget->entities;
     uint64_t index = layout->index + sizeof(bridge_entity_t) * entities;
 
-    layout->sets = 0;
     if (budget->sparse_sets != BRIDGE_NONE)
         layout->sets = (uint64_t)budget->sparse_sets;
     layout->sparse = (index + 7u) & ~7ull;
@@ -43,7 +42,6 @@ static int lay_direct(bridge_world_t *w, const bridge_budget_t *budget,
     uint64_t entities = budget->entities;
     uint64_t indexes = 4 * entities * layout->sets;
 
-    layout->cells = 0;
     if (budget->direct_indexed != BRIDGE_NONE)
         layout->cells = (uint64_t)budget->direct_indexed;
     layout->direct = (layout->sparse + indexes + 7u) & ~7ull;

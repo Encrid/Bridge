@@ -21,7 +21,6 @@ static void place_regions(module_t *m, const bridge_module_config_t *cfg,
     header->log_level = cfg->log_level;
     m->split = cfg->split > 1 ? cfg->split : 1;
     header->system = UINT32_MAX;
-    header->access = 0;
 }
 
 int module_take_private(module_t *m, const bridge_module_config_t *cfg,
@@ -39,7 +38,6 @@ int module_take_private(module_t *m, const bridge_module_config_t *cfg,
     if (!m->priv)
         return (module_fail(err, "the operating system would not give its "
             "private memory of %llu bytes", (unsigned long long)len));
-    m->priv_len = (size_t)len;
     m->priv_reserve = (size_t)reserve;
     place_regions(m, cfg, &at);
     m->memory = o->api.memory_adopt(o->be, m->priv, len, err);

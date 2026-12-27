@@ -67,7 +67,6 @@ bool abi_marks(module_t *m, uint32_t more)
 void abi_park(bridge_world_t *w, bridge_system_t *s)
 {
     schedule_mark_neighbors(w, s);
-    block_note_work(w, s->m);
     if (s->matched)
         storage_forget(w->storage, s->matched);
     s->matched = nullptr;
@@ -81,7 +80,6 @@ void abi_unpark(bridge_world_t *w, bridge_system_t *s)
 
     if (!s->parked)
         return;
-    s->matched = nullptr;
     if (s->events)
         s->matched = storage_add_observer(w->storage, s->asked, s->terms,
             &listener);

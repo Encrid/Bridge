@@ -79,7 +79,6 @@ struct declared_type {
     declared_type_t *replaces;
     bool superseded;
     uint32_t level;
-    uint32_t listed;
     storage_run_t *runs;
     uint32_t run_count;
     system_use_t *uses;
@@ -188,7 +187,6 @@ struct module {
     module_t **workers;
     module_t *main;
     uint32_t published;
-    size_t priv_len;
     size_t priv_reserve;
     uint32_t scratch;
     uint32_t scratch_len;

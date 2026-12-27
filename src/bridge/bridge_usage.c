@@ -43,14 +43,13 @@ static void usage_fill(bridge_world_t *w, bridge_budget_t *b, bool peak)
     b->messages = peak ? w->message_peak : w->message_used;
 }
 
-int bridge_usage_now(bridge_world_t *w, bridge_budget_t *used,
+void bridge_usage_now(bridge_world_t *w, bridge_budget_t *used,
     bridge_budget_t *most)
 {
     if (used)
         usage_fill(w, used, false);
     if (most)
         usage_fill(w, most, true);
-    return (0);
 }
 
 int bridge_usage(bridge_world_t *w, bridge_budget_t *used,
@@ -60,7 +59,7 @@ int bridge_usage(bridge_world_t *w, bridge_budget_t *used,
 
     if (!bridge_enter(w, &owner))
         return (-1);
-    (void)bridge_usage_now(w, used, most);
+    bridge_usage_now(w, used, most);
     bridge_leave(w, owner);
     return (0);
 }

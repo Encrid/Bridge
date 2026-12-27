@@ -25,7 +25,6 @@ static void rebuild_work(bridge_world_t *w)
         for (uint32_t i = 0; m->workers && i + 1u < m->split; i++)
             note_work(w, m->workers[i]);
     }
-    block_sort_work(w);
 }
 
 static int apply_now(bridge_world_t *w, const void *at, uint64_t len)

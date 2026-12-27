@@ -17,7 +17,6 @@ static int copy_main(module_t *k, backend_err_t *err)
     bool cut = BRIDGE_CUT(worker_slice);
 
     at->slice = (uint16_t)(k->slice * !cut);
-    at->slices = m->split;
     if (!m->on->copy(k->instance, m->instance, err))
         return (0);
     snprintf(reason, sizeof(reason), "%s", err->text);
