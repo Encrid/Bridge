@@ -106,6 +106,6 @@ void storage_restore_space(storage_t *r, image_in_t *in)
         storage_restore_share(w, in, m);
     (void)image_check(in, in->last == ranges, "its shares of the arena "
         "count other ranges");
-    if (in->write)
+    if (in->write && !BRIDGE_CUT(restore_ranges))
         w->arena_ranges = ranges;
 }

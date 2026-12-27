@@ -12,7 +12,8 @@ A lower `low` lets `storage_take_ranged` take the spare ids of another range.
 The index must hold its entry 0, and at most `entities` entries, and its free head must be below `high`.
 It must hold each id of the ranges, or the common ids would take the rest of a range.
 The entries themselves are checked after the write: `docs/intern/storage/storage_check_index.c.md`.
-The pass that writes sets each entry and each bit of `husks` past `high` to zero.
+The pass that writes sets each bit of `husks` past `high` to zero.
+An entry of the index past `high` keeps what it had: nobody reads it before it is taken, and the take writes it.
 `spare` has no bit there: `high` is past the last id of each range.
 
 ## Functions
@@ -22,5 +23,5 @@ The pass that writes sets each entry and each bit of `husks` past `high` to zero
 | `set_world` | Writes the values of the section 2. |
 | `read_ranges` | Reads the `low` of each id range. |
 | `storage_restore_world` | Reads the section 2. |
-| `clear_past` | Sets the index and `husks` past `high` to zero. |
+| `clear_past` | Sets `husks` past `high` to zero. |
 | `storage_restore_index` | Reads the section 3, and keeps `high` in the stream for the sections after it. |

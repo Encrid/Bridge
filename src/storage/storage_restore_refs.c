@@ -40,12 +40,10 @@ static void read_heads(image_in_t *in, uint32_t *heads, uint32_t high,
     }
 }
 
-static void clear_past(storage_t *r, uint32_t high, uint32_t used)
+static void clear_past(storage_t *r, uint32_t used)
 {
     size_t rest = (size_t)r->w->entities - r->high;
 
-    memset(r->refs + high, 0, sizeof(*r->refs) * (r->w->references + 1u
-        - high));
     memset(r->by_target + r->high, 0, 4u * rest);
     memset(r->by_holder + r->high, 0, 4u * rest);
     r->ref_used = used;
@@ -73,5 +71,5 @@ void storage_restore_refs(storage_t *r, image_in_t *in)
         return;
     r->ref_high = high;
     r->ref_free = head;
-    clear_past(r, high, used);
+    clear_past(r, used);
 }
