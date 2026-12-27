@@ -9,7 +9,8 @@ It includes `src/bridge/bridge_inside.h` and `src/reload/reload.h`.
 A group reload gathers the moves of every member into one array, and hands it to `storage_convert` once.
 So every changed type of the list moves together, all of them or none.
 A type that more than one member declares is superseded once, by the first member that declares its new layout.
-The others join that new type, so the array holds one move for it.
+The others join that new type, so `moves_here` skips it for them, and the array holds one move for it.
+The refusal for want of room tells how many moves the array holds. So it counts each type once.
 
 ## The commit
 
@@ -20,8 +21,8 @@ It runs only after the schedule and the move have both passed, so it does not fa
 
 | Function | Result |
 | --- | --- |
-| `count_replaced` | Gives how many types of a member replace another. |
-| `fill_from` | Writes the move of each replacing type of a member into the array. |
+| `moves_here` | Whether type `j` of member `i` replaces another, and no earlier member declares it. |
+| `add_moves` | Writes the moves of one member into the array, and gives how many. With no array, it only counts them. |
 | `do_moves` | Takes room for the moves of the list, and hands them to `storage_convert`. Gives `STORAGE_NO_MEMORY` if there is no room. |
 | `reload_move_group` | Gathers the moves of the list, moves them once, then settles each member. 1 and why if not. |
 | `reload_commit_group` | Swaps each old for its new, and resumes each new instance. |

@@ -78,6 +78,7 @@ struct declared_type {
     uint32_t list_count;
     declared_type_t *replaces;
     bool superseded;
+    uint32_t level;
     uint32_t listed;
     storage_run_t *runs;
     uint32_t run_count;

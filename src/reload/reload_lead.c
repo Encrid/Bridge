@@ -8,32 +8,52 @@
 #include "bridge_cut.h"
 #include "reload.h"
 
-static bool is_of(const module_t *m, const module_t *o, uint32_t i)
+static bool reach(bridge_world_t *w, uint32_t level)
 {
-    const declared_type_t *c = m->declared[i];
-    bool of = false;
+    const declared_type_t *c;
+    declared_type_t *held;
+    bool more = false;
 
-    if (!m->policy[i])
-        return (abi_declares(o, c));
-    for (uint32_t k = 0; k < c->dep_count; k++)
-        of |= abi_declares(o, c->deps[k]) && !abi_declares(m, c->deps[k]);
-    return (of && !BRIDGE_CUT(reload_group_field));
+    for (uint32_t i = 0; i < w->type_count; i++) {
+        c = w->types[i];
+        for (uint32_t k = 0; c->level == level && k < c->dep_count; k++) {
+            held = c->deps[k];
+            more |= !held->level;
+            held->level = held->level ? held->level : level + 1;
+        }
+    }
+    return (more && !BRIDGE_CUT(reload_group_near));
+}
+
+static void reach_fields(const module_t *m)
+{
+    bridge_world_t *w = m->w;
+    uint32_t level = 1;
+
+    for (uint32_t i = 0; i < w->type_count; i++)
+        w->types[i]->level = abi_declares(m, w->types[i]);
+    while (reach(w, level))
+        level++;
 }
 
 static bool waits_for(const module_t *m, const module_t *o)
 {
-    uint32_t end = m->declared_count + m->asked_count;
-    uint32_t i = 0;
+    const uint32_t end = m->declared_count + m->asked_count;
+    bool of = false;
 
-    while (i < end && !is_of(m, o, i))
-        i++;
-    return (i < end && !BRIDGE_CUT(reload_group_finder));
+    for (uint32_t i = 0; i < end; i++)
+        of |= !m->policy[i] && abi_declares(o, m->declared[i]);
+    for (uint32_t i = 0; i < o->declared_count; i++)
+        of |= o->policy[i] && o->declared[i]->level > 1
+            && !BRIDGE_CUT(reload_group_field);
+    return (of && !BRIDGE_CUT(reload_group_finder));
 }
 
 static bool waits(const reloading_t *reloads, uint32_t count, uint32_t j)
 {
     uint32_t k = 0;
 
+    reach_fields(reloads[j].old);
     while (k < count && !waits_for(reloads[j].old, reloads[k].old))
         k++;
     return (k < count);

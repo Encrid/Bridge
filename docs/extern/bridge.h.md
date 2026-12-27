@@ -1041,7 +1041,7 @@ A type that only modules of the list declare may change, and its rows move once.
 A type that another loaded module declares may not change, and the record names that module.
 
 The new instances start in the order in which the modules were loaded, whatever the order of the list. So the order of the list changes nothing.
-But a module that only found a type starts after the modules of the list that declared it. So does a module whose type has a field of a type that it does not declare.
+But a module that only found a type starts after the modules of the list that declared it. So does a module whose type has a field, at any depth, of a type that it does not declare.
 If each module that is left waits, the first one of them that was loaded starts.
 
 A type cannot change if a new instance that started before holds it with the old layout. The record names that module.

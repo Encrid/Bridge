@@ -109,6 +109,10 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places.
 | `publish_worker` | A barrier counts a worker as published, so its slice can keep old spans. |
 | `backend_stays` | The end of a world leaves its backends as they are. |
 | `find_takes` | A find of a new type takes memory, also in a phase. |
+| `holder_near` | A reload looks for a holder of a type only among the types that have it as a field. |
+| `reload_group_near` | A member of a group waits only for the types of its own fields. |
+| `group_moves_twice` | A type that 2 members declare counts as 2 moves. |
+| `reload_orphan` | A reload cannot change a type that no module declares. |
 | `tables_left` | An apply leaves the first table past the ones of the image as it was. |
 | `slices_jobs` | The pool has room for the jobs of the systems only, and not for those of the slices. |
 | `trace_name_moves` | The end of a run gives the name of its system at another address than the begin. |
