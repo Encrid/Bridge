@@ -41,6 +41,7 @@ static uint32_t uncloned;
 static uint32_t unlinked;
 static uint32_t unsized;
 static uint32_t unheaped;
+static uint32_t kept;
 
 static void set_refs(host_t *h, void *ud)
 {
@@ -101,16 +102,19 @@ static void state_lists(plan_t *p)
     }
 }
 
-/* How many changes a record says that the barrier did not apply. */
+/* How many changes the records say that the barrier did not apply. */
 static uint32_t read_unapplied(void)
 {
     static const char KEY[] = "Not applied, of the changes it asked: ";
-    const char *at = nullptr;
-    uint32_t n = 0;
+    const char *at;
+    uint32_t sum = 0;
+    uint32_t n;
 
-    for (uint32_t k = 0; !at && k < plan_heard.count && k < PLAN_HEARD; k++)
+    for (uint32_t k = 0; k < plan_heard.count && k < PLAN_HEARD; k++) {
         at = strstr(plan_heard.r[k].text, KEY);
-    return (at && sscanf(at + sizeof(KEY) - 1, "%u", &n) == 1 ? n : 0);
+        sum += at && sscanf(at + sizeof(KEY) - 1, "%u", &n) == 1 ? n : 0;
+    }
+    return (sum);
 }
 
 /* A world of 1 table type and 2 sparse sets, with that much of columns. */
@@ -229,6 +233,42 @@ static bool renew(room_world_t *s, bridge_edit_t *e)
     return (taken);
 }
 
+/*
+** Each entity gets a new value of what it has, and a type more, in 1 write. One
+** that has no room for that type stays as it was, with its old values.
+*/
+static bool judge_values(const room_world_t *s, rules_try_t *t)
+{
+    static const uint32_t ones[16] = { 1 };
+    static bridge_edit_t e[ROOM_IDS * ROOM_TYPES];
+    uint32_t had[ROOM_IDS];
+    uint32_t n = 0;
+    uint32_t v[16];
+
+    for (uint32_t i = 0; i < ROOM_IDS; i++) {
+        had[i] = read_carried(s, i);
+        for (uint32_t k = 0; had[i] && k < ROOM_TYPES; k++)
+            e[n++] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, s->types[k],
+                s->ids[i], ones };
+    }
+    (void)bridge_write(s->w.h.w, ME, e, n);
+    for (uint32_t i = 0; i < ROOM_IDS * ROOM_TYPES; i++) {
+        const uint32_t was = had[i / ROOM_TYPES];
+        const uint32_t is = read_carried(s, i / ROOM_TYPES);
+        const uint32_t k = i % ROOM_TYPES;
+
+        if (!(is >> k & 1))
+            continue;
+        (void)bridge_read_value(s->w.h.w, s->ids[i / ROOM_TYPES], s->types[k],
+            (bridge_buffer_t){ v, sizeof(v) });
+        kept += is == was && was != 7;
+        if (v[0] != (is != was || was == 7))
+            return (kept_fail(t, "entity %u had the types %x and has %x, and "
+                "its value is %u", i / ROOM_TYPES, was, is, v[0]));
+    }
+    return (true);
+}
+
 static bool run_trial(room_world_t *s, rules_rng_t *r, rules_try_t *t)
 {
     static bridge_edit_t e[ROOM_IDS * ROOM_TYPES + ROOM_OLD];
@@ -255,6 +295,7 @@ static bool run_trial(room_world_t *s, rules_rng_t *r, rules_try_t *t)
             "than those of the entities that the write left", (int)told);
         ok = false;
     }
+    ok = ok && judge_values(s, t);
     if (ok && bridge_spawn(s->w.h.w, ME, s->ids, 1)) {
         snprintf(t->why, sizeof(t->why), "the module does not run: %s",
             plan_heard.error);
@@ -436,6 +477,7 @@ bool rules_room(rules_try_t *t)
     rules_need("a clone that is left for want of a reference", unlinked);
     rules_need("a clone that is left for want of room", uncloned);
     rules_need("an entity that is placed", placed);
+    rules_need("an entity that keeps its old value for want of room", kept);
     rules_need("an entity that is left for want of room", left);
     return (ok);
 }

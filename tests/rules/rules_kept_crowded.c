@@ -19,6 +19,7 @@
 constexpr uint32_t CROWDED_MOST = 6;
 constexpr uint32_t CROWDED_RECORD = 9;
 constexpr uint32_t CROWDED_NAMED = 2;
+constexpr uint32_t CROWDED_WORDS = 8;
 
 static const char ME[] = "pa:one@0.1.0";
 
@@ -80,12 +81,23 @@ static void retype(const crowded_t *s, rules_bytes_t b, uint32_t at,
     uint32_t *rows = spoil_body(b, 4, &len);
 
     table[0] |= CROWDED_NAMED;
-    table[CROWDED_RECORD] = 1u << type;
+    memset(table + CROWDED_RECORD, 0, 4 * CROWDED_WORDS);
+    table[CROWDED_RECORD + type / 32] = 1u << type % 32;
     entry[0] = at + 1;
     entry[1] = 0;
     for (uint32_t i = 0; i < rows[0]; i++)
         if (rows[2 + 8 * i] == at + 1)
             rows[2 + 8 * i + 6] = type;
+}
+
+/* The first type of a table, or the count of the types. */
+static uint32_t get_type(const uint32_t *set)
+{
+    uint32_t type = 0;
+
+    while (type < 32 * CROWDED_WORDS && !(set[type / 32] >> type % 32 & 1))
+        type++;
+    return (type);
 }
 
 /* Gives the table of the sparse set the 1 type that no table holds. */
@@ -96,20 +108,21 @@ static bool forge(const crowded_t *s, rules_bytes_t b)
     uint64_t len;
     uint32_t *tables = spoil_body(b, SPOIL_TABLES, &len);
     uint32_t count = 0;
-    uint32_t held = 0;
+    bool held[32 * CROWDED_WORDS + 1] = {};
     uint32_t at = UINT32_MAX;
 
     (void)spoil_tables((uint8_t *)tables, len, spots, &count);
     spoil_read_kinds(b, &kinds);
     for (uint32_t i = 0; i < count; i++) {
-        const uint32_t set = tables[spots[i] / 4u + CROWDED_RECORD];
+        const uint32_t type = get_type(tables + spots[i] / 4u
+            + CROWDED_RECORD);
 
-        held |= set;
-        if (set && kinds.kept[__builtin_ctz(set)] == BRIDGE_SPARSE_SET)
+        held[type] = true;
+        if (type < SPOIL_IDS && kinds.kept[type] == BRIDGE_SPARSE_SET)
             at = i;
     }
-    for (uint32_t type = 0; at < count && type < 32; type++)
-        if (kinds.kept[type] == BRIDGE_TABLE && !(held >> type & 1)) {
+    for (uint32_t type = 0; at < count && type < SPOIL_IDS; type++)
+        if (kinds.kept[type] == BRIDGE_TABLE && !held[type]) {
             retype(s, b, at, tables + spots[at] / 4u, type);
             return (true);
         }
@@ -125,6 +138,7 @@ bool rules_crowded(rules_try_t *t)
     rules_bytes_t now;
     bool ok;
 
+    plan_room.leaves = true;
     s = (crowded_t){ .tables = 1 + rules_below(&r, CROWDED_MOST - 1),
         .sets = 1 + rules_below(&r, 3) };
     if (!open_world(&s, t))

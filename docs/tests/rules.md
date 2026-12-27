@@ -76,12 +76,50 @@ Each part also holds the claims of the world. `tests/rules/rules_inputs_laws.c` 
 - Such a delta holds no section that is longer than the whole one. After 1 barrier, it holds no block of the heap with the bytes that it had. It holds no reference that stays, if each holder of its target keeps its references.
 - At its end, a world takes its own image and gives the same bytes. Then it unloads its modules, and it uses nothing of its budget but entities.
 
+- In 1 seed of 4, a world also goes back to its first image before it ends. It runs its first phase 2 times from there, and both runs give the same bytes.
+
 The first 2 claims hold in each seed, and the others in 1 seed of 4. The other seeds run a world as a host does.
 The part goes on after that as if nothing had happened, so its own claims hold for a world that an image made.
 An apply drops the marks of the rows. So a part that judges the length or the bytes of a delta calls `inputs_stay`, and its worlds do not go back.
 A part needs no such claim of its own.
 
 Each part tells how many phases it ran. A part that runs none states `idle` in `tests/rules/rules_parts.c`, and any other part must run 1 or more.
+
+## What a module sees
+
+The module `planned` follows the lines of a plan: `tests/rules/rules_plan.h`. Each of its systems and observers also reads its memory first, and says `strange memory` at a fault.
+A part with such a record fails. `tests/modules/planned_see.c` and `tests/modules/planned_table.c` hold these claims, for each part that uses a plan:
+
+- Its row of access is what its terms say.
+- Each entry of the index names the place of its entity, and the row there holds the id. The empty column reads as 0.
+- Each column begins at its alignment. A toggle has as many rows on as its count says.
+- The index of a sparse set gives each row of the set, and nothing for another entity.
+- Each region of the spans begins where the one before it ends. The arena and the heap lie past the index, and apart.
+- After a barrier, the scratch arena is empty and all the room of changes is left.
+- After a barrier, the slot of an observer with no trigger is empty.
+- The header tells the size and the storage of each type, and which types the module writes in place.
+- The settings are there in the first call, and gone after the first barrier.
+
+A file that many modules share keeps 1 plan for all of them. The line `l 6` then lets each system only say that it ran.
+
+## The limits
+
+A set of types, systems or jobs is a list of words of 64 bits. So a rule must reach the second word too:
+
+- In 1 seed of 4, `plan_open` loads a module of 62 types before the others. So the types of the other modules lie in 2 words.
+- A part that counts modules or types lets this module go after its first load. The types that came after it keep their ids.
+- `levels` gives a world 63, 64, 65, 127, 128 or 129 systems or observers, over as many modules or fewer. The first write triggers only those of the second word.
+
+These worlds have no such module, and no part turns it off in full:
+
+| World | Reason |
+| --- | --- |
+| Each world that takes a seed: `joined`, `turned`, and `swept` for the call `bridge_seed_image` | `docs/extern/bridge.h.md`, *bridge_seed_image*. |
+| The full world of `joined` | It has as many types as its budget. The 64 types are of the plans, so their last id is 63. |
+| The worlds of 63 systems or more in `levels` | They have 16 types in all. Their limits are the systems, the jobs and the modules. |
+
+`refused` takes the tables past a word, with 260 of them, and `size` takes the entities past the pages of the index, with 10400.
+A reference has 1 entry of its pool and 1 stamp, so no word ends there.
 
 ## The model
 

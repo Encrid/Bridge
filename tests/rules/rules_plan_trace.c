@@ -11,6 +11,7 @@ constexpr uint32_t TRACE_DEEP = 8;
 
 static thread_local bridge_trace_t open_runs[TRACE_DEEP];
 static thread_local uint32_t deep;
+thread_local uint32_t plan_ended;
 
 /*
 ** The trace of each world of the module planned: docs/extern/bridge.h.md,
@@ -29,6 +30,7 @@ void plan_trace(void *ud, const bridge_trace_t *t)
             open_runs[deep++] = *t;
     } else {
         deep -= deep != 0;
+        plan_ended += t->barrier != 0;
         strange = strange || open_runs[deep].name != t->name
             || open_runs[deep].observer != t->observer
             || open_runs[deep].barrier != t->barrier;

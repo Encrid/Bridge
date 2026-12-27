@@ -107,6 +107,7 @@ bool rules_dropped(rules_try_t *t)
     uint32_t left[2] = {};
     bool ok;
 
+    plan_room.leaves = true;
     s = (dropped_t){ .tables = 1 + rules_below(&r, 6) };
     for (uint32_t k = 0; k < DROPPED_IDS; k++)
         s.wants[k] = rules_below(&r, 1u << DROPPED_TYPES);

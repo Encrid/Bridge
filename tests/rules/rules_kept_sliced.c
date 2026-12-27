@@ -1,0 +1,178 @@
+/*
+** Copyright (C) 2026 Enkrid
+**
+** Under the GNU Affero General Public License, version 3 only: see license.
+*/
+#include <stdio.h>
+#include <string.h>
+
+#include "rules_kept.h"
+
+/*
+** Each slice of a split system answers by itself. The system fails 1 time if a
+** slice fails, with the reason of the first one. It asks for its phase again,
+** or for the end of the run, if a slice does, also beside one that fails:
+** docs/extern/bridge_abi.h.md, *A split system*. The profile has the sum of the
+** calls and of the times. The clock moves 1 each time that Bridge reads it.
+** A second system runs after or before it. Each slice of both walks the same
+** tables, also those of a term of BRIDGE_CHANGED.
+*/
+static const char ME[] = "pa:one@0.1.0";
+
+constexpr uint32_t SLICED_CALLS = 12;
+constexpr uint32_t SLICED_FEW = 4;
+constexpr uint32_t SLICED_WHATS = 5;
+constexpr uint32_t SLICED_TRAP = 4;
+
+/* What tests/modules/planned_answer.c does for a number, and what it says. */
+static const struct {
+    uint32_t number;
+    const char *why;
+} WHAT[SLICED_WHATS] = { { 0, nullptr }, { 1, "it answered 3" },
+    { 2, nullptr }, { 3, nullptr }, { 5, "trapped: the module asked for it" } };
+
+static uint64_t read_clock([[maybe_unused]] void *ud)
+{
+    static uint64_t now;
+
+    return (++now);
+}
+
+/* On 1 thread the slices run in their order, and take turns in the list. */
+static void set_world(host_t *h, [[maybe_unused]] void *ud)
+{
+    h->cfg.threads = 1;
+    h->cfg.track_changes = BRIDGE_TRUE;
+}
+
+static uint32_t count_said(const char *text)
+{
+    uint32_t count = 0;
+
+    for (uint32_t i = 0; i < plan_heard.count && i < PLAN_HEARD; i++)
+        count += strstr(plan_heard.r[i].text, text) != nullptr;
+    return (count);
+}
+
+/* An end that is asked for waits while the phase runs again. */
+static bool judge(const uint32_t *what, uint32_t slices, int got,
+    bool *waits, rules_try_t *t)
+{
+    const char *why = nullptr;
+    bool end;
+    char want[96];
+    bool has[SLICED_WHATS] = {};
+
+    for (uint32_t i = 0; i < slices; i++) {
+        has[what[i]] = true;
+        why = why ? why : WHAT[what[i]].why;
+    }
+    end = has[2] || *waits;
+    *waits = has[3] && end;
+    snprintf(want, sizeof(want), "system 'sa' failed: %s", why ? why : "");
+    return ((got == (has[3] ? 3 : end ? 2 : 0)
+        && count_said("system 'sa' failed") == (why != nullptr)
+        && count_said(want) == (why != nullptr)
+        && count_said("asks for its phase again") == has[3]
+        && count_said("asks for the end of the run") == has[2])
+        || kept_fail(t, "%u slices answer %u %u %u %u: the phase gives %d "
+            "with %u records, and not \"%s\": %s", slices, what[0], what[1],
+            what[2], what[3], got, plan_heard.count, why ? want : "",
+            plan_heard.error));
+}
+
+/* Every slice of both says the rows of the type if they changed, or none. */
+static bool judge_walks(uint32_t slices, uint32_t rows, rules_try_t *t)
+{
+    const plan_record_t *k = plan_heard.r;
+    uint32_t count = 0;
+
+    for (uint32_t i = 0; i < plan_heard.count && i < PLAN_HEARD; i++)
+        count += !strcmp(k[i].text, "ran") && k[i].arg[0] == rows
+            && k[i].arg[1] == (rows != 0);
+    return (count == 2 * slices || kept_fail(t, "%u of 2 x %u slices walk %u rows "
+        "that changed", count, slices, rows));
+}
+
+/* The host gives the type to a new entity, so its column changes. */
+static bool attach(plan_world_t *w)
+{
+    static const uint32_t zero;
+    bridge_edit_t e = { .kind = BRIDGE_EDIT_ATTACH, .value = &zero,
+        .type = plan_find_type(w->h.w, "pa:Own") };
+
+    return (!bridge_spawn(w->h.w, ME, &e.id, 1)
+        && !bridge_write(w->h.w, ME, &e, 1));
+}
+
+static bool judge_times(plan_world_t *w, uint32_t calls, rules_try_t *t)
+{
+    bridge_profile_row_t rows[2] = {};
+    const int got = bridge_profile(w->h.w, rows, 2);
+    bool ok = got == 2;
+
+    for (uint32_t i = 0; i < 2; i++)
+        ok = ok && rows[i].calls == calls && rows[i].nanos == calls;
+    return (ok || kept_fail(t, "the profile has %d rows, with %llu calls in "
+        "%llu, and the slices had %u", got, (unsigned long long)rows[0].calls,
+        (unsigned long long)rows[0].nanos, calls));
+}
+
+static bool load(plan_world_t *w, const uint32_t *what, uint32_t slices)
+{
+    const plan_module_t m = { .identity = ME, .file = "planned",
+        .failures = BRIDGE_NO_LIMIT, .split = (uint8_t)slices };
+    char line[PLAN_LINE];
+    int used = snprintf(line, sizeof(line), "r 0 0 ");
+    plan_t p = {};
+
+    for (uint32_t i = 0; i < SLICED_CALLS; i++)
+        used += snprintf(line + used, sizeof(line) - (size_t)used, "%s%u",
+            i ? "," : "", WHAT[what[i]].number);
+    plan_add(&p, "t 1 %u 4 4 pa:Own { uint32_t v; }", BRIDGE_TABLE);
+    plan_add(&p, "k update %u 0.1.%u - 0", BRIDGE_RUN_SPLIT,
+        (uint32_t)BRIDGE_CHANGED);
+    plan_add(&p, "k update %u 0.1.%u 0 -", BRIDGE_RUN_SPLIT,
+        (uint32_t)BRIDGE_CHANGED);
+    plan_add(&p, "%s", line);
+    return (!plan_load(w, &p, &m));
+}
+
+/* A slice that asked for something traps in its next run at times. */
+static void draw(uint32_t *what, uint32_t slices, rules_rng_t *r)
+{
+    for (uint32_t i = 0; i < SLICED_CALLS; i++) {
+        what[i] = rules_below(r, 2) ? rules_below(r, SLICED_WHATS) : 0;
+        if (i >= slices && what[i - slices] > 1 && rules_below(r, 2))
+            what[i] = SLICED_TRAP;
+    }
+}
+
+bool kept_answer_slices(uint32_t slices, rules_rng_t *r, rules_try_t *t)
+{
+    static plan_world_t w;
+    uint32_t what[SLICED_CALLS + SLICED_FEW] = {};
+    uint32_t rows = 0;
+    bool waits = false;
+    bool adds;
+    bool ok;
+
+    draw(what, slices, r);
+    w = (plan_world_t){ .gap = BRIDGE_NONE, .profile = true,
+        .clock = read_clock, .set = set_world };
+    ok = (!plan_open(&w) && load(&w, what, slices)) || kept_fail(t,
+        "no world of slices: %s", plan_heard.error);
+    for (uint32_t i = 0; ok && i < SLICED_CALLS / slices; i++) {
+        plan_forget();
+        adds = rules_below(r, 2) != 0;
+        rows += adds;
+        ok = !adds || attach(&w) || kept_fail(t, "no entity: %s",
+            plan_heard.error);
+        ok = ok && judge(what + i * slices, slices, bridge_run_phase(w.h.w,
+            "update"), &waits, t);
+        ok = ok && judge_walks(slices, adds ? rows : 0, t)
+            && judge_times(&w, (i + 1) * slices, t);
+    }
+    plan_close(&w);
+    return (ok);
+}

@@ -230,13 +230,14 @@ static const cuts_entry_t CUTS[] = {
     { "ids_age", "aging --seeds 4" },
     { "publish_packed", "outgrown --seeds 4" },
     { "convert_off", "moved --seeds 8" },
-    { "value_message", "moved --seeds 8" },
+    { "value_message", "moved --seeds 1 --from 9" },
     { "abi_move_message", "moved --seeds 8" },
     { "storage_merge_sets", "moved --seeds 8" },
     { "storage_merge_most", "spoiled --seeds 1" },
     { "storage_aim_led", "match --seeds 12" },
     { "storage_toggle_again", "world --seeds 1" },
     { "restore_range_end", "placed --seeds 8" },
+    { "restore_ranges", "swaps --seeds 1 --from 2" },
     { "leave_values", "leaves --seeds 4" },
     { "observer_told", "leaves --seeds 4" },
     { "relay_name_zero", "relay --seeds 3" },
@@ -311,8 +312,18 @@ static const cuts_entry_t CUTS[] = {
     { "barrier_takes", "levels --seeds 1" },
     { "batch_unticked", "determinism --seeds 1" },
     { "barrier_unticked", "determinism --seeds 1" },
-    { "clone_chained", "clone --seeds 4" }
+    { "clone_chained", "clone --seeds 4" },
+    { "slices_settled", "barred --seeds 4" },
+    { "settle_unsorted", "barred --seeds 4" },
+    { "target_dead", "spoiled --seeds 2" },
+    { "apply_uncounted", "match --seeds 24" },
+    { "share_moved", "ranged --seeds 1" },
+    { "triggered_word", "levels --seeds 38" },
+    { "matrix_word", "levels --seeds 38" },
+    { "restore_turned", "spoiled --seeds 2" }
 };
+
+static_assert(sizeof(CUTS) / sizeof(*CUTS) == CUTS_COUNT);
 
 uint32_t cuts_list(const cuts_entry_t **cuts)
 {

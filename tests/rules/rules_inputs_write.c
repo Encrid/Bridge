@@ -30,6 +30,7 @@ int inputs_unload(bridge_world_t *w, const char *identity)
 
     inputs_note_text(identity);
     inputs_drop(w);
+    inputs_drop_first(w);
     got = bridge_unload(w, identity);
     if (!got)
         inputs_judge_tick(w);

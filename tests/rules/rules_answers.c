@@ -93,6 +93,21 @@ static bool is_judged(const plan_record_t *k)
     return (false);
 }
 
+/*
+** A record of an answer names the system or the observer that gave it, and no
+** other record names one. Each has the count of the barriers that ended.
+*/
+static bool has_source(const answers_model_t *x, const plan_record_t *k)
+{
+    const char *name = strchr(k->text, '\'');
+    const bool one = !strncmp(k->text, "system '", 8)
+        || !strncmp(k->text, "observer '", 10);
+    const size_t len = one ? strcspn(name + 1, "'") : 0;
+
+    return (strlen(k->system) == len && (!one || !memcmp(k->system, name + 1,
+        len)) && k->barriers == k->ended - x->ended);
+}
+
 /* The sink got the records of the model, in their order, and no other. */
 static bool judge_said(const answers_model_t *x, rules_try_t *t)
 {
@@ -105,6 +120,11 @@ static bool judge_said(const answers_model_t *x, rules_try_t *t)
             return (kept_fail(t, "record %u is \"%s\", and the model says "
                 "\"%s\"", at, plan_heard.r[i].text, at == x->said_count
                 ? "" : x->said[at]));
+        if (!has_source(x, &plan_heard.r[i]))
+            return (kept_fail(t, "record %u, \"%s\", is of the system '%s' at "
+                "barrier %u, and %u ended", at, plan_heard.r[i].text,
+                plan_heard.r[i].system, plan_heard.r[i].barriers,
+                plan_heard.r[i].ended - x->ended));
         at++;
     }
     return (at == x->said_count || kept_fail(t, "%u records came, and the "
@@ -355,9 +375,11 @@ bool rules_answers(rules_try_t *t)
     rules_rng_t r = { t->seed ^ 0x5be0cd19137e2179ull };
     bool ok;
 
+    plan_room.leaves = true;
     x = (answers_model_t){ .order = { 0, 1 }, .gap = rules_below(&r, 3)
         ? 1 + (int64_t)rules_below(&r, 50) : BRIDGE_NONE };
     x.twins = rules_below(&r, 4) == 0;
+    x.ended = plan_ended;
     w = (plan_world_t){ .clock = answers_clock, .gap = x.gap,
         .profile = rules_below(&r, 2) != 0 };
     ok = !plan_open(&w) && load_third(&w, &x, t) && load(&w, &x, 0, false, &r, t)

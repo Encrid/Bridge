@@ -64,6 +64,7 @@ typedef struct {
     uint32_t stopped_late;
     char said[ANSWERS_SAID][PLAN_LINE];
     uint32_t said_count;
+    uint32_t ended;
     uint32_t failed;
 } answers_model_t;
 

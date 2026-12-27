@@ -40,11 +40,12 @@ static const char *const SAYS[W_ROLES] = {
     [W_AFTER] = "goes on after its closing brace, with '$w'"
 };
 
-constexpr uint32_t WRONGS = 28;
+constexpr uint32_t WRONGS = 29;
+constexpr uint32_t WRONG_HELD = 24;
 static const char *const WRONG[WRONGS] = { "", "%", "9x", "-q", "Zq", "7",
     "0", "-1", ",", ";", "[", "]", "{", "}", "=", "(", "was", "struct",
     "Flag", "int8_t", "int32_t", "int64_t", "uint64_t", "float",
-    "bridge_text_t", "bridge_ref_clear_t", "head",
+    "bridge_text_t", "bridge_ref_keep_t", "bridge_ref_clear_t", "head",
     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" };
 
 bool worded_is_name(const char *word)
@@ -168,10 +169,14 @@ static bool spoil_end(worded_token_t *k, const char *word, rules_rng_t *r)
     return (true);
 }
 
-/* Puts a wrong word in a place of the role of the trial, if it has one. */
+/*
+** Puts a wrong word in a place of the role of the trial, if it has one. For
+** the items of a list, it is a type that no list holds in 1 of 2 trials.
+*/
 bool worded_spoil(worded_t *w, rules_rng_t *r)
 {
-    const char *word = WRONG[rules_below(r, WRONGS)];
+    const char *word = WRONG[w->breaks == W_ITEM && rules_below(r, 2)
+        ? WRONG_HELD + rules_below(r, 3) : rules_below(r, WRONGS)];
     worded_token_t *k = nullptr;
     uint32_t count = 0;
     char format[200];

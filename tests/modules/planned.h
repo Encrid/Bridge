@@ -64,6 +64,7 @@ typedef struct {
     uint32_t systems[PLANNED_MOST];
     uint32_t drops[PLANNED_MOST];
     uint32_t adds[PLANNED_MOST];
+    bool copies[PLANNED_MOST];
     uint32_t answers[PLANNED_MOST];
     uint32_t system_count;
     uint32_t policy;
@@ -90,6 +91,7 @@ typedef struct {
     uint32_t call_count;
     uint32_t raw_count;
     uint32_t actor_count;
+    uint32_t actors[PLANNED_WATCHES];
     uint32_t runs[PLANNED_ACTORS];
     uint64_t made[PLAYED_MADE];
     uint32_t made_count;
@@ -160,6 +162,7 @@ void planned_queue(const test_api_t *api);
 bool planned_see(const test_api_t *api, uint32_t k);
 bool planned_see_access(const test_api_t *api, uint32_t k);
 bool planned_see_table(const test_api_t *api);
+void planned_flip_item(const test_api_t *api, uint8_t *list);
 bool planned_see_share(const test_api_t *api, uint32_t at, uint32_t len);
 bool planned_see_scratch(const test_api_t *api, uint32_t k);
 uint32_t planned_count_carriers(const test_api_t *api);

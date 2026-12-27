@@ -113,6 +113,7 @@ void inputs_doubt(uint32_t holder)
 void inputs_go_on(uint64_t seed)
 {
     before.off = seed % 4 != 2;
+    inputs_run_once(false);
     before.stopped = false;
     before.dead = false;
     before.doubt = 0;
@@ -124,6 +125,12 @@ void inputs_go_on(uint64_t seed)
 bool inputs_moves(void)
 {
     return (!before.off);
+}
+
+/* A world that stopped gives no image, and says so. */
+bool inputs_stopped(void)
+{
+    return (before.stopped);
 }
 
 /* A record tells a stop, and later the end of the stop. */

@@ -18,6 +18,8 @@ constexpr uint32_t HELD = 16;
 
 plan_room_t plan_room;
 
+static const char FILLER[] = "zz:far@0.1.0";
+
 static struct {
     char path[256];
     void *library;
@@ -57,6 +59,47 @@ static void set_room(plan_world_t *p)
     b->tables = TABLES[plan_room.vast];
 }
 
+/* A world that takes a seed has no module yet, so no types come first in it. */
+int plan_open_seeded(plan_world_t *p)
+{
+    const bool far = plan_room.far;
+    int refused;
+
+    plan_room.far = false;
+    refused = plan_open(p);
+    plan_room.far = far;
+    return (refused);
+}
+
+/* Gives the ids of the first word of a set of types to a module of no use. */
+static int fill_types(plan_world_t *p)
+{
+    bridge_artifact_t a;
+
+    if (!plan_room.far)
+        return (0);
+    host_state_plain(&a, FILLER, nullptr);
+    host_name_module(&a, "filler");
+    hold(a.bytes);
+    a.cfg.spans = (1 << 17) + 256ll * p->h.cfg.budget.tables;
+    a.cfg.settings = nullptr;
+    a.cfg.setting_count = 0;
+    if (bridge_load(p->h.w, &a))
+        return (1);
+    p->filled = plan_room.leaves;
+    plan_forget();
+    return (0);
+}
+
+/* The types of the first plan keep their ids, when those before them go. */
+int plan_leave(plan_world_t *p)
+{
+    const bool filled = p->filled;
+
+    p->filled = false;
+    return (filled && bridge_unload(p->h.w, FILLER));
+}
+
 int plan_open(plan_world_t *p)
 {
     bridge_artifact_t planned;
@@ -90,7 +133,8 @@ int plan_open(plan_world_t *p)
         hold(p->h.backends[i].library);
     plan_forget();
     p->h.w = bridge_create(&p->h.cfg, plan_hear, nullptr);
-    return (p->h.w ? bridge_set_trace(p->h.w, plan_trace, p) : 1);
+    return (!p->h.w || bridge_set_trace(p->h.w, plan_trace, p)
+        || fill_types(p));
 }
 
 void plan_close(plan_world_t *p)
@@ -146,8 +190,11 @@ void plan_state(plan_stated_t *s, const plan_world_t *p, const plan_t *plan,
     s->list = (bridge_setting_list_t){ BRIDGE_STRING, {}, plan->count,
         s->items };
     s->s = (bridge_setting_t){ "plan", BRIDGE_LIST, {}, { .l = &s->list } };
-    for (uint32_t i = 0; i < plan->count; i++)
+    for (uint32_t i = 0; i < plan->count; i++) {
         s->items[i].s = plan->lines[i];
+        if (plan->lines[i][0] == 'r')
+            inputs_run_once(true);
+    }
     state_module(&s->a, m, &s->s);
     if (p->roomy) {
         s->a.cfg.spawns = m->spawns ? m->spawns : PLAN_SPAWNS;
@@ -163,7 +210,7 @@ int plan_load(plan_world_t *p, const plan_t *plan, const plan_module_t *m)
     plan_state(&s, p, plan, m);
     if (m->reload)
         return (bridge_reload(p->h.w, &s.a, 1));
-    return (bridge_load(p->h.w, &s.a));
+    return (bridge_load(p->h.w, &s.a) || plan_leave(p));
 }
 
 /* Gives the index of the type of a name in the list, or UINT32_MAX. */

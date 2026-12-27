@@ -3,45 +3,52 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include <stdlib.h>
+#include <string.h>
+
 #include "rules_kept_doom.h"
 
 const char doom_module[] = "pa:one@0.1.0";
 
 /*
 ** Attaches values that name random entities, and some that name none. In a
-** world that lacks room, an entity has both types or none.
+** world that lacks room, an entity has both types 0 and 1, or none of them.
 */
 static bool fill(doom_t *s, rules_rng_t *r)
 {
-    uint64_t values[DOOM_ENTITIES][2][2];
-    bridge_edit_t edits[2 * DOOM_ENTITIES];
+    uint64_t values[DOOM_ENTITIES][DOOM_TYPES][2];
+    bridge_edit_t edits[DOOM_TYPES * DOOM_ENTITIES];
     uint32_t name;
+    uint32_t e;
+    uint32_t k;
     uint32_t n = 0;
 
-    for (uint32_t i = 0; i < 2 * DOOM_ENTITIES; i++) {
-        s->has[i / 2][i % 2] = rules_below(r, 3) >= i % 2 + 1;
-        if (s->lacks && i % 2)
-            s->has[i / 2][1] = s->has[i / 2][0];
-        if (!s->has[i / 2][i % 2])
+    for (uint32_t i = 0; i < DOOM_TYPES * DOOM_ENTITIES; i++) {
+        e = i / DOOM_TYPES;
+        k = i % DOOM_TYPES;
+        s->has[e][k] = k == 1 && s->lacks ? s->has[e][0]
+            : rules_below(r, 3) >= 1 + (k != 0);
+        if (!s->has[e][k])
             continue;
         for (uint32_t f = 0; f < 2; f++) {
             name = rules_below(r, 4) ? 1 + rules_below(r, DOOM_ENTITIES) : 0;
-            s->names[i / 2][i % 2][f] = name;
-            values[i / 2][i % 2][f] = name ? s->ids[name - 1] : 0;
+            s->names[e][k][f] = name;
+            values[e][k][f] = name ? s->ids[name - 1] : 0;
         }
-        edits[n++] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, s->types[i % 2],
-            s->ids[i / 2], values[i / 2][i % 2] };
+        edits[n++] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, s->types[k],
+            s->ids[e], values[e][k] };
     }
     return (!bridge_write(s->w.h.w, doom_module, edits, n));
 }
 
-/* An entity goes. It stays as a husk if it has the type that stays. */
-static void end(doom_t *s, uint32_t e)
+/* Whether an entity goes. It is a husk then if it has the type that stays. */
+static bool end(doom_t *s, uint32_t e)
 {
     if (s->state[e] != DOOM_ALIVE || (s->lacks && s->has[e][1]))
-        return;
+        return (false);
     s->state[e] = s->has[e][1] ? DOOM_HUSK : DOOM_DEAD;
     s->husks += s->has[e][1];
+    return (true);
 }
 
 /* Each living entity whose field of cascade names a dead one goes, in turn. */
@@ -50,18 +57,51 @@ static bool follow(doom_t *s)
     uint32_t name;
     bool more = false;
 
-    for (uint32_t i = 0; i < 2 * DOOM_ENTITIES; i++) {
-        name = s->has[i / 2][i % 2] ? s->names[i / 2][i % 2][1] : 0;
-        if (s->lacks || s->state[i / 2] != DOOM_ALIVE || !name
-            || s->state[name - 1] != DOOM_DEAD)
-            continue;
-        end(s, i / 2);
-        more = true;
+    for (uint32_t i = 0; i < DOOM_TYPES * DOOM_ENTITIES; i++) {
+        const uint32_t e = i / DOOM_TYPES;
+
+        name = s->has[e][i % DOOM_TYPES] ? s->names[e][i % DOOM_TYPES][1] : 0;
+        more |= name && s->state[name - 1] == DOOM_DEAD && end(s, e);
     }
     return (more);
 }
 
-/* The world destroys 1 to 3 entities in 1 barrier, and the peer follows. */
+/*
+** The world tells how many of the destroys left their entity as it was, for
+** want of a table, and names no other budget. A second destroy of that entity
+** in the barrier is no change that it lost.
+*/
+static bool judge_left(const doom_t *s, const bridge_edit_t *edits,
+    uint32_t count, rules_try_t *t)
+{
+    static const char START[] = "Not applied, of the changes it asked: ";
+    uint32_t want = 0;
+    uint32_t told = 0;
+    const char *at;
+
+    for (uint32_t i = 0; s->lacks && i < count; i++) {
+        uint32_t e = 0;
+        uint32_t k = 0;
+
+        while (s->ids[e] != edits[i].id)
+            e++;
+        while (edits[k].id != edits[i].id)
+            k++;
+        want += k == i && s->has[e][1];
+    }
+    for (uint32_t i = 0; i < plan_heard.count && i < PLAN_HEARD; i++) {
+        at = strstr(plan_heard.r[i].text, START);
+        told += at && strstr(plan_heard.r[i].text, "[budget] tables of")
+            ? (uint32_t)strtoul(at + strlen(START), nullptr, 10) : 0;
+    }
+    return (told == want || kept_fail(t, "the world tells of %u changes that "
+        "it left, and the rule of %u: %s", told, want, plan_heard.error));
+}
+
+/*
+** The world destroys 1 to 3 entities in 1 barrier. The peer follows then, or
+** after more of these barriers: a holder that went is then no holder in them.
+*/
 static bool destroy(doom_t *s, rules_rng_t *r, rules_try_t *t)
 {
     bridge_edit_t edits[3];
@@ -69,29 +109,31 @@ static bool destroy(doom_t *s, rules_rng_t *r, rules_try_t *t)
     const int64_t since = bridge_read_tick(s->w.h.w);
     uint32_t e;
 
+    memcpy(s->before, s->state, sizeof(s->before));
     for (uint32_t i = 0; i < count; i++) {
         e = rules_below(r, DOOM_ENTITIES);
         edits[i] = (bridge_edit_t){ BRIDGE_EDIT_DESTROY, 0, s->ids[e],
             nullptr };
-        end(s, e);
+        (void)end(s, e);
     }
     while (follow(s))
         continue;
-    if (!doom_spoil(s, edits, count, t))
+    if (!s->lags && !doom_spoil(s, edits, count, t))
         return (false);
     plan_forget();
     if (bridge_write(s->w.h.w, doom_module, edits, count) == 1)
         return (kept_fail(t, "no destroy: %s", plan_heard.error));
-    return (doom_judge(s, t) && kept_carry(&s->w, &s->peer, since, t));
+    return (judge_left(s, edits, count, t) && doom_judge(s, t)
+        && (s->lags || kept_carry(&s->w, &s->peer, since, t)));
 }
 
 /*
-** A world that lacks room destroys 6 times. An entity that stays with a dead
-** name still loses each later name of a field of clear.
+** A world that lacks room, or whose peer lags, destroys 6 times. An entity that
+** stays with a dead name still loses each later name of a field of clear.
 */
 static bool try_world(doom_t *s, rules_rng_t *r, rules_try_t *t)
 {
-    const uint32_t rounds = s->lacks ? 6 : 1;
+    const uint32_t rounds = s->lacks || s->lags ? 6 : 1;
     int64_t since;
     bool ok;
 
@@ -102,9 +144,10 @@ static bool try_world(doom_t *s, rules_rng_t *r, rules_try_t *t)
         return (kept_fail(t, "no values: %s", plan_heard.error));
     ok = kept_carry(&s->w, &s->peer, since, t)
         && kept_carry(&s->w, &s->peer, -1, t);
+    since = bridge_read_tick(s->w.h.w);
     for (uint32_t i = 0; ok && i < rounds; i++)
         ok = destroy(s, r, t);
-    return (ok);
+    return (ok && (!s->lags || kept_carry(&s->w, &s->peer, since, t)));
 }
 
 /*
@@ -115,24 +158,28 @@ static bool try_world(doom_t *s, rules_rng_t *r, rules_try_t *t)
 ** *Removed values*. A peer that takes the delta of the barrier is the same, as
 ** is one that takes the delta in which each reference is new. A world whose
 ** tables are all in use gives an image that its peer takes too.
-** An entity whose husk finds no table stays, with its fields of clear at 0.
+** An entity whose husk finds no table stays, with its fields of clear at 0. A
+** reload that finds a table makes the husk.
 */
 bool rules_doom(rules_try_t *t)
 {
     static doom_t s;
     rules_rng_t r = { t->seed ^ 0xe7037ed1a0b428dbull };
+    static uint32_t late;
     uint32_t husks = 0;
     uint32_t spoilt = 0;
     bool ok = true;
 
     for (uint32_t i = 0; ok && i < 32; i++) {
-        s = (doom_t){ .lacks = i % 4 == 1 };
-        ok = try_world(&s, &r, t);
+        s = (doom_t){ .lacks = i % 4 == 1, .lags = i % 8 < 2 };
+        ok = try_world(&s, &r, t) && (!s.lacks || doom_reload(&s, &late,
+            t));
         husks += s.husks;
         spoilt += s.spoilt;
         plan_close(&s.w);
         plan_close(&s.peer);
     }
+    rules_need("an entity that a reload makes a husk", late);
     if (ok && !spoilt)
         return (kept_fail(t, "no peer took a spoiled image"));
     return (ok && (husks || kept_fail(t, "no entity became a husk")));

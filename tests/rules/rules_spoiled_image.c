@@ -227,6 +227,22 @@ static bool spoil_next(rules_bytes_t *b, const spoil_marks_t *m)
     return (true);
 }
 
+/* An entry names an entity that its index does not hold any more. */
+static bool spoil_stale(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    uint32_t *refs = spoil_body(*b, SPOIL_REFS, &len);
+    uint32_t *entry = refs + 4 - 8;
+    uint32_t used = 1;
+
+    (void)m;
+    while (used < refs[0] && entry[8ull * used + 3] == NONE)
+        used++;
+    if (used < refs[0])
+        entry[8ull * used + 1]++;
+    return (used < refs[0]);
+}
+
 /* The entry before it is the first one after the pool. */
 static bool spoil_before(rules_bytes_t *b, const spoil_marks_t *m)
 {
@@ -497,6 +513,31 @@ static bool spoil_named(rules_bytes_t *b, const spoil_marks_t *m)
         a += 1u + (a[0] + 3u) / 4u;
     }
     return (false);
+}
+
+/* The first 2 systems of the module drift change their places. */
+static bool spoil_turned(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    static const char DRIFT[] = "drift:drift:";
+    spoil_kinds_t k;
+    uint8_t name[256];
+    uint32_t size[2] = {};
+    uint32_t i = 0;
+    uint8_t *a;
+
+    (void)m;
+    spoil_read_kinds(*b, &k);
+    a = (uint8_t *)(k.systems + 1);
+    while (i++ < k.systems[0] && memcmp(a + 4, DRIFT, sizeof(DRIFT) - 1))
+        a += 4 + (*(uint32_t *)(void *)a + 3u) / 4u * 4u;
+    size[0] = 4 + (*(uint32_t *)(void *)a + 3u) / 4u * 4u;
+    if (i >= k.systems[0] || size[0] > sizeof(name))
+        return (false);
+    size[1] = 4 + (*(uint32_t *)(void *)(a + size[0]) + 3u) / 4u * 4u;
+    memcpy(name, a, size[0]);
+    memmove(a, a + size[0], size[1]);
+    memcpy(a + size[1], name, size[0]);
+    return (true);
 }
 
 /* The first system comes last, after the systems of another module. */
@@ -1056,17 +1097,21 @@ static bool spoil_twice_long(rules_bytes_t *b, const spoil_marks_t *m)
     return (true);
 }
 
-/* The first type has a longer name than a type can have. */
+/* The first type has a longer name than a type can have, with no 0 in it. */
 static bool spoil_long_name(rules_bytes_t *b, const spoil_marks_t *m)
 {
     uint64_t len;
     uint32_t *w = spoil_body(*b, 0, &len);
+    const uint8_t *end = (const uint8_t *)w + len;
 
     (void)m;
     for (uint32_t n = *w++; n; n--)
         w += 2 + (w[0] + 3) / 4;
     w[1 + 6] = 256;
-    return (len > 1024);
+    if ((const uint8_t *)(w + 8) + 256 > end)
+        return (false);
+    memset(w + 8, 'x', 256);
+    return (true);
 }
 
 /* The last message ends past the use of the messages. */
@@ -1128,6 +1173,7 @@ static const spoil_fact_t FACTS[] = {
     { spoil_free, "the references do not form their lists" },
     { spoil_lost, "the references do not form their lists" },
     { spoil_target, "the references do not form their lists" },
+    { spoil_stale, "the references do not form their lists" },
     { spoil_holder, "the references do not form their lists" },
     { spoil_next, "a reference points outside its pool" },
     { spoil_loss_columns, "a part of the shared memory is no gap" },
@@ -1150,6 +1196,7 @@ static const spoil_fact_t FACTS[] = {
     { spoil_set_type, "a table holds a type that no table can hold" },
     { spoil_named, "it leaves out a system of this world" },
     { spoil_apart, "the systems of a module do not follow each other" },
+    { spoil_turned, "the systems of a module do not follow each other" },
     { spoil_failures, "a module breaks a rule of the modules" },
     { spoil_ids_next, "a module breaks a rule of the modules" },
     { spoil_ids_live, "a spawn block or a clone holds an id that its module" },

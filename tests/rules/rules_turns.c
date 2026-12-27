@@ -14,7 +14,8 @@
 ** Three modules with systems of each kind of enum bridge_run run on 1 to 4
 ** threads. The trace gives a number, a name and a thread to each begin and
 ** each end, and the rule judges when and where each call ran. A twin with 1
-** thread gives the same lines, calls and checksum.
+** thread gives the same lines, calls and checksum. With validate on, no 2 calls
+** overlap: docs/extern/bridge.h.md, *validate*.
 */
 constexpr uint32_t TURNS_MODULES = 3;
 constexpr uint32_t TURNS_OWN = 4;
@@ -47,6 +48,7 @@ typedef struct {
     uint32_t threads;
     uint32_t met[2];
     bool meet;
+    bool validates;
 } turns_plan_t;
 
 static const char *const ID[TURNS_MODULES] = { "pa:one@0.1.0",
@@ -96,6 +98,8 @@ static void set_threads(host_t *h, void *ud)
 {
     h->cfg.threads = *(const uint32_t *)ud;
     h->cfg.phases = h->phases;
+    if (plan->validates)
+        h->cfg.validate = BRIDGE_TRUE;
 }
 
 /* The last system of the module before k in its phase, or "-". */
@@ -167,7 +171,8 @@ static bool draw(turns_plan_t *p, uint64_t seed, rules_rng_t *r)
             if (m->s[k].run == BRIDGE_RUN_PINNED && n && free[n - 1] == i)
                 n--;
     }
-    p->meet = !alone && n > 1 && p->threads > 1;
+    p->validates = rules_below(r, 3) == 0;
+    p->meet = !alone && n > 1 && p->threads > 1 && !p->validates;
     for (uint32_t i = 0; p->meet && i < 2; i++)
         p->met[i] = free[i] * TURNS_OWN;
     return (alone);
@@ -248,9 +253,10 @@ static const char *judge_step(const turns_plan_t *p, const turns_step_t *s,
     if (!s->begin)
         return (open[n]-- ? nullptr : "an end with no begin");
     for (uint32_t k = 0; k <= TURNS_BARRIER; k++) {
-        if (!open[k] || (k == n && !barrier && count_slices(p, n) > 1))
+        if (!open[k] || (k == n && !barrier && !p->validates
+            && count_slices(p, n) > 1))
             continue;
-        if (barrier || k == TURNS_BARRIER || k == n || share_instance(p, n,
+        if (p->validates || barrier || k == TURNS_BARRIER || k == n || share_instance(p, n,
             k) || system_of(p, n)->run == BRIDGE_RUN_EXCLUSIVE
             || system_of(p, k)->run == BRIDGE_RUN_EXCLUSIVE)
             return ("a call beside one that it must not overlap");

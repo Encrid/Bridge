@@ -21,7 +21,9 @@ static void set_policy([[maybe_unused]] const test_api_t *api,
 
 /*
 ** l 1: each system says "led" with the types of its first span. l 2: it says
-** "carried" with the entities of the first type.
+** "carried" with the entities of the first type. l 6: each system and each
+** observer says "ran" alone, for a file that many modules share: they have
+** 1 plan in its memory.
 */
 static void set_leads([[maybe_unused]] const test_api_t *api,
     planned_line_t *l)

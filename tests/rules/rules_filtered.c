@@ -76,30 +76,70 @@ static void follow(filtered_t *f, uint32_t e, uint32_t k,
     f->now++;
 }
 
-/* The host makes 1 edit, which a barrier applies. A toggle comes after it. */
+/* The host makes the edit of an entity, which a barrier applies. */
+static bool make(filtered_t *f, uint32_t e, enum bridge_edit_kind kind,
+    uint32_t k, rules_try_t *t)
+{
+    const uint32_t value = !f->on[e];
+    const bridge_edit_t x = { kind, f->types[k], f->ids[e], &value };
+
+    if (bridge_write(f->w.h.w, ME, &x, 1))
+        return (kept_fail(t, "no write: %s", plan_heard.error));
+    follow(f, e, k, &x, value != 0);
+    return (true);
+}
+
+/*
+** A value of an entity that is alone in its table changes, and the entity goes.
+** Another one then takes its place in the same table, with a value of that type
+** that did not change.
+*/
+static bool succeed(filtered_t *f, rules_rng_t *r, rules_try_t *t)
+{
+    const uint32_t y = rules_below(r, FILTERED_ENTITIES);
+    uint32_t x = rules_below(r, FILTERED_ROOM);
+    uint32_t k = rules_below(r, FILTERED_TYPES);
+    uint32_t to;
+    uint32_t both;
+    bool ok;
+
+    for (uint32_t i = 0; i < FILTERED_ROOM && (!f->ids[x] || x == y
+        || filtered_count(f, f->has[x]) > 1); i++)
+        x = (x + 1) % FILTERED_ROOM;
+    to = f->has[x];
+    both = f->ids[x] && f->ids[y] && x != y ? to & f->has[y] : 0;
+    if (!both)
+        return (true);
+    while (!(both >> k & 1))
+        k = (k + 1) % FILTERED_TYPES;
+    ok = make(f, x, BRIDGE_EDIT_ATTACH, k, t)
+        && make(f, x, BRIDGE_EDIT_DESTROY, 0, t);
+    for (uint32_t i = 0; ok && i < FILTERED_TYPES; i++)
+        if ((f->has[y] ^ to) >> i & 1)
+            ok = make(f, y, to >> i & 1 ? BRIDGE_EDIT_ATTACH
+                : BRIDGE_EDIT_DETACH, i, t);
+    return (ok);
+}
+
+/* The host makes 1 edit. A toggle comes after its type. */
 static bool edit(filtered_t *f, rules_rng_t *r, rules_try_t *t)
 {
     static const enum bridge_edit_kind KINDS[6] = { BRIDGE_EDIT_ATTACH,
         BRIDGE_EDIT_ATTACH, BRIDGE_EDIT_ATTACH, BRIDGE_EDIT_DETACH,
         BRIDGE_EDIT_TOGGLE, BRIDGE_EDIT_DESTROY };
-    const uint32_t e = rules_below(r, FILTERED_ENTITIES);
+    const uint32_t any = rules_below(r, FILTERED_ROOM);
+    const uint32_t e = f->ids[any] ? any : any % FILTERED_ENTITIES;
     enum bridge_edit_kind kind = KINDS[rules_below(r, 6)];
     const uint32_t last = FILTERED_TYPES - 1;
     const uint32_t k = kind == BRIDGE_EDIT_TOGGLE ? last : rules_below(r,
         FILTERED_TYPES);
-    const uint32_t value = !f->on[e];
-    bridge_edit_t x;
 
     if (!f->ids[e])
         return (!bridge_spawn(f->w.h.w, ME, &f->ids[e], 1)
             || kept_fail(t, "no spawn: %s", plan_heard.error));
     if (kind == BRIDGE_EDIT_TOGGLE && !(f->has[e] >> last & 1))
         kind = BRIDGE_EDIT_ATTACH;
-    x = (bridge_edit_t){ kind, f->types[k], f->ids[e], &value };
-    if (bridge_write(f->w.h.w, ME, &x, 1))
-        return (kept_fail(t, "no write: %s", plan_heard.error));
-    follow(f, e, k, &x, value != 0);
-    return (true);
+    return (make(f, e, kind, k, t));
 }
 
 static void count_ticks(filtered_t *f)
@@ -136,15 +176,35 @@ static bool age(filtered_t *f, rules_rng_t *r, rules_try_t *t)
     return (ok || kept_fail(t, "no tick: %s", plan_heard.error));
 }
 
+/*
+** A reload gives other systems, or the same ones. The lists of a system hold
+** nothing of the one that had its place. Each system is on before it goes.
+*/
+static bool reload(filtered_t *f, rules_rng_t *r, rules_try_t *t)
+{
+    bool ok = true;
+
+    if (rules_below(r, 2))
+        return (load(f, true, t));
+    for (uint32_t i = 0; ok && i < f->count; i++)
+        ok = !f->s[i].off || !bridge_set_system(f->w.h.w, f->s[i].index,
+            true);
+    f->plan.count = 0;
+    memset(f->s, 0, sizeof(f->s));
+    filtered_draw(f, r);
+    return ((ok || kept_fail(t, "no switch: %s", plan_heard.error))
+        && load(f, true, t));
+}
+
 static bool step(filtered_t *f, rules_rng_t *r, rules_try_t *t)
 {
-    const uint32_t what = rules_below(r, 24);
+    const uint32_t what = rules_below(r, 28);
     const uint32_t i = rules_below(r, f->count);
 
     if (what < 12)
         return (edit(f, r, t));
     if (what == 12)
-        return (load(f, true, t));
+        return (reload(f, r, t));
     if (what == 13)
         return (age(f, r, t));
     if (what < 16) {
@@ -152,6 +212,8 @@ static bool step(filtered_t *f, rules_rng_t *r, rules_try_t *t)
         return (!bridge_set_system(f->w.h.w, f->s[i].index, !f->s[i].off)
             || kept_fail(t, "no switch: %s", plan_heard.error));
     }
+    if (what > 23)
+        return (succeed(f, r, t));
     count_ticks(f);
     plan_forget();
     if (bridge_run_phase(f->w.h.w, PHASES[what % 2]))
@@ -163,11 +225,13 @@ static bool step(filtered_t *f, rules_rng_t *r, rules_try_t *t)
 ** A system with a term of BRIDGE_CHANGED walks the tables of which a filtered
 ** column changed since its last run, and no other: *Changed columns* of
 ** docs/extern/bridge_abi.h.md. A model marks each column at an attach, at a
-** toggle of the host, at a run of a system that writes it, and at a move.
+** toggle of the host, at a run of a system that writes it, at a clone, and at
+** a move.
 */
 bool rules_filtered(rules_try_t *t)
 {
     static filtered_t f;
+    static uint32_t copied;
     rules_rng_t r = { t->seed ^ 0xbf58476d1ce4e5b9ull };
     bool ok = true;
 
@@ -180,6 +244,8 @@ bool rules_filtered(rules_try_t *t)
         for (uint32_t i = 0; !ok && i < f.plan.count; i++)
             printf("filtered: %s\n", f.plan.lines[i]);
         plan_close(&f.w);
+        copied += f.copied;
     }
+    rules_need("a clone that a system made", copied);
     return (ok);
 }

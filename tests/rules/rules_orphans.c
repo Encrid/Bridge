@@ -13,6 +13,8 @@
 ** entities that carry it go too: docs/extern/bridge_abi.h.md,
 ** *bridge_on_unload*. An entity that goes ends what names it: a field of
 ** clear is 0, and a cascade takes its holder. The world takes its own image.
+** The module declares pb:More after it, with a policy of its own. An unload
+** takes the types from the last one to the first.
 */
 constexpr uint32_t ORPHANS_IDS = 10;
 constexpr uint32_t ORPHANS_WORLDS = 8;
@@ -21,14 +23,14 @@ constexpr uint32_t ORPHANS_CROWD = 300;
 static const char ME[] = "pa:one@0.1.0";
 static const char OTHER[] = "pb:two@0.1.0";
 
-enum orphans_type { HAS_STAY, HAS_GONE };
+enum orphans_type { HAS_STAY, HAS_GONE, HAS_MORE };
 
 /* A name is the place of an entity plus 1, and 0 for none. */
 typedef struct {
     plan_world_t w;
-    enum bridge_on_unload policy;
+    enum bridge_on_unload policy[3];
     uint64_t ids[ORPHANS_IDS];
-    bool has[ORPHANS_IDS][2];
+    bool has[ORPHANS_IDS][3];
     uint32_t names[ORPHANS_IDS][2][2];
     bool dead[ORPHANS_IDS];
     uint32_t cleared;
@@ -44,12 +46,16 @@ static bool open_world(orphans_t *s, rules_rng_t *r, uint32_t turn)
         { .identity = OTHER, .file = "planned-two" } };
     plan_t p[2] = {};
 
-    s->policy = (enum bridge_on_unload)(1 + turn % 3);
+    s->policy[HAS_GONE] = (enum bridge_on_unload)(1 + turn % 3);
+    s->policy[HAS_MORE] = (enum bridge_on_unload)(1 + turn / 9 % 3);
     plan_add(&p[0], "t 1 %u 16 8 pa:Stay { bridge_ref_clear_t a; "
         "bridge_ref_cascade_t b; }", STORAGES[rules_below(r, 3)]);
-    plan_add(&p[1], "p %u", s->policy);
+    plan_add(&p[1], "p %u", s->policy[HAS_GONE]);
     plan_add(&p[1], "t 1 %u 16 8 pb:Gone { bridge_ref_clear_t a; "
         "bridge_ref_clear_t b; }", STORAGES[turn / 3 % 3]);
+    plan_add(&p[1], "p %u", s->policy[HAS_MORE]);
+    plan_add(&p[1], "t 1 %u 12 4 pb:More { bridge_text_t s; uint32_t v; }",
+        STORAGES[rules_below(r, 3)]);
     s->w.wide = true;
     return (!plan_open(&s->w) && !plan_load(&s->w, &p[0], &m[0])
         && !plan_load(&s->w, &p[1], &m[1])
@@ -59,18 +65,22 @@ static bool open_world(orphans_t *s, rules_rng_t *r, uint32_t turn)
 /* The first entity carries only the type that goes. */
 static bool fill(orphans_t *s, rules_rng_t *r, uint32_t k)
 {
-    static const char *const NAMES[2] = { "pa:Stay", "pb:Gone" };
-    uint64_t values[ORPHANS_IDS][2];
+    static const char *const NAMES[3] = { "pa:Stay", "pb:Gone",
+        "pb:More" };
+    uint64_t values[ORPHANS_IDS][3] = {};
     bridge_edit_t e[ORPHANS_IDS];
     uint32_t n = 0;
 
     for (uint32_t i = 0; i < ORPHANS_IDS; i++) {
-        s->has[i][k] = i ? rules_below(r, 3) >= 1 + k : k == HAS_GONE;
-        for (uint32_t f = 0; s->has[i][k] && f < 2; f++) {
+        s->has[i][k] = i ? rules_below(r, 6) >= 2 + 2 * (k == HAS_GONE)
+            : k == HAS_GONE;
+        for (uint32_t f = 0; s->has[i][k] && k < HAS_MORE && f < 2; f++) {
             s->names[i][k][f] = rules_below(r, ORPHANS_IDS + 1);
             values[i][f] = s->names[i][k][f] ? s->ids[s->names[i][k][f] - 1]
                 : 0;
         }
+        if (k == HAS_MORE)
+            values[i][0] = (uint64_t)(1 + rules_below(r, 12)) << 32 | 12;
         if (s->has[i][k])
             e[n++] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, plan_find_type(
                 s->w.h.w, NAMES[k]), s->ids[i], values[i] };
@@ -79,14 +89,16 @@ static bool fill(orphans_t *s, rules_rng_t *r, uint32_t k)
 }
 
 /* Each entity that the policy takes goes, then each cascade that names one. */
-static void unload(orphans_t *s)
+static void unload(orphans_t *s, enum orphans_type k)
 {
     bool more = true;
+    bool others;
 
     for (uint32_t i = 0; i < ORPHANS_IDS; i++) {
-        s->dead[i] = s->has[i][HAS_GONE] && (s->policy == BRIDGE_DELETE
-            || (s->policy == BRIDGE_SWEEP && !s->has[i][HAS_STAY]));
-        s->has[i][HAS_GONE] = false;
+        others = s->has[i][HAS_STAY] || s->has[i][HAS_GONE + HAS_MORE - k];
+        s->dead[i] |= s->has[i][k] && (s->policy[k] == BRIDGE_DELETE
+            || (s->policy[k] == BRIDGE_SWEEP && !others));
+        s->has[i][k] = false;
     }
     while (more) {
         more = false;
@@ -148,6 +160,9 @@ static bool judge(orphans_t *s, rules_try_t *t)
         }
     }
     (void)bridge_usage(s->w.h.w, &used, nullptr);
+    if (used.heap)
+        return (kept_fail(t, "%lld bytes of the heap are in use, and no type "
+            "has a list", (long long)used.heap));
     return (used.references == fields || kept_fail(t, "%lld references are in "
         "use, and the model has %u", (long long)used.references, fields));
 }
@@ -226,10 +241,11 @@ bool rules_orphans(rules_try_t *t)
         s = (orphans_t){};
         ok = (open_world(&s, &r, (uint32_t)t->seed
             * ORPHANS_WORLDS + i) && fill(&s, &r, HAS_STAY)
-            && fill(&s, &r, HAS_GONE)) || kept_fail(t, "no world: %s",
+            && fill(&s, &r, HAS_GONE) && fill(&s, &r, HAS_MORE)) || kept_fail(t, "no world: %s",
             plan_heard.error);
         if (ok) {
-            unload(&s);
+            unload(&s, HAS_MORE);
+            unload(&s, HAS_GONE);
             ok = !bridge_unload(s.w.h.w, OTHER) || kept_fail(t, "no unload: "
                 "%s", plan_heard.error);
         }

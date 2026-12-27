@@ -26,6 +26,8 @@ constexpr uint32_t JOINED_STEPS = 9;
 constexpr uint32_t JOINED_ROUNDS = 12;
 constexpr uint64_t JOINED_HEAD = 40;
 constexpr uint32_t JOINED_SPACE = 7;
+constexpr uint32_t JOINED_FULL = 4;
+constexpr uint32_t JOINED_FILLS = 16;
 
 static const char *const ID[JOINED_MODULES] = { "pa:one@0.1.0",
     "pb:two@0.1.0", "pc:three@0.1.0" };
@@ -71,6 +73,7 @@ static bool load(joined_t *s, uint32_t which, uint32_t types)
         if (types >> k & 1)
             plan_add(&p, "t 1 %u %u 4 %.2s:N%u { uint32_t v[%u]; }",
                 STORAGES[k], 4 * lens[k], ID[which], k, lens[k]);
+    plan_add(&p, "t 1 1 8 4 %.2s:L { bridge_text_t name; }", ID[which]);
     plan_add(&p, "s update %u.1.1 - -", (types & 7) == 4);
     plan_add(&p, "o %u %u.1.1 - - -", (uint32_t)BRIDGE_ON_ATTACH,
         (types & 7) == 4);
@@ -257,6 +260,60 @@ static bool carry(joined_t *a, joined_t *b, int64_t since, rules_try_t *t)
     return (ok);
 }
 
+static void set_full(host_t *h, [[maybe_unused]] void *ud)
+{
+    h->cfg.budget.types = JOINED_FULL * JOINED_FILLS;
+}
+
+/* Loads modules until the world has as many types as its budget holds. */
+static bool fill_types(plan_world_t *w)
+{
+    static const char *const FILES[JOINED_FULL] = { "planned",
+        "planned-two", "planned-three", "planned-four" };
+    static const char *const IDS[JOINED_FULL] = { "pa:one@0.1.0",
+        "pb:two@0.1.0", "pc:three@0.1.0", "pd:four@0.1.0" };
+    bool ok = true;
+
+    for (uint32_t i = 0; ok && i < JOINED_FULL; i++) {
+        const plan_module_t m = { .identity = IDS[i], .file = FILES[i] };
+        plan_t p = {};
+
+        for (uint32_t k = 0; k < JOINED_FILLS; k++)
+            plan_add(&p, "t 1 1 4 4 %.2s:F%u { uint32_t v; }", IDS[i], k);
+        ok = !plan_load(w, &p, &m);
+    }
+    return (ok && bridge_count_types(w->h.w)
+        == (int)(JOINED_FULL * JOINED_FILLS));
+}
+
+/*
+** A world with all the types of its budget seeds a peer of that budget. The 64
+** types are of the plans, so no types come before them.
+*/
+static bool judge_full(rules_try_t *t)
+{
+    static plan_world_t w[2];
+    const bool far = plan_room.far;
+    rules_bytes_t image = {};
+    bool ok = true;
+
+    plan_room.far = false;
+
+    for (uint32_t i = 0; ok && i < 2; i++) {
+        w[i] = (plan_world_t){ .wide = true, .set = set_full };
+        ok = !plan_open(&w[i]) && (!i || !bridge_seed_image(w[i].h.w,
+            image.at, (uint64_t)image.len)) && fill_types(&w[i]);
+        if (ok && !i)
+            image = rules_take(w[i].h.w, -1);
+    }
+    free(image.at);
+    ok = ok || kept_fail(t, "no seed of a full world: %s", plan_heard.error);
+    plan_close(&w[1]);
+    plan_close(&w[0]);
+    plan_room.far = far;
+    return (ok);
+}
+
 /* The modules in the order of the server, after the seed of its image. */
 static bool join(joined_t *a, joined_t *b, bool seeds, rules_try_t *t)
 {
@@ -266,7 +323,7 @@ static bool join(joined_t *a, joined_t *b, bool seeds, rules_try_t *t)
 
     *b = (joined_t){ .w = { .wide = true, .roomy = true } };
     memcpy(b->share, a->share, sizeof(b->share));
-    ok = !plan_open(&b->w);
+    ok = !(seeds ? plan_open_seeded(&b->w) : plan_open(&b->w));
     plan_forget();
     ok = ok && (!seeds || !bridge_seed_image(b->w.h.w, image.at,
         (uint64_t)image.len));
@@ -342,7 +399,7 @@ static bool load_strange(const joined_t *a, rules_try_t *t)
 
     s = (joined_t){ .w = { .wide = true, .roomy = true }, .strange = true };
     memcpy(s.share, a->share, sizeof(s.share));
-    ok = !plan_open(&s.w) && !bridge_seed_image(s.w.h.w, image.at,
+    ok = !plan_open_seeded(&s.w) && !bridge_seed_image(s.w.h.w, image.at,
         (uint64_t)image.len);
     free(image.at);
     for (uint32_t i = 0; ok && i < 2 * JOINED_MODULES; i++) {
@@ -379,7 +436,7 @@ static bool load_small(const joined_t *a, uint32_t which, rules_try_t *t)
     s = (joined_t){ .w = { .wide = true, .roomy = true, .set = set_small },
         .strange = true };
     memcpy(s.share, a->share, sizeof(s.share));
-    ok = !plan_open(&s.w) && !bridge_seed_image(s.w.h.w, image.at,
+    ok = !plan_open_seeded(&s.w) && !bridge_seed_image(s.w.h.w, image.at,
         (uint64_t)image.len) && load(&s, which, a->has[which])
         && !bridge_spawn(s.w.h.w, ID[which], s.ids, 1);
     free(image.at);
@@ -424,6 +481,36 @@ static bool judge_changes(joined_t *a, uint32_t since, uint32_t changed,
     return (true);
 }
 
+/*
+** The peer runs as the server does. Its types are in the places of the server
+** now, and a module of a plan sees each of them there. Such a module keeps the
+** place of its share in its own memory, which no image has. So the peer writes
+** another share than the server: the space is not compared.
+*/
+static bool run_peer(joined_t s[3], rules_try_t *t)
+{
+    rules_bytes_t own[2] = {};
+    uint64_t at[2] = {};
+    uint64_t len[2] = {};
+    bool ok = carry(&s[0], &s[1], -1, t);
+
+    for (uint32_t i = 0; ok && i < 2; i++) {
+        ok = !bridge_run_phase(s[i].w.h.w, "update") || kept_fail(t,
+            "world %u does not run: %s", i, plan_heard.error);
+        own[i] = rules_take(s[i].w.h.w, -1);
+    }
+    for (uint32_t id = 0; ok && id < RULES_SECTIONS; id++) {
+        for (uint32_t i = 0; i < 2; i++)
+            len[i] = rules_section(own[i], id, &at[i]);
+        ok = id == JOINED_SPACE || (len[0] == len[1] && !memcmp(own[0].at
+            + at[0], own[1].at + at[1], len[0] + 16)) || kept_fail(t, "a "
+            "peer that runs has another section %u than its server", id + 1);
+    }
+    free(own[0].at);
+    free(own[1].at);
+    return (ok);
+}
+
 static bool follow(joined_t s[3], rules_rng_t *r, rules_try_t *t)
 {
     rules_bytes_t own[2];
@@ -456,7 +543,7 @@ static bool follow(joined_t s[3], rules_rng_t *r, rules_try_t *t)
     ok = ok && rules_same(own[0], own[1], t, "a twin that no one takes from");
     free(own[0].at);
     free(own[1].at);
-    return (ok);
+    return (ok && run_peer(s, t));
 }
 
 bool rules_joined(rules_try_t *t)
@@ -470,6 +557,8 @@ bool rules_joined(rules_try_t *t)
     /* It judges the marks of the rows, which an apply drops. */
     inputs_stay();
     memset(s, 0, sizeof(s));
+    plan_room.leaves = true;
+    ok = judge_full(t);
     for (uint32_t i = 0; ok && i < 3; i += 2) {
         r.state = draw + 1;
         ok = open_server(&s[i], draw, t) && age(&s[i], &r, t);

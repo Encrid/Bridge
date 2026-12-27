@@ -151,6 +151,7 @@ bool rules_refail(rules_try_t *t)
     rules_rng_t r = { t->seed ^ 0x8ebc6af09c88c6e3ull };
     bool ok;
 
+    plan_room.leaves = true;
     s = (handover_t){ .plain = true, .fatal = !rules_below(&r, 4) };
     s.given[HANDOVER_SENT] = rules_below(&r, 4);
     s.given[HANDOVER_COUNT] = 2 + rules_below(&r, 11);

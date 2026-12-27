@@ -112,3 +112,33 @@ bool planned_see_table(const test_api_t *api)
                     || sees_cells(api, i));
     return (ok);
 }
+
+/*
+** Changes the first item of a list: of the first type, a singleton, or of the
+** first row that sa walks, whose head is at list. With 2 it changes an item in
+** the row too. The run after it gives the item its old value again. A
+** direct-indexed type has its value of entity 1 changed.
+*/
+void planned_flip_item(const test_api_t *api, uint8_t *list)
+{
+    const bridge_query_t *q = test_get_query(api, planned.systems[0]);
+    const uint32_t at = get_number(api, test_get_header(api)->lists, 0);
+    const bridge_list_record_t *l = (const void *)(api->shared_base + at);
+    const bridge_list_cell_t *cell = (const void *)(api->shared_base
+        + l->cells);
+    uint64_t id = 0;
+
+    if (planned.kinds[0] == BRIDGE_DIRECT_INDEXED)
+        api->shared_base[test_get_cells(api, planned.types[0])
+            + planned.sizes[0]] ^= 1;
+    if (planned.kinds[0] != BRIDGE_SINGLETON && !list)
+        return;
+    if (planned.kinds[0] != BRIDGE_SINGLETON)
+        memcpy(&id, api->shared_base + get_blocks(api)[test_get_span(api, q,
+            0, 1)[0]], sizeof(id));
+    cell += (uint32_t)id * l->count;
+    if (cell->at)
+        api->shared_base[cell->at] ^= 1;
+    else if (list && planned.counted[2] == 2)
+        list[sizeof(bridge_items_t)] ^= 1;
+}

@@ -13,7 +13,8 @@
 ** another module too. The budget has room for the rows of all, but not always
 ** to join them, or for a husk. Each entity then keeps its other value, and the
 ** record tells how many rows stay apart or lose only the type:
-** docs/extern/bridge_abi.h.md, *When a type goes*.
+** docs/extern/bridge_abi.h.md, *When a type goes*. A system that skips while no
+** entity has the other type still runs, and walks each of them.
 */
 constexpr uint32_t STRIPS_IDS = 40;
 constexpr uint32_t STRIPS_WORLDS = 16;
@@ -41,6 +42,7 @@ static void set_tables(host_t *h, void *ud)
     const strips_t *s = ud;
 
     h->cfg.budget.tables = 1 + (s->alone != 0) + 8 * s->tag;
+    h->cfg.track_changes = BRIDGE_TRUE;
 }
 
 /*
@@ -108,6 +110,8 @@ static bool open_with(strips_t *s, uint64_t columns)
         + 8 * (s->policy == BRIDGE_DELETE), 4 * s->words, s->words);
     if (s->tag)
         plan_add(&p, "t 1 1 4 4 pa:Z { uint32_t v; }");
+    plan_add(&p, "n 1");
+    plan_add(&p, "s update 0.1.1 - -");
     if (!plan_open(&s->w) && !plan_load(&s->w, &p, &a) && load_third(s)
         && load_second(s)
         && !bridge_spawn(s->w.h.w, FIRST, s->ids, s->both + s->alone)
@@ -174,6 +178,40 @@ static bool judge(const strips_t *s, uint32_t told, bool tells,
             "of %u rows", tables, told));
     return (!told || told == s->both || kept_fail(t, "policy %u: the record "
         "tells of %u rows, and %u had the type", s->policy, told, s->both));
+}
+
+/*
+** The rows of a table changed since the tick, as each entity of it lost a
+** type. An entity that comes later joins the table that the strip left.
+*/
+static bool judge_left(strips_t *s, uint32_t since, bool wide, rules_try_t *t)
+{
+    static const uint32_t value[16];
+    bridge_changed_t c[16];
+    bridge_table_row_t rows[4];
+    const int n = bridge_read_changes(s->w.h.w, since, c, 16);
+    bridge_edit_t e = { BRIDGE_EDIT_ATTACH, plan_find_type(s->w.h.w, "pa:A"),
+        0, value };
+    const int tables = bridge_list_tables(s->w.h.w, rows, 4);
+    uint32_t changed = 0;
+
+    for (int i = 0; i < n && i < 16; i++)
+        for (int k = 0; k < tables && k < 4; k++)
+            changed += c[i].type == BRIDGE_CHANGED_ROWS
+                && c[i].table == rows[k].table;
+    if (!changed)
+        return (kept_fail(t, "each entity of a table lost a type, and no "
+            "table of %d has rows that changed", tables));
+    if (!wide)
+        return (true);
+    if (bridge_spawn(s->w.h.w, FIRST, &e.id, 1)
+        || bridge_write(s->w.h.w, FIRST, &e, 1)
+        || bridge_list_tables(s->w.h.w, nullptr, 0) != tables
+        || bridge_read_value(s->w.h.w, e.id, e.type, (bridge_buffer_t){}) != 1)
+        return (kept_fail(t, "an entity does not join the table of its type "
+            "after a strip: %s", plan_heard.error));
+    e.kind = BRIDGE_EDIT_DESTROY;
+    return (!bridge_write(s->w.h.w, FIRST, &e, 1));
 }
 
 /*
@@ -248,6 +286,21 @@ static bool strip_both(strips_t *s, rules_try_t *t)
     return (ok && judge(s, 0, false, t));
 }
 
+/* The system of the first module walks each entity that has its type. */
+static bool run_first(const strips_t *s, rules_try_t *t)
+{
+    uint32_t rows = 0;
+
+    plan_forget();
+    if (bridge_run_phase(s->w.h.w, "update"))
+        return (kept_fail(t, "no phase: %s", plan_heard.error));
+    for (uint32_t i = 0; i < plan_heard.count && i < PLAN_HEARD; i++)
+        rows += strcmp(plan_heard.r[i].text, "ran") ? 0
+            : plan_heard.r[i].arg[0];
+    return (rows == s->both + s->alone || kept_fail(t, "policy %u: a system "
+        "walks %u entities of %u and %u", s->policy, rows, s->both, s->alone));
+}
+
 bool rules_strips(rules_try_t *t)
 {
     static strips_t s;
@@ -256,6 +309,7 @@ bool rules_strips(rules_try_t *t)
     static uint32_t tags;
     rules_rng_t r = { t->seed ^ 0xcbbb9d5dc1059ed8ull };
     uint32_t told;
+    uint32_t since;
     bool ok = true;
 
     for (uint32_t i = 0; ok && i < STRIPS_WORLDS; i++) {
@@ -268,13 +322,15 @@ bool rules_strips(rules_try_t *t)
             : 1 << 16))
             continue;
         plan_forget();
+        since = (uint32_t)bridge_read_tick(s.w.h.w);
         ok = !bridge_unload(s.w.h.w, SECOND) || kept_fail(t, "no unload: %s",
             plan_heard.error);
         told = read_told(&s);
         apart += s.policy == BRIDGE_STRIP && told;
         bare += s.policy == BRIDGE_DELETE && told;
-        ok = ok && judge(&s, told, true, t) && (i % 4 || strip_again(&s, t))
-            && (i % 4 != 2 || strip_both(&s, t));
+        ok = ok && judge(&s, told, true, t)
+            && judge_left(&s, since, i % 4 == 0, t) && (i % 4 || strip_again(&s, t))
+            && (i % 4 != 2 || strip_both(&s, t)) && run_first(&s, t);
         plan_close(&s.w);
     }
     for (uint32_t i = 0; ok && i < STRIPS_TAGS; i++) {
