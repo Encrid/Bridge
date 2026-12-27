@@ -14,6 +14,9 @@ What the old instances hold tells who found a type and who declared it: the poli
 A type can also have a field of a type that another member declares. If that type changes, the one with the field is laid out again, and it needs the new layout then.
 So a member that declares such a type, and not the type of the field, waits in the same way.
 
+The field can be deeper, below a type that no module declares any more. The new version of the member can state that type again, and then needs the new layout too.
+So `reach_fields` follows the fields of each type of a member down, level by level. Each type gets its `level` once, so the steps are at most as many as the types.
+
 ## The order
 
 Each step takes the first member that waits for no member that is left.
@@ -26,7 +29,8 @@ A new version can also find a type that its old version did not. Nothing tells o
 
 | Function | Result |
 | --- | --- |
-| `is_of` | Whether type `i` of a module is a found type that another one declared, or has a field of such a type. |
+| `reach` | Gives the next level to each type that a type of one level has a field of. Tells if there was one. |
+| `reach_fields` | Gives level 1 to the types that a module declares, a higher one to each type that these hold, and 0 to the others. |
 | `waits_for` | Whether a module has a type that another one must declare first. |
 | `waits` | Whether a member waits for one of the members that are left. |
 | `reload_lead` | Puts each member after those that declared a type that it found. |

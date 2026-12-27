@@ -9,6 +9,12 @@ Each type must have the same id, slot, storage, size, fingerprint and name as in
 When a type differs, the read goes back to the first type, and `storage_say_moved` gives the reason: `docs/intern/storage/storage_say_moved.c.md`.
 A peer that loads its modules in another order gets other ids, and this reason tells it so: `docs/extern/bridge.h.md`, *bridge_seed_image*.
 
+## From a storage id to a type
+
+`storage_find_declared` follows `declared` of the storage type at that id, and walks no list.
+A storage type and its record live equally long. `abi_make_type` makes the two together, and `delete_type` ends them together: `docs/intern/module/module_types.c.md`.
+If a later change ends one of them alone, `declared` leads to freed memory.
+
 ## Functions
 
 | Function | Result |

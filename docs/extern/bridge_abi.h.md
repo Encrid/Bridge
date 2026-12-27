@@ -1544,7 +1544,7 @@ At a reload, the new instance can declare a type with another layout or with ano
 If another loaded module declares the type, the reload fails, and the record names the other modules.
 To change such a type, reload every module that declares it as one list, or unload the others first.
 A declarer left out of the list blocks the change, and the record names it.
-If this module alone declares the type, Bridge moves its rows to the new layout: all of them, or none.
+If this module alone declares the type, or no module does, Bridge moves its rows to the new layout: all of them, or none.
 Bridge matches the fields by their names, and by the old names that the descriptor states: `docs/extern/bridge_schema.h.md`, *Renamed fields*.
 
 | Change | Result |
@@ -1562,9 +1562,13 @@ Bridge matches the fields by their names, and by the old names that the descript
 | A constant of an enum or a bitmask gone, or with another value | The reload fails. A constant added is nothing. |
 | An enum or a bitmask of another integer | The reload fails. |
 | A type of another kind | The reload fails. |
-| A type that a component of another module has a field of | The reload fails. |
+| A type that a component of another module has a field of, at any depth | The reload fails. |
 
-Bridge also lays out again a component with a field of a type that changed.
+Bridge also lays out again a component with a field of a type that changed, when a new instance declares the component.
+
+A type stays after its last declarer goes, while another type has a field of it. No other module blocks a change below such a type if each holder is in the list.
+A holder then takes the new layout only if a module of the list also declares each type between the two.
+
 The bytes that the compiler leaves between two fields are no value. A move to a new layout keeps them or clears them.
 A loss needs its name in `losses` of the config: `docs/extern/bridge.h.md`, *The losses*.
 Else the reload fails, and the record names each loss and how many rows hold it.
