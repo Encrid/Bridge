@@ -35,8 +35,6 @@ static void copy_marks(const storage_t *r, const storage_saved_t *s, bool back)
         at = copy_row(at, r->stamps, 4u * room, rows);
     }
     for (uint32_t t = 1; at && t < s->was.table_high; t++) {
-        if (is_empty(s, t) && r->col_hash)
-            at = copy_row(at, r->col_hash + t * room, 8u * room, back);
         if (is_empty(s, t) && r->stamps)
             at = copy_row(at, r->stamps + t * room, 4u * room, back);
     }
@@ -48,7 +46,7 @@ bool storage_save_marks(const storage_t *r, storage_saved_t *s)
 
     for (uint32_t t = 1; t < s->was.table_high; t++)
         n += is_empty(s, t);
-    s->marks = malloc(n * 12u * r->type_room
+    s->marks = malloc(n * 4u * r->type_room
         + (size_t)4 * (r->table_room + 1u));
     copy_marks(r, s, false);
     return (s->marks != nullptr);

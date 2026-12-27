@@ -20,7 +20,8 @@ A delete destroys each carrier of the component as a destroy does: `docs/extern/
 `storage_delete_carriers` takes the steps of a barrier, with no queue and no value:
 
 1. It folds each carrier with `fold_carrier`, through `storage_visit_carriers`.
-2. `fold_carrier` starts the fold of the entity, takes the component out, and calls `fold_husk`.
+2. `fold_carrier` starts the fold of the entity, and calls `fold_husk`.
+   The component is not in `husk_types` then, so the husk does not keep it.
 3. `reserve_all` finds a table and room for each husk. A husk without room stays as it was.
 4. `tell_all` tells the observers. `storage_doom_changed` marks the blocks of each list that the entity loses, also those of the types of other modules.
    Then `place_all` places each entity that does not stay as it was.
@@ -38,5 +39,5 @@ A carrier that is a husk keeps its other types of `husk_types`, or goes when non
 | Function | Result |
 | --- | --- |
 | `storage_let_keep` | Puts a type in `husk_types` when `keep` is true. Else it takes the type out of the set. Puts it in the set of `get_uncopied` when `keep` is true or `copied` false, and else takes it out. |
-| `fold_carrier` | Folds the delete of the carrier at `index`, as `storage_visit_carriers` calls it. The context is the deleted type. |
+| `fold_carrier` | Folds the delete of the carrier at `index`, as `storage_visit_carriers` calls it. |
 | `storage_delete_carriers` | Destroys each carrier of a type as a destroy does, through the steps of a barrier. Gives how many carriers are left for want of room for their husks. |
