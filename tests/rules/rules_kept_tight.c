@@ -5,6 +5,8 @@
 */
 #include <stdio.h>
 
+#include <string.h>
+
 #include "rules_kept.h"
 
 /*
@@ -13,11 +15,15 @@
 ** bytes less, or with only those of its load, Bridge stops the module with the
 ** text of the spans, and the other module runs: docs/extern/bridge.h.md, *The
 ** private memory*. What the finds need can be more than 1 page of the system,
-** so a write past the spans ends the program.
+** so a write past the spans ends the program. A module that reads 1 table more
+** at each barrier has room for its spans one after the other, and not for the
+** places that they left.
 */
 constexpr uint32_t TIGHT_TYPES = 9;
 constexpr uint32_t TIGHT_WORLDS = 3;
 constexpr uint32_t TIGHT_PAGE = 1 << 16;
+constexpr uint32_t TIGHT_SETS = 8;
+constexpr uint32_t TIGHT_READERS = 4;
 
 static const char FIRST[] = "pa:one@0.1.0";
 static const char SECOND[] = "pb:two@0.1.0";
@@ -41,7 +47,8 @@ static void set_tables(host_t *h, void *ud)
     const tight_t *s = ud;
 
     h->cfg.budget.tables = s->tables;
-    h->cfg.budget.types = 2 * TIGHT_TYPES + 2;
+    h->cfg.budget.types = 2 * TIGHT_TYPES + 2 + (plan_room.far
+        ? PLAN_FILLS : 0);
     h->cfg.budget.messages = 4096;
     h->cfg.budget.sparse_sets = TIGHT_TYPES;
     h->cfg.budget.direct_indexed = TIGHT_TYPES;
@@ -146,12 +153,88 @@ static bool try_world(tight_t *s, rules_rng_t *r, rules_try_t *t)
             t));
 }
 
+/* A new entity has pa:T0, and the types of the bits of k. */
+static bool add_table(const tight_t *s, uint32_t k)
+{
+    static const uint32_t value = 1;
+    bridge_edit_t e[4];
+    uint64_t id;
+    uint32_t n = 0;
+
+    if (bridge_spawn(s->w.h.w, FIRST, &id, 1))
+        return (false);
+    for (uint32_t i = 0; i < 4; i++)
+        if (!i || k >> (i - 1) & 1)
+            e[n++] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, plan_find_type(
+                s->w.h.w, GRANTS[i]), id, &value };
+    return (!bridge_write(s->w.h.w, FIRST, e, n));
+}
+
+static bool load_readers(tight_t *s)
+{
+    const plan_module_t a = { .identity = FIRST, .file = "planned" };
+    const plan_module_t b = { .identity = SECOND, .file = "planned-two",
+        .reads = GRANTS, .read_count = 1, .state = set_spans, .ud = s };
+    plan_t p = {};
+
+    for (uint32_t k = 0; k < 4; k++)
+        plan_add(&p, "t 1 1 4 4 %s { uint32_t v; }", GRANTS[k]);
+    if (plan_load(&s->w, &p, &a))
+        return (false);
+    for (uint32_t k = 0; k < s->own; k++)
+        if (!add_table(s, k))
+            return (false);
+    p = (plan_t){};
+    plan_add(&p, "f %s 4", GRANTS[0]);
+    for (uint32_t k = 0; k < TIGHT_READERS; k++)
+        plan_add(&p, "s update 0.1.1 - -");
+    return (!plan_load(&s->w, &p, &b));
+}
+
+/* Each reader walks count tables of 1 row. */
+static bool judge_readers(const tight_t *s, uint32_t count, rules_try_t *t)
+{
+    uint32_t right = 0;
+
+    plan_forget();
+    if (bridge_run_phase(s->w.h.w, "update"))
+        return (kept_fail(t, "no phase: %s", plan_heard.error));
+    for (uint32_t i = 0; i < plan_heard.count && i < PLAN_HEARD; i++)
+        right += !strcmp(plan_heard.r[i].text, "ran")
+            && plan_heard.r[i].arg[0] == count
+            && plan_heard.r[i].arg[1] == count;
+    return (right == TIGHT_READERS || kept_fail(t, "%u of %u systems walk %u "
+        "tables in spans of %lld bytes: %s", right, TIGHT_READERS, count,
+        (long long)s->spans, plan_heard.error));
+}
+
+/* A world where own tables come before the module, and the others after it. */
+static bool run_readers(tight_t *s, uint32_t own, int64_t spans,
+    rules_try_t *t)
+{
+    bool ok;
+
+    s->own = own;
+    s->spans = spans;
+    s->tables = 2 * TIGHT_SETS;
+    s->w = (plan_world_t){ .wide = true, .set = set_tables, .ud = s };
+    ok = (!plan_open(&s->w) && load_readers(s)) || kept_fail(t,
+        "no readers: %s", plan_heard.error);
+    for (uint32_t k = own; ok && k < TIGHT_SETS; k++)
+        ok = (add_table(s, k) || kept_fail(t, "no table: %s",
+            plan_heard.error)) && judge_readers(s, k + 1, t);
+    s->most = ok ? get_peak(s) : 0;
+    plan_close(&s->w);
+    return (ok);
+}
+
 bool rules_tight(rules_try_t *t)
 {
     static tight_t s;
     rules_rng_t r = { t->seed ^ 0x3c6ef372fe94f82bull };
     bool ok = true;
 
+    plan_room.leaves = true;
     for (uint32_t i = 0; ok && i < TIGHT_WORLDS; i++) {
         s.tables = 1 + rules_below(&r, i ? 256 : 20'000);
         s.types = i ? 1 + rules_below(&r, TIGHT_TYPES) : TIGHT_TYPES;
@@ -161,5 +244,7 @@ bool rules_tight(rules_try_t *t)
             s.storage[k] = 1 + rules_below(&r, BRIDGE_MESSAGE);
         ok = try_world(&s, &r, t);
     }
-    return (ok);
+    return (ok && run_readers(&s, TIGHT_SETS, 1 << 16, t)
+        && run_readers(&s, rules_below(&r, TIGHT_SETS), (s.most + 7ll)
+        & ~7ll, t));
 }

@@ -118,6 +118,7 @@ bool rules_swept(rules_try_t *t)
 
     peer = (swept_t){ .call = (enum swept_call)(pair % SWEPT_CALLS),
         .draw = t->seed * 0x9e3779b97f4a7c15ull };
+    plan_room.far &= peer.call != SWEPT_SEED;
     refusals = 0;
     ok = swept_peer(&peer, t) && twin(&peer, lies, &want[0], t)
         && twin(&peer, true, &want[1], t);

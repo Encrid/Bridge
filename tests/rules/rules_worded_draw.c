@@ -15,8 +15,9 @@ const worded_type_t WORDED_TYPE[WORDED_TYPES] = {
     { "int32_t", 4, 4 }, { "uint32_t", 4, 4 }, { "int64_t", 8, 8 },
     { "uint64_t", 8, 8 }, { "float", 4, 4 }, { "double", 8, 8 },
     { "En", 1, 1 }, { "Bi", 2, 2 }, { "Ne", 8, 4 }, { "Big", 256, 8 },
-    { "bridge_text_t", 8, 4 }, { "bridge_ref_keep_t", 8, 8 },
-    { "bridge_ref_clear_t", 8, 8 }, { "bridge_ref_cascade_t", 8, 8 }
+    { "Odd", 18046081, 1 }, { "bridge_text_t", 8, 4 },
+    { "bridge_ref_keep_t", 8, 8 }, { "bridge_ref_clear_t", 8, 8 },
+    { "bridge_ref_cascade_t", 8, 8 }
 };
 
 /* A name is its letter and its turn, and has 63 bytes at times. */
@@ -96,7 +97,10 @@ static void draw_consts(worded_t *w, rules_rng_t *r)
     }
 }
 
-/* A value past a limit of the integer, or past 64 bits, or 1 past them all. */
+/*
+** A value past a limit of the integer, or past 64 bits, or 1 past them all. One
+** below zero can be so low that its opposite in 64 bits is a good value.
+*/
 static void break_number(worded_t *w, rules_rng_t *r)
 {
     worded_const_t *c = &w->c[rules_below(r, w->consts)];
@@ -106,6 +110,8 @@ static void break_number(worded_t *w, rules_rng_t *r)
     c->stated = true;
     c->low = how == 1;
     c->value = c->low ? (w->base % 2 ? 0 : most + 1) + 1 : most + 1;
+    if (c->low && rules_below(r, 2))
+        c->value = UINT64_MAX - rules_below(r, 100);
     c->over = how == 2 || (!c->low && !c->value);
     write_number(c->digits + c->low, r, c->value);
     if (c->low)
@@ -131,16 +137,21 @@ static void break_counts(worded_t *w, rules_rng_t *r)
 /*
 ** The length of a field takes all the room of the struct that is left, or 1
 ** item more, or more than 64 bits hold. A field can follow it, and one after
-** a struct that is full has a length too. A name that
-** is as long as a number of 70 digits would not fit in a reason with it.
+** a struct that is full has a length too. With types of 1 byte alone, the
+** struct has the most bytes. A name that is as long as a number of 70 digits
+** would not fit in a reason with it.
 */
 static void break_length(worded_t *w, rules_rng_t *r, uint32_t i,
     uint32_t how)
 {
+    const bool bytes = !how && rules_below(r, 2);
     worded_field_t *f = &w->f[i];
-    const worded_type_t *t = &WORDED_TYPE[f->type];
+    const worded_type_t *t;
     uint64_t at = 0;
 
+    for (uint32_t k = 0; bytes && k <= i; k++)
+        w->f[k].type = rules_below(r, 4);
+    t = &WORDED_TYPE[f->type];
     for (uint32_t k = 0; k < i; k++) {
         w->f[k].array = w->f[k].list = false;
         at = (at + WORDED_TYPE[w->f[k].type].align - 1)
@@ -176,15 +187,20 @@ static void break_pads(worded_t *w, rules_rng_t *r)
     break_length(w, r, 1, 0);
 }
 
+/*
+** A list has the most items or 1 more, or about the most bytes: 119 items of
+** the type Odd take all of them.
+*/
 static void break_list(worded_t *w, rules_rng_t *r, bool bytes)
 {
     worded_field_t *f = &w->f[rules_below(r, w->fields)];
     const bool past = rules_below(r, 2);
+    const bool odd = bytes && rules_below(r, 2);
 
     f->list = true;
     f->array = false;
-    f->type = bytes ? WORDED_BIG : rules_below(r, WORDED_PLAIN);
-    set_count(f, r, (bytes ? 8388607 : 1 << 24) + past);
+    f->type = odd ? WORDED_ODD : bytes ? WORDED_BIG : rules_below(r, WORDED_PLAIN);
+    set_count(f, r, (odd ? 119 : bytes ? 8388607 : 1 << 24) + past);
     if (!bytes && past && rules_below(r, 2)) {
         f->count = UINT64_MAX;
         snprintf(f->digits, WORDED_WORD, "18446744073709551616");

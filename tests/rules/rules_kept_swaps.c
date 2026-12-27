@@ -194,6 +194,7 @@ bool rules_swaps(rules_try_t *t)
     rules_rng_t r = { t->seed ^ 0x510e527fade682d1ull };
     bool ok = true;
 
+    plan_room.leaves = true;
     for (uint32_t i = 0; ok && i < SWAPS_WORLDS; i++) {
         s = (swaps_t){};
         draw(&s, &r);

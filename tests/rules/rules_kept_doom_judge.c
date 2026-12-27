@@ -12,12 +12,18 @@ static uint32_t get_index(const doom_t *s, uint32_t name)
     return (name ? (uint32_t)s->ids[name - 1] : 0);
 }
 
-/* Each entity that lost T0 is told once, with the value of before. */
+/*
+** Each entity that lost T0 in this barrier is told once, with the value of
+** before: a name that went in an earlier barrier is 0 in it.
+*/
 static bool judge_told(const doom_t *s, uint32_t e, rules_try_t *t)
 {
     const plan_record_t *k = plan_heard.r;
-    const uint32_t want = s->has[e][0] && s->state[e] != DOOM_ALIVE;
-    const uint32_t name = get_index(s, s->names[e][0][0]);
+    const uint32_t want = s->has[e][0] && s->state[e] != DOOM_ALIVE
+        && s->before[e] == DOOM_ALIVE;
+    const uint32_t to = s->names[e][0][0];
+    const uint32_t name = to && s->before[to - 1] != DOOM_DEAD
+        ? get_index(s, to) : 0;
     uint32_t times = 0;
     uint32_t was = 0;
 
@@ -39,7 +45,7 @@ static bool judge_value(const doom_t *s, uint32_t e, uint32_t k,
     rules_try_t *t)
 {
     const bool has = s->has[e][k] && s->state[e] != DOOM_DEAD
-        && (k || s->state[e] == DOOM_ALIVE);
+        && (k == 1 || s->state[e] == DOOM_ALIVE);
     uint64_t now[2] = {};
     uint64_t want;
     uint32_t name;
@@ -67,6 +73,6 @@ bool doom_judge(const doom_t *s, rules_try_t *t)
 
     for (uint32_t e = 0; ok && e < DOOM_ENTITIES; e++)
         ok = judge_told(s, e, t) && judge_value(s, e, 0, t)
-            && judge_value(s, e, 1, t);
+            && judge_value(s, e, 1, t) && judge_value(s, e, 2, t);
     return (ok);
 }

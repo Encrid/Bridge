@@ -4,6 +4,7 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "bridge_abi.h"
@@ -17,6 +18,7 @@
 ** lie in a range of the list: docs/extern/bridge_abi.h.md, *owned*.
 */
 constexpr uint32_t RANGED_MOST = 10;
+constexpr uint32_t MOVED_SHARE = 64;
 
 static const char ME[] = "pa:one@0.1.0";
 
@@ -82,6 +84,68 @@ static bool judge(const ranged_t *s, uint32_t ranges, rules_try_t *t)
         "bytes", ranges, want, (long long)s->listed));
 }
 
+static bool put(plan_world_t *w, const char *identity, int64_t share,
+    bool again)
+{
+    ranged_t s = { .share = share };
+    const plan_module_t m = { .identity = identity, .file = "planned-two",
+        .reload = again, .state = state_share, .ud = &s };
+    plan_t p = {};
+
+    plan_add(&p, "m %u 0", MOVED_SHARE);
+    return (!plan_load(w, &p, &m));
+}
+
+static void set_five(host_t *h, void *)
+{
+    h->cfg.budget.persistent = 5 * MOVED_SHARE;
+    h->cfg.track_changes = BRIDGE_TRUE;
+}
+
+/* A take copies the bytes of the shares, to tell the next changes. */
+static bool take_marks(plan_world_t *w, int64_t *since)
+{
+    const rules_bytes_t image = rules_take(w->h.w, -1);
+
+    free(image.at);
+    *since = (int64_t)bridge_read_tick(w->h.w);
+    return (image.len > 0);
+}
+
+/*
+** The first range of a share moves to a place whose bytes an earlier take saw,
+** and its last range stays. A peer that never had bytes there gets them: each
+** range of the arena is full. In places of 1 share: the free one, the one of a
+** module between of 2 places, the last range, and the first range of before.
+*/
+static bool judge_moved(rules_try_t *t)
+{
+    plan_world_t w[2] = { { .set = set_five }, { .set = set_five } };
+    int64_t since;
+    bool ok;
+
+    ok = !plan_open(&w[0]) && !plan_open(&w[1])
+        && put(&w[0], "pf:first@0.1.0", MOVED_SHARE, false)
+        && put(&w[0], "ph:hole@0.1.0", 2 * MOVED_SHARE, false)
+        && put(&w[0], "px:next@0.1.0", MOVED_SHARE, false)
+        && put(&w[0], ME, MOVED_SHARE, false)
+        && take_marks(&w[0], &since)
+        && !bridge_unload(w[0].h.w, "px:next@0.1.0")
+        && put(&w[0], ME, 2 * MOVED_SHARE, true)
+        && !bridge_unload(w[0].h.w, "pf:first@0.1.0")
+        && put(&w[1], "ph:hole@0.1.0", 2 * MOVED_SHARE, false)
+        && put(&w[1], ME, MOVED_SHARE, false)
+        && put(&w[1], ME, 2 * MOVED_SHARE, true)
+        && take_marks(&w[0], &since) && kept_carry(&w[0], &w[1], -1, t)
+        && !bridge_unload(w[0].h.w, ME)
+        && put(&w[0], ME, MOVED_SHARE, false)
+        && put(&w[0], ME, 2 * MOVED_SHARE, true)
+        && kept_carry(&w[0], &w[1], since, t);
+    plan_close(&w[1]);
+    plan_close(&w[0]);
+    return (ok || kept_fail(t, "no share that moved: %s", plan_heard.error));
+}
+
 bool rules_ranged(rules_try_t *t)
 {
     static ranged_t s;
@@ -110,6 +174,7 @@ bool rules_ranged(rules_try_t *t)
     if (!ok)
         (void)kept_fail(t, "no larger share: %s", plan_heard.error);
     plan_close(&s.w);
+    ok = ok && judge_moved(t);
     rules_need("a share of 8 ranges or more", full);
     return (ok);
 }

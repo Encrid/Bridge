@@ -19,7 +19,7 @@ constexpr uint32_t INDEX = 3;
 constexpr uint32_t CELLS = 6;
 constexpr uint32_t REFERENCES = 7;
 constexpr int64_t SEEDS = 2048;
-constexpr uint32_t FOUND = 64;
+constexpr uint32_t FOUND = PLAN_FILLS + 10;
 constexpr uint32_t FRAMES = 6;
 constexpr uint32_t TWIN = 5;
 
@@ -163,12 +163,13 @@ static uint32_t *find_found(rules_bytes_t b)
 /* The module reads each type of the first one, and holds each 1 time. */
 static bool is_found(const turned_t *x, const uint32_t *ids, uint32_t id)
 {
+    const uint32_t first = plan_room.far ? PLAN_FILLS : 0;
     char name[16];
     bool found = false;
 
     for (uint32_t k = 0; k < x->m.type_count; k++) {
         snprintf(name, sizeof(name), "pa:T%u", k);
-        found |= plan_find_type(x->m.w.h.w, name) == id;
+        found |= plan_find_type(x->m.w.h.w, name) + first == id;
     }
     for (uint32_t i = 1; i < ids[-2] + ids[-1]; i++)
         found &= ids[i] != id;
@@ -207,7 +208,7 @@ static bool try_seeds(turned_t *x, rules_try_t *t)
     rules_bytes_t bad = rules_guard(x->good[1].at, len);
     plan_world_t w = { .wide = true, .roomy = true };
     uint32_t was;
-    bool ok = bad.at && !plan_open(&w);
+    bool ok = bad.at && !plan_open_seeded(&w);
 
     for (int64_t i = 0; ok && i < SEEDS && i + 4 <= len; i += 4) {
         memcpy(&was, bad.at + i, 4);
@@ -216,7 +217,7 @@ static bool try_seeds(turned_t *x, rules_try_t *t)
         if (!bridge_seed_image(w.h.w, bad.at, (uint64_t)len)) {
             ok = bridge_run_phase(w.h.w, "update") != 1;
             plan_close(&w);
-            ok = ok && !plan_open(&w);
+            ok = ok && !plan_open_seeded(&w);
         } else {
             ok = plan_heard.count > 0;
         }
@@ -383,6 +384,7 @@ bool rules_turned(rules_try_t *t)
     rules_rng_t r = { t->seed ^ 0x94d049bb133111ebull };
     bool ok;
 
+    plan_room.leaves = true;
     x = (turned_t){};
     inputs_name_dead();
     ok = open_model(&x, &r, t) && open_world(&x, &r, t) && run(&x.m, t);

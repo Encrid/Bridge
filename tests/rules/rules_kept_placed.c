@@ -407,6 +407,7 @@ bool rules_placed(rules_try_t *t)
     static placed_t s;
     bool ok = true;
 
+    plan_room.leaves = true;
     for (uint32_t i = 0; ok && i < 4; i++) {
         ok = open_world(&s, &r, t) && judge_usage(&s, t)
             && (i % 2 || fill_world(&s, &r, t));

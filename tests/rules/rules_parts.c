@@ -5,6 +5,7 @@
 */
 #include <string.h>
 
+#include "rules_cuts.h"
 #include "rules_run.h"
 
 /* The parts of each rule lie side by side, with their fixed seeds. */
@@ -51,7 +52,7 @@ static const rules_part_t PARTS[] = {
     { "world", "tight", 4 },
     { "world", "filtered", 16 },
     { "world", "aging", 4, true },
-    { "world", "leaves", 4, .idle = true },
+    { "world", "leaves", 4 },
     { "world", "posts", 8 },
     { "world", "leads", 64 },
     { "world", "gaps", 16, true },
@@ -59,10 +60,10 @@ static const rules_part_t PARTS[] = {
     { "world", "orphans", 4, .idle = true },
     { "world", "outgrown", 4 },
     { "world", "written", 4 },
-    { "world", "heir", 6 },
+    { "world", "heir", 12 },
     { "world", "counted", 8 },
     { "world", "staked", 8 },
-    { "world", "strips", 4, .idle = true },
+    { "world", "strips", 4 },
     { "world", "unload-held", 2 },
     { "world", "unload-policy", 4 },
     { "modules", "load", 2 },
@@ -109,10 +110,13 @@ static const rules_part_t PARTS[] = {
     { "spoiled", "systems", 4 },
     { "spoiled", "shape", 46, true },
     { "world", "strayed", 8, true },
-    { "cuts", "cuts", 304, .idle = true },
-    { "guarded", "guarded", 24, .idle = true },
-    { "fenced", "fenced", 76, .idle = true }
+    { "cuts", "cuts", CUTS_COUNT, .idle = true },
+    { "guarded", "guarded", GUARDED_PARTS, .idle = true },
+    { "fenced", "fenced", FENCED_PARTS, .idle = true }
 };
+
+static_assert(sizeof(PARTS) / sizeof(*PARTS) == GUARDED_PARTS + FENCED_PARTS
+    + 3);
 
 uint32_t rules_list_parts(const rules_part_t **parts)
 {

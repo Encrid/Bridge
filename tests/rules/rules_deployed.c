@@ -49,9 +49,11 @@ static void draw_good(deployed_t *d)
 {
     static const char *const PHASES[DEPLOYED_PHASES] = { "update", "p",
         "a phase" };
+    static char longest[4 + 127 + 1] = "x:y:";
     bridge_config_t *c = &d->h.cfg;
     const bool least = rules_below(&d->r, 3) == 0;
 
+    memset(longest + 4, 'z', 127);
     c->threads = 1 + rules_below(&d->r, 3);
     c->observer_passes = least ? 1 : 1 + rules_below(&d->r, 9);
     c->table_growth = least ? 100 : 100 + rules_below(&d->r, 200);
@@ -67,7 +69,8 @@ static void draw_good(deployed_t *d)
     memcpy(d->phase, PHASES, sizeof(PHASES));
     c->phases = d->phase;
     d->pairs[0] = (bridge_order_t){ "a:b:c", "a:b:d" };
-    d->pairs[1] = (bridge_order_t){ "a:b:d", "x:y:z" };
+    d->pairs[1] = (bridge_order_t){ "a:b:d",
+        rules_below(&d->r, 2) ? longest : "x:y:z" };
     c->order_count = rules_below(&d->r, 3);
     c->order = c->order_count ? d->pairs : nullptr;
     if (rules_below(&d->r, 2)) {

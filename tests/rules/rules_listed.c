@@ -284,6 +284,7 @@ bool rules_listed(rules_try_t *t)
     static listed_t l;
     bool ok;
 
+    plan_room.leaves = true;
     memset(&l, 0, sizeof(l));
     l.r.state = t->seed * 0x9e3779b97f4a7c15ull + 79;
     l.deaf = t->flag && !strcmp(t->flag, "deaf");
@@ -291,7 +292,8 @@ bool rules_listed(rules_try_t *t)
     l.w = (plan_world_t){ .profile = true };
     ok = !plan_open(&l.w) || kept_fail(t, "no world: %s", plan_heard.error);
     for (uint32_t i = 0; ok && i < LISTED_STEPS; i++)
-        ok = step(&l, t) && judge_names(&l, t) && listed_judge(&l, t)
+        ok = (i ? step(&l, t) : load(&l, rules_below(&l.r, LISTED_MODULES), t))
+            && judge_names(&l, t) && listed_judge(&l, t)
             && listed_judge_types(&l, t);
     ok = ok && stop_world(&l, t);
     printf("listed: seed %llu: %u modules, %u systems\n",

@@ -14,13 +14,15 @@
 ** which declare types pa:T<k> of 4 bytes, { uint32_t v; }.
 */
 constexpr uint32_t SCHEDULE_ROWS = 16;
-constexpr uint32_t MATCH_TYPES = 4;
+constexpr uint32_t MATCH_TYPES = 5;
+constexpr uint32_t MATCH_SETS = 3;
 constexpr uint32_t MATCH_SYSTEMS = 3;
 constexpr uint32_t MATCH_ENTITIES = 12;
 
 typedef struct {
     uint8_t and_mask[MATCH_SYSTEMS];
     uint8_t not_mask[MATCH_SYSTEMS];
+    uint8_t or_mask[MATCH_SYSTEMS][2];
     uint8_t carry[MATCH_ENTITIES];
     uint64_t ids[MATCH_ENTITIES];
     uint32_t excluded;
@@ -34,6 +36,7 @@ bool schedule_attach(plan_world_t *w, const uint64_t *ids, uint32_t count,
 
 void match_plan(match_world_t *s, plan_t *p, rules_rng_t *r);
 bool match_carry(plan_world_t *w, match_world_t *s, rules_rng_t *r);
+uint32_t match_count(const match_world_t *s, uint32_t k);
 bool rules_match_aim(rules_rng_t *r, rules_try_t *t);
 
 bool rules_match(rules_try_t *t);

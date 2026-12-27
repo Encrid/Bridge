@@ -43,8 +43,8 @@ static void add_system(filtered_t *f, uint32_t i)
             k ? "," : "", s->term[k].type, (uint32_t)s->term[k].access,
             (uint32_t)s->term[k].oper);
     if (s->adds)
-        plan_add(&f->plan, "v %s %u %s %u", PHASES[s->phase],
-            s->term[0].type, before, s->add);
+        plan_add(&f->plan, "v %s %u %s %u %u", PHASES[s->phase],
+            s->term[0].type, before, s->add, (uint32_t)s->copies);
     else
         plan_add(&f->plan, "s %s %s %s -", PHASES[s->phase], terms, before);
 }
@@ -65,6 +65,7 @@ void filtered_draw(filtered_t *f, rules_rng_t *r)
         draw_terms(s, r);
         s->adds = rules_below(r, 4) == 0;
         s->add = rules_below(r, FILTERED_TYPES);
+        s->copies = s->adds && rules_below(r, 2);
         if (s->adds) {
             s->count = 1;
             s->term[0].access = BRIDGE_READ;
@@ -74,11 +75,11 @@ void filtered_draw(filtered_t *f, rules_rng_t *r)
     }
 }
 
-static uint32_t count_rows(const filtered_t *f, uint32_t mask)
+uint32_t filtered_count(const filtered_t *f, uint32_t mask)
 {
     uint32_t n = 0;
 
-    for (uint32_t e = 0; e < FILTERED_ENTITIES; e++)
+    for (uint32_t e = 0; e < FILTERED_ROOM; e++)
         n += f->ids[e] && f->has[e] == mask;
     return (n);
 }
@@ -92,7 +93,7 @@ void filtered_move(filtered_t *f, uint32_t e, uint32_t to)
     for (uint32_t k = 0; k < FILTERED_TYPES; k++)
         if ((from & to & 1u << k) && f->mark[from][k] > f->mark[to][k])
             f->mark[to][k] = f->mark[from][k];
-    if (!count_rows(f, from))
+    if (!filtered_count(f, from))
         memset(f->mark[from], 0, sizeof(f->mark[from]));
 }
 
@@ -121,7 +122,7 @@ static bool passes(const filtered_t *f, const filtered_system_t *s,
         changed = changed || (k->oper == BRIDGE_CHANGED
             && f->mark[mask][k->type] > s->seen);
     }
-    return ((changed || !filters) && count_rows(f, mask));
+    return ((changed || !filters) && filtered_count(f, mask));
 }
 
 static const plan_record_t *next_said(filtered_t *f)
@@ -130,7 +131,8 @@ static const plan_record_t *next_said(filtered_t *f)
 
     while (f->heard < plan_heard.count && f->heard < PLAN_HEARD) {
         k = &plan_heard.r[f->heard++];
-        if (!strcmp(k->text, "ran") || !strcmp(k->text, "gave"))
+        if (!strcmp(k->text, "ran") || !strcmp(k->text, "gave")
+            || !strcmp(k->text, "made"))
             return (k);
     }
     return (nullptr);
@@ -150,7 +152,7 @@ static bool judge_walk(filtered_t *f, uint32_t i, uint32_t *tables,
         if (!passes(f, &f->s[i], mask))
             continue;
         *tables |= 1u << mask;
-        rows += count_rows(f, mask);
+        rows += filtered_count(f, mask);
         n++;
     }
     if (len && !strcmp(k->text, "ran") && k->system[len - 1] == (char)('a'
@@ -162,6 +164,27 @@ static bool judge_walk(filtered_t *f, uint32_t i, uint32_t *tables,
         ? k->arg[1] : 0));
 }
 
+/* A clone has the types of its source, and changes each of its columns. */
+static bool follow_copy(filtered_t *f, uint32_t from, rules_try_t *t)
+{
+    const plan_record_t *k = next_said(f);
+    uint32_t e = 0;
+
+    while (e < FILTERED_ROOM && f->ids[e])
+        e++;
+    if (!k || strcmp(k->text, "made") || e == FILTERED_ROOM)
+        return (kept_fail(t, "no clone of the entity %u at place %u: %s", from,
+            e, k ? k->text : plan_heard.error));
+    f->ids[e] = (uint64_t)k->arg[0] << 32 | k->arg[1];
+    f->has[e] = f->has[from];
+    f->on[e] = f->on[from];
+    for (uint32_t i = 0; i < FILTERED_TYPES; i++)
+        if (f->has[e] >> i & 1)
+            f->mark[f->has[e]][i] = f->now;
+    f->copied++;
+    return (true);
+}
+
 /* An apply in the call of a system that runs alone is seen in this call. */
 static bool judge_add(filtered_t *f, uint32_t i, uint32_t tables,
     rules_try_t *t)
@@ -171,13 +194,16 @@ static bool judge_add(filtered_t *f, uint32_t i, uint32_t tables,
 
     if (!k || strcmp(k->text, "gave"))
         return (kept_fail(t, "system %u gave nothing", i));
-    while (e < FILTERED_ENTITIES && f->ids[e] != ((uint64_t)k->arg[0] << 32
+    while (e < FILTERED_ROOM && f->ids[e] != ((uint64_t)k->arg[0] << 32
         | k->arg[1]))
         e++;
-    if (e == FILTERED_ENTITIES || !(tables >> f->has[e] & 1))
+    if (e == FILTERED_ROOM || !(tables >> f->has[e] & 1))
         return (kept_fail(t, "system %u gave a type to entity %u, which it "
             "does not walk", i, k->arg[1]));
-    filtered_give(f, e, f->s[i].add);
+    if (!f->s[i].copies)
+        filtered_give(f, e, f->s[i].add);
+    else if (!follow_copy(f, e, t))
+        return (false);
     return (judge_walk(f, i, &tables, t));
 }
 

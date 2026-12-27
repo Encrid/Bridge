@@ -275,6 +275,7 @@ bool rules_stray(rules_try_t *t)
     const bool live = t->flag && !strcmp(t->flag, "live");
     bool ok;
 
+    inputs_run_once(true);
     memset(b, 0, sizeof(b));
     ok = run(t, live ? 2 : 0, b[0]) && reads_once(t, live ? 2 : 0, b[2])
         && run(t, 1, b[1]);

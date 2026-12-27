@@ -11,7 +11,8 @@
 ** A world with few tables. In each step up to 3 entities take another set of
 ** types, and 1 barrier empties 1 table at most. The model holds the tables by
 ** their sets, as docs/extern/bridge.h.md, *The empty tables*, gives them. The
-** table of a sparse set takes no id of the budget.
+** table of a sparse set takes no id of the budget. A peer that takes the image
+** sees the same entities, also when each table is in use.
 */
 constexpr uint32_t EMPTIED_TYPES = 6;
 constexpr uint32_t EMPTIED_SPARSE = 2;
@@ -50,6 +51,7 @@ static void set_emptied(host_t *h, void *ud)
     const emptied_t *s = ud;
 
     h->cfg.budget.tables = s->tables;
+    h->cfg.budget.sparse_sets = EMPTIED_SPARSE;
     h->cfg.table_keep = s->keeps;
 }
 
@@ -69,14 +71,13 @@ static bool load_seer(emptied_t *s)
     return (!plan_load(&s->w, &p, &m));
 }
 
-static bool open_emptied(emptied_t *s, rules_rng_t *r, bool ages)
+static bool open_emptied(emptied_t *s, uint32_t tables, uint32_t keeps)
 {
     const plan_module_t me = { .identity = ME, .file = "planned",
         .failures = BRIDGE_NO_LIMIT };
     plan_t p = {};
 
-    *s = (emptied_t){ .tables = 2 + rules_below(r, 5),
-        .keeps = ages ? 1 + rules_below(r, 4) : 100'000 };
+    *s = (emptied_t){ .tables = tables, .keeps = keeps };
     s->w = (plan_world_t){ .wide = true, .set = set_emptied, .ud = s };
     for (uint32_t k = 0; k < EMPTIED_TYPES; k++)
         plan_add(&p, "t 1 %u 4 4 %s { uint32_t v; }", k < EMPTIED_TYPES
@@ -283,12 +284,28 @@ static bool judge_emptied(const emptied_t *s, uint32_t step, rules_try_t *t)
 ** one before that only if a new set finds no table. Thus a kept table makes
 ** no change fail, and a change fails only if each table has a row.
 */
+/* The peer of the world counts the same entities by the tables that it has. */
+static bool follow_peer(emptied_t *s, uint32_t step, rules_try_t *t)
+{
+    static emptied_t peer;
+    bool ok = open_emptied(&peer, s->tables, s->keeps)
+        || kept_fail(t, "no peer: %s", plan_heard.error);
+
+    ok = ok && kept_carry(&s->w, &peer.w, -1, t);
+    memcpy(peer.has, s->has, sizeof(peer.has));
+    ok = ok && run_seer(&peer, step, t);
+    plan_close(&peer.w);
+    return (ok);
+}
+
 bool rules_emptied(rules_try_t *t)
 {
     static emptied_t s;
     static uint32_t reached[4];
     rules_rng_t r = { t->seed ^ 0x1f83d9abfb41bd6bull };
-    bool ok = open_emptied(&s, &r, t->seed % 4);
+    const uint32_t tables = 2 + rules_below(&r, 5);
+    bool ok = open_emptied(&s, tables, t->seed % 4 ? 1 + rules_below(&r, 4)
+        : 100'000);
 
     if (!ok)
         (void)kept_fail(t, "no world: %s", plan_heard.error);
@@ -299,7 +316,8 @@ bool rules_emptied(rules_try_t *t)
             plan_heard.error);
         (void)follow(&s, &p);
         ok = ok && judge_emptied(&s, i, t) && (run_seer(&s, i, t)
-            && judge_emptied(&s, i, t));
+            && judge_emptied(&s, i, t))
+            && (i % 8 != 7 || follow_peer(&s, i, t));
     }
     plan_close(&s.w);
     for (uint32_t i = 0; i < 4; i++)

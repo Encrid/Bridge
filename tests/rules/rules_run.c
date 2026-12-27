@@ -68,6 +68,8 @@ static bool run_seed(const char *name, rules_rule_fn_t run, rules_try_t *t,
     t->why[0] = '\0';
     printf("%s: seed %llu\n", name, (unsigned long long)t->seed);
     plan_room.vast = t->seed % VAST == 2;
+    plan_room.far = t->seed % VAST == 3;
+    plan_room.leaves = false;
     if (plan_room.vast)
         plan_drop_libraries();
     inputs_start();

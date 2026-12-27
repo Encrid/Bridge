@@ -26,7 +26,8 @@ static void hear_text(void *ud, const bridge_record_t *r)
 
     texts_hear(r);
     inputs_hear_stop(r->text);
-    s->sink(s->ud, r);
+    if (!inputs_hear_again(r->text))
+        s->sink(s->ud, r);
 }
 
 /* The numbers of a config, and the names of its phases. */

@@ -156,6 +156,7 @@ static bool try_reader(rules_try_t *t)
 {
     static plan_world_t w;
     static const uint32_t TYPES[6] = { 0, 2, 2, 2, 2, 2 };
+    const uint32_t first = plan_room.far ? PLAN_FILLS : 0;
     static const char *const TEXTS[6] = {
         "a queued change breaks a rule of its op", "",
         "a mark of a queue is not at the start of a change",
@@ -172,7 +173,7 @@ static bool try_reader(rules_try_t *t)
     for (uint32_t i = 0; ok && i < 6; i++) {
         bad = rules_take(w.h.w, -1);
         len = rules_section(bad, SPOIL_CHANGES, &at);
-        ok = (spoil_queued_type(bad.at + at + 16, len, TYPES[i])
+        ok = (spoil_queued_type(bad.at + at + 16, len, first + TYPES[i])
             && move_mark(bad.at + at + 16, len, i))
             || kept_fail(t, "no 3 changes wait");
         plan_forget();

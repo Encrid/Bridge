@@ -49,6 +49,7 @@ typedef struct {
     bool full;
     bool refs;
     bool bare;
+    uint32_t moves;
 } moved_t;
 
 static bool is_ref(const moved_t *s, uint32_t k)
@@ -128,6 +129,26 @@ static bool edit(moved_t *s, rules_rng_t *r, uint32_t count)
         ok = !bridge_write(s->w.h.w, ME, &x, 1);
     }
     return (ok);
+}
+
+/* Gives a component to each entity in 1 barrier, so each of them changes. */
+static bool give_all(moved_t *s)
+{
+    bridge_edit_t x[MOVED_IDS];
+    uint32_t k = 0;
+
+    while (k < MOVED_TYPES && (is_ref(s, k) || s->type[k].storage
+        >= BRIDGE_SINGLETON))
+        k++;
+    if (s->bare || k == MOVED_TYPES)
+        return (true);
+    for (uint32_t i = 0; i < MOVED_IDS; i++) {
+        s->has[i + 1][k] = true;
+        x[i] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, plan_find_type(
+            s->w.h.w, NAMES[k]), s->ids[i + 1], s->type[k].size
+            ? s->value[i + 1][k] : nullptr };
+    }
+    return (!bridge_write(s->w.h.w, ME, x, MOVED_IDS));
 }
 
 /* The first refusal of the reload, or no text. */
@@ -307,14 +328,58 @@ static bool says_losses(const moved_t *s, const char *const *losses,
     return (true);
 }
 
-static bool turn(moved_t *s, rules_rng_t *r, uint32_t seen[5], rules_try_t *t)
+static void set_batch(host_t *h, void *ud)
+{
+    const moved_t *s = ud;
+
+    h->cfg.budget.references = s->refs ? 1 : 1024;
+    h->cfg.budget.messages = 4096;
+}
+
+/*
+** A new world takes the image from before the reload, and makes the same one.
+** It is then the same world: a move depends on nothing that no image has. A
+** type that moved has a new number, so only the first move of a world has a twin.
+*/
+static bool judge_twin(const moved_t *s, const moved_type_t *to,
+    const char *const *losses, uint32_t count, rules_bytes_t was,
+    rules_try_t *t)
+{
+    static moved_t twin;
+    rules_bytes_t is[2] = {};
+    bool ok;
+
+    if (s->moves)
+        return (true);
+    twin = *s;
+    twin.w = (plan_world_t){ .wide = true, .roomy = true, .set = set_batch,
+        .ud = &twin };
+    ok = !plan_open(&twin.w) && !load(&twin, s->type, nullptr, 0, false)
+        && !bridge_apply_image(twin.w.h.w, was.at, (uint64_t)was.len)
+        && !load(&twin, to, losses, count, true);
+    if (ok) {
+        is[0] = rules_take(s->w.h.w, -1);
+        is[1] = rules_take(twin.w.h.w, -1);
+        ok = rules_same(is[0], is[1], t, "a world that makes the same move");
+    } else {
+        kept_fail(t, "no twin: %s", plan_heard.error);
+    }
+    plan_close(&twin.w);
+    free(is[0].at);
+    free(is[1].at);
+    return (ok);
+}
+
+static bool turn(moved_t *s, rules_rng_t *r, uint32_t seen[6], rules_try_t *t)
 {
     moved_type_t to[MOVED_TYPES];
     const char *losses[MOVED_TYPES];
     const uint32_t count = draw_move(s, r, to, losses);
+    rules_bytes_t was = rules_take(s->w.h.w, -1);
     char why[PLAN_LINE];
     uint32_t off;
     int got;
+    bool same;
 
     judge_move(s, to, losses, count, why);
     plan_forget();
@@ -330,10 +395,11 @@ static bool turn(moved_t *s, rules_rng_t *r, uint32_t seen[5], rules_try_t *t)
             && to[k].storage != BRIDGE_MESSAGE;
     seen[0] += got != 0;
     seen[1] += !got && count;
-    if (got)
-        return (judge(s, "after a refused reload", t));
-    if (!says_losses(s, losses, count, t))
-        return (false);
+    same = got || (says_losses(s, losses, count, t)
+        && judge_twin(s, to, losses, count, was, t));
+    free(was.at);
+    if (got || !same)
+        return (same && judge(s, "after a refused reload", t));
     for (uint32_t k = 0; k < MOVED_TYPES; k++)
         if (s->type[k].size < to[k].size) {
             seen[2] += s->has[0][k];
@@ -341,15 +407,34 @@ static bool turn(moved_t *s, rules_rng_t *r, uint32_t seen[5], rules_try_t *t)
                 && to[k].storage == BRIDGE_TOGGLE;
         }
     move(s, to);
+    s->moves++;
     return (judge(s, "after a reload", t) && take_own(s, t));
 }
 
-static void set_batch(host_t *h, void *ud)
+/*
+** The entity that a reference names goes, right after the reload that moved
+** the reference. The field of its holder is 0 then: *bridge_ref_clear_t*.
+*/
+static bool drop_target(moved_t *s, uint32_t *dropped, rules_try_t *t)
 {
-    const moved_t *s = ud;
+    const uint32_t k = MOVED_TYPES - 1;
+    const uint32_t e = s->type[k].storage != BRIDGE_SINGLETON;
+    uint32_t to = MOVED_IDS;
+    bridge_edit_t gone = { .kind = BRIDGE_EDIT_DESTROY };
 
-    h->cfg.budget.references = s->refs ? 1 : 1024;
-    h->cfg.budget.messages = 4096;
+    while (to > e && memcmp(s->value[e][k], &s->ids[to], sizeof(s->ids[to])))
+        to--;
+    if (!s->refs || !s->has[e][k] || to == e)
+        return (true);
+    gone.id = s->ids[to];
+    if (bridge_write(s->w.h.w, ME, &gone, 1) || bridge_spawn(s->w.h.w, ME,
+        &s->ids[to], 1))
+        return (kept_fail(t, "no destroy: %s", plan_heard.error));
+    for (uint32_t i = 0; i < MOVED_TYPES; i++)
+        s->has[to][i] = s->off[to][i] = false;
+    memset(s->value[e][k], 0, sizeof(s->value[e][k]));
+    (*dropped)++;
+    return (judge(s, "after its target went", t));
 }
 
 /*
@@ -357,7 +442,7 @@ static void set_batch(host_t *h, void *ud)
 ** worlds 1 to 3 have a type with a reference. In the last one, a type that no
 ** entity carries becomes a message first.
 */
-static bool try_world(moved_t *s, rules_rng_t *r, uint32_t i, uint32_t seen[5],
+static bool try_world(moved_t *s, rules_rng_t *r, uint32_t i, uint32_t seen[6],
     rules_try_t *t)
 {
     bool ok;
@@ -374,13 +459,14 @@ static bool try_world(moved_t *s, rules_rng_t *r, uint32_t i, uint32_t seen[5],
     if (s->refs)
         s->type[MOVED_TYPES - 1].size = 8;
     ok = (!plan_open(&s->w) && !load(s, s->type, nullptr, 0, false)
-        && !bridge_spawn(s->w.h.w, ME, s->ids + 1, MOVED_IDS))
+        && !bridge_spawn(s->w.h.w, ME, s->ids + 1, MOVED_IDS) && give_all(s))
         || kept_fail(t, "no world: %s", plan_heard.error);
     for (uint32_t k = 0; ok && k < MOVED_TURNS; k++) {
         ok = edit(s, r, s->bare ? 0 : 8)
             || kept_fail(t, "no write: %s", plan_heard.error);
         ok = ok && judge(s, "after the writes", t)
-            && (s->bare || go_back(s, r, t)) && turn(s, r, seen, t);
+            && (s->bare || go_back(s, r, t)) && turn(s, r, seen, t)
+            && drop_target(s, &seen[5], t);
         s->bare = false;
     }
     plan_close(&s->w);
@@ -390,7 +476,7 @@ static bool try_world(moved_t *s, rules_rng_t *r, uint32_t i, uint32_t seen[5],
 bool rules_moved(rules_try_t *t)
 {
     static moved_t s;
-    static uint32_t seen[5];
+    static uint32_t seen[6];
     rules_rng_t r = { t->seed ^ 0xa54ff53a5f1d36f1ull };
     bool ok = true;
 
@@ -401,5 +487,6 @@ bool rules_moved(rules_try_t *t)
     rules_need("a message that moves", seen[3]);
     rules_need("a toggle with rows off and a field more", seen[4]);
     rules_need("a singleton with a value and a field more", seen[2]);
+    rules_need("a target that goes after a move of its reference", seen[5]);
     return (ok);
 }

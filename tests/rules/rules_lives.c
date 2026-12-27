@@ -230,6 +230,7 @@ bool rules_lives(rules_try_t *t)
     rules_rng_t r = { t->seed * 0x9e3779b97f4a7c15ull + 71 };
     bool ok;
 
+    plan_room.leaves = true;
     memset(&s, 0, sizeof(s));
     ok = open_world(&s, &r, t);
     for (uint32_t i = 0; ok && i < LIVES_STEPS; i++) {

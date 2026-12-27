@@ -80,8 +80,9 @@
 ** - m <bytes> <writes>: takes the bytes of the share, and writes 1 in each. If
 **   writes is 1, the system sa writes 4 to 7 of them at each run.
 ** - w <at> <count> <flips>: at each run, the system sa writes the count of the
-**   list at a byte of its first type, in each row of its first table. With 1 it
-**   changes the first item of row 0 too if it is in a block, with 2 always.
+**   list at a byte of its first type, in each row of its first table. With
+**   flips, it also changes the first item of the list of row 0, or of a
+**   singleton, if it is in a block.
 ** - j <lines>: 5 numbers for each line: an observer or 0, a system, a level,
 **   the place of the text from the start of the scratch arena, and its length.
 **   The system sa writes them in the ring as they are:
@@ -101,6 +102,10 @@ constexpr uint32_t PLAN_LINE = 320;
 constexpr uint32_t PLAN_SPAWNS = 128;
 constexpr uint32_t PLAN_HEARD = 512;
 
+/*
+** A record, and in ended the barriers that the trace of this thread saw end
+** before it.
+*/
 typedef struct {
     char text[PLAN_LINE];
     char system[40];
@@ -108,6 +113,7 @@ typedef struct {
     uint32_t arg[2];
     uint32_t place;
     uint32_t barriers;
+    uint32_t ended;
     uint32_t len;
     uint8_t level;
 } plan_record_t;
@@ -174,17 +180,26 @@ typedef struct {
     bool wide;
     bool roomy;
     bool untracked;
+    bool filled;
     void *held;
 } plan_world_t;
 
 extern plan_heard_t plan_heard;
+extern thread_local uint32_t plan_ended;
 
 /*
 ** Each world of a vast seed has a budget of far more tables than it uses. It
-** counts the roomy worlds of a part, and those of them that are vast.
+** counts the roomy worlds of a part, and those of them that are vast. Each
+** world of a far seed has a module more, whose 62 types come first. So the types
+** of a plan lie in 2 words of each set of types. A part that counts the types or
+** the modules says that it leaves: then this module goes after the first load.
 */
+constexpr uint32_t PLAN_FILLS = 62;
+
 typedef struct {
     bool vast;
+    bool far;
+    bool leaves;
     uint64_t all;
     uint64_t wide;
 } plan_room_t;
@@ -211,6 +226,10 @@ void plan_close(plan_world_t *p);
 void plan_state(plan_stated_t *s, const plan_world_t *p, const plan_t *plan,
     const plan_module_t *m);
 int plan_load(plan_world_t *p, const plan_t *plan, const plan_module_t *m);
+
+int plan_leave(plan_world_t *p);
+
+int plan_open_seeded(plan_world_t *p);
 uint32_t plan_find_type(bridge_world_t *w, const char *name);
 
 void plan_add(plan_t *p, const char *format, ...);

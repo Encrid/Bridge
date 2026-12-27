@@ -55,6 +55,7 @@ typedef struct {
     int64_t most;
     uint32_t asks[GAPS_FRAMES][GAPS_KINDS];
     bool idle[GAPS_FRAMES];
+    bool even;
     gaps_gap_t gaps[GAPS_KINDS];
     char said[GAPS_SAID][PLAN_LINE];
     uint32_t said_count;
@@ -94,6 +95,10 @@ static void plan_frame(plan_t *p, const gaps_t *s, uint32_t f)
     plan_add(p, "%s", line);
 }
 
+/*
+** In 1 seed of 2, each second frame changes nothing and each other one fails.
+** So the module stops at the frame that the limit gives, and no other.
+*/
 static bool open_gaps(gaps_t *s, rules_rng_t *r)
 {
     plan_module_t m = { .identity = ME, .file = "planned" };
@@ -101,7 +106,8 @@ static bool open_gaps(gaps_t *s, rules_rng_t *r)
 
     *s = (gaps_t){ .gap = rules_below(r, 4) ? 1 + (int64_t)rules_below(r, 50)
         : BRIDGE_NONE };
-    s->most = rules_below(r, 4) ? 2 + (int64_t)rules_below(r, 4)
+    s->even = rules_below(r, 2);
+    s->most = s->even || rules_below(r, 2) ? 2 + (int64_t)rules_below(r, 4)
         : BRIDGE_NO_LIMIT;
     s->w = (plan_world_t){ .clock = answers_clock, .gap = s->gap,
         .set = set_gaps };
@@ -112,10 +118,11 @@ static bool open_gaps(gaps_t *s, rules_rng_t *r)
     plan_add(&p, "o %u 1.1.1 - 2 2", (uint32_t)BRIDGE_ON_ENTER);
     plan_add(&p, "a 1 0,1");
     for (uint32_t f = 0; f < GAPS_FRAMES; f++) {
-        s->idle[f] = f && !rules_below(r, 3);
+        s->idle[f] = s->even ? f % 2 : f && !rules_below(r, 3);
         for (uint32_t k = 0; k < GAPS_KINDS; k++)
             s->asks[f][k] = s->idle[f] || rules_below(r, 3) ? 0
                 : 1 + rules_below(r, GAPS_CALLS);
+        s->asks[f][1] += s->even && !s->idle[f] && !s->asks[f][1];
         if (!s->idle[f])
             plan_frame(&p, s, f);
     }
@@ -294,7 +301,7 @@ bool rules_gaps(rules_try_t *t)
         answers_advance(by[rules_below(&r, 4)]);
         plan_forget();
         s.said_count = 0;
-        ok = (rules_below(&r, 4) || write_twice(&s, t))
+        ok = (s.even || rules_below(&r, 4) || write_twice(&s, t))
             && (!bridge_run_phase(s.w.h.w, "update") || kept_fail(t,
             "no phase: %s", plan_heard.error));
         account(&s, f);

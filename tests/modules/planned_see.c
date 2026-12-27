@@ -55,15 +55,24 @@ static bool sees_row(const test_api_t *api, uint32_t k, uint32_t table,
         * planned.sizes[k] : BRIDGE_CARRIED));
 }
 
-/* Whether the bits of a toggle begin at a word. */
-static bool sees_words(const test_api_t *api, uint32_t k, uint32_t base)
+/*
+** Whether the bits of a toggle begin at a word, and as many of its rows are on
+** as its count says: docs/extern/bridge_abi.h.md, *Storage layouts*.
+*/
+static bool sees_words(const test_api_t *api, uint32_t k, uint32_t table)
 {
-    uint32_t at;
+    const uint32_t base = get_column_bases(api)[table
+        * test_get_header(api)->types + planned.types[k]];
+    const uint32_t rows = test_get_rows(api, &table);
+    uint32_t at[2];
+    uint32_t on = 0;
 
-    if (planned.kinds[k] != BRIDGE_TOGGLE || base <= BRIDGE_CARRIED)
+    if (planned.kinds[k] != BRIDGE_TOGGLE || base <= BRIDGE_EMPTY_COLUMN)
         return (true);
-    memcpy(&at, api->shared_base + base - 16, sizeof(at));
-    return (at % sizeof(uint64_t) == 0);
+    memcpy(at, api->shared_base + base - 16, sizeof(at));
+    for (uint32_t i = 0; i < rows; i++)
+        on += api->shared_base[at[0] + i / 8] >> i % 8 & 1;
+    return (at[0] % sizeof(uint64_t) == 0 && on == at[1]);
 }
 
 /*
@@ -83,7 +92,7 @@ static bool sees_columns(const test_api_t *api, uint32_t k)
         base = bases[t * h->types];
         ok = (get_blocks(api)[t] || base <= BRIDGE_EMPTY_COLUMN)
             && (planned.plain[k] ? base <= BRIDGE_CARRIED
-                : base % planned.aligns[k] == 0) && sees_words(api, k, base);
+                : base % planned.aligns[k] == 0) && sees_words(api, k, t);
     }
     return (ok);
 }
@@ -189,7 +198,8 @@ bool planned_see_share(const test_api_t *api, uint32_t at, uint32_t len)
 
 /*
 ** Whether the bounds of the arena and of the heap hold nothing of the other
-** or of the index, and the slice of this instance is one of its slices.
+** or of the index, the slice of this instance is one of its slices, and the
+** first barrier took the settings away.
 */
 static bool sees_bounds(const test_api_t *api)
 {
@@ -202,13 +212,29 @@ static bool sees_bounds(const test_api_t *api)
     return (h->arena_lo >= end && h->arena_hi >= h->arena_lo
         && h->heap_lo >= end && h->heap_hi >= h->heap_lo
         && (h->heap_lo >= h->arena_hi || h->arena_lo >= h->heap_hi)
+        && !h->settings && !h->setting_count
         && (h->size < BRIDGE_HEADER_SPLIT || s->slice < s->slices));
+}
+
+/*
+** Whether each region of the spans begins where the one before it ends:
+** docs/extern/bridge_abi.h.md, *The span region*.
+*/
+static bool sees_regions(const test_api_t *api)
+{
+    const bridge_header_t *h = test_get_header(api);
+    const uint32_t size = 4 * h->types;
+
+    return (h->kept == h->column_base + size * h->tables
+        && h->stride == h->kept + size && h->write == h->stride + size
+        && h->kind == h->write + size && h->lists == h->kind + size
+        && h->owned == h->lists + size);
 }
 
 /*
 ** Whether the row of access of system k says what its terms say, and the
 ** index of the entities and of each sparse set is whole, and so are the
-** columns, the room of changes, the observer slots and the bounds.
+** columns, the room of changes, the observer slots, the bounds and the regions.
 */
 bool planned_see(const test_api_t *api, uint32_t k)
 {
@@ -221,7 +247,7 @@ bool planned_see(const test_api_t *api, uint32_t k)
         if (!sees_set(api, i) || !sees_columns(api, i))
             return (false);
     return (sees_index(api) && sees_room(api) && sees_lists(api)
-        && sees_bounds(api));
+        && sees_bounds(api) && sees_regions(api));
 }
 
 /*

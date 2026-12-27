@@ -166,11 +166,9 @@ static void pass_counts(deployed_t *d)
     bridge_budget_t *b = &d->h.cfg.budget;
     const uint64_t fill = d->h.cfg.table_hash_fill;
     const uint64_t most = (UINT64_C(1) << 31) * fill / 100;
-    uint64_t sets;
+    const uint64_t sets = b->sparse_sets == BRIDGE_NONE ? 0
+        : (uint64_t)b->sparse_sets;
 
-    if (b->sparse_sets == BRIDGE_NONE)
-        b->sparse_sets = 7;
-    sets = (uint64_t)b->sparse_sets;
     if (rules_below(&d->r, 3) == 0) {
         b->types = UINT32_MAX - 62 + rules_below(&d->r, 63);
         deployed_say(d, "[budget] types of %u, rounded up to a multiple of "

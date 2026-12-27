@@ -5,6 +5,7 @@
 */
 #include <string.h>
 
+#include "played.h"
 #include "rules_kept.h"
 
 /*
@@ -110,6 +111,49 @@ static bool try_refused(removed_t *s, rules_try_t *t)
         "after a refused write: %s", plan_heard.error));
 }
 
+/*
+** The host attaches pa:T0 as a third module. The observer of a second one then
+** destroys the entity, before the one of the third gives it pa:T1. So that
+** change does nothing, but it is not of the list: the write says that each of
+** its edits applied. See docs/extern/bridge.h.md, *bridge_write*.
+*/
+static bool try_later(rules_try_t *t)
+{
+    static const char THIRD[] = "pc:three@0.1.0";
+    const plan_module_t m[3] = { { .identity = GOES, .file = "planned" },
+        { .identity = HEARS, .file = "planned-two", .grants = NAMES,
+        .grant_count = 2 }, { .identity = THIRD, .file = "planned-three",
+        .grants = NAMES, .grant_count = 2 } };
+    static const uint32_t zero;
+    plan_world_t w = { .passes = 2 };
+    bridge_edit_t e = { .kind = BRIDGE_EDIT_ATTACH, .value = &zero };
+    plan_t p[3] = {};
+    int got = -1;
+    bool dead = false;
+
+    for (uint32_t i = 0; i < 2; i++) {
+        plan_add(&p[0], "t 1 1 4 4 %s { uint32_t v; }", NAMES[i]);
+        plan_add(&p[1], "f %s 4", NAMES[i]);
+        plan_add(&p[2], "f %s 4", NAMES[i]);
+    }
+    plan_add(&p[2], "o 1 0.1.1 - 1 1");
+    if (!plan_open(&w) && !plan_load(&w, &p[0], &m[0])
+        && !bridge_spawn(w.h.w, GOES, &e.id, 1)) {
+        plan_add(&p[1], "i %u,%u", (uint32_t)(e.id >> 32), (uint32_t)e.id);
+        plan_add(&p[1], "o 1 0.1.1 - - -");
+        plan_add(&p[1], "c 2 1 %u,1,0,0", (uint32_t)PLAYED_DESTROY);
+        e.type = plan_find_type(w.h.w, NAMES[0]);
+        if (!plan_load(&w, &p[1], &m[1]) && !plan_load(&w, &p[2], &m[2]))
+            got = bridge_write(w.h.w, THIRD, &e, 1);
+        dead = bridge_read_value(w.h.w, e.id, e.type, (bridge_buffer_t){})
+            == BRIDGE_READ_DEAD;
+    }
+    plan_close(&w);
+    return ((!got && dead) || kept_fail(t, "a write whose observer changes a "
+        "dead entity gives %d, and the entity %s: %s", got, dead ? "is dead"
+        : "lives", plan_heard.error));
+}
+
 bool rules_kept_removed(rules_rng_t *r, rules_try_t *t)
 {
     static removed_t s;
@@ -133,5 +177,5 @@ bool rules_kept_removed(rules_rng_t *r, rules_try_t *t)
         ok = ok && judge(&s, i, count, t);
     }
     plan_close(&s.w);
-    return (ok);
+    return (ok && try_later(t));
 }

@@ -162,8 +162,9 @@ static bool judge_run(const levels_state_t *s, uint32_t phase, int64_t moved,
     rules_try_t *t)
 {
     uint32_t names[LEVELS_NAMES];
+    uint32_t level[LEVELS_NAMES];
     uint32_t ticks;
-    const uint32_t n = levels_sort(s, phase, names, &ticks);
+    const uint32_t n = levels_sort(s, phase, names, &ticks, level);
     int64_t last = -1;
 
     for (uint32_t i = 0; i < n; i++) {
@@ -184,6 +185,39 @@ static bool judge_run(const levels_state_t *s, uint32_t phase, int64_t moved,
     return (moved == (int64_t)ticks + 1 || kept_fail(t, "the tick moves %lld "
         "times in phase %u, and the model has %u", (long long)moved, phase,
         ticks + 1));
+}
+
+/* The host sees the least level of each system and observer, after each step. */
+static bool judge_levels(const plan_world_t *w, const levels_state_t *s,
+    rules_try_t *t)
+{
+    bridge_system_row_t rows[LEVELS_NAMES];
+    const int count = bridge_list_systems(w->h.w, rows, LEVELS_NAMES);
+    uint32_t names[LEVELS_NAMES];
+    uint32_t level[LEVELS_NAMES];
+    uint32_t ticks;
+    uint32_t found = 0;
+
+    for (uint32_t phase = 0; phase < LEVELS_PHASES; phase++) {
+        const uint32_t n = levels_sort(s, phase, names, &ticks, level);
+
+        for (uint32_t i = 0; i < n; i++) {
+            const char *full = levels_name(names[i]);
+            int k = 0;
+
+            while (k < count && (strcmp(rows[k].identity, LEVELS_ID[names[i]
+                / LEVELS_OWN]) || strcmp(rows[k].name, full + strlen(full)
+                - 2)))
+                k++;
+            if (k == count || rows[k].level != level[names[i]])
+                return (kept_fail(t, "'%s' has the level %d, and the model "
+                    "has %u", full, k == count ? -1 : (int)rows[k].level,
+                    level[names[i]]));
+            found++;
+        }
+    }
+    return (found == (uint32_t)count || kept_fail(t, "the list has %d "
+        "systems, and the model %u", count, found));
 }
 
 static bool run(plan_world_t *w, const levels_state_t *s, rules_try_t *t)
@@ -213,13 +247,14 @@ static bool run(plan_world_t *w, const levels_state_t *s, rules_try_t *t)
 /*
 ** Loads, reloads, unloads and new pairs: each is refused exactly by the
 ** reason of the model, and then the world runs as before it. Else each
-** phase, and the observers, run in the order of the longest chains.
+** phase, and the observers, run in the order of the longest chains, at the
+** levels that the list of the systems tells.
 */
 bool rules_levels(rules_try_t *t)
 {
     static plan_world_t w;
     static levels_state_t s;
-    rules_rng_t r = { t->seed ^ 0x1f83d9abfb41bd6bull };
+    rules_rng_t r = { t->seed ^ 0x1f83d9abfb41bd72ull };
     uint32_t what;
     bool ok;
 
@@ -228,17 +263,19 @@ bool rules_levels(rules_try_t *t)
     memset(reached, 0, sizeof(reached));
     ok = !plan_open(&w);
     for (uint32_t i = 0; ok && i < LEVELS_STEPS; i++) {
-        what = rules_below(&r, 10);
+        what = rules_below(&r, 12);
         plan_forget();
-        if (what < 3)
+        if (what < 4)
             ok = try_pairs(&w, &s, &r, t);
-        else if (what < 9)
+        else if (what < 10)
             ok = try_load(&w, &s, what % LEVELS_MODULES, &r, t);
         else
             unload(&w, &s, rules_below(&r, LEVELS_MODULES));
-        ok = ok && run(&w, &s, t);
+        ok = ok && judge_levels(&w, &s, t) && run(&w, &s, t);
     }
     plan_close(&w);
+    if (ok && t->seed % 3 == 1)
+        ok = kept_fill_words((uint32_t)(t->seed / 3), &r, t);
     printf("levels: seed %llu: %u taken, %u cycles, %u with no order\n",
         (unsigned long long)t->seed, reached[LEVELS_TOOK],
         reached[LEVELS_CYCLE], reached[LEVELS_LOOSE]);

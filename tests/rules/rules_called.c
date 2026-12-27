@@ -550,6 +550,7 @@ bool rules_called(rules_try_t *t)
     rules_rng_t r = { t->seed * 0x9e3779b97f4a7c15ull + 67 };
     bool ok;
 
+    plan_room.leaves = true;
     s = (called_world_t){ .w = { .wide = true, .set = lay_budget,
         .ud = &s }, .references = rules_below(&r, 4) != 0 };
     ok = (!plan_open(&s.w) || kept_fail(t, "no world: %s",

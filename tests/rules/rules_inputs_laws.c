@@ -125,7 +125,9 @@ static void judge_image(bridge_world_t *w)
 }
 
 /*
-** With its last module, a world loses each use of its budget but the entities.
+** With its last module, a world loses each use of its budget but the entities
+** and the messages, which stay for the host to the first barrier of its next
+** call: docs/extern/bridge.h.md, *The messages*.
 ** A world that stopped has no checksum, and it unloads no module.
 */
 static void judge_empty(bridge_world_t *w)
@@ -147,17 +149,16 @@ static void judge_empty(bridge_world_t *w)
     }
     if (bridge_usage(w, &b, nullptr))
         return;
-    const law_t laws[12] = { { "modules", b.modules, 0 },
+    const law_t laws[11] = { { "modules", b.modules, 0 },
         { "types", b.types, 0 }, { "systems", b.systems, 0 },
         { "terms", b.terms, 0 }, { "persistent", b.persistent, 0 },
         { "columns", b.columns, 0 }, { "tables", b.tables, 0 },
         { "sparse sets", (uint64_t)b.sparse_sets, 0 },
         { "direct-indexed", (uint64_t)b.direct_indexed, 0 },
         { "references", (uint64_t)b.references, 0 },
-        { "bytes of heap", (uint64_t)b.heap, 0 },
-        { "bytes of messages", (uint64_t)b.messages, 0 } };
+        { "bytes of heap", (uint64_t)b.heap, 0 } };
 
-    for (uint32_t i = 0; i < 12; i++)
+    for (uint32_t i = 0; i < 11; i++)
         if (laws[i].told)
             inputs_break(laws[i].name, laws[i].told, 0);
 }
@@ -166,8 +167,10 @@ int inputs_destroy(bridge_world_t *w)
 {
     if (w && inputs_moves()) {
         judge_image(w);
+        inputs_rerun(w);
         judge_empty(w);
     }
     inputs_drop(w);
+    inputs_drop_first(w);
     return (bridge_destroy(w));
 }

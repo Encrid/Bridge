@@ -115,7 +115,7 @@ static bool load(usage_t *u, uint32_t i, rules_rng_t *r)
     a.cfg.split = last ? (uint8_t)(2 + rules_below(r, 3)) : 1;
     a.cfg.spawns = 1 + rules_below(r, 30);
     a.cfg.persistent = 1 + rules_below(r, 200);
-    return (!bridge_load(u->w.h.w, &a));
+    return (!bridge_load(u->w.h.w, &a) && !plan_leave(&u->w));
 }
 
 /* Loads a module, unloads it, or spawns 1 entity of a loaded one. */
@@ -149,6 +149,7 @@ bool rules_usage(rules_try_t *t)
     rules_rng_t r = { t->seed ^ 0xeb44accab455d165ull };
     bool ok;
 
+    plan_room.leaves = true;
     u = (usage_t){};
     ok = !plan_open(&u.w) || kept_fail(t, "no world: %s", plan_heard.error);
     for (uint32_t i = 0; ok && i < 48; i++)

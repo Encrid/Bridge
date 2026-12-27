@@ -11,13 +11,15 @@
 ** tables of storage*. So the columns in use stay the same in most barriers,
 ** and each time that they grow, they grow by that part or more. At 100, they
 ** grow by the row that comes, and no more. They do that too if the part is
-** more than 32 bits hold.
+** more than 32 bits hold. A table with room for a row does not grow, and a new
+** value of a row that is there takes no room.
 */
 constexpr uint32_t GROWN_ROWS = 400;
 constexpr uint32_t GROWN_FIRST = 64;
 constexpr uint32_t GROWN_SIZE = 64;
 constexpr uint32_t GROWN_ROW = GROWN_SIZE + 8;
 constexpr uint32_t GROWN_ROUND = 256;
+constexpr uint32_t GROWN_AGAIN = 32;
 constexpr uint32_t GROWN_HUGE = UINT32_MAX - 1000;
 
 static const char ME[] = "pa:one@0.1.0";
@@ -50,23 +52,55 @@ static bool judge(uint64_t was, uint64_t now, uint32_t growth, uint32_t rows)
         * (growth - 100) / 100);
 }
 
-static bool add_rows(plan_world_t *w, uint32_t growth, rules_try_t *t)
+/* The room of the table after row i, in rows. */
+static uint32_t grow(uint32_t room, uint32_t growth, uint32_t i)
+{
+    const uint64_t longer = (uint64_t)room * growth / 100;
+
+    if (i <= room)
+        return (room);
+    return (longer > i && growth < GROWN_HUGE ? (uint32_t)longer : i);
+}
+
+/* The new row, and new values for the rows before it, in 1 barrier. */
+static bool write_last(plan_world_t *w, const uint64_t *ids, uint32_t rows,
+    uint32_t type)
 {
     static const uint8_t value[GROWN_SIZE];
-    bridge_edit_t e = { .kind = BRIDGE_EDIT_ATTACH, .value = value,
-        .type = plan_find_type(w->h.w, "pa:Row") };
+    const uint32_t count = rows < GROWN_AGAIN ? rows : GROWN_AGAIN;
+    bridge_edit_t e[GROWN_AGAIN];
+
+    for (uint32_t i = 0; i < count; i++)
+        e[i] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, type, ids[rows - 1 - i],
+            value };
+    return (!bridge_write(w->h.w, ME, e, count));
+}
+
+static bool add_rows(plan_world_t *w, uint32_t growth, rules_try_t *t)
+{
+    static uint64_t ids[GROWN_ROWS];
+    const uint32_t type = plan_find_type(w->h.w, "pa:Row");
+    uint32_t room = 0;
+    uint32_t before;
     uint64_t was = 0;
     uint64_t now;
 
     for (uint32_t i = 1; i <= GROWN_ROWS; i++) {
-        if (bridge_spawn(w->h.w, ME, &e.id, 1)
-            || bridge_write(w->h.w, ME, &e, 1))
+        if (bridge_spawn(w->h.w, ME, &ids[i - 1], 1)
+            || !write_last(w, ids, i, type))
             return (kept_fail(t, "no row: %s", plan_heard.error));
         now = count_used(w);
         if (!judge(was, now, growth, i))
             return (kept_fail(t, "table_growth %u, row %u: %llu bytes of "
                 "columns, and then %llu", growth, i, (unsigned long long)was,
                 (unsigned long long)now));
+        before = room;
+        room = grow(room, growth, i);
+        if ((now != was) != (room != before))
+            return (kept_fail(t, "table_growth %u, row %u: %llu bytes of "
+                "columns after %llu, and room for %u rows after %u", growth, i,
+                (unsigned long long)now, (unsigned long long)was, room,
+                before));
         was = now;
     }
     return (true);

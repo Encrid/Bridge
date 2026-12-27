@@ -61,14 +61,19 @@ static void break_phase(deployed_t *d)
     }
 }
 
-/* A pair that names no 2 systems, a bad list, or a cycle of 2 pairs. */
+/*
+** A pair that names no 2 systems, or 1 with a name of 128 bytes, a bad list, or
+** a cycle of 2 pairs.
+*/
 static void break_order(deployed_t *d)
 {
-    static const char *const BAD[10] = { nullptr, "", "a", "a:b", "a:b:c:d",
-        ":b:c", "a::c", "a:b:", "a:b:c@1", "a:b:c" };
+    static char past[4 + 128 + 1] = "x:y:";
+    const char *const bad[10] = { rules_below(&d->r, 2) ? nullptr : past, "",
+        "a", "a:b", "a:b:c:d", ":b:c", "a::c", "a:b:", "a:b:c@1", "a:b:c" };
     const uint32_t k = rules_below(&d->r, 13);
     const uint32_t i = rules_below(&d->r, 2);
 
+    memset(past + 4, 'z', 128);
     d->h.cfg.order = d->pairs;
     d->h.cfg.order_count = 2;
     if (k == 10) {
@@ -86,7 +91,7 @@ static void break_order(deployed_t *d)
         deployed_say(d, "[order] contradicts itself: 'a:b:d' would run "
             "before itself");
     } else {
-        d->pairs[i].before = BAD[k];
+        d->pairs[i].before = bad[k];
         if (k == 9)
             d->pairs[i].after = "a:b:c";
         deployed_say(d, "[order] pair %u does not name two systems", i);

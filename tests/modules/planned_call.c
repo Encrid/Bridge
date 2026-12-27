@@ -32,6 +32,7 @@ void planned_add_actor(const test_api_t *api, planned_line_t *l)
     st.before = TEST_PUT_SLOTS(api, &last, planned.actor_count != 0);
     st.before_count = planned.actor_count != 0;
     last = api->add_system(api, test_put(api, &st, sizeof(st)));
+    planned.actors[planned.actor_count % PLANNED_WATCHES] = last;
     planned.actor_count++;
 }
 
@@ -65,10 +66,16 @@ void planned_add_ids([[maybe_unused]] const test_api_t *api,
             | raw[2 * i + 1];
 }
 
-/* Makes the calls of a run of an actor, and answers by its plan. */
+/*
+** Makes the calls of a run of an actor, and answers by its plan. The query of
+** a system with no term has no span.
+*/
 int planned_act(const test_api_t *api, uint32_t actor)
 {
     planned.runs[actor]++;
+    if (actor < PLANNED_WATCHES && test_get_query(api,
+        planned.actors[actor])->spans)
+        planned_say(api, "strange memory", actor, 4);
     if (!actor && planned.runs[0] == 1)
         planned_repeat_raw(api);
     for (uint32_t i = 0; i < planned.call_count; i++)

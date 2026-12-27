@@ -236,6 +236,7 @@ bool rules_halted(rules_try_t *t)
     rules_rng_t r = { t->seed ^ 0x1f83d9ab5be0cd19ull };
     bool ok = true;
 
+    inputs_run_once(true);
     for (uint32_t i = 0; ok && i < HALTED_WORLDS; i++) {
         s = (halted_t){ .heard = i ? rules_below(&r, 5) : HALTED_ROUNDS,
             .ran = !i || rules_below(&r, 2) ? HALTED_ROUNDS

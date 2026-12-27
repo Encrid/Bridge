@@ -97,6 +97,7 @@ void planned_add_kind(const test_api_t *api, planned_line_t *l)
     st.phase = test_put(api, phase, st.phase_len);
     keep_statement(k, st.term_count);
     planned.sliced[k] = st.run == BRIDGE_RUN_SPLIT;
+    planned.alone[k] = st.run == BRIDGE_RUN_EXCLUSIVE;
     planned.systems[k] = api->add_system(api, test_put(api, &st, sizeof(st)));
 }
 
@@ -126,8 +127,8 @@ void planned_add_alone(const test_api_t *api, planned_line_t *l)
 }
 
 /*
-** v <phase> <type> <before> <add>: the next system, which runs alone and
-** filters its type.
+** v <phase> <type> <before> <add> <copies>: the next system, which runs alone
+** and filters its type. If copies is not 0, it adds no type, but an entity.
 */
 void planned_add_filter(const test_api_t *api, planned_line_t *l)
 {
@@ -147,6 +148,7 @@ void planned_add_filter(const test_api_t *api, planned_line_t *l)
     planned.adds[k] = add + 1;
     planned.asked_count[k] = 1;
     planned.asked[k][0] = term;
+    planned.copies[k] = planned_read_number(l) != 0;
     st.changes = test_put(api, &planned.types[add], sizeof(uint32_t));
     st.change_count = 1;
     st.terms = test_put(api, &term, sizeof(term));

@@ -74,7 +74,7 @@ void levels_plan(const levels_module_t *m, plan_t *p);
 bool levels_judge_pairs(const levels_pairs_t *p, levels_refusal_t *no);
 bool levels_judge(const levels_state_t *s, levels_refusal_t *no);
 uint32_t levels_sort(const levels_state_t *s, uint32_t phase,
-    uint32_t *names, uint32_t *ticks);
+    uint32_t *names, uint32_t *ticks, uint32_t *level);
 
 bool rules_levels(rules_try_t *t);
 

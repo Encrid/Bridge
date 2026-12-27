@@ -24,6 +24,7 @@ constexpr uint32_t HIGH = 1u << 16;
 constexpr uint32_t ZERO = 1u << 17;
 constexpr uint32_t MOST = 1u << 18;
 constexpr uint32_t FLIP = 1u << 19;
+constexpr uint32_t HEAP = 1u << 18;
 
 enum spoil_table : uint32_t { FULL, GONE, KEPT };
 enum spoil_op : uint32_t { ATTACH = 2, CLONE = 4, RESIZE = 5, SEND = 6 };
@@ -345,6 +346,19 @@ static bool spoil_change(rules_bytes_t *b, uint32_t where, uint32_t word,
     return (true);
 }
 
+/* A list of numbers gets the room of the whole heap, and more. */
+static bool spoil_resize(rules_bytes_t *b, uint32_t where, uint32_t word,
+    uint32_t more)
+{
+    uint64_t len;
+    uint8_t *body = (uint8_t *)spoil_body(*b, SPOIL_CHANGES, &len);
+    uint32_t *at = spoil_queued(body, len, RESIZE);
+
+    if (at)
+        at[word] = where / 4u + more;
+    return (at != nullptr);
+}
+
 /* A message is attached to an entity. */
 static bool spoil_send_attach(rules_bytes_t *b, uint32_t where, uint32_t word,
     uint32_t more)
@@ -508,6 +522,8 @@ static const link_t LINKS[] = {
     { spoil_send_attach, SEND, 5, 1, "a queued change breaks a rule of its" },
     { spoil_change, CLONE, 4, ZERO, "a queued change breaks a rule of its" },
     { spoil_change, RESIZE, 4, NONE, "a queued change breaks a rule of its" },
+    { spoil_resize, HEAP, 7, 1, "a queued change holds a value outside" },
+    { spoil_resize, HEAP, 7, 0, SPOIL_TAKEN },
     { spoil_at, 1, 2, FLIP | 1, SPOIL_TAKEN },
     { spoil_at, 1, 3, FLIP | 1, SPOIL_TAKEN },
     { spoil_at, 1, 4, 1, SPOIL_TAKEN },
