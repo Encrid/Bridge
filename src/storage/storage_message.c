@@ -5,6 +5,7 @@
 */
 #include <string.h>
 
+#include "bridge_cut.h"
 #include "storage_list.h"
 #include "storage_publish.h"
 
@@ -32,7 +33,7 @@ uint32_t storage_send(storage_t *r, const change_t *ch, const uint8_t *value)
     uint32_t at = w->message_used;
     uint64_t end = (uint64_t)at + MESSAGE_HEAD + ((ch->size + 7ull) & ~7ull);
 
-    if (end > w->messages_len)
+    if (end + BRIDGE_CUT(message_fits) > w->messages_len)
         return (1);
     memcpy(w->messages + at, &type->id, 4);
     memcpy(w->messages + at + 4, &ch->size, 4);

@@ -113,3 +113,20 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `usage_most_ids` | The most entities are those of the last image. |
 | `usage_most_tables` | The most tables are those of the last image. |
 | `image_say_first` | The reason of a refused image names the type where the walk stopped, also when the world has it as it is. |
+| `slice_find` | A system that splits can call `find`, so the slices ask in no fixed order. |
+| `unmade_direct` | The refusal of a direct-indexed type that has no room speaks of lists. |
+| `enum_counts_up` | A constant with no value is taken when the count is past its integer. |
+| `systems_slices` | The row of a system that splits says 1 slice more than it has. |
+| `apart_name` | The record of the rows that stay apart names the first type of the world. |
+| `drop_cells` | An unload strips each entity of a direct-indexed type, also with the policy sweep. |
+| `filled_again` | A table counts as filled again at each note, also when nothing changed. |
+| `declare_zero` | The cells of a new type keep the bytes that the block had before. |
+| `found_twice` | An image can say that a module found the same type 2 times. |
+| `grow_exact` | A table that grows asks for the rows that it needs and no more, with each table_growth. |
+| `message_fits` | A message that ends at the last byte of the batch is refused. |
+| `given_before` | A singleton that takes its settings hides each type from its observers but its own. |
+| `list_count_most` | The count of a list is that of its head, also when it is past the room. |
+| `stake_bare` | A destroy leaves an entity that carries nothing. |
+| `owned_room` | The rows of access start in the last range of the list of the owned ranges. |
+| `page_returned` | A delta counts the page after the last id too, if ids were there that a failed init gave back. |
+| `reserve_left` | An entity that finds no table still asks for its rows in the sparse sets. |

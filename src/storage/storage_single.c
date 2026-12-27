@@ -44,7 +44,8 @@ static void tell_given(storage_t *r, const storage_type_t *type)
 {
     uint64_t *set = r->scratch;
 
-    set_copy(r, set, r->before);
+    if (!BRIDGE_CUT(given_before))
+        set_copy(r, set, r->before);
     set_put(set, type->id);
     set_clear(r, r->masked);
     set_put(r->masked, type->id);

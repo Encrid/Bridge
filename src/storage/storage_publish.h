@@ -6,6 +6,7 @@
 #ifndef BRIDGE_SRC_STORAGE_PUBLISH_H
     #define BRIDGE_SRC_STORAGE_PUBLISH_H
 
+    #include "bridge_cut.h"
     #include "storage_inside.h"
     #include "storage_sets.h"
 
@@ -65,7 +66,8 @@ static inline void lay_private(publish_t *p, uint32_t tables, uint32_t slots)
     p->kind = p->write + m->declared_count;
     p->lists = p->kind + m->declared_count;
     p->owned = p->lists + m->declared_count;
-    p->access = (uint8_t *)(p->owned + 1 + 2 * BRIDGE_OWNED_CAP);
+    p->access = (uint8_t *)(p->owned + 1 + 2 * BRIDGE_OWNED_CAP
+        - BRIDGE_CUT(owned_room));
     m->access_at = (uint32_t)(p->access - m->priv);
     p->at = m->spans + span_bytes(slots, m, tables);
     p->start = p->at;

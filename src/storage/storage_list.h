@@ -8,6 +8,7 @@
 
     #include <string.h>
 
+    #include "bridge_cut.h"
     #include "storage_inside.h"
     #include "storage_page.h"
 
@@ -46,7 +47,8 @@ static inline list_head_t read_head(const list_at_t *at,
     list_head_t head = { cell->at, 0, cell->room };
 
     memcpy(&head.count, at->r->w->shared + at->value + l->at + 4, 4);
-    head.count = head.count < head.room ? head.count : head.room;
+    if (!BRIDGE_CUT(list_count_most))
+        head.count = head.count < head.room ? head.count : head.room;
     return (head);
 }
 

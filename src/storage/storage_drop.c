@@ -15,7 +15,7 @@ static const char *get_name(const storage_t *r, const storage_type_t *type)
     const bridge_world_t *w = r->w;
     uint32_t i = 0;
 
-    while (w->types[i]->type != type)
+    while (w->types[i]->type != type && !BRIDGE_CUT(apart_name))
         i++;
     return (w->types[i]->name);
 }

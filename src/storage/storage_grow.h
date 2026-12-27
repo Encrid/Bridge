@@ -8,6 +8,7 @@
 
     #include <string.h>
 
+    #include "bridge_cut.h"
     #include "storage_bytes.h"
     #include "storage_keep.h"
     #include "storage_layout.h"
@@ -24,7 +25,7 @@ static inline uint8_t *take_longer(storage_t *r, uint32_t t, uint32_t *room,
     uint32_t asked = *room;
     uint8_t *block;
 
-    if (asked < longer)
+    if (asked < longer && !BRIDGE_CUT(grow_exact))
         *room = longer < UINT32_MAX ? (uint32_t)longer : UINT32_MAX;
     block = take_block(r, t, *room, len);
     if (block || *room == asked)

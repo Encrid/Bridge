@@ -57,8 +57,17 @@ static void set_batch(host_t *h, void *ud)
     h->cfg.budget.messages = s->room;
 }
 
-/* The found type has no layout in the plan, so its messages hold zeros. */
-static void draw(posts_t *s, rules_rng_t *r)
+/* A message takes 8 bytes and its value, rounded up to 8. */
+static uint32_t count_bytes(const posts_t *s, uint32_t type)
+{
+    return (8 + (PLAYED[s->layout[type]].size + 7u) / 8 * 8);
+}
+
+/*
+** The found type has no layout in the plan, so its messages hold zeros. In
+** each second seed, a message of the first frame ends at the last byte.
+*/
+static void draw(posts_t *s, rules_rng_t *r, bool ends)
 {
     s->w = (plan_world_t){ .set = set_batch, .ud = s, .wide = true };
     s->room = 8 + rules_below(r, POSTS_SENDS * 16);
@@ -70,6 +79,11 @@ static void draw(posts_t *s, rules_rng_t *r)
             s->sends[f][i] = (posts_send_t){ rules_below(r, POSTS_TYPES),
                 rules_below(r, 1000) };
     }
+    if (!ends)
+        return;
+    s->room = 0;
+    for (uint32_t i = rules_below(r, s->count[0]) + 1; i; i--)
+        s->room += count_bytes(s, s->sends[0][i - 1].type);
 }
 
 static void plan_type(plan_t *p, const posts_t *s, uint32_t k)
@@ -115,10 +129,7 @@ static bool load_both(posts_t *s)
         && !plan_load(&s->w, &p, &goes));
 }
 
-/*
-** A message takes 8 bytes and its value, rounded up to 8. One that does not
-** fit is lost, and a smaller one after it can still fit.
-*/
+/* One that does not fit is lost, and a smaller one after it can still fit. */
 static void send_all(const posts_t *s, uint32_t f, posts_batch_t *b)
 {
     const uint64_t none = 0;
@@ -127,7 +138,7 @@ static void send_all(const posts_t *s, uint32_t f, posts_batch_t *b)
     for (uint32_t i = 0; i < s->count[f]; i++) {
         const posts_send_t *one = &s->sends[f][i];
         const played_layout_t *l = &PLAYED[s->layout[one->type]];
-        const uint32_t size = 8 + (l->size + 7u) / 8 * 8;
+        const uint32_t size = count_bytes(s, one->type);
 
         if ((int64_t)b->used + size > s->room) {
             b->lost++;
@@ -216,7 +227,7 @@ static bool send_alone(const posts_t *s, rules_try_t *t)
 {
     static const uint8_t VALUE[PLAYED_SIZE];
     const uint32_t size = PLAYED[s->layout[0]].size;
-    const uint32_t used = 8 + (size + 7u) / 8 * 8;
+    const uint32_t used = count_bytes(s, 0);
     const bridge_edit_t e = { BRIDGE_EDIT_SEND, plan_find_type(s->w.h.w,
         NAMES[0]), 0, size ? VALUE : nullptr };
     const posts_batch_t b = { .count = { 1 }, .used = used };
@@ -240,7 +251,7 @@ bool rules_posts(rules_try_t *t)
     posts_batch_t b;
     bool ok;
 
-    draw(&s, &r);
+    draw(&s, &r, t->seed % 2);
     ok = load_both(&s) || kept_fail(t, "no world: %s", plan_heard.error);
     ok = ok && run_frames(&s, &lost, t);
     plan_forget();
