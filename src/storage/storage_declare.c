@@ -77,7 +77,7 @@ storage_type_t *storage_declare(storage_t *r, const storage_shape_t *shape)
 {
     enum bridge_storage kept = shape->kept;
     storage_type_t type = { .size = shape->size, .align = shape->align,
-        .kept = kept };
+        .kept = kept, .declared = shape->declared };
     bool blocked = kept == BRIDGE_DIRECT_INDEXED || kept == BRIDGE_SINGLETON;
 
     while (r->types[type.id])

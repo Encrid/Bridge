@@ -9,13 +9,12 @@ A live table must hold at most its room in rows. A table that is not live holds 
 
 A live table with no row is a kept one. Else no list holds it, and it never goes free.
 A kept table is live, has a name and has no room. Each link must be below `table_high`.
-The pass that writes clears each table past `table_high`.
+The pass that writes clears each used table past `table_high` of the image: `docs/intern/storage/storage_clear.h.md`.
 
 ## Functions
 
 | Function | Result |
 | --- | --- |
-| `clear_table` | Sets a table, its set, its columns and its marks to zero. |
 | `is_table_fit` | Tells if the values of one table keep the rules of the tables. |
 | `read_table` | Reads one table, and its set when it is live. |
 | `read_sets` | Reads what `put_sets` of the image put. |

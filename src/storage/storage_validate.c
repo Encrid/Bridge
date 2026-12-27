@@ -20,12 +20,12 @@ static uint64_t hash_column(const storage_t *r, uint32_t t, uint32_t id)
     const table_t *tab = &r->tables[t];
     uint32_t column = get_columns(r, t)[id];
     size_t len = (size_t)r->types[id]->size * tab->rows;
-    uint64_t h = hash_fnv1a(r->w->shared + column, len);
+    uint64_t h = hash_words(r->w->shared + column, len);
 
     if (r->types[id]->kept != BRIDGE_TOGGLE || !tab->rows)
         return (h);
     len = 8u * (size_t)bits_words(tab->rows);
-    return (h ^ 31u * hash_fnv1a(r->w->shared
+    return (h ^ 31u * hash_words(r->w->shared
         + get_bits(column, tab->room), len));
 }
 

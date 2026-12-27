@@ -33,11 +33,11 @@ bool storage_is_kind(const declared_type_t *c, image_in_t *in)
 
 declared_type_t *storage_find_declared(const bridge_world_t *w, uint32_t id)
 {
-    uint32_t i = 0;
+    const storage_t *r = w->storage;
+    declared_type_t *c = id < r->type_room && r->types[id]
+        ? r->types[id]->declared : nullptr;
 
-    while (i < w->listed_count && w->listed[i]->type->id != id)
-        i++;
-    return (i < w->listed_count ? w->listed[i] : nullptr);
+    return (c && !c->superseded ? c : nullptr);
 }
 
 static void read_types(const bridge_world_t *w, image_in_t *in)

@@ -15,6 +15,7 @@ claims = { status = 0, inputs = true, line = ["the rule refused holds"], lacks =
 false = [
     { name = "the cut alloc_zero in the part refused", run = ["{out}/rules-cut{exe}", "refused", "--seeds", "4", "--cut", "alloc_zero"] },
     { name = "the cut strip_deleted in the part refused", run = ["{out}/rules-cut{exe}", "refused", "--seeds", "1", "load-name", "--cut", "strip_deleted"], crash = true },
+    { name = "the cut tables_left in the part turned", run = ["{out}/rules-cut{exe}", "turned", "--seeds", "1", "--cut", "tables_left"], crash = true },
     { name = "the part entered between", run = ["{out}/rules{exe}", "entered", "--seeds", "30", "between"] },
     { name = "a text that no document states", run = ["{out}/rules{exe}", "refused", "--seeds", "1", "--docs", "{root}/docs/extern", "--half"] },
 ]

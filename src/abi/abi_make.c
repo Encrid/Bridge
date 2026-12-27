@@ -75,6 +75,7 @@ int abi_make_type(declaring_t *g)
         return (1);
     c = alloc_type(g);
     shape.lists = g->lists.count;
+    shape.declared = c;
     if (c)
         c->type = storage_declare(g->m->w->storage, &shape);
     if (c && c->type) {

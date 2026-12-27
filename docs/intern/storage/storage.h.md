@@ -53,6 +53,7 @@ Storage gets the type and the operator, and not the access: read or write is for
 
 What `storage_declare` needs of a type: its `size` and `align`, and `kept`, its storage layout.
 `lists` tells how many lists and strings it holds, and a seed finds the type by its `name`.
+`declared` is the type of the world that storage keeps the values of.
 
 ### storage_list_view_t
 
