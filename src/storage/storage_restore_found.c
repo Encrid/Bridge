@@ -4,6 +4,7 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include "abi.h"
+#include "bridge_claim.h"
 #include "bridge_cut.h"
 #include "storage.h"
 #include "storage_read.h"
@@ -47,6 +48,7 @@ static void put_found(const storage_t *r, module_t *m, const found_t *f)
 
     drop_found(r, m);
     end = m->declared_count + f->found + f->asked;
+    BRIDGE_CLAIM(end <= r->w->max_types);
     for (uint32_t i = m->declared_count; i < end; i++) {
         memcpy(&id, f->ids + 4ull * (i - m->declared_count), 4);
         m->declared[i] = storage_find_declared(r->w, id);
