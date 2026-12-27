@@ -28,7 +28,8 @@ Storage writes all of it for a new record, since `src/bridge/bridge_load.c` and 
 It writes all of it again for each module when `layout_moved` of the world is set: a module came or went, or a declaration changed.
 
 Each place that makes such a change sets `layout_moved` itself, also where another step of the same call sets it.
-These are the end of a load, a reload and an unload, and the end of a failed load or reload.
+These are the end of a load, a reload and an unload, and the end of a failed load.
+The end of a failed reload sets it only if the old instance stopped: `docs/intern/abi/abi_alloc.c.md` tells of one that goes on.
 Each declaration that a module holds is one more.
 In most calls, the declaration or the release of a type sets it already. A module with no type has neither.
 

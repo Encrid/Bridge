@@ -4,6 +4,7 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include "bridge_claim.h"
+#include "bridge_cut.h"
 
 #ifdef BRIDGE_TEST_BUILD
 
@@ -17,7 +18,9 @@ static void (*const ENDS[2])(void) = { abort, pass };
 
 void bridge_claim(bool holds)
 {
-    ENDS[holds]();
+    const bool turned = BRIDGE_CUT(claim_turned);
+
+    ENDS[(holds ^ turned) | !(bridge_cut_is("") | turned)]();
 }
 
 #else
