@@ -19,6 +19,24 @@ typedef struct {
     uint64_t mark;
 } guard_head_t;
 
+static bool is_closed;
+static _Atomic uint32_t taken;
+
+void guard_close(bool closed)
+{
+    is_closed = closed;
+}
+
+void guard_note(void)
+{
+    taken += is_closed;
+}
+
+uint32_t guard_taken(void)
+{
+    return (taken);
+}
+
 static size_t round_up(size_t len, size_t step)
 {
     return ((len + step - 1) / step * step);
@@ -39,6 +57,7 @@ static uint8_t *take(size_t len)
     uint8_t *base = pages > room ? guard_map(pages) : nullptr;
     uint8_t *at;
 
+    guard_note();
     if (!base)
         return (nullptr);
     at = base + pages - room;

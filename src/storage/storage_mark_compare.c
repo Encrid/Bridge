@@ -3,6 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bridge_cut.h"
 #include "storage_marks.h"
 #include "storage_bytes.h"
 #include "storage_reach.h"
@@ -62,7 +63,8 @@ static void mark_column(const mark_pass_t *p, row_mark_column_t *now,
     for (uint32_t i = 0; i < p->now->rows; i++) {
         cell = now->cells + (size_t)i * width;
         same = p->now->ticks[i] != p->tick && (!p->stamped
-            || mark_is_same(&p->src, i, old->cells + (size_t)i * width));
+            || (mark_is_same(&p->src, i, old->cells + (size_t)i * width)
+            && !BRIDGE_CUT(marks_stamped)));
         if (!same)
             mark_put(&p->src, i, cell);
         else if (now != old)

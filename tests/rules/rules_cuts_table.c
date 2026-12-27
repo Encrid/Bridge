@@ -301,9 +301,13 @@ static const cuts_entry_t CUTS[] = {
     { "heap_full", "brim --seeds 1" },
     { "phase_from_twice", "mapped --seeds 40" },
     { "find_takes", "sought --seeds 1" },
+    { "marks_stamped", "size --seeds 1" },
+    { "written_idle", "written --seeds 4" },
     { "validate_any", "strayed --seeds 8" },
     { "convert_cells", "relisted --seeds 16" },
-    { "gap_sum", "gaps --seeds 4" }
+    { "gap_sum", "gaps --seeds 4" },
+    { "phase_takes", "levels --seeds 1" },
+    { "barrier_takes", "levels --seeds 1" }
 };
 
 uint32_t cuts_list(const cuts_entry_t **cuts)

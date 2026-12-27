@@ -83,6 +83,8 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places.
 | `changes_taken` | Lists no rows of a table whose id a sparse set took. |
 | `put_rows` | Keeps the stamps of the rows that a refused move wrote. |
 | `written_gone` | Marks no table when a system leaves its walk empty by its own changes, after a write through a target term. |
+| `written_idle` | A write through a target term marks its column in each table also when the terms of the system match no table. |
+| `marks_stamped` | A take holds each row of a column with a stamp as changed, also when its cell has the same bytes. |
 | `forget_held` | A barrier keeps the entries of each entity that it changed, also of one that it destroyed. |
 | `refail_unpublished` | A reload that fails after the `shutdown` of the old instance leaves the blocks of ids and the spans as they were. |
 | `lent_early` | The `shutdown` of an old instance hands out the ids that the new one took too. |
@@ -139,3 +141,5 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places.
 | `validate_any` | A system with a write term can change each column with no warning. |
 | `convert_cells` | A reload leaves the cells of the lists of a value empty. |
 | `gap_sum` | The next line of a fault that a gap held back gives the count of the records and not of the changes. |
+| `phase_takes` | A phase asks for a block and frees it. |
+| `barrier_takes` | A barrier asks for a block and frees it. |

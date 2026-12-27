@@ -7,7 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "rules.h"
+#include "rules_size.h"
 
 static const uint32_t SIZES[RULES_SIZES] = { RULES_SMALL, RULES_SMALL * 10,
     RULES_SMALL * 100, RULES_LARGE };
@@ -64,6 +64,21 @@ static bool check_index(const rules_takes_t *k, rules_try_t *t)
     return (true);
 }
 
+/* A row or a cell with no change is in no delta, also in a small world. */
+static bool check_changed(const rules_takes_t *k, rules_try_t *t)
+{
+    const rules_bytes_t b[3] = { is_flag(t, "older") ? k->now : k->was, k->d,
+        k->now };
+    char why[256];
+
+    if (size_check_rows(b, why, sizeof(why))
+        && size_check_cells(b, why, sizeof(why)))
+        return (true);
+    snprintf(t->why, sizeof(t->why), "at %u entities, the delta holds more "
+        "than what changed: %s", SIZES[k->size], why);
+    return (false);
+}
+
 static bool record(const rules_takes_t *k, rules_try_t *t, rules_run_t *run)
 {
     rules_bytes_t b = k->d;
@@ -77,6 +92,8 @@ static bool record(const rules_takes_t *k, rules_try_t *t, rules_run_t *run)
     if (rules_count_sections(b) != RULES_SECTIONS)
         return (say(t, "sections", k->size, rules_count_sections(b),
             RULES_SECTIONS));
+    if (!check_changed(k, t))
+        return (false);
     if (k->size > BASE && !check_index(k, t))
         return (false);
     for (uint32_t id = 0; id < RULES_SECTIONS; id++)

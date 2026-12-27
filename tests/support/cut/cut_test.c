@@ -9,6 +9,7 @@
 
 #include "cut.h"
 #include "bridge_cut_test.h"
+#include "guard.h"
 #include "host.h"
 
 const char *cut_build(const char *set)
@@ -19,6 +20,16 @@ const char *cut_build(const char *set)
 uint64_t cut_work(void)
 {
     return (bridge_work_done());
+}
+
+void cut_close(bool closed)
+{
+    guard_close(closed);
+}
+
+uint32_t cut_taken(void)
+{
+    return (guard_taken());
 }
 
 /* Sets how far a barrier moves the tick. Gives whether this build can. */

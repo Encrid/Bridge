@@ -12,13 +12,15 @@
 ** A rule is 1 case, and has 1 part or more: docs/contributing/tests.md. A
 ** part has fixed seeds, 1 to its count, so each run reaches each branch that
 ** its generator can reach. The seeds of the file of test come after them. If
-** each seed selects another fault or function, no run takes fewer seeds.
+** each seed selects another fault or function, no run takes fewer seeds. A part
+** that runs no phase is idle.
 */
 typedef struct {
     const char *rule;
     const char *part;
     uint32_t seeds;
     bool each;
+    bool idle;
 } rules_part_t;
 
 typedef struct {
@@ -41,7 +43,6 @@ constexpr int RULES_UNREACHED = 4;
 uint32_t rules_list_parts(const rules_part_t **parts);
 const rules_part_t *rules_find_part(const char *name);
 rules_rule_fn_t rules_find(const char *name);
-void rules_drop_needs(void);
 
 [[nodiscard]] uint32_t rules_read_seeds(const char *path, uint64_t *seeds);
 int rules_run_part(const char *name, rules_rule_fn_t run,

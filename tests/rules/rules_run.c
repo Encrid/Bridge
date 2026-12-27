@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "cut.h"
 #include "rules_plan.h"
 #include "rules_run.h"
 #include "rules_texts.h"
@@ -34,12 +35,6 @@ void rules_need(const char *what, uint64_t count)
         needs[i].count = count;
 }
 
-/* A part that runs the seeds of others drops what they told. */
-void rules_drop_needs(void)
-{
-    need_count = 0;
-}
-
 static bool reaches_all(const char *name)
 {
     bool all = true;
@@ -57,11 +52,13 @@ static bool reaches_all(const char *name)
 
 /*
 ** Runs 1 seed, and folds its inputs into the digest number slot. A part that
-** tells a failure fails, also when it answers true.
+** tells a failure fails, also when it answers true. So does one whose phases
+** take memory or a thread, which only the test build can see.
 */
 static bool run_seed(const char *name, rules_rule_fn_t run, rules_try_t *t,
     uint32_t slot)
 {
+    const uint32_t taken = cut_taken();
     bool good;
 
     t->why[0] = '\0';
@@ -71,12 +68,31 @@ static bool run_seed(const char *name, rules_rule_fn_t run, rules_try_t *t,
     if (good && plan_heard.strange)
         snprintf(t->why, sizeof(t->why), "a system sees another access or a wrong index");
     good = good && !plan_heard.strange;
+    if (good && cut_taken() != taken)
+        snprintf(t->why, sizeof(t->why), "a phase or its barrier takes memory");
+    good = good && cut_taken() == taken;
     plan_heard.strange = 0;
     inputs_end(slot);
     if (!good)
         printf("%s: seed %llu: FAIL: %s\n", name, (unsigned long long)t->seed,
             t->why);
     return (good);
+}
+
+/*
+** Tells how many phases a part ran. A part that runs none states idle, so the
+** claim on the memory of a phase is never empty without a word.
+*/
+static bool runs_phases(const char *name, const rules_part_t *part)
+{
+    const uint32_t ran = inputs_take_phases();
+
+    printf("%s: %u phases\n", name, ran);
+    if (!part || (ran != 0) != part->idle)
+        return (true);
+    printf("no seed reached, in the part %s: %s\n", name, ran
+        ? "no phase at all" : "a phase");
+    return (false);
 }
 
 /*
@@ -97,6 +113,7 @@ int rules_run_part(const char *name, rules_rule_fn_t run,
 
     need_count = 0;
     inputs_open();
+    (void)inputs_take_phases();
     for (uint64_t i = 0; i < p->seeds && !(stops && failed); i++) {
         t.seed = p->from + i;
         failed += !run_seed(name, run, &t, (uint32_t)(count ? i % count : i));
@@ -113,6 +130,8 @@ int rules_run_part(const char *name, rules_rule_fn_t run,
         printf("%s: FAIL: a backend stays after its world\n", name);
         failed++;
     }
+    if (!runs_phases(name, part))
+        return (failed ? 1 : RULES_UNREACHED);
     if (!inputs_differ())
         printf("no seed reached, in the part %s: other inputs\n", name);
     else if (failed || !whole || reaches_all(name))

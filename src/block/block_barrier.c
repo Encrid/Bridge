@@ -3,6 +3,8 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include <stdlib.h>
+
 #include "block.h"
 #include "bridge_cut.h"
 
@@ -20,6 +22,8 @@ static void finish_barrier(bridge_world_t *w)
         m = m->next_work;
     }
     block_keep_work(w);
+    if (BRIDGE_CUT(barrier_takes))
+        free(malloc(1));
     w->barriers++;
     storage_tick(w->storage);
 }

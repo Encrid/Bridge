@@ -802,7 +802,7 @@ Each column of each table holds the tick of its last change.
 A tick counts the levels of systems, the barriers and the toggles that the host turns.
 
 - A system that ran gives the number to each column that a term of `BRIDGE_WRITE` names, in each table of its spans. It does so also when it wrote no value.
-- A write term of `BRIDGE_TARGET_AND`, or of a table in a walk of a sparse set, writes tables that are in no span. The system gives the number to its column in each table.
+- A write term of `BRIDGE_TARGET_AND`, or of a table in a walk of a sparse set, writes tables that are in no span. The system gives the number to its column in each table. When its terms match no table, it gives none.
 - A change of an exclusive system can move a row that it wrote to a table off its walk. After such a change, each write term gives the number to its column in each table.
 - An attach marks the column that receives its value. A detach and a destroy give no number.
 - A row that moves gives the column where it arrives the larger of the two numbers.
