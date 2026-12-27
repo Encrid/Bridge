@@ -61,3 +61,7 @@ why = "the agreement check reads its event on GitHub Actions; no test runs it"
 [[read]]
 file = ".toolchain/tools/build.py"
 why = "build gives zig the cache folders ZIG_GLOBAL_CACHE_DIR and ZIG_LOCAL_CACHE_DIR, which it set itself before"
+
+[[read]]
+name = "PATH"
+why = "the build and the dumps give zig a short PATH, and a step of an artifact the whole one; no row sets it"

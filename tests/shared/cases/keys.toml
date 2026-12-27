@@ -7,5 +7,5 @@ seeds = [1, 2, 3, 4]
 alone = true
 claims = { status = 0 }
 rows = [
-    { name = "keys: each served tree has the text of its job, and each promise of the key holds", in = "kept", claims = { inputs = true, matches = ["the key rule: [0-9]+ seeds, [1-9][0-9]* pairs, 0 fail"] }, false = ["macro", "looked", "pastes", "first", "reached", "prefix", "again", "probed", "next", "spelled", "pic", "system", "leading", "forced", "forms", "after", "embed", "embeddir", "probesize", "literal", "quoted", "given", "blind", "pch", "own", "defines", "counted", "comments"] },
+    { name = "keys: each served tree has the text of its job, and each promise of the key holds", in = "kept", claims = { inputs = true, matches = ["the key rule: [0-9]+ seeds, [1-9][0-9]* pairs, 0 fail"] }, false = ["macro", "looked", "pastes", "first", "reached", "prefix", "again", "probed", "next", "spelled", "pic", "system", "leading", "forced", "forms", "after", "embed", "embeddir", "probesize", "literal", "quoted", "given", "blind", "pch", "own", "defines", "counted", "comments", "bodies", "libc", "assigned", "joins", "splices", "lines", "foreign"] },
 ]

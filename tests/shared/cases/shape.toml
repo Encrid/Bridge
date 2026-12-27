@@ -6,5 +6,5 @@ run = ["{python}", "{root}/tests/shared/shape_rule.py", "{root}", "{zig}", "{see
 seeds = [1, 2, 3, 4, 5, 6]
 claims = { status = 0 }
 rows = [
-    { name = "shape: each command of shaped preprocesses to the text of the whole command", in = "kept", claims = { inputs = true, matches = ["the shape rule: [0-9]+ seeds, 0 fail"] }, false = ["named", "tree", "system", "inputs", "given"] },
+    { name = "shape: each command of shaped preprocesses to the text of the whole command, and the key of an artifact changes with each file that it reads, and only then", in = "kept", claims = { inputs = true, matches = ["the shape rule: [0-9]+ seeds, 0 fail"] }, false = ["named", "tree", "system", "inputs", "given", "object", "library", "runtime", "hidden", "output"] },
 ]

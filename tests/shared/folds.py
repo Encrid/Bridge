@@ -10,9 +10,11 @@ from pathlib import Path
 # rows share it, and rows whose false input disturbs each later row of the run that has 1 true input. The run is a
 # stub: it gives the verdicts that a program with that state gives. The rule: a table fails if a row disturbs the true
 # input of another row, wherever the 2 rows stand in the table. The verdict then names a row that disturbs. A table
-# with no such row passes. Each world runs each true input 1 time at most.
-# Each line of the input names a mode. kept runs test.py as it is. behind gives the true rows of a world first, and
-# twins runs each true row, as it did.
+# with no such row passes. Each world runs each true input 1 time at most, and in a table that passes, only if a false
+# row of the world did not run with it before.
+# Each line of the input names a mode. kept runs test.py as it is. behind gives the true rows of a world first,
+# twins runs each true row, as it did, always runs each true input in each world, as it did, and once runs each true
+# input in 1 world only.
 # verdicts is the rule of the verdict of 1 run. Each seed draws a status, lines of output and a claim. A false variant
 # is proven only if its claim is false, no line names a refusal, and the command wrote something or ended with 0, or
 # with the crash that the variant states. Thus a program that is not there proves nothing, also if the shell or the
@@ -34,7 +36,7 @@ def drawn(draw):
     return rows
 
 
-def run_of(worst):
+def run_of(worst, ran):
     def raced(config, values, outputs, group, where, case, broken, count, counted, failing, order):
         held, found, seen = set(), [None] * len(case['rows']), []
         for at in order:
@@ -45,14 +47,15 @@ def run_of(worst):
             else:
                 seen.append(row['in'])
                 found[at] = (False, 'differs') if row['in'] in held else (True, 'as written')
+        ran.append((frozenset(case['rows'][at]['name'] for at in broken), seen))
         worst.append(max([seen.count(one) for one in seen], default=0))
         return found, [(0, '')], []
     return raced
 
 
 def table_faults(test, rows, name, reach):
-    worst = []
-    test.raced = run_of(worst)
+    worst, ran, met = [], [], set()
+    test.raced = run_of(worst, ran)
     test.GIVEN['masks'] = 'all'
     found, _ = test.masked({}, {}, {}, 'g', 'g/0', {'rows': rows}, 1, False, None)
     pairs = [(at, one) for at, row in enumerate(rows) for one, other in enumerate(rows)
@@ -68,6 +71,11 @@ def table_faults(test, rows, name, reach):
         faults.append('%s: %d rows fail, and %d pairs of rows disturb' % (name, len(wrong), len(pairs)))
     if len(named - {rows[at]['name'] for at, _ in pairs}) or (pairs and not named):
         faults.append('%s: the verdicts name %s' % (name, sorted(named)))
+    for false, trues in ran if not pairs else ():
+        new = [{(one, given) for one in false} - met for given in trues]
+        met.update(*new)
+        if not all(new):
+            faults.append('%s: a world runs a true input again with the same false rows' % name)
     if max(worst) > 1:
         faults.append('%s: a world runs 1 true input %d times' % (name, max(worst)))
     return faults
@@ -76,15 +84,24 @@ def table_faults(test, rows, name, reach):
 def cut(test, mode):
     folded = test.folded
     if mode == 'behind':
-        def turned(run, rows, flipped):
+        def turned(run, rows, flipped, *spared):
             def last(mine, false):
                 order = [at for at in range(len(mine)) if at not in false] + sorted(false)
                 found, ends, tail = run([mine[at] for at in order], frozenset(order.index(at) for at in false))
                 return [found[order.index(at)] for at in range(len(mine))], ends, tail
-            return folded(last, rows, flipped)
+            return folded(last, rows, flipped, *spared)
         test.folded = turned
     if mode == 'twins':
         test.twins_of = lambda rows, flipped: list(range(len(rows)))
+    if mode == 'always':
+        test.spared_of = lambda rows, flipped, met: frozenset()
+    if mode == 'once':
+        def once(rows, flipped, met):
+            trues = {row['in'] for at, row in enumerate(rows) if at not in flipped}
+            spared = frozenset(at for at, row in enumerate(rows) if at not in flipped and row['in'] in met)
+            met.update(trues)
+            return spared
+        test.spared_of = once
     if mode == 'absent':
         test.unstarted = lambda code, said: False
     if mode == 'silent':
@@ -137,9 +154,9 @@ def main():
     root, seeds = Path(sys.argv[1]), [int(one) for one in Path(sys.argv[2]).read_text(encoding='utf-8').split()]
     sys.path.insert(0, str(root / '.toolchain' / 'tools'))
     import test
-    kept = test.folded, test.twins_of, test.judged, test.unstarted
+    kept = test.folded, test.twins_of, test.judged, test.unstarted, test.spared_of
     for number, line in enumerate(sys.stdin):
-        test.folded, test.twins_of, test.judged, test.unstarted = kept
+        test.folded, test.twins_of, test.judged, test.unstarted, test.spared_of = kept
         mode = line.strip()
         cut(test, mode)
         rule = 'verdicts' if mode in ('verdicts', 'silent', 'absent') else 'worlds'
