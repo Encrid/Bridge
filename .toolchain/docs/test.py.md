@@ -90,7 +90,8 @@
 | `told(named, ends, broken)` | Writes the verdict of each case or row, and the output of a run that failed. |
 | `probed_tree(args)` | Builds the tree of `--branches` with `changed`. |
 | `counted_tree(args, phases)` | Builds the tree of `--leaks` with `changed`. `phases`, when given, times the preparation and the build. |
-| `failing_of(args, config, values, groups, both)` | Builds the layer of `fail.py` if a case of the groups states `fail`, `sweep` or `hold`, and gives its outputs. With `both`, it reads each case and its false variant. |
+| `failing_of(args, config, values, groups, both)` | Builds the layer of `fail.py` if a case of the groups states `fail`, `sweep` or `hold`, and gives its outputs. With `both` or `--break`, it reads each case and its false variant, and else only what the true run names. |
+| `untold(case)` | Gives a case with no false variant, also in its rows. |
 | `trees_built(args, config, values)` | For `--build`: builds the tree of `fail` if a case of the groups of the run, or its false variant, needs it. With `--branches` and `--leaks`, it builds their trees too. It gives the text `, and the trees <names>`, or nothing. |
 | `workers_of(args, config)` | Gives `--workers`, or `[test] workers`, or the count of the processors. It stops if the count is not 1 or more: `[test] workers and --workers are a count of 1 or more`. |
 | `narrowed(case, texts)` | Gives a case whose name contains one of `texts`, or a table with only its rows whose name contains one of them, or nothing. |
@@ -102,7 +103,7 @@
 | `groups_of(config, values, folder)` | Reads and checks the groups of a folder: `tests/cases`, or `.toolchain/tests/cases` of the repository `mc23t`. |
 | `strings(item)` | Gives each text in a value of a case: a text, a table or a list. |
 | `stem(text)` | Gives the file name of a path, with no `{exe}` and no `.exe`. |
-| `needed_only(config, values, uses, shipped)` | Gives the configuration with only the artifacts that `uses` names, each artifact that is not a program, and what they name. A use names an artifact by the name of its file or by the name of the artifact. Each artifact that is not a program stays, and it keeps no other artifact of its name. With `shipped`, it keeps each shipped program. |
+| `needed_only(config, values, uses, shipped)` | Gives the configuration with only the artifacts that `uses` names, each artifact that is no program and no archive, and what they name. A use names an artifact by the name of its file or by the name of the artifact. A program can load a library or read a file with no name in a case, so these stay. With `shipped`, it keeps each shipped program and archive. |
 | `cases_of(config, values, args)` | Gives each case of the groups that the run picks. |
 | `changed(args, run, write, prepared, uses, phases)` | Does the steps of a changed run, as *A changed run* tells. It gives the config, the variables, what `write` gave, the artifacts and the groups. With `phases`, it says the time of the steps 1 and 4. |
 | `scoped(args, entries, key, names)` | Gives the exemptions whose `key` matches one of the names, with `*`. With no `--part` and no `--group`, it gives all the exemptions. |
@@ -372,8 +373,8 @@ The case passes only if each copy passes. If copies fail, the verdict of the fir
 | both | a command does not end in time | `did not end in <timeout> seconds` | fails |
 | `test` | a refusal that no claim names | `refused, and no claim names it: <line>` | fails |
 | `test --break` | false, and a refusal that no claim names | `fails only by a refusal, not by its claim: <line>` | fails |
-| `test --break` | false, and a command that wrote nothing and ended with a status other than 0, with no `crash = true` | `proves no claim: the command ended with <status> and wrote nothing` | fails |
 | `test --break` | a command that did not start: *The commands that did not start* | `proves no claim: a command did not start, and ended with <status>` | fails |
+| `test --break` | false, and a command that wrote nothing and ended with a status other than 0, with no `crash = true` | `proves no claim: the command ended with <status> and wrote nothing` | fails |
 
 `test` writes `<case>: <verdict>` for each case. With `--break`, it writes `<case>, made false: <verdict>`.
 For a case that fails, it writes the status and the output of each command.
@@ -391,7 +392,6 @@ The output of a command is what it writes to its output and to its errors, witho
 A claim `line` compares full lines. A claim `order` ignores the spaces at the start and at the end of a line.
 A claim `refused` holds as a claim `has` does.
 
-### Refusals
 ### The commands that did not start
 
 `unstarted` tells if the end or the output of a command says that it did not start.
@@ -399,6 +399,7 @@ A claim `refused` holds as a claim `has` does.
 `UNSTARTED` matches the texts of Linux and macOS for a shared library that is not there, and that of Python for such a script.
 A text counts only if the status is not 0. With `--break`, such a command proves nothing, also if the case has `crash = true`.
 
+### Refusals
 
 `judged` gives the output of the run to `unclaimed`, with the texts of `refused` of the claims and of `meant_of`.
 `unclaimed` gives each line that the pattern of `refusal_of` matches, and that no such text names, as `docs/contributing/tests.md`, *Refusals* tells.

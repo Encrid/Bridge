@@ -24,7 +24,7 @@ REFUSED = {
     'cache': 'names %s, which is the home folder or in a cache folder of the user: write a folder outside them',
     'file': 'names %s, which is a file and not a folder'}
 TREES = {
-    'flipped': (('for use in ((case, made_false(case)) if both else', 'for use in ((case,) if both else'),),
+    'flipped': (('for use in ((case, made_false(case)) if both or', 'for use in ((case,) if both or'),),
     'picked': (('chosen_groups(config, groups, args) if groups else groups, True)', 'groups, True)'),),
     'swept': (("            if use.get('fail') or use.get('sweep')", "            if use.get('fail')"),),
     'branches': (("(args.branches, 'branches', probed_tree)", "(False, 'branches', probed_tree)"),),
