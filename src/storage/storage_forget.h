@@ -24,7 +24,6 @@ static inline void forget_changed(storage_t *r)
         if (r->dest[index])
             unsize_table(r, r->dest[index]);
         r->folded[index] = 0;
-        r->dest[index] = 0;
         i++;
     }
     r->changed_count = 0;

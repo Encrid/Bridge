@@ -12,7 +12,6 @@ A mark is one block of memory: the `cell_mark_t`, then a tick for each holder, t
 | Field of `cell_mark_t` | Content |
 | --- | --- |
 | `holders` | The holders at the last refresh: `high`, or 1 for a singleton. |
-| `born` | The first tick of this mark: the tick before its first refresh. |
 | `size`, `toggle` | The bytes of a value, and whether a byte of a bit follows it. |
 | `ticks` | For each holder, the last tick at which its bytes differed from the copy. |
 | `bytes` | The copy of each holder. |

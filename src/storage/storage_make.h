@@ -54,7 +54,6 @@ static inline void open_table(storage_t *r, uint32_t t, uint32_t slot,
         r->table_count++;
     }
     memcpy(r->sets + (size_t)t * r->words, set, 8u * r->words);
-    memset(get_columns(r, t), 0, 4u * r->type_room);
     forget_marks(r, t);
     name_table(r, t);
     list_table(r, t);

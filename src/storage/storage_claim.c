@@ -18,14 +18,12 @@ int storage_claim(storage_t *r, uint64_t id)
     if (!bits_has(r->spare, index))
         return (3);
     bits_clear(r->spare, index);
-    stamp_page(r, index);
     return (0);
 }
 
 void storage_unclaim(storage_t *r, uint64_t id)
 {
     bits_set(r->spare, (uint32_t)id);
-    stamp_page(r, (uint32_t)id);
 }
 
 void storage_place(storage_t *r, uint64_t id)

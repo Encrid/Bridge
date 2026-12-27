@@ -53,6 +53,5 @@ void storage_release(storage_t *r, const uint64_t *ids, uint32_t count)
         destroy_entity(r, (uint32_t)ids[i]);
         i++;
     }
-    sweep_sets(r);
     storage_mend_refs(r);
 }

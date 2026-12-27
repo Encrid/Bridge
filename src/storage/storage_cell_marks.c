@@ -57,10 +57,8 @@ static bool refresh_cells(storage_t *r, uint32_t slot, uint32_t tick)
     now = now || !has ? now : make_mark(v[1], &s);
     v[1] = old && !is_since(r->cell_stamps[slot], r->marked) ? old->holders
         : 0;
-    if (now && (now != old || v[1] < now->holders)) {
-        now->born = old ? old->born : tick;
+    if (now && (now != old || v[1] < now->holders))
         compare_cells(now, old, &s, v);
-    }
     if (now != r->cell_marks[slot])
         free(r->cell_marks[slot]);
     r->cell_marks[slot] = now;

@@ -20,7 +20,6 @@ void storage_unkeep_table(storage_t *r, uint32_t t)
     else
         r->keep_tail = tab->keep_prev;
     tab->kept = false;
-    tab->keep_prev = 0;
     tab->keep_next = 0;
 }
 

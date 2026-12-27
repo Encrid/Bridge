@@ -89,6 +89,5 @@ uint32_t storage_copy_lists(storage_t *r, uint64_t from, uint32_t to,
         failed += storage_place_items(&at, &type->lists[k], items,
             head.count < head.room ? head.count : head.room);
     }
-    stamp_items(r, type->id, r->w->ticks);
     return (failed);
 }

@@ -13,7 +13,6 @@ static void give_index(storage_t *r, const module_t *m, uint64_t id)
     uint32_t next = BRIDGE_CUT(failed_ids);
     bridge_entity_t *p = &r->index[index];
 
-    stamp_page(r, index);
     if (index >= m->id_mark.high) {
         r->high = index;
         *p = (bridge_entity_t){};
