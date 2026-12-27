@@ -124,14 +124,14 @@ def plant_refusals(files, said, at, kind, one, two):
         return ['%s, %s: the list does not state this heading' % (group['doc'], name)], said
     if place == 'trial':
         said = re.sub(r'(?m)^refused: %s of ' % re.escape(group.get('trial', name)), 'refused: %s of ' % name, said)
-        lost = 'trial' in group and 'why' not in group
-        same = [one for one in checks.tomllib.loads(files[path])['group'] if lost and one.get('trial') == group['trial']]
+        same = [one for one in checks.tomllib.loads(GIVEN['files'][path])['group']
+                if 'trial' in group and one.get('trial') == group['trial']]
         return ['%s, %s: there is no trial %s, and no reason' % (one['doc'], one['heading'], one['trial'])
                 for one in same if 'why' not in one and one.get('rest', one.get('count'))], said
     count = group.get('rest', group.get('count')) + 1
     text = 'a planted text <number> %s' % name
     if place == 'said':
-        said += '\nrefused: a trial of bridge_write: the call says a planted text 12 %s\n' % name
+        said += '\nrefused: planted of bridge_write: the call says a planted text 12 %s\n' % name
     files[group['doc']] = '%s%s\n- `%s`\n%s' % (head, title, text, rest)
     if place == 'said' and 'rest' in group:
         return [], said

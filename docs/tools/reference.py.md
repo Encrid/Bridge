@@ -97,6 +97,7 @@ The rule:
 
 The tool compares the numbers as decimals, so 0.5 minus 0.3 is exactly 0.2.
 With more than 1 pair of files, a time counts only if it is slower in each pair.
+A row that no run of 1 pair holds counts nowhere, and the report does not name it.
 
 ## The report
 

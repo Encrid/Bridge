@@ -145,7 +145,10 @@ def report_of(given, reach):
     runs = [[times_of(rows, run) for run in one] for one in files]
     order = list(dict.fromkeys(key for one in runs for run in one for key in run))
     both = [key for key in order if all(key in run for one in runs for run in one)]
-    lone = dict.fromkeys((c, t, n) for c, t, p, n in order if (c, t, p, n) not in both)
+    # A row that no run of a pair has is in no tree of that pair.
+    pairs = [old + new for old, new in zip(runs[::2], runs[1::2])]
+    lone = dict.fromkeys((c, t, n) for c, t, p, n in order for pair in pairs
+                         if 0 < sum((c, t, p, n) in run for run in pair) < len(pair))
     lines, slower = [], []
     for key in both:
         told, late = [], []
