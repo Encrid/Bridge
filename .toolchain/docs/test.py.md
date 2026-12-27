@@ -55,7 +55,7 @@
 | `graded(held, broken)` | Gives the verdict of claims that hold or not. With `broken`, the claims must fail. |
 | `digests_differ(said, seeds)` | Tells if the output has a line `inputs: `, and each such line holds only digests, with 2 that differ. With `seeds`, the path of the file of the seeds, it also holds 1 digest for each seed. |
 | `varied(held, broken, claims, said, seeds)` | Gives the verdict of `graded`. If a claim states `inputs`, claims that hold also need `digests_differ`, but not in a run that must fail. |
-| `judged(config, group, broken, run)` | Gives the verdict of one run of a case. A run that `stopped` names fails. If a kill ended the command, not its helper, and the case does not claim that end, the verdict is `has no result: the command ended with <status>`, also with `--break`. A crash that the case does not state gives the verdict of `crash_of`. A refusal that no claim names fails it: *Refusals*. |
+| `judged(config, group, broken, run)` | Gives the verdict of one run of a case. A run that `stopped` names fails. If a kill ended the command, not its helper, and the case does not claim that end, the verdict is `has no result: the command ended with <status>`, also with `--break`. With `--break`, a command that did not start fails too: *The commands that did not start*. A crash that the case does not state gives the verdict of `crash_of`. A refusal that no claim names fails it: *Refusals*. |
 | `stopped(config, run)` | Gives why a run of a table fails as a whole: it wrote into the build output, or it did not end in time. Else it gives nothing. |
 | `answered(config, group, broken, run, rows, order)` | Gives the verdict of each row of a table from one run, as *A table* tells, and the refusals outside each answer. |
 | `owned(found, tail, owner, flipped)` | `tail` is a refusal outside each answer, and the false rows whose `refused` names it. It gives the refusal to the row `owner`, if that row failed by its claim and does not name it. With no owner, it gives it to each such row of `flipped`. With `SELF`, each row that passed fails: *Refusals*. |
@@ -373,6 +373,7 @@ The case passes only if each copy passes. If copies fail, the verdict of the fir
 | `test` | a refusal that no claim names | `refused, and no claim names it: <line>` | fails |
 | `test --break` | false, and a refusal that no claim names | `fails only by a refusal, not by its claim: <line>` | fails |
 | `test --break` | false, and a command that wrote nothing and ended with a status other than 0, with no `crash = true` | `proves no claim: the command ended with <status> and wrote nothing` | fails |
+| `test --break` | a command that did not start: *The commands that did not start* | `proves no claim: a command did not start, and ended with <status>` | fails |
 
 `test` writes `<case>: <verdict>` for each case. With `--break`, it writes `<case>, made false: <verdict>`.
 For a case that fails, it writes the status and the output of each command.
@@ -391,6 +392,13 @@ A claim `line` compares full lines. A claim `order` ignores the spaces at the st
 A claim `refused` holds as a claim `has` does.
 
 ### Refusals
+### The commands that did not start
+
+`unstarted` tells if the end or the output of a command says that it did not start.
+`UNSTARTED_ENDS` holds 126 and 127 of a shell, and the 3 ends of Windows for a library that is not there or not right.
+`UNSTARTED` matches the texts of Linux and macOS for a shared library that is not there, and that of Python for such a script.
+A text counts only if the status is not 0. With `--break`, such a command proves nothing, also if the case has `crash = true`.
+
 
 `judged` gives the output of the run to `unclaimed`, with the texts of `refused` of the claims and of `meant_of`.
 `unclaimed` gives each line that the pattern of `refusal_of` matches, and that no such text names, as `docs/contributing/tests.md`, *Refusals* tells.

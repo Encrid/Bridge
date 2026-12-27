@@ -39,6 +39,8 @@ SHELL_CRASHES = tuple(128 + signal for signal in (4, 5, 6, 7, 8, 10, 11, 31))
 FATAL_EXIT = 0x40000015
 PANIC_EXIT = 3
 PANIC = re.compile(r'thread \d+ panic: ')
+UNSTARTED_ENDS = (126, 127, 0xC000007B, 0xC0000135, 0xC0000139)
+UNSTARTED = re.compile(r"error while loading shared libraries:|Library not loaded:|can't open file .+: \[Errno ")
 NONE = 'has no result'
 RUN = time.strftime('%Y%m%d-%H%M%S') + '-%d-%s' % (os.getpid(), os.urandom(4).hex())
 
@@ -198,6 +200,10 @@ def abnormal(code):
 
 def killed_by(code):
     return code in KILLED or 128 - code in KILLED
+
+
+def unstarted(code, said):
+    return code in UNSTARTED_ENDS or code != 0 and bool(UNSTARTED.search(said))
 
 
 def crashed(code, said):
@@ -497,6 +503,8 @@ def judged(config, group, broken, run):
     code = ends[0][0]
     if killed_by(code) and not end_claimed(claims[0], code):
         return False, '%s: the command ended with %s' % (NONE, status(code)), ends
+    if broken and any(unstarted(end, said) for end, said in ends):
+        return False, ABSENT % ', '.join(status(end) for end, said in ends if unstarted(end, said)), ends
     crash = crash_of(run)
     if crash:
         return False, crash, ends
@@ -723,6 +731,7 @@ MEANT = 'the refusals that the false inputs of a run cause'
 RAN = 'the programs of a run'
 CRASHES = 'if the false variant of a run states a crash'
 ONLY = 'fails only by a refusal, not by its claim: %s'
+ABSENT = 'proves no claim: a command did not start, and ended with %s'
 SILENT = 'proves no claim: the command ended with %s and wrote nothing'
 UNNAMED = 'refused, and no claim names it: %s'
 USE = re.compile(r'[A-Za-z0-9_-]+')

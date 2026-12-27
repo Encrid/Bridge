@@ -15,10 +15,14 @@ from pathlib import Path
 # twins runs each true row, as it did.
 # verdicts is the rule of the verdict of 1 run. Each seed draws a status, lines of output and a claim. A false variant
 # is proven only if its claim is false, no line names a refusal, and the command wrote something or ended with 0, or
-# with the crash that the variant states. Thus a program that is not there proves nothing. silent hides from judged
-# that a command wrote nothing.
+# with the crash that the variant states. Thus a program that is not there proves nothing, also if the shell or the
+# loader says so. silent hides from judged that a command wrote nothing, and absent that it did not start.
 WAYS = 'the row "'
 CRASH = 0xC00000FD
+ABSENT = (126, 127, 0xC0000135)
+UNREAD = ("python: can't open file '/x/y.py': [Errno 2] No such file or directory",
+          './rules: error while loading shared libraries: libx.so: cannot open shared object file',
+          'dyld[7]: Library not loaded: @rpath/libx.dylib')
 
 
 def drawn(draw):
@@ -81,6 +85,8 @@ def cut(test, mode):
         test.folded = turned
     if mode == 'twins':
         test.twins_of = lambda rows, flipped: list(range(len(rows)))
+    if mode == 'absent':
+        test.unstarted = lambda code, said: False
     if mode == 'silent':
         judged = test.judged
         test.judged = lambda config, group, broken, run: judged(
@@ -91,24 +97,31 @@ def drawn_run(draw):
     lines = [draw.choice(('the claim', 'another line', 'REFUSED at 3')) for _ in range(draw.choice((0, 0, 1, 2)))]
     claims = {'line': ['the claim']} if draw.random() < 0.7 else {}
     claims.update({} if claims and draw.random() < 0.5 else {'status': 0})
+    if draw.random() < 0.2:
+        lines.append(draw.choice(UNREAD))
     crash = draw.random() < 0.2
-    return CRASH if crash else draw.choice((0, 0, 1, 2)), lines, claims
+    code = draw.choice((CRASH, CRASH, ABSENT[2])) if crash else draw.choice((0, 0, 0, 1, 1, 2, *ABSENT[:2]))
+    return code, lines, claims, crash
 
 
 def verdict_faults(test, given, name, reach):
-    code, lines, claims = given
+    code, lines, claims, crash = given
     config, mine = {'test': {'refusal': 'REFUSED', 'timeout': 1}}, {
-        test.WROTE: [], test.RAN: ['a program'], test.CRASHES: code == CRASH, test.MEANT: []}
+        test.WROTE: [], test.RAN: ['a program'], test.CRASHES: crash, test.MEANT: []}
     held = claims.get('status', code) == code and all(one in lines for one in claims.get('line', []))
-    clean, silent = 'REFUSED at 3' not in lines, bool(code) and not lines and code != CRASH
-    reach['a stated crash'] += code == CRASH and not lines
-    reach['a silent end'] += silent and not held
+    absent = code in ABSENT or code != 0 and any(one in lines for one in UNREAD)
+    clean, silent = 'REFUSED at 3' not in lines, bool(code) and not lines and not crash
+    proves = clean and not silent and not held and not absent
+    reach['a stated crash'] += crash and not absent and not lines
+    reach['a silent end'] += silent and not held and not absent
     reach['a refusal'] += not clean and not held
-    reach['a proof'] += clean and not silent and not held
+    reach['a command that did not start'] += absent and clean and not held and bool(lines)
+    reach['a crash that is no start'] += absent and crash
+    reach['a proof'] += proves
     reach['a true claim'] += clean and held
     faults = []
-    runs = ((True, clean and not silent and not held), (False, held and clean))
-    for broken, want in runs[:1] if code == CRASH else runs:
+    runs = ((True, proves), (False, held and clean))
+    for broken, want in runs[:1] if crash else runs:
         ok, how, _ = test.judged(config, 'g', broken, ([(code, '\n'.join(lines))], [claims], mine))
         if ok != want:
             faults.append('%s: status %d, %s, %s: %s' % (name, code, lines, 'false' if broken else 'true', how))
@@ -116,19 +129,20 @@ def verdict_faults(test, given, name, reach):
 
 
 RULES = {'worlds': (drawn, table_faults, ('disturbed', 'in front', 'quiet', 'shared')),
-         'verdicts': (drawn_run, verdict_faults, ('a silent end', 'a refusal', 'a stated crash', 'a proof', 'a true claim'))}
+         'verdicts': (drawn_run, verdict_faults, ('a silent end', 'a refusal', 'a stated crash', 'a proof', 'a true claim',
+                                                   'a command that did not start', 'a crash that is no start'))}
 
 
 def main():
     root, seeds = Path(sys.argv[1]), [int(one) for one in Path(sys.argv[2]).read_text(encoding='utf-8').split()]
     sys.path.insert(0, str(root / '.toolchain' / 'tools'))
     import test
-    kept = test.folded, test.twins_of, test.judged
+    kept = test.folded, test.twins_of, test.judged, test.unstarted
     for number, line in enumerate(sys.stdin):
-        test.folded, test.twins_of, test.judged = kept
+        test.folded, test.twins_of, test.judged, test.unstarted = kept
         mode = line.strip()
         cut(test, mode)
-        rule = 'verdicts' if mode in ('verdicts', 'silent') else 'worlds'
+        rule = 'verdicts' if mode in ('verdicts', 'silent', 'absent') else 'worlds'
         draws, judge, kinds = RULES[rule]
         reach, faults, digests = dict.fromkeys(kinds, 0), [], []
         for seed in seeds:
