@@ -1,7 +1,7 @@
 # src/bridge/bridge_cuts.def
 
-This file names each cut of the rules, as `X(name)` in the list of its area, and gives the id `BRIDGE_CUT_ID_<name>` of each one.
-Each area has its own list, so the rules of 2 areas add their cuts in 2 places. The id 0 is `none`, and `BRIDGE_CUT_IDS` counts the ids.
+This file names each cut of the rules, as `X(name)` in the list of its area. Only `src/bridge/bridge_cut.c` reads it, so a new cut compiles no other source again.
+Each area has its own list, so the rules of 2 areas add their cuts in 2 places.
 `docs/intern/bridge/bridge_cut.c.md` tells how a test build selects a cut.
 
 ## The cuts of the relay and of the storage

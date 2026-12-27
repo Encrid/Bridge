@@ -6,41 +6,42 @@
 #include <string.h>
 
 #include "bridge_cut.h"
+#include "bridge_cuts.def"
 
 #ifdef BRIDGE_TEST_BUILD
 
-static const char *const CUT_NAMES[BRIDGE_CUT_IDS] = {
-    "none",
-    BRIDGE_CUTS(BRIDGE_CUT_TEXT)
-};
+static const char *const CUT_NAMES[] = { BRIDGE_CUTS(BRIDGE_CUT_TEXT) };
 
-static uint32_t *cut_state(void)
+static const char **cut_state(void)
 {
-    static uint32_t now;
+    static const char *now = "";
 
     return (&now);
 }
 
-uint32_t bridge_cut_now(void)
+bool bridge_cut_is(const char *name)
 {
-    return (*cut_state());
+    return (!strcmp(*cut_state(), name));
 }
 
 int bridge_cut_select(const char *name)
 {
-    uint32_t i = 0;
+    constexpr size_t COUNT = sizeof(CUT_NAMES) / sizeof(*CUT_NAMES);
+    size_t i = 0;
 
-    while (i < BRIDGE_CUT_IDS && strcmp(CUT_NAMES[i], name))
+    while (i < COUNT && strcmp(CUT_NAMES[i], name))
         i++;
-    if (i == BRIDGE_CUT_IDS)
+    if (i == COUNT && strcmp(name, "none"))
         return (-1);
-    *cut_state() = i;
+    *cut_state() = i < COUNT ? CUT_NAMES[i] : "";
     return (0);
 }
 
 const char *bridge_cut_name(void)
 {
-    return (CUT_NAMES[*cut_state()]);
+    const char *name = *cut_state();
+
+    return (*name ? name : "none");
 }
 
 #else
