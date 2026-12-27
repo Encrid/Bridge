@@ -7,7 +7,7 @@
 #include "bridge_cut.h"
 #include "storage_ref_close.h"
 
-static void settle_target(storage_t *r, uint32_t index)
+void storage_settle_target(storage_t *r, uint32_t index)
 {
     uint32_t e = r->by_target[index];
     storage_ref_t ref;
@@ -88,5 +88,5 @@ void storage_settle_refs(storage_t *r)
     storage_close_doom(r);
     for (uint32_t i = 0; i < r->changed_count; i++)
         if (is_gone(r, r->changed[i]))
-            settle_target(r, r->changed[i]);
+            storage_settle_target(r, r->changed[i]);
 }
