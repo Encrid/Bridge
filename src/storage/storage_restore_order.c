@@ -3,6 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bridge_cut.h"
 #include "storage.h"
 #include "storage_read.h"
 
@@ -17,17 +18,21 @@ static uint32_t find_system(const bridge_world_t *w, const uint8_t *name,
     return (j);
 }
 
-static bool is_named(image_in_t walk, uint32_t count, const char *full)
+static bool is_whole(const bridge_world_t *w, image_in_t names)
 {
-    bool found = false;
+    image_in_t walk;
+    bool found = true;
 
-    walk.write = false;
-    for (uint32_t i = 0; i < count && !found; i++)
-        found = image_text(&walk, full);
+    for (uint32_t i = 0; found && i < w->system_count; i++) {
+        walk = names;
+        found = false;
+        for (uint32_t j = 0; j < w->system_count && !found; j++)
+            found = image_text(&walk, w->systems[i]->full);
+    }
     return (found);
 }
 
-static const module_t *put_system(bridge_world_t *w, image_in_t *in,
+static bridge_system_t *put_system(bridge_world_t *w, image_in_t *in,
     uint32_t i)
 {
     uint32_t len = image_u32(in);
@@ -44,7 +49,23 @@ static const module_t *put_system(bridge_world_t *w, image_in_t *in,
         w->systems[j] = w->systems[i];
         w->systems[i] = s;
     }
-    return (s->m);
+    return (s);
+}
+
+static bool is_apart(const bridge_system_t **was, const bridge_system_t *s,
+    uint32_t next[2])
+{
+    bool apart = !*was || (*was)->m != s->m;
+    uint32_t *at = &next[s->observer];
+
+    if (apart) {
+        next[0] = 0;
+        next[1] = 0;
+    }
+    apart = apart || (s->slot < *at) & !BRIDGE_CUT(restore_turned);
+    *at = s->slot + 1;
+    *was = s;
+    return (apart);
 }
 
 void storage_restore_order(storage_t *r, image_in_t *in)
@@ -52,20 +73,21 @@ void storage_restore_order(storage_t *r, image_in_t *in)
     bridge_world_t *w = r->w;
     uint32_t count = image_u32(in);
     image_in_t walk = *in;
-    const module_t *m[2] = {};
+    const bridge_system_t *was = nullptr;
+    const bridge_system_t *s;
+    uint32_t next[2] = {};
     uint32_t apart = 0;
 
     if (!image_check(in, count == w->system_count, "it holds another count "
         "of systems"))
         return;
     for (uint32_t i = 0; i < count && !in->why; i++) {
-        m[i % 2] = put_system(w, in, i);
-        apart += m[0] != m[1];
+        s = put_system(w, in, i);
+        apart += s && is_apart(&was, s, next);
         apart -= !i || w->systems[i]->m != w->systems[i - 1]->m;
     }
-    for (uint32_t i = 0; i < count && !in->why && !in->write; i++)
-        (void)image_check(in, is_named(walk, count, w->systems[i]->full),
-            "it leaves out a system of this world");
+    (void)image_check(in, in->why || in->write || is_whole(w, walk),
+        "it leaves out a system of this world");
     (void)image_check(in, !apart, "the systems of a module do not follow "
-        "each other");
+        "each other in their order");
 }
