@@ -57,7 +57,8 @@ static void clear_past(storage_t *r, uint32_t high)
     if (!BRIDGE_CUT(index_past))
         memset(r->index + high, 0, sizeof(*r->index)
             * (r->w->entities - high));
-    BRIDGE_CLAIM(!r->spare || words == r->bit_words || !r->spare[words]);
+    if (r->spare && words < r->bit_words)
+        BRIDGE_CLAIM(!r->spare[words]);
     memset(r->husks + words, 0, rest);
 }
 

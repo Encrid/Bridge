@@ -36,8 +36,8 @@ static inline uint32_t take_table_id(storage_t *r)
     }
     if (r->table_high > r->table_room)
         return (0);
-    BRIDGE_CLAIM(!r->tables[r->table_high].live
-        && !r->tables[r->table_high].touched);
+    BRIDGE_CLAIM(!(r->tables[r->table_high].live
+        | r->tables[r->table_high].touched));
     r->table_high++;
     return (r->table_high - 1);
 }

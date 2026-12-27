@@ -28,7 +28,8 @@ static inline void clear_rest(storage_t *r, uint32_t from, uint32_t end)
 {
     for (uint32_t t = from + BRIDGE_CUT(tables_left); t < end; t++)
         clear_table(r, t);
-    BRIDGE_CLAIM(from == end || !r->tables[from].live);
+    if (from < end)
+        BRIDGE_CLAIM(!r->tables[from].live);
     for (uint32_t t = end; r->row_stamps && t <= r->table_room; t++)
         r->row_stamps[t] = get_old_stamp(r);
 }

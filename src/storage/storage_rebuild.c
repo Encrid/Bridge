@@ -55,7 +55,7 @@ static void rebuild_tables(storage_t *r)
 
 void storage_rebuild(storage_t *r)
 {
-    BRIDGE_CLAIM(!r->dirty_count && !r->doomed_count);
+    BRIDGE_CLAIM(!(r->dirty_count | r->doomed_count));
     rebuild_tables(r);
     storage_rebuild_index(r);
     storage_rebuild_terms(r);
