@@ -8,15 +8,14 @@
 #include <string.h>
 
 #include "rules_model.h"
+#include "rules_spoiled.h"
 
 constexpr uint32_t VALUES = 7;
 constexpr int64_t ENTRY = 32;
 constexpr int64_t HEAD = 128;
-constexpr uint64_t START = 64;
-constexpr uint32_t INDEX = 3;
-constexpr uint32_t CELLS = 6;
-constexpr uint32_t REFERENCES = 7;
+constexpr uint64_t THIN = 6;
 constexpr int64_t SEEDS = 2048;
+constexpr uint32_t FOUND = 64;
 constexpr uint32_t FRAMES = 6;
 constexpr uint32_t TWIN = 5;
 
@@ -84,22 +83,9 @@ static bool try_word(turned_t *x, uint8_t *at, uint32_t k, rules_try_t *t)
 }
 
 /*
-** 1 of 3 words of the entity index, of the cells and of the references, which
-** are 4 of 5 words of an image, and each other word.
-*/
-static bool is_turned(rules_bytes_t b, int64_t i, uint64_t seed)
-{
-    uint64_t in = (uint64_t)i;
-    const uint32_t part = rules_find_section(b, &in);
-
-    return ((part != INDEX && part != CELLS && part != REFERENCES)
-        || in < START || ((uint64_t)i / 4u + seed) % 3u == 0);
-}
-
-/*
 ** Changes the words of an image and of a delta in turn: docs/extern/
-** bridge.h.md, *bridge_apply_image*. 3 seeds in a row reach each place, and 7
-** give a word 7 values. With zeros, only the words of 0 change, each to 1.
+** bridge.h.md, *bridge_apply_image*. 1 seed takes 1 of 6 words, so 6 seeds in a
+** row reach each place. With zeros, only the words of 0 change, each to 1.
 */
 static bool try_words(turned_t *x, uint32_t k, bool zeros, rules_try_t *t)
 {
@@ -111,7 +97,8 @@ static bool try_words(turned_t *x, uint32_t k, bool zeros, rules_try_t *t)
 
     for (int64_t i = 0; ok && i + 4 <= len; i += 4) {
         memcpy(&was, bad.at + i, 4);
-        if ((zeros && was) || !is_turned(x->good[k], i, t->seed))
+        if ((zeros && was) || ((uint64_t)i / 4u + t->seed) % (zeros ? THIN / 2
+            : THIN))
             continue;
         turn_word(bad.at, i, t->seed + (uint64_t)i / 4u);
         if (zeros)
@@ -147,6 +134,59 @@ static bool try_ends(turned_t *x, uint32_t k, rules_try_t *t)
     return (ok);
 }
 
+/* The ids that the second module found, after those of the first module. */
+static uint32_t *find_found(rules_bytes_t b)
+{
+    static spoil_kinds_t kinds;
+    uint32_t *at;
+
+    spoil_read_kinds(b, &kinds);
+    at = kinds.systems + 1;
+    for (uint32_t i = 0; i < *kinds.systems; i++)
+        at += 1u + (at[0] + 3u) / 4u;
+    return (at + 4u + at[0] + at[1]);
+}
+
+/* The module reads each type of the first one, and holds each 1 time. */
+static bool is_found(const turned_t *x, const uint32_t *ids, uint32_t id)
+{
+    char name[16];
+    bool found = false;
+
+    for (uint32_t k = 0; k < x->m.type_count; k++) {
+        snprintf(name, sizeof(name), "pa:T%u", k);
+        found |= plan_find_type(x->m.w.h.w, name) == id;
+    }
+    for (uint32_t i = 1; i < ids[-2] + ids[-1]; i++)
+        found &= ids[i] != id;
+    return (found);
+}
+
+/* Each id in turn takes the place of the first type that a module found. */
+static bool try_found(turned_t *x, rules_try_t *t)
+{
+    const int64_t len = x->good[1].len;
+    rules_bytes_t bad = rules_guard(x->good[1].at, len);
+    uint32_t *ids = bad.at ? find_found(bad) : nullptr;
+    bool ok = ids && ids[-2] + ids[-1];
+    bool want;
+
+    for (uint32_t id = 0; ok && id <= FOUND; id++) {
+        want = is_found(x, ids, id);
+        ids[0] = id;
+        plan_forget();
+        ok = (bridge_apply_image(x->m.w.h.w, bad.at, (uint64_t)len) == 0)
+            == want && (want || strstr(plan_heard.error, "a module found a "
+            "type that it cannot find here"));
+        if (!ok)
+            (void)kept_fail(t, "the id %u of a found type is %s: %s", id,
+                want ? "refused" : "taken", plan_heard.error);
+    }
+    rules_unguard(bad);
+    return (ok && !bridge_apply_image(x->m.w.h.w, x->base.at,
+        (uint64_t)x->base.len));
+}
+
 /* A world with no module takes the ids of its types from the bytes. */
 static bool try_seeds(turned_t *x, rules_try_t *t)
 {
@@ -157,6 +197,8 @@ static bool try_seeds(turned_t *x, rules_try_t *t)
     bool ok = bad.at && !plan_open(&w);
 
     for (int64_t i = 0; ok && i < SEEDS && i + 4 <= len; i += 4) {
+        if (((uint64_t)i / 4u + t->seed) % (THIN / 2))
+            continue;
         memcpy(&was, bad.at + i, 4);
         turn_word(bad.at, i, t->seed + (uint64_t)i / 4u);
         plan_forget();
@@ -336,7 +378,7 @@ bool rules_turned(rules_try_t *t)
         ok = take_all(&x, t);
     ok = ok && !bridge_apply_image(x.m.w.h.w, x.base.at, (uint64_t)x.base.len)
         && try_ends(&x, 0, t) && try_ends(&x, 1, t)
-        && try_words(&x, 0, false, t) && try_words(&x, 1, false, t)
+        && try_found(&x, t) && try_words(&x, 0, false, t) && try_words(&x, 1, false, t)
         && (!x.bare || try_words(&x, 0, true, t)) && try_seeds(&x, t);
     reached[0] += x.got[0];
     reached[1] += x.got[1];
