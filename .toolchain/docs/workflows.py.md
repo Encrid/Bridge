@@ -34,6 +34,14 @@ The section ends at the next heading of level 2. A missing command gives the fau
 Only `warm.yml` runs on the push of a branch. A change reaches `dev` or `main` only through a pull request, and the pull request runs the workflows.
 The step `Runner` of `ci.yml`, `warm.yml` and `release.yml` gives the runner what the cases need: `.toolchain/docs/runner.py.md`.
 
+## The events of ci.yml
+
+A pull request starts `ci.yml` when it opens, when it opens again, when it has a new commit, and when it changes.
+A pull request that goes from `dev` to `main` needs 3 gates more. So a new base starts the gates again, and stops the run before it.
+
+A new title or a new text needs no gate. Such a run has a group of its own, so it stops no other run, and starts no job.
+GitHub then makes no check with the name of a target, so the checks of the last run stay as they are.
+
 ## The jobs of ci.yml
 
 The job `gate` has 1 job for each target and gate. The jobs run at the same time, and each has a build folder of its own.
@@ -117,8 +125,9 @@ The key holds the system and the architecture of the runner, and the digest of `
 It also holds the digest of `.toolchain/project.toml` and `.toolchain/config`, which pin each `[[source]]`. If only a source changed, a job takes the older cache, and downloads only that source.
 `fetch` checks the sha256 of a kept archive before it uses it. Thus a changed cache gives no different zig, and `release.yml` can read it too.
 
-A job saves the cache directly after `fetch`, when no cache had its key. Thus also a job that fails later saves it, and a new run of a pull request starts warm.
-A pull request reads the caches of its own runs, of its base branch and of `main`. `warm.yml` saves one on `dev` and on `main`. A pull request that changes `toolchain.toml`, and a release before the end of `warm.yml`, find none.
+Only `warm.yml` saves the cache, directly after `fetch`, when no cache had its key. It saves one on `dev` and on `main`.
+A pull request reads the caches of its base branch and of `main`. If it changes `toolchain.toml` or a source, each of its runs downloads what is new.
+A release before the end of `warm.yml` finds none.
 
 `release.yml` only reads it, since a cache of a tag serves only that tag.
 

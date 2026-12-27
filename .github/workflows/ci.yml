@@ -2,17 +2,19 @@ name: ci
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, edited]
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ (github.event.action != 'edited' || github.event.changes.base.ref.from) && 'gates' || github.run_id }}
   cancel-in-progress: true
 
 jobs:
   gate:
     name: gate (${{ matrix.target }}, ${{ matrix.gates }})
+    if: github.event.action != 'edited' || github.event.changes.base.ref.from
     strategy:
       fail-fast: false
       matrix:
@@ -72,13 +74,11 @@ jobs:
           key: zig-local-${{ matrix.target }}-${{ hashFiles('.toolchain/toolchain.toml', '.toolchain/graph.zig', '.toolchain/config/**', '.toolchain/runtime/**', '.toolchain/tools/**') }}-${{ github.sha }}
           restore-keys: |
             zig-local-${{ matrix.target }}-${{ hashFiles('.toolchain/toolchain.toml', '.toolchain/graph.zig', '.toolchain/config/**', '.toolchain/runtime/**', '.toolchain/tools/**') }}-
-            zig-local-${{ matrix.target }}-
       - name: Runner
         run: |
           python .toolchain/tools/runner.py --target ${{ matrix.target }} > "$RUNNER_TEMP/runner.sh"
           bash -e "$RUNNER_TEMP/runner.sh"
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-        id: archive
         with:
           path: build/archives
           key: zig-archive-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.toolchain/toolchain.toml') }}-${{ hashFiles('.toolchain/project.toml', '.toolchain/config/**') }}
@@ -86,11 +86,6 @@ jobs:
       - name: Fetch
         id: fetch
         run: python project.py fetch
-      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-        if: steps.archive.outputs.cache-hit != 'true'
-        with:
-          path: build/archives
-          key: zig-archive-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.toolchain/toolchain.toml') }}-${{ hashFiles('.toolchain/project.toml', '.toolchain/config/**') }}
       - name: Check
         if: contains(matrix.gates, 'test')
         run: python project.py check --commits "$BASE..$HEAD"
@@ -153,7 +148,7 @@ jobs:
         run: python project.py pack --target ${{ matrix.target }}
   check:
     needs: gate
-    if: always()
+    if: always() && (github.event.action != 'edited' || github.event.changes.base.ref.from)
     strategy:
       matrix:
         include:
