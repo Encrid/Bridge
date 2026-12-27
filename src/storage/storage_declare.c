@@ -29,7 +29,7 @@ static uint8_t *take_zeroed(storage_t *r, uint64_t want)
 
     if (want <= INT32_MAX)
         block = block_column_regrow(r->w, nullptr, 0, (uint32_t)want);
-    if (block)
+    if (block && !BRIDGE_CUT(declare_zero))
         memset(block, 0, (size_t)want);
     return (block);
 }

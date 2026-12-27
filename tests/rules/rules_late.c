@@ -45,12 +45,13 @@ static void set_share(bridge_module_config_t *cfg, void *ud)
     cfg->persistent = *share ? 8ll * *share : BRIDGE_NONE;
 }
 
+/* The first call of a seed is a find of a system that runs in slices. */
 static void draw(late_t *l, rules_rng_t *r, uint32_t turn)
 {
     *l = (late_t){ .when = turn % 6 > 3 ? LATE_RELOAD : turn % 6 > 1
         ? LATE_UNLOAD : LATE_RUN, .find = turn % 6 == 0,
-        .run = BRIDGE_RUN_SHARED + rules_below(r, 3),
-        .split = 1 + rules_below(r, 3), .words = 1 + rules_below(r, 4) };
+        .run = turn ? BRIDGE_RUN_SHARED + rules_below(r, 3)
+        : BRIDGE_RUN_SPLIT, .split = 1 + !turn + rules_below(r, 3 - !turn), .words = 1 + rules_below(r, 4) };
     for (uint32_t i = 0; i < 2; i++) {
         l->share[i] = l->share[0] + rules_below(r, 8) * !!rules_below(r, 3);
         l->left = l->share[i] - l->used[0];

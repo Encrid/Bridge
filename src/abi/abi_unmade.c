@@ -18,7 +18,7 @@ static int say_unfit(declaring_t *g)
         return (abi_refuse(g->m, "type '%s' is a singleton, and [budget] "
             "columns of %u bytes has no room for its %u bytes%s", g->name,
             w->columns_len, g->d.size, also));
-    if (g->d.storage != BRIDGE_DIRECT_INDEXED)
+    if (g->d.storage != BRIDGE_DIRECT_INDEXED || BRIDGE_CUT(unmade_direct))
         return (abi_refuse(g->m, "type '%s' holds %u lists or strings, and "
             "[budget] columns of %u bytes has no room for their cells",
             g->name, g->lists.count, w->columns_len));

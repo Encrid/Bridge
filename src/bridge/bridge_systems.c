@@ -3,6 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bridge_cut.h"
 #include "bridge_inside.h"
 
 static bridge_system_row_t get_row(const bridge_world_t *w,
@@ -12,7 +13,8 @@ static bridge_system_row_t get_row(const bridge_world_t *w,
         .name = s->name, .events = s->events, .terms = s->terms,
         .phase = s->observer ? nullptr : w->phases[s->phase],
         .level = s->level,
-        .slices = 1u + (uint32_t)s->split * (s->m->split - 1u) });
+        .slices = 1u + (uint32_t)s->split
+            * (s->m->split - 1u + BRIDGE_CUT(systems_slices)) });
 }
 
 int bridge_list_systems(bridge_world_t *w, bridge_system_row_t *out, int max)

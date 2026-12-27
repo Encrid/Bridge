@@ -4,6 +4,7 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include "abi.h"
+#include "bridge_cut.h"
 #include "schedule_share.h"
 #include "storage.h"
 #include "storage_read.h"
@@ -23,7 +24,7 @@ static const declared_type_t *find_free(const storage_t *r,
         if (m->declared[k] == c)
             c = nullptr;
     for (uint32_t k = 0; c && k < i; k++)
-        if (!memcmp(ids + 4ull * k, &id, 4))
+        if (!memcmp(ids + 4ull * k, &id, 4) && !BRIDGE_CUT(found_twice))
             c = nullptr;
     return (c);
 }

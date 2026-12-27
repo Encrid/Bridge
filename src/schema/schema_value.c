@@ -3,6 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bridge_cut.h"
 #include "schema_reader.h"
 
 bool schema_fits(enum schema_kind base, int64_t value, bool below)
@@ -47,7 +48,8 @@ int schema_set_value(schema_reader_t *r, bool bits)
             "bitmask states every one"));
     r->value++;
     r->below = r->value < 0;
-    if (!schema_fits(r->out->base, r->value, r->below))
+    if (!schema_fits(r->out->base, r->value, r->below)
+        && !BRIDGE_CUT(enum_counts_up))
         return (schema_refuse(r, "counts up to a constant before '%s' that "
             "the integer it is cannot hold"));
     return (0);

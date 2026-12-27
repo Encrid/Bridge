@@ -3,6 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bridge_cut.h"
 #include "storage_drop.h"
 #include "storage_list.h"
 #include "storage_unload.h"
@@ -13,7 +14,7 @@ static void drop_cell(storage_t *r, const storage_type_t *type,
     uint64_t id = (uint64_t)r->index[index].generation << 32 | index;
 
     see_less(r, index, type, r->scratch);
-    if (is_swept(r, index, policy, r->scratch)) {
+    if (is_swept(r, index, policy, r->scratch) && !BRIDGE_CUT(drop_cells)) {
         destroy_entity(r, index);
         return;
     }

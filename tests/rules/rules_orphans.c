@@ -35,7 +35,8 @@ typedef struct {
     uint32_t followed;
 } orphans_t;
 
-static bool open_world(orphans_t *s, rules_rng_t *r)
+/* 2 seeds give the type that goes each policy in each storage. */
+static bool open_world(orphans_t *s, rules_rng_t *r, uint32_t turn)
 {
     static const enum bridge_storage STORAGES[3] = { BRIDGE_TABLE,
         BRIDGE_SPARSE_SET, BRIDGE_DIRECT_INDEXED };
@@ -43,18 +44,19 @@ static bool open_world(orphans_t *s, rules_rng_t *r)
         { .identity = OTHER, .file = "planned-two" } };
     plan_t p[2] = {};
 
-    s->policy = (enum bridge_on_unload)(1 + rules_below(r, 3));
+    s->policy = (enum bridge_on_unload)(1 + turn % 3);
     plan_add(&p[0], "t 1 %u 16 8 pa:Stay { bridge_ref_clear_t a; "
         "bridge_ref_cascade_t b; }", STORAGES[rules_below(r, 3)]);
     plan_add(&p[1], "p %u", s->policy);
     plan_add(&p[1], "t 1 %u 16 8 pb:Gone { bridge_ref_clear_t a; "
-        "bridge_ref_clear_t b; }", STORAGES[rules_below(r, 3)]);
+        "bridge_ref_clear_t b; }", STORAGES[turn / 3 % 3]);
     s->w.wide = true;
     return (!plan_open(&s->w) && !plan_load(&s->w, &p[0], &m[0])
         && !plan_load(&s->w, &p[1], &m[1])
         && !bridge_spawn(s->w.h.w, ME, s->ids, ORPHANS_IDS));
 }
 
+/* The first entity carries only the type that goes. */
 static bool fill(orphans_t *s, rules_rng_t *r, uint32_t k)
 {
     static const char *const NAMES[2] = { "pa:Stay", "pb:Gone" };
@@ -63,7 +65,7 @@ static bool fill(orphans_t *s, rules_rng_t *r, uint32_t k)
     uint32_t n = 0;
 
     for (uint32_t i = 0; i < ORPHANS_IDS; i++) {
-        s->has[i][k] = rules_below(r, 3) >= 1 + k;
+        s->has[i][k] = i ? rules_below(r, 3) >= 1 + k : k == HAS_GONE;
         for (uint32_t f = 0; s->has[i][k] && f < 2; f++) {
             s->names[i][k][f] = rules_below(r, ORPHANS_IDS + 1);
             values[i][f] = s->names[i][k][f] ? s->ids[s->names[i][k][f] - 1]
@@ -221,7 +223,8 @@ bool rules_orphans(rules_try_t *t)
 
     for (uint32_t i = 0; ok && i < ORPHANS_WORLDS; i++) {
         s = (orphans_t){};
-        ok = (open_world(&s, &r) && fill(&s, &r, HAS_STAY)
+        ok = (open_world(&s, &r, (uint32_t)t->seed
+            * ORPHANS_WORLDS + i) && fill(&s, &r, HAS_STAY)
             && fill(&s, &r, HAS_GONE)) || kept_fail(t, "no world: %s",
             plan_heard.error);
         if (ok) {

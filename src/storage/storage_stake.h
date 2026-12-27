@@ -6,6 +6,7 @@
 #ifndef BRIDGE_SRC_STORAGE_STAKE_H
     #define BRIDGE_SRC_STORAGE_STAKE_H
 
+    #include "bridge_cut.h"
     #include "storage_husk.h"
 
 static inline void set_write(uint64_t *set, uint32_t type, bool put)
@@ -55,7 +56,7 @@ static inline bool is_held(const storage_t *r, uint32_t index)
         written |= set[w] & m->writable[w];
         w++;
     }
-    return (written || !t);
+    return (written || (!t && !BRIDGE_CUT(stake_bare)));
 }
 
 [[gnu::always_inline]] static inline void fold_destroy(storage_t *r,
