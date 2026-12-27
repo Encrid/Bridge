@@ -1,5 +1,5 @@
 # The variables of the environment that the tests and the toolchain may meet, each with its reason.
-# tests/shared/env_reads.py reads this file. Each other read or set fails, and an entry that nothing uses fails.
+# tests/shared/checks.py reads this file. Each other read or set fails, and an entry that nothing uses fails.
 # Its scope: each C and H file of tests, which may read no variable; each file of .toolchain/runtime and
 # each Python file of .toolchain/tools, which may read only a [[read]] here; and each case file and
 # .toolchain/*.toml, which may set only a [[set]] here. The Python drivers of tests/shared are out of

@@ -40,6 +40,7 @@ Each fault of the list `false` runs 1 part, with a cut of the test build or with
 | `fenced` | The same claim, for the other parts. | `fenced` |
 
 The programs `region` and `pool` hold the rules of the free space and of the pool: `tests/shared/cases/region.toml` and `tests/shared/cases/pool.toml`.
+`tests/shared/drawn.py` runs the rules of the parts in Python. They hold the tools of `tools`, the artifacts of the package, the trees and the caches of the toolchain, and the texts of the tree.
 
 ## The texts
 

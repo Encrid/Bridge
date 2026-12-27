@@ -1,4 +1,4 @@
-# The refusals of docs/extern that tests/shared/refusals.py matches with the
+# The refusals of docs/extern that tests/shared/checks.py matches with the
 # trials of the rule refused. A call with no trial is in 1 list of reads. A
 # heading states how many refusals it has, as count, or how many of them no
 # trial says, as rest. These take the same way back as the trial, or the

@@ -1,4 +1,4 @@
-code = ["include/**", "docs/extern/**", "tests/shared/refusals.*", "tests/shared/stray_calls.py", "src/bridge/bridge_image.c", "src/bridge/bridge_apply.c", "src/bridge/bridge_write.c", "src/bridge/bridge_alloc.c", "src/storage/**", "src/region/**", "tests/rules/**", "tests/support/**", "tests/modules/shown*", "tests/modules/queued*", "tests/shared/cases/rules.toml", "src/bridge/bridge_cut.c", "src/bridge/bridge_cut.h", "src/bridge/bridge_cuts.def", "tests/shared/cut_names.py", "src/**", "tests/modules/**", "tests/binding/**", "src/abi/**", "src/schema/**", "src/schedule/**", "src/block/**", "src/bridge/bridge_relay.c", "src/bridge/bridge_run.c", "tests/modules/planned*"]
+code = ["include/**", "docs/extern/**", "src/bridge/bridge_image.c", "src/bridge/bridge_apply.c", "src/bridge/bridge_write.c", "src/bridge/bridge_alloc.c", "src/storage/**", "src/region/**", "tests/rules/**", "tests/support/**", "tests/modules/shown*", "tests/modules/queued*", "tests/shared/cases/rules.toml", "src/bridge/bridge_cut.c", "src/bridge/bridge_cut.h", "src/bridge/bridge_cuts.def", "src/**", "tests/modules/**", "tests/binding/**", "src/abi/**", "src/schema/**", "src/schedule/**", "src/block/**", "src/bridge/bridge_relay.c", "src/bridge/bridge_run.c", "tests/modules/planned*"]
 
 # 1 rule is 1 case: docs/contributing/tests.md. A run of a rule has the fixed
 # seeds of each of its parts, tests/rules/rules_parts.c, and then the seeds of
@@ -273,24 +273,3 @@ rows = [
     { name = "bridge_take_image-a-seed-gives-the-same-hash-in-each-process", kind = "format", in = "determinism --seeds 3", claims = { line = ["determinism: seed 1: hash 3392b6a34417b202", "determinism: seed 2: hash 8e47f2ad54c3861c", "determinism: seed 3: hash 7aedd26d4cbf6398"], lacks = ["FAIL"] }, false = "determinism --seeds 3 other" },
     { name = "bridge_cut_select-a-name-that-is-no-cut-refused", kind = "message", in = "delta --seeds 1 --cut gone", claims = { refused = ["no cut 'gone': the test build of Bridge has no cut of that name"] }, false = "delta --seeds 1 --cut none" },
 ]
-
-[[case]]
-name = "each call of the headers that takes an id has a trial of the part stray"
-process = "command"
-run = ["{python}", "{root}/tests/shared/stray_calls.py", "{root}", "{out}/rules{exe}"]
-claims = { status = 0, line = ["stray_calls.py: 10 calls take an id"] }
-false = { run = ["{python}", "{root}/tests/shared/stray_calls.py", "{root}", "{out}/rules{exe}", "send"] }
-
-[[case]]
-name = "each call and each refusal of the docs has a trial of the rule refused"
-process = "command"
-run = ["{python}", "{root}/tests/shared/refusals.py", "{root}", "{out}/rules{exe}"]
-claims = { status = 0 }
-false = { run = ["{python}", "{root}/tests/shared/refusals.py", "{root}", "{out}/rules{exe}", "write-type"] }
-
-[[case]]
-name = "each cut of bridge_cuts.def is selected by a run, and each selected name is a cut"
-process = "command"
-run = ["{python}", "{root}/tests/shared/cut_names.py", "{root}"]
-claims = { status = 0, matches = ["cut_names.py: [0-9]+ cuts, [0-9]+ runs, 0 faults"] }
-false = { run = ["{python}", "{root}/tests/shared/cut_names.py", "{root}", "gone"] }
