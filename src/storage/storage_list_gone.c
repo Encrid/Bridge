@@ -43,7 +43,7 @@ void storage_doom_type(storage_t *r, const storage_type_t *type)
 {
     uint32_t cells = type->list_count * !BRIDGE_CUT(storage_drop_lists);
 
-    if (!cells)
+    if (!cells || BRIDGE_CUT(type_texts))
         return;
     if (type->kept != BRIDGE_SINGLETON)
         cells *= r->w->entities;
