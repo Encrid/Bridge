@@ -150,3 +150,5 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places.
 | `gap_sum` | The next line of a fault that a gap held back gives the count of the records and not of the changes. |
 | `phase_takes` | A phase asks for a block and frees it. |
 | `barrier_takes` | A barrier asks for a block and frees it. |
+| `batch_unticked` | The tick does not grow after the runs of a level, nor at a barrier. |
+| `barrier_unticked` | A barrier that triggers no observer leaves the tick as it is. |

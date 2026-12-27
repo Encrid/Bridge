@@ -25,7 +25,6 @@ static void finish_barrier(bridge_world_t *w)
     if (BRIDGE_CUT(barrier_takes))
         free(malloc(1));
     w->barriers++;
-    storage_tick(w->storage);
 }
 
 void block_barrier_once(bridge_world_t *w)
