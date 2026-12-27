@@ -3,7 +3,6 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
-#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -25,9 +24,7 @@ bool schema_get_count(const schema_reader_t *r, uint64_t *value, bool *over)
         return (false);
     if (r->cut)
         return (true);
-    errno = 0;
     *value = strtoull(r->word, &end, 0);
-    *over = errno == ERANGE;
     return (!*end);
 }
 

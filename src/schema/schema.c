@@ -41,7 +41,6 @@ int schema_parse(const schema_source_t *source, schema_t *out)
     int refused;
 
     r.value = -1;
-    r.below = true;
     *out = (schema_t){};
     schema_read_next(&r);
     refused = parse_body(&r);
