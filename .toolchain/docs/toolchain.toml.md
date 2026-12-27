@@ -55,6 +55,7 @@ The 3 counts are `jobs`, the processors of the machine, and the free memory divi
 The free memory is `free_memory` of `.toolchain/docs/shared.py.md`, when the run starts. Thus a machine that runs other builds or test runs runs fewer jobs, and no setting changes.
 
 The default of `job_memory` is the largest compile that a run measured, 1.36 GB, rounded up to 1.5 GiB.
+`.toolchain/project.toml` of Bridge sets 1 GiB: its largest compile, link or tree took 0.97 GB. With 3 GB free, 3 jobs run in place of 2.
 With no measure of the memory, the tools use the least of `jobs` and of the count of processors.
 If `jobs` is not a whole number above 0, the tools stop: `[variables] jobs is <jobs>, and it must be a whole number above 0`.
 
