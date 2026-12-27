@@ -34,6 +34,7 @@ CUTS = {
     'folder': (("for argument in sys.argv[1:] if argument != '--check'", 'for argument in sys.argv[1:]'),),
     'unread': (('if not LIST.is_file():', 'if False:'),),
     'blockless': (('if not block:', 'if False:'),),
+    'alone': (('alone = named.is_file()', 'alone = False'),),
     'first': (('imports(found[0])', 'imports(found[-1])'),),
 }
 
@@ -55,7 +56,7 @@ def drawn(draw):
         if word not in mine or draw.random() < 0.3:
             rows.append((word, 'other_%d' % draw.randrange(3)))
     draw.shuffle(rows)
-    args = ('check',) * 8 + ('check first',) * 2 + ('none',) * 2 + ('no folder', 'empty')
+    args = ('check',) * 8 + ('check first',) * 2 + ('none',) * 2 + ('no folder', 'empty', 'file')
     return {'system': system, 'processor': processor, 'found': found, 'odd': odd, 'rows': rows,
             'gap': draw.choice((0, draw.randrange(64))), 'late': draw.random() < 0.5,
             'list': draw.choice(('here',) * 14 + ('gone', 'bare')),
@@ -194,7 +195,8 @@ def judged(deps, tell, folder, one, reach):
     if one['list'] != 'gone':
         deps.LIST.parent.mkdir(parents=True)
         deps.LIST.write_text(document(one), encoding='utf-8')
-    given = {'check first': ['--check', str(build)], 'none': [str(build)], 'no folder': ['--check']}.get(
+    given = {'check first': ['--check', str(build)], 'none': [str(build)], 'no folder': ['--check'],
+             'file': [str(library), '--check']}.get(
         one['args'], [str(build), '--check'])
     got, want = tell(deps.main, given), told(one, build.as_posix(), library.as_posix(), reach)
     return [] if got == want else ['it says %s, and the model has %s' % (got, want)]
