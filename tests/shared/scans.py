@@ -55,7 +55,7 @@ def prepared(root, program):
 
 
 def drawn(draw):
-    return draw.choice(KINDS), [(draw.random(), draw.random(), draw.random()) for _ in range(draw.choice((0, 1, 1, 2, 3)))]
+    return draw.choice((*KINDS, 'refusals')), [(draw.random(), draw.random(), draw.random()) for _ in range(draw.choice((0, 1, 1, 2, 3)))]
 
 
 def of(many, part):
@@ -105,9 +105,9 @@ def plant_strays(files, said, at, kind, one, two):
 def plant_refusals(files, said, at, kind, one, two):
     path, name = 'tests/shared/refusals.toml', 'planted_%d' % at
     groups = checks.tomllib.loads(GIVEN['files'][path])['group'][at::3]
-    group = of(groups, one)
-    key, title = '%s, %s: ' % (group['doc'], group['heading']), '### %s\n' % group['heading']
     place = of(('call', 'reads', 'heading', 'gone', 'refusal', 'refusal', 'said', 'trial'), kind)
+    group = of([group for group in groups if place != 'trial' or 'trial' in group], one)
+    key, title = '%s, %s: ' % (group['doc'], group['heading']), '### %s\n' % group['heading']
     if place == 'call':
         files[checks.ABI] += '\n    void (*%s)(uint32_t a);\n' % name
         return ['the call %s has no trial' % name], said
@@ -123,9 +123,9 @@ def plant_refusals(files, said, at, kind, one, two):
         files[group['doc']] = '%s### %s\n\n%s%s' % (head, name, title, rest)
         return ['%s, %s: the list does not state this heading' % (group['doc'], name)], said
     if place == 'trial':
-        said = re.sub(r'(?m)^refused: %s of ' % re.escape(group.get('trial', name)), 'refused: %s of ' % name, said)
+        said = re.sub(r'(?m)^refused: %s of ' % re.escape(group['trial']), 'refused: %s of ' % name, said)
         same = [one for one in checks.tomllib.loads(GIVEN['files'][path])['group']
-                if 'trial' in group and one.get('trial') == group['trial']]
+                if one.get('trial') == group['trial']]
         return ['%s, %s: there is no trial %s, and no reason' % (one['doc'], one['heading'], one['trial'])
                 for one in same if 'why' not in one and one.get('rest', one.get('count'))], said
     count = group.get('rest', group.get('count')) + 1
