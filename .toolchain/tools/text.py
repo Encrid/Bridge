@@ -13,6 +13,7 @@ from shared import arguments, config_of, die, files, header, located, ours, repo
 
 DEFINED = {ast.FunctionDef: 'function', ast.AsyncFunctionDef: 'function', ast.ClassDef: 'class'}
 PLACE = re.compile(r' \(at line (\d+), column \d+\)$')
+WORDS = '.toolchain/words.local.toml'
 QUOTED = re.compile(r'"""[\s\S]*?"""|\'\'\'[\s\S]*?\'\'\'|"(?:\\.|[^"\\\n])*"|\'[^\'\n]*\'|#')
 
 
@@ -57,6 +58,19 @@ def faults(path, data, notice, unicode):
     if path.endswith('.md'):
         found += [(n, 'a comment') for n, line in enumerate(text.split('\n'), 1) if '<!--' in line]
     return found
+
+
+def words_of(root, settings):
+    path, words = root / WORDS, dict(settings.get('check', {}).get('retired', {}))
+    if path.is_file():
+        try:
+            table = tomllib.loads(path.read_text(encoding='utf-8'))
+        except ValueError as error:
+            die('%s cannot be read: %s' % (WORDS, error))
+        if set(table) != {'words'} or not isinstance(table['words'], dict):
+            die('%s holds only the table [words]' % WORDS)
+        words.update(table['words'])
+    return words
 
 
 def retired(text, words):
@@ -114,7 +128,7 @@ def main():
     settings = config_of(root)
     paths = ours(root)
     unicode = set(files(root, settings.get('check', {}).get('unicode', [])))
-    words = settings.get('check', {}).get('retired', {})
+    words = words_of(root, settings)
     worded = [path for path in ours(root, ('.toolchain/tests/',)) if not path.startswith('.toolchain/')]
     names = refused(args, settings)
     code = [path for path in paths if path.startswith(('src/', 'include/')) and path.endswith(('.c', '.h'))]
