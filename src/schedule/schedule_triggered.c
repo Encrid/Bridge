@@ -51,7 +51,6 @@ void schedule_clear_triggered(bridge_world_t *w)
     while (w->triggered) {
         s = w->triggered;
         w->triggered = s->next_triggered;
-        s->next_triggered = nullptr;
         s->pending_count = 0;
     }
 }
