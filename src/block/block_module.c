@@ -95,7 +95,6 @@ int block_write_header(bridge_world_t *w, module_t *m)
     h->scratch_len = m->scratch_len;
     h->ring = m->ring;
     h->ring_len = m->ring_len;
-    h->ring_tail = m->ring_tail;
     h->queries = m->spans;
     h->observers = m->spans + queries;
     h->column_base = h->observers + lists;

@@ -74,5 +74,4 @@ void heap_give_back(heap_t *h, uint32_t at)
     h->count--;
     memmove(&h->blocks[i], &h->blocks[i + 1],
         (h->count - i) * sizeof(*h->blocks));
-    h->edits++;
 }

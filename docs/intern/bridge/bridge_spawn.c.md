@@ -32,6 +32,6 @@ Else another module could not destroy the entity until the first one did somethi
 | --- | --- |
 | `bridge_find_writer` | The running module of an identity, or null with a record. |
 | `get_reach` | Gives how many ids the module could give now: what it holds if that is `count` or more, else what a refill would give. |
-| `refill_short` | Notes the work of a spawn. Hands out the spawned ids and refills the reserve of the module, when it holds fewer than `count`. Marks the log of the ids, so a delta of this tick holds the whole block: `docs/intern/storage/storage_id_log.c.md`. |
+| `refill_short` | Notes the work of a spawn. Hands out the spawned ids and refills the reserve of the module, when it holds fewer than `count`. A delta of this tick holds the whole block: `docs/intern/storage/storage_id_log.c.md`. |
 | `spawn_now` | Takes `count` ids, or none with a record. |
 | `bridge_spawn` | Claims the world and calls `spawn_now`. 1 when it cannot claim it. |
