@@ -467,6 +467,8 @@ bool rules_joined(rules_try_t *t)
     rules_rng_t r = { draw + 1 };
     bool ok = true;
 
+    /* It judges the marks of the rows, which an apply drops. */
+    inputs_stay();
     memset(s, 0, sizeof(s));
     for (uint32_t i = 0; ok && i < 3; i += 2) {
         r.state = draw + 1;

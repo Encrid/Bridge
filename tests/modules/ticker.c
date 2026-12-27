@@ -19,11 +19,7 @@ BRIDGE_EXPORT(advance) int advance(void)
         BRIDGE_GET(tick_t, n, tick, table, 0) + STEP);
     BRIDGE_LOG(BRIDGE_LOG_INFO, "tick", BRIDGE_GET(tick_t, n, tick, table, 0),
         STEP);
-#ifdef TRIP
-    return (7);
-#else
     return (0);
-#endif
 }
 
 static void register_tick(void)

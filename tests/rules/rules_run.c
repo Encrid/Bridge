@@ -59,12 +59,18 @@ static bool run_seed(const char *name, rules_rule_fn_t run, rules_try_t *t,
     uint32_t slot)
 {
     const uint32_t taken = cut_taken();
+    const char *broken;
     bool good;
 
     t->why[0] = '\0';
     printf("%s: seed %llu\n", name, (unsigned long long)t->seed);
     inputs_start();
+    inputs_go_on(t->seed);
     good = run(t) && !t->why[0];
+    broken = inputs_take_broken();
+    if (good && broken[0])
+        snprintf(t->why, sizeof(t->why), "%s", broken);
+    good = good && !broken[0];
     if (good && plan_heard.strange)
         snprintf(t->why, sizeof(t->why), "a system sees another access or a wrong index");
     good = good && !plan_heard.strange;

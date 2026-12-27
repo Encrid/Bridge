@@ -78,6 +78,18 @@ bool rules_swaps(rules_try_t *t);
 bool rules_kept_group(rules_rng_t *r, rules_try_t *t);
 bool rules_kept_held(rules_rng_t *r, rules_try_t *t);
 bool rules_kept_laid(rules_rng_t *r, rules_try_t *t);
+bool rules_kept_deep(uint32_t turn, rules_rng_t *r, rules_try_t *t);
+
+/* The places of a field in a value, in the order of the fields above it. */
+constexpr uint32_t KEPT_PLACES = 32;
+
+typedef struct {
+    uint32_t at[KEPT_PLACES];
+    uint32_t count;
+} kept_places_t;
+
+bool kept_find_named(bridge_world_t *w, const char *top, const char *field,
+    kept_places_t *p);
 bool rules_tight(rules_try_t *t);
 bool rules_crowded(rules_try_t *t);
 bool rules_halted(rules_try_t *t);

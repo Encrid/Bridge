@@ -64,7 +64,6 @@ bool handover_retake(handover_t *s, const char *when, rules_try_t *t);
 
 bool rules_cells(rules_try_t *t);
 bool rules_forged(rules_try_t *t);
-bool rules_heard(rules_try_t *t);
 bool rules_reclone(rules_try_t *t);
 bool rules_refail(rules_try_t *t);
 

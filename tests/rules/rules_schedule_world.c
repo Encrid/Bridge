@@ -49,13 +49,13 @@ bool schedule_attach(plan_world_t *w, const uint64_t *ids, uint32_t count,
     uint32_t type)
 {
     static const uint32_t zero;
-    bridge_edit_t edits[TELL_ENTITIES * 2];
+    bridge_edit_t edits[SCHEDULE_ROWS];
     char name[16];
     uint32_t index;
 
     snprintf(name, sizeof(name), "pa:T%u", type);
     index = plan_find_type(w->h.w, name);
-    for (uint32_t i = 0; i < count && i < TELL_ENTITIES * 2; i++)
+    for (uint32_t i = 0; i < count && i < SCHEDULE_ROWS; i++)
         edits[i] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, index, ids[i], &zero };
     return (bridge_write(w->h.w, "pa:one@0.1.0", edits, count) == 0);
 }

@@ -207,6 +207,8 @@ bool rules_size(rules_try_t *t)
     static rules_run_t run[RULES_SIZES];
     bool ok = true;
 
+    /* It judges the marks of the rows, which an apply drops. */
+    inputs_stay();
     for (uint32_t i = 0; ok && i < t->sizes; i++)
         ok = run_size(&s, t, i, &run[i]);
     for (uint32_t step = 0; ok && step < RULES_STEPS; step++)

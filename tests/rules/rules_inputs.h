@@ -39,6 +39,18 @@ void inputs_note_text(const char *text);
 int64_t inputs_relay(bridge_world_t *w, const bridge_relay_t *r);
 int inputs_apply(bridge_world_t *w, const void *at, uint64_t len);
 int inputs_seed(bridge_world_t *w, const void *at, uint64_t len);
+[[nodiscard]] int inputs_destroy(bridge_world_t *w);
+void inputs_judge(bridge_world_t *w);
+void inputs_break(const char *law, uint64_t is, uint64_t due);
+uint8_t *inputs_take(bridge_world_t *w, int64_t *len);
+void inputs_track(const bridge_world_t *w, bool tracks);
+void inputs_stay(void);
+void inputs_go_on(uint64_t seed);
+bool inputs_moves(void);
+void inputs_hear_stop(const char *text);
+void inputs_keep(bridge_world_t *w);
+void inputs_go_back(bridge_world_t *w, bool ran);
+const char *inputs_take_broken(void);
 [[nodiscard]] int inputs_run_phase(bridge_world_t *w, const char *phase);
 void inputs_run_frames(bridge_world_t *w, int count);
 uint32_t inputs_take_phases(void);
@@ -47,6 +59,7 @@ uint32_t inputs_take_phases(void);
 
     #ifndef INPUTS_OWN
         #define bridge_create inputs_create
+        #define bridge_destroy inputs_destroy
         #define bridge_load inputs_load
         #define bridge_reload inputs_reload
         #define bridge_unload inputs_unload

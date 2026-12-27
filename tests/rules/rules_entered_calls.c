@@ -10,6 +10,9 @@
 
 #include "rules_entered.h"
 
+/* The part gives each call of its own, so its last one is the plain call. */
+#undef bridge_destroy
+
 /* The places of the types in the list of the world, in order of the names. */
 constexpr uint32_t ENTERED_SPARSE = 1;
 constexpr uint32_t ENTERED_MESSAGE = 2;

@@ -8,20 +8,38 @@
 
 #include "rules_kept.h"
 
+/* The ranges of the shares, which section 8 states after its 2 regions. */
+static uint32_t count_ranges(rules_bytes_t whole)
+{
+    uint64_t at;
+    uint32_t n;
+
+    (void)rules_section(whole, 7, &at);
+    at += 16;
+    for (uint32_t i = 0; i < 2; i++) {
+        memcpy(&n, whole.at + at, sizeof(n));
+        at += 8 + 8ull * n;
+    }
+    memcpy(&n, whole.at + at, sizeof(n));
+    return (n);
+}
+
 /*
 ** The references go in parts only where these are shorter than the whole. The
-** heap and the shares do too, and each has 8 bytes that tell of it.
+** heap and the shares do too, and each has 8 bytes that tell of it. A range of
+** a share has 8 bytes for the count of its runs, and 8 for the first run:
+** docs/intern/storage/storage_image_share_part.c.md, *The form*.
 */
 static bool is_short(rules_bytes_t delta, rules_bytes_t whole, rules_try_t *t)
 {
-    static const uint32_t MORE[2] = { 0, 16 };
+    const uint32_t more[2] = { 0, 16 + 16 * count_ranges(whole) };
     uint64_t part;
     uint64_t most;
     uint64_t at;
 
     for (uint32_t i = 0; i < 2; i++) {
         part = rules_section(delta, 6 + i, &at);
-        most = rules_section(whole, 6 + i, &at) + MORE[i];
+        most = rules_section(whole, 6 + i, &at) + more[i];
         if (part > most)
             return (kept_fail(t, "section %u of the delta has %llu bytes, "
                 "and that of the image %llu", 6 + i, (unsigned long long)part,

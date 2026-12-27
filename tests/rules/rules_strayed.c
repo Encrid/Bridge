@@ -368,6 +368,8 @@ bool rules_strayed(rules_try_t *t)
     static strayed_t s;
     bool ok = true;
 
+    /* It judges the marks of the rows, which an apply drops. */
+    inputs_stay();
     for (uint32_t i = 0; ok && i < 2; i++) {
         rules_rng_t r = { t->seed ^ 0xd6e8feb86659fd93ull };
         bool checks = !i;

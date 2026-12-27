@@ -8,10 +8,15 @@
 
 static const int ANSWERS[4] = { 0, 3, BRIDGE_END, BRIDGE_AGAIN };
 
-/* Destroys the first entities of the spans, and gives the planned answer. */
+/*
+** Destroys the first entities of the spans, and gives the planned answer. With
+** drops 2, each slice of the system destroys its part of them.
+*/
 static int finish(const test_api_t *api, uint32_t k)
 {
     const bridge_query_t *q = test_get_query(api, planned.systems[k]);
+    const bridge_slice_t *s = (const bridge_slice_t *)((const uint8_t *)
+        test_get_header(api) + BRIDGE_SLICE_AT);
     const uint32_t *span;
     uint64_t ids[64];
     uint32_t n = 0;
@@ -28,7 +33,8 @@ static int finish(const test_api_t *api, uint32_t k)
     if (n && !planned.sliced[k])
         planned_queue(api);
     for (uint32_t i = 0; i < n; i++)
-        api->destroy(api, ids[i]);
+        if (planned.drops[k] != 2 || i % s->slices == s->slice)
+            api->destroy(api, ids[i]);
     if (planned.turns[0][k].count)
         return (planned_answer(api, 0, k));
     return (ANSWERS[planned.answers[k] % 4]);

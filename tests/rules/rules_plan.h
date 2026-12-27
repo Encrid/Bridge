@@ -74,7 +74,8 @@
 ** - z <token> <first> <last> <index> <generation>: how init or reload, and
 **   shutdown end: tests/modules/planned_end.c.
 ** - n <skips>: the systems of the letter s after it are skipped while they
-**   are idle, 1, or not, 0, or destroy what they walk, 2.
+**   are idle, 1, or not, 0, or destroy what they walk, 2. With 3, each slice
+**   destroys its part of that.
 ** - m <bytes> <writes>: takes the bytes of the share, and writes 1 in each. If
 **   writes is 1, the system sa writes 4 to 7 of them at each run.
 ** - w <at> <count>: at each run, the system sa writes the count of the list

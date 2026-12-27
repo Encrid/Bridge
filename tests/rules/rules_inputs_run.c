@@ -20,9 +20,12 @@ int inputs_run_phase(bridge_world_t *w, const char *phase)
 
     inputs_note_text(phase);
     phases++;
+    inputs_keep(w);
     cut_close(true);
     got = bridge_run_phase(w, phase);
     cut_close(false);
+    inputs_judge(w);
+    inputs_go_back(w, !got);
     return (got);
 }
 
