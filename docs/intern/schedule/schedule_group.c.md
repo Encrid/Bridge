@@ -4,7 +4,8 @@ This file gives the group of one phase: the systems whose levels a build gives a
 
 ## A group
 
-The group of a phase starts with each dirty system of the phase that is not parked.
+The group of a phase starts with each dirty system of the phase.
+No parked system is dirty: only a reload parks, each call before it built the world, and a build clears the marks. `seed_group` claims it.
 It then takes each neighbor of a system of the group, until no neighbor is left out.
 `docs/intern/schedule/schedule_marks.c.md`, *Neighbors*, tells what a neighbor is.
 
@@ -15,7 +16,7 @@ A group can hold more than one set of joined systems, and no edge joins two of t
 ## The steps
 
 1. Take a new stamp from `build_stamp` of the world.
-2. Put each dirty system of the phase that is not parked into `build_in`, with the stamp in `grouped`.
+2. Put each dirty system of the phase into `build_in`, with the stamp in `grouped`.
 3. For each system of `build_in`, in turn, add each neighbor that has another stamp, with the stamp.
 4. Put the systems with the stamp into `build_in` again, in the order of `systems` of the world.
 5. Make the matrix of the group empty, in the room of `build_bits`.
@@ -34,7 +35,7 @@ A load of a module whose systems no pair names makes groups of only its own syst
 
 | Function | Result |
 | --- | --- |
-| `seed_group` | Puts each dirty system of the phase that is not parked into the group. |
+| `seed_group` | Puts each dirty system of the phase into the group. |
 | `add_neighbors` | Puts each neighbor of system `q` of the group into the group. |
 | `order_group` | Puts the systems of the group into `build_in`, in the order of `systems`. |
 | `schedule_gather_group` | Gives the group of the phase in `build_in`, with an empty matrix for it. |

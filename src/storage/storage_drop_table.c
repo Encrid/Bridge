@@ -14,7 +14,7 @@ static void sweep_table(storage_t *r, uint32_t t, const storage_type_t *type,
     table_t *tab = &r->tables[t];
     uint64_t id;
 
-    while (tab->live) {
+    while (tab->rows) {
         id = get_who(r, tab)[tab->rows - 1];
         see_less(r, (uint32_t)id, type, r->masked);
         if (is_swept(r, (uint32_t)id, policy, r->masked)) {
@@ -23,9 +23,8 @@ static void sweep_table(storage_t *r, uint32_t t, const storage_type_t *type,
             tell_observers(r, &(seen_t){ id, r->before, r->masked, nullptr });
             move_row(r, (uint32_t)id, 0);
         }
-        if (tab->live && !tab->rows)
-            free_table(r, t);
     }
+    free_table(r, t);
 }
 
 static void tell_rows(storage_t *r, uint32_t t, const storage_type_t *type)

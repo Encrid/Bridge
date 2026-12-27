@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "bits.h"
+#include "bridge_claim.h"
 #include "schedule.h"
 
 static void seed_group(bridge_world_t *w, schedule_phase_t *p)
@@ -15,7 +16,8 @@ static void seed_group(bridge_world_t *w, schedule_phase_t *p)
     p->n = 0;
     for (uint32_t i = 0; i < w->system_count; i++) {
         s = w->systems[i];
-        if (s->phase == p->phase && s->dirty && !s->parked) {
+        if (s->phase == p->phase && s->dirty) {
+            BRIDGE_CLAIM(!s->parked);
             s->grouped = w->build_stamp;
             p->in[p->n] = s;
             p->n++;
