@@ -25,6 +25,7 @@ typedef struct {
     uint64_t now;
     uint64_t reads;
     uint64_t told;
+    uint64_t from;
     bool rises;
 } clock_run_t;
 
@@ -191,17 +192,30 @@ static bool host_keeps(rules_world_t *s, rules_try_t *t)
     return (!t->why[0]);
 }
 
-/* The first read of a clock can go back from nothing. Each other one is told. */
+/*
+** The first read of a clock can go back from nothing. Each other one is told.
+** A clock that rises goes back only from the end of the world on.
+*/
 static bool tells_clock(rules_try_t *t)
 {
-    const uint64_t back = clock_run.reads && !clock_run.rises
-        ? clock_run.reads - 1u : 0;
+    const uint64_t back = clock_run.reads > clock_run.from
+        ? clock_run.reads - clock_run.from : 0;
 
     if (clock_run.told == back)
         return (true);
     snprintf(t->why, sizeof(t->why), "the clock went back on %llu reads, "
         "and the lines tell %llu", (unsigned long long)back,
         (unsigned long long)clock_run.told);
+    return (false);
+}
+
+/* The first line comes at the end of a batch, and not at the end of the world. */
+static bool tells_early(rules_try_t *t)
+{
+    if (clock_run.rises || clock_run.reads < 2 || clock_run.told)
+        return (true);
+    snprintf(t->why, sizeof(t->why), "the clock went back on %llu reads, and "
+        "no batch tells it", (unsigned long long)clock_run.reads - 1u);
     return (false);
 }
 
@@ -219,7 +233,9 @@ static bool run(rules_try_t *t, int64_t twin, rules_bytes_t *b)
         rules_frame(&s);
         b[i] = rules_take(s.h.w, -1);
     }
-    ok = ok && host_keeps(&s, t);
+    ok = ok && tells_early(t) && host_keeps(&s, t);
+    clock_run.from = clock_run.rises ? clock_run.reads : 1;
+    clock_run.rises = false;
     if (s.h.w)
         rules_close(&s, t);
     return (ok && tells_clock(t));

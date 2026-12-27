@@ -8,6 +8,8 @@
 
 #include "rules_schedule.h"
 
+constexpr uint32_t MATCH_MOST = 64;
+
 /* The rows that system i walks: each entity that carries each And type. */
 static uint32_t count_rows(match_world_t *s, uint32_t i)
 {
@@ -53,6 +55,29 @@ static bool judge(match_world_t *s, rules_try_t *t)
 }
 
 /*
+** The host asks for a type in 1 term, or in as many as [budget] terms: the
+** answer is the same. With 1 term more, it is refused.
+*/
+static bool judge_most(const plan_world_t *w, rules_try_t *t)
+{
+    const uint32_t most = w->h.cfg.budget.terms;
+    bridge_system_term_t terms[MATCH_MOST + 1];
+    int n[3] = {};
+
+    for (uint32_t i = 0; i <= MATCH_MOST; i++)
+        terms[i] = (bridge_system_term_t){ .type = plan_find_type(w->h.w,
+            "pa:T0"), .access = BRIDGE_READ, .oper = BRIDGE_AND };
+    for (uint32_t i = 0; most <= MATCH_MOST && i < 3; i++)
+        n[i] = bridge_match(w->h.w, &(bridge_match_t){ terms, i ? most + i - 1
+            : 1, 0 }, nullptr, 0);
+    if (most > MATCH_MOST || n[0] < 0 || n[1] != n[0] || n[2] != -1)
+        snprintf(t->why, sizeof(t->why), "with [budget] terms of %u, a match "
+            "gives %d in 1 term, %d in %u and %d in 1 more", most, n[0], n[1],
+            most, n[2]);
+    return (!t->why[0]);
+}
+
+/*
 ** A system walks each entity that carries each type of its And terms and
 ** none of its Not terms: docs/extern/bridge_abi.h.md, bridge_term_t. Each
 ** seed counts the entities that an And term kept out, and claims some.
@@ -71,7 +96,8 @@ bool rules_match(rules_try_t *t)
     match_plan(&s, &p, &r);
     ok = schedule_open(&w, &p, t) && match_carry(&w, &s, &r);
     plan_forget();
-    ok = ok && !bridge_run_phase(w.h.w, "update") && judge(&s, t);
+    ok = ok && !bridge_run_phase(w.h.w, "update") && judge(&s, t)
+        && judge_most(&w, t);
     plan_close(&w);
     printf("match: seed %llu: entities that an And term kept out %u\n",
         (unsigned long long)t->seed, s.excluded);

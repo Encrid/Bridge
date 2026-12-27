@@ -47,6 +47,8 @@ static bool follow(model_t *m, uint32_t e, bool clears)
             || model_find(m, id) != UINT32_MAX)
             continue;
         doomed = doomed || l->ref[i % 3] == PLAYED_CASCADE;
+        m->names_dead |= l->ref[i % 3] == PLAYED_CASCADE
+            || l->ref[i % 3] == PLAYED_CLEAR;
         if (clears && l->ref[i % 3] == PLAYED_CLEAR)
             memcpy(at, &none, sizeof(none));
     }

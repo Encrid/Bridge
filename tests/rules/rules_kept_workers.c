@@ -6,7 +6,10 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "played.h"
 #include "rules_kept.h"
+
+constexpr uint32_t WORKERS_MADE = 6;
 
 typedef struct {
     bridge_range_t ranges[2];
@@ -103,6 +106,65 @@ static bool judge(plan_world_t *w, const workers_t *k, rules_try_t *t)
         plan_heard.error));
 }
 
+/* Each entity that init or reload made has the type that it got there. */
+static bool judge_made(plan_world_t *w, uint32_t made, uint32_t held,
+    rules_try_t *t)
+{
+    const uint32_t type = plan_find_type(w->h.w, "pa:T0");
+    bridge_budget_t used = {};
+    uint32_t n = 0;
+    uint64_t id;
+
+    for (uint32_t i = 0; i < plan_heard.count && i < PLAN_HEARD; i++) {
+        if (strcmp(plan_heard.r[i].text, "made"))
+            continue;
+        id = (uint64_t)plan_heard.r[i].arg[0] << 32 | plan_heard.r[i].arg[1];
+        n += bridge_read_value(w->h.w, id, type, (bridge_buffer_t){}) == 1;
+    }
+    (void)bridge_usage(w->h.w, &used, nullptr);
+    return ((n == made && used.entities == held) || kept_fail(t, "%u "
+        "entities of an init have the type and the world holds %llu ids, not "
+        "%u and %u: %s", n, (unsigned long long)used.entities, made, held,
+        plan_heard.error));
+}
+
+/*
+** The init of a module that splits spawns and attaches. That is of the
+** module alone: each slice begins with all its spawns and with no change.
+*/
+static bool try_init(rules_rng_t *r, rules_try_t *t)
+{
+    static plan_world_t w;
+    const uint32_t split = 2 + rules_below(r, 3);
+    const uint32_t spawns = WORKERS_MADE + rules_below(r, 8);
+    plan_module_t m = { .identity = "pa:one@0.1.0", .file = "planned",
+        .split = (uint8_t)split, .guarded = true, .spawns = spawns };
+    uint32_t all = 0;
+    bool ok;
+
+    w = (plan_world_t){};
+    ok = !plan_open(&w);
+    for (uint32_t i = 0; ok && i < 2; i++) {
+        const uint32_t made = 1 + rules_below(r, WORKERS_MADE);
+        plan_t p = {};
+
+        plan_add(&p, "t 1 1 4 4 pa:T0 { uint32_t v; }");
+        plan_add(&p, "k update %u 0.1.1 - -", (uint32_t)BRIDGE_RUN_SPLIT);
+        for (uint32_t k = 1; k <= made; k++)
+            plan_add(&p, "c 6 1 %u,0,0,0,%u,%u,0,5", (uint32_t)PLAYED_SPAWN,
+                (uint32_t)PLAYED_ATTACH, k);
+        m.reload = i != 0;
+        plan_forget();
+        ok = !plan_load(&w, &p, &m) && !bridge_run_phase(w.h.w, "update");
+        all += made;
+        ok = ok && judge_made(&w, made, all + split * spawns, t);
+    }
+    if (!ok)
+        (void)kept_fail(t, "no split module: %s", plan_heard.error);
+    plan_close(&w);
+    return (ok);
+}
+
 /*
 ** Each slice of a module gets the spawns that it states, or the load fails
 ** and tells why. So what a module gets does not depend on the room that
@@ -124,5 +186,5 @@ bool rules_workers(rules_try_t *t)
             plan_heard.error)) && judge(&w, &k, t));
         plan_close(&w);
     }
-    return (!t->why[0]);
+    return (!t->why[0] && try_init(&r, t));
 }

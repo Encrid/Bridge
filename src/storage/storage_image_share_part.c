@@ -40,7 +40,6 @@ static void put_run(const storage_t *r, const range_t *range,
     image_put_u32(o, at[0]);
     image_put_u32(o, at[1] - at[0]);
     image_put(o, r->w->shared + range->at + from, to - from);
-    image_put_zero(o, (8u - (to - from) % 8u) % 8u);
 }
 
 bool storage_image_shares_parted(const storage_t *r, const image_out_t *o)

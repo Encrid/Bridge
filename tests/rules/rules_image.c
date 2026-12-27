@@ -82,6 +82,19 @@ bool rules_same(rules_bytes_t a, rules_bytes_t b, rules_try_t *t,
     return (false);
 }
 
+/*
+** Tells whether the world still has the image. The room has the length of the
+** image, so 1 call takes the image of the world: rules_take needs 2.
+*/
+bool rules_has(bridge_world_t *w, rules_bytes_t image, uint8_t *room,
+    rules_try_t *t, const char *what)
+{
+    const rules_bytes_t now = { room, bridge_take_image(w,
+        (bridge_buffer_t){ room, (uint64_t)image.len }) };
+
+    return (rules_same(image, now, t, what));
+}
+
 uint32_t rules_count_sections(rules_bytes_t b)
 {
     uint32_t found = 0;

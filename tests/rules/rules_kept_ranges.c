@@ -16,14 +16,21 @@ typedef struct {
     char want[96];
 } ranges_t;
 
-/* Makes ranges that often start at 1 id, as they have 8 places to start. */
+/*
+** Makes ranges that often start at 1 id, as they have 8 places to start. The
+** name of the second one is as long as a name can be.
+*/
 static void make(ranges_t *g, rules_rng_t *r)
 {
+    static char LONG[BRIDGE_IDENTITY_MOST + 1] = "zz:";
+
     *g = (ranges_t){ .count = 2 + rules_below(r, RANGES_MOST - 1) };
     for (uint32_t i = 0; i < g->count; i++)
         g->g[i] = (bridge_range_t){ nullptr, 1 + 32 * rules_below(r, 8),
             1 + rules_below(r, 48) };
     g->g[0].module = "pa:one";
+    memset(LONG + 3, 'a', BRIDGE_IDENTITY_MOST - 3);
+    g->g[1].module = LONG;
 }
 
 /* The place in the list of the range that is number n by first id, place. */

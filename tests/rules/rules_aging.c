@@ -18,7 +18,8 @@
 ** there each step is 2^26 ticks, and else 1. The last page of the index, the
 ** last reference, the last block of the heap and the last chunk of the arena are
 ** in use, and keep what the start gave them. In half of the seeds, each table
-** is in use too.
+** is in use too. In half of the seeds, 36 rounds take nothing, so the last take
+** gets older than 2^31 ticks.
 */
 constexpr uint32_t AGING_TYPES = 6;
 constexpr uint32_t AGING_PLAIN = 4;
@@ -30,8 +31,13 @@ constexpr uint32_t AGING_TABLES = 2;
 constexpr uint32_t AGING_SHARE = 1064;
 constexpr uint32_t AGING_ROUNDS = 64;
 constexpr uint32_t AGING_LAGS = 3;
+constexpr uint32_t AGING_REST = 36;
 constexpr uint32_t AGING_STEP = 1u << 26;
 constexpr uint32_t AGING_ROWS = 4;
+constexpr uint32_t AGING_POOL = 6;
+
+/* A head, 1 run for each reference, and the 2 lists of the first 64 ids. */
+constexpr uint32_t AGING_POOL_MOST = 24 + 40 * AGING_REFS + 8 + 8 * 64;
 constexpr uint32_t AGING_SEEN = 64;
 
 static const char ME[] = "pa:one@0.1.0";
@@ -40,6 +46,7 @@ typedef struct {
     plan_world_t w;
     uint32_t step;
     uint32_t tables;
+    bool rests;
     uint32_t types[AGING_TYPES];
     uint64_t ids[AGING_ALL - AGING_HELD];
     int64_t takes[AGING_ROUNDS + 1];
@@ -169,7 +176,10 @@ static bool play(aging_t *s, uint64_t draw)
         && !bridge_run_phase(s->w.h.w, "update"));
 }
 
-/* The sections have the same lengths, and the rows the same bytes. */
+/*
+** The sections have the same lengths, and the rows the same bytes. Only the
+** first entities have references, so a delta never holds the lists of all.
+*/
 static bool judge_delta(aging_t s[2], uint32_t round, uint32_t from,
     rules_try_t *t)
 {
@@ -190,6 +200,10 @@ static bool judge_delta(aging_t s[2], uint32_t round, uint32_t from,
                 "delta has %llu bytes in a young world, and %llu in an old "
                 "one, or other rows", round, from, id + 1,
                 (unsigned long long)len[0], (unsigned long long)len[1]);
+        if (ok && id == AGING_POOL && len[0] > AGING_POOL_MOST)
+            ok = kept_fail(t, "round %u, since round %u: the references of "
+                "the delta have %llu bytes, and %u are enough", round, from,
+                (unsigned long long)len[0], AGING_POOL_MOST);
     }
     free(d[0].at);
     free(d[1].at);
@@ -216,6 +230,7 @@ static bool play_round(aging_t s[2], uint32_t round, uint64_t draw,
 {
     const uint32_t lag = 1 + (uint32_t)(draw >> 40) % AGING_LAGS;
     const uint32_t from = round > lag ? round - lag : 0;
+    const bool rests = s[0].rests && round - AGING_LAGS < AGING_REST;
 
     for (uint32_t i = 0; i < 2; i++) {
         (void)cut_ticks(s[i].step);
@@ -224,7 +239,8 @@ static bool play_round(aging_t s[2], uint32_t round, uint64_t draw,
     }
     for (uint32_t i = 0; i < 2; i++)
         s[i].takes[round] = bridge_read_tick(s[i].w.h.w);
-    return (judge_delta(s, round, from, t) && judge_list(s, round, from, t));
+    return (rests || (judge_delta(s, round, from, t)
+        && judge_list(s, round, from, t)));
 }
 
 /* A world that tracks no change gets as old, and it keeps its value. */
@@ -271,6 +287,7 @@ bool rules_aging(rules_try_t *t)
     memset(s, 0, sizeof(s));
     s[0].step = 1;
     s[0].tables = rules_below(&r, 2) * AGING_TABLES;
+    s[0].rests = rules_below(&r, 2);
     s[1].tables = s[0].tables;
     s[1].step = far ? AGING_STEP : 1;
     ok = open_world(&s[0], 0, t) && open_world(&s[1], far ? 0 : near, t);

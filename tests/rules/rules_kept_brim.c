@@ -9,8 +9,8 @@
 #include "rules_kept.h"
 
 /*
-** Each text of a world has the smallest block, and the blocks fill [budget]
-** heap to its last byte. Each second entity has its text in another type. A peer takes the image of this world, and a reload
+** Each text of a world has the smallest block, also a text of 16 bytes, and the
+** blocks fill [budget] heap to its last byte. Each second entity has its text in another type. A peer takes the image of this world, and a reload
 ** gives the first type 1 field more. Each entity keeps its text: *When a type
 ** changes* in docs/extern/bridge_abi.h.md. The unload then leaves none.
 */
@@ -75,7 +75,7 @@ static bool open_worlds(brim_t *s, rules_rng_t *r, rules_try_t *t)
     }
     ok = ok && !bridge_spawn(s->w[0].h.w, ME, s->ids, s->count);
     for (uint32_t k = 0; ok && k < s->count; k++) {
-        s->len[k] = 1 + rules_below(r, BRIM_BLOCK - 1);
+        s->len[k] = 1 + rules_below(r, BRIM_BLOCK);
         for (uint32_t c = 0; c < s->len[k]; c++)
             s->text[k][c] = (char)('a' + rules_below(r, 26));
         ok = give(s, k, s->len[k]);

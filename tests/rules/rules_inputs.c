@@ -31,10 +31,17 @@ void inputs_start(void)
     now = 0xcbf29ce484222325ull;
 }
 
+/* Takes 8 bytes at a time, as the images are most of the bytes. */
 void inputs_note(const void *at, uint64_t len)
 {
     const uint8_t *bytes = at;
+    uint64_t word;
 
+    for (; bytes && len >= 8; bytes += 8, len -= 8) {
+        memcpy(&word, bytes, 8);
+        now = (now ^ word) * 0x100000001b3ull;
+        now ^= now >> 32;
+    }
     for (uint64_t i = 0; bytes && i < len; i++)
         now = (now ^ bytes[i]) * 0x100000001b3ull;
 }

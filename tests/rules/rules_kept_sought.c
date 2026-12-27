@@ -31,6 +31,9 @@ constexpr uint32_t SOUGHT_TYPES = 4;
 constexpr uint32_t SOUGHT_ROUNDS = 4;
 constexpr uint32_t SOUGHT_WORLDS = 8;
 
+/* So often a module spawns the 64 ids that it holds. */
+constexpr uint32_t SOUGHT_CROWDS = 8;
+
 static const char FIRST[] = "pa:one@0.1.0";
 static const char SECOND[] = "pb:two@0.1.0";
 static const char *const GRANTS[SOUGHT_TYPES] = { "pa:T0", "pa:T1", "pa:T2",
@@ -272,6 +275,38 @@ static bool fill_doomed(sought_t *s, rules_try_t *t)
         plan_heard.error));
 }
 
+/*
+** The peer spawns more entities than the first world ever has, so the image
+** that it takes has fewer than its most.
+*/
+static bool crowd(const sought_t *s, rules_try_t *t)
+{
+    uint64_t ids[64];
+
+    for (uint32_t i = 0; i < SOUGHT_CROWDS; i++)
+        if (bridge_spawn(s->w[1].h.w, FIRST, ids, 64))
+            return (kept_fail(t, "no crowd: %s", plan_heard.error));
+    return (true);
+}
+
+/*
+** The module takes new ids, and then its first world reloads it. The delta
+** after that still holds the ids that came before the reload.
+*/
+static bool renew_first(sought_t *s, rules_rng_t *r, rules_try_t *t)
+{
+    static uint32_t seen;
+    uint64_t ids[8];
+    uint32_t gave;
+
+    if (s->kept || !rules_below(r, 3))
+        return (true);
+    rules_need("a delta over a reload", ++seen);
+    return ((!bridge_spawn(s->w[0].h.w, SECOND, ids, 1 + rules_below(r, 8))
+        && run(s, 0, &gave) && load_second(s, 0, true)) || kept_fail(t, "no reload for a delta: "
+        "%s", plan_heard.error));
+}
+
 /* The peer takes an image, and in a delta world the finds after it too. */
 static bool carry(sought_t *s, rules_rng_t *r, rules_try_t *t)
 {
@@ -280,7 +315,7 @@ static bool carry(sought_t *s, rules_rng_t *r, rules_try_t *t)
     uint32_t gave;
     int64_t since;
 
-    if (!kept_carry(&s->w[0], &s->w[1], -1, t))
+    if (!crowd(s, t) || !kept_carry(&s->w[0], &s->w[1], -1, t))
         return (false);
     if (!s->delta)
         return (true);
@@ -290,13 +325,15 @@ static bool carry(sought_t *s, rules_rng_t *r, rules_try_t *t)
             return (kept_fail(t, "no phase for a delta: %s",
                 plan_heard.error));
     rules_need("finds in a delta", ++seen);
-    return (kept_carry(&s->w[0], &s->w[1], since, t));
+    return (renew_first(s, r, t) && kept_carry(&s->w[0], &s->w[1], since, t));
 }
 
 /*
 ** The first world of each seed has a find that makes the lists longer in the
 ** level of the slices. In the second one, only the peer found types before the
-** image, so its module may not destroy what it could before.
+** image, so its module may not destroy what it could before. In the third one,
+** the observer finds a type in the last call before the image, and it had no
+** slot of it.
 */
 static bool try_world(sought_t *s, uint32_t world, rules_rng_t *r, rules_try_t *t)
 {
@@ -330,9 +367,17 @@ static bool try_world(sought_t *s, uint32_t world, rules_rng_t *r, rules_try_t *
         s->runs[0] = 0;
         s->runs[1] = 1 + rules_below(r, 2);
     }
+    if (world == 2) {
+        s->early &= ~1u;
+        s->kept = s->delta = false;
+        s->late = true;
+        s->split = s->runs[0] = 0;
+        s->goes = 1 + s->goes % SOUGHT_ROUNDS;
+        s->renews = 1 + s->renews % SOUGHT_ROUNDS;
+    }
     for (uint32_t i = 0; ok && i < 2; i++)
         ok = open_world(s, i, t);
-    ok = ok && fill(s, t) && fill_doomed(s, t) && carry(s, r, t);
+    ok = ok && fill_doomed(s, t) && fill(s, t) && carry(s, r, t);
     for (uint32_t k = 0; ok && k < SOUGHT_ROUNDS; k++)
         ok = judge_round(s, k, t);
     for (uint32_t i = 0; i < 2; i++)

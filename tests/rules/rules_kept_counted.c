@@ -11,13 +11,16 @@
 ** A system writes a drawn count in the head of each list, also one that is
 ** more than the room. The host then reads as many items as the room holds, at
 ** most, and the peer that takes the image does too: docs/extern/bridge.h.md,
-** *bridge_read_list*.
+** *bridge_read_list*. The system also changes an item in place, and the host
+** writes a list 2 times between 2 deltas. The peer is the same after each.
 */
 constexpr uint32_t COUNTED_IDS = 6;
 constexpr uint32_t COUNTED_ITEMS = 24;
+constexpr uint32_t COUNTED_DELTAS = 4;
 
 static const char ME[] = "pa:one@0.1.0";
 static const char NAME[] = "pa:List";
+static const char LONE[] = "pa:Lone";
 
 typedef struct {
     plan_world_t w[2];
@@ -26,6 +29,11 @@ typedef struct {
     uint32_t count;
 } counted_t;
 
+static void set_counted(host_t *h, [[maybe_unused]] void *ud)
+{
+    h->cfg.track_changes = BRIDGE_TRUE;
+}
+
 /* The list has 4 items in the row, or none. */
 static bool open_world(counted_t *s, uint32_t i, bool row, rules_try_t *t)
 {
@@ -33,12 +41,14 @@ static bool open_world(counted_t *s, uint32_t i, bool row, rules_try_t *t)
         : "planned" };
     plan_t p = {};
 
-    s->w[i] = (plan_world_t){ .wide = true };
+    s->w[i] = (plan_world_t){ .wide = true, .set = set_counted };
     plan_add(&p, row ? "t 1 1 12 4 %s { struct { bridge_items_t head; "
         "uint8_t items[4]; } s; }" : "t 1 1 8 4 %s { bridge_text_t s; }",
         NAME);
+    plan_add(&p, "t 1 %u 8 4 %s { bridge_text_t s; }",
+        (uint32_t)BRIDGE_SINGLETON, LONE);
     plan_add(&p, "s update 0.2.1 - -");
-    plan_add(&p, "w 0 %u", s->count);
+    plan_add(&p, "w 0 %u %u", s->count, 1 + row);
     return ((!plan_open(&s->w[i]) && !plan_load(&s->w[i], &p, &m))
         || kept_fail(t, "no world: %s", plan_heard.error));
 }
@@ -94,6 +104,41 @@ static bool judge(const counted_t *s, uint32_t i, rules_try_t *t)
     return (true);
 }
 
+/* The singleton takes a list of drawn bytes, 2 times. */
+static bool write_lone(const counted_t *s, uint32_t count, rules_rng_t *r,
+    rules_try_t *t)
+{
+    alignas(8) uint8_t value[8 + COUNTED_ITEMS] = {};
+    const uint32_t head[2] = { 8, count };
+    const bridge_edit_t e = { BRIDGE_EDIT_ATTACH, plan_find_type(
+        s->w[0].h.w, LONE), 0, value };
+    bool ok = true;
+
+    memcpy(value, head, sizeof(head));
+    for (uint32_t i = 0; ok && i < 2; i++) {
+        value[8 + rules_below(r, count)] = (uint8_t)rules_next(r);
+        ok = !bridge_write(s->w[0].h.w, ME, &e, 1);
+    }
+    return (ok || kept_fail(t, "no write: %s", plan_heard.error));
+}
+
+/* The peer takes each delta, and has the bytes of the first world. */
+static bool follow(counted_t *s, rules_rng_t *r, rules_try_t *t)
+{
+    const uint32_t count = 1 + rules_below(r, COUNTED_ITEMS);
+    int64_t since;
+    bool ok = true;
+
+    for (uint32_t i = 0; ok && i < COUNTED_DELTAS; i++) {
+        since = (int64_t)bridge_read_tick(s->w[0].h.w);
+        ok = write_lone(s, count, r, t)
+            && (!bridge_run_phase(s->w[0].h.w, "update")
+            || kept_fail(t, "no phase: %s", plan_heard.error))
+            && kept_carry(&s->w[0], &s->w[1], since, t);
+    }
+    return (ok);
+}
+
 bool rules_counted(rules_try_t *t)
 {
     static counted_t s;
@@ -110,7 +155,7 @@ bool rules_counted(rules_try_t *t)
         ok = ok && (!bridge_run_phase(s.w[0].h.w, "update")
             || kept_fail(t, "no phase: %s", plan_heard.error))
             && judge(&s, 0, t) && kept_carry(&s.w[0], &s.w[1], -1, t)
-            && judge(&s, 1, t);
+            && judge(&s, 1, t) && follow(&s, &r, t) && judge(&s, 1, t);
         for (uint32_t i = 0; i < 2; i++)
             plan_close(&s.w[i]);
     }

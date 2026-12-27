@@ -321,18 +321,28 @@ bool spoil_queued_items(uint8_t *at, uint64_t len, bridge_items_t items)
     return (false);
 }
 
-bool spoil_queued_mark(uint8_t *at, uint64_t len)
+uint32_t *spoil_queued(uint8_t *at, uint64_t len, uint32_t op)
 {
     static spots_t s;
     uint32_t k = 0;
 
     s = (spots_t){ .at = at, .len = len };
     find_changes(&s);
-    while (k < s.count && get(&s, s.owner[k] + 4) < 2)
+    while (k < s.count && get(&s, s.spot[k] + 20) != op)
         k++;
-    if (k < s.count)
-        set(&s, s.owner[k] + 32, get(&s, s.owner[k] + 32) + 8u);
-    return (k < s.count);
+    return (k < s.count ? (uint32_t *)(void *)(at + s.spot[k]) : nullptr);
+}
+
+uint32_t *spoil_queue(uint8_t *at, uint64_t len, uint32_t marks)
+{
+    static spots_t s;
+    uint32_t k = 0;
+
+    s = (spots_t){ .at = at, .len = len };
+    find_changes(&s);
+    while (k < s.count && get(&s, s.owner[k] + 4) < marks)
+        k++;
+    return (k < s.count ? (uint32_t *)(void *)(at + s.owner[k]) : nullptr);
 }
 
 /* A clone that waits makes an id past the entity index. */

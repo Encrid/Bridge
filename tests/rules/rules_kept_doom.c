@@ -61,22 +61,14 @@ static bool follow(doom_t *s)
     return (more);
 }
 
-static bool try_world(doom_t *s, rules_rng_t *r, rules_try_t *t)
+/* The world destroys 1 to 3 entities in 1 barrier, and the peer follows. */
+static bool destroy(doom_t *s, rules_rng_t *r, rules_try_t *t)
 {
     bridge_edit_t edits[3];
     const uint32_t count = 1 + rules_below(r, 3);
-    int64_t since;
+    const int64_t since = bridge_read_tick(s->w.h.w);
     uint32_t e;
 
-    if (!doom_open(s, r, t) || !kept_carry(&s->w, &s->peer, -1, t))
-        return (false);
-    since = bridge_read_tick(s->w.h.w);
-    if (!fill(s, r))
-        return (kept_fail(t, "no values: %s", plan_heard.error));
-    if (!kept_carry(&s->w, &s->peer, since, t)
-        || !kept_carry(&s->w, &s->peer, -1, t))
-        return (false);
-    since = bridge_read_tick(s->w.h.w);
     for (uint32_t i = 0; i < count; i++) {
         e = rules_below(r, DOOM_ENTITIES);
         edits[i] = (bridge_edit_t){ BRIDGE_EDIT_DESTROY, 0, s->ids[e],
@@ -91,6 +83,28 @@ static bool try_world(doom_t *s, rules_rng_t *r, rules_try_t *t)
     if (bridge_write(s->w.h.w, doom_module, edits, count) == 1)
         return (kept_fail(t, "no destroy: %s", plan_heard.error));
     return (doom_judge(s, t) && kept_carry(&s->w, &s->peer, since, t));
+}
+
+/*
+** A world that lacks room destroys 6 times. An entity that stays with a dead
+** name still loses each later name of a field of clear.
+*/
+static bool try_world(doom_t *s, rules_rng_t *r, rules_try_t *t)
+{
+    const uint32_t rounds = s->lacks ? 6 : 1;
+    int64_t since;
+    bool ok;
+
+    if (!doom_open(s, r, t) || !kept_carry(&s->w, &s->peer, -1, t))
+        return (false);
+    since = bridge_read_tick(s->w.h.w);
+    if (!fill(s, r))
+        return (kept_fail(t, "no values: %s", plan_heard.error));
+    ok = kept_carry(&s->w, &s->peer, since, t)
+        && kept_carry(&s->w, &s->peer, -1, t);
+    for (uint32_t i = 0; ok && i < rounds; i++)
+        ok = destroy(s, r, t);
+    return (ok);
 }
 
 /*

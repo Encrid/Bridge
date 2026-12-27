@@ -18,6 +18,7 @@
 constexpr uint32_t STRIPS_IDS = 40;
 constexpr uint32_t STRIPS_WORLDS = 16;
 constexpr uint32_t STRIPS_AGAIN = 20;
+constexpr uint32_t STRIPS_TAGS = 4;
 
 static const char FIRST[] = "pa:one@0.1.0";
 static const char SECOND[] = "pb:two@0.1.0";
@@ -31,6 +32,7 @@ typedef struct {
     uint32_t alone;
     uint32_t first;
     bool third;
+    bool tag;
     uint64_t ids[STRIPS_IDS];
 } strips_t;
 
@@ -38,7 +40,7 @@ static void set_tables(host_t *h, void *ud)
 {
     const strips_t *s = ud;
 
-    h->cfg.budget.tables = 1 + (s->alone != 0);
+    h->cfg.budget.tables = 1 + (s->alone != 0) + 8 * s->tag;
 }
 
 /*
@@ -57,7 +59,7 @@ static bool fill(strips_t *s)
             s->w.h.w, "pa:A"), s->ids[k], values[k] };
         if (k < s->both)
             e[n++] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, plan_find_type(
-                s->w.h.w, "pb:B"), s->ids[k], values[k] };
+                s->w.h.w, "pb:B"), s->ids[k], s->tag ? nullptr : values[k] };
         if (s->third)
             e[n++] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, plan_find_type(
                 s->w.h.w, "pc:C"), s->ids[k], values[k] };
@@ -75,7 +77,10 @@ static bool load_second(strips_t *s)
 
     plan_add(&p, "f pa:A 0");
     plan_add(&p, "p %u", s->policy);
-    plan_add(&p, "t 1 1 4 4 pb:B { uint32_t v; }");
+    if (s->tag)
+        plan_add(&p, "t %u 1 0 1 pb:B ", BRIDGE_TAG);
+    else
+        plan_add(&p, "t 1 1 4 4 pb:B { uint32_t v; }");
     if (s->third)
         plan_add(&p, "f pc:C 0");
     return (!plan_load(&s->w, &p, &m));
@@ -101,6 +106,8 @@ static bool open_with(strips_t *s, uint64_t columns)
         .ud = s };
     plan_add(&p, "t %u 1 %u 4 pa:A { uint32_t v[%u]; }", 1
         + 8 * (s->policy == BRIDGE_DELETE), 4 * s->words, s->words);
+    if (s->tag)
+        plan_add(&p, "t 1 1 4 4 pa:Z { uint32_t v; }");
     if (!plan_open(&s->w) && !plan_load(&s->w, &p, &a) && load_third(s)
         && load_second(s)
         && !bridge_spawn(s->w.h.w, FIRST, s->ids, s->both + s->alone)
@@ -147,6 +154,7 @@ static bool judge(const strips_t *s, uint32_t told, bool tells,
     const uint32_t type = plan_find_type(s->w.h.w, "pa:A");
     bridge_table_row_t rows[4];
     const int tables = bridge_list_tables(s->w.h.w, rows, 4);
+    bridge_budget_t used = {};
     uint32_t v[16];
 
     for (uint32_t k = 0; k < s->both + s->alone; k++) {
@@ -157,6 +165,10 @@ static bool judge(const strips_t *s, uint32_t told, bool tells,
             return (kept_fail(t, "policy %u: entity %u of %u and %u has the "
                 "value %u", s->policy, k, s->both, s->alone, v[0]));
     }
+    (void)bridge_usage(s->w.h.w, &used, nullptr);
+    if (used.tables != (uint32_t)tables)
+        return (kept_fail(t, "%u tables are in use, and the list has %d",
+            used.tables, tables));
     if (tells && s->policy == BRIDGE_STRIP && (tables > 1) != (told != 0))
         return (kept_fail(t, "%d tables after a strip, and the record tells "
             "of %u rows", tables, told));
@@ -183,6 +195,30 @@ static bool strip_again(strips_t *s, rules_try_t *t)
         ok = ok && judge(s, read_told(s), true, t);
     }
     return (ok);
+}
+
+/*
+** The type that goes is a tag, so a table that loses it keeps its length. The
+** table of another entity lies after it. What comes later takes no memory of
+** the table: each entity keeps its value.
+*/
+static bool strip_tag(strips_t *s, rules_try_t *t)
+{
+    const uint32_t zed = plan_find_type(s->w.h.w, "pa:Z");
+    const uint32_t value = 0xffff'ffff;
+    uint64_t id = 0;
+    bridge_edit_t e = { BRIDGE_EDIT_ATTACH, zed, 0, &value };
+    bool ok = !bridge_spawn(s->w.h.w, FIRST, &id, 1);
+
+    e.id = id;
+    ok = ok && !bridge_write(s->w.h.w, FIRST, &e, 1)
+        && !bridge_unload(s->w.h.w, SECOND);
+    for (uint32_t k = 0; ok && k < s->both; k += 2) {
+        e.id = s->ids[k];
+        ok = !bridge_write(s->w.h.w, FIRST, &e, 1);
+    }
+    return ((ok || kept_fail(t, "no strip of a tag: %s", plan_heard.error))
+        && judge(s, 0, false, t));
 }
 
 /*
@@ -217,6 +253,7 @@ bool rules_strips(rules_try_t *t)
     static strips_t s;
     static uint32_t apart;
     static uint32_t bare;
+    static uint32_t tags;
     rules_rng_t r = { t->seed ^ 0xcbbb9d5dc1059ed8ull };
     uint32_t told;
     bool ok = true;
@@ -240,6 +277,16 @@ bool rules_strips(rules_try_t *t)
             && (i % 4 != 2 || strip_both(&s, t));
         plan_close(&s.w);
     }
+    for (uint32_t i = 0; ok && i < STRIPS_TAGS; i++) {
+        s = (strips_t){ .policy = BRIDGE_STRIP, .tag = true,
+            .words = 1 + rules_below(&r, 16),
+            .both = 1 + rules_below(&r, STRIPS_IDS) };
+        ok = (open_with(&s, 1 << 16) || kept_fail(t, "no world of a tag: %s",
+            plan_heard.error)) && strip_tag(&s, t);
+        plan_close(&s.w);
+        tags++;
+    }
+    rules_need("a strip of a tag", tags);
     rules_need("a strip with no room to join the rows", apart);
     rules_need("a delete with no room for the husks", bare);
     return (ok);

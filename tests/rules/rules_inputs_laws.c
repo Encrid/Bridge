@@ -168,5 +168,6 @@ int inputs_destroy(bridge_world_t *w)
         judge_image(w);
         judge_empty(w);
     }
+    inputs_drop(w);
     return (bridge_destroy(w));
 }

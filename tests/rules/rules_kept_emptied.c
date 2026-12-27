@@ -8,15 +8,16 @@
 #include "rules_kept.h"
 
 /*
-** A world with few tables. In each step 1 entity takes another set of types,
-** so 1 barrier fills 1 table at most, and empties 1 at most. The model holds
-** the tables by their sets, as docs/extern/bridge.h.md, *The empty tables*,
-** gives them. The table of a sparse set takes no id of the budget.
+** A world with few tables. In each step up to 3 entities take another set of
+** types, and 1 barrier empties 1 table at most. The model holds the tables by
+** their sets, as docs/extern/bridge.h.md, *The empty tables*, gives them. The
+** table of a sparse set takes no id of the budget.
 */
 constexpr uint32_t EMPTIED_TYPES = 6;
 constexpr uint32_t EMPTIED_SPARSE = 2;
 constexpr uint32_t EMPTIED_ENTITIES = 6;
 constexpr uint32_t EMPTIED_STEPS = 64;
+constexpr uint32_t EMPTIED_MOVES = 3;
 constexpr uint32_t EMPTIED_SETS = 1u << (EMPTIED_TYPES - EMPTIED_SPARSE);
 
 static const char ME[] = "pa:one@0.1.0";
@@ -31,11 +32,18 @@ typedef struct {
     uint32_t has[EMPTIED_ENTITIES];
     uint32_t rows[EMPTIED_SETS];
     uint32_t age[EMPTIED_SETS];
+    bool taken[EMPTIED_SETS];
     uint32_t tables;
     uint32_t keeps;
+    uint32_t reached[4];
 } emptied_t;
 
-static uint32_t reached[4];
+/* The entities of a step, and the types that each of them asks. */
+typedef struct {
+    uint32_t e[EMPTIED_MOVES];
+    uint32_t want[EMPTIED_MOVES];
+    uint32_t count;
+} emptied_step_t;
 
 static void set_emptied(host_t *h, void *ud)
 {
@@ -93,25 +101,37 @@ static uint32_t find_oldest(const emptied_t *s)
     return (old);
 }
 
-/* Tells if the world has a table for the set, or room to make it. */
+/* Whether the world has a table of the set, with rows, empty or for a move. */
+static bool has_table(const emptied_t *s, uint32_t set)
+{
+    return (s->rows[set] || s->age[set] || s->taken[set]);
+}
+
+/*
+** Tells if the world has a table for the set, or room to make it. A table that
+** a move of the step takes is no empty one, so it gives its place to none.
+*/
 static bool take_table(emptied_t *s, uint32_t set)
 {
     uint32_t count = 0;
     uint32_t old;
 
-    if (!set || s->rows[set] || s->age[set]) {
-        reached[0] += s->age[set] != 0;
+    if (!set || has_table(s, set)) {
+        s->reached[0] += s->age[set] != 0;
+        s->age[set] = 0;
+        s->taken[set] = true;
         return (true);
     }
     for (uint32_t k = 1; k < EMPTIED_SETS; k++)
-        count += s->rows[k] || s->age[k];
+        count += has_table(s, k);
     old = find_oldest(s);
     if (count == s->tables && !old)
         return (false);
     if (count == s->tables) {
         s->age[old] = 0;
-        reached[1]++;
+        s->reached[1]++;
     }
+    s->taken[set] = true;
     return (true);
 }
 
@@ -119,29 +139,46 @@ static bool take_table(emptied_t *s, uint32_t set)
 static void end_ages(emptied_t *s)
 {
     for (uint32_t k = 1; k < EMPTIED_SETS; k++) {
-        reached[3] += s->age[k] > 1 && s->age[k] >= s->keeps;
+        s->reached[3] += s->age[k] > 1 && s->age[k] >= s->keeps;
         s->age[k] = s->age[k] >= s->keeps ? 0 : s->age[k];
     }
 }
 
-/* The barrier gives entity e the types of want, or leaves it as it was. */
-static void follow(emptied_t *s, uint32_t e, uint32_t want)
+/*
+** The barrier gives each entity its types, or leaves it as it was. All of them
+** find their tables first. Gives how many tables lose their last row.
+*/
+static uint32_t follow(emptied_t *s, const emptied_step_t *p)
 {
-    const uint32_t from = s->has[e] % EMPTIED_SETS;
-    const uint32_t to = want % EMPTIED_SETS;
-    const bool fits = from == to || take_table(s, to);
+    bool left[EMPTIED_SETS] = {};
+    uint32_t gone = 0;
+    uint32_t from;
+    uint32_t to;
 
-    reached[2] += !fits;
-    for (uint32_t k = 1; k < EMPTIED_SETS; k++)
+    memset(s->taken, 0, sizeof(s->taken));
+    for (uint32_t i = 0; i < p->count; i++) {
+        from = s->has[p->e[i]] % EMPTIED_SETS;
+        to = p->want[i] % EMPTIED_SETS;
+        if (from != to && !take_table(s, to)) {
+            s->reached[2]++;
+            continue;
+        }
+        s->has[p->e[i]] = p->want[i];
+        left[from] |= from != to;
+    }
+    memset(s->rows, 0, sizeof(s->rows));
+    for (uint32_t e = 0; e < EMPTIED_ENTITIES; e++)
+        s->rows[s->has[e] % EMPTIED_SETS]++;
+    s->rows[0] = 0;
+    for (uint32_t k = 1; k < EMPTIED_SETS; k++) {
         s->age[k] += s->age[k] != 0;
-    if (fits) {
-        s->has[e] = want;
-        s->rows[from] -= from != 0;
-        s->rows[to] += to != 0;
-        s->age[to] = 0;
-        s->age[from] = from && !s->rows[from] ? 1 : 0;
+        if (!left[k] || s->rows[k])
+            continue;
+        s->age[k] = 1;
+        gone++;
     }
     end_ages(s);
+    return (gone);
 }
 
 /* The frame has 1 barrier. Its system runs before that, and tells what it sees. */
@@ -166,18 +203,39 @@ static bool run_seer(emptied_t *s, uint32_t step, rules_try_t *t)
         carriers));
 }
 
-static bool write_set(const emptied_t *s, uint32_t e, uint32_t want)
+static bool write_sets(const emptied_t *s, const emptied_step_t *p)
 {
     static const uint32_t VALUE = 7;
-    bridge_edit_t edits[EMPTIED_TYPES];
-    const uint32_t other = s->has[e] ^ want;
+    bridge_edit_t edits[EMPTIED_MOVES * EMPTIED_TYPES];
     uint32_t n = 0;
 
-    for (uint32_t k = 0; k < EMPTIED_TYPES; k++)
-        if (other >> k & 1)
-            edits[n++] = (bridge_edit_t){ want >> k & 1 ? BRIDGE_EDIT_ATTACH
-                : BRIDGE_EDIT_DETACH, s->types[k], s->ids[e], &VALUE };
+    for (uint32_t i = 0; i < p->count; i++)
+        for (uint32_t k = 0; k < EMPTIED_TYPES; k++)
+            if ((s->has[p->e[i]] ^ p->want[i]) >> k & 1)
+                edits[n++] = (bridge_edit_t){ p->want[i] >> k & 1
+                    ? BRIDGE_EDIT_ATTACH : BRIDGE_EDIT_DETACH, s->types[k],
+                    s->ids[p->e[i]], &VALUE };
     return (!bridge_write(s->w.h.w, ME, edits, n));
+}
+
+/*
+** Different entities, each with another set than it has. Of 2 tables that 1
+** barrier empties, no page says which is the oldest, so then 1 entity moves.
+*/
+static emptied_step_t draw_step(const emptied_t *s, rules_rng_t *r)
+{
+    emptied_step_t p = { .count = 1 + rules_below(r, EMPTIED_MOVES) };
+    const uint32_t first = rules_below(r, EMPTIED_ENTITIES);
+    emptied_t after = *s;
+
+    for (uint32_t i = 0; i < p.count; i++) {
+        p.e[i] = (first + i) % EMPTIED_ENTITIES;
+        p.want[i] = (s->has[p.e[i]] + 1 + rules_below(r, (1u
+            << EMPTIED_TYPES) - 1)) % (1u << EMPTIED_TYPES);
+    }
+    if (follow(&after, &p) > 1)
+        p.count = 1;
+    return (p);
 }
 
 static uint32_t read_set(const emptied_t *s, uint32_t table)
@@ -228,24 +286,24 @@ static bool judge_emptied(const emptied_t *s, uint32_t step, rules_try_t *t)
 bool rules_emptied(rules_try_t *t)
 {
     static emptied_t s;
+    static uint32_t reached[4];
     rules_rng_t r = { t->seed ^ 0x1f83d9abfb41bd6bull };
     bool ok = open_emptied(&s, &r, t->seed % 4);
 
     if (!ok)
         (void)kept_fail(t, "no world: %s", plan_heard.error);
     for (uint32_t i = 0; ok && i < EMPTIED_STEPS; i++) {
-        const uint32_t e = rules_below(&r, EMPTIED_ENTITIES);
-        const uint32_t want = rules_below(&r, 1u << EMPTIED_TYPES);
+        const emptied_step_t p = draw_step(&s, &r);
 
-        if (want == s.has[e])
-            continue;
-        ok = write_set(&s, e, want) || kept_fail(t, "no write: %s",
+        ok = write_sets(&s, &p) || kept_fail(t, "no write: %s",
             plan_heard.error);
-        follow(&s, e, want);
+        (void)follow(&s, &p);
         ok = ok && judge_emptied(&s, i, t) && (run_seer(&s, i, t)
             && judge_emptied(&s, i, t));
     }
     plan_close(&s.w);
+    for (uint32_t i = 0; i < 4; i++)
+        reached[i] += s.reached[i];
     rules_need("a kept table that takes a row again", reached[0]);
     rules_need("the oldest kept table that gives its place", reached[1]);
     rules_need("a change that finds no table", reached[2]);

@@ -20,6 +20,7 @@ constexpr uint32_t LEADS_IDS = 6;
 constexpr uint32_t LEADS_FRAMES = 40;
 
 static const char ME[] = "pa:one@0.1.0";
+static const char PEER[] = "pb:two@0.1.0";
 static const char *const NAMES[LEADS_TYPES] = { "pa:T0", "pa:T1", "pa:T2",
     "pa:T3" };
 
@@ -35,6 +36,8 @@ typedef struct {
     uint32_t ties;
     uint32_t tables;
     uint32_t empties;
+    uint32_t writes;
+    uint32_t extras;
 } leads_t;
 
 /* An empty table goes at once in some worlds, so a set has no table. */
@@ -45,6 +48,27 @@ static void set_leads(host_t *h, void *ud)
     h->cfg.table_keep = s->keeps;
 }
 
+/*
+** The first term of some systems is of a set that no other term names, and
+** selects nothing. So it leads nothing, and the module tests it for each row.
+*/
+static int put_extra(leads_t *s, uint32_t i, char *text, size_t room,
+    rules_rng_t *r)
+{
+    static const uint32_t OPERS[2] = { BRIDGE_NOT, BRIDGE_OPTIONAL };
+    uint32_t mask = 1u << LEADS_TABLE;
+    uint32_t k = 0;
+
+    for (uint32_t n = 0; n < s->terms[i]; n++)
+        mask |= 1u << s->term[i][n];
+    while (mask >> k & 1)
+        k++;
+    if (k >= LEADS_TABLE)
+        return (0);
+    s->extras++;
+    return (snprintf(text, room, "%u.1.%u,", k, OPERS[rules_below(r, 2)]));
+}
+
 /* The terms of a system are 2 or more types, in any order. */
 static void draw(leads_t *s, plan_t *p, rules_rng_t *r)
 {
@@ -53,6 +77,7 @@ static void draw(leads_t *s, plan_t *p, rules_rng_t *r)
     for (uint32_t k = 0; k < LEADS_TYPES; k++)
         plan_add(p, "t 1 %u 4 4 %s { uint32_t v; }", k == LEADS_TABLE
             ? BRIDGE_TABLE : BRIDGE_SPARSE_SET, NAMES[k]);
+    plan_add(p, "t 1 %u 4 4 pa:By { uint32_t v; }", BRIDGE_DIRECT_INDEXED);
     plan_add(p, "l 1");
     for (uint32_t i = 0; i < LEADS_SYSTEMS; i++) {
         const uint32_t from = rules_below(r, LEADS_TYPES);
@@ -60,11 +85,13 @@ static void draw(leads_t *s, plan_t *p, rules_rng_t *r)
         int at = 0;
 
         s->terms[i] = 2 + rules_below(r, 2);
-        for (uint32_t n = 0; n < s->terms[i]; n++) {
+        for (uint32_t n = 0; n < s->terms[i]; n++)
             s->term[i][n] = (from + n * step) % LEADS_TYPES;
+        if (rules_below(r, 4))
+            at = put_extra(s, i, text, sizeof(text), r);
+        for (uint32_t n = 0; n < s->terms[i]; n++)
             at += snprintf(text + at, sizeof(text) - (size_t)at, "%s%u.1.%u",
                 n ? "," : "", s->term[i][n], BRIDGE_AND);
-        }
         s->skips[i] = rules_below(r, 2);
         plan_add(p, "n %u", s->skips[i]);
         plan_add(p, "s update %s - -", text);
@@ -73,7 +100,8 @@ static void draw(leads_t *s, plan_t *p, rules_rng_t *r)
 
 /*
 ** Gives a type to an entity, or takes it. Each fourth call takes 1 type from
-** all of them, so the set that leads goes.
+** all of them, so the set that leads goes. Each second call writes as another
+** module, so the one that walks has no work of its own at that barrier.
 */
 static bool edit(leads_t *s, rules_rng_t *r, uint32_t count)
 {
@@ -96,7 +124,7 @@ static bool edit(leads_t *s, rules_rng_t *r, uint32_t count)
             : &zero };
         s->has[at] ^= 1u << k;
     }
-    return (!bridge_write(s->w.h.w, ME, e, n));
+    return (!bridge_write(s->w.h.w, s->writes++ % 2 ? PEER : ME, e, n));
 }
 
 static uint32_t count_type(const leads_t *s, uint32_t k)
@@ -196,6 +224,17 @@ static bool match(leads_t *s, uint32_t i, rules_try_t *t)
         "%u entities", mask, got, want));
 }
 
+/* Each type of a set has 1, and 1 type of the world is direct-indexed. */
+static bool judge_sets(const leads_t *s, rules_try_t *t)
+{
+    bridge_budget_t used = {};
+
+    return ((!bridge_usage(s->w.h.w, &used, nullptr) && used.sparse_sets
+        == LEADS_TABLE && used.direct_indexed == 1) || kept_fail(t, "the usage is "
+        "%lld sparse sets and %lld direct-indexed", (long long)used.sparse_sets,
+        (long long)used.direct_indexed));
+}
+
 bool rules_leads(rules_try_t *t)
 {
     static leads_t s;
@@ -203,17 +242,25 @@ bool rules_leads(rules_try_t *t)
     static uint32_t tables;
     static uint32_t skipped;
     static uint32_t empties;
+    static uint32_t extras;
     const plan_module_t m = { .identity = ME, .file = "planned" };
+    const plan_module_t peer = { .identity = PEER, .file = "planned-two",
+        .grants = NAMES, .grant_count = LEADS_TYPES };
     rules_rng_t r = { t->seed ^ 0x510e527fade682d1ull };
     plan_t p = {};
+    plan_t finds = {};
     bool ok;
 
+    for (uint32_t k = 0; k < LEADS_TYPES; k++)
+        plan_add(&finds, "f %s 4", NAMES[k]);
     s = (leads_t){ .w = { .set = set_leads, .ud = &s, .wide = true },
         .keeps = 1 + rules_below(&r, 2) };
     draw(&s, &p, &r);
     ok = (!plan_open(&s.w) && !plan_load(&s.w, &p, &m)
+        && !plan_load(&s.w, &finds, &peer)
         && !bridge_spawn(s.w.h.w, ME, s.ids, LEADS_IDS) && edit(&s, &r,
         LEADS_IDS * 2)) || kept_fail(t, "no world: %s", plan_heard.error);
+    ok = ok && judge_sets(&s, t);
     for (uint32_t f = 0; ok && f < LEADS_FRAMES; f++) {
         plan_forget();
         ok = (edit(&s, &r, 1 + rules_below(&r, 3))
@@ -226,6 +273,7 @@ bool rules_leads(rules_try_t *t)
     rules_need("a tie of 2 sets with rows", ties += s.ties);
     rules_need("a system with no row is skipped", skipped += s.skipped);
     rules_need("a walk of tables beside a set", tables += s.tables);
+    rules_need("a first term that selects nothing", extras += s.extras);
     rules_need("a match with a set of no entity", empties += s.empties);
     return (ok);
 }

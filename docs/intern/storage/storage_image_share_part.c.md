@@ -6,7 +6,7 @@ This file writes the bytes of a range of a share in a delta: `docs/intern/storag
 
 In a delta, the shares start with `parted` and a zero. `parted` is 0 when the layout of the shares is new for `since`. The shares then follow whole.
 Else each range holds a count of runs and a zero after its place and its length, and then each run.
-A run states its first chunk and its count of chunks, then the bytes of those chunks in use, padded to 8.
+A run states its first chunk and its count of chunks, then the bytes of those chunks in use. A share gives places in steps of 8 bytes, so they need no pad.
 
 ## Functions
 

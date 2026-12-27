@@ -9,7 +9,7 @@
     #include "rules_refused.h"
 
 constexpr uint32_t SPOIL_TRIALS = 600;
-constexpr uint32_t SPOIL_FACTS = 96;
+constexpr uint32_t SPOIL_FACTS = 192;
 constexpr uint32_t SPOIL_SPOTS = 1024;
 
 enum spoil_how : uint32_t {
@@ -57,8 +57,9 @@ bool spoil_queued_step(uint8_t *at, uint64_t len);
 bool spoil_queued_clone(uint8_t *at, uint64_t len);
 bool spoil_queued_id(uint8_t *at, uint64_t len);
 
-/* The second mark of a queue is inside of a change. */
-bool spoil_queued_mark(uint8_t *at, uint64_t len);
+/* The first change of an operation, and the first queue with as many marks. */
+uint32_t *spoil_queued(uint8_t *at, uint64_t len, uint32_t op);
+uint32_t *spoil_queue(uint8_t *at, uint64_t len, uint32_t marks);
 
 /* The types that the first queued attach gets in turn. */
 constexpr uint32_t SPOIL_TYPES = 48;
@@ -89,6 +90,16 @@ typedef struct {
 /* The facts of tests/rules/rules_spoiled_image.c. */
 uint32_t spoil_image_facts(const spoil_fact_t **facts);
 
+/*
+** A fact of tests/rules/rules_spoiled_links.c, on the copy itself. With the
+** text SPOIL_TAKEN the fact is another state of a world, which the world takes
+** and then gives back.
+*/
+    #define SPOIL_TAKEN "the world takes it"
+
+const char *spoil_link(uint32_t i, rules_bytes_t *b);
+const char *spoil_delta_link(uint32_t i, rules_bytes_t *b);
+
 /* The storage and the size of each id, and the count of the systems. */
 constexpr uint32_t SPOIL_IDS = 256;
 
@@ -110,6 +121,7 @@ typedef struct {
 
 uint32_t *spoil_body(rules_bytes_t b, uint32_t id, uint64_t *len);
 uint32_t *spoil_region(uint32_t **space, uint32_t region);
+uint32_t *spoil_find_share(rules_bytes_t b);
 uint32_t *spoil_find_table(rules_bytes_t b, uint32_t flag, uint32_t rows);
 spoil_heap_t spoil_heap(rules_bytes_t b);
 void spoil_read_kinds(rules_bytes_t b, spoil_kinds_t *k);

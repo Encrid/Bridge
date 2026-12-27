@@ -126,7 +126,10 @@ static uint32_t put_clone(const test_api_t *api, const raw_call_t *c)
     return (put(api, c->stated, &s, sizeof(s)));
 }
 
-/* A value of zeros. A list has extra items, in the place of the second. */
+/*
+** A value of zeros, or 77 as the 4 bytes of a type of that size. A list has
+** extra items, in the place of the second.
+*/
 static uint32_t put_value(const test_api_t *api, const raw_call_t *c)
 {
     uint32_t value[8] = {};
@@ -135,32 +138,39 @@ static uint32_t put_value(const test_api_t *api, const raw_call_t *c)
         value[0] = c->at[1] == AT_ZEROED ? 0 : put(api, c->at[1], nullptr,
             c->len[1]);
         value[1] = c->extra;
-    }
+    } else if (c->len[0] == sizeof(value[0]))
+        value[0] = 77;
     return (put(api, c->at[0], value, c->len[0]));
 }
 
 /*
 ** Says "shown" for each change that the room shows: its kind, its slot + 1,
-** and which id it has, then its size. An odd place or a byte of the padding
-** that is not 0 gives a kind of its own.
+** and which id it has, then its size. A value of 4 bytes that is 77 adds
+** 10000. An odd place, or a byte of another value or of the padding that is not
+** 0, gives a kind of its own.
 */
 static void show(const test_api_t *api, uint32_t room, uint32_t len)
 {
     bridge_change_t s;
     uint32_t who;
     uint32_t end;
+    uint32_t value;
     bool clean;
 
     for (uint32_t at = 0; at < len; at += BRIDGE_CHANGE_BYTES(s.size)) {
         memcpy(&s, api->private_base + room + at, sizeof(s));
         who = !s.id ? 0 : s.id == (77ull << 32 | 5) ? 2 : 1;
         end = at + BRIDGE_CHANGE_BYTES(s.size);
-        clean = end <= len && !s.pad;
+        value = 0;
+        if (s.size == sizeof(value) && end <= len)
+            memcpy(&value, api->private_base + room + at + sizeof(s),
+                sizeof(value));
+        clean = end <= len && !s.pad && value % 77 == 0;
         for (uint32_t i = at + (uint32_t)sizeof(s) + s.size; clean && i < end;
             i++)
             clean = !api->private_base[room + i];
         planned_say(api, "shown", clean ? s.kind + 10 * who + 100 * (s.slot
-            + 1) : UINT32_MAX, s.size);
+            + 1) + 10000 * (value != 0) : UINT32_MAX, s.size);
         if (!clean)
             return;
     }

@@ -70,7 +70,6 @@ static bool judge_taken(turned_t *x, rules_try_t *t)
 static bool try_word(turned_t *x, uint8_t *at, uint32_t k, rules_try_t *t)
 {
     bridge_world_t *w = x->m.w.h.w;
-    rules_bytes_t now = { .at = x->now };
     int got;
 
     plan_forget();
@@ -80,9 +79,7 @@ static bool try_word(turned_t *x, uint8_t *at, uint32_t k, rules_try_t *t)
         return (false);
     if (got && !plan_heard.count)
         return (kept_fail(t, "a refusal with no text"));
-    now.len = bridge_take_image(w, (bridge_buffer_t){ now.at,
-        (uint64_t)x->base.len });
-    return (rules_same(x->base, now, t, got ? "after the refusal"
+    return (rules_has(w, x->base, x->now, t, got ? "after the refusal"
         : "after the base again"));
 }
 
@@ -387,6 +384,7 @@ bool rules_turned(rules_try_t *t)
     bool ok;
 
     x = (turned_t){};
+    inputs_name_dead();
     ok = open_model(&x, &r, t) && open_world(&x, &r, t) && run(&x.m, t);
     if (ok)
         ok = take_all(&x, t);

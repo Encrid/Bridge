@@ -13,6 +13,9 @@
 
 constexpr uint32_t NEEDS = 128;
 
+/* 1 of so many seeds in a row is vast: rules_plan.h, plan_room_t. */
+constexpr uint32_t VAST = 4;
+
 static struct {
     const char *what;
     uint64_t count;
@@ -64,6 +67,9 @@ static bool run_seed(const char *name, rules_rule_fn_t run, rules_try_t *t,
 
     t->why[0] = '\0';
     printf("%s: seed %llu\n", name, (unsigned long long)t->seed);
+    plan_room.vast = t->seed % VAST == 2;
+    if (plan_room.vast)
+        plan_drop_libraries();
     inputs_start();
     inputs_go_on(t->seed);
     good = run(t) && !t->why[0];
@@ -87,14 +93,16 @@ static bool run_seed(const char *name, rules_rule_fn_t run, rules_try_t *t,
 
 /*
 ** Tells how many phases a part ran. A part that runs none states idle, so the
-** claim on the memory of a phase is never empty without a word.
+** claim on the memory of a phase is never empty without a word. A run that
+** failed can stop before its first phase.
 */
-static bool runs_phases(const char *name, const rules_part_t *part)
+static bool runs_phases(const char *name, const rules_part_t *part,
+    bool failed)
 {
     const uint32_t ran = inputs_take_phases();
 
     printf("%s: %u phases\n", name, ran);
-    if (!part || (ran != 0) != part->idle)
+    if (failed || !part || (ran != 0) != part->idle)
         return (true);
     printf("no seed reached, in the part %s: %s\n", name, ran
         ? "no phase at all" : "a phase");
@@ -118,6 +126,7 @@ int rules_run_part(const char *name, rules_rule_fn_t run,
     uint64_t failed = 0;
 
     need_count = 0;
+    plan_room = (plan_room_t){};
     inputs_open();
     (void)inputs_take_phases();
     for (uint64_t i = 0; i < p->seeds && !(stops && failed); i++) {
@@ -131,13 +140,17 @@ int rules_run_part(const char *name, rules_rule_fn_t run,
     printf("%s: seeds %llu to %llu and %u more: %llu failed\n", name,
         (unsigned long long)p->from, (unsigned long long)(p->from + p->seeds
             - 1), count, (unsigned long long)failed);
+    plan_drop_libraries();
     failed += !texts_known(name);
     if (!host_is_alone()) {
         printf("%s: FAIL: a backend stays after its world\n", name);
         failed++;
     }
-    if (!runs_phases(name, part))
-        return (failed ? 1 : RULES_UNREACHED);
+    if (!runs_phases(name, part, failed != 0))
+        return (RULES_UNREACHED);
+    if (plan_room.all)
+        rules_need("a world with room for far more tables than it has",
+            plan_room.wide);
     if (!inputs_differ())
         printf("no seed reached, in the part %s: other inputs\n", name);
     else if (failed || !whole || reaches_all(name))

@@ -64,6 +64,7 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places.
 | `publish_end` | A barrier writes the cells of a module past its spans, when the types that it found need more. |
 | `publish_packed` | A module stops when its lists do not fit after a place that its spans left. |
 | `tables_over` | An image with more tables than `[budget] tables` is taken. |
+| `table_links` | An image is taken in which a table that is not kept has a link of the kept ones. |
 | `stopped_work` | A stopped module that had triggers has work at each barrier, and a peer that took its image does not know it. |
 | `held_work` | A module that has ids to give back, and no other work, leaves the work list. |
 | `stamp_of_set` | A new type keeps the stamp that its id had, so the images of 2 equal worlds differ. |
@@ -152,3 +153,4 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places.
 | `barrier_takes` | A barrier asks for a block and frees it. |
 | `batch_unticked` | The tick does not grow after the runs of a level, nor at a barrier. |
 | `barrier_unticked` | A barrier that triggers no observer leaves the tick as it is. |
+| `clone_chained` | A clone whose source is a clone of the same barrier copies the values that its source has by then. |

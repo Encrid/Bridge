@@ -113,8 +113,11 @@ void planned_add_alone(const test_api_t *api, planned_line_t *l)
 
     st.phase_len = planned_read_word(l, &phase);
     term.slot = planned.types[planned_read_number(l) % PLANNED_MOST];
+    planned.alone[k] = true;
     planned.drops[k] = planned_read_number(l);
     planned.answers[k] = planned_read_number(l);
+    planned.asked_count[k] = 1;
+    planned.asked[k][0] = term;
     st.terms = test_put(api, &term, sizeof(term));
     st.name = test_put(api, name, 2);
     st.phase = test_put(api, phase, st.phase_len);
@@ -142,6 +145,8 @@ void planned_add_filter(const test_api_t *api, planned_line_t *l)
     st.before = put_slots(api, l, planned.systems, &st.before_count);
     add = planned_read_number(l) % PLANNED_MOST;
     planned.adds[k] = add + 1;
+    planned.asked_count[k] = 1;
+    planned.asked[k][0] = term;
     st.changes = test_put(api, &planned.types[add], sizeof(uint32_t));
     st.change_count = 1;
     st.terms = test_put(api, &term, sizeof(term));
@@ -164,6 +169,9 @@ void planned_observe(const test_api_t *api, planned_line_t *l)
 
     st.events = (enum bridge_event)planned_read_number(l);
     st.terms = put_terms(api, l, &st.term_count);
+    planned.asked_count[PLANNED_MOST + k] = st.term_count;
+    memcpy(planned.asked[PLANNED_MOST + k], planned.stated,
+        sizeof(planned.stated));
     st.before = put_slots(api, l, planned.watchers, &st.before_count);
     st.changes = put_slots(api, l, planned.types, &st.change_count);
     planned.attach[k] = planned_read_list(l, attach, 1) ? attach[0]

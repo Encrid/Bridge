@@ -4,6 +4,7 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "rules_backed.h"
@@ -118,16 +119,25 @@ static bool try_kept(backed_t *b, rules_try_t *t)
         "a library %s after its last world", stays ? "is gone" : "stays")));
 }
 
-/* No system has the addresses for a reservation of 2^48 bytes or more. */
+/*
+** No system has the addresses for a reservation of 2^48 bytes or more, or for
+** the largest guard. The block that it would not give is a whole number of
+** granules: docs/extern/bridge_backend.h.md, *memory_get_shape*.
+*/
 static bool try_far(backed_t *b, rules_try_t *t)
 {
-    const int64_t far = 1ll << (48 + rules_below(&b->r, 14));
+    static const char *const GIVES = "would not give ";
+    const int64_t far = 1ll << (48 + rules_below(&b->r, 15));
+    const bool guard = rules_below(&b->r, 4) == 0;
+    const uint64_t granule = 1ull << (16 + rules_below(&b->r, 15));
+    const char *asked;
     char end[64];
 
     b->h.backends[1].library = BRIDGE_TESTS_PATH;
     (void)backed_draw_capabilities(b);
     b->can[0].v.i &= ~(int64_t)BACKED_COPY;
-    b->can[1].v.i = far;
+    b->can[1 + guard].v.i = guard ? 1ll << 62 : far;
+    b->can[3].v.i = (int64_t)granule;
     b->h.cfg.backend_count = 1;
     b->h.cfg.backends = &b->h.backends[1];
     b->h.w = bridge_create(&b->h.cfg, plan_hear, nullptr);
@@ -135,8 +145,12 @@ static bool try_far(backed_t *b, rules_try_t *t)
         (void)bridge_destroy(b->h.w);
     snprintf(end, sizeof(end), " bytes, in a reservation of %lld bytes",
         (long long)far);
+    asked = strstr(plan_heard.error, GIVES);
+    if (asked && strtoull(asked + strlen(GIVES), nullptr, 10) % granule)
+        return (kept_fail(t, "a block of a granule of %llu bytes: %s",
+            (unsigned long long)granule, plan_heard.error));
     return ((!b->h.w && plan_said("[budget] cannot be satisfied: the "
-        "operating system would not give ") && plan_said(end)) || kept_fail(t,
+        "operating system would not give ") && (guard || plan_said(end))) || kept_fail(t,
         "a reservation of %lld bytes says \"%s\"", (long long)far,
         plan_heard.error));
 }

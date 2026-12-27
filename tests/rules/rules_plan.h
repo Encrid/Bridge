@@ -16,8 +16,9 @@
 **   and 128 times a layout of tests/modules/played.h.
 ** - s <phase> <terms> <before> <changes>: the system sa, sb, ... in order,
 **   which says "ran" with the rows that its query walks, at its place, and
-**   "strange memory" if the row of its access is not as its terms, or an
-**   entry of the index names no place. With a
+**   "strange memory" if the row of its access is not as its terms, an entry
+**   of the index names no place, a bound of the header is wrong, or the last
+**   barrier did not empty the scratch arena or an observer slot. With a
 **   target term, it says the count of its ids, and the sum of their indices.
 ** - o <events> <terms> <before> <changes> <attach>: the observer oa, ob,
 **   ... in order, which says "told <k>" for each trigger, "removed <k>"
@@ -78,8 +79,9 @@
 **   destroys its part of that.
 ** - m <bytes> <writes>: takes the bytes of the share, and writes 1 in each. If
 **   writes is 1, the system sa writes 4 to 7 of them at each run.
-** - w <at> <count>: at each run, the system sa writes the count of the list
-**   at a byte of its first type, in each row of its first table.
+** - w <at> <count> <flips>: at each run, the system sa writes the count of the
+**   list at a byte of its first type, in each row of its first table. With 1 it
+**   changes the first item of row 0 too if it is in a block, with 2 always.
 ** - j <lines>: 5 numbers for each line: an observer or 0, a system, a level,
 **   the place of the text from the start of the scratch arena, and its length.
 **   The system sa writes them in the ring as they are:
@@ -176,6 +178,25 @@ typedef struct {
 } plan_world_t;
 
 extern plan_heard_t plan_heard;
+
+/*
+** Each world of a vast seed has a budget of far more tables than it uses. It
+** counts the roomy worlds of a part, and those of them that are vast.
+*/
+typedef struct {
+    bool vast;
+    uint64_t all;
+    uint64_t wide;
+} plan_room_t;
+
+extern plan_room_t plan_room;
+
+/*
+** The libraries that the worlds of a part load stay open from the first world
+** on, as the system needs more time to open them than Bridge to load a module.
+** The end of the part closes them, and so does the start of a vast seed.
+*/
+void plan_drop_libraries(void);
 
 /* An artifact with the plan in its settings, which name each other. */
 typedef struct {

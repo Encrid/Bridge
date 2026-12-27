@@ -195,6 +195,25 @@ static bool spoil_target(rules_bytes_t *b, const spoil_marks_t *m)
     return (false);
 }
 
+/* An entity that holds nothing has the list of an entity that does. */
+static bool spoil_holder(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    const uint32_t high = spoil_body(*b, 2, &len)[0];
+    uint32_t *refs = spoil_body(*b, SPOIL_REFS, &len);
+    uint32_t *heads = refs + 4 + 8ull * (refs[0] - 1u) + high;
+    uint32_t none = 0;
+    uint32_t some = 0;
+
+    (void)m;
+    for (uint32_t e = 1; refs[0] && e < high; e++)
+        *(heads[e] ? &some : &none) = e;
+    if (!some || !none)
+        return (false);
+    heads[none] = heads[some];
+    return (true);
+}
+
 /* An entry names the first one after the pool. */
 static bool spoil_next(rules_bytes_t *b, const spoil_marks_t *m)
 {
@@ -276,6 +295,39 @@ static bool spoil_gap_heap(rules_bytes_t *b, const spoil_marks_t *m)
 {
     (void)m;
     return (spoil_gap(b, 2));
+}
+
+/* A gap of the free space ends before the place after it, or the end. */
+static bool spoil_loss(rules_bytes_t *b, uint32_t region)
+{
+    uint64_t len;
+    uint32_t *space = spoil_body(*b, SPOIL_SPACE, &len);
+    const uint32_t count = spoil_region(&space, region)[0];
+    uint32_t i = 0;
+
+    while (i < count && space[3 + 2 * i] <= STEP)
+        i++;
+    if (i < count)
+        space[3 + 2 * i] -= STEP;
+    return (i < count);
+}
+
+static bool spoil_loss_columns(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    (void)m;
+    return (spoil_loss(b, 0));
+}
+
+static bool spoil_loss_arena(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    (void)m;
+    return (spoil_loss(b, 1));
+}
+
+static bool spoil_loss_heap(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    (void)m;
+    return (spoil_loss(b, 2));
 }
 
 /* A gap of the columns starts between 2 places where a column can start. */
@@ -497,6 +549,46 @@ static bool spoil_ids_next(rules_bytes_t *b, const spoil_marks_t *m)
     return (true);
 }
 
+/* The last id that a module holds for its spawns is that of a live entity. */
+static bool spoil_ids_live(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    uint32_t *module = spoil_body(*b, SPOIL_CHANGES, &len);
+    const uint32_t *index = spoil_body(*b, 2, &len);
+
+    (void)m;
+    for (uint32_t e = 1; module[6] && e < index[0]; e++) {
+        if (!index[2 + 3ull * e])
+            continue;
+        module[6 + 2 * module[6]] = e;
+        module[7 + 2 * module[6]] = index[4 + 3ull * e];
+        return (true);
+    }
+    return (false);
+}
+
+/* The next id of a range is before it. */
+static bool spoil_range_low(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    uint32_t *world = spoil_body(*b, 1, &len);
+
+    (void)m;
+    world[6] = 0;
+    return (true);
+}
+
+/* The next id of a range that ends at 64 ids is past it. */
+static bool spoil_range_high(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    uint32_t *world = spoil_body(*b, 1, &len);
+
+    (void)m;
+    world[6 + REFUSED_WHOLE] = REFUSED_END / 64 + 1;
+    return (true);
+}
+
 /* A queued attach of a component names no entity. */
 static bool spoil_change_id(rules_bytes_t *b, const spoil_marks_t *m)
 {
@@ -607,7 +699,7 @@ static uint32_t *skip_share(uint32_t *share)
 }
 
 /* The first share that has a range, or null. */
-static uint32_t *find_share(rules_bytes_t b)
+uint32_t *spoil_find_share(rules_bytes_t b)
 {
     uint64_t len;
     const uint32_t *end = spoil_body(b, SPOIL_SPACE, &len) + len / 4u;
@@ -637,7 +729,7 @@ static bool spoil_share_none(rules_bytes_t *b, const spoil_marks_t *m)
 /* The first range of a share is before the arena. */
 static bool spoil_share_low(rules_bytes_t *b, const spoil_marks_t *m)
 {
-    uint32_t *share = find_share(*b);
+    uint32_t *share = spoil_find_share(*b);
 
     (void)m;
     if (share)
@@ -648,7 +740,7 @@ static bool spoil_share_low(rules_bytes_t *b, const spoil_marks_t *m)
 /* A share starts between 2 steps of the arena, and ends where it did. */
 static bool spoil_share_step(rules_bytes_t *b, const spoil_marks_t *m)
 {
-    uint32_t *share = find_share(*b);
+    uint32_t *share = spoil_find_share(*b);
 
     (void)m;
     if (!share)
@@ -661,7 +753,7 @@ static bool spoil_share_step(rules_bytes_t *b, const spoil_marks_t *m)
 /* The next place in a share is between 2 steps of the arena. */
 static bool spoil_share_next(rules_bytes_t *b, const spoil_marks_t *m)
 {
-    uint32_t *share = find_share(*b);
+    uint32_t *share = spoil_find_share(*b);
 
     (void)m;
     if (!share || share[3] < 4u)
@@ -889,6 +981,45 @@ static bool spoil_fresh(rules_bytes_t *b, const spoil_marks_t *m)
     return (true);
 }
 
+/*
+** The first type has another word: its id at 0, its place among the types of
+** its storage at 1, its size at 3 or the sum of its fields at 4.
+*/
+static bool spoil_type(rules_bytes_t *b, uint32_t word)
+{
+    uint64_t len;
+    uint32_t *w = spoil_body(*b, 0, &len);
+
+    for (uint32_t n = *w++; n; n--)
+        w += 2 + (w[0] + 3) / 4;
+    w[1 + word]++;
+    return (true);
+}
+
+static bool spoil_type_id(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    (void)m;
+    return (spoil_type(b, 0));
+}
+
+static bool spoil_type_place(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    (void)m;
+    return (spoil_type(b, 1));
+}
+
+static bool spoil_type_size(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    (void)m;
+    return (spoil_type(b, 3));
+}
+
+static bool spoil_type_fields(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    (void)m;
+    return (spoil_type(b, 4));
+}
+
 /* The second type of the image is the first one again. */
 static bool spoil_twice(rules_bytes_t *b, const spoil_marks_t *m)
 {
@@ -979,6 +1110,10 @@ static const spoil_fact_t FACTS[] = {
     { spoil_twice_long, "it ends inside the section" },
     { spoil_long_name, "is not in this world" },
     { spoil_fresh, "its messages are more than [budget] messages" },
+    { spoil_type_id, "' is at id " },
+    { spoil_type_place, "' has another place among the types of its storage" },
+    { spoil_type_size, " bytes in this world" },
+    { spoil_type_fields, "' has other fields or another storage" },
     { spoil_twice, "its types differ from the types of this world" },
     { spoil_dead_room, "a table breaks a rule of the tables" },
     { spoil_messages, "its messages are more than [budget] messages" },
@@ -993,7 +1128,11 @@ static const spoil_fact_t FACTS[] = {
     { spoil_free, "the references do not form their lists" },
     { spoil_lost, "the references do not form their lists" },
     { spoil_target, "the references do not form their lists" },
+    { spoil_holder, "the references do not form their lists" },
     { spoil_next, "a reference points outside its pool" },
+    { spoil_loss_columns, "a part of the shared memory is no gap" },
+    { spoil_loss_arena, "a part of the shared memory is no gap" },
+    { spoil_loss_heap, "a part of the shared memory is no gap" },
     { spoil_gap_columns, "two places of the shared memory overlap" },
     { spoil_gap_arena, "two places of the shared memory overlap" },
     { spoil_gap_heap, "two places of the shared memory overlap" },
@@ -1013,6 +1152,9 @@ static const spoil_fact_t FACTS[] = {
     { spoil_apart, "the systems of a module do not follow each other" },
     { spoil_failures, "a module breaks a rule of the modules" },
     { spoil_ids_next, "a module breaks a rule of the modules" },
+    { spoil_ids_live, "a spawn block or a clone holds an id that its module" },
+    { spoil_range_low, "an id range takes from outside its range" },
+    { spoil_range_high, "an id range takes from outside its range" },
     { spoil_change_id, "a queued change breaks a rule of its op" },
     { spoil_clone_made, "a queued change holds a value outside its" },
     { spoil_items_step, "a queued change holds a value outside its" },

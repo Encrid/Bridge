@@ -167,7 +167,9 @@ static bool try_step(model_t *m, bool writes, rules_rng_t *r, rules_try_t *t)
         if (bridge_run_phase(m->w.h.w, "update"))
             return (kept_fail(t, "the phase failed: %s", plan_heard.error));
         take_ids(m);
+        m->names_dead = false;
         follow_frame(m, m->frame);
+        inputs_settle_doubt(m->names_dead);
         if (!model_judge_sent(m, false, t)
             || !kept_usage(&m->w.h, &m->most, t))
             return (false);
@@ -309,6 +311,7 @@ bool rules_model(rules_try_t *t)
     uint32_t early = 0;
     bool ok = true;
 
+    inputs_name_dead();
     for (uint32_t i = 0; ok && i < 8; i++) {
         ok = model_open(&m, &r, t);
         for (m.frame = 0; ok && m.frame < MODEL_FRAMES; m.frame++)

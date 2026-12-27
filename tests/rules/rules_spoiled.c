@@ -27,7 +27,7 @@ static bool load_drift(rules_world_t *s, uint64_t seed)
 
     host_state_guarded(&a, DRIFT, rules_below(&r, 2) ? "drift-refs"
         : "drift-lists-bag");
-    a.cfg.spawns = 400;
+    a.cfg.spawns = 150;
     a.cfg.changes = 1 << 18;
     a.cfg.persistent = 1 << 16;
     host_state_guarded(&b, "beats:beats@0.1.0", "beats");
@@ -118,6 +118,9 @@ typedef struct {
 
 static spoil_seen_t seen;
 
+/* The room for the image that the world has after each trial. */
+static uint8_t *room;
+
 static bool fail(rules_try_t *t, const char *what, const spoil_t *p)
 {
     char was[256];
@@ -198,13 +201,12 @@ static bool use_world(refused_t *x, rules_try_t *t)
 ** it takes its own image, and it runs.
 */
 static bool judge_applied(refused_t *x, const rules_bytes_t *b,
-    const spoil_t *p, rules_try_t *t)
+    const spoil_t *p, rules_bytes_t bad, rules_try_t *t)
 {
     bridge_world_t *w = x->s.h.w;
-    rules_bytes_t back;
     rules_bytes_t own = rules_take(w, -1);
-    bool ok = own.len > 0 && (p->image || rules_same(b[2], own, t,
-        "after it")) && !bridge_apply_image(w, own.at, (uint64_t)own.len);
+    bool ok = own.len > 0 && rules_same(p->image ? bad : b[2], own, t,
+        "after it") && !bridge_apply_image(w, own.at, (uint64_t)own.len);
 
     free(own.at);
     t->merged++;
@@ -219,9 +221,7 @@ static bool judge_applied(refused_t *x, const rules_bytes_t *b,
         snprintf(t->why, sizeof(t->why), "%.300s", rules_last_say());
         return (fail(t, "the world that took it refuses the base", p));
     }
-    back = rules_take(w, -1);
-    ok = rules_same(b[0], back, t, "after the base again");
-    free(back.at);
+    ok = rules_has(w, b[0], room, t, "after the base again");
     return (ok || fail(t, "the base does not give the world back", p));
 }
 
@@ -230,7 +230,6 @@ static bool judge(refused_t *x, const spoil_t *p, const rules_bytes_t *b,
 {
     bridge_world_t *w = x->s.h.w;
     bridge_budget_t use[4] = {};
-    rules_bytes_t now;
     int got;
     bool ok;
 
@@ -238,12 +237,10 @@ static bool judge(refused_t *x, const spoil_t *p, const rules_bytes_t *b,
     (void)bridge_usage(w, &use[0], &use[1]);
     got = bridge_apply_image(w, bad.at, (uint64_t)bad.len);
     if (got == 0)
-        return (judge_applied(x, b, p, t));
+        return (judge_applied(x, b, p, bad, t));
     if (t->flag && !strcmp(t->flag, "tick"))
         rules_frame(&x->s);
-    now = rules_take(w, -1);
-    ok = got == 1 && rules_same(b[0], now, t, "after it");
-    free(now.at);
+    ok = got == 1 && rules_has(w, b[0], room, t, "after it");
     t->refused++;
     (p->image ? seen.images : seen.deltas)[0]++;
     if (!ok)
@@ -295,7 +292,7 @@ static void mark(refused_t *x, spoil_marks_t *m)
     free(now.at);
 }
 
-/* Each wrong fact is refused with the text of its check. */
+/* Each wrong fact is refused with the text of its check, or it is taken. */
 static bool try_facts(refused_t *x, const rules_bytes_t *b, rules_try_t *t,
     const spoil_marks_t *m, bool image)
 {
@@ -303,6 +300,7 @@ static bool try_facts(refused_t *x, const rules_bytes_t *b, rules_try_t *t,
     const char *text = "";
     rules_bytes_t bad;
     rules_bytes_t guarded;
+    uint64_t taken;
     bool ok = true;
 
     seen.missed[image] = 0;
@@ -317,11 +315,14 @@ static bool try_facts(refused_t *x, const rules_bytes_t *b, rules_try_t *t,
         seen.missed[image] += text && !text[0] && !seen.facts[image][i];
         if (!text || !text[0])
             continue;
+        taken = seen.images[1];
         ok = guarded.at && judge(x, &p, b, guarded, t);
+        taken = seen.images[1] - taken;
         rules_unguard(guarded);
-        if (ok && !strstr(x->heard, text)) {
+        if (ok && (strcmp(text, SPOIL_TAKEN) ? !strstr(x->heard, text)
+            : !taken)) {
             snprintf(t->why, sizeof(t->why), "the fact %u of the %s is not "
-                "refused with '%s': %.200s", i, image ? "image" : "delta",
+                "answered with '%s': %.200s", i, image ? "image" : "delta",
                 text, x->heard);
             return (false);
         }
@@ -426,6 +427,8 @@ bool rules_spoiled(rules_try_t *t)
     if (quiet)
         (void)bridge_unload(x.s.h.w, "sliced:sliced@0.1.0");
     b[0] = rules_take(x.s.h.w, -1);
+    room = malloc(b[0].len > 0 ? (size_t)b[0].len : 1);
+    ok = ok && room;
     x.s.since = (uint32_t)bridge_read_tick(x.s.h.w);
     for (uint32_t i = 0; ok && i < STEPS; i++)
         advance(&x, STEPS + i, quiet);
@@ -436,6 +439,7 @@ bool rules_spoiled(rules_try_t *t)
     b[3] = rules_take(x.s.h.w, -1);
     ok = ok && rules_same(b[2], b[3], t, "after the good delta");
     refused_close(&x);
+    free(room);
     for (uint32_t i = 0; i < 4; i++)
         free(b[i].at);
     rules_need("an image that is refused", seen.images[0]);

@@ -73,7 +73,6 @@ void storage_merge_rows(delta_merge_t *m)
     m->left = image_u32(m->b);
     image_pad(m->b, 4);
     m->high = 0;
-    m->held = 0;
     image_put_u32(m->o, count);
     image_put_u32(m->o, 0);
     for (uint32_t i = 0; i < count && !m->d->why; i++)

@@ -58,6 +58,9 @@ void planned_tell(const test_api_t *api, uint32_t k)
     const bridge_trigger_t *t = (const bridge_trigger_t *)(api->private_base
         + list->at);
 
+    planned.told[k] = h->barriers + 1;
+    if (!planned_see_access(api, PLANNED_MOST + k))
+        planned_say(api, "strange memory", k, 2);
     if (planned.hears[k])
         planned_hear(api, k);
     for (uint32_t i = 0; !planned.hears[k] && i < list->count; i++)

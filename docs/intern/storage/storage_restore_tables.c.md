@@ -9,6 +9,7 @@ A live table must hold at most its room in rows. A table that is not live holds 
 
 A live table with no row is a kept one. Else no list holds it, and it never goes free.
 A kept table is live, has a name and has no room. Each link must be below `table_high`.
+A table that is not kept has no link and no count of empty ticks, so each world has only 1 image.
 The pass that writes clears each used table past `table_high` of the image: `docs/intern/storage/storage_clear.h.md`.
 
 ## Functions

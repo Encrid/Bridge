@@ -55,6 +55,7 @@ int inputs_load(bridge_world_t *w, const bridge_artifact_t *a)
 
     if (a)
         note_artifact(a);
+    inputs_drop(w);
     got = bridge_load(w, inputs_copy_artifacts(&copies, a, 1));
     inputs_spoil(&copies);
     return (got);
@@ -68,6 +69,7 @@ int inputs_reload(bridge_world_t *w, const bridge_artifact_t *a,
 
     for (uint32_t i = 0; a && i < count && i < MOST; i++)
         note_artifact(&a[i]);
+    inputs_drop(w);
     got = bridge_reload(w, inputs_copy_artifacts(&copies, a, count), count);
     inputs_spoil(&copies);
     return (got);

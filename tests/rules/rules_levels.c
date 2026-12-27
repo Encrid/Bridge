@@ -153,12 +153,17 @@ static bool attach_all(plan_world_t *w, const levels_state_t *s)
     return (bridge_write(w->h.w, me, edits, LEVELS_TYPES) == 0);
 }
 
-/* The systems of a phase say something at their places, in the order. */
-static bool judge_run(const levels_state_t *s, uint32_t phase,
+/*
+** The systems of a phase say something at their places, in the order. The tick
+** moves 1 time at each of their levels, and at the barrier: *Changed columns* in
+** docs/extern/bridge_abi.h.md.
+*/
+static bool judge_run(const levels_state_t *s, uint32_t phase, int64_t moved,
     rules_try_t *t)
 {
     uint32_t names[LEVELS_NAMES];
-    const uint32_t n = levels_sort(s, phase, names);
+    uint32_t ticks;
+    const uint32_t n = levels_sort(s, phase, names, &ticks);
     int64_t last = -1;
 
     for (uint32_t i = 0; i < n; i++) {
@@ -176,12 +181,15 @@ static bool judge_run(const levels_state_t *s, uint32_t phase,
                 k == end ? -1 : (int)k->place, i, phase, (int)last));
         last = k->place;
     }
-    return (true);
+    return (moved == (int64_t)ticks + 1 || kept_fail(t, "the tick moves %lld "
+        "times in phase %u, and the model has %u", (long long)moved, phase,
+        ticks + 1));
 }
 
 static bool run(plan_world_t *w, const levels_state_t *s, rules_try_t *t)
 {
     static const char *const PHASES[2] = { "update", "present" };
+    int64_t at = bridge_read_tick(w->h.w);
     bool ok = true;
 
     if (!s->loaded)
@@ -189,12 +197,13 @@ static bool run(plan_world_t *w, const levels_state_t *s, rules_try_t *t)
     plan_forget();
     if (!attach_all(w, s))
         return (kept_fail(t, "no write: %s", plan_heard.error));
-    ok = judge_run(s, LEVELS_PHASES - 1, t);
+    ok = judge_run(s, LEVELS_PHASES - 1, bridge_read_tick(w->h.w) - at, t);
     for (uint32_t p = 0; ok && p < 2; p++) {
         plan_forget();
+        at = bridge_read_tick(w->h.w);
         ok = !bridge_run_phase(w->h.w, PHASES[p]) || kept_fail(t, "%s failed: "
             "%s", PHASES[p], plan_heard.error);
-        ok = ok && judge_run(s, p, t);
+        ok = ok && judge_run(s, p, bridge_read_tick(w->h.w) - at, t);
     }
     if (!ok)
         print_state(s);

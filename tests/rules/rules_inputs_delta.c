@@ -1,0 +1,206 @@
+/*
+** Copyright (C) 2026 Enkrid
+**
+** Under the GNU Affero General Public License, version 3 only: see license.
+*/
+#include <string.h>
+
+#define INPUTS_OWN
+#include "rules_inputs.h"
+
+/*
+** A delta holds only what changed since its tick: docs/extern/bridge.h.md,
+** *bridge_take_delta*. These functions read the references and the heap of a
+** delta, and compare them with the image from before it. The form of a section
+** is in docs/intern/storage/storage_image.h.md.
+*/
+enum {
+    DELTA_WORLD = 2, DELTA_KIND = 2, DELTA_INDEX = 3, DELTA_REFS = 7,
+    DELTA_SPACE = 8
+};
+
+typedef struct {
+    const uint8_t *was;
+    const uint8_t *is;
+} delta_pair_t;
+
+static uint32_t read_u32(const uint8_t *at)
+{
+    uint32_t v;
+
+    memcpy(&v, at, sizeof(v));
+    return (v);
+}
+
+static uint64_t read_u64(const uint8_t *at)
+{
+    uint64_t v;
+
+    memcpy(&v, at, sizeof(v));
+    return (v);
+}
+
+/* The head of a delta holds 16 bytes more: its first tick, and a sum. */
+static const uint8_t *find_section(const uint8_t *image, uint32_t id)
+{
+    const uint8_t *at = image + (read_u32(image + 12) == DELTA_KIND ? 56 : 40);
+
+    while (read_u32(at) != id)
+        at += 16 + (read_u64(at + 8) + 7) / 8 * 8;
+    return (at + 16);
+}
+
+/* An entry of an image: the target, the holder, the type and the links. */
+static const uint8_t *get_entry(const uint8_t *refs, uint32_t i)
+{
+    return (refs + 16 + 32ull * (i - 1));
+}
+
+static bool is_free(const uint8_t *entry)
+{
+    return (read_u32(entry + 12) == UINT32_MAX);
+}
+
+/* The sum of the types and the targets of a holder. */
+static uint64_t sum_holder(const uint8_t *refs, uint32_t holder)
+{
+    const uint32_t n = read_u32(refs);
+    uint64_t sum = 0;
+    uint64_t v;
+
+    for (uint32_t i = 1; i < n; i++) {
+        const uint8_t *entry = get_entry(refs, i);
+
+        if (is_free(entry) || read_u32(entry + 8) != holder)
+            continue;
+        v = (uint64_t)read_u32(entry + 12) << 48;
+        v = (v ^ read_u64(entry)) * 0x9e3779b97f4a7c15ull;
+        sum += (v ^ v >> 31) | 1;
+    }
+    return (sum);
+}
+
+/* Tells if each holder of a target has the references that it had. */
+static bool is_target_same(const delta_pair_t *p, uint64_t target)
+{
+    bool same = true;
+
+    for (uint32_t k = 0; k < 2; k++) {
+        const uint8_t *refs = k ? p->is : p->was;
+        const uint32_t n = read_u32(refs);
+
+        for (uint32_t i = 1; same && i < n; i++) {
+            const uint8_t *entry = get_entry(refs, i);
+            const uint32_t holder = read_u32(entry + 8);
+
+            if (!is_free(entry) && read_u64(entry) == target)
+                same = sum_holder(p->was, holder) == sum_holder(p->is, holder);
+        }
+    }
+    return (same);
+}
+
+static void judge_refs(const delta_pair_t *p, const uint8_t *delta)
+{
+    const uint8_t *refs = find_section(delta, DELTA_REFS);
+    const uint32_t runs = read_u32(refs + 12) ? read_u32(refs + 16) : 0;
+    const uint8_t *at = refs + 24;
+
+    for (uint32_t k = 0; k < runs; k++) {
+        const uint32_t n = read_u32(at + 4);
+
+        for (uint32_t i = 0; i < n; i++) {
+            const uint8_t *entry = at + 8 + 32ull * i;
+
+            if (!is_free(entry) && is_target_same(p, read_u64(entry)))
+                inputs_doubt(read_u32(entry + 8));
+        }
+        at += 8 + 32ull * n;
+    }
+}
+
+/* The list of the blocks of the heap, after the 3 regions of the section. */
+static const uint8_t *find_heap(const uint8_t *image)
+{
+    const uint8_t *at = find_section(image, DELTA_SPACE);
+
+    at += 8 + 8ull * read_u32(at);
+    at += 8 + 8ull * read_u32(at) + 8;
+    return (at + 8 + 8ull * read_u32(at));
+}
+
+/* The block that an entry of a delta was before, or null, and the last one. */
+static const uint8_t *find_block(const uint8_t *was, const uint8_t *block,
+    uint32_t *last)
+{
+    const uint8_t *at = find_heap(was);
+    const uint32_t n = read_u32(at);
+
+    *last = 0;
+    at += 8;
+    for (uint32_t i = 0; i < n; i++) {
+        if (!memcmp(at, block + 4, 8) && read_u32(at + 16) == read_u32(block
+            + 12) && read_u64(at + 8) == read_u64(block + 16))
+            return (at);
+        *last = read_u32(at);
+        at += 24 + read_u32(at + 4);
+    }
+    return (nullptr);
+}
+
+/*
+** An entry tells a block with other bytes, or a block whose neighbor before it
+** is another one. Such a neighbor went away, or has an entry of its own.
+*/
+static void judge_heap(const uint8_t *was, const uint8_t *delta)
+{
+    const uint8_t *heap = find_heap(delta);
+    const uint32_t n = read_u32(heap + 8) ? read_u32(heap + 16) : 0;
+    const uint8_t *at = heap + 24;
+    const uint8_t *old;
+    uint32_t listed = 0;
+    uint32_t last;
+
+    for (uint32_t i = 0; i < n; i++) {
+        const uint32_t len = read_u32(at + 24) ? read_u32(at + 8) : 0;
+
+        old = find_block(was, at, &last);
+        if (old && (len ? !memcmp(old + 24, at + 32, len)
+            : last == read_u32(at) && (!last || last != listed)))
+            inputs_break("gives a delta with a block that stays, at",
+                read_u32(at + 4), 0);
+        listed = old ? 0 : read_u32(at + 4);
+        at += 32 + len;
+    }
+}
+
+/* A section comes in parts only if that is shorter than the whole section. */
+static void judge_len(const uint8_t *after, const uint8_t *delta, uint32_t id,
+    uint32_t more)
+{
+    const uint64_t is = read_u64(find_section(delta, id) - 8);
+    const uint64_t most = read_u64(find_section(after, id) - 8) + more;
+
+    if (is > most)
+        inputs_break("gives a delta with a section that is longer than whole",
+            is, most);
+}
+
+/*
+** A phase of more than 1 barrier can change a thing at one and change it back
+** at the next, so the claims are for the phases of 1 barrier.
+*/
+void inputs_judge_delta(const uint8_t *before, const uint8_t *after,
+    const uint8_t *delta)
+{
+    const delta_pair_t refs = { find_section(before, DELTA_REFS),
+        find_section(after, DELTA_REFS) };
+
+    judge_len(after, delta, DELTA_INDEX, 8);
+    judge_len(after, delta, DELTA_REFS, 0);
+    if (read_u32(find_section(after, DELTA_WORLD)) != 1
+        + read_u32(find_section(before, DELTA_WORLD)))
+        return;
+    judge_refs(&refs, delta);
+    judge_heap(before, delta);
+}

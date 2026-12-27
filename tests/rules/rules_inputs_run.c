@@ -25,6 +25,8 @@ int inputs_run_phase(bridge_world_t *w, const char *phase)
     got = bridge_run_phase(w, phase);
     cut_close(false);
     inputs_judge(w);
+    if (!got)
+        inputs_judge_tick(w);
     inputs_go_back(w, !got);
     return (got);
 }

@@ -60,6 +60,7 @@ bridge_world_t *inputs_create(const bridge_config_t *cfg,
 
 int inputs_apply(bridge_world_t *w, const void *at, uint64_t len)
 {
+    inputs_note_apply(w);
     inputs_note(at, len);
     return (bridge_apply_image(w, at, len));
 }

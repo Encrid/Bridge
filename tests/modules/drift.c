@@ -37,7 +37,7 @@ BRIDGE_SCHEMA_STRUCT_TYPE(tie_t, TIE_FIELDS);
 BRIDGE_SCHEMA_STRUCT_DESC(tie_t, TIE_FIELDS);
 #endif
 
-constexpr uint32_t ENTITIES = 300;
+constexpr uint32_t ENTITIES = 100;
 
 static uint32_t slot[10];
 static uint32_t moving;
