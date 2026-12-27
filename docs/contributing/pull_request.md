@@ -7,7 +7,10 @@ This document tells how to write a pull request that is easy to review.
 
 Make a branch from `dev` for each change, and open the pull request into `dev`.
 GitHub deletes the branch after the merge.
+
 When `dev` is ready for a release, a pull request from `dev` into `main` adds it to `main`.
+Merge it only after the run of its head ended with each of the 4 gates green on each target. Read each step in that run, not only the checks.
+
 `docs/contributing/commits.md` tells how each pull request merges.
 The rulesets of the repository protect `main` and `dev`: a change comes only through a pull request, after its required checks pass.
 

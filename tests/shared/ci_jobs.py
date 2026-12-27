@@ -13,15 +13,24 @@ from pathlib import Path
 
 # The rule of the jobs of ci.yml. Each seed draws runs of a pull request: the branch that it goes into, the end of
 # each step of each job, a scope with no group, a job that GitHub cancels or never starts, and a gate whose step does
-# not start. A run has no fault, 1 fault, or many. The program reads the jobs, the conditions and the shell text of ci.yml, evaluates each condition, and
-# runs each shell text with the bash of git. The rule: a job check passes only if each gate of each target ran and
-# passed, and it passes then. A check that GitHub skips counts as green for a required check, so it counts so here.
-# Each other line of the input cuts 1 part of ci.yml: the step Ran, the condition always(), or the test of the result.
+# not start. A run has no fault, 1 fault, or many. The program reads the jobs, the conditions and the shell text of
+# ci.yml, evaluates each condition, and runs each shell text with the bash of git. The rule: a job check passes only if
+# each gate of each target ran and passed, and it passes then. A check that GitHub skips counts as green for a required
+# check, so it counts so here.
+# A seed draws the event too. A new base starts the gates again. A new title or text starts no job: GitHub then makes no
+# check with a name of a target, so the checks of the last run stay, and that run goes on.
+# Each other line of the input cuts 1 part of ci.yml.
 ENDS = ('success', 'failure', 'cancelled')
 TARGETS = 5
 RAN = '        if: %s\n        env:\n          SCOPE'
-CUTS = {'ran': (RAN % '${{ !cancelled() }}', RAN % 'false'),
-        'always': ('    if: always()\n', ''),
+EVENTS = ('opened', 'synchronize', 'reopened', 'a new base', 'a new text')
+CUTS = {'events': (', edited]', ']'),
+        'text': (' || github.event.changes.base.ref.from)\n', ' || true)\n'),
+        'base': ("    if: github.event.action != 'edited' || github.event.changes.base.ref.from\n",
+                 "    if: github.event.action != 'edited'\n"),
+        'group': ("'gates' || github.run_id", "'gates' || 'gates'"),
+        'ran': (RAN % '${{ !cancelled() }}', RAN % 'false'),
+        'always': ('    if: always() && ', '    if: '),
         'result': ('test "$RESULT" = success', 'test "$RESULT" != failure')}
 
 
@@ -50,14 +59,22 @@ def translated(text):
     text = re.sub(r'^\$\{\{ (.*) \}\}$', r'\1', text)
     words = re.findall(r"'[^']*'|&&|\|\||==|!=|!|[(),]|[\w.-]+", text)
     names = {'&&': 'and', '||': 'or', '!': 'not', '==': '==', '!=': '!=', '(': '(', ')': ')', ',': ','}
-    calls = ('contains', 'fromJSON', 'always', 'cancelled', 'success', 'false')
+    calls = ('contains', 'fromJSON', 'always', 'cancelled', 'success', 'false', 'true')
     return compile(' '.join(names.get(word) or (word if word[0] == "'" or word in calls else 'known.get(%r, "")' % word)
                             for word in words), text, 'eval')
 
 
+# GitHub adds success() to a condition of a job that names no function of the status.
+def starts(job, known):
+    when = re.search(r'^    if: (.*)$', job, re.M)
+    text = when[1] if when else 'true'
+    return bool(value_of(text if re.search(r'(always|cancelled|success|failure)\(', text) else 'success() && (%s)' % text,
+                         known))
+
+
 def value_of(text, known):
     return eval(translated(text), {
-        'known': known, 'contains': lambda whole, part: part in whole, 'fromJSON': json.loads, 'false': False,
+        'known': known, 'contains': lambda whole, part: part in whole, 'fromJSON': json.loads, 'false': False, 'true': True,
         'always': lambda: True, 'cancelled': lambda: known['cancelled'], 'success': lambda: known['success']})
 
 
@@ -110,9 +127,34 @@ def drawn_job(draw, name, groups, only=None):
             'lost': None if end('lost', '') else name.capitalize()}
 
 
+def group_of(text, known):
+    return re.sub(r'\$\{\{ (.*?) \}\}', lambda part: str(value_of(part[1], known)),
+                  re.search(r'^  group: (.*)$', text, re.M)[1])
+
+
+def event_of(text, draw, gate, check, reach):
+    event = draw.choice(EVENTS + EVENTS[3:])
+    known = {'github.event.action': event if event in EVENTS[:3] else 'edited', 'github.ref': 'refs/pull/7/merge',
+             'github.run_id': str(draw.randrange(10 ** 9)), 'github.workflow': 'ci', 'success': True, 'cancelled': False,
+             'github.event.changes.base.ref.from': 'dev' if event == 'a new base' else ''}
+    reach[event] += 1
+    types = re.search(r'^    types: \[(.*)\]$', text, re.M)[1].split(', ')
+    faults = [] if known['github.event.action'] in types else ['%s starts no run' % event]
+    runs, last = event != 'a new text', group_of(text, {**known, 'github.event.action': 'opened'})
+    after = {**known, 'success': runs}
+    if (starts(gate, known), starts(check, after)) != (runs, runs) and not faults:
+        faults.append('%s: the gates %s' % (event, 'do not run' if runs else 'or their checks run'))
+    if (group_of(text, known) == last) != runs:
+        faults.append('%s %s the run before it' % (event, 'does not stop' if runs else 'stops'))
+    return known, faults, runs and not faults
+
+
 def run_faults(text, draw, kept, reach):
     into = draw.choice(('dev', 'main', 'main'))
     gate, check = block(text, 'gate', '  '), block(text, 'check', '  ')
+    event, faults, runs = event_of(text, draw, gate, check, reach)
+    if not runs:
+        return faults, repr(event)
     gates = value_of(re.search(r'^        gates: (.*)$', gate, re.M)[1], {'github.base_ref': into})
     groups, faults, names = draw.random() < 0.9, draw.choice(('none', 'one', 'one', 'many')), gates * TARGETS
     alone, part = draw.randrange(len(names)), draw.choice(('fetch', 'scope', 'gate', 'whole', 'lost'))
@@ -121,11 +163,10 @@ def run_faults(text, draw, kept, reach):
     ends = [(drawn['whole'], False) if drawn['whole'] != 'success' else
             job_end(steps_of(gate), name, into, drawn, kept) for name, drawn in jobs]
     result = next((end for end in ('failure', 'cancelled', 'skipped') if end in [one for one, _ in ends]), 'success')
-    when = re.search(r'^    if: (.*)$', check, re.M)
-    known = {'needs.gate.result': result, 'success': result == 'success', 'cancelled': False}
+    known = {**event, 'needs.gate.result': result, 'success': result == 'success', 'cancelled': False}
     step = steps_of(check)['Gates']
     env = {one: str(value_of(value, known)) for one, value in step['env'].items()}
-    green = passes(step['run'], env, kept) if value_of(when[1] if when else 'success()', known) else True
+    green = passes(step['run'], env, kept) if starts(check, known) else True
     want = all(whole for _, whole in ends)
     reach['green' if want else 'red'] += 1
     reach[result] += 1
@@ -134,7 +175,7 @@ def run_faults(text, draw, kept, reach):
                                        % (into, 'green' if green else 'red', result)]
     if set(gates) != ({'test', 'break', 'branches', 'leaks'} if into == 'main' else {'test'}):
         faults.append('into %s: the gates are %s' % (into, gates))
-    return faults, repr((into, jobs))
+    return faults, repr((event, into, jobs))
 
 
 def main():
@@ -145,7 +186,7 @@ def main():
         if mode != 'kept':
             assert text.count(CUTS[mode][0]) == 1, mode
             text = text.replace(*CUTS[mode])
-        reach = dict.fromkeys(('green', 'red') + ENDS + ('skipped', 'a gate that did not run'), 0)
+        reach = dict.fromkeys(('green', 'red') + EVENTS + ENDS + ('skipped', 'a gate that did not run'), 0)
         faults, digests = [], []
         for seed in seeds:
             draw = random.Random(seed)
