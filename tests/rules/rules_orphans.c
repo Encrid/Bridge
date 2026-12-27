@@ -3,9 +3,6 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
-#include <stdlib.h>
-#include <string.h>
-
 #include "rules_kept.h"
 
 /*
@@ -167,17 +164,6 @@ static bool judge(orphans_t *s, rules_try_t *t)
         "use, and the model has %u", (long long)used.references, fields));
 }
 
-static bool take_own(const orphans_t *s, rules_try_t *t)
-{
-    rules_bytes_t image = rules_take(s->w.h.w, -1);
-    const bool ok = image.at && !bridge_apply_image(s->w.h.w, image.at,
-        (uint64_t)image.len);
-
-    free(image.at);
-    return (ok || kept_fail(t, "the world refuses its own image: %s",
-        plan_heard.error));
-}
-
 /*
 ** Up to 300 entities carry a type that a destroy keeps. The unload deletes
 ** each one, and all of them stay as husks that hold only that type. So 1
@@ -224,7 +210,7 @@ static bool try_crowd(orphans_t *s, rules_rng_t *r, rules_try_t *t)
             || kept_fail(t, "husk %u of %u holds %u, and not %u", i, count,
                 now, values[i]);
     }
-    ok = ok && take_own(s, t);
+    ok = ok && kept_give(&s->w, &s->w, t);
     plan_close(&s->w);
     return (ok);
 }
@@ -249,7 +235,7 @@ bool rules_orphans(rules_try_t *t)
             ok = !bridge_unload(s.w.h.w, OTHER) || kept_fail(t, "no unload: "
                 "%s", plan_heard.error);
         }
-        ok = ok && judge(&s, t) && take_own(&s, t);
+        ok = ok && judge(&s, t) && kept_give(&s.w, &s.w, t);
         plan_close(&s.w);
         cleared += s.cleared;
         followed += s.followed;

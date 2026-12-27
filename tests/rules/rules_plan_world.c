@@ -45,6 +45,20 @@ void plan_drop_libraries(void)
         host_drop_library(held[--held_count].library);
 }
 
+/* The modules of the plans keep their memory in a slot, or take it back. */
+void plan_turn_libraries(enum plan_slot slot, bool back)
+{
+    static const char *const FILES[] = { "planned", "planned-two",
+        "planned-three", "planned-four", "sliced-get",
+        "shown", "queued" };
+    bridge_artifact_t a;
+
+    for (size_t i = 0; i < sizeof(FILES) / sizeof(*FILES); i++) {
+        host_name_module(&a, FILES[i]);
+        host_turn_library(a.bytes, slot, back);
+    }
+}
+
 static void set_room(plan_world_t *p)
 {
     bridge_budget_t *b = &p->h.cfg.budget;
@@ -192,11 +206,8 @@ void plan_state(plan_stated_t *s, const plan_world_t *p, const plan_t *plan,
     s->list = (bridge_setting_list_t){ BRIDGE_STRING, {}, plan->count,
         s->items };
     s->s = (bridge_setting_t){ "plan", BRIDGE_LIST, {}, { .l = &s->list } };
-    for (uint32_t i = 0; i < plan->count; i++) {
+    for (uint32_t i = 0; i < plan->count; i++)
         s->items[i].s = plan->lines[i];
-        if (plan->lines[i][0] == 'r' && strchr(plan->lines[i], ','))
-            inputs_run_once(true);
-    }
     state_module(&s->a, m, &s->s);
     if (p->roomy) {
         s->a.cfg.spawns = m->spawns ? m->spawns : PLAN_SPAWNS;

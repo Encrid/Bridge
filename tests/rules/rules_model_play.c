@@ -55,20 +55,6 @@ void model_clone(model_t *m, const uint32_t *w)
     }
 }
 
-/* A holder names the id in a field that clears or cascades. */
-static bool names(const model_t *m, uint32_t e, uint32_t k, uint64_t id)
-{
-    const played_layout_t *l = m->types[k].l;
-    uint64_t named;
-    bool found = false;
-
-    for (uint32_t i = 0; i < 3 && m->was[e].has >> k & 1; i++) {
-        memcpy(&named, m->was[e].v[k].bytes + l->ref_at[i], sizeof(named));
-        found = found || (l->ref[i] >= PLAYED_CLEAR && named == id);
-    }
-    return (found);
-}
-
 /* Lists the holders of entity w[1] in type w[2], as of the last barrier. */
 static void hold(model_t *m, const uint32_t *w)
 {
@@ -77,7 +63,7 @@ static void hold(model_t *m, const uint32_t *w)
     uint32_t sum = 0;
 
     for (uint32_t e = 0; alive && e < m->count; e++)
-        if (names(m, e, w[2], m->made[w[1]])) {
+        if (model_names(m, &m->was[e], w[2], m->made[w[1]])) {
             n++;
             sum += (uint32_t)m->made[e] * 0x9e3779b1u;
         }

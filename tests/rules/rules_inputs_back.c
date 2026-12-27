@@ -90,14 +90,17 @@ uint64_t inputs_take_ways(enum inputs_way way)
     return (n);
 }
 
-/* No phase goes back until the end of the seed. */
+/*
+** No phase goes back until the end of the seed. A seed stays as a whole if the
+** call comes before its first phase.
+*/
 void inputs_stay(void)
 {
     before.off = true;
-    before.stays = true;
+    before.stays |= !before.phases;
 }
 
-/* Whether the part called it since the last call. */
+/* Whether a whole seed stays, since the last call. */
 bool inputs_take_stay(void)
 {
     const bool stays = before.stays;
@@ -221,7 +224,7 @@ static void judge_apply(bridge_world_t *w, const uint8_t *at, int64_t len,
     if (bridge_apply_image(w, at, (uint64_t)len))
         inputs_break("refuses an image that it gave", 1, 0);
     else
-        is = inputs_take(w, &is_len);
+        is = take_due(w, &is_len);
     if (is && (is_len != due_len || memcmp(is, due, (size_t)is_len)))
         inputs_break("gives other bytes after it went back or on",
             (uint64_t)is_len, (uint64_t)due_len);
@@ -302,7 +305,7 @@ static bool is_waiting(bridge_world_t *w)
     inputs_count_way(INPUTS_WAITED);
     if (before.renews && !before.stopped) {
         free(before.at);
-        before.at = inputs_take(w, &before.len);
+        before.at = take_due(w, &before.len);
     }
     return (true);
 }

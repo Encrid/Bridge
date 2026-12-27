@@ -29,6 +29,7 @@ bool inputs_differ(void);
 void inputs_print(void);
 void inputs_note(const void *at, uint64_t len);
 void inputs_note_text(const char *text);
+uint64_t inputs_get_digest(void);
 
 [[nodiscard]] bridge_world_t *inputs_create(const bridge_config_t *cfg,
     bridge_sink_fn_t sink, void *ud);
@@ -67,6 +68,7 @@ bool inputs_stopped(void);
 void inputs_hear_stop(const char *text);
 void inputs_keep(bridge_world_t *w);
 void inputs_keep_first(bridge_world_t *w, const char *phase);
+void inputs_keep_end(bridge_world_t *w, int result);
 void inputs_drop_first(const bridge_world_t *w);
 bool inputs_hear_again(const char *text);
 void inputs_rerun(bridge_world_t *w);
@@ -75,12 +77,16 @@ void inputs_note_reload(const bridge_world_t *w);
 void inputs_drop(const bridge_world_t *w);
 void inputs_start_story(const bridge_world_t *w, const bridge_config_t *cfg);
 void inputs_tell_story(const bridge_world_t *w, const bridge_artifact_t *a,
-    uint32_t count);
+    uint32_t count, bool again);
 void inputs_tell_order(const bridge_world_t *w, const bridge_order_t *pairs,
     uint32_t count);
 void inputs_drop_story(const bridge_world_t *w);
 void inputs_meet_peer(bridge_world_t *w);
+const bridge_config_t *inputs_find_config(const bridge_world_t *w);
+const bridge_artifact_t *inputs_find_load(const bridge_world_t *w,
+    const char *identity, uint32_t back);
 void inputs_open_peers(void);
+void inputs_leave_orphans(bridge_world_t *w, const bridge_artifact_t *a);
 void inputs_meet(bool meets);
 void inputs_go_back(bridge_world_t *w, bool ran);
 const char *inputs_take_broken(void);

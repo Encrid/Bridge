@@ -293,6 +293,8 @@ bool rules_gaps(rules_try_t *t)
     bool ok = open_gaps(&s, &r) || kept_fail(t, "no world: %s",
         plan_heard.error);
 
+    /* A world counts the records that a gap held, also those of a run more. */
+    inputs_run_once(true);
     for (uint32_t f = 0; ok && !s.stopped && f < GAPS_FRAMES; f++) {
         const uint64_t gap = s.gap == BRIDGE_NONE ? 1 : (uint64_t)s.gap
             * 1'000'000u;
@@ -307,7 +309,7 @@ bool rules_gaps(rules_try_t *t)
         account(&s, f);
         ok = ok && judge(&s, f, t);
     }
-    ok = ok && try_platform(t->seed % 2 != 0, t);
+    ok = ok && try_platform(rules_below(&r, 2), t);
     plan_forget();
     s.said_count = 0;
     flush(&s);

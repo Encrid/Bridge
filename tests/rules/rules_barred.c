@@ -151,16 +151,6 @@ static bool load_settled(barred_t *s, uint32_t most)
         &me));
 }
 
-/* The records of the module whose text holds this one. */
-static uint32_t count_held(const char *text)
-{
-    uint32_t n = 0;
-
-    for (uint32_t i = 0; i < plan_heard.count && i < PLAN_HEARD; i++)
-        n += strstr(plan_heard.r[i].text, text) != nullptr;
-    return (n);
-}
-
 /* The records of a barrier are in the order of the loads. */
 static bool is_ordered(void)
 {
@@ -186,10 +176,10 @@ static bool judge_settled(const barred_t *s, bool fails, uint32_t count,
         s->rows * (s->slices - 1));
     snprintf(stops, sizeof(stops), "module '%s' is stopped: it reached its "
         "max_system_failures of %u", ME, most);
-    return ((count_held("changes nothing with") == some
+    return ((plan_count_text("changes nothing with") == some
         && plan_count_said(lost, ME) == some
-        && count_held("is stopped") == (count >= most)
-        && count_held(stops) == (count >= most)
+        && plan_count_text("is stopped") == (count >= most)
+        && plan_count_text(stops) == (count >= most)
         && (!fails || is_ordered()))
         || kept_fail(t, "%u slices %s %u rows, and the module failed %u of %u "
             "times: %u records, the first says '%s'", s->slices, fails

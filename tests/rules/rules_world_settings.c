@@ -34,7 +34,7 @@ static bool say_reach(world_run_t *a)
         printf("settings: seed %llu: %s reached %u\n",
             (unsigned long long)a->t->seed, WORLD_KIND[k], a->reached[k]);
         if (!a->reached[k])
-            ok = world_fail(a->t, "the kind %s was not reached",
+            ok = kept_fail(a->t, "the kind %s was not reached",
                 WORLD_KIND[k]);
     }
     return (ok);
@@ -71,7 +71,7 @@ bool rules_settings(rules_try_t *t)
     world_set_host(&a.h);
     a.h.w = bridge_create(&a.h.cfg, a.h.sink, nullptr);
     if (!a.h.w)
-        return (world_fail(t, "no world: %s", world_heard()));
+        return (kept_fail(t, "no world: %s", world_heard()));
     for (uint32_t k = 0; ok && k < WORLD_KINDS; k++)
         if (a.focus < 0 || a.focus == (int)k)
             ok = WORLD_KINDS_RUN[k](&a);

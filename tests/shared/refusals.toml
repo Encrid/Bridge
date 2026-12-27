@@ -72,7 +72,7 @@ why = "the rule memory refuses each allocation"
 [[group]]
 doc = "docs/extern/bridge_abi.h.md"
 heading = "A declaration"
-count = 41
+count = 40
 trial = "init-declare-grant"
 
 [[group]]
@@ -128,9 +128,9 @@ why = "each goes the way back of a load; the rule memory refuses the memory"
 [[group]]
 doc = "docs/extern/bridge.h.md"
 heading = "A reload"
-rest = 3
+rest = 4
 trial = "again-status"
-why = "2 of them tell what a reload did, and refuse nothing; the rule memory refuses the memory"
+why = "2 of them tell what a reload did, and refuse nothing; the rule memory refuses the memory; the parts deep and laid refuse the type with the old layout of a field"
 
 [[group]]
 doc = "docs/extern/bridge_abi.h.md"

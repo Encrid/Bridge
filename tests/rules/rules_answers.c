@@ -384,6 +384,8 @@ bool rules_answers(rules_try_t *t)
         ? 1 + (int64_t)rules_below(&r, 50) : BRIDGE_NONE };
     x.twins = rules_below(&r, 4) == 0;
     x.ended = plan_ended;
+    /* A world counts the failures of its modules, also those of a run more. */
+    inputs_run_once(true);
     w = (plan_world_t){ .clock = answers_clock, .gap = x.gap,
         .profile = rules_below(&r, 2) != 0 };
     ok = !plan_open(&w) && load_third(&w, &x, t) && load(&w, &x, 0, false, &r, t)

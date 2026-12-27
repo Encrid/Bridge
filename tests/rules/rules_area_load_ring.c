@@ -31,14 +31,14 @@ static bool check(const char *id, uint32_t ring, uint32_t frames,
         "%u", RAL_LINES - kept, ring);
     if (ral_logs(id, "line", UINT32_MAX, arg) != kept * frames
         || arg[0] != kept - 1)
-        return (ral_why(t, "'%s' of a ring of %u gave %u lines, the last %u, "
+        return (kept_fail(t, "'%s' of a ring of %u gave %u lines, the last %u, "
             "in %u frames", id, ring, ral_logs(id, "line", 0, nullptr),
             arg[0], frames));
     if (ral_count(id, text) != (kept < RAL_LINES ? frames : 0))
-        return (ral_why(t, "'%s' said '%s' %u times in %u frames", id, text,
+        return (kept_fail(t, "'%s' said '%s' %u times in %u frames", id, text,
             ral_count(id, text), frames));
     if (kept == RAL_LINES && ral_count(id, "log lines were dropped"))
-        return (ral_why(t, "'%s' dropped lines from a ring with room", id));
+        return (kept_fail(t, "'%s' dropped lines from a ring with room", id));
     return (true);
 }
 
@@ -61,11 +61,11 @@ static bool trial(rules_rng_t *r, uint32_t n, rules_try_t *t, uint32_t *seen)
         seen[rings[i] < RAL_LINES ? RAL_DROPPED : RAL_ALL]++;
         ral_state(&a, ids[i], "chatty");
         a.cfg.log_ring = 32 * rings[i];
-        ok = bridge_load(h.w, &a) == 0 || ral_why(t, "'%s' was refused: %s",
+        ok = bridge_load(h.w, &a) == 0 || kept_fail(t, "'%s' was refused: %s",
             ids[i], ral_last_error());
     }
     for (uint32_t k = 0; ok && k < frames; k++)
-        ok = ral_frame(h.w) == 0 || ral_why(t, "a frame was refused");
+        ok = ral_frame(h.w) == 0 || kept_fail(t, "a frame was refused");
     for (uint32_t i = 0; ok && i < 2; i++)
         ok = check(ids[i], rings[i], frames, t);
     ral_close(&h);

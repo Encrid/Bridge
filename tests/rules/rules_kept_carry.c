@@ -106,6 +106,39 @@ bool kept_carry(plan_world_t *w, plan_world_t *peer, int64_t since,
     return (ok);
 }
 
+/* A world takes the image of another one, or its own. */
+bool kept_give(const plan_world_t *from, const plan_world_t *to,
+    rules_try_t *t)
+{
+    const rules_bytes_t b = rules_take(from->h.w, -1);
+    const bool ok = b.len > 0 && !bridge_apply_image(to->h.w, b.at,
+        (uint64_t)b.len);
+
+    free(b.at);
+    return (ok || kept_fail(t, "a world does not take its own image, or that "
+        "of its peer: %s", plan_heard.error));
+}
+
+/* The least columns with which the world opens, near enough. */
+uint64_t kept_least(bool (*opens)(void *ud, uint64_t columns), void *ud,
+    plan_world_t *w)
+{
+    uint64_t low = 0;
+    uint64_t high = 1 << 20;
+    uint64_t mid;
+
+    while (high - low > 16) {
+        mid = low + (high - low) / 2u;
+        if (opens(ud, mid)) {
+            plan_close(w);
+            high = mid;
+        } else {
+            low = mid;
+        }
+    }
+    return (high);
+}
+
 /*
 ** Nothing changes for almost 2^29 ticks: the world takes its own image, with
 ** the tick just before a multiple of 2^29.

@@ -16,8 +16,22 @@ constexpr unsigned MOST = 4000;
 
 static uint32_t refusals;
 
-/* The image of a world that made the call as many times as did, and ran. */
-static bool twin(const swept_t *peer, bool did, rules_bytes_t *b,
+/* What a world gives at its end: its image, and what it uses of the budget. */
+typedef struct {
+    rules_bytes_t image;
+    bridge_budget_t used;
+} swept_end_t;
+
+static void end_world(const swept_t *s, swept_end_t *end)
+{
+    if (!s->w.h.w)
+        return;
+    end->image = rules_take(s->w.h.w, -1);
+    (void)bridge_usage(s->w.h.w, &end->used, nullptr);
+}
+
+/* The end of a world that made the call as many times as did, and ran. */
+static bool twin(const swept_t *peer, bool did, swept_end_t *end,
     rules_try_t *t)
 {
     static swept_t s;
@@ -27,18 +41,18 @@ static bool twin(const swept_t *peer, bool did, rules_bytes_t *b,
         ok = kept_fail(t, "%s is refused with all its memory: %s",
             SWEPT_NAMES[s.call], plan_heard.error);
     ok = ok && swept_after(&s, did, t);
-    if (ok && s.w.h.w)
-        *b = rules_take(s.w.h.w, -1);
+    if (ok)
+        end_world(&s, end);
     plan_close(&s.w);
     return (ok);
 }
 
 /* A refused call names the memory, and the world is as its twin. */
 static bool judge(swept_t *s, const char *call, unsigned at, bool did,
-    rules_bytes_t want, rules_try_t *t)
+    const swept_end_t *want, rules_try_t *t)
 {
     char what[96];
-    rules_bytes_t is = {};
+    swept_end_t is = {};
     bool ok;
 
     snprintf(what, sizeof(what), "after %s with %s %u refused, %s",
@@ -46,11 +60,16 @@ static bool judge(swept_t *s, const char *call, unsigned at, bool did,
         : "which is refused");
     if (!swept_after(s, did, t))
         return (false);
-    if (s->w.h.w)
-        is = rules_take(s->w.h.w, -1);
-    ok = !want.at || rules_same(want, is, t, what);
-    free(is.at);
-    return (ok);
+    end_world(s, &is);
+    ok = !want->image.at || rules_same(want->image, is.image, t, what);
+    free(is.image.at);
+    return (ok && (!memcmp(&want->used, &is.used, sizeof(is.used))
+        || kept_fail(t, "%s, the world uses %llu bytes of the columns and %llu "
+            "of the heap, not %llu and %llu", what,
+            (unsigned long long)is.used.columns,
+            (unsigned long long)is.used.heap,
+            (unsigned long long)want->used.columns,
+            (unsigned long long)want->used.heap)));
 }
 
 /* The text of each record has no zero byte. */
@@ -71,7 +90,7 @@ static bool says_memory(void)
 ** the plan of the refused one, and what it says of its terms is no claim.
 */
 static bool refuse(const swept_t *peer, const char *call, unsigned at,
-    const rules_bytes_t *want, bool *end, rules_try_t *t)
+    const swept_end_t *want, bool *end, rules_try_t *t)
 {
     static swept_t s;
     const bool again = at % 2 != 0;
@@ -97,7 +116,7 @@ static bool refuse(const swept_t *peer, const char *call, unsigned at,
         ok = !refused || kept_fail(t, "%s is refused again after %s %u: %s",
             SWEPT_NAMES[s.call], call, at, plan_heard.error);
     }
-    ok = ok && judge(&s, call, at, !refused, want[!refused], t);
+    ok = ok && judge(&s, call, at, !refused, &want[!refused], t);
     if (refused && s.call >= SWEPT_RELOAD && s.call <= SWEPT_RELOAD_BOTH)
         plan_heard.strange = 0;
     plan_close(&s.w);
@@ -111,7 +130,7 @@ bool rules_swept(rules_try_t *t)
     const uint64_t pair = t->seed % (6 * SWEPT_CALLS);
     const char *call = SYSTEM[pair / SWEPT_CALLS];
     const bool lies = t->flag && !strcmp(t->flag, "twice");
-    rules_bytes_t want[2] = {};
+    swept_end_t want[2] = {};
     bool end = false;
     unsigned at = 0;
     bool ok;
@@ -133,8 +152,8 @@ bool rules_swept(rules_try_t *t)
     printf("swept: seed %llu: %s, %s: %u calls, %u refusals\n",
         (unsigned long long)t->seed, SWEPT_NAMES[peer.call], call,
         at ? at - 1 : 0, refusals);
-    free(want[0].at);
-    free(want[1].at);
+    free(want[0].image.at);
+    free(want[1].image.at);
     swept_drop(&peer);
     return (ok);
 }

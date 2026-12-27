@@ -52,8 +52,7 @@ static void make(worded_t *w, rules_rng_t *r, uint32_t turn)
     bool made = false;
 
     while (!made) {
-        worded_draw(w, r, breaks);
-        w->turn = turn / B_KINDS;
+        worded_draw(w, r, turn);
         worded_write(w, r);
         made = worded_judge(w);
         made = breaks >= W_ROLES || (made && worded_spoil(w, r));

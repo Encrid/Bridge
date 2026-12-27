@@ -65,7 +65,7 @@ static uint32_t count_bytes(const posts_t *s, uint32_t type)
 
 /*
 ** The found type has no layout in the plan, so its messages hold zeros. In
-** each second seed, a message of the first frame ends at the last byte.
+** half of the seeds, a message of the first frame ends at the last byte.
 */
 static void draw(posts_t *s, rules_rng_t *r, bool ends)
 {
@@ -257,7 +257,7 @@ bool rules_posts(rules_try_t *t)
     posts_batch_t b;
     bool ok;
 
-    draw(&s, &r, t->seed % 2);
+    draw(&s, &r, rules_below(&r, 2));
     ok = load_both(&s) || kept_fail(t, "no world: %s", plan_heard.error);
     ok = ok && run_frames(&s, &lost, t);
     for (uint32_t k = 0; ok && k < POSTS_TYPES; k++)

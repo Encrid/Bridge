@@ -105,6 +105,10 @@ static void draw_one(stated_t *x, stated_one_t *row, uint32_t i)
     s->terms = rules_below(r, x->terms + 1 + (rules_below(r, 8) == 0));
     if (s->observer && !s->terms && rules_below(r, 8))
         s->terms = 1;
+    if (!i && x->turn % 6 == 2) {
+        s->observer = x->turn / 6 % 2;
+        s->terms = x->terms + 1;
+    }
     s->changes = draw_slots(r, s->change, x->types);
     s->befores = draw_slots(r, s->before, count_kind(row, i, s->observer));
 }

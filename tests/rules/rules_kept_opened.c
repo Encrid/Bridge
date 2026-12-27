@@ -40,16 +40,6 @@ static bool is_same(changes_t s[2], rules_try_t *t)
     return (ok);
 }
 
-static bool take_other(changes_t s[2])
-{
-    rules_bytes_t b = rules_take(s[0].w.h.w, -1);
-    const bool ok = b.at && !bridge_apply_image(s[1].w.h.w, b.at,
-        (uint64_t)b.len);
-
-    free(b.at);
-    return (ok);
-}
-
 /*
 ** An old world has 1 table. A young one with 2 tables takes its image. Then
 ** both open a sparse set, a table and a sparse set, up to the last place that
@@ -70,7 +60,7 @@ bool changes_open_late(rules_rng_t *r, rules_try_t *t)
         ok = ok && changes_open(&s[i], t) && !bridge_spawn(s[i].w.h.w, ME,
             s[i].ids, 3) && give(&s[i], 0, 0) && (!i || give(&s[i], 1, 1));
     }
-    ok = (ok && kept_pass(&s[0].w, tick, t) && take_other(s))
+    ok = (ok && kept_pass(&s[0].w, tick, t) && kept_give(&s[0].w, &s[1].w, t))
         || kept_fail(t, "no world with another age: %s", plan_heard.error);
     for (uint32_t i = 0; ok && i < 3; i++) {
         for (uint32_t k = 0; ok && k < 2; k++)

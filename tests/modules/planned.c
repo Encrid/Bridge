@@ -7,6 +7,24 @@
 
 planned_t planned;
 
+/*
+** The plan, with the runs that it counts and what they made. The barriers that
+** it saw stay as they are, but for the last slot: its world made none since.
+*/
+TEST_EXPORT void bridge_test_turn(uint32_t slot, bool back)
+{
+    static planned_t slots[TEST_SLOTS];
+    const planned_noted_t noted = planned.noted;
+
+    if (!back) {
+        slots[slot % TEST_SLOTS] = planned;
+        return;
+    }
+    planned = slots[slot % TEST_SLOTS];
+    if (slot + 1 < TEST_SLOTS)
+        planned.noted = noted;
+}
+
 typedef struct {
     char letter;
     void (*follow)(const test_api_t *api, planned_line_t *l);

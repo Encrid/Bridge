@@ -118,8 +118,9 @@ static uint32_t read_unapplied(void)
 }
 
 /* A world of 1 table type and 2 sparse sets, with that much of columns. */
-static bool open_with(room_world_t *s, uint64_t columns)
+static bool open_with(void *ud, uint64_t columns)
 {
+    room_world_t *s = ud;
     plan_t p = {};
     plan_module_t m = { .identity = ME, .file = "planned",
         .failures = BRIDGE_NO_LIMIT };
@@ -138,25 +139,6 @@ static bool open_with(room_world_t *s, uint64_t columns)
         return (true);
     plan_close(&s->w);
     return (false);
-}
-
-/* The least columns with which the world opens, near enough. */
-static uint64_t find_least(room_world_t *s)
-{
-    uint64_t low = 0;
-    uint64_t high = 1 << 20;
-    uint64_t mid;
-
-    while (high - low > 64) {
-        mid = low + (high - low) / 2u;
-        if (open_with(s, mid)) {
-            plan_close(&s->w);
-            high = mid;
-        } else {
-            low = mid;
-        }
-    }
-    return (high);
 }
 
 /* Attaches to entity i each type that it wants, in the edits from e. */
@@ -325,8 +307,8 @@ static bool run_clones(room_world_t *s, rules_rng_t *r, rules_try_t *t)
     uint32_t want = 1;
 
     s->clones = true;
-    if (!open_with(s, s->refs ? 1 << 20 : find_least(s) + 24
-        * rules_below(r, 60)))
+    if (!open_with(s, s->refs ? 1 << 20 : kept_least(open_with, s, &s->w)
+        + 24 * rules_below(r, 60)))
         return (s->clones = false, s->refs == 0);
     for (uint32_t i = 1; !t->why[0] && i <= ROOM_FRAMES; i++) {
         uint32_t has = 0;
@@ -363,7 +345,8 @@ static bool run_lists(room_world_t *s, rules_rng_t *r, rules_try_t *t)
     uint32_t has;
 
     s->lists = true;
-    if (!open_with(s, find_least(s) + 16 * rules_below(r, 24)))
+    if (!open_with(s, kept_least(open_with, s, &s->w)
+        + 16 * rules_below(r, 24)))
         return (s->lists = false, true);
     for (uint32_t i = 1; !t->why[0] && i <= ROOM_FRAMES; i++) {
         plan_forget();
@@ -460,7 +443,7 @@ bool rules_room(rules_try_t *t)
             s.words[k] = 1 + rules_below(&r, 16);
             bytes += 4 * s.words[k] + 8;
         }
-        least = i ? least : find_least(&s);
+        least = i ? least : kept_least(open_with, &s, &s.w);
         if (!open_with(&s, least + rules_below(&r, bytes * ROOM_IDS / 2)))
             continue;
         ok = run_trial(&s, &r, t);

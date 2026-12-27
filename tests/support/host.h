@@ -46,7 +46,11 @@ void host_thread_start(host_thread_t *t);
 void host_thread_join(host_thread_t *t);
 void host_wait_seconds(uint32_t seconds);
 
+/* An entry of a test module by which its memory goes back: host_turn_library. */
+typedef void (*host_turn_fn_t)(uint32_t slot, bool back);
+
 bool host_is_library_loaded(const char *path);
+void host_turn_library(const char *path, uint32_t slot, bool back);
 void *host_hold_library(const char *path);
 void host_drop_library(void *held);
 

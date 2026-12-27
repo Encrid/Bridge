@@ -173,8 +173,9 @@ static bool try_past(turned_t *x, rules_try_t *t)
 
 /*
 ** Changes the words of an image and of a delta in turn: docs/extern/
-** bridge.h.md, *bridge_apply_image*. 3 seeds in a row reach each place, and 7
-** give a word 7 values. With zeros, only the words of 0 change, each to 1.
+** bridge.h.md, *bridge_apply_image*. 3 seeds in a row reach each place. 7 in a
+** row give a word each of its values, and 21 a word of a thin section. Some
+** words have 2 equal values. With zeros, only the words of 0 change, each to 1.
 */
 static bool try_words(turned_t *x, uint32_t k, bool zeros, rules_try_t *t)
 {

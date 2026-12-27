@@ -174,8 +174,8 @@ static void pass_counts(deployed_t *d)
         deployed_say(d, "[budget] types of %u, rounded up to a multiple of "
             "64, is more than a count of 32 bits holds", b->types);
     } else if (rules_below(&d->r, 2)) {
-        b->tables = (uint32_t)(UINT32_MAX - sets - b->types);
-        deployed_say(d, "[budget] tables, sparse_sets and types come to "
+        b->tables = (uint32_t)(UINT32_MAX - sets - 2ull * b->types);
+        deployed_say(d, "[budget] tables, sparse_sets and 2 times types come to "
             "4294967296, which is more than a count of 32 bits holds");
     } else {
         b->tables = (uint32_t)(most - sets);
@@ -187,8 +187,9 @@ static void pass_counts(deployed_t *d)
 
 /*
 ** The tables or the sparse sets are at their limit, and not past it. With the
-** tables, the types are too: the 3 counts come to 4294967295. So the refusal
-** is that of the memory, which they make too long.
+** tables, the types are too: with 2 times the types, the counts come to
+** 4294967295, or to 1 less. So the refusal is that of the memory, which they
+** make too long.
 */
 static void reach_limits(deployed_t *d)
 {
@@ -202,7 +203,7 @@ static void reach_limits(deployed_t *d)
         b->tables = (uint32_t)((UINT64_C(1) << 31)
             * d->h.cfg.table_hash_fill / 100 - (uint64_t)b->sparse_sets - 1);
         b->types = (uint32_t)(UINT32_MAX - b->tables
-            - (uint64_t)b->sparse_sets - 1);
+            - (uint64_t)b->sparse_sets - 1) / 2;
     }
     b->sparse_sets = b->sparse_sets ? b->sparse_sets : BRIDGE_NONE;
     deployed_say(d, "[budget] cannot be satisfied: the shared memory would "

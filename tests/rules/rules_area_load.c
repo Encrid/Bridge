@@ -3,7 +3,6 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
-#include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -131,7 +130,7 @@ bool ral_create(host_t *h, rules_try_t *t)
     h->w = bridge_create(&h->cfg, h->sink, nullptr);
     if (h->w)
         return (true);
-    return (ral_why(t, "no world: %s", last_error));
+    return (kept_fail(t, "no world: %s", last_error));
 }
 
 void ral_close(host_t *h)
@@ -156,19 +155,6 @@ int ral_frame(bridge_world_t *w)
     return (update || present ? 1 : 0);
 }
 
-/* Keeps the first fault of a seed, and gives false. */
-bool ral_why(rules_try_t *t, const char *format, ...)
-{
-    va_list args;
-
-    if (t->why[0])
-        return (false);
-    va_start(args, format);
-    vsnprintf(t->why, sizeof(t->why), format, args);
-    va_end(args);
-    return (false);
-}
-
 /* Claims what bridge_list_modules gives: the modules in load order. */
 bool ral_list(bridge_world_t *w, const ral_module_t *want, uint32_t count,
     rules_try_t *t)
@@ -177,14 +163,14 @@ bool ral_list(bridge_world_t *w, const ral_module_t *want, uint32_t count,
     int n = bridge_list_modules(w, got, RAL_MOST);
 
     if (n != (int)count)
-        return (ral_why(t, "bridge_list_modules gave %d modules, and %u are "
+        return (kept_fail(t, "bridge_list_modules gave %d modules, and %u are "
             "loaded", n, count));
     for (uint32_t i = 0; i < count; i++) {
         if (!got[i].identity || strcmp(got[i].identity, want[i].identity))
-            return (ral_why(t, "module %u is '%s', not '%s'", i,
+            return (kept_fail(t, "module %u is '%s', not '%s'", i,
                 got[i].identity ? got[i].identity : "", want[i].identity));
         if (got[i].state != want[i].state)
-            return (ral_why(t, "'%s' is in state %u, not %u",
+            return (kept_fail(t, "'%s' is in state %u, not %u",
                 want[i].identity, got[i].state, want[i].state));
     }
     return (true);

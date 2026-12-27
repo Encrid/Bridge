@@ -23,6 +23,7 @@ static const rules_entry_t RULES[] = {
     { "outgrown", rules_outgrown },
     { "moved", rules_moved },
     { "swaps", rules_swaps },
+    { "versions", rules_versions },
     { "crowded", rules_crowded },
     { "halted", rules_halted },
     { "brim", rules_brim },

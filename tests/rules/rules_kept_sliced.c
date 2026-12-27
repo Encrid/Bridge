@@ -45,15 +45,6 @@ static void set_world(host_t *h, [[maybe_unused]] void *ud)
     h->cfg.track_changes = BRIDGE_TRUE;
 }
 
-static uint32_t count_said(const char *text)
-{
-    uint32_t count = 0;
-
-    for (uint32_t i = 0; i < plan_heard.count && i < PLAN_HEARD; i++)
-        count += strstr(plan_heard.r[i].text, text) != nullptr;
-    return (count);
-}
-
 /* An end that is asked for waits while the phase runs again. */
 static bool judge(const uint32_t *what, uint32_t slices, int got,
     bool *waits, rules_try_t *t)
@@ -71,10 +62,10 @@ static bool judge(const uint32_t *what, uint32_t slices, int got,
     *waits = has[3] && end;
     snprintf(want, sizeof(want), "system 'sa' failed: %s", why ? why : "");
     return ((got == (has[3] ? 3 : end ? 2 : 0)
-        && count_said("system 'sa' failed") == (why != nullptr)
-        && count_said(want) == (why != nullptr)
-        && count_said("asks for its phase again") == has[3]
-        && count_said("asks for the end of the run") == has[2])
+        && plan_count_text("system 'sa' failed") == (why != nullptr)
+        && plan_count_text(want) == (why != nullptr)
+        && plan_count_text("asks for its phase again") == has[3]
+        && plan_count_text("asks for the end of the run") == has[2])
         || kept_fail(t, "%u slices answer %u %u %u %u: the phase gives %d "
             "with %u records, and not \"%s\": %s", slices, what[0], what[1],
             what[2], what[3], got, plan_heard.count, why ? want : "",

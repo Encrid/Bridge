@@ -4,8 +4,6 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include <stdio.h>
-#include <stdlib.h>
-#include <stdlib.h>
 #include <string.h>
 
 #include "rules_kept.h"
@@ -255,18 +253,6 @@ static int load(plan_world_t *w, const relisted_bag_t *b, bool reload)
     return (plan_load(w, &p, &m));
 }
 
-/* Each block is one of the type that the rows have now, or an apply fails. */
-static bool retake(const plan_world_t *w, rules_try_t *t)
-{
-    const rules_bytes_t b = rules_take(w->h.w, -1);
-    const bool ok = b.len > 0 && !bridge_apply_image(w->h.w, b.at,
-        (uint64_t)b.len);
-
-    free(b.at);
-    return (ok || kept_fail(t, "after a reload, the world does not take its "
-        "own image: %s", plan_heard.error));
-}
-
 /* An entity comes with a row of pa:P and goes, so its table is empty. */
 static bool leave_empty(const plan_world_t *w)
 {
@@ -320,8 +306,9 @@ static bool run_trial(plan_world_t *w, relisted_t *x, rules_try_t *t)
         return (kept_fail(t, "'%s' to '%s': the reload gives %d, and the "
             "module acts %u times after the type", x->old.desc, x->now.desc,
             refused, plan_count_said("acts", RELISTED_ME)));
+    /* Each block is one of the type that the rows have now, or no apply. */
     if (!judge_rows(w, x, refused ? &x->old : &x->now, t) || !judge_empty(w, x, t)
-        || !retake(w, t))
+        || !kept_give(w, w, t))
         return (false);
     if (bridge_unload(w->h.w, RELISTED_ME))
         return (kept_fail(t, "the unload: %s", plan_heard.error));

@@ -65,7 +65,7 @@ void planned_tell(const test_api_t *api, uint32_t k)
         planned_say(api, "ran", 0, 0);
         return;
     }
-    planned.told[k] = h->barriers + 1;
+    planned.noted.told[k] = h->barriers + 1;
     if (!planned_see_access(api, PLANNED_MOST + k))
         planned_say(api, "strange memory", k, 2);
     if (planned.hears[k])

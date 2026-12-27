@@ -42,6 +42,7 @@ PANIC = re.compile(r'thread \d+ panic: ')
 UNSTARTED_ENDS = (126, 127, 0xC000007B, 0xC0000135, 0xC0000139)
 UNSTARTED = re.compile(r"error while loading shared libraries:|Library not loaded:|can't open file .+: \[Errno ")
 NONE = 'has no result'
+UNENDED = 'did not end in '
 RUN = time.strftime('%Y%m%d-%H%M%S') + '-%d-%s' % (os.getpid(), os.urandom(4).hex())
 
 
@@ -527,7 +528,7 @@ def stopped(config, run):
     if mine[WROTE]:
         return 'wrote into the build output %s' % ', '.join(mine[WROTE])
     if any(end is None for end, _ in ends):
-        return 'did not end in %d seconds' % config['test']['timeout']
+        return UNENDED + '%d seconds' % config['test']['timeout']
     return None
 
 
@@ -835,7 +836,7 @@ def uses_of(config, values, running):
 
 
 def test(config, values, outputs, groups, broken, said, copies, counted=False, failing=None, workers=1):
-    wrong, texts, uses = [], [], uses_of(config, values, {group for group, _ in groups})
+    wrong, late, texts, uses = [], [], [], uses_of(config, values, {group for group, _ in groups})
     jobs = [[(group, index, case, concurrent.futures.Future()) for index, case in enumerate(cases)]
             for group, cases in groups]
     lanes, stop, room = lanes_of(jobs, uses), threading.Event(), shared.Room(shared.floor_of(config))
@@ -874,6 +875,7 @@ def test(config, values, outputs, groups, broken, said, copies, counted=False, f
                     right += sum(ok for _, ok, _ in named)
                     count += len(named)
                     wrong += [name for name, ok, _ in named if not ok]
+                    late += [name for name, ok, how in named if not ok and how.startswith(UNENDED)]
                 print('%s: %d claims made false: %d cases failed' % (group, count, right) if broken else
                       '%s: %d cases: %d as written' % (group, count, right))
                 print('%s: its cases took %.1f s' % (group, spent), flush=True)
@@ -883,7 +885,13 @@ def test(config, values, outputs, groups, broken, said, copies, counted=False, f
     timed(slow, took, time.monotonic() - begun)
     if said:
         (Path(values['out']) / 'said.txt').write_text('\n'.join(texts), encoding='utf-8', newline='\n')
-    return wrong
+    return wrong, late
+
+
+def whole(flag, late):
+    if late:
+        die('%s: no report, because a case that its time limit ends runs only a part of the code: %s' % (
+            flag, ', '.join(late)))
 
 
 def start_of(config):
@@ -1158,7 +1166,9 @@ def measured(args):
     hits = Path(values['out']) / 'hits.bin'
     hits.write_bytes(bytes(branches.parts(probes)[1]))
     os.environ['C23_BRANCHES'] = str(hits)
-    swept(values, test(config, values, outputs, groups, False, False, 1, workers=workers_of(args, config)))
+    wrong, late = test(config, values, outputs, groups, False, False, 1, workers=workers_of(args, config))
+    swept(values, wrong)
+    whole('--branches', late)
     excepted = scoped(args, config.get('branches', {}).get('exception', []), 'path',
                       [*probes, *gaps])
     if args.group:
@@ -1221,11 +1231,13 @@ def tallied(args):
     config, values, (files, kinds), outputs, groups = counted_tree(args, phases)
     folder = Path(values['out']) / 'cases'
     cleared(folder)
-    swept(values, test(config, values, outputs, groups, False, False, 1, True, workers=workers_of(args, config)))
+    wrong, late = test(config, values, outputs, groups, False, False, 1, True, workers=workers_of(args, config))
+    swept(values, wrong)
     cases = [(case['name'], folder / group / ('%d.leaks' % index)) for group, listed in groups
              for index, case in enumerate(listed)]
     excepted = scoped(args, config.get('leaks', {}).get('exception', []), 'case', [name for name, _ in cases])
     phases.done('the cases')
+    whole('--leaks', late)
     try:
         leaks.reported(files, kinds, cases, excepted, values['system'])
     finally:
@@ -1290,8 +1302,8 @@ def main():
     for done in range(rounds):
         if rounds > 1:
             print('round %d of %d' % (done + 1, rounds))
-        wrong = test(config, values, {name: paths[0] for name, paths in made}, groups, args.broken, own, copies,
-                     failing=failing, workers=workers_of(args, config))
+        wrong, _ = test(config, values, {name: paths[0] for name, paths in made}, groups, args.broken, own, copies,
+                        failing=failing, workers=workers_of(args, config))
         if wrong:
             die(('still as written with their claims made false: ' if args.broken else 'not as written: ')
                 + ', '.join(wrong))

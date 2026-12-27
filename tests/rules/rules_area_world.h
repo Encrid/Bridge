@@ -122,7 +122,6 @@ const char *world_heard(void);
 uint32_t world_count_lines(void);
 const world_line_t *world_get_line(uint32_t i);
 
-bool world_fail(rules_try_t *t, const char *format, ...);
 void world_set_host(host_t *h);
 
 void world_start(world_table_t *t, const char *identity);

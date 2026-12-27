@@ -7,6 +7,7 @@
 
 #include "played.h"
 #include "rules_kept_doom.h"
+#include "rules_spoiled.h"
 
 constexpr uint32_t DOOM_SECTION = 6;
 
@@ -154,22 +155,15 @@ bool doom_open(doom_t *s, rules_rng_t *r, rules_try_t *t)
     return (true);
 }
 
-/* The entries of an image: their count, then 32 bytes for each, from 1. */
-static uint32_t *find_entries(rules_bytes_t b)
-{
-    uint64_t at = 0;
-
-    (void)rules_section(b, DOOM_SECTION, &at);
-    return ((uint32_t *)(void *)(b.at + at + 16));
-}
-
 /*
 ** Gives the entry of a holder of type 0 or 1 alone the id of the other type.
 ** The ids of both types are in the entries of the holders without type 2.
 */
 static bool spoil(const doom_t *s, rules_bytes_t b)
 {
-    uint32_t *refs = find_entries(b);
+    uint64_t len;
+    /* The count of the entries, then 32 bytes for each, from 1. */
+    uint32_t *refs = spoil_body(b, DOOM_SECTION, &len);
     uint32_t ids[2] = { UINT32_MAX, 0 };
     bool done = false;
 

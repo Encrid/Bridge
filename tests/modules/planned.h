@@ -46,6 +46,13 @@ typedef struct {
     uint32_t run;
 } planned_turns_t;
 
+/* The barriers of the header that the module saw. They never go back. */
+typedef struct {
+    uint32_t queued;
+    uint32_t drained;
+    uint32_t told[PLANNED_WATCHERS];
+} planned_noted_t;
+
 typedef struct {
     uint32_t types[PLANNED_MOST];
     uint32_t sizes[PLANNED_MOST];
@@ -102,9 +109,7 @@ typedef struct {
     uint64_t doomed;
     uint64_t target;
     uint32_t room;
-    uint32_t queued;
-    uint32_t drained;
-    uint32_t told[PLANNED_WATCHERS];
+    planned_noted_t noted;
     uint32_t lines_raw[PLANNED_LINES][5];
     uint32_t line_count;
     uint32_t line_run;

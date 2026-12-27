@@ -18,18 +18,18 @@ static bool check_line(world_run_t *a, const world_want_t *w, uint32_t j,
     uint8_t level = a->swap ? 7 : 6;
 
     if (strcmp(l->identity, identity) || strcmp(l->system, "show"))
-        return (world_fail(a->t, "line %u: told by %s/%s", j, l->identity,
+        return (kept_fail(a->t, "line %u: told by %s/%s", j, l->identity,
             l->system));
     if (l->len != strlen(text) || memcmp(l->text, text, strlen(text)))
-        return (world_fail(a->t, "line %u: %u bytes of text, and not '%s'",
+        return (kept_fail(a->t, "line %u: %u bytes of text, and not '%s'",
             j, l->len, text));
     if (l->level != level || l->arg[1] != arg[1]
         || (j % WORLD_EACH != 6 && l->arg[0] != arg[0]))
-        return (world_fail(a->t, "line %u: level %u, numbers %u %u", j,
+        return (kept_fail(a->t, "line %u: level %u, numbers %u %u", j,
             l->level, l->arg[0], l->arg[1]));
     if (l->barriers != first->barriers || (j >= WORLD_EACH
         && l->barriers <= world_get_line(j - WORLD_EACH)->barriers))
-        return (world_fail(a->t, "line %u: after barrier %u", j,
+        return (kept_fail(a->t, "line %u: after barrier %u", j,
             l->barriers));
     return (true);
 }
@@ -43,7 +43,7 @@ static bool check_lines(world_run_t *a, const world_want_t *w,
     printf("log: seed %llu: %u lines in %u frames\n",
         (unsigned long long)a->t->seed, count, frames);
     if (count != frames * WORLD_EACH)
-        return (world_fail(a->t, "%u lines, and %u frames tell %u", count,
+        return (kept_fail(a->t, "%u lines, and %u frames tell %u", count,
             frames, frames * WORLD_EACH));
     for (uint32_t j = 0; ok && j < count; j++)
         ok = check_line(a, w, j, identity);
@@ -57,7 +57,7 @@ static bool load_log(world_run_t *a, const world_table_t *tab)
     world_set_host(&a->h);
     a->h.w = bridge_create(&a->h.cfg, a->h.sink, nullptr);
     if (!a->h.w)
-        return (world_fail(a->t, "no world: %s", world_heard()));
+        return (kept_fail(a->t, "no world: %s", world_heard()));
     host_state_guarded(&art, tab->identity, "settings");
     art.cfg.spawns = 32;
     art.cfg.persistent = 64;
@@ -66,7 +66,7 @@ static bool load_log(world_run_t *a, const world_table_t *tab)
     art.cfg.setting_count = tab->count;
     if (!bridge_load(a->h.w, &art))
         return (true);
-    return (world_fail(a->t, "the module did not load: %s", world_heard()));
+    return (kept_fail(a->t, "the module did not load: %s", world_heard()));
 }
 
 bool rules_log(rules_try_t *t)

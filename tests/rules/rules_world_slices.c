@@ -32,15 +32,15 @@ static bool check_frame(world_run_t *a, uint32_t slices, bool last)
         if (l->len != 3 || memcmp(l->text, "sum", 3))
             continue;
         if (l->arg[0] >= slices)
-            return (world_fail(a->t, "a sum of slice %u", l->arg[0]));
+            return (kept_fail(a->t, "a sum of slice %u", l->arg[0]));
         seen[l->arg[0]]++;
         if (last && l->arg[1] != get_sum(l->arg[0], slices) + a->swap)
-            return (world_fail(a->t, "slice %u of %u sums %u", l->arg[0],
+            return (kept_fail(a->t, "slice %u of %u sums %u", l->arg[0],
                 slices, l->arg[1]));
     }
     for (uint32_t s = 0; s < slices; s++)
         if (seen[s] != 1)
-            return (world_fail(a->t, "slice %u of %u ran %u times in a "
+            return (kept_fail(a->t, "slice %u of %u ran %u times in a "
                 "frame", s, slices, seen[s]));
     return (true);
 }
@@ -51,13 +51,13 @@ static bool load_sliced(world_run_t *a, uint32_t slices)
 
     a->h.w = bridge_create(&a->h.cfg, a->h.sink, nullptr);
     if (!a->h.w)
-        return (world_fail(a->t, "no world: %s", world_heard()));
+        return (kept_fail(a->t, "no world: %s", world_heard()));
     host_state_guarded(&art, "sliced:sliced@0.1.0", "sliced-get");
     art.cfg.split = (uint8_t)slices;
     art.cfg.spawns = 16;
     if (!bridge_load(a->h.w, &art))
         return (true);
-    return (world_fail(a->t, "the module did not load: %s", world_heard()));
+    return (kept_fail(a->t, "the module did not load: %s", world_heard()));
 }
 
 bool rules_slices(rules_try_t *t)

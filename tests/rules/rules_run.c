@@ -32,6 +32,10 @@ static uint32_t need_count;
 
 /* What the worlds of all parts of this run did: rules_inputs.h. */
 static uint64_t ways[INPUTS_WAYS];
+
+/* The seeds of a part whose worlds go back, and those of them that stay. */
+static uint32_t backs;
+static uint32_t stays;
 static const char *const WAYS[INPUTS_WAYS] = { "went back",
     "went on by a delta", "waited", "ran again" };
 
@@ -89,6 +93,8 @@ static bool run_seed(const char *name, rules_rule_fn_t run, rules_try_t *t,
     inputs_start();
     inputs_go_on(BACK & kind);
     good = run(t) && !t->why[0];
+    backs += (BACK & kind) != 0;
+    stays += inputs_take_stay() && BACK & kind;
     broken = inputs_take_broken();
     if (good && broken[0])
         snprintf(t->why, sizeof(t->why), "%s", broken);
@@ -127,11 +133,11 @@ static bool runs_phases(const char *name, const rules_part_t *part,
 
 /*
 ** Tells what the worlds of a part did for the claims that move a world. A part
-** that runs phases must have a world that goes back, or call inputs_stay.
+** that runs phases must have a world that goes back, or call inputs_stay in
+** each seed whose worlds go back.
 */
 static void tell_ways(const char *name, const rules_part_t *part)
 {
-    const bool stays = inputs_take_stay();
     uint64_t back = 0;
     uint64_t n;
 
@@ -143,7 +149,7 @@ static void tell_ways(const char *name, const rules_part_t *part)
         printf("%s %s: %llu", i ? "," : "", WAYS[i], (unsigned long long)n);
     }
     printf("\n");
-    if (part && !part->idle && !stays)
+    if (part && !part->idle && (!backs || stays < backs))
         rules_need("a world that goes back", back);
 }
 
@@ -184,6 +190,7 @@ int rules_run_part(const char *name, rules_rule_fn_t run,
     uint64_t failed = 0;
 
     need_count = 0;
+    backs = stays = 0;
     plan_room = (plan_room_t){};
     inputs_open();
     (void)inputs_take_phases();

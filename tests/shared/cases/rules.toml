@@ -247,5 +247,5 @@ name = "rules-exact"
 run = ["{out}/rules{exe}"]
 claims = { status = 0 }
 rows = [
-    { name = "bridge_take_image-a-seed-gives-the-same-hash-in-each-process", kind = "format", in = "determinism --seeds 3", claims = { line = ["determinism: seed 1: hash 3392b6a34417b202", "determinism: seed 2: hash 8e47f2ad54c3861c", "determinism: seed 3: hash 7aedd26d4cbf6398"], lacks = ["FAIL"] }, false = "determinism --seeds 3 other" },
+    { name = "bridge_take_image-a-seed-gives-the-same-hash-in-each-process", kind = "format", in = "determinism --seeds 3", claims = { line = ["determinism: seed 1: hash c259d414acb32389", "determinism: seed 2: hash bbc6b05903749409", "determinism: seed 3: hash be7b8e00fc4d2800"], lacks = ["FAIL"] }, false = "determinism --seeds 3 other" },
 ]

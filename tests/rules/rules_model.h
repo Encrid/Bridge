@@ -156,6 +156,9 @@ void model_draw_systems(model_t *m, rules_rng_t *r);
 uint32_t model_draw_query(const model_t *m, rules_rng_t *r,
     model_query_t *q);
 
+bool model_names(const model_t *m, const model_entity_t *x, uint32_t k,
+    uint64_t id);
+void model_hear_ids(uint64_t made[PLAYED_MADE], uint32_t *count);
 void model_begin(model_t *m);
 void model_call(model_t *m, const uint32_t *w);
 void model_change(model_t *m, uint32_t e, const uint32_t *w);

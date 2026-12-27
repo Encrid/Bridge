@@ -55,7 +55,7 @@ static uint32_t get_removed(const model_t *m, const model_watcher_t *k,
 }
 
 /* The entity x has a field that clears or cascades, and that names id. */
-static bool names(const model_t *m, const model_entity_t *x, uint32_t k,
+bool model_names(const model_t *m, const model_entity_t *x, uint32_t k,
     uint64_t id)
 {
     const played_layout_t *l = m->types[k].l;
@@ -81,7 +81,8 @@ static bool is_within(const model_t *m, const model_entity_t *a,
         l = m->types[i / 3].l;
         memcpy(&id, a->v[i / 3].bytes + l->ref_at[i % 3], sizeof(id));
         if (id && l->ref[i % 3] >= PLAYED_CLEAR)
-            ok = ok && (names(m, b, i / 3, id) || !names(m, a, i / 3, id));
+            ok = ok && (model_names(m, b, i / 3, id)
+                || !model_names(m, a, i / 3, id));
     }
     return (ok);
 }

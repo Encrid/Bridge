@@ -51,7 +51,9 @@ bool rules_reclone(rules_try_t *t)
     s.given[HANDOVER_AGAIN] = rules_below(&r,
         (uint32_t)s.given[HANDOVER_COUNT] + 1);
     s.given[HANDOVER_UNDONE] = rules_next(&r) & rules_next(&r) & 0xffffff;
-    s.paired = t->seed % 2 == 0;
+    s.paired = rules_below(&r, 2);
+    /* Only the init of the second module declares its mark. */
+    inputs_meet(!s.paired);
     ok = ok && load(&s, false, t) && load(&s, true, t)
         && check(&s, "the reload", t) && check(&s, "the next phase", t);
     plan_close(&s.w);

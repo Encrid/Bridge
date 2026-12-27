@@ -134,7 +134,7 @@ static bool sees_set(const test_api_t *api, uint32_t k)
 /* Notes that this instance queues a change before the next barrier. */
 void planned_queue(const test_api_t *api)
 {
-    planned.queued = test_get_header(api)->barriers + 1;
+    planned.noted.queued = test_get_header(api)->barriers + 1;
 }
 
 /*
@@ -160,7 +160,7 @@ static bool sees_room(const test_api_t *api)
     const bridge_header_t *h = test_get_header(api);
 
     return (planned.watcher_count || planned.raw_count
-        || planned.queued == h->barriers + 1
+        || planned.noted.queued == h->barriers + 1
         || h->changes_left == planned.room);
 }
 
@@ -175,10 +175,10 @@ bool planned_see_scratch(const test_api_t *api, uint32_t k)
     const bridge_slice_t *s = (const bridge_slice_t *)(api->private_base
         + BRIDGE_SLICE_AT);
     const bool first = !(planned.sliced[k] && s->slice)
-        && !planned.actor_count && planned.drained != h->barriers + 1;
+        && !planned.actor_count && planned.noted.drained != h->barriers + 1;
 
     if (first)
-        planned.drained = h->barriers + 1;
+        planned.noted.drained = h->barriers + 1;
     return (!first || !h->scratch_used);
 }
 
@@ -193,7 +193,7 @@ static bool sees_lists(const test_api_t *api)
     for (uint32_t i = 0; ok && i < planned.watcher_count
         && i < PLANNED_WATCHERS; i++)
         ok = !lists[planned.watchers[i]].count
-            || planned.told[i] == h->barriers;
+            || planned.noted.told[i] == h->barriers;
     return (ok);
 }
 
