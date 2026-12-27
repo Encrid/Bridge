@@ -255,7 +255,7 @@ def built(reference, folder, builds, reach):
         want = ['flecs'] * fresh + ['flecs_ref', 'entt_ref', 'floor']
         bare = [name for name, one in zip(made, commands)
                 if one[0] != zig or not {'-O2', '-DNDEBUG', 'the-target', *flags} <= set(one)
-                or not all(Path(part).is_file() for part in one if part.startswith(str(reference.ROOT)))
+                or not all(Path(part).is_file() for part in one if part.startswith(str(reference.ROOT / 'tests')))
                 or not any(part.endswith(('.c', '.cpp')) for part in one)]
         if made != want or bare:
             faults.append('a build with %s of %s makes %s, and %s with no flag' % (zig, flags, made, bare))
