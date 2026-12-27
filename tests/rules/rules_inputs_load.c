@@ -4,7 +4,7 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #define INPUTS_OWN
-#include "rules_inputs.h"
+#include "rules_plan.h"
 #include "rules_inputs_copy.h"
 
 /* The most items of a list that is read: a rule can state a false count. */
@@ -59,7 +59,7 @@ int inputs_load(bridge_world_t *w, const bridge_artifact_t *a)
     inputs_drop_first(w);
     got = bridge_load(w, inputs_copy_artifacts(&copies, a, 1));
     if (!got)
-        inputs_tell_story(w, a, 1);
+        inputs_tell_story(w, a, 1, false);
     inputs_spoil(&copies);
     return (got);
 }
@@ -76,8 +76,12 @@ int inputs_reload(bridge_world_t *w, const bridge_artifact_t *a,
     inputs_note_reload(w);
     got = bridge_reload(w, inputs_copy_artifacts(&copies, a, count), count);
     if (!got) {
-        inputs_tell_story(w, a, count);
+        inputs_tell_story(w, a, count, true);
+        plan_turn_libraries(PLAN_BESIDE, false);
+        inputs_leave_orphans(w, a);
+        plan_turn_libraries(PLAN_BESIDE, true);
         inputs_meet_peer(w);
+        plan_turn_libraries(PLAN_BESIDE, true);
     }
     inputs_spoil(&copies);
     return (got);

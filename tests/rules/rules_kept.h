@@ -61,13 +61,17 @@ bool written_end(written_t *s, rules_rng_t *r, rules_try_t *t);
 bool room_left(rules_try_t *t);
 bool kept_carry(plan_world_t *w, plan_world_t *peer, int64_t since,
     rules_try_t *t);
+bool kept_give(const plan_world_t *from, const plan_world_t *to,
+    rules_try_t *t);
+uint64_t kept_least(bool (*opens)(void *ud, uint64_t columns), void *ud,
+    plan_world_t *w);
 bool kept_age(plan_world_t *w, rules_rng_t *r, rules_try_t *t);
 bool kept_pass(plan_world_t *w, uint32_t tick, rules_try_t *t);
-bool kept_fail(rules_try_t *t, const char *format, ...);
 
 bool rules_sought(rules_try_t *t);
 bool rules_kept_orphan(uint32_t draw, rules_try_t *t);
 bool rules_kept_alone(uint32_t draw, rules_try_t *t);
+bool rules_kept_synced(uint32_t draw, rules_try_t *t);
 bool rules_filtered(rules_try_t *t);
 bool rules_aging(rules_try_t *t);
 bool rules_leaves(rules_try_t *t);
@@ -85,7 +89,7 @@ bool rules_kept_chained(rules_rng_t *r, rules_try_t *t);
 bool rules_kept_removed(rules_rng_t *r, rules_try_t *t);
 bool rules_kept_refilled(rules_rng_t *r, rules_try_t *t);
 bool rules_kept_held(rules_rng_t *r, rules_try_t *t);
-bool rules_kept_versions(rules_rng_t *r, rules_try_t *t);
+bool rules_versions(rules_try_t *t);
 bool rules_kept_reused(uint32_t draw, rules_try_t *t);
 bool rules_kept_spread(rules_rng_t *r, rules_try_t *t);
 bool rules_kept_laid(rules_rng_t *r, rules_try_t *t);

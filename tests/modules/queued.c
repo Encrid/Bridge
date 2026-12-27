@@ -21,8 +21,14 @@ BRIDGE_SCHEMA_STRUCT_DESC(qwide_t, QWIDE_FIELDS);
 static const uint32_t FOUR[4] = { 1, 2, 3, 4 };
 static uint32_t slot[6];
 static uint64_t first;
-static uint64_t lone;
-static uint64_t bagged;
+
+/* What the first runs take from an entity. */
+static struct {
+    uint64_t lone;
+    uint64_t bagged;
+} due;
+
+TEST_TURN(due);
 
 BRIDGE_EXPORT(start) int start(void)
 {
@@ -33,9 +39,9 @@ BRIDGE_EXPORT(start) int start(void)
     BRIDGE_ATTACH(first, slot[3], wide);
     BRIDGE_ATTACH(id, slot[1], mark);
     BRIDGE_ATTACH(id, slot[5], mark);
-    if (lone)
-        bridge_detach(lone, slot[1]);
-    lone = 0;
+    if (due.lone)
+        bridge_detach(due.lone, slot[1]);
+    due.lone = 0;
     return (0);
 }
 
@@ -56,9 +62,9 @@ BRIDGE_EXPORT(react) int react(void)
     (void)bridge_clone(BRIDGE_STATE(bridge_clone_t, 2, from, out));
     bridge_detach(first, slot[3]);
     bridge_send(slot[2], bridge_put(&hit, sizeof(hit)));
-    if (bagged)
-        bridge_detach(bagged, slot[0]);
-    bagged = 0;
+    if (due.bagged)
+        bridge_detach(due.bagged, slot[0]);
+    due.bagged = 0;
     return (0);
 }
 
@@ -99,12 +105,12 @@ BRIDGE_EXPORT(init) int init(void)
     qmark_t mark = { 2 };
 
     first = bridge_spawn();
-    lone = bridge_spawn();
+    due.lone = bridge_spawn();
     (void)declare();
     bag.items.head = (bridge_items_t){ bridge_put(FOUR, sizeof(FOUR)), 4 };
-    BRIDGE_ATTACH(lone, slot[0], bag);
-    BRIDGE_ATTACH(lone, slot[1], mark);
-    bagged = lone;
+    BRIDGE_ATTACH(due.lone, slot[0], bag);
+    BRIDGE_ATTACH(due.lone, slot[1], mark);
+    due.bagged = due.lone;
     return (0);
 }
 

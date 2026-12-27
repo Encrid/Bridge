@@ -101,8 +101,9 @@ static bool load_third(strips_t *s)
 }
 
 /* A world with that much of columns, or false if it has no room. */
-static bool open_with(strips_t *s, uint64_t columns)
+static bool open_with(void *ud, uint64_t columns)
 {
+    strips_t *s = ud;
     const plan_module_t a = { .identity = FIRST, .file = "planned" };
     plan_t p = {};
 
@@ -121,23 +122,6 @@ static bool open_with(strips_t *s, uint64_t columns)
         return (true);
     plan_close(&s->w);
     return (false);
-}
-
-static uint64_t find_least(strips_t *s)
-{
-    uint64_t low = 0;
-    uint64_t high = 1 << 20;
-    uint64_t mid;
-
-    while (high - low > 16) {
-        mid = low + (high - low) / 2u;
-        if (open_with(s, mid)) {
-            plan_close(&s->w);
-            high = mid;
-        } else
-            low = mid;
-    }
-    return (high);
 }
 
 /* How many rows of the unload the record tells of, or 0 with no record. */
@@ -331,7 +315,7 @@ static bool run_beside(strips_t *s, rules_rng_t *r, rules_try_t *t)
             .words = 1 + rules_below(r, 16),
             .both = 1 + rules_below(r, STRIPS_IDS / 2),
             .alone = 1 + rules_below(r, STRIPS_IDS / 2) };
-        if (!open_with(s, i % 2 ? find_least(s) : 1 << 16))
+        if (!open_with(s, i % 2 ? kept_least(open_with, s, &s->w) : 1 << 16))
             continue;
         ok = strip_beside(s, t);
         plan_close(&s->w);
@@ -387,6 +371,7 @@ bool rules_strips(rules_try_t *t)
 {
     static strips_t s;
     static uint32_t apart;
+    static uint32_t values;
     static uint32_t bare;
     static uint32_t tags;
     rules_rng_t r = { t->seed ^ 0xcbbb9d5dc1059ed8ull };
@@ -400,8 +385,8 @@ bool rules_strips(rules_try_t *t)
             STRIPS_IDS / 2) };
         s.alone = i % 4 < 2 ? 0 : 1 + rules_below(&r, STRIPS_IDS / 2);
         s.third = i % 8 == 6;
-        if (!open_with(&s, i % 4 ? find_least(&s) + 8 * rules_below(&r, 64)
-            : 1 << 16))
+        if (!open_with(&s, i % 4 ? kept_least(open_with, &s, &s.w)
+            + 8 * rules_below(&r, 64) : 1 << 16))
             continue;
         plan_forget();
         since = (uint32_t)bridge_read_tick(s.w.h.w);
@@ -411,9 +396,13 @@ bool rules_strips(rules_try_t *t)
         apart += s.policy == BRIDGE_STRIP && told;
         bare += s.policy == BRIDGE_DELETE && told;
         ok = ok && judge(&s, told, true, t)
-            && judge_left(&s, since, i % 4 == 0, t) && (i % 4 || strip_again(&s, t))
-            && (i % 4 != 2 || ((!told || write_apart(&s, t))
-            && strip_both(&s, t))) && run_first(&s, t);
+            && judge_left(&s, since, i % 4 == 0, t)
+            && (i % 4 || strip_again(&s, t));
+        if (ok && i % 4 == 2 && told) {
+            ok = write_apart(&s, t);
+            values++;
+        }
+        ok = ok && (i % 4 != 2 || strip_both(&s, t)) && run_first(&s, t);
         plan_close(&s.w);
     }
     for (uint32_t i = 0; ok && i < STRIPS_TAGS; i++) {
@@ -428,6 +417,7 @@ bool rules_strips(rules_try_t *t)
     ok = ok && run_beside(&s, &r, t);
     rules_need("a strip of a tag", tags);
     rules_need("a strip with no room to join the rows", apart);
+    rules_need("new values in 2 tables with no room", values);
     rules_need("a delete with no room for the husks", bare);
     return (ok);
 }

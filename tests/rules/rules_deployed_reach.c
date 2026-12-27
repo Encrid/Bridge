@@ -9,26 +9,34 @@
 #include "rules_deployed.h"
 
 constexpr uint64_t REACH = UINT64_C(1) << 32;
+constexpr int64_t NO_ADDRESSES = INT64_C(1) << 62;
 
-/* The bytes that a refusal of the shared memory states, or 0 with none. */
-static uint64_t ask_len(uint64_t columns)
+/*
+** The bytes that a refusal of the shared memory states after its text, or 0.
+** The backend asks for more addresses than a system has. So the system refuses
+** each memory that is short enough, and no memory is taken: the other programs
+** of the machine keep theirs.
+*/
+static uint64_t ask_len(uint64_t columns, const char *text)
 {
-    static const char TEXT[] = "[budget] cannot be satisfied: the shared "
-        "memory would be ";
+    bridge_setting_t shape[4];
     unsigned long long len = 0;
     const char *at;
     bridge_world_t *w;
     host_t h;
 
     host_init(&h);
+    memcpy(shape, h.backends[0].settings, sizeof(shape));
+    shape[1].v.i = NO_ADDRESSES;
+    h.backends[0].settings = shape;
     h.cfg.budget.columns = columns;
     plan_forget();
     w = bridge_create(&h.cfg, plan_hear, nullptr);
     if (w)
         (void)bridge_destroy(w);
-    at = strstr(plan_heard.error, TEXT);
+    at = strstr(plan_heard.error, text);
     if (at)
-        (void)sscanf(at + sizeof(TEXT) - 1, "%llu", &len);
+        (void)sscanf(at + strlen(text), "%llu", &len);
     return (len);
 }
 
@@ -36,24 +44,27 @@ static uint64_t ask_len(uint64_t columns)
 ** An offset of 32 bits reaches a shared memory of 4 GiB, and none that is
 ** longer: docs/extern/bridge.h.md, *bridge_budget_t*. The most columns are too
 ** long by the parts before them, rounded up to whole granules. Without that
-** excess, the memory is 4 GiB: then only the system can refuse it. No page of
-** that world is written. 1 granule more is too long.
+** excess, the memory is 4 GiB: then only the system refuses it. 1 granule more
+** is too long.
 */
 bool deployed_reach(rules_try_t *t)
 {
-    const uint64_t most = ask_len(UINT32_MAX);
+    static const char LONG[] = "[budget] cannot be satisfied: the shared "
+        "memory would be ";
+    static const char GIVES[] = "[budget] cannot be satisfied: the operating "
+        "system would not give ";
+    const uint64_t most = ask_len(UINT32_MAX, LONG);
     const uint64_t over = most - REACH;
     uint64_t columns = REACH - over + HOST_TESTS_GRANULE;
-    uint64_t len;
 
     if (most <= REACH || over >= REACH)
         return (kept_fail(t, "columns of 4294967295 bytes: %s",
             plan_heard.error));
-    if (ask_len(REACH - over))
+    if (ask_len(REACH - over, GIVES) != REACH)
         return (kept_fail(t, "a shared memory of 4 GiB is refused: %s",
             plan_heard.error));
     columns = columns < REACH ? columns : UINT32_MAX;
-    len = ask_len(columns);
-    return (len == REACH + HOST_TESTS_GRANULE || kept_fail(t, "a shared "
-        "memory of 4 GiB and 1 granule says %s", plan_heard.error));
+    return (ask_len(columns, LONG) == REACH + HOST_TESTS_GRANULE
+        || kept_fail(t, "a shared memory of 4 GiB and 1 granule says %s",
+            plan_heard.error));
 }

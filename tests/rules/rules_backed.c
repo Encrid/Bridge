@@ -121,15 +121,17 @@ static bool try_kept(backed_t *b, rules_try_t *t)
 
 /*
 ** No system has the addresses for a reservation of 2^48 bytes or more, or for
-** the largest guard. The block that it would not give is a whole number of
-** granules: docs/extern/bridge_backend.h.md, *memory_get_shape*.
+** the largest guard. The first seed has a granule of the most, which is good.
+** The block that it would not give is a whole number of granules:
+** docs/extern/bridge_backend.h.md, *memory_get_shape*.
 */
 static bool try_far(backed_t *b, rules_try_t *t)
 {
     static const char *const GIVES = "would not give ";
     const int64_t far = 1ll << (48 + rules_below(&b->r, 15));
     const bool guard = rules_below(&b->r, 4) == 0;
-    const uint64_t granule = 1ull << (16 + rules_below(&b->r, 15));
+    const uint64_t granule = 1ull << (t->seed == t->first ? 30
+        : 16 + rules_below(&b->r, 15));
     const char *asked;
     char end[64];
 
@@ -153,22 +155,6 @@ static bool try_far(backed_t *b, rules_try_t *t)
         "operating system would not give ") && (guard || plan_said(end))) || kept_fail(t,
         "a reservation of %lld bytes says \"%s\"", (long long)far,
         plan_heard.error));
-}
-
-/* A granule of the most is good, if the system has the memory for it. */
-static bool try_most(backed_t *b, rules_try_t *t)
-{
-
-    b->h.backends[1].library = BRIDGE_TESTS_PATH;
-    (void)backed_draw_capabilities(b);
-    b->can[0].v.i &= ~(int64_t)BACKED_COPY;
-    b->can[3].v.i = 1ll << 30;
-    b->h.w = bridge_create(&b->h.cfg, plan_hear, nullptr);
-    if (b->h.w)
-        (void)bridge_destroy(b->h.w);
-    return (b->h.w || plan_said("the operating system would not give")
-        || kept_fail(t, "a granule of 1073741824 is refused: %s",
-            plan_heard.error));
 }
 
 /* A granule, a reservation or a guard past its most, or an odd granule. */
@@ -220,13 +206,11 @@ bool rules_backed(rules_try_t *t)
         ok = TRIES[kind](&b, t);
         reached[kind]++;
     }
-    for (uint32_t i = 0; i < 2; i++) {
-        memset(&b, 0, sizeof(b));
-        b.r.state = t->seed;
-        host_init(&b.h);
-        plan_forget();
-        ok = ok && (i ? try_far : try_most)(&b, t);
-    }
+    memset(&b, 0, sizeof(b));
+    b.r.state = t->seed;
+    host_init(&b.h);
+    plan_forget();
+    ok = ok && try_far(&b, t);
     host_drop_library(held);
     printf("backed: seed %llu: %u libraries, %u lists of settings, %u "
         "backends, %u spans\n", (unsigned long long)t->seed, reached[0],

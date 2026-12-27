@@ -8,30 +8,37 @@
 #include <string.h>
 
 #define INPUTS_OWN
-#include "rules_inputs.h"
+#include "rules_plan.h"
 
 constexpr uint32_t PHASE = 32;
 constexpr uint32_t RERUNS = 2;
 constexpr int MODULES = INPUTS_MODULES;
 constexpr uint32_t AT_SHAPE = 32;
 
-/* The first image of a world with its modules of now, and a phase of it. */
+/*
+** The first image of a world with its modules of now, a phase of it, and the
+** image and the answer after that phase.
+*/
 static struct {
     const void *w;
     uint8_t *at;
     int64_t len;
+    uint8_t *end;
+    int64_t end_len;
+    int result;
     char phase[PHASE];
     uint32_t modules;
     bool runs;
     bool strange;
     bool once;
     bool reloaded;
+    bool ran;
 } first;
 
 /*
 ** A module of the part counts its runs in its own memory, which no image has,
-** and acts by that count. So a second run is another one. A plan with a line
-** `r` of more than 1 answer does so: plan_state.
+** and acts by that count. So a second run is another one. A module of a plan
+** does so too, but it goes back with its world: plan_turn_libraries.
 */
 void inputs_run_once(bool once)
 {
@@ -44,7 +51,8 @@ void inputs_drop_first(const bridge_world_t *w)
     if (first.w != w)
         return;
     free(first.at);
-    first.at = nullptr;
+    free(first.end);
+    first.at = first.end = nullptr;
     first.w = nullptr;
 }
 
@@ -73,11 +81,23 @@ void inputs_keep_first(bridge_world_t *w, const char *phase)
     if (first.at || !phase || strlen(phase) >= PHASE || !inputs_moves()
         || first.once || inputs_stopped())
         return;
+    plan_turn_libraries(PLAN_FIRST, false);
     first.at = inputs_take(w, &first.len);
     first.w = w;
     first.reloaded = false;
+    first.ran = false;
     first.modules = sum_modules(w);
     (void)snprintf(first.phase, PHASE, "%s", phase);
+}
+
+/* Keeps what the first phase gave, right after it. */
+void inputs_keep_end(bridge_world_t *w, int result)
+{
+    if (first.w != w || first.ran)
+        return;
+    first.ran = true;
+    first.end = inputs_stopped() ? nullptr : inputs_take(w, &first.end_len);
+    first.result = result;
 }
 
 /*
@@ -90,7 +110,10 @@ bool inputs_hear_again(const char *text)
     return (first.runs);
 }
 
-/* The world goes back to its first image, and runs its first phase again. */
+/*
+** The world goes back to its first image, and runs its first phase again. After
+** a reload, its modules have the plan that they have at the end of the world.
+*/
 static uint8_t *run_again(bridge_world_t *w, int64_t *len, int *result)
 {
     uint8_t *is;
@@ -105,11 +128,31 @@ static uint8_t *run_again(bridge_world_t *w, int64_t *len, int *result)
         inputs_break("gives another image after it went back to its first",
             (uint64_t)*len, (uint64_t)first.len);
     free(is);
+    plan_turn_libraries(first.reloaded ? PLAN_LAST : PLAN_FIRST, true);
     *result = bridge_run_phase(w, first.phase);
     return (inputs_take(w, len));
 }
 
-/* It does the same each time, and its modules see no wrong place. */
+static void judge_same(const uint8_t *is, int64_t len, const uint8_t *was,
+    int64_t was_len)
+{
+    if (!is != !was || (is && (len != was_len || memcmp(is, was,
+        (size_t)len))))
+        inputs_break("does not run again as it ran", (uint64_t)len,
+            (uint64_t)was_len);
+}
+
+static void judge_answer(int is, int was)
+{
+    if (is != was)
+        inputs_break("gives another answer when it runs again", (uint64_t)is,
+            (uint64_t)was);
+}
+
+/*
+** It does the same as in its first run, each time, and its modules see no wrong
+** place. After a reload, its modules are others than in that run.
+*/
 static void judge_runs(bridge_world_t *w)
 {
     uint8_t *got[RERUNS] = {};
@@ -121,13 +164,12 @@ static void judge_runs(bridge_world_t *w)
         got[i] = run_again(w, &len[i], &result[i]);
     if (first.strange)
         inputs_break("shows a wrong place after it went back", 1, 0);
-    if (!got[0] != !got[1] || (got[0] && (len[0] != len[1]
-        || memcmp(got[0], got[1], (size_t)len[0]))))
-        inputs_break("does not run again as it ran", (uint64_t)len[0],
-            (uint64_t)len[1]);
-    if (result[0] != result[1])
-        inputs_break("gives another answer when it runs again",
-            (uint64_t)result[1], (uint64_t)result[0]);
+    if (!first.reloaded && first.end) {
+        judge_same(got[0], len[0], first.end, first.end_len);
+        judge_answer(result[0], first.result);
+    }
+    judge_same(got[1], len[1], got[0], len[0]);
+    judge_answer(result[1], result[0]);
     if (got[0] && got[1])
         inputs_count_way(INPUTS_AGAIN);
     free(got[0]);
@@ -148,7 +190,9 @@ void inputs_rerun(bridge_world_t *w)
     if (end && first.modules == sum_modules(w)
         && !memcmp(end + AT_SHAPE, first.at + AT_SHAPE, 8)) {
         first.runs = true;
+        plan_turn_libraries(PLAN_LAST, false);
         judge_runs(w);
+        plan_turn_libraries(PLAN_LAST, true);
         if (bridge_apply_image(w, end, (uint64_t)len))
             inputs_break("refuses its last image", 1, 0);
         first.runs = false;

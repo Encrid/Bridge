@@ -124,6 +124,7 @@ void rules_advance(rules_world_t *s, rules_rng_t *r, int frames);
 void rules_spawn(rules_world_t *s, rules_rng_t *r);
 void rules_step(rules_world_t *s, rules_rng_t *r, bool each);
 
+bool kept_fail(rules_try_t *t, const char *format, ...);
 rules_bytes_t rules_take(bridge_world_t *w, int64_t since);
 bool rules_same(rules_bytes_t a, rules_bytes_t b, rules_try_t *t,
     const char *what);

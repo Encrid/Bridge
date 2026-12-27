@@ -442,8 +442,6 @@ bool rules_failing(rules_try_t *t)
     bool ok = open_world(&s, &r, t);
     int got = 0;
 
-    /* Its modules make their calls by a count of runs in their own memory. */
-    inputs_run_once(true);
     /* A call can write a reference to an entity that went before. */
     inputs_name_dead();
     for (uint32_t i = 0; ok && i < FAILING_STEPS; i++) {

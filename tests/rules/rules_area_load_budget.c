@@ -128,7 +128,7 @@ static bool probe(ral_plan_t *p, rules_try_t *t)
     }
     if (p->need >= 2)
         return (true);
-    return (ral_why(t, "the probe of kind %u gave a need of %llu: %s",
+    return (kept_fail(t, "the probe of kind %u gave a need of %llu: %s",
         p->kind, (unsigned long long)p->need, ral_last_error()));
 }
 
@@ -165,12 +165,12 @@ static bool edge(ral_plan_t *p, rules_try_t *t)
     short_of.spans = p->kind == RAL_SPANS ? (uint32_t)less : 0;
     rc = try_load(&fits, enough, t, nullptr);
     if (rc != 0)
-        return (ral_why(t, "kind %u at its need of %llu gave %d: %s",
+        return (kept_fail(t, "kind %u at its need of %llu gave %d: %s",
             p->kind, (unsigned long long)p->need, rc, ral_last_error()));
     rc = try_load(&short_of, less, t, nullptr);
     expect(p, text, sizeof(text));
     if (rc != 1 || !ral_count(nullptr, text))
-        return (ral_why(t, "kind %u at %llu gave %d without '%s': %s",
+        return (kept_fail(t, "kind %u at %llu gave %d without '%s': %s",
             p->kind, (unsigned long long)less, rc, text, ral_last_error()));
     return (true);
 }

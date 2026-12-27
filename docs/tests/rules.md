@@ -27,7 +27,7 @@ Each fault of the list `false` runs 1 part, with a cut of the test build or with
 | `stated` | A config of the host is taken, or its first fault is told and there is no world. | `deployed`, `backed`, `ranges`, `budget`, `posed`, `unfit` |
 | `descriptor` | The descriptor of a type gives the layout that C gives, or it is refused. | `declare`, `worded` |
 | `statements` | A wrong word of a call of a module is refused, and its twin with no fault is taken. | `abi-fault`, `word`, `named`, `stated`, `terms`, `found` |
-| `retype` | A type that changes keeps each value that fits its new layout. | `reload`, `relay`, `relisted`, `moved`, `swaps` |
+| `retype` | A type that changes keeps each value that fits its new layout. | `reload`, `relay`, `relisted`, `moved`, `swaps`, `versions` |
 | `world` | After each barrier, the world, its lists and its records are those of a model of the calls. Only a write in place with no write term is told, with its system. | `world`, `called`, `stray`, `strayed`, `doom`, `clone`, `match`, `alloc`, `room`, `full`, `cells`, `changes`, `filtered`, `aging`, `late`, `grown`. Of an unload and of the room: `leaves`, `written`, `heir`, `posts`, `leads`, `given`, `gaps`, `placed`, `emptied`, `tight`, `outgrown`, `orphans`, `strips`, `staked`, `counted`, `unload-held`, `unload-policy` |
 | `modules` | A module that loads, reloads, fails or goes leaves the modules, the ids and the memory of the model. | `load`, `lives`, `refail`, `reclone`, `churn`, `share`, `ranged`, `workers`, `usage`, `listed` |
 | `phase` | A phase runs each system 1 time, in the order of the pairs, of the accesses and of the registration. The answers give the records and the counts of the model. | `levels`, `answers`, `turns`, `slices`, `gone`, `chain`, `log`, `ring`, `mapped`, `barred` |
@@ -35,7 +35,7 @@ Each fault of the list `false` runs 1 part, with a cut of the test build or with
 | `peers` | A world that takes the images and the deltas of another is equal to it. | `delta`, `size`, `determinism`, `joined`, `failing`, `retyped`, `guest`, `remains`, `halted`, `brim`, `returned`, `shares`, `dropped`, `traces`, `sought` |
 | `spoiled` | An image or a delta with a wrong part, or of a world of another shape, is refused. Any other gives a valid world. | `spoiled`, `forged`, `crowded`, `older`, `systems`, `shape` |
 | `cuts` | Each cut of `src/bridge/bridge_cuts.def` breaks the run of its rule. | `cuts` |
-| `guarded` | The test build with no cut holds the first 24 parts. It reads or writes no byte past a block of its heap, and no phase takes memory. | `guarded` |
+| `guarded` | The test build with no cut holds the first 25 parts. It reads or writes no byte past a block of its heap, and no phase takes memory. | `guarded` |
 | `fenced` | The same claim, for the other parts. | `fenced` |
 
 The programs `region` and `pool` hold the rules of the free space and of the pool: `tests/shared/cases/region.toml` and `tests/shared/cases/pool.toml`.
@@ -76,10 +76,11 @@ Each part also holds the claims of the world. `tests/rules/rules_inputs_laws.c` 
 - After 1 phase of 2, the world goes back to the image from before it. 1 time of 4 it waits for the next phase, so it goes back over 2. 1 time of 4 it goes back only before the next phase, after the calls of the host. Then it goes on, by a delta if it tracks changes, else by the newest image. Each time it gives the bytes that are due.
 - Such a delta holds no section that is longer than the whole one. After 1 barrier, it holds no block of the heap with the bytes that it had. It holds no reference that stays, if each holder of its target keeps its references.
 - At its end, a world takes its own image and gives the same bytes. Then it unloads its modules, and it uses nothing of its budget but entities.
-- A world also goes back to its first image before it ends. It runs its first phase 2 times from there, and both runs give the same bytes and the same answer.
+- A world also goes back to its first image before it ends. It runs its first phase 2 times from there. Both runs give the bytes and the answer of the first one, or, after a reload, the same as each other.
 - After each reload, a new world loads the last version of each module and takes the image of the world. It gives the same bytes and uses as much of each key of the budget. So nothing of an older version stays. `tests/rules/rules_inputs_peer.c` judges it.
+- After such a reload, another world goes from the version before to this one, by a way where no module declares some of the types. The module finds them and gives them to an entity, and then it does not name them. The world takes its own image, and a new world takes it too. `tests/rules/rules_inputs_orphan.c` judges it, for each module of the letter `t`: `tests/rules/rules_plan.h`.
 
-The first 2 claims and the last one hold in each seed, and the others in 1 seed of 4. The other seeds run a world as a host does.
+The first 2 claims and the last 2 hold in each seed, and the others in 1 seed of 4. The other seeds run a world as a host does.
 The part goes on after that as if nothing had happened, so its own claims hold for a world that an image made.
 A part needs no such claim of its own.
 
@@ -91,20 +92,31 @@ A part that calls `inputs_stay` has no world that goes back. One that calls `inp
 | The second world of `refused` | `inputs_stay` | It is the twin of the first one, which does go back. So the twin shows that no step depends on that. |
 | `entered` | `inputs_stay` | It calls from other threads, which may not take an image. |
 | `memory` | `inputs_stay` | It refuses the memory of each call in turn, also that of a take. |
-| `failing`, `halted`, `stray` | `inputs_run_once` | Their modules count their runs in their own memory, which no image holds. |
-| A plan with a line `r` | `inputs_run_once` | The line gives an answer for each run of a system, and the module counts these runs. |
+| `stray` | `inputs_run_once` | Its module counts its runs in its own memory, which no image holds. |
+| `answers`, `gaps` | `inputs_run_once` | They judge each record of a failure. A world counts its failures and the records that it held back, also those of a run more. |
 
-A new world cannot take the image in 5 cases, and then the claim looks at no image:
+A module of a plan counts its runs in its own memory too. `plan_turn_libraries` keeps that memory with the first image, and gives it back with it.
+So a run more makes the calls of the first run. The modules `sliced-get`, `shown` and `queued` do so too.
+It keeps the memory of a world too while a new world runs beside it. So the claims of the module go on after a reload.
 
-- A type has only a finder, or only a field that names it. No module of a new world declares it.
+A new world cannot take the image in 7 cases, and then the claim looks at no image. A refusal of the seed or of a module in any other case fails the part:
+
+- A type has only a finder, or only a field that names it. No module of a new world declares it. The claim then looks for that finder or that field, and it fails if nothing holds the type.
+- A module finds a type, or has a field of one, that a later module of the list declares. No new world can load it at that place.
 - A module stopped. It has no system in its world.
-- The modules keep in their own memory what they tell, and a native module has 1 memory for all worlds. `lives` and `entered` call `inputs_meet` for that, and `inputs_run_once` does it too.
+- The modules keep in their own memory what they tell, and a native module has 1 memory for all worlds. `entered` calls `inputs_meet` for that, and `inputs_run_once` does it too.
 - `swept` refuses 1 call for memory in each reload. A new world would take that refusal in its place, so `swept` calls `inputs_meet` too.
 - The last world of `share` reloads a module whose reload adds no system. A load of it adds 1, so `share` calls `inputs_meet` before that world.
+- The second module of `reclone` declares a type in its load, and not in its reload. So a seed with that module calls `inputs_meet`.
+
+A reload writes no setting into the component of its module. So a new world loads the last version with no such component.
+
+The claim keeps what the host gave to a world, up to a limit. It is 16 worlds at a time, and for each of them 64 loads and 64 items in a list. A module that the host gives as bytes has at most 65536 of them.
+Past a limit nothing is kept of the world, and its next reload fails the part.
 
 A part that reloads must have a new world that took an image, or it fails. Each part prints how often.
 
-Any other part that runs a phase must have a world that goes back, or it fails. Each part prints how often its worlds went back, went on by a delta, waited and ran again.
+Any other part that runs a phase must have a world that goes back, or it fails. It needs none only if each of its seeds that can go back calls `inputs_stay` before its first phase. Each part prints how often its worlds went back, went on by a delta, waited and ran again.
 The rules `world`, `modules`, `phase` and `peers` fail if the worlds of all their parts together never did 1 of these 4.
 
 Each part tells how many phases it ran. A part that runs none states `idle` in `tests/rules/rules_parts.c`, and any other part must run 1 or more.

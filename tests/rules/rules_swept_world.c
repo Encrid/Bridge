@@ -61,6 +61,17 @@ static void add_kinds(plan_t *p)
         8 * (p->count + 2), p->count + 2);
 }
 
+/* A type for each storage, new in a reload. No message has a string. */
+static void add_storages(plan_t *p)
+{
+    plan_add(p, "t 1 2 12 4 pa:Aside { uint32_t v; bridge_text_t name; }");
+    plan_add(p, "t 4 3 0 1 pa:Switch ");
+    plan_add(p, "t 1 4 12 4 pa:Direct { uint32_t v; bridge_text_t name; }");
+    plan_add(p, "t 1 5 4 4 pa:Single { uint32_t v; }");
+    plan_add(p, "t 1 6 4 4 pa:Sent { uint32_t v; }");
+    plan_add(p, "t 1 1 12 4 pa:Named { uint32_t v; bridge_text_t name; }");
+}
+
 /*
 ** The first module has a type of each storage, with a reference, a list and
 ** a string. In version 1 of a module, 1 type is wider. In version 2, it has
@@ -94,6 +105,8 @@ static void make_plan(plan_t *p, uint32_t which, uint32_t version)
         plan_add(p, "s update 4.1.1 0 -");
     if (version > 1 && which > 1)
         add_kinds(p);
+    if (version > 1 && !which)
+        add_storages(p);
     plan_add(p, "k present %u 0.1.1 - -", (uint32_t)BRIDGE_RUN_SPLIT);
 }
 

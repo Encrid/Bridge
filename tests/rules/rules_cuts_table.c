@@ -156,7 +156,8 @@ static const cuts_entry_t CUTS[] = {
     { "reload_group_field", "swaps --seeds 1" },
     { "reload_holds_old", "swaps --seeds 1" },
     { "reload_left", "swaps --seeds 1" },
-    { "replaced_stays", "swaps --seeds 1" },
+    { "replaced_stays", "versions --seeds 4" },
+    { "replaced_rows", "versions --seeds 1 --from 48" },
     { "gaps_of_types", "swaps --seeds 1" },
     { "moved_names_moved", "swaps --seeds 1" },
     { "reload_config", "swaps --seeds 1" },
@@ -232,7 +233,7 @@ static const cuts_entry_t CUTS[] = {
     { "ids_age", "aging --seeds 4" },
     { "publish_packed", "outgrown --seeds 4" },
     { "convert_off", "moved --seeds 8" },
-    { "value_message", "moved --seeds 1 --from 9" },
+    { "value_message", "moved --seeds 1 --from 5" },
     { "abi_move_message", "moved --seeds 8" },
     { "storage_merge_sets", "moved --seeds 8" },
     { "storage_merge_most", "spoiled --seeds 1" },
@@ -329,7 +330,8 @@ static const cuts_entry_t CUTS[] = {
     { "forget_held", "doom --seeds 1" },
     { "lent_early", "reclone --seeds 1 --from 2" },
     { "shared_held", "levels --seeds 1" },
-    { "pool_held", "slices --seeds 1" }
+    { "pool_held", "slices --seeds 1" },
+    { "change_worker", "sought --seeds 1" }
 };
 
 static_assert(sizeof(CUTS) / sizeof(*CUTS) == CUTS_COUNT);

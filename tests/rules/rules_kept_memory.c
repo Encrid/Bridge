@@ -19,6 +19,7 @@ static const char FORGED[] = "the free entities do not form one list";
 
 static uint32_t reached[3];
 static uint32_t finds;
+static uint32_t unasked;
 static uint32_t forged;
 
 /* The turns of the refusals are counted in this file: sweep.h. */
@@ -221,6 +222,53 @@ static bool find_later(rules_try_t *t)
 }
 
 /*
+** Refuses each calloc of the load of a singleton of these numbers in turn.
+** Gives how many of them were for the type.
+*/
+static uint32_t count_asked(uint32_t numbers, rules_try_t *t)
+{
+    const plan_module_t m = { .identity = "pa:one@0.1.0", .file = "planned" };
+    uint32_t asked = 0;
+    bool refused = true;
+
+    for (unsigned at = 1; refused && !t->why[0]; at++) {
+        plan_world_t w = {};
+        plan_t p = {};
+
+        plan_add(&p, "t %u %u %u 4 pa:Row { uint32_t v[%u]; }", BRIDGE_STRUCT,
+            BRIDGE_SINGLETON, 4 * numbers, numbers);
+        if (plan_open(&w))
+            (void)kept_fail(t, "no world: %s", plan_heard.error);
+        plan_forget();
+        sweep_refuse("calloc", at);
+        (void)(!t->why[0] && plan_load(&w, &p, &m));
+        refused = sweep_is_refused();
+        sweep_refuse("calloc", 0);
+        asked += refused && plan_said("there was none for type 'pa:Row'");
+        plan_close(&w);
+    }
+    return (asked);
+}
+
+/*
+** A type that has no room in the columns is refused before Bridge asks for the
+** memory of its zero value: docs/intern/abi/abi_make.c.md. That is the 1 call
+** that a type with room makes more. So a module that states 2^31 bytes or more
+** does not take them from the machine.
+*/
+static bool ask_less(rules_rng_t *r, rules_try_t *t)
+{
+    const uint32_t numbers = (1u << 29) + rules_below(r, 1 << 20);
+    const uint32_t fits = count_asked(1 + rules_below(r, 64), t);
+    const uint32_t less = count_asked(numbers, t);
+
+    unasked += fits == less + 1;
+    return (!t->why[0] && (fits == less + 1 || kept_fail(t, "a type of %u "
+        "numbers has no room, and asks for %u pieces of memory, and one that "
+        "has room for %u", numbers, less, fits)));
+}
+
+/*
 ** An image that Bridge has no memory for is refused with a reason that names
 ** the memory, and not a fault of the image. The rule refuses each call of an
 ** allocation of the apply in turn, and the world keeps its state. It does the
@@ -267,8 +315,9 @@ bool rules_memory(rules_try_t *t)
         free(image[i].at);
     }
     if (!t->why[0])
-        (void)find_later(t);
+        (void)(find_later(t) && ask_less(&r, t));
     rules_need("a find in a phase with no memory", finds);
+    rules_need("a type with no room that asks for no value", unasked);
     rules_need("a wrong image that a written world refuses", forged);
     for (uint32_t i = 0; i < 3 && !t->why[0]; i++)
         if (!reached[i])

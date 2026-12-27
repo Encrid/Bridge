@@ -3,7 +3,6 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
-#include <stdlib.h>
 #include <string.h>
 
 #include "rules_kept.h"
@@ -169,15 +168,6 @@ static bool play(halted_t *s, rules_rng_t *r, uint32_t worlds)
     return (ok);
 }
 
-static bool join(halted_t *s, rules_try_t *t)
-{
-    rules_bytes_t b = rules_take(s->w[0].h.w, -1);
-    const bool ok = !bridge_apply_image(s->w[1].h.w, b.at, (uint64_t)b.len);
-
-    free(b.at);
-    return (ok || kept_fail(t, "no image: %s", plan_heard.error));
-}
-
 static bool can_join(const halted_t *s, uint32_t *stopped)
 {
     const bool is = plan_is_stopped(s->w[0].h.w, FIRST);
@@ -211,7 +201,7 @@ static bool try_round(halted_t *s, rules_rng_t *r, const uint32_t at[2],
     ok = ok && destroy_made(s, 1 + joined, t);
     hear_made(s);
     if (ok && !joined && round >= at[0] && can_join(s, &stopped)) {
-        ok = join(s, t);
+        ok = kept_give(&s->w[0], &s->w[1], t);
         joined = true;
     }
     if (ok && joined && round >= at[1])
@@ -243,7 +233,6 @@ bool rules_halted(rules_try_t *t)
     rules_rng_t r = { t->seed ^ 0x1f83d9ab5be0cd19ull };
     bool ok = true;
 
-    inputs_run_once(true);
     for (uint32_t i = 0; ok && i < HALTED_WORLDS; i++) {
         s = (halted_t){ .heard = i ? rules_below(&r, 5) : HALTED_ROUNDS,
             .ran = !i || rules_below(&r, 2) ? HALTED_ROUNDS

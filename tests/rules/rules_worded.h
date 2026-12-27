@@ -127,7 +127,7 @@ typedef struct {
 
 extern const worded_type_t WORDED_TYPE[WORDED_TYPES];
 
-void worded_draw(worded_t *w, rules_rng_t *r, uint32_t breaks);
+void worded_draw(worded_t *w, rules_rng_t *r, uint32_t turn);
 void worded_write(worded_t *w, rules_rng_t *r);
 bool worded_spoil(worded_t *w, rules_rng_t *r);
 void worded_join(worded_t *w, rules_rng_t *r);

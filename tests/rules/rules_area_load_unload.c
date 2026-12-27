@@ -51,7 +51,7 @@ static bool load_pair(host_t *h, const ral_policy_t *p, bool counter_first,
     a[1].cfg.read = ROSTER;
     a[1].cfg.read_count = 2;
     if (bridge_load(h->w, &a[first]) || bridge_load(h->w, &a[1 - first]))
-        return (ral_why(t, "a load was refused: %s", ral_last_error()));
+        return (kept_fail(t, "a load was refused: %s", ral_last_error()));
     return (true);
 }
 
@@ -75,25 +75,25 @@ static bool drop_keeper(host_t *h, const ral_policy_t *p, rules_rng_t *r,
 
     for (uint32_t k = 0; k < frames; k++)
         if (ral_frame(h->w))
-            return (ral_why(t, "a frame before the unload was refused"));
+            return (kept_fail(t, "a frame before the unload was refused"));
     if (!ral_logs(COUNTER, "left", UINT32_MAX, arg) || arg[0] != 10
         || arg[1] != 5)
-        return (ral_why(t, "before the unload, the counter saw %u %u",
+        return (kept_fail(t, "before the unload, the counter saw %u %u",
             arg[0], arg[1]));
     if (bridge_unload(h->w, KEEPER))
-        return (ral_why(t, "the unload was refused: %s", ral_last_error()));
+        return (kept_fail(t, "the unload was refused: %s", ral_last_error()));
     if (keeps_empty(h->w))
-        return (ral_why(t, "%s left an empty table", p->file));
+        return (kept_fail(t, "%s left an empty table", p->file));
     for (uint32_t k = 0; k < frames; k++)
         if (ral_frame(h->w))
-            return (ral_why(t, "a frame after the unload was refused"));
+            return (kept_fail(t, "a frame after the unload was refused"));
     (void)ral_logs(COUNTER, "left", UINT32_MAX, arg);
     if (arg[0] != p->rows || arg[1] != p->alive)
-        return (ral_why(t, "%s left %u rows and %u alive, and the rule says "
+        return (kept_fail(t, "%s left %u rows and %u alive, and the rule says "
             "%u and %u", p->file, arg[0], arg[1], p->rows, p->alive));
     (void)bridge_usage(h->w, &used, nullptr);
     if (used.entities != p->entities)
-        return (ral_why(t, "%s left %llu entities, and the rule says %llu",
+        return (kept_fail(t, "%s left %llu entities, and the rule says %llu",
             p->file, (unsigned long long)used.entities,
             (unsigned long long)p->entities));
     return (true);
@@ -165,9 +165,9 @@ static bool act(ral_held_t *s, rules_rng_t *r, rules_try_t *t)
     if (s->loaded[k] && rules_below(r, 3)) {
         s->loaded[k] = false;
         if (bridge_unload(s->h.w, HELD_IDS[k]))
-            return (ral_why(t, "the unload of '%s' was refused",
+            return (kept_fail(t, "the unload of '%s' was refused",
                 HELD_IDS[k]));
-        return (ral_frame(s->h.w) == 0 || ral_why(t, "a frame was refused"));
+        return (ral_frame(s->h.w) == 0 || kept_fail(t, "a frame was refused"));
     }
     if (want < 0)
         return (true);
@@ -175,7 +175,7 @@ static bool act(ral_held_t *s, rules_rng_t *r, rules_try_t *t)
     a.cfg.spawns = 8;
     rc = bridge_load(s->h.w, &a);
     if ((rc == 0) != (want == 1))
-        return (ral_why(t, "the load of '%s' gave %d, and the rule says %d: "
+        return (kept_fail(t, "the load of '%s' gave %d, and the rule says %d: "
             "%s", HELD_IDS[k], rc, want, ral_last_error()));
     s->loaded[k] = want == 1;
     s->seen[want == 1 ? k : RAL_HELD]++;

@@ -33,7 +33,6 @@ uint32_t ral_logs(const char *identity, const char *text, uint32_t at,
     uint32_t arg[2]);
 const char *ral_last_error(void);
 
-bool ral_why(rules_try_t *t, const char *format, ...);
 bool ral_list(bridge_world_t *w, const ral_module_t *want, uint32_t count,
     rules_try_t *t);
 void ral_reach(const char *rule, rules_try_t *t, const char *const *names,

@@ -54,13 +54,13 @@ bool model_open(model_t *m, rules_rng_t *r, rules_try_t *t)
 }
 
 /* Takes the ids that the module says it made in the frame. */
-static void take_ids(model_t *m)
+void model_hear_ids(uint64_t made[PLAYED_MADE], uint32_t *count)
 {
     const plan_record_t *k = plan_heard.r;
 
     for (uint32_t i = 0; i < plan_heard.count && i < PLAN_HEARD; i++)
-        if (!strcmp(k[i].text, "made") && m->named < PLAYED_MADE)
-            m->made[m->named++] = (uint64_t)k[i].arg[0] << 32 | k[i].arg[1];
+        if (!strcmp(k[i].text, "made") && *count < PLAYED_MADE)
+            made[(*count)++] = (uint64_t)k[i].arg[0] << 32 | k[i].arg[1];
 }
 
 static void next_barrier(model_t *m, bool observed)
@@ -168,7 +168,7 @@ static bool try_step(model_t *m, bool writes, rules_rng_t *r, rules_try_t *t)
     if (!writes) {
         if (bridge_run_phase(m->w.h.w, "update"))
             return (kept_fail(t, "the phase failed: %s", plan_heard.error));
-        take_ids(m);
+        model_hear_ids(m->made, &m->named);
         m->names_dead = false;
         follow_frame(m, m->frame);
         inputs_settle_doubt(m->names_dead);

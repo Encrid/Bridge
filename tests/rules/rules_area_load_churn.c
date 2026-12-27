@@ -79,11 +79,11 @@ static bool same_held(const ral_held_t *a, const ral_held_t *b, uint32_t n,
 
     for (uint32_t i = 0; i < 13; i++)
         if (u[i] != v[i])
-            return (ral_why(t, "bridge_usage %s is %llu after round 1 and "
+            return (kept_fail(t, "bridge_usage %s is %llu after round 1 and "
                 "%llu after round %u", FIELDS[i], (unsigned long long)u[i],
                 (unsigned long long)v[i], n));
     if (memcmp(&a->stays, &b->stays, sizeof(a->stays)))
-        return (ral_why(t, "the usage of the module that stays went from "
+        return (kept_fail(t, "the usage of the module that stays went from "
             "persistent %llu, entities %u, spans %u to %llu, %u, %u by round "
             "%u", (unsigned long long)a->stays.persistent, a->stays.entities,
             a->stays.spans, (unsigned long long)b->stays.persistent,
@@ -125,13 +125,13 @@ static bool round_once(ral_churn_t *s, rules_rng_t *r, rules_try_t *t)
         a.cfg.persistent = s->shares[order[i]];
         s->refused += bridge_load(s->h.w, &a) != 0;
         if (rules_below(r, 2) && ral_frame(s->h.w))
-            return (ral_why(t, "a frame of a round was refused"));
+            return (kept_fail(t, "a frame of a round was refused"));
     }
     draw_order(r, order, false);
     for (uint32_t i = 0; i < RAL_SET; i++)
         (void)bridge_unload(s->h.w, SET[order[i]].identity);
     if (ral_frame(s->h.w))
-        return (ral_why(t, "a frame after a round was refused"));
+        return (kept_fail(t, "a frame after a round was refused"));
     return (true);
 }
 
@@ -146,7 +146,7 @@ static bool churn(ral_churn_t *s, rules_rng_t *r, uint32_t rounds,
     a.cfg.spawns = 8;
     a.cfg.persistent = 16;
     if (bridge_load(s->h.w, &a))
-        return (ral_why(t, "the module that stays was refused: %s",
+        return (kept_fail(t, "the module that stays was refused: %s",
             ral_last_error()));
     ok = round_once(s, r, t);
     take_held(s->h.w, &s->first);
@@ -154,10 +154,10 @@ static bool churn(ral_churn_t *s, rules_rng_t *r, uint32_t rounds,
         ok = round_once(s, r, t);
     take_held(s->h.w, &now);
     if (ok && s->refused)
-        return (ral_why(t, "%u loads were refused: %s", s->refused,
+        return (kept_fail(t, "%u loads were refused: %s", s->refused,
             ral_last_error()));
     if (ok && ral_count(nullptr, "the entity index is out of step"))
-        return (ral_why(t, "the entity index is out of step"));
+        return (kept_fail(t, "the entity index is out of step"));
     return (ok && same_held(&s->first, &now, rounds, t));
 }
 

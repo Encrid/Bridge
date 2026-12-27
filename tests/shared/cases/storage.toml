@@ -17,6 +17,18 @@ rows = [
     { name = "storage-guards-that-no-call-reaches-refuse", kind = "message", in = "guards", claims = { matches = ["offset null 0 below 0 above 0 inside 50\\s+queued 0: out of memory: there was none for the mark of its queue\\s.*the entity index is outside the block .*loaded 0\\s+(read 0: says 'T', a type of 0 bytes, at field 'f'\\s+){2}(read 0: says 'T', a type whose alignment 16 is no power of 2 from 1 to 8, at field 'f'\\s+){2}(read 0: says 'T', a type of 6 bytes, which is no multiple of its alignment 4, at field 'f'\\s+){2}(read 0: says 'T', a type whose alignment 0 is no power of 2 from 1 to 8, at field 'f'\\s+){2}(read 0: says 'T', a type whose alignment 3 is no power of 2 from 1 to 8, at field 'f'\\s+){2}alive"] }, false = "baseline brief" },
 ]
 
+# A type for each storage layout, with no bytes, with bytes and with a string.
+# Each calloc of its making is refused in turn. The last call that is refused
+# comes after storage has the type: docs/intern/abi/abi_make.c.md.
+[[case]]
+name = "storage-refused"
+run = ["{out}/storage{exe}"]
+sweep = ["calloc"]
+claims = { status = 0 }
+rows = [
+    { name = "a-type-that-is-refused-for-memory-leaves-each-count-of-storage-as-it-was", in = "undo", claims = { inputs = true, line = ["alive"], matches = ["(storage [1-6] refused [3-9] [3-9] [03-9]\\s+){6}"], lacks = ["FAIL"] }, false = "guards" },
+]
+
 [[case]]
 name = "storage-alone"
 run = ["{out}/storage{exe}"]

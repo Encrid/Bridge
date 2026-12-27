@@ -51,6 +51,16 @@ bool plan_said(const char *text)
     return (found);
 }
 
+/* The records whose text holds this one. */
+uint32_t plan_count_text(const char *text)
+{
+    uint32_t n = 0;
+
+    for (uint32_t i = 0; i < plan_heard.count && i < PLAN_HEARD; i++)
+        n += strstr(plan_heard.r[i].text, text) != nullptr;
+    return (n);
+}
+
 /* Counts the records of text, of a module whose identity starts so. */
 uint32_t plan_count_said(const char *text, const char *identity)
 {

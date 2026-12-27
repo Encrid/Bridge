@@ -82,7 +82,8 @@
 | `swept(values, wrong)` | Removes `<build>/tmp/seeds/<run>` when `wrong` names no case. `main`, `measured` and `tallied` call it after `test`. |
 | `seeded(path, named, ends, broken)` | For a rule case that failed, adds to the verdict the seeds that fail and the path of the file: *Rule cases*. |
 | `uses_of(config, values, running)` | Gives the uses of each group of `running`, as *The uses* tells. It stops for each fault of *The uses*. |
-| `test(config, values, outputs, groups, broken, said, copies, counted, failing, workers)` | Runs the cases of all the groups with `workers` threads, as *The workers* tells, and writes each verdict. With `said`, it writes `said.txt`. It gives the names of the cases that failed. |
+| `test(config, values, outputs, groups, broken, said, copies, counted, failing, workers)` | Runs the cases of all the groups with `workers` threads, as *The workers* tells, and writes each verdict. With `said`, it writes `said.txt`. It gives the names of the cases that failed, and those of the cases that their time limit ended. |
+| `whole(flag, late)` | Stops `--branches` or `--leaks` if `late` names a case that its time limit ended: *A changed run*. |
 | `start_of(config)` | Gives `[test] thread_start`, or 60 seconds: `.toolchain/docs/watch.py.md`. Another value stops the run: `[test] thread_start is a count of seconds above 0`. |
 | `slow_of(config)` | Gives `[test] slow`, or 10. A value below 0, or one that is no number, stops the run: `[test] slow is a count of seconds, 0 or more`. |
 | `timed(slow, took, seconds)` | Writes the slowest cases, the line of each slow case, and the time of the run, as *The times* tells. |
@@ -457,6 +458,11 @@ The parts of their `uses` are built from their own sources, at step 4.
 
 `ready` stops at step 1 if the target does not run on this machine.
 In `test --branches` and in `test --leaks`, each case runs one time. A case that fails does not stop the run, and its verdict is only for information.
+
+A case that `[test] timeout` ends is different. It runs only a part of the code, so a report would name branches that the whole case reaches.
+The run then ends after the last case, with status 1 and no report:
+`<option>: no report, because a case that its time limit ends runs only a part of the code: <cases>`.
+
 The run `fail` gives `prepared`: the configuration and the variables of step 1 of *main*. Thus `test` prepares the build one time, and `main` judges the cases.
 
 ## The branches
@@ -467,7 +473,7 @@ The run `fail` gives `prepared`: the configuration and the variables of step 1 o
 2. It does the steps of *A changed run*, with the run `branches` and `probed` of `branches.py`.
 3. It writes `<build>/branches/<target>/hits.bin` with a byte 0 for each outcome. The variable `C23_BRANCHES` names it.
 4. It runs each case one time, and writes its verdict.
-5. It writes the report, with `reported` of `branches.py`.
+5. It writes the report, with `reported` of `branches.py`, or it stops with `whole`.
 
 With `--part`, step 2 gives the named parts to `probed`, so only their files get probes: `.toolchain/docs/branches.py.md`, *The files of the named parts*.
 
@@ -486,7 +492,7 @@ The message of step 1 is `--branches runs each case one time: it takes no --brea
 2. It does the steps of *A changed run*, with the run `leaks` and `counted` of `leaks.py`.
 3. It empties the folder `<build>/leaks/<target>/cases`.
 4. It runs each case one time with `counted`, and writes its verdict. Each case gets its own file of lines.
-5. It writes the report, with `reported` of `leaks.py`.
+5. It writes the report, with `reported` of `leaks.py`, or it stops with `whole`.
 
 With `--part`, step 5 reads only the exemptions whose `case` matches a case of the run, with `scoped`. Thus an exemption of a different part is no fault.
 The message of step 1 is `--leaks runs each case one time: it takes no --break, --toolchain, --copies, --rounds or --branches`.

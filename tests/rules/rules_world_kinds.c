@@ -39,10 +39,10 @@ static bool load_first(world_run_t *a, bool keep)
     art.cfg.persistent = 64;
     art.cfg.config = "game:Settings";
     if (bridge_load(a->h.w, &art))
-        return (world_fail(a->t, "taken: the first module was refused: %s",
+        return (kept_fail(a->t, "taken: the first module was refused: %s",
             world_heard()));
     if (!keep && bridge_unload(a->h.w, WORLD_FIRST))
-        return (world_fail(a->t, "taken: the first unload was refused"));
+        return (kept_fail(a->t, "taken: the first unload was refused"));
     return (true);
 }
 
@@ -56,7 +56,7 @@ bool world_kind_taken(world_run_t *a)
         "already the settings of module '%s'", WORLD_FIRST);
     ok = load_first(a, true) && world_try(a, &t, WORLD_TAKEN);
     if (ok && bridge_unload(a->h.w, WORLD_FIRST))
-        ok = world_fail(a->t, "taken: the first unload was refused");
+        ok = kept_fail(a->t, "taken: the first unload was refused");
     t.why[0] = '\0';
     return (ok && load_first(a, false) && world_try(a, &t, WORLD_TAKEN));
 }

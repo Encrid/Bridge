@@ -37,6 +37,7 @@ static const storage_test_room_t ONE_OF_EACH = { 1, 32'768,
 static const storage_test_case_t CASES[] = {
     { "deep", storage_test_go_deep, &FOUR_THREADS },
     { "guards", storage_test_call_guards, &PLAIN },
+    { "undo", storage_test_undo, &PLAIN },
     { "weigh", storage_test_weigh, &ONE_OF_EACH },
     { "baseline", storage_test_take_baseline, &PLAIN },
     { "measure", storage_test_measure, &PLAIN }

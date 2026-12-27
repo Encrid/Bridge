@@ -159,7 +159,7 @@ bool rules_deployed(rules_try_t *t)
     void *const held[2] = { host_hold_library(BRIDGE_TESTS_ALL_PATH),
         host_hold_library(BRIDGE_TESTS_PATH) };
     static deployed_t d;
-    bool ok = try_sinkless(t) && (t->seed % 8 != 1 || deployed_reach(t));
+    bool ok = try_sinkless(t) && (t->seed != t->first || deployed_reach(t));
 
     memset(reached, 0, sizeof(reached));
     for (uint32_t i = 0; ok && i < 24; i++) {

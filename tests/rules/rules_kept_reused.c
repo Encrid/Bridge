@@ -17,6 +17,7 @@
 */
 constexpr uint32_t REUSED_FORMS = 4;
 constexpr uint32_t REUSED_IDS = 4;
+constexpr uint32_t REUSED_STEPS = 3;
 
 static const char ME[] = "pb:one@0.1.0";
 static const char *const NAMES[2] = { "pb:Old", "pb:New" };
@@ -57,6 +58,34 @@ static bool give(plan_world_t *w, const uint64_t *ids, uint32_t turn,
     return (!bridge_write(w->h.w, ME, e, REUSED_IDS - 1));
 }
 
+/*
+** Each world has the values that the host wrote: 7 in all but the last entity,
+** and after the change 8 in the second and the last, and none in the first.
+*/
+static bool judge(plan_world_t w[2], const uint64_t *ids, uint32_t step,
+    uint32_t form, rules_try_t *t)
+{
+    static const uint32_t DUE[REUSED_STEPS][REUSED_IDS] = { { 7, 7, 7, 0 },
+        { 7, 7, 7, 0 }, { 0, 8, 7, 8 } };
+    static const uint32_t SIZES[REUSED_FORMS] = { 16, 4, 4, 0 };
+    const char *name = NAMES[step != 0];
+
+    for (uint32_t i = 0; i < 2 * REUSED_IDS; i++) {
+        const uint32_t v = DUE[step][i / 2];
+        const uint32_t want[4] = { v, v == 8 ? 9 : v, v == 8 ? 0 : v,
+            v == 8 ? 0 : v };
+        uint32_t got[4] = {};
+        const int has = bridge_read_value(w[i % 2].h.w, ids[i / 2],
+            plan_find_type(w[i % 2].h.w, name), (bridge_buffer_t){ got,
+            sizeof(got) });
+
+        if (has != (v != 0) || (v && memcmp(got, want, SIZES[form])))
+            return (kept_fail(t, "world %u, entity %u: %d, value %u, not %u",
+                i % 2, i / 2, has, got[0], v));
+    }
+    return (true);
+}
+
 /* Gives the id that the type has, or UINT32_MAX if a step failed. */
 static uint32_t take(plan_world_t w[2], uint32_t turn, uint32_t form,
     const uint64_t *ids)
@@ -94,16 +123,16 @@ bool rules_kept_reused(uint32_t draw, rules_try_t *t)
         && load(w, 0, REUSED_FORMS, false)
         && !bridge_spawn(w[0].h.w, ME, ids, REUSED_IDS);
 
-    inputs_meet(false);
     slot = ok ? take(w, 0, was, ids) : UINT32_MAX;
     ok = slot != UINT32_MAX && kept_carry(&w[0], &w[1], -1, t)
+        && judge(w, ids, 0, was, t)
         && load(w, 0, REUSED_FORMS, true) && take(w, 1, now, ids) == slot
-        && kept_carry(&w[0], &w[1], -1, t)
-        && change(w, ids, now == REUSED_FORMS - 1, t);
+        && kept_carry(&w[0], &w[1], -1, t) && judge(w, ids, 1, now, t)
+        && change(w, ids, now == REUSED_FORMS - 1, t)
+        && judge(w, ids, 2, now, t);
     if (!ok && !t->why[0])
         (void)kept_fail(t, "no type takes the id of another: %s",
             plan_heard.error);
-    inputs_meet(true);
     plan_close(&w[1]);
     plan_close(&w[0]);
     return (ok);

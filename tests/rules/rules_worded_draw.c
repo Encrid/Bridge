@@ -135,16 +135,33 @@ static void break_counts(worded_t *w, rules_rng_t *r)
 }
 
 /*
+** The number of a field is 1 more than 64 bits hold, or it has 70 digits. A
+** long name would not fit in a reason with so many.
+*/
+static void fill_digits(worded_field_t *f, uint32_t how)
+{
+    if (how)
+        f->count = UINT64_MAX;
+    if (how == 1)
+        snprintf(f->digits, WORDED_WORD, "18446744073709551616");
+    if (how < 2)
+        return;
+    snprintf(f->digits, WORDED_WORD, "%070u", 9);
+    f->digits[0] = '1';
+    f->name[2] = '\0';
+}
+
+/*
 ** The length of a field takes all the room of the struct that is left, or 1
 ** item more, or more than 64 bits hold. A field can follow it, and one after
 ** a struct that is full has a length too. With types of 1 byte alone, the
-** struct has the most bytes. A name that is as long as a number of 70 digits
-** would not fit in a reason with it.
+** struct has the most bytes.
 */
 static void break_length(worded_t *w, rules_rng_t *r, uint32_t i,
     uint32_t how)
 {
-    const bool bytes = !how && rules_below(r, 2);
+    const bool full = w->breaks == B_LENGTH && w->turn % 8 == 4;
+    const bool bytes = full || (!how && rules_below(r, 2));
     worded_field_t *f = &w->f[i];
     const worded_type_t *t;
     uint64_t at = 0;
@@ -163,19 +180,37 @@ static void break_length(worded_t *w, rules_rng_t *r, uint32_t i,
     f->list = false;
     set_count(f, r, (WORDED_MOST - at) / t->size + (how == 1));
     if (how > 1)
-        f->count = UINT64_MAX;
-    if (how == 2)
-        snprintf(f->digits, WORDED_WORD, "18446744073709551616");
-    if (how == 3)
-        snprintf(f->digits, WORDED_WORD, "%070u", 9);
-    if (how == 3)
-        f->digits[0] = '1';
-    if (!how && i + 1 < w->fields && rules_below(r, 2)) {
+        fill_digits(f, how - 1);
+    if (!how && !full && i + 1 < w->fields && rules_below(r, 2)) {
         f[1].array = true;
         f[1].list = false;
         set_count(&f[1], r, 1 + rules_below(r, 9));
     }
-    f->name[how == 3 ? 2 : WORDED_NAME_MOST] = '\0';
+}
+
+/*
+** The turn gives the length. 1 in 8 fills the struct, and a field follows that
+** has no room: one with no length, or one with a length that starts past the
+** most bytes.
+*/
+static void break_turn(worded_t *w, rules_rng_t *r)
+{
+    const bool full = w->turn % 8 == 4;
+    const bool array = w->turn % 16 == 12;
+    worded_field_t *next;
+    uint32_t i;
+
+    if (full)
+        w->fields = 2 + rules_below(r, WORDED_FIELDS - 1);
+    i = w->fields - 1 - (full ? 1 : rules_below(r, 2) % w->fields);
+    next = &w->f[i + full];
+    if (full) {
+        next->list = false;
+        next->array = array;
+        next->type = array ? 4 + rules_below(r, 8) : next->type;
+        set_count(next, r, 1 + rules_below(r, 9));
+    }
+    break_length(w, r, i, w->turn % 4);
 }
 
 /* The last field takes all the room, and the struct ends on a multiple of 8. */
@@ -201,10 +236,8 @@ static void break_list(worded_t *w, rules_rng_t *r, bool bytes)
     f->array = false;
     f->type = odd ? WORDED_ODD : bytes ? WORDED_BIG : rules_below(r, WORDED_PLAIN);
     set_count(f, r, (odd ? 119 : bytes ? 8388607 : 1 << 24) + past);
-    if (!bytes && past && rules_below(r, 2)) {
-        f->count = UINT64_MAX;
-        snprintf(f->digits, WORDED_WORD, "18446744073709551616");
-    }
+    if (!bytes && past)
+        fill_digits(f, rules_below(r, 3));
 }
 
 static void break_names(worded_t *w, rules_rng_t *r)
@@ -239,12 +272,14 @@ static void break_old(worded_t *w, rules_rng_t *r, bool now)
         ? w->f[rules_below(r, w->fields)].name : "ox");
 }
 
-void worded_draw(worded_t *w, rules_rng_t *r, uint32_t breaks)
+void worded_draw(worded_t *w, rules_rng_t *r, uint32_t turn)
 {
+    const uint32_t breaks = turn % B_KINDS;
     const bool old = breaks == B_OLD_NOW || breaks == B_OLD_TWICE;
     const bool body = old || (breaks >= B_LENGTH && breaks <= B_BYTES);
 
-    *w = (worded_t){ .breaks = breaks, .kind = body ? BRIDGE_STRUCT
+    *w = (worded_t){ .breaks = breaks, .turn = turn / B_KINDS,
+        .kind = body ? BRIDGE_STRUCT
         : breaks == B_NUMBER ? BRIDGE_ENUM + rules_below(r, 2)
         : BRIDGE_STRUCT + rules_below(r, 3) };
     w->was = old || rules_below(r, 2);
@@ -257,8 +292,7 @@ void worded_draw(worded_t *w, rules_rng_t *r, uint32_t breaks)
     else if (breaks == B_TWICE)
         break_names(w, r);
     else if (breaks == B_LENGTH)
-        break_length(w, r, w->fields - 1 - rules_below(r, 2) % w->fields,
-            rules_below(r, 4));
+        break_turn(w, r);
     else if (breaks == B_PADS)
         break_pads(w, r);
     else if (breaks == B_ROOM || breaks == B_BYTES)

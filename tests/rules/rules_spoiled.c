@@ -306,7 +306,7 @@ static bool try_facts(refused_t *x, const rules_bytes_t *b, rules_try_t *t,
     seen.missed[image] = 0;
     for (uint32_t i = 0; ok && text; i++) {
         if (i == SPOIL_FACTS)
-            return (world_fail(t, "there are more than %u facts", i));
+            return (kept_fail(t, "there are more than %u facts", i));
         text = image ? spoil_fact(i, b[2], m, &bad)
             : spoil_delta_fact(i, b, &bad);
         guarded = text && text[0] ? rules_guard(bad.at, bad.len)

@@ -14,6 +14,9 @@ static uint64_t g_lone;
 static uint32_t g_world;
 static uint32_t g_heard;
 
+/* The first run destroys the entity. */
+TEST_TURN(g_lone);
+
 BRIDGE_EXPORT(empty) int empty(void)
 {
     if (!g_lone)

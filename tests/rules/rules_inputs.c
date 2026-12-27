@@ -53,6 +53,12 @@ void inputs_note_text(const char *text)
         inputs_note(text, strlen(text) + 1);
 }
 
+/* The digest of the inputs up to now: a law draws from it, and notes nothing. */
+uint64_t inputs_get_digest(void)
+{
+    return (now ^ now >> 29);
+}
+
 /* Folds the inputs of 1 seed into the digest number slot. */
 void inputs_end(uint32_t slot)
 {

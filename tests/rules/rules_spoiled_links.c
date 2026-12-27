@@ -27,6 +27,7 @@ constexpr uint32_t FLIP = 1u << 19;
 constexpr uint32_t HEAP = 1u << 18;
 
 enum spoil_table : uint32_t { FULL, GONE, KEPT };
+enum spoil_gone : uint32_t { NEXT, ROWS, ENTITY };
 enum spoil_op : uint32_t { ATTACH = 2, CLONE = 4, RESIZE = 5, SEND = 6 };
 
 typedef struct {
@@ -194,6 +195,33 @@ static bool spoil_ref_swap(rules_bytes_t *b, uint32_t where, uint32_t word,
         first = e;
     }
     return (false);
+}
+
+/*
+** An entity with no reference holds the first free entry, or the only entry
+** of a target comes after itself.
+*/
+static bool spoil_ref_ring(rules_bytes_t *b, uint32_t where, uint32_t word,
+    uint32_t more)
+{
+    uint64_t len;
+    const uint32_t high = spoil_body(*b, 2, &len)[0];
+    uint32_t *refs = spoil_body(*b, SPOIL_REFS, &len);
+    uint32_t *entry = refs + 4 - 8;
+    uint32_t *heads = refs + 4 + 8ull * (refs[0] - 1u) + (size_t)where * high;
+    uint32_t e = 1;
+
+    (void)more;
+    while (refs[0] && e < high && (where ? heads[e] != 0 : !heads[e]
+        || entry[8ull * heads[e] + word]))
+        e++;
+    if (!refs[0] || e >= high || !refs[1])
+        return (false);
+    if (where)
+        heads[e] = refs[1];
+    else
+        entry[8ull * heads[e] + word] = heads[e];
+    return (true);
 }
 
 /* The first entry of a target names another one as the last. */
@@ -411,6 +439,64 @@ static bool spoil_row_old(rules_bytes_t *b, uint32_t where, uint32_t word,
     return (false);
 }
 
+/* The second row of a sparse set has the entity of the first one. */
+static bool spoil_set_twice(rules_bytes_t *b, uint32_t where, uint32_t word,
+    uint32_t more)
+{
+    const spoil_list_t *x = spoil_list_tables(*b);
+    spoil_kinds_t k;
+
+    (void)where;
+    (void)more;
+    spoil_read_kinds(*b, &k);
+    for (uint32_t i = 0; i < x->count; i++) {
+        const uint32_t *p = x->at[i];
+        const uint64_t set = p[10] * (1ull << 32) + p[9];
+        uint32_t *rows = p[1] > 1 && set && k.kept[__builtin_ctzll(set)]
+            == BRIDGE_SPARSE_SET ? spoil_find_rows(*b, i + 1u) : nullptr;
+
+        if (!rows)
+            continue;
+        memcpy(rows + word + 2, rows + word, 8);
+        return (true);
+    }
+    return (false);
+}
+
+/*
+** A table that is gone comes after itself in the list of the free ones, or it
+** has the first entity of a table, or the rows of the first one after it.
+*/
+static bool spoil_gone(rules_bytes_t *b, uint32_t where, uint32_t word,
+    uint32_t more)
+{
+    const spoil_list_t *x = spoil_list_tables(*b);
+    const spoil_list_t *rows = spoil_list_rows(*b);
+    uint64_t len;
+    uint32_t *index = spoil_body(*b, 2, &len);
+    uint32_t i = x->count;
+    uint32_t e = 1;
+    uint32_t k = 0;
+
+    (void)more;
+    while (i && x->at[i - 1u][0] & 1u)
+        i--;
+    while (k + 1u < rows->count && rows->at[k][0] < i)
+        k++;
+    while (e < index[0] && (!index[2 + 3ull * e]
+        || index[2 + 3ull * e] == NONE))
+        e++;
+    if (!i || !rows->count || e == index[0])
+        return (false);
+    if (where == NEXT)
+        x->at[i - 1u][word] = i;
+    else if (where == ROWS)
+        rows->at[k][word] = i;
+    else
+        index[2 + 3ull * e + word] = i;
+    return (true);
+}
+
 static const link_t LINKS[] = {
     { spoil_free_list, 0, 1, 0, "the free entities do not form one list" },
     { spoil_free_list, 1, 1, 0, "the free entities do not form one list" },
@@ -451,6 +537,12 @@ static const link_t LINKS[] = {
     { spoil_ref_swap, 0, 4, 0, "the references do not form their lists" },
     { spoil_ref_swap, 1, 6, 0, "the references do not form their lists" },
     { spoil_ref_last, 0, 5, 0, "the references do not form their lists" },
+    { spoil_ref_ring, 0, 4, 0, "the references do not form their lists" },
+    { spoil_ref_ring, 1, 6, 0, "the references do not form their lists" },
+    { spoil_set_twice, 0, 4, 0, "or two rows hold one entity" },
+    { spoil_gone, NEXT, 7, 0, "the free or kept tables do not form" },
+    { spoil_gone, ROWS, 0, 0, "a table of the rows differs from its" },
+    { spoil_gone, ENTITY, 0, 0, "an entity of the index is not where" },
     { spoil_gap_pair, 0, 0, 0, "a gap of free space breaks the order" },
     { spoil_gap_pair, 0, 1, 0, "a gap of free space breaks the order" },
     { spoil_gap_pair, 2, 0, 0, "a gap of free space breaks the order" },

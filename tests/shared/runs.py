@@ -10,11 +10,13 @@ from unittest import mock
 # The rules of 2 parts of the toolchain, with builds and runs that do nothing.
 # trees: each seed draws cases, which of them state a call that fails, and the options. The model gives the trees that
 # --build makes. It also stops the leaks pass at a drawn phase. The pass must tell each phase that ended, and the
-# report must tell its time also when it stops the run.
+# report must tell its time also when it stops the run. A case can also end by its time limit: then --branches and
+# --leaks name it and give no report.
 # caches: each seed draws the local file of a tree and the variables of a user. The model gives the 2 caches of zig, or
 # the refusal. The tree can also have a file with a word of the machine, and a page with that word. The model gives what
 # text.py says of the page.
 FAILS = ('fail', 'sweep', 'hold')
+NO_REPORT = 'status 1: runs.py: %s: no report, because a case that its time limit ends runs only a part of the code: %s'
 PHASES = ('the preparation', 'the trees', 'the rewrite', 'the build of the counted tree', 'the cases', 'the report')
 NAMES = ('ZIG_GLOBAL_CACHE_DIR', 'ZIG_LOCAL_CACHE_DIR')
 FILE = '.toolchain/config/toolchain.local.toml: zig_global_cache '
@@ -33,6 +35,8 @@ TREES = {
     'silent': (("    finally:\n        phases.done('the report')\n", "    finally:\n        pass\n"),),
     'passed': (("    finally:\n        phases.done('the report')\n",
                 "    except ValueError:\n        pass\n    phases.done('the report')\n"),),
+    'late branches': (("    whole('--branches', late)\n", ''),),
+    'late leaks': (("    whole('--leaks', late)\n", ''),),
 }
 CACHES = {
     'unset': (('    os.environ.update(caches_of(config, args.root, given))\n', ''),),
@@ -52,10 +56,10 @@ def drawn_cases(draw):
                 one[draw.choice(FAILS)] = {'malloc': 1}
         cases.append(case)
     picks = draw.sample(range(len(cases)), draw.randint(1, len(cases))) if draw.random() < 0.6 else []
-    return cases, picks, draw.random() < 0.4, draw.random() < 0.4, draw.choice((None, *PHASES))
+    return cases, picks, draw.random() < 0.4, draw.random() < 0.4, draw.choice((None, *PHASES)), draw.choice((None, None, 'a late case'))
 
 
-def pass_told(test, tell, folder, stop):
+def pass_told(test, tell, folder, stop, late):
     values = {'root': str(folder), 'build': str(folder / 'build'), 'target': 'here', 'system': 'here'}
 
     def step(name, gives):
@@ -69,12 +73,23 @@ def pass_told(test, tell, folder, stop):
             mock.patch.multiple(test.fail, listed=step('', {})), \
             mock.patch.multiple(test.rewrite, each=step(PHASES[1], []), copy_area=step(PHASES[2], None),
                                 settled=step('', None)), \
-            mock.patch.multiple(test, groups_of=step('', []), test=step(PHASES[4], None)):
+            mock.patch.multiple(test, groups_of=step('', []), test=step(PHASES[4], ([], late))):
         return tell(lambda: test.tallied(args), [])
 
 
+def branches_told(test, tell, folder, late):
+    args = argparse.Namespace(broken=False, toolchain=False, copies=None, rounds=None, part=None, group=None, workers=1)
+    values = {'out': str(folder), 'build': str(folder / 'build'), 'system': 'here'}
+    with mock.patch.multiple(test, probed_tree=lambda args: ({}, values, ({}, {}), {}, []),
+                             test=lambda *given, **named: ([], late)), \
+            mock.patch.object(test.branches, 'reported', lambda *given: print('a report')), \
+            mock.patch.dict(os.environ):
+        return tell(lambda: test.measured(args), [])
+
+
 def trees(test, tell, folder, given, reach):
-    cases, picks, branches, leaks, stop = given
+    cases, picks, branches, leaks, stop, late = given
+    late, ends = [late] * bool(late), late and stop in (None, PHASES[5])
     made = []
 
     def changed(args, run, write, prepared=None, phases=None):
@@ -92,11 +107,14 @@ def trees(test, tell, folder, given, reach):
         name in one for case in cases for one in (case, case['false']) for name in FAILS)
     faults = [] if made == want and said == (', and the trees ' + ', '.join(want) if want else '') else [
         '--build makes %s and says %s, and the model has %s' % (made, said, want)]
-    got = pass_told(test, tell, folder, stop)
-    ended = PHASES[:PHASES.index(stop)] if stop else PHASES
-    lines = ['the leaks pass: %s took' % name for name in (PHASES if stop == PHASES[5] else ended)]
-    lines += ['status 1: runs.py: stopped at ' + stop] if stop else []
-    reach['a report that stops'] += stop == PHASES[5]
+    got = pass_told(test, tell, folder, stop, late)
+    ended = PHASES[:5] if ends else PHASES[:PHASES.index(stop)] if stop not in (None, PHASES[5]) else PHASES
+    lines = ['the leaks pass: %s took' % name for name in ended]
+    lines += [NO_REPORT % ('--leaks', late[0])] if ends else ['status 1: runs.py: stopped at ' + stop] if stop else []
+    reach['a report that stops'] += stop == PHASES[5] and not ends
+    reach['a case that its limit ends'] += bool(ends)
+    told = branches_told(test, tell, folder, late)
+    faults += [] if told == [NO_REPORT % ('--branches', late[0]) if late else 'a report'] else ['--branches says %s' % told]
     same = len(got) == len(lines) and all(a.startswith(b) for a, b in zip(got, lines))
     return faults + ([] if same else ['a stop at %s: the pass says %s' % (stop, got)])
 
@@ -151,6 +169,6 @@ def caches(build, tell, folder, given, reach):
 
 RULES = {
     'trees': ('.toolchain/tools/test.py', drawn_cases, trees, 60, (
-        'a fail tree', 'a fail case that no -k names', 'a report that stops'), TREES),
+        'a fail tree', 'a fail case that no -k names', 'a report that stops', 'a case that its limit ends'), TREES),
     'caches': ('.toolchain/tools/build.py .toolchain/tools/text.py', drawn_file, caches, 24, (
         'a refusal', 'a folder of the file', 'no folder', 'a word of the machine'), CACHES)}

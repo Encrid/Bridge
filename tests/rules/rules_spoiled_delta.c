@@ -441,6 +441,19 @@ static bool forge_share_past(forged_t *f)
     return (run != nullptr);
 }
 
+/* The shares are in parts, and 1 more comes after those of the image. */
+static bool forge_share_more(forged_t *f)
+{
+    uint64_t len;
+    uint32_t *at = spoil_body(*f->b, SPOIL_SPACE, &len);
+
+    if (!find_share(f))
+        return (false);
+    spoil_end(f->b, at, len, len / 4u + 4);
+    memset(at + len / 4u, 0, 16);
+    return (true);
+}
+
 static const struct {
     bool (*forge)(forged_t *f);
     const char *text;
@@ -466,6 +479,7 @@ static const struct {
     { forge_block, "an entry of the heap of the delta holds no bytes" },
     { forge_share_none, "a run of a share of the delta is empty" },
     { forge_share_past, "a run of a share of the delta is empty" },
+    { forge_share_more, "a share of the delta differs from its image" },
     { forge_kept, "a module of the delta keeps ids that its image does not" },
 };
 

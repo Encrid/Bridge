@@ -18,8 +18,8 @@ typedef struct {
 ** The seeds of cuts, guarded and fenced: 1 for each cut of the table, and 1 for
 ** each part but these 3. The tables claim that no row is left out.
 */
-constexpr uint32_t CUTS_COUNT = 323;
-constexpr uint32_t GUARDED_PARTS = 24;
+constexpr uint32_t CUTS_COUNT = 325;
+constexpr uint32_t GUARDED_PARTS = 25;
 constexpr uint32_t FENCED_PARTS = 76;
 
 uint32_t cuts_list(const cuts_entry_t **cuts);

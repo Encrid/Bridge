@@ -33,6 +33,7 @@ static const rules_part_t PARTS[] = {
     { "retype", "relay", 8, .idle = true },
     { "retype", "moved", 8 },
     { "retype", "swaps", 8 },
+    { "retype", "versions", 16 },
     { "retype", "relisted", 300, .idle = true },
     { "world", "world", 5 },
     { "world", "called", 204 },

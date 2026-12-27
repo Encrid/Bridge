@@ -134,7 +134,7 @@ def refusals(files, said):
 
 # A run selects each cut of bridge_cuts.def, and each name that a run selects is a cut. The sources have the same names.
 def cuts(files, _):
-    listed = [name for line in files['src/bridge/bridge_cuts.def'].splitlines() if line.startswith('#define BRIDGE_CUTS_')
+    listed = [name for line in files['src/bridge/bridge_cuts.def'].replace('\\\n', ' ').splitlines() if line.startswith('#define BRIDGE_CUTS_')
               for name in re.findall(r'\bX\((\w+)\)', line.split(')', 1)[1])]
     picks = re.findall(r'^    \{ "(\w+)",', files['tests/rules/rules_cuts_table.c'], re.M)
     for case in tomllib.loads(files[CASES + 'rules.toml'])['case']:

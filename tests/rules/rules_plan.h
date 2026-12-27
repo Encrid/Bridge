@@ -211,7 +211,14 @@ extern plan_room_t plan_room;
 ** on, as the system needs more time to open them than Bridge to load a module.
 ** The end of the part closes them, and so does the start of a vast seed.
 */
+/*
+** Where the native modules keep their memory: the one of before the first phase
+** of a world, of its end, and of a world while other worlds run beside it.
+*/
+enum plan_slot : uint32_t { PLAN_FIRST, PLAN_LAST, PLAN_BESIDE };
+
 void plan_drop_libraries(void);
+void plan_turn_libraries(enum plan_slot slot, bool back);
 
 /* An artifact with the plan in its settings, which name each other. */
 typedef struct {
@@ -238,6 +245,7 @@ void plan_hear(void *ud, const bridge_record_t *r);
 void plan_trace(void *ud, const bridge_trace_t *t);
 void plan_forget(void);
 bool plan_said(const char *text);
+uint32_t plan_count_text(const char *text);
 uint32_t plan_count_said(const char *text, const char *identity);
 
 #endif
