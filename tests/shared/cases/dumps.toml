@@ -7,5 +7,5 @@ seeds = [1, 2, 3, 4]
 claims = { status = 0 }
 rows = [
     { name = "dumps: a kind with no step each gives no dump job", in = "eachless", claims = { inputs = true, line = ["a kind with no step each gives no dump job: yes"] }, false = "eachless cut" },
-    { name = "dumps: the small result of a tree is made again for each changed part of its key, and else it is read with each value and type", in = "results", claims = { inputs = true, line = ["a result is made again for each changed part, and only then: yes"] }, false = ["results source", "results header", "results flags", "results target", "results compiler", "results names", "results tool", "results trees", "results forms"] },
+    { name = "dumps: the small result of a tree is made again for each changed part of its key, and else it is read with each value and type", in = "results", claims = { inputs = true, line = ["a result is made again for each changed part, and only then: yes"] }, false = ["results source", "results header", "results flags", "results target", "results compiler", "results names", "results tool", "results trees", "results nameless", "results forms"] },
 ]

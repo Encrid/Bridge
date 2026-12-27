@@ -15,8 +15,8 @@ from pathlib import Path
 # the source reads, a target, a version of zig, the names of the use, and a result of nested tuples, sets, lists and
 # dictionaries. Then it changes 1 part at a time. The rule: the use runs again for each changed part, and gives the
 # result of that change. With no change it does not run, and dumps gives the same values of the same types. A change of
-# the names needs no new tree, and each other change dumps the tree again. The dump
-# is a stub, so nothing compiles. Each other word after results cuts 1 part out of the key, and forms makes each tuple
+# the names needs no new tree, and each other change dumps the tree again. In each second seed the source names no name
+# of the use: then no change dumps a tree, and the use gets an empty one. The dump is a stub, so nothing compiles. Each other word after results cuts 1 part out of the key, and forms makes each tuple
 # of a kept result a list.
 PROJECT = ('[project]\nname = "eachless"\ntargets = ["x86_64-linux-gnu", "aarch64-linux-gnu", "aarch64-macos", '
            '"x86_64-windows-gnu", "aarch64-windows-gnu"]\n')
@@ -87,6 +87,8 @@ def cut_key(rewrite, cut):
         rewrite.keyed = lambda key, compiler: key
     if cut == 'names':
         rewrite.mark_of = lambda *about, mark=rewrite.mark_of: mark(about[0])
+    if cut == 'nameless':
+        rewrite.nameless = lambda *about: True
     if cut == 'trees':
         rewrite.kept_tree = lambda root, folder, key, command: rewrite.dumped(command, root)
     if cut == 'forms':
@@ -108,8 +110,10 @@ def typed(value):
 
 def result_faults(rewrite, home, seed, cut):
     draw = random.Random(seed)
-    (home / 'src').mkdir(parents=True)
-    texts = {'a.c': '#include "b.h"\nint a%d = READ;\n' % draw.randrange(99), 'b.h': 'int b%d;\n' % draw.randrange(99)}
+    for folder in ('src', 'zig/lib/include'):
+        (home / folder).mkdir(parents=True)
+    calls = seed % 2 == 0
+    texts = {'a.c': '#include "b.h"\nint a%d = READ;\n%s' % (draw.randrange(99), 'int *at = &malloc;\n' * calls), 'b.h': 'int b%d;\n' % draw.randrange(99)}
     parts = {'flags': str(draw.randrange(99)), 'target': 'x86_64-linux-gnu', 'compiler': '0.%d' % draw.randrange(99),
              'names': ['malloc', 'free'][:draw.randint(1, 2)], 'tool': b'the tool'}
     root_value = ('the root', drawn_value(draw))
@@ -119,13 +123,13 @@ def result_faults(rewrite, home, seed, cut):
         for name, text in texts.items():
             (home / 'src' / name).write_text(text, encoding='utf-8')
         rewrite.OWN = b'the tool' if cut == 'tool' else parts['tool']
-        line = ['zig', 'cc', '-target', parts['target'], '-Isrc', '-DREAD=' + parts['flags'], '-o', 'a.dump', 'src/a.c']
+        line = [str(home / 'zig' / 'zig'), 'cc', '-target', parts['target'], '-Isrc', '-DREAD=' + parts['flags'], '-o', 'a.dump', 'src/a.c']
         made = (root_value, tuple(sorted(texts.items())), repr(sorted(parts.items())))
         with contextlib.redirect_stdout(io.StringIO()):
             _, found = rewrite.dumps(home, [('src/a.c', line)], 1, home / 'trees',
                                      lambda top, path, tree: runs.append(1) or (tree, made), parts['compiler'],
-                                     rewrite.mark_of('found', parts['names']))
-        return (trees[-1], made), *found.values()
+                                     rewrite.mark_of('found', parts['names']), parts['names'])
+        return (trees[-1] if calls and trees else {}, made), *found.values()
     rewrite.dumped = lambda command, root: trees.append({'inner': [draw.randrange(99), 'a "text"']}) or trees[-1]
     for part in ('nothing', 'source', 'header', 'flags', 'target', 'compiler', 'names', 'tool'):
         if part in ('source', 'header'):
@@ -140,7 +144,7 @@ def result_faults(rewrite, home, seed, cut):
                 faults.append('seed %d: %s changed, and dumps gives another result' % (seed, part))
             if (len(runs) - before) != (not again):
                 faults.append('seed %d: %s changed, and the use ran %d times' % (seed, part, len(runs) - before))
-            if (len(trees) - had) != (not again and part != 'names'):
+            if (len(trees) - had) != (calls and not again and part != 'names'):
                 faults.append('seed %d: %s changed, and %d trees are dumped' % (seed, part, len(trees) - had))
     return faults, hashlib.sha256(repr((texts, sorted(parts.items()), root_value)).encode()).hexdigest()[:16]
 

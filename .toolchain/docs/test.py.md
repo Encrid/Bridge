@@ -67,7 +67,8 @@
 | `carrying(line)` | Gives the test of `culprit` for a world whose refusals outside each answer hold `line`. |
 | `copies_of(case, copies)` | Gives 1 for a case with `alone = true`, and else `copies`. |
 | `twins_of(rows, flipped)` | Gives, for each row, the row that runs for it in a world. A false row runs itself. For a true row, the first true row with the same input and claims runs. |
-| `folded(run, rows, flipped)` | Gives the rows of `twins_of` to `run`, and gives each row of the world the verdict of its row: *The masks of a table*. |
+| `folded(run, rows, flipped, spared)` | Gives the rows of `twins_of` to `run`, but no row of `spared`. It gives each row the verdict of its twin: *The masks of a table*. |
+| `spared_of(rows, flipped, met)` | Gives the true rows of a world that need no run: *The masks of a table*. It adds the pairs of the world to `met`. |
 | `masked(config, values, outputs, group, where, case, copies, counted, failing)` | Runs the worlds of a table with `--break`, and gives the verdict of each row and the output of the first world that failed. |
 | `lost_of(rows, row, guilty, flipped, world)` | Gives the verdict of the true row of `row`, a number and a verdict, that lost its answer or refused. It keeps the row `guilty` of the world if its false input alone does it. Else it calls `culprit`. With `SELF`, it gives the verdict of the row in the world with no false row. |
 | `with_killed(found, shown, kept)` | Gives the verdicts of a table and the output to show. If a world has no result, each row that did not fail for its own reason gets that verdict. |
@@ -353,6 +354,11 @@ A true row with a refusal in its answer gets the same search. Its verdict starts
 
 `folded` gives the false rows of a world first, and then the true rows. Thus each false row can disturb each true row, also one that stands in front of it in the table.
 Rows can have the same true input and the same claims, for example the rows of 1 list of faults. Then a world gives that true input 1 time, and each of these rows gets its verdict.
+
+A world shows if a false row disturbs a true input. It needs to show that only 1 time for each pair of a false row and a true input.
+So `spared_of` leaves out a true input that ran before with each false row of the world. Each false row still runs in each of its worlds.
+For example, a table of 1 list of 35 faults has 12 worlds, and its true input runs in 2 of them.
+A world of `culprit` leaves out nothing.
 
 The folder of a world is `<number>/world_<n>`. A run of `culprit` is a world too.
 `masked` keeps the verdicts of each world by its set of rows, so no world runs 2 times.

@@ -648,29 +648,36 @@ def twins_of(rows, flipped):
             for at, row in enumerate(rows)]
 
 
-def folded(run, rows, flipped):
+def spared_of(rows, flipped, met):
+    trues = {at: repr((row['in'], row['claims'])) for at, row in enumerate(rows) if at not in flipped}
+    needed = {given for given in trues.values() if any((one, given) not in met for one in flipped)}
+    met.update((one, given) for one in flipped for given in needed)
+    return frozenset(at for at, given in trues.items() if given not in needed)
+
+
+def folded(run, rows, flipped, spared=frozenset()):
     twins = twins_of(rows, flipped)
-    taken = sorted(flipped) + sorted(set(twins) - flipped)
+    taken = sorted(flipped) + sorted(set(twins) - flipped - spared)
     found, ends, tail = run([rows[at] for at in taken], frozenset(taken.index(at) for at in flipped))
-    return [found[taken.index(at)] for at in twins], ends, [(line, frozenset(taken[at] for at in named))
+    return [(True, 'ran in another world') if at in spared else found[taken.index(at)] for at in twins], ends, [(line, frozenset(taken[at] for at in named))
                                                             for line, named in tail]
 
 
 def masked(config, values, outputs, group, where, case, copies, counted, failing):
-    rows, kept = case['rows'], {}
+    rows, kept, met = case['rows'], {}, set()
     count = copies_of(case, copies)
 
-    def world(flipped):
-        if flipped not in kept:
+    def world(flipped, spared=frozenset()):
+        if (flipped, spared) not in kept:
             place = '%s/world_%d' % (where, len(kept))
-            kept[flipped] = folded(lambda mine, false: raced(
+            kept[flipped, spared] = folded(lambda mine, false: raced(
                 config, values, outputs, group, place, dict(case, rows=mine), false, count, counted, failing,
-                list(range(len(mine)))), rows, flipped)
-        return kept[flipped]
+                list(range(len(mine)))), rows, flipped, spared)
+        return kept[flipped, spared]
 
     found, shown = [(True, 'fails, as it must')] * len(rows), None
     for flipped in worlds_of(len(rows), masks_of(config)):
-        verdicts, ends, tail = world(flipped)
+        verdicts, ends, tail = world(flipped, spared_of(rows, flipped, met))
         lost = [at for at, (ok, how) in enumerate(verdicts) if not ok and at not in flipped and how.startswith(LOST)]
         guilty = culprit(world, losing(lost[0]), flipped) if lost else None
         for at, (ok, how) in enumerate(verdicts):
