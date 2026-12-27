@@ -117,6 +117,7 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places.
 | `gaps_of_types` | The list of what is free in the columns has room for 1 block of each type, and not for 2. |
 | `off_hears` | An observer that is off gets each event in its list. |
 | `replaced_stays` | A type that no module declared stays after a reload replaced it. |
+| `replaced_rows` | Such a type goes, and its empty tables and the rows of a type below it stay. |
 | `stake_worker` | A slice other than the first cannot destroy what its module may write. |
 | `reload_left` | A reload takes a type that would keep the old layout of a field. |
 | `space_lost` | An image can state bytes that no gap and no owner holds. |

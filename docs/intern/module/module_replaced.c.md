@@ -10,7 +10,12 @@ After the reload, that field names the new type, or is gone: `docs/intern/reload
 Then nothing holds the old type, and no module is there to let it go.
 
 So the end of a reload deletes each replaced type with no declarer and no user.
-Its rows moved, so no policy applies.
+
+The delete also strips the type: it frees each empty table, and it takes the rows of each type that goes.
+The rows of the old type moved, but an empty table of it can stay for `table_keep` barriers.
+A type below it can go with it, and those rows did not move. A module that found that type gave them, and does not hold it any more.
+Without the strip, a table named a type that the world no longer had, and the next barrier read it.
+
 Without this, the type kept its place in the budget and its cells until the end of the world.
 Its cells were in each image of the world, and no other world took such an image.
 

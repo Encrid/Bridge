@@ -16,7 +16,7 @@ void module_drop_replaced(bridge_world_t *w)
         i++;
         if (!c->superseded || c->declarers || c->users)
             continue;
-        module_delete_type(w, c, false);
+        module_delete_type(w, c, !BRIDGE_CUT(replaced_rows));
         i = 0;
     }
 }
