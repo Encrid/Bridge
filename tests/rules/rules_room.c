@@ -471,7 +471,8 @@ bool rules_room(rules_try_t *t)
     s.refs = 2 + rules_below(&r, ROOM_REFS - 1);
     ok = ok && run_clones(&s, &r, t);
     s.refs = 0;
-    ok = ok && run_lists(&s, &r, t) && run_heap(&s, &r, t);
+    ok = ok && run_lists(&s, &r, t) && run_heap(&s, &r, t)
+        && room_left(t);
     rules_need("a list that the heap has no block for", unheaped);
     rules_need("a list that is left for want of room", unsized);
     rules_need("a clone that is left for want of a reference", unlinked);

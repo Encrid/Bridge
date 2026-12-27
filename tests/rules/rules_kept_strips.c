@@ -34,6 +34,7 @@ typedef struct {
     uint32_t first;
     bool third;
     bool tag;
+    bool keeps;
     uint64_t ids[STRIPS_IDS];
 } strips_t;
 
@@ -42,6 +43,7 @@ static void set_tables(host_t *h, void *ud)
     const strips_t *s = ud;
 
     h->cfg.budget.tables = 1 + (s->alone != 0) + 8 * s->tag;
+    h->cfg.table_keep = s->keeps ? 9 : 1;
     h->cfg.track_changes = BRIDGE_TRUE;
 }
 
@@ -260,6 +262,86 @@ static bool strip_tag(strips_t *s, rules_try_t *t)
 }
 
 /*
+** 2 tables hold the same types, and no column has room for more rows. A new
+** value of a type that an entity has needs no room, in both tables.
+*/
+static bool write_apart(const strips_t *s, rules_try_t *t)
+{
+    static uint32_t values[STRIPS_IDS][16];
+    const uint32_t type = plan_find_type(s->w.h.w, "pa:A");
+    const uint32_t count = s->both + s->alone;
+    bridge_edit_t e[STRIPS_IDS];
+    strips_t next = *s;
+
+    for (uint32_t turn = 0; turn < 2; turn++) {
+        next.first = s->first + STRIPS_IDS * !turn;
+        for (uint32_t k = 0; k < count; k++) {
+            values[k][0] = next.first + k + 1;
+            e[k] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, type, s->ids[k],
+                values[k] };
+        }
+        plan_forget();
+        if (bridge_write(s->w.h.w, FIRST, e, count) || plan_heard.count)
+            return (kept_fail(t, "a value of a type that an entity has gets "
+                "no room: %s", plan_heard.error));
+        if (!judge(&next, 0, false, t))
+            return (false);
+    }
+    return (true);
+}
+
+/*
+** The entities with only the first type go, and storage keeps their table. A
+** strip then needs no room, as no row has the types that are left: the one
+** table with rows keeps its rows and its number.
+*/
+static bool strip_beside(strips_t *s, rules_try_t *t)
+{
+    bridge_edit_t e[STRIPS_IDS];
+    bridge_table_row_t rows[4];
+    uint32_t table;
+    bool ok;
+
+    for (uint32_t k = 0; k < s->alone; k++)
+        e[k] = (bridge_edit_t){ BRIDGE_EDIT_DESTROY, 0, s->ids[s->both + k],
+            nullptr };
+    ok = !bridge_write(s->w.h.w, FIRST, e, s->alone)
+        && bridge_list_tables(s->w.h.w, rows, 4) == 2;
+    table = rows[0].rows ? rows[0].table : rows[1].table;
+    s->alone = 0;
+    plan_forget();
+    if (!ok || bridge_unload(s->w.h.w, SECOND))
+        return (kept_fail(t, "no strip beside an empty table: %s",
+            plan_heard.error));
+    if (read_told(s) || bridge_list_tables(s->w.h.w, rows, 4) != 1
+        || rows[0].table != table)
+        return (kept_fail(t, "a strip beside an empty table moves the rows of "
+            "table %u: %s", table, plan_heard.error));
+    return (judge(s, 0, true, t));
+}
+
+/* Worlds of 2 tables, 1 of them empty before the strip. */
+static bool run_beside(strips_t *s, rules_rng_t *r, rules_try_t *t)
+{
+    static uint32_t beside;
+    bool ok = true;
+
+    for (uint32_t i = 0; ok && i < STRIPS_TAGS; i++) {
+        *s = (strips_t){ .policy = BRIDGE_STRIP, .keeps = true,
+            .words = 1 + rules_below(r, 16),
+            .both = 1 + rules_below(r, STRIPS_IDS / 2),
+            .alone = 1 + rules_below(r, STRIPS_IDS / 2) };
+        if (!open_with(s, i % 2 ? find_least(s) : 1 << 16))
+            continue;
+        ok = strip_beside(s, t);
+        plan_close(&s->w);
+        beside++;
+    }
+    rules_need("a strip beside an empty table", beside);
+    return (ok);
+}
+
+/*
 ** Each entity loses the type of the third module, also those whose rows lie
 ** in a second table. Then the entities of one of the 2 tables go.
 */
@@ -330,7 +412,8 @@ bool rules_strips(rules_try_t *t)
         bare += s.policy == BRIDGE_DELETE && told;
         ok = ok && judge(&s, told, true, t)
             && judge_left(&s, since, i % 4 == 0, t) && (i % 4 || strip_again(&s, t))
-            && (i % 4 != 2 || strip_both(&s, t)) && run_first(&s, t);
+            && (i % 4 != 2 || ((!told || write_apart(&s, t))
+            && strip_both(&s, t))) && run_first(&s, t);
         plan_close(&s.w);
     }
     for (uint32_t i = 0; ok && i < STRIPS_TAGS; i++) {
@@ -342,6 +425,7 @@ bool rules_strips(rules_try_t *t)
         plan_close(&s.w);
         tags++;
     }
+    ok = ok && run_beside(&s, &r, t);
     rules_need("a strip of a tag", tags);
     rules_need("a strip with no room to join the rows", apart);
     rules_need("a delete with no room for the husks", bare);

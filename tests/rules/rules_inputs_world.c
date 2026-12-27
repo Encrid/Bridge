@@ -55,6 +55,7 @@ bridge_world_t *inputs_create(const bridge_config_t *cfg,
     w = bridge_create(inputs_copy_config(&copies, cfg), s ? hear_text
         : nullptr, s);
     inputs_spoil(&copies);
+    inputs_start_story(w, cfg);
     inputs_track(w, cfg && cfg->track_changes == BRIDGE_TRUE);
     return (w);
 }

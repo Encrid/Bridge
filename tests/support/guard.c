@@ -21,6 +21,8 @@ typedef struct {
 
 static bool is_closed;
 static _Atomic uint32_t taken;
+static _Atomic int64_t held;
+static _Atomic int32_t lent;
 
 void guard_close(bool closed)
 {
@@ -35,6 +37,26 @@ void guard_note(void)
 uint32_t guard_taken(void)
 {
     return (taken);
+}
+
+void guard_hold(int64_t len)
+{
+    held += len;
+}
+
+int64_t guard_held(void)
+{
+    return (held);
+}
+
+void guard_lend(int32_t count)
+{
+    lent += count;
+}
+
+int32_t guard_lent(void)
+{
+    return (lent);
 }
 
 static size_t round_up(size_t len, size_t step)

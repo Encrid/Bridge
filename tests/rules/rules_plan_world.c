@@ -114,6 +114,8 @@ int plan_open(plan_world_t *p)
     p->h.cfg.order = p->order;
     p->h.cfg.order_count = p->order_count;
     p->h.cfg.observer_passes = p->passes ? p->passes : 1;
+    if (inputs_moves() && !p->untracked)
+        p->h.cfg.track_changes = BRIDGE_TRUE;
     if (p->wide)
         set_room(p);
     p->h.cfg.budget.heap = 1 << 16;
@@ -192,7 +194,7 @@ void plan_state(plan_stated_t *s, const plan_world_t *p, const plan_t *plan,
     s->s = (bridge_setting_t){ "plan", BRIDGE_LIST, {}, { .l = &s->list } };
     for (uint32_t i = 0; i < plan->count; i++) {
         s->items[i].s = plan->lines[i];
-        if (plan->lines[i][0] == 'r')
+        if (plan->lines[i][0] == 'r' && strchr(plan->lines[i], ','))
             inputs_run_once(true);
     }
     state_module(&s->a, m, &s->s);
@@ -227,4 +229,17 @@ uint32_t plan_find_type(bridge_world_t *w, const char *name)
                 + d->declaration.name, d->declaration.name_len))
             return ((uint32_t)i);
     return (UINT32_MAX);
+}
+
+/* Whether the world has a module of this identity that is stopped. */
+bool plan_is_stopped(bridge_world_t *w, const char *identity)
+{
+    bridge_module_info_t at[4] = {};
+    const int n = bridge_list_modules(w, at, 4);
+    bool is = false;
+
+    for (int i = 0; i < n && i < 4; i++)
+        is |= at[i].state == BRIDGE_STOPPED && !strcmp(at[i].identity,
+            identity);
+    return (is);
 }

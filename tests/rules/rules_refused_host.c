@@ -143,7 +143,11 @@ static bool try_seed_late(refused_t *x)
 enum { MATCH_TYPE, MATCH_OPER, MATCH_KEPT, MATCH_SPARSE, MATCH_ALONE,
     MATCH_MANY };
 
-/* A good term, and then the bad one. The last query has too many of them. */
+/*
+** A good term, and then the bad one. The last query has too many of them. A
+** term of BRIDGE_OR lies after the ones that the query counts, so it is in no
+** group.
+*/
 static bool try_match(refused_t *x)
 {
     static const struct { uint32_t type; uint8_t oper; } BAD[] = {
@@ -154,7 +158,7 @@ static bool try_match(refused_t *x)
         [MATCH_ALONE] = { RULES_MARK, BRIDGE_OR },
         [MATCH_MANY] = { RULES_MARK, BRIDGE_AND }
     };
-    static bridge_system_term_t terms[1024];
+    static bridge_system_term_t terms[1024 + 1];
     const uint32_t type = BAD[x->k->arg].type;
     const bridge_match_t q = { terms, x->k->arg == MATCH_MANY ? 1024 : 2 };
 
@@ -163,6 +167,8 @@ static bool try_match(refused_t *x)
             .oper = BRIDGE_AND };
     terms[1].type = type == RULES_TYPES ? 100'000 : x->s.types[type];
     terms[1].oper = BAD[x->k->arg].oper;
+    terms[q.count] = (bridge_system_term_t){ .type = x->s.types[RULES_MARK],
+        .oper = BRIDGE_OR };
     return (bridge_match(x->s.h.w, &q, nullptr, 0) < 0);
 }
 

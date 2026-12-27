@@ -36,6 +36,9 @@ typedef struct {
     uint32_t edits;
 } changes_t;
 
+bool changes_open(changes_t *s, rules_try_t *t);
+bool changes_open_late(rules_rng_t *r, rules_try_t *t);
+bool changes_move_nothing(rules_try_t *t);
 void changes_show(const changes_t *s, changes_shown_t *n);
 bool changes_judge(const changes_t *s, uint32_t since,
     const changes_shown_t *was, rules_try_t *t);
@@ -55,6 +58,7 @@ bool written_open(written_t *s, rules_try_t *t);
 bool written_judge(written_t *s, uint32_t since, rules_try_t *t);
 bool written_end(written_t *s, rules_rng_t *r, rules_try_t *t);
 
+bool room_left(rules_try_t *t);
 bool kept_carry(plan_world_t *w, plan_world_t *peer, int64_t since,
     rules_try_t *t);
 bool kept_age(plan_world_t *w, rules_rng_t *r, rules_try_t *t);
@@ -81,6 +85,9 @@ bool rules_kept_chained(rules_rng_t *r, rules_try_t *t);
 bool rules_kept_removed(rules_rng_t *r, rules_try_t *t);
 bool rules_kept_refilled(rules_rng_t *r, rules_try_t *t);
 bool rules_kept_held(rules_rng_t *r, rules_try_t *t);
+bool rules_kept_versions(rules_rng_t *r, rules_try_t *t);
+bool rules_kept_reused(uint32_t draw, rules_try_t *t);
+bool rules_kept_spread(rules_rng_t *r, rules_try_t *t);
 bool rules_kept_laid(rules_rng_t *r, rules_try_t *t);
 bool rules_kept_deep(uint32_t turn, rules_rng_t *r, rules_try_t *t);
 

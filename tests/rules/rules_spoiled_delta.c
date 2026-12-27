@@ -43,60 +43,97 @@ static bool forge_start(forged_t *f)
     return (true);
 }
 
-/* Passes the runs of a column, or of the ids of the rows. */
-static uint32_t *pass_runs(uint32_t *at, uint32_t runs, uint32_t size,
-    bool toggle)
+/* The run after this one. A run has 1 byte for each bit. */
+uint32_t *spoil_next_run(uint32_t *run, uint32_t size, bool bits)
 {
-    uint32_t count;
+    const uint64_t count = run[1];
 
-    for (uint32_t i = 0; i < runs; i++) {
-        count = at[1];
-        at += 2;
-        if (toggle)
-            at += (count + 7u) / 8u * 2u;
-        at += (uint32_t)(((uint64_t)size * count + 7u) / 8u * 2u);
-    }
-    return (at);
+    return (run + 2 + (bits ? (count + 7u) / 8u * 2u : 0)
+        + (size * count + 7u) / 8u * 2u);
 }
 
-/* Passes 1 table of the rows, which is whole or a part. */
-static uint32_t *pass_table(const forged_t *f, uint32_t *at)
+void spoil_read_runs(rules_read_t *r, uint32_t runs, uint32_t size, bool bits)
 {
-    const uint32_t rows = at[1];
-    const uint32_t count = at[2];
-    const bool part = at[3];
+    uint32_t v[2];
 
-    at = part ? pass_runs(at + 6, at[4], 8, false) : at + 4 + 2ull * rows;
-    for (uint32_t i = 0; i < count; i++) {
-        const uint32_t size = f->k.size[at[0] % SPOIL_IDS];
-        const bool toggle = f->k.kept[at[0] % SPOIL_IDS] == BRIDGE_TOGGLE;
+    while (runs-- && rules_read_words(r, v)) {
+        (void)rules_read(r, bits ? v[1] : 0);
+        (void)rules_read(r, (uint64_t)size * v[1]);
+    }
+}
 
-        if (part) {
-            at = pass_runs(at + 2, at[1], size, toggle);
+void spoil_read_rows(rules_read_t *r, const spoil_kinds_t *k,
+    spoil_rows_t *x)
+{
+    uint32_t *at = rules_read(r, 16);
+    uint32_t v[2] = {};
+
+    *x = (spoil_rows_t){ .at = at, .who = (uint32_t *)(void *)r->at };
+    if (at && at[3] && rules_read_words(r, v))
+        spoil_read_runs(r, v[0], 8, false);
+    else if (at)
+        (void)rules_read(r, 8ull * at[1]);
+    for (uint32_t i = 0; !r->past && i < at[2]; i++) {
+        uint32_t *column = (uint32_t *)(void *)r->at;
+        const uint32_t id = rules_read_words(r, v) ? v[0] % SPOIL_IDS : 0;
+        const bool bits = k->kept[id] == BRIDGE_TOGGLE;
+
+        x->column[id] = column;
+        if (at[3]) {
+            spoil_read_runs(r, v[1], k->size[id], bits);
             continue;
         }
-        at += 2u + (toggle ? (rows + 63u) / 64u * 2u : 0u);
-        at += ((uint64_t)size * rows + 7u) / 8u * 2u;
+        (void)rules_read(r, bits ? (at[1] + 63ull) / 64u * 8u : 0);
+        (void)rules_read(r, (uint64_t)k->size[id] * at[1]);
     }
-    return (at);
 }
 
-/* A part names the table before its own one, which the image does not list. */
+const spoil_list_t *spoil_list_rows(rules_bytes_t b)
+{
+    static spoil_kinds_t kinds;
+    static spoil_list_t x;
+    spoil_rows_t one;
+    rules_read_t r = rules_open_section(b, 4);
+    uint32_t n[2];
+
+    x.count = 0;
+    x.head = (uint32_t *)(void *)r.at;
+    spoil_read_kinds(b, &kinds);
+    (void)rules_read_words(&r, n);
+    while (!r.past && x.count < n[0] && x.count < SPOIL_SPOTS) {
+        spoil_read_rows(&r, &kinds, &one);
+        x.at[x.count] = one.at;
+        x.count += !r.past;
+    }
+    return (&x);
+}
+
+uint32_t *spoil_find_rows(rules_bytes_t b, uint32_t table)
+{
+    const spoil_list_t *x = spoil_list_rows(b);
+
+    for (uint32_t i = 0; i < x->count; i++)
+        if (x->at[i][0] == table)
+            return (x->at[i]);
+    return (nullptr);
+}
+
+/* A part names the table before its own one, which neither of the 2 lists. */
 static bool forge_table(forged_t *f)
 {
-    uint64_t len;
-    uint32_t *at = spoil_body(*f->b, 4, &len);
-    const uint32_t count = at[0];
+    const spoil_list_t *x = spoil_list_rows(*f->b);
     uint32_t last = 0;
+    uint32_t *at;
 
-    at += 2;
-    for (uint32_t i = 0; i < count; i++) {
-        if (at[3] && at[0] > last + 1u) {
+    for (uint32_t i = 0; i < x->count; i++) {
+        at = x->at[i];
+        if (at[3] && at[0] > last + 1u && !spoil_find_rows(f->base,
+            at[0] - 1u)) {
             at[0]--;
             return (true);
         }
+        x = spoil_list_rows(*f->b);
         last = at[0];
-        at = pass_table(f, at);
     }
     return (false);
 }
@@ -104,18 +141,14 @@ static bool forge_table(forged_t *f)
 /* The last part, and each table after it, has a number past all others. */
 static bool forge_table_past(forged_t *f)
 {
-    uint64_t len;
-    uint32_t *at = spoil_body(*f->b, 4, &len);
-    const uint32_t count = at[0];
-    uint32_t last = count;
+    const spoil_list_t *x = spoil_list_rows(*f->b);
+    uint32_t last = x->count;
 
-    at += 2;
-    for (uint32_t i = 0; i < count; i++, at = pass_table(f, at))
-        last = at[3] ? i : last;
-    at = spoil_body(*f->b, 4, &len) + 2;
-    for (uint32_t i = 0; i < count; i++, at = pass_table(f, at))
-        at[0] += i >= last ? REFUSED_TABLES : 0;
-    return (last < count);
+    while (last && !x->at[last - 1u][3])
+        last--;
+    for (uint32_t i = last; last && i <= x->count; i++)
+        x->at[i - 1u][0] += REFUSED_TABLES;
+    return (last != 0);
 }
 
 /*
@@ -146,18 +179,17 @@ static bool forge_table_flag(forged_t *f)
 /* The runs of the first column of a part that has more than 1 run, or none. */
 static uint32_t *find_runs(const forged_t *f, uint32_t *rows)
 {
-    uint64_t len;
-    uint32_t *at = spoil_body(*f->b, 4, &len);
-    const uint32_t count = at[0];
-    uint32_t *c;
+    const spoil_list_t *x = spoil_list_rows(*f->b);
 
-    at += 2;
-    for (uint32_t i = 0; i < count; i++) {
-        c = at[3] ? pass_runs(at + 6, at[4], 8, false) : at;
+    for (uint32_t i = 0; i < x->count; i++) {
+        const uint32_t *at = x->at[i];
+        uint32_t *c = x->at[i] + 6;
+
+        for (uint32_t k = 0; at[3] && k < at[4]; k++)
+            c = spoil_next_run(c, 8, false);
         *rows = at[1];
         if (at[3] && at[2] && c[1] > 1)
             return (c);
-        at = pass_table(f, at);
     }
     return (nullptr);
 }
@@ -182,7 +214,7 @@ static bool forge_run_order(forged_t *f)
     const bool toggle = c && f->k.kept[c[0] % SPOIL_IDS] == BRIDGE_TOGGLE;
 
     if (c)
-        pass_runs(c + 2, 1, size, toggle)[0] = c[2] + c[3] - 1;
+        spoil_next_run(c + 2, size, toggle)[0] = c[2] + c[3] - 1;
     return (c != nullptr);
 }
 
@@ -202,18 +234,12 @@ static bool raise_parts(forged_t *f, uint32_t most)
 {
     uint64_t len;
     const uint32_t high = spoil_body(*f->b, 2, &len)[0];
-    uint32_t *at = spoil_body(*f->b, 4, &len);
-    const uint32_t count = at[0];
-    uint32_t *next;
+    const spoil_list_t *x = spoil_list_rows(*f->b);
     uint32_t parts = 0;
 
-    at += 2;
-    for (uint32_t i = 0; i < count; i++) {
-        next = pass_table(f, at);
-        if (at[3] && parts++ < most)
-            at[1] = high;
-        at = next;
-    }
+    for (uint32_t i = 0; i < x->count; i++)
+        if (x->at[i][3] && parts++ < most)
+            x->at[i][1] = high;
     return (parts != 0);
 }
 
@@ -254,11 +280,7 @@ static bool forge_most(forged_t *f)
 /* The place of the flag of the heap, which says if it is in parts. */
 static uint32_t *find_flag(const forged_t *f)
 {
-    uint64_t len;
-    uint32_t *at = spoil_body(*f->b, SPOIL_SPACE, &len);
-
-    at = spoil_region(&at, 2);
-    return (at + 4 + 2ull * at[0]);
+    return (spoil_find_heap(*f->b) + 2);
 }
 
 static bool forge_flag(forged_t *f)

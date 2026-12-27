@@ -45,8 +45,8 @@ import oracle
 # quoted reads a comment mark in quotes, given sees no -D of a macro, blind checks the values of a macro against
 # all the files that include it and not each file, comments finds no comment, and pch reads no -include-pch.
 # These cut can_name: bodies reads no macro of the project, libc none of the headers of zig, assigned none of a -D,
-# joins makes no name with ##, splices joins no line at a backslash, lines ends a macro at a comment of 2 lines, and
-# foreign trusts a source with a header that no folder has.
+# joins makes no name with ##, splices joins no line at a backslash, lines ends a macro at a comment of 2 lines,
+# foreign trusts a source with a header that no folder has, and systems reads the headers of Linux for each target.
 # A mode that claims a tree of another text stops at the seed that gives it, once each kind reached its edges. The
 # mode kept and the modes of PROMISED run each seed, because they also claim that no tree has another text.
 # The line of the claim does not name the mode. Its count is that of the fails, and in kept also of the kinds that
@@ -54,7 +54,7 @@ import oracle
 # promise and no such tree. A cut that fails in another way, or misses an edge, thus counts 0, and --break tells it.
 PROMISED = ('own', 'defines', 'counted', 'comments')
 # These cut can_name only, and no key. So they key and serve no tree, and only kept judges both.
-NAMING = ('bodies', 'libc', 'assigned', 'joins', 'splices', 'lines', 'foreign')
+NAMING = ('bodies', 'libc', 'assigned', 'joins', 'splices', 'lines', 'foreign', 'systems')
 MACRO_NAMES = ('M1', 'M2', 'M3')
 UNUSED = ('U0', 'U1', 'U2')
 CODE = ('-fvisibility=hidden', '-falign-functions=16', '-falign-loops=16')
@@ -64,6 +64,9 @@ TARGET = ['-target', 'x86_64-linux-gnu']
 FREE = ['-target', 'x86_64-freestanding']
 # The headers of this target read NOMINMAX, a name with no leading _ that no file of the project names.
 WINDOWS = ['-target', 'x86_64-windows-gnu']
+# The headers of each system give errno another macro, so the names of a source are those of its target. The headers
+# of zig are the same for each processor of a system.
+TARGETS = {'linux': TARGET[1], 'windows': WINDOWS[1], 'macos': 'aarch64-macos'}
 # An edit of a file adds a line. The file of -imacros gives only its macros, so its edit adds a macro.
 EDITS = {'macros.h': '#define EDITED 1\n'}
 ABSENT = b'absent_call'
@@ -97,6 +100,7 @@ KINDS = {
     'mixed': {'any': (None, None)},
     'called': {'header': (None, None), 'given': (None, None), 'pasted': (None, None), 'spliced': (None, None),
                'lines': (None, None), 'foreign': (None, None)},
+    'systems': dict.fromkeys(TARGETS, (None, None)),
     # The last kind: only 1 seed has it, so it moves no draw of another kind.
     'pch': {'header': ('other', None)},
 }
@@ -190,6 +194,8 @@ def drawn(draw, home, kind, edge):
         source += ['#include "call.h"', {'header': 'int BY_HEADER;', 'given': 'int BY_GIVEN;', 'pasted': 'int BY_PASTE(by);',
                                          'spliced': 'int by_\\\nsplice;', 'lines': 'int BY_LINES;',
                                          'foreign': '#if 0\n#include <sdk/vendor.h>\n#endif'}[edge]]
+    if kind == 'systems':
+        source += ['#include <errno.h>', 'int failed(void) { return errno; }']
     if kind == 'pch':
         write(home / 'pre.h', '#define PRE 1\nint pre_h;\n')
         source.append('int pre = PRE;')
@@ -218,6 +224,8 @@ def drawn(draw, home, kind, edge):
 
 def command(draw, kind, edge):
     line = ['cc'] + (FREE if kind == 'pic' else WINDOWS if kind == 'winapi' else TARGET)
+    if kind == 'systems':
+        line[-1] = TARGETS[edge]
     if kind == 'system':
         line += ['-isystem', 'sys']
     if kind == 'forced' and edge != 'other':
@@ -397,7 +405,7 @@ def own_names(text):
 def unnamed(rewrite, seed, one, text):
     # The names that the source has and that can_name does not find: a call of such a name would get no tree.
     memo = {}
-    if one['line'][2] != TARGET[1] or text.startswith('error: ') \
+    if one['line'][2] not in TARGETS.values() or text.startswith('error: ') \
             or rewrite.tree_key(one['home'], one['line'], memo).startswith(rewrite.UNSCANNED):
         return []
     found, where = rewrite.tokens(one['home'], one['line'], memo), 'seed %d: %s %s' % (seed, one['kind'], one['edge'])
@@ -570,6 +578,9 @@ def cut(rewrite, scan, mode):
         scan.foreign = lambda files, zig, memo: set()
     if mode == 'joins':
         scan.joins = lambda name, tokens: False
+    if mode == 'systems':
+        every = scan.system_bodies
+        scan.system_bodies = lambda zig, target: every(zig, TARGET[1])
     if mode == 'splices':
         scan.SPLICED = re.compile(rb'(?!)')
     if mode == 'lines':
@@ -608,7 +619,8 @@ def main():
         # The names and the macros of the headers of zig are 1 set for each mode, read 1 time before the threads.
         if names is None:
             scan.system_names(zig)
-            scan.system_bodies(zig, TARGET[1])
+            for target in TARGETS.values():
+                scan.system_bodies(zig, target)
             scan.system_paths(zig)
             names = scan.NAMES
         scan.NAMES = names

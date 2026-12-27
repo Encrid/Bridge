@@ -138,6 +138,20 @@ void planned_queue(const test_api_t *api)
 }
 
 /*
+** Whether what is left of the room of changes, and what waits in the queue, are
+** all of the room. It is so at each time, also after an image. A call that
+** Bridge refused ends the calls of its function, so a plan with raw calls does
+** not ask.
+*/
+bool planned_see_room(const test_api_t *api)
+{
+    const bridge_header_t *h = test_get_header(api);
+
+    return (planned.raw_count || h->changes_left + api->queued(api,
+        h->scratch, 0) == planned.room);
+}
+
+/*
 ** Whether all the room of changes is left, after a barrier and before the
 ** first change. The changes of an observer can wait for the next barrier.
 */
@@ -240,14 +254,15 @@ bool planned_see(const test_api_t *api, uint32_t k)
 {
     const uint32_t places = planned.type_count < PLANNED_MOST
         ? planned.type_count : PLANNED_MOST;
+    const bool mine = planned.home == api->private_base;
 
-    if (!planned_see_access(api, k))
+    if (mine && !planned_see_access(api, k))
         return (false);
-    for (uint32_t i = 0; planned.asked_count[k] && i < places; i++)
+    for (uint32_t i = 0; mine && planned.asked_count[k] && i < places; i++)
         if (!sees_set(api, i) || !sees_columns(api, i))
             return (false);
-    return (sees_index(api) && sees_room(api) && sees_lists(api)
-        && sees_bounds(api) && sees_regions(api));
+    return (sees_index(api) && sees_room(api) && planned_see_room(api)
+        && sees_lists(api) && sees_bounds(api) && sees_regions(api));
 }
 
 /*

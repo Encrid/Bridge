@@ -13,14 +13,27 @@
 
 constexpr uint32_t NEEDS = 128;
 
-/* 1 of so many seeds in a row is vast: rules_plan.h, plan_room_t. */
-constexpr uint32_t VAST = 4;
+/*
+** What the worlds of a seed are, by the last 3 bits of it: vast, far or both,
+** rules_plan.h, plan_room_t, and whether they go back: rules_inputs_back.c. The
+** seeds 1 and 2 have each of the 3 in 1 of them, as many parts run no more. The
+** world of seed 2 goes back with its types in 2 words, and that of 6 with a vast
+** budget. Those of 4, 5 and 8 are plain.
+*/
+constexpr uint32_t VAST = 1u << 1 | 1u << 6 | 1u << 7;
+constexpr uint32_t FAR = 1u << 2 | 1u << 3 | 1u << 7;
+constexpr uint32_t BACK = 1u << 2 | 1u << 6;
 
 static struct {
     const char *what;
     uint64_t count;
 } needs[NEEDS];
 static uint32_t need_count;
+
+/* What the worlds of all parts of this run did: rules_inputs.h. */
+static uint64_t ways[INPUTS_WAYS];
+static const char *const WAYS[INPUTS_WAYS] = { "went back",
+    "went on by a delta", "waited", "ran again" };
 
 /*
 ** A part tells here how often it reached what it must reach. A part whose
@@ -62,18 +75,19 @@ static bool run_seed(const char *name, rules_rule_fn_t run, rules_try_t *t,
     uint32_t slot)
 {
     const uint32_t taken = cut_taken();
+    const uint32_t kind = 1u << (t->seed & 7);
     const char *broken;
     bool good;
 
     t->why[0] = '\0';
     printf("%s: seed %llu\n", name, (unsigned long long)t->seed);
-    plan_room.vast = t->seed % VAST == 2;
-    plan_room.far = t->seed % VAST == 3;
+    plan_room.vast = VAST & kind;
+    plan_room.far = FAR & kind;
     plan_room.leaves = false;
     if (plan_room.vast)
         plan_drop_libraries();
     inputs_start();
-    inputs_go_on(t->seed);
+    inputs_go_on(BACK & kind);
     good = run(t) && !t->why[0];
     broken = inputs_take_broken();
     if (good && broken[0])
@@ -112,6 +126,48 @@ static bool runs_phases(const char *name, const rules_part_t *part,
 }
 
 /*
+** Tells what the worlds of a part did for the claims that move a world. A part
+** that runs phases must have a world that goes back, or call inputs_stay.
+*/
+static void tell_ways(const char *name, const rules_part_t *part)
+{
+    const bool stays = inputs_take_stay();
+    uint64_t back = 0;
+    uint64_t n;
+
+    printf("%s: worlds that", name);
+    for (uint32_t i = 0; i < INPUTS_WAYS; i++) {
+        n = inputs_take_ways(i);
+        ways[i] += n;
+        back += i == INPUTS_BACK ? n : 0;
+        printf("%s %s: %llu", i ? "," : "", WAYS[i], (unsigned long long)n);
+    }
+    printf("\n");
+    if (part && !part->idle && !stays)
+        rules_need("a world that goes back", back);
+}
+
+/*
+** The parts of each of these rules together move their worlds in each way. The
+** other rules have no phase, or their claim is another one: docs/tests/rules.md.
+*/
+bool rules_move_all(const char *rule)
+{
+    static const char *const MOVES[] = { "world", "modules", "phase",
+        "peers" };
+    bool all = true;
+
+    for (size_t i = 0; i < sizeof(MOVES) / sizeof(*MOVES); i++)
+        for (uint32_t k = 0; !strcmp(MOVES[i], rule) && k < INPUTS_WAYS; k++) {
+            if (!ways[k])
+                printf("no seed reached, in the rule %s: a world that %s\n",
+                    rule, WAYS[k]);
+            all = all && ways[k];
+        }
+    return (all);
+}
+
+/*
 ** Runs the seeds of the plan and then the count seeds of more. A digest of the
 ** output is of 1 seed of more, or of 1 seed of the plan if more has none. All
 ** the inputs of the part must not be the same. A run with a cut or a flag is a
@@ -144,8 +200,19 @@ int rules_run_part(const char *name, rules_rule_fn_t run,
             - 1), count, (unsigned long long)failed);
     plan_drop_libraries();
     failed += !texts_known(name);
+    tell_ways(name, part);
     if (!host_is_alone()) {
         printf("%s: FAIL: a backend stays after its world\n", name);
+        failed++;
+    }
+    if (cut_held()) {
+        printf("%s: FAIL: %lld bytes of the reservations stay after their "
+            "world\n", name, (long long)cut_held());
+        failed++;
+    }
+    if (cut_lent()) {
+        printf("%s: FAIL: %d events and threads stay after their world\n",
+            name, (int)cut_lent());
         failed++;
     }
     if (!runs_phases(name, part, failed != 0))

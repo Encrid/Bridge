@@ -85,6 +85,26 @@ static int64_t null_phase(bridge_world_t *w)
     return (bridge_run_phase(w, nullptr));
 }
 
+static int64_t empty_phase(bridge_world_t *w)
+{
+    return (bridge_run_phase(w, ""));
+}
+
+static int64_t short_phase(bridge_world_t *w)
+{
+    return (bridge_run_phase(w, "updat"));
+}
+
+static int64_t long_phase(bridge_world_t *w)
+{
+    return (bridge_run_phase(w, "updates"));
+}
+
+static int64_t other_phase(bridge_world_t *w)
+{
+    return (bridge_run_phase(w, "Update"));
+}
+
 static int64_t null_order(bridge_world_t *w)
 {
     return (bridge_set_order(w, nullptr, 1));
@@ -185,6 +205,14 @@ static const struct {
     { "no terms", no_terms, -1, "no query matches: it gives no term" },
     { "a null phase", null_phase, 1, "phase '' is not one the deployment "
         "declared" },
+    { "an empty phase", empty_phase, 1, "phase '' is not one the "
+        "deployment declared" },
+    { "a phase that lacks a letter", short_phase, 1, "phase 'updat' is not one the "
+        "deployment declared" },
+    { "a phase with a letter too many", long_phase, 1, "phase 'updates' is not one the "
+        "deployment declared" },
+    { "a phase in other letters", other_phase, 1, "phase 'Update' is not one the "
+        "deployment declared" },
     { "a null order", null_order, 1, "[order] has 1 pairs Bridge cannot "
         "read" },
     { "a null module to unload", null_unload, 1, "no module '' is loaded, "

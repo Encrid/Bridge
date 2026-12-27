@@ -47,8 +47,22 @@ spoil_t spoil_pick(rules_rng_t *r, uint64_t trial);
 rules_bytes_t spoil_make(rules_bytes_t good, rules_rng_t *r, spoil_t *p);
 bool spoil_record(uint8_t *at, uint64_t len, spoil_t *p, rules_rng_t *r);
 const char *spoil_name(const spoil_t *p);
-uint32_t spoil_tables(uint8_t *at, uint64_t len, uint64_t *spots,
-    uint32_t *count);
+
+/*
+** The records of a section in their order, and the words before the first:
+** the tables of an image, or the tables of the rows of an image or a delta.
+*/
+typedef struct {
+    uint32_t *head;
+    uint32_t *at[SPOIL_SPOTS];
+    uint32_t count;
+} spoil_list_t;
+
+const spoil_list_t *spoil_list_tables(rules_bytes_t b);
+const spoil_list_t *spoil_list_rows(rules_bytes_t b);
+
+/* The table of the rows with this number, or null. */
+uint32_t *spoil_find_rows(rules_bytes_t b, uint32_t table);
 
 /* The first queued attach gets another type, or its list another place. */
 bool spoil_queued_type(uint8_t *at, uint64_t len, uint32_t type);
@@ -109,11 +123,28 @@ typedef struct {
     uint32_t *systems;
 } spoil_kinds_t;
 
-/* The heap: its gaps, its use, and its blocks with the bytes of each. */
+/*
+** A table of the rows: its number, its rows, its columns, and 1 for a part of
+** it. Then the ids, or the count of their runs, and the head of each column by
+** its type.
+*/
+typedef struct {
+    uint32_t *at;
+    uint32_t *who;
+    uint32_t *column[SPOIL_IDS];
+} spoil_rows_t;
+
+void spoil_read_rows(rules_read_t *r, const spoil_kinds_t *k,
+    spoil_rows_t *x);
+uint32_t *spoil_next_run(uint32_t *run, uint32_t size, bool bits);
+void spoil_read_runs(rules_read_t *r, uint32_t runs, uint32_t size, bool bits);
+
+/* The heap: its gaps, its use, its blocks with their bytes, and its end. */
 typedef struct {
     uint32_t *gap;
     uint32_t *used;
     uint32_t *block;
+    uint32_t *end;
     uint32_t gaps;
     uint32_t count;
     uint32_t base;
@@ -121,6 +152,9 @@ typedef struct {
 
 uint32_t *spoil_body(rules_bytes_t b, uint32_t id, uint64_t *len);
 uint32_t *spoil_region(uint32_t **space, uint32_t region);
+uint32_t *spoil_find_heap(rules_bytes_t b);
+uint32_t *spoil_find_types(rules_bytes_t b);
+uint32_t *spoil_pass_text(uint32_t *at);
 uint32_t *spoil_find_share(rules_bytes_t b);
 uint32_t *spoil_find_table(rules_bytes_t b, uint32_t flag, uint32_t rows);
 spoil_heap_t spoil_heap(rules_bytes_t b);

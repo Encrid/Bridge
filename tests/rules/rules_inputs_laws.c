@@ -10,7 +10,7 @@
 #define INPUTS_OWN
 #include "rules_inputs.h"
 
-constexpr int LAWS_MODULES = 64;
+constexpr int LAWS_MODULES = INPUTS_MODULES;
 constexpr uint32_t LAWS_COUNT = 9;
 
 static char broken[160];
@@ -48,6 +48,9 @@ void inputs_judge(bridge_world_t *w)
     uint64_t bytes = 0;
     uint64_t owned = 0;
 
+    if (modules > LAWS_MODULES)
+        inputs_break("has more modules than its law reads",
+            (uint64_t)modules, (uint64_t)LAWS_MODULES);
     if (broken[0] || modules < 0 || modules > LAWS_MODULES || systems < 0
         || bridge_usage(w, &used, &most))
         return;
@@ -137,6 +140,9 @@ static void judge_empty(bridge_world_t *w)
     uint64_t sum;
     const int n = bridge_list_modules(w, list, LAWS_MODULES);
 
+    if (n > LAWS_MODULES)
+        inputs_break("has more modules than its law reads", (uint64_t)n,
+            (uint64_t)LAWS_MODULES);
     if (n < 0 || n > LAWS_MODULES || bridge_checksum(w, &sum))
         return;
     for (int i = n; i-- > 0;) {
@@ -172,5 +178,6 @@ int inputs_destroy(bridge_world_t *w)
     }
     inputs_drop(w);
     inputs_drop_first(w);
+    inputs_drop_story(w);
     return (bridge_destroy(w));
 }

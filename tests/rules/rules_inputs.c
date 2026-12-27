@@ -24,6 +24,7 @@ void inputs_open(void)
 {
     seen = 0;
     differ = false;
+    inputs_open_peers();
 }
 
 void inputs_start(void)

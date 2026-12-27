@@ -106,6 +106,8 @@ static int run_whole(const char *rule, rules_plan_t *p)
             more, seeds);
         status = got == 1 || !status ? got : status;
     }
+    if (!status && !rules_move_all(rule))
+        status = RULES_UNREACHED;
     if (!ran)
         printf("no rule '%s'\n", rule);
     return (ran ? end(rule, p, status) : 2);

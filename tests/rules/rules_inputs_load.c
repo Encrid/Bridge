@@ -58,6 +58,8 @@ int inputs_load(bridge_world_t *w, const bridge_artifact_t *a)
     inputs_drop(w);
     inputs_drop_first(w);
     got = bridge_load(w, inputs_copy_artifacts(&copies, a, 1));
+    if (!got)
+        inputs_tell_story(w, a, 1);
     inputs_spoil(&copies);
     return (got);
 }
@@ -73,6 +75,10 @@ int inputs_reload(bridge_world_t *w, const bridge_artifact_t *a,
     inputs_drop(w);
     inputs_note_reload(w);
     got = bridge_reload(w, inputs_copy_artifacts(&copies, a, count), count);
+    if (!got) {
+        inputs_tell_story(w, a, count);
+        inputs_meet_peer(w);
+    }
     inputs_spoil(&copies);
     return (got);
 }

@@ -4,6 +4,7 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "rules_area_load.h"
@@ -16,6 +17,8 @@
 ** not fit in the arena is refused. An unload gives its share back, so that
 ** a later load takes those bytes. A refused reload does so too: a module that
 ** states all the rest of the arena loads after it, and 1 byte more is refused.
+** A share can have more ranges than the world has other places, and the world
+** takes its own image back then too.
 */
 
 static const char OLD[] = "game:ticker@0.1.0";
@@ -27,13 +30,16 @@ static const char LAST[] = "test:last@0.1.0";
 constexpr uint32_t RAL_ALLOC = 40;
 constexpr uint32_t RAL_NAMER = 32;
 
+/* 2 modules have more ranges together than a world of 64 types has places. */
+constexpr uint32_t RAL_RANGES = 100;
+
 enum { RAL_IN_PLACE, RAL_PAST, RAL_EXHAUSTED, RAL_SHRUNK, RAL_NO_FIT,
-    RAL_GIVEN, RAL_KINDS };
+    RAL_GIVEN, RAL_PARTED, RAL_KINDS };
 
 static const char *const KINDS[RAL_KINDS] = { "grows in place",
     "grows past a neighbour", "shares exhausted",
     "grows in place given back", "grows that do not fit",
-    "shares given back" };
+    "shares given back", "shares in many ranges" };
 
 typedef struct {
     uint32_t budget;
@@ -184,6 +190,40 @@ static bool give_back(host_t *h, rules_rng_t *r, rules_try_t *t)
     return (check_share(h, OLD, want, t));
 }
 
+/*
+** Each of 2 modules grows past the other in turn, so each reload adds a range.
+** A reload of this module adds no system and a load adds 1, so no new world
+** takes the image.
+*/
+static bool part_share(host_t *h, rules_try_t *t)
+{
+    static const char *const ID[2] = { REST, LAST };
+    bridge_artifact_t a;
+    rules_bytes_t image;
+    bool ok = true;
+    int rc;
+
+    h->cfg.budget.persistent = 2 * 8 * RAL_RANGES;
+    inputs_meet(false);
+    if (!ral_create(h, t))
+        return (false);
+    for (uint32_t i = 0; ok && i < 2 * RAL_RANGES; i++) {
+        state(&a, ID[i % 2], "chatty", 8 * (1 + i / 2));
+        rc = i < 2 ? bridge_load(h->w, &a) : bridge_reload(h->w, &a, 1);
+        ok = !rc || ral_why(t, "the range %u of '%s' was refused: %s", i / 2,
+            ID[i % 2], ral_last_error());
+    }
+    ok = ok && check_share(h, REST, 8 * RAL_RANGES, t)
+        && check_share(h, LAST, 8 * RAL_RANGES, t);
+    if (!ok)
+        return (false);
+    image = rules_take(h->w, -1);
+    ok = image.at && !bridge_apply_image(h->w, image.at, image.len);
+    free(image.at);
+    return (ok || ral_why(t, "a world with %u ranges refuses its own image: "
+        "%s", 2 * RAL_RANGES, ral_last_error()));
+}
+
 static void plan(ral_plan_t *p, rules_rng_t *r, uint32_t trial)
 {
     static const uint32_t forced[5] = { RAL_IN_PLACE, RAL_PAST,
@@ -226,6 +266,12 @@ bool rules_share(rules_try_t *t)
         ok = give_back(&h, &r, t);
         ral_close(&h);
         seen[RAL_GIVEN] += ok;
+    }
+    if (ok && t->seed == 1) {
+        ral_init(&h);
+        ok = part_share(&h, t);
+        ral_close(&h);
+        seen[RAL_PARTED] += ok;
     }
     if (ok)
         ral_reach("share", t, KINDS, seen, RAL_KINDS);

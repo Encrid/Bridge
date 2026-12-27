@@ -7,7 +7,7 @@
 #include <string.h>
 
 #define INPUTS_OWN
-#include "rules_inputs.h"
+#include "rules.h"
 
 constexpr uint32_t BACK_EACH = 2;
 constexpr uint32_t AT_TICK = 16;
@@ -25,6 +25,7 @@ static struct {
     uint32_t phases;
     bool early;
     bool off;
+    bool stays;
     bool stopped;
     bool dead;
     uint32_t doubt;
@@ -73,10 +74,36 @@ void inputs_track(const bridge_world_t *w, bool tracks)
     made++;
 }
 
+/* How often the worlds of a part did each of the ways, since the last call. */
+static uint64_t ways[INPUTS_WAYS];
+
+void inputs_count_way(enum inputs_way way)
+{
+    ways[way]++;
+}
+
+uint64_t inputs_take_ways(enum inputs_way way)
+{
+    const uint64_t n = ways[way];
+
+    ways[way] = 0;
+    return (n);
+}
+
 /* No phase goes back until the end of the seed. */
 void inputs_stay(void)
 {
     before.off = true;
+    before.stays = true;
+}
+
+/* Whether the part called it since the last call. */
+bool inputs_take_stay(void)
+{
+    const bool stays = before.stays;
+
+    before.stays = false;
+    return (stays);
 }
 
 /*
@@ -110,9 +137,9 @@ void inputs_doubt(uint32_t holder)
 ** The claims that move a world hold in 1 seed of 4. The other seeds run as a
 ** host runs them, so no claim of a part is held only for a world that moved.
 */
-void inputs_go_on(uint64_t seed)
+void inputs_go_on(bool back)
 {
-    before.off = seed % 4 != 2;
+    before.off = !back;
     inputs_run_once(false);
     before.stopped = false;
     before.dead = false;
@@ -142,6 +169,16 @@ void inputs_hear_stop(const char *text)
         before.stopped = false;
 }
 
+/* The image of a world that runs. It gives one at any place of a part. */
+static uint8_t *take_due(bridge_world_t *w, int64_t *len)
+{
+    uint8_t *at = inputs_take(w, len);
+
+    if (!at && !before.stopped)
+        inputs_break("runs and gives no image", 0, 1);
+    return (at);
+}
+
 /*
 ** Keeps the image of a world before 1 phase of BACK_EACH. A world that stopped
 ** gives none, and says so. 1 image of 4 waits for 1 phase more, and 1 of 4 ends
@@ -160,7 +197,7 @@ void inputs_keep(bridge_world_t *w)
     if (!due || before.at || before.off || before.stopped)
         return;
     before.w = w;
-    before.at = inputs_take(w, &before.len);
+    before.at = take_due(w, &before.len);
     before.waits = before.kept % 4 == 3;
     before.renews = before.kept % 8 == 3;
     before.early = before.kept++ % 4 == 1;
@@ -230,19 +267,25 @@ static uint8_t *take_delta(bridge_world_t *w, int64_t *len)
     if (at)
         *len = bridge_take_delta(w, since,
             (bridge_buffer_t){ at, (uint64_t)*len });
+    if (holds(tracked, w) && *len <= 0)
+        inputs_break("gives no delta since its tick", since, 0);
     return (at);
 }
 
 /* The world goes back, and on by a delta if it can give one. */
-static void judge_way(bridge_world_t *w, const uint8_t *after, int64_t len)
+static void judge_way(bridge_world_t *w, uint8_t *after, int64_t len)
 {
     int64_t size;
     uint8_t *delta = take_delta(w, &size);
 
     before.doubt = 0;
     if (delta)
-        inputs_judge_delta(before.at, after, delta);
+        inputs_judge_delta((rules_bytes_t){ before.at, before.len },
+            (rules_bytes_t){ after, len }, (rules_bytes_t){ delta, size });
     judge_apply(w, before.at, before.len, before.at, before.len);
+    inputs_count_way(INPUTS_BACK);
+    if (delta)
+        inputs_count_way(INPUTS_ON);
     if (delta)
         judge_apply(w, delta, size, after, len);
     else
@@ -256,6 +299,7 @@ static bool is_waiting(bridge_world_t *w)
     if (!before.waits)
         return (before.early);
     before.waits = false;
+    inputs_count_way(INPUTS_WAITED);
     if (before.renews && !before.stopped) {
         free(before.at);
         before.at = inputs_take(w, &before.len);
@@ -276,7 +320,7 @@ void inputs_go_back(bridge_world_t *w, bool ran)
 
     if (before.w != w || (ran && is_waiting(w)))
         return;
-    after = ran && !before.stopped ? inputs_take(w, &len) : nullptr;
+    after = ran && !before.stopped ? take_due(w, &len) : nullptr;
     if (after && before.at
         && !memcmp(after + AT_SHAPE, before.at + AT_SHAPE, 8))
         judge_way(w, after, len);

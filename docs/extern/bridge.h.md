@@ -908,7 +908,7 @@ Each number of the budget is the module's own. `persistent` of the rows sums to 
 | `observers` | The observers that the module registered. |
 | `entities` | The entity ids that the module holds for its next spawns, in each of its slices. |
 | `spans` | The size of the span region of the module, in bytes: *The private memory*. |
-| `spans_peak` | The most bytes of the span region that one barrier wrote for the module, since its load or its reload. 0 before its first barrier. |
+| `spans_peak` | The most bytes of the span region that one barrier wrote for the module, since its load or its reload. It counts the places that moved spans left too, so `spans` of that size is enough for the barrier. 0 before the first one. |
 | `pad` | 4 bytes of padding. |
 
 ## bridge_create

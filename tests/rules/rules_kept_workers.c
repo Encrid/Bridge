@@ -23,14 +23,17 @@ typedef struct {
 static uint32_t shut;
 static uint32_t whole;
 
-/* Another module has a range too, before or after that of the slices. */
+/*
+** Another module has a range too, before or after that of the slices. It begins
+** past the most room of theirs, which is 5 times 41 ids from 8 on.
+*/
 static bool open_world(plan_world_t *w, workers_t *k)
 {
     plan_forget();
     host_init(&w->h);
     w->h.cfg.backend_count = 1;
     k->ranges[k->place] = (bridge_range_t){ "sliced:sliced", 8, k->room };
-    k->ranges[!k->place] = (bridge_range_t){ "pb:other", 200, 4 };
+    k->ranges[!k->place] = (bridge_range_t){ "pb:other", 216, 4 };
     w->h.cfg.ranges = k->ranged ? k->ranges : nullptr;
     w->h.cfg.range_count = k->ranged ? 2 : 0;
     if (!k->ranged)

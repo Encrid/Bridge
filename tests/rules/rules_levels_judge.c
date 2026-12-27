@@ -167,6 +167,24 @@ static void make_phase(const levels_at_t *all, uint32_t n, uint32_t phase,
     close_matrix(x);
 }
 
+/*
+** A cycle names its first system in the order of the systems of the world:
+** docs/intern/schedule/schedule_check.c.md.
+*/
+static bool find_first(const levels_at_t *all, uint32_t n,
+    const levels_matrix_t *x, levels_refusal_t *no)
+{
+    uint32_t i = 0;
+
+    if (!find_cycle(x, no))
+        return (false);
+    while (i < n && !no->in[all[i].s->name])
+        i++;
+    memset(no->in, 0, sizeof(no->in));
+    no->in[all[i].s->name] = true;
+    return (true);
+}
+
 /* Tells if the pairs alone are good. If not, no has each name of a cycle. */
 bool levels_judge_pairs(const levels_pairs_t *p, levels_refusal_t *no)
 {
@@ -194,7 +212,7 @@ bool levels_judge(const levels_state_t *s, levels_refusal_t *no)
         snprintf(no->text, sizeof(no->text), "would run before itself %s: "
             "the [order] pairs and the orders that the modules state make a "
             "cycle", WHERE[phase]);
-        if (find_cycle(&x, no)
+        if (find_first(all, n, &x, no)
             || find_unordered(all, n, phase, by, no))
             return (false);
     }

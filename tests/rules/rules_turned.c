@@ -13,15 +13,26 @@
 constexpr uint32_t VALUES = 7;
 constexpr int64_t ENTRY = 32;
 constexpr int64_t HEAD = 128;
-constexpr uint64_t THIN = 6;
+constexpr uint64_t THIN = 3;
 constexpr uint64_t START = 64;
 constexpr uint32_t INDEX = 3;
 constexpr uint32_t CELLS = 6;
 constexpr uint32_t REFERENCES = 7;
+constexpr uint32_t MODULES = 9;
+constexpr uint32_t SPAWNS = 4;
 constexpr int64_t SEEDS = 2048;
 constexpr uint32_t FOUND = PLAN_FILLS + 10;
 constexpr uint32_t FRAMES = 6;
 constexpr uint32_t TWIN = 5;
+constexpr uint32_t TAKEN = 1 << 14;
+
+/* A wrong word that a world took, and the sum of its image after that. */
+typedef struct {
+    uint32_t k;
+    uint32_t now;
+    int64_t at;
+    uint64_t sum;
+} turned_taken_t;
 
 typedef struct {
     model_t m;
@@ -31,6 +42,8 @@ typedef struct {
     uint32_t got[2];
     uint32_t ranges;
     bool bare;
+    turned_taken_t taken[TAKEN];
+    uint32_t took;
 } turned_t;
 
 /* The last value is that of the word 32 bytes before: 1 entry of a pool. */
@@ -49,13 +62,14 @@ static void turn_word(uint8_t *at, int64_t i, uint64_t turn)
 }
 
 /* A world that took wrong bytes is a valid world: it takes its own image. */
-static bool judge_taken(turned_t *x, rules_try_t *t)
+static bool judge_taken(turned_t *x, uint64_t *sum, rules_try_t *t)
 {
     bridge_world_t *w = x->m.w.h.w;
     rules_bytes_t own = rules_take(w, -1);
     const bool ok = own.len > 0 && !bridge_apply_image(w, own.at,
         (uint64_t)own.len);
 
+    *sum = rules_hash(own);
     free(own.at);
     if (bridge_run_phase(w, "update") == 1)
         return (kept_fail(t, "the world that took it runs no phase: %s",
@@ -67,15 +81,17 @@ static bool judge_taken(turned_t *x, rules_try_t *t)
 }
 
 /* The world has the base before and after each wrong word. */
-static bool try_word(turned_t *x, uint8_t *at, uint32_t k, rules_try_t *t)
+static bool try_word(turned_t *x, uint8_t *at, uint32_t k, uint64_t *sum,
+    rules_try_t *t)
 {
     bridge_world_t *w = x->m.w.h.w;
     int got;
 
+    *sum = 0;
     plan_forget();
     got = bridge_apply_image(w, at, (uint64_t)x->good[k].len);
     x->got[got == 0]++;
-    if (got == 0 && !judge_taken(x, t))
+    if (got == 0 && !judge_taken(x, sum, t))
         return (false);
     if (got && !plan_heard.count)
         return (kept_fail(t, "a refusal with no text"));
@@ -84,7 +100,7 @@ static bool try_word(turned_t *x, uint8_t *at, uint32_t k, rules_try_t *t)
 }
 
 /*
-** 1 of 6 words of the entity index, of the cells and of the references, which
+** 1 of 3 words of the entity index, of the cells and of the references, which
 ** are 4 of 5 words of an image, and each other word.
 */
 static bool is_turned(rules_bytes_t b, int64_t i, uint64_t seed)
@@ -96,9 +112,68 @@ static bool is_turned(rules_bytes_t b, int64_t i, uint64_t seed)
         || in < START || ((uint64_t)i / 4u + seed) % THIN == 0);
 }
 
+/* Tries the bytes with the word at a place, and notes the word if it passes. */
+static bool try_noted(turned_t *x, uint8_t *at, uint32_t k, int64_t i,
+    rules_try_t *t)
+{
+    turned_taken_t *one = &x->taken[x->took % TAKEN];
+    bool ok;
+
+    *one = (turned_taken_t){ .k = k, .at = i };
+    memcpy(&one->now, at + i, 4);
+    ok = try_word(x, at, k, &one->sum, t);
+    x->took += one->sum != 0;
+    return (ok);
+}
+
+/*
+** A module takes ids until it holds one past the end of the index of the image.
+** Then the world has the base again. Gives the index that the module held.
+*/
+static uint32_t hold_past(turned_t *x)
+{
+    bridge_world_t *w = x->m.w.h.w;
+    uint64_t at;
+    uint64_t id = 0;
+    uint32_t high = UINT32_MAX;
+    bool ok = rules_section(x->good[1], INDEX - 1, &at) && at;
+
+    if (ok)
+        memcpy(&high, x->good[1].at + at + 16, 4);
+    while (ok && (uint32_t)id < high)
+        ok = !bridge_spawn(w, "pb:two@0.1.0", &id, 1);
+    ok = ok && !bridge_spawn(w, "pb:two@0.1.0", &id, 1)
+        && !bridge_apply_image(w, x->base.at, (uint64_t)x->base.len);
+    return (ok ? (uint32_t)id + 1u : 0);
+}
+
+/*
+** Each word of the modules in turn is an index past the end of the entity
+** index. The world held an id there before, and the image has none.
+*/
+static bool try_past(turned_t *x, rules_try_t *t)
+{
+    rules_bytes_t bad = rules_guard(x->good[1].at, x->good[1].len);
+    const uint32_t past = bad.at ? hold_past(x) : 0;
+    uint64_t at;
+    const uint64_t len = rules_section(bad, MODULES - 1, &at);
+    uint32_t was;
+    bool ok = past || kept_fail(t, "no id past the image: %s",
+        plan_heard.error);
+
+    for (uint64_t i = at + 16; ok && i + 4 <= at + 16 + len; i += 4) {
+        memcpy(&was, bad.at + i, 4);
+        memcpy(bad.at + i, &past, 4);
+        ok = try_noted(x, bad.at, 1, (int64_t)i, t);
+        memcpy(bad.at + i, &was, 4);
+    }
+    rules_unguard(bad);
+    return (ok);
+}
+
 /*
 ** Changes the words of an image and of a delta in turn: docs/extern/
-** bridge.h.md, *bridge_apply_image*. 6 seeds in a row reach each place, and 7
+** bridge.h.md, *bridge_apply_image*. 3 seeds in a row reach each place, and 7
 ** give a word 7 values. With zeros, only the words of 0 change, each to 1.
 */
 static bool try_words(turned_t *x, uint32_t k, bool zeros, rules_try_t *t)
@@ -106,6 +181,7 @@ static bool try_words(turned_t *x, uint32_t k, bool zeros, rules_try_t *t)
     static const uint32_t ONE = 1;
     const int64_t len = x->good[k].len;
     rules_bytes_t bad = rules_guard(x->good[k].at, len);
+    uint64_t sum;
     uint32_t was;
     bool ok = bad.at != nullptr;
 
@@ -116,7 +192,8 @@ static bool try_words(turned_t *x, uint32_t k, bool zeros, rules_try_t *t)
         turn_word(bad.at, i, t->seed + (uint64_t)i / 4u);
         if (zeros)
             memcpy(bad.at + i, &ONE, 4);
-        ok = try_word(x, bad.at, k, t);
+        ok = zeros ? try_word(x, bad.at, k, &sum, t)
+            : try_noted(x, bad.at, k, i, t);
         if (!ok)
             printf("turned: seed %llu: word %lld of the %s, which was %u\n",
                 (unsigned long long)t->seed, (long long)i / 4, k ? "image"
@@ -141,8 +218,8 @@ static bool try_ends(turned_t *x, uint32_t k, rules_try_t *t)
             (uint64_t)bad.len) == 1 && plan_heard.count == 1;
         rules_unguard(bad);
         if (!ok)
-            return (kept_fail(t, "%lld bytes of %lld are taken, or refused with no text",
-                (long long)bad.len, (long long)len));
+            return (kept_fail(t, "%lld bytes of %lld are taken, or refused "
+                "with no text", (long long)bad.len, (long long)len));
     }
     return (ok);
 }
@@ -156,7 +233,7 @@ static uint32_t *find_found(rules_bytes_t b)
     spoil_read_kinds(b, &kinds);
     at = kinds.systems + 1;
     for (uint32_t i = 0; i < *kinds.systems; i++)
-        at += 1u + (at[0] + 3u) / 4u;
+        at = spoil_pass_text(at);
     return (at + 4u + at[0] + at[1]);
 }
 
@@ -278,12 +355,12 @@ static bool has_references(const model_t *m)
     return (has);
 }
 
-/* In 1 of 4 seeds no type has a reference, and the world has no room for 1. */
+/* In 1 of 3 seeds no type has a reference, and the world has no room for 1. */
 static bool open_model(turned_t *x, rules_rng_t *r, rules_try_t *t)
 {
     bool ok = model_open(&x->m, r, t);
 
-    x->bare = t->seed % 4 == 3;
+    x->bare = t->seed % 3 == 0;
     while (ok && x->bare && has_references(&x->m)) {
         plan_close(&x->m.w);
         plan_close(&x->m.peer);
@@ -348,7 +425,7 @@ static bool open_world(turned_t *x, rules_rng_t *r, rules_try_t *t)
     for (uint32_t i = 0; ok && i < 3; i++) {
         const plan_module_t m = { .identity = NAMES[i % 2],
             .file = FILES[i % 2], .reload = i == 2, .state = set_share,
-            .spawns = 4, .ud = &share, .reads = READS,
+            .spawns = SPAWNS, .ud = &share, .reads = READS,
             .read_count = x->m.type_count };
         plan_t p = {};
 
@@ -360,6 +437,47 @@ static bool open_world(turned_t *x, rules_rng_t *r, rules_try_t *t)
         ok = !plan_load(&x->m.w, &p, &m);
     }
     return (ok || kept_fail(t, "no modules: %s", plan_heard.error));
+}
+
+/* A new world takes the word too, and its image is the same. */
+static bool take_again(turned_t *x, const turned_taken_t *one,
+    rules_try_t *t)
+{
+    bridge_world_t *w = x->m.w.h.w;
+    rules_bytes_t bad = rules_guard(x->good[one->k].at, x->good[one->k].len);
+    rules_bytes_t own = {};
+    bool ok = bad.at && (one->k || !bridge_apply_image(w, x->base.at,
+        (uint64_t)x->base.len));
+
+    if (ok) {
+        memcpy(bad.at + one->at, &one->now, 4);
+        ok = !bridge_apply_image(w, bad.at, (uint64_t)bad.len);
+        own = rules_take(w, -1);
+        ok = ok && rules_hash(own) == one->sum;
+    }
+    free(own.at);
+    rules_unguard(bad);
+    return (ok || kept_fail(t, "word %lld of the %s is %u: a world took it, "
+        "and a new one has another image or refuses it: %s",
+        (long long)one->at / 4, one->k ? "image" : "delta", one->now,
+        plan_heard.error));
+}
+
+/*
+** What a world held before an image does not count: a new world with the same
+** modules takes each word that the world took, but for those of 0:
+** docs/extern/bridge.h.md, *bridge_apply_image*.
+*/
+static bool judge_new(turned_t *x, rules_rng_t from, rules_try_t *t)
+{
+    rules_rng_t r;
+    bool ok = x->took <= TAKEN || kept_fail(t, "%u words are taken", x->took);
+
+    for (uint32_t i = 0; ok && i < x->took; i++) {
+        r = from;
+        ok = open_world(x, &r, t) && take_again(x, &x->taken[i], t);
+    }
+    return (ok);
 }
 
 /* The base, a delta that follows it, and the image after that. */
@@ -381,21 +499,29 @@ bool rules_turned(rules_try_t *t)
 {
     static turned_t x;
     static uint32_t reached[2];
+    static uint32_t places;
     rules_rng_t r = { t->seed ^ 0x94d049bb133111ebull };
+    rules_rng_t from;
     bool ok;
 
     plan_room.leaves = true;
     x = (turned_t){};
     inputs_name_dead();
-    ok = open_model(&x, &r, t) && open_world(&x, &r, t) && run(&x.m, t);
+    ok = open_model(&x, &r, t);
+    from = r;
+    ok = ok && open_world(&x, &r, t) && run(&x.m, t);
     if (ok)
         ok = take_all(&x, t);
     ok = ok && !bridge_apply_image(x.m.w.h.w, x.base.at, (uint64_t)x.base.len)
         && try_ends(&x, 0, t) && try_ends(&x, 1, t)
-        && try_found(&x, t) && try_words(&x, 0, false, t) && try_words(&x, 1, false, t)
-        && (!x.bare || try_words(&x, 0, true, t)) && try_seeds(&x, t);
+        && try_found(&x, t) && try_words(&x, 0, false, t)
+        && try_words(&x, 1, false, t) && try_past(&x, t)
+        && (!x.bare || try_words(&x, 0, true, t)) && try_seeds(&x, t)
+        && judge_new(&x, from, t);
     reached[0] += x.got[0];
     reached[1] += x.got[1];
+    places |= 1u << t->seed % THIN;
+    rules_need("each place of a thin section", places == (1u << THIN) - 1u);
     rules_need("a wrong word that is refused", reached[0]);
     rules_need("a wrong word that is taken", reached[1]);
     printf("turned: seed %llu: %lld and %lld bytes, %u refused, %u taken\n",

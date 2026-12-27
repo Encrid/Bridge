@@ -145,7 +145,8 @@ Bridge writes it. The module writes only `scratch_used` and `ring_head`.
 Bridge writes `barriers`, `place`, `system`, `observer` and `access` before each dispatch.
 `system` is `0xFFFFFFFF`, and `observer` and `access` are 0, while no system runs, for example in `init`.
 
-Bridge writes `changes_left` when the instance starts, after each change that the module queues, and at the barrier that applies the changes.
+Bridge writes `changes_left` when the instance starts and after each change that the module queues.
+It also writes it at the barrier that applies the changes, and when an image gives the module a queue.
 A module can read it before an `attach`, a `detach` or a `destroy`.
 Thus the module can wait for the next barrier to make a change that does not fit, and its invocation does not fail.
 

@@ -11,6 +11,8 @@ Each mark must be at the start of a change. The walk of the changes counts the m
 A mark inside a value lets the barrier read a change from bytes of a value, with a pointer and a size from the image.
 The pass that checks grows the marks when the image or the world holds more. So the way back to the old world needs no memory. `docs/intern/storage/storage_read_room.c.md` tells what a refused room gives.
 
+The header of a stopped module gets no publish after an image. So this file writes `changes_left`, and the shutdown of the module reads the room that is left.
+
 ## Functions
 
 | Function | Result |

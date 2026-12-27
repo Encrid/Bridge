@@ -12,7 +12,7 @@
 
 constexpr uint32_t PHASE = 32;
 constexpr uint32_t RERUNS = 2;
-constexpr int MODULES = 64;
+constexpr int MODULES = INPUTS_MODULES;
 constexpr uint32_t AT_SHAPE = 32;
 
 /* The first image of a world with its modules of now, and a phase of it. */
@@ -31,11 +31,12 @@ static struct {
 /*
 ** A module of the part counts its runs in its own memory, which no image has,
 ** and acts by that count. So a second run is another one. A plan with a line
-** `r` does so: plan_state.
+** `r` of more than 1 answer does so: plan_state.
 */
 void inputs_run_once(bool once)
 {
     first.once = once;
+    inputs_meet(!once);
 }
 
 void inputs_drop_first(const bridge_world_t *w)
@@ -90,7 +91,7 @@ bool inputs_hear_again(const char *text)
 }
 
 /* The world goes back to its first image, and runs its first phase again. */
-static uint8_t *run_again(bridge_world_t *w, int64_t *len)
+static uint8_t *run_again(bridge_world_t *w, int64_t *len, int *result)
 {
     uint8_t *is;
 
@@ -104,7 +105,7 @@ static uint8_t *run_again(bridge_world_t *w, int64_t *len)
         inputs_break("gives another image after it went back to its first",
             (uint64_t)*len, (uint64_t)first.len);
     free(is);
-    (void)bridge_run_phase(w, first.phase);
+    *result = bridge_run_phase(w, first.phase);
     return (inputs_take(w, len));
 }
 
@@ -113,16 +114,22 @@ static void judge_runs(bridge_world_t *w)
 {
     uint8_t *got[RERUNS] = {};
     int64_t len[RERUNS] = {};
+    int result[RERUNS] = {};
 
     first.strange = false;
-    for (uint32_t i = 0; i < RERUNS && (!i || got[0]); i++)
-        got[i] = run_again(w, &len[i]);
+    for (uint32_t i = 0; i < RERUNS; i++)
+        got[i] = run_again(w, &len[i], &result[i]);
     if (first.strange)
         inputs_break("shows a wrong place after it went back", 1, 0);
-    if (got[0] && got[1] && (len[0] != len[1]
-        || memcmp(got[0], got[1], (size_t)len[0])))
+    if (!got[0] != !got[1] || (got[0] && (len[0] != len[1]
+        || memcmp(got[0], got[1], (size_t)len[0]))))
         inputs_break("does not run again as it ran", (uint64_t)len[0],
             (uint64_t)len[1]);
+    if (result[0] != result[1])
+        inputs_break("gives another answer when it runs again",
+            (uint64_t)result[1], (uint64_t)result[0]);
+    if (got[0] && got[1])
+        inputs_count_way(INPUTS_AGAIN);
     free(got[0]);
     free(got[1]);
 }
