@@ -173,10 +173,10 @@ def added(path, files, slots):
     return sums
 
 
-def excused(listed, system, case, kind):
+def excused(listed, system, case, kind, count):
     for entry in listed:
         if (entry.get('why') and entry.get('kind') == kind and fnmatch.fnmatch(case, entry.get('case', ''))
-                and (not entry.get('system') or entry['system'] == system)):
+                and (not entry.get('system') or entry['system'] == system) and entry.get('count', count) == count):
             entry['hits'] = entry.get('hits', 0) + 1
             return True
     return False
@@ -187,7 +187,7 @@ def reported(files, kinds, cases, excepted=(), system=None):
     for name, path in cases:
         sums, own, excuses = added(path, files, len(kinds) + 1), [], 0
         for kind, count in zip(kinds, sums):
-            if count > 0 and excused(listed, system, name, kind):
+            if count > 0 and excused(listed, system, name, kind, count):
                 excuses += 1
             elif count > 0:
                 own.append('leaks: %s keeps %d %s' % (name, count, kind))
