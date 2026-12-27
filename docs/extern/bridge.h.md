@@ -2217,7 +2217,7 @@ The world of the host can differ from the world of the image:
 - `a module found a type that it cannot find here`
 - `it holds another count of systems`
 - `it leaves out a system of this world`
-- `the systems of a module do not follow each other`
+- `the systems of a module do not follow each other in their order`
 - `its references are more than [budget] references`
 - `a table block is outside [budget] columns`
 - `a system matches more tables than [budget] tables`
