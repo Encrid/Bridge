@@ -7,7 +7,9 @@ from pathlib import Path
 import shared
 
 # No artifact that ships is a cut build or links one. Each test artifact has the flags of the variable aligned, and no
-# artifact that ships has one of them. tests/shared/shipped.py holds the rule.
+# artifact that ships has one of them. The variable starts each function of a test artifact at a cache line, so that a
+# time does not move with the place of the code. tests/shared/shipped.py holds the rule.
+ALIGNED = '-falign-functions=64'
 
 
 def is_cut(artifact):
@@ -32,6 +34,8 @@ def links_test(artifact, named, values):
 
 def faults_of(artifacts, values):
     named, wanted = {a['name']: a for a in artifacts}, set(values['aligned'])
+    if ALIGNED not in wanted:
+        print('the variable aligned has no ' + ALIGNED)
     for one in artifacts:
         flags = wanted & set(shared.expanded(one.get('flags', []), values))
         if one.get('test') and flags != wanted:

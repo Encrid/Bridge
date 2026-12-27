@@ -1,4 +1,4 @@
-code = ["include/**", "src/abi/abi.h", "src/abi/abi_declare.h", "src/abi/abi_subscribe.h", "src/bridge/bridge_inside.h", "src/inside.h", "src/leaks.toml", "src/module/module.h", "src/reload/reload.h", "tests/backend/**", "tests/binding/**", "tests/modules/**", "tests/support/host.manifest", "tests/support/host.rc", "tests/shared/**", "tests/support/backend_hollow.c", "tests/support/host.h", "tests/support/plain_other_abi.c", "tests/support/plain_refusing_backend.c", "tests/support/plain_refusing_memory.c", "tests/support/posix/**", "tests/support/windows/**", "tools/deps.py", ".toolchain/config/**", ".toolchain/project.toml"]
+code = ["include/**", "src/**", "tests/backend/**", "tests/binding/**", "tests/modules/**", "tests/support/host.manifest", "tests/support/host.rc", "tests/shared/**", "tests/support/backend_hollow.c", "tests/support/host.h", "tests/support/plain_other_abi.c", "tests/support/plain_refusing_backend.c", "tests/support/plain_refusing_memory.c", "tests/support/posix/**", "tests/support/windows/**", "tools/deps.py", ".toolchain/config/**", ".toolchain/project.toml"]
 
 [[case]]
 name = "deps"
@@ -7,7 +7,7 @@ process = "command"
 alone = true
 run = ["{python}", "{root}/tools/deps.py", "{out}", "--check"]
 claims = { status = 0, matches = [" imports: each (is in the list, and each )?one in the list is imported"] }
-false = { run = ["{python}", "{root}/tools/deps.py", "{out}/backends", "--check"] }
+false = { run = ["{python}", "{root}/tools/deps.py", "{out}/backends/bridge_tests_all{library}", "--check"] }
 
 [[case]]
 name = "the shared library of Bridge exports each function that BRIDGE_API marks in the headers, and no other"
