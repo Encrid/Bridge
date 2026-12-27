@@ -259,7 +259,8 @@ Then a thread of `Told` writes `the trees: <done> of <trees> made` each 30 secon
 | `keyed(key, compiler)` | Adds the version of zig to a key. It changes no key of `UNSCANNED`. |
 | `result_path(folder, key, mark)` | Gives the path of the kept result of a key. |
 | `result_of(root, folder, key, job, use, mark)` | Reads the kept result of a key. Else it gives the tree of `kept_tree` to `use`, and keeps the result. |
-| `written(path, value)` | Writes a value as JSON to a file of its own, and then renames the file. |
+| `read_shared(path, key)` | Gives what `read_tree` gives, or `None` for a file that another run writes at this moment. Windows does not open such a file, so this run makes the value again. |
+| `written(path, value)` | Writes a value as JSON to a file of its own, and then renames the file. If another run holds the old file on Windows, this file goes: the 2 values are equal. |
 | `pruned(folder, keys)` | Removes each kept tree that is not of `keys` and that no run read for `UNREAD_DAYS`, and gives the count: *The kept trees*. |
 | `kept_tree(root, folder, key, command)` | Reads the kept tree of a key, or dumps it and keeps it in `folder`. The dump holds the use of the key in `<folder>/locks`, and 1 use `dumps.<n>`. |
 | `dumping(jobs, told, kept, width)` | Sets the count of the uses `dumps.<n>` to the jobs, and writes the first and the last line of the phase. It runs the thread of `told`: *The dump phase*. |
