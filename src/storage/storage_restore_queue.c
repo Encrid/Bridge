@@ -5,6 +5,7 @@
 */
 #include <stdlib.h>
 
+#include "block.h"
 #include "storage.h"
 #include "storage_read.h"
 
@@ -82,4 +83,5 @@ void storage_restore_queue(const storage_t *r, module_t *m, image_in_t *in)
     m->queue_len = len;
     m->mark_count = count;
     m->mark_at = 0;
+    block_write_room(m);
 }
