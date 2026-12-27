@@ -6,15 +6,17 @@ It has everything that the type needs before it keeps any of it: `docs/intern/sa
 ## The steps
 
 1. Read and lay out the descriptor: `docs/intern/abi/abi_layout.c.md`.
-2. Have the record of the type, its name, its zero value, and room for the types its fields name.
+2. Have the record of the type, its name, and room for the types its fields name.
 3. Have a place for the type among the types of the world, and in the list of `describe`.
 4. Ask storage to declare the type, with its size, its alignment and its storage layout.
-5. If a piece is missing, free what was had, and refuse the type: `docs/intern/abi/abi_unmade.c.md`.
-6. If not, keep the type among the types of the world, with what the declaration stated. Give storage its references and its lists.
-7. Make the list of `describe` again: `docs/intern/abi/abi_listed.c.md`.
+5. Have its zero value. If there is no memory for it, storage forgets the type again.
+6. If a piece is missing, free what was had, and refuse the type: `docs/intern/abi/abi_unmade.c.md`.
+7. If not, keep the type among the types of the world, with what the declaration stated. Give storage its references and its lists.
+8. Make the list of `describe` again: `docs/intern/abi/abi_listed.c.md`.
 
 The zero value is `size` zero bytes: what an attach with `BRIDGE_ZEROED` copies.
 A tag has no bytes, so its zero value is one byte that nothing reads.
+It comes after storage, because only storage knows if `[budget] columns` has room for the type. So a type that has no room there is refused before Bridge asks for that much memory.
 The types that the fields name are no more than the fields, so the room for them is one a field.
 
 ## A type kept
@@ -32,7 +34,8 @@ It counts as a user of each such type, for as long as it is there.
 
 | Function | Result |
 | --- | --- |
-| `alloc_type` | A new declared type with its name, its zero value, and room for the types its fields name. Also its place among the types of the world and in the list of `describe`. |
+| `alloc_type` | A new declared type with its name, and room for the types its fields name. Also its place among the types of the world and in the list of `describe`. |
+| `take_room` | Asks storage to declare the type, and then has its zero value. If storage has no room, the type has no `type` of storage and no zero value. With no memory for the zero value, storage forgets the type, the type is freed, and the result is nullptr. |
 | `hold_named` | Holds each declared type that a field of a type names, and counts the type as one of their users. |
 | `keep_type` | Keeps a made type among the types of the world, with what its declaration stated, and hands storage its references and lists. It holds each declared type that a field of it names. |
 | `abi_make_type` | Makes the type that a declaration states. 1 with a refusal. |

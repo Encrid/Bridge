@@ -68,9 +68,10 @@ void storage_forget_fields(storage_t *r, storage_type_t *type)
         if (!BRIDGE_CUT(type_texts))
             heap_doom_type(&r->w->heap, type->id);
         r->list_types--;
+    }
+    if (type->list_len)
         block_column_free(r->w, r->w->shared + type->list_record,
             type->list_len);
-    }
     free(type->lists);
     type->lists = nullptr;
     type->list_count = 0;
