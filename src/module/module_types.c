@@ -27,7 +27,7 @@ static void drop_rows(bridge_world_t *w, const declared_type_t *c,
     storage_free_empty(w->storage);
 }
 
-static void delete_type(bridge_world_t *w, declared_type_t *c, bool drops)
+void module_delete_type(bridge_world_t *w, declared_type_t *c, bool drops)
 {
     declared_type_t *named;
     uint32_t k = 0;
@@ -41,7 +41,7 @@ static void delete_type(bridge_world_t *w, declared_type_t *c, bool drops)
         named = c->deps[k];
         named->users--;
         if ((!named->users && !named->declarers) & !kept)
-            delete_type(w, named, drops);
+            module_delete_type(w, named, drops);
         k++;
     }
     module_free_type(c);
@@ -60,7 +60,7 @@ static void release_type(bridge_world_t *w, declared_type_t *c,
         return;
     drop_rows(w, c, found ? 0 : policy);
     if (!c->users & !kept)
-        delete_type(w, c, policy != 0);
+        module_delete_type(w, c, policy != 0);
     w->layout_moved = 1;
 }
 

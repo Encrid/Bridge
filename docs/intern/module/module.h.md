@@ -130,6 +130,8 @@ What a module starts from.
 | `module_take_private` | `src/module/module_call.c` | Reserves the private memory: `docs/intern/module/module_call.c.md`, *Functions*. |
 | `module_record` | `src/module/module_record.c` | Makes the record of a module: `docs/intern/module/module_record.c.md`, *Functions*. |
 | `module_drop_systems` | `src/module/module_discard.c` | Takes the systems out of storage: `docs/intern/module/module_discard.c.md`, *Functions*. |
+| `module_delete_type` | `src/module/module_types.c` | Deletes the record of a type: `docs/intern/module/module_types.c.md`, *Functions*. |
+| `module_drop_replaced` | `src/module/module_replaced.c` | Ends the types that a reload replaced: `docs/intern/module/module_replaced.c.md`. |
 | `module_release_types` | `src/module/module_types.c` | Stops the declarations of a module: `docs/intern/module/module_types.c.md`, *Functions*. |
 | `module_round_share` | `src/module/module_share.c` | Gives a share, rounded up: `docs/intern/module/module_share.c.md`, *Functions*. |
 | `module_give_share` | `src/module/module_share.c` | Gives a share back: `docs/intern/module/module_share.c.md`, *Functions*. |
