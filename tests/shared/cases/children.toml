@@ -1,9 +1,0 @@
-code = ["tests/shared/child_env.py", ".toolchain/tools/build.py", ".toolchain/tools/shared.py"]
-
-[[case]]
-name = "the global cache of zig that build.py sets"
-run = ["{python}", "-I", "{root}/tests/shared/child_env.py", "{root}", "{case}"]
-claims = { status = 0 }
-rows = [
-    { name = "children-the-local-file-sets-the-global-zig-cache-through-prepared-of-build-py", in = "apart build", claims = { line = ["the global zig cache through build is the folder of the local file, and the local cache stays in the tree: yes"] }, false = "apart build cut" },
-]

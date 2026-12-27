@@ -486,8 +486,7 @@ The pass says where its time goes, with `Phases` of `shared.py`. Each phase has 
 - `the leaks pass: the cases took <seconds> s`: the steps 5 and 6 of *A changed run*, then the steps 3 and 4 of this list. Thus it also counts the list of the groups, with `groups_of` and `picked`;
 - `the leaks pass: the report took <seconds> s`: step 5 of this list. The line comes also when the report stops the run.
 
-The case file `tests/shared/cases/phases.toml` runs the pass with each phase made empty, and claims the 6 lines. Its false row gives the argument `cut` to the script of the case, and the script removes the last line.
-A third row has a report that stops the run, and claims the line of the report. Its false row cuts that line.
+The rule `trees` of `tests/shared/drawn.py` runs the pass with each phase made empty, and stops it at a drawn phase. The pass must tell each phase that ended, and the report also when it stops the run.
 
 ## The workers
 

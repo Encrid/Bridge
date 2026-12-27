@@ -65,10 +65,7 @@ Then `deps.py` writes `<count> imports: each one in the list is imported, beside
 
 ## Limits
 
-No case runs these branches.
-
-- An import by its number only. The built library of Bridge has none.
-- An address outside each section of a PE file. Only a broken library has one.
+No case runs an address outside each section of a PE file. Only a broken library has one.
 
 ## Functions
 
