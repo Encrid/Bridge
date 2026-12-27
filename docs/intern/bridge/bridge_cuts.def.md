@@ -134,3 +134,7 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `type_texts` | The blocks of a type that goes stay in the heap. |
 | `switch_stopped` | A world that has stopped refuses to turn a system on or off. |
 | `others_none` | The refusal of another storage layout names no other module that declares the type. |
+| `heap_full` | An image whose heap holds as many blocks as it has room for is refused. |
+| `phase_from_twice` | A config can map 1 name of a phase 2 times, and the first map holds. |
+| `validate_any` | A system with a write term can change each column with no warning. |
+| `convert_cells` | A reload leaves the cells of the lists of a value empty. |

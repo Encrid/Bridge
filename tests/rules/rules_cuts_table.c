@@ -297,7 +297,11 @@ static const cuts_entry_t CUTS[] = {
     { "holder_single", "sought --seeds 1" },
     { "type_texts", "filled --seeds 8" },
     { "switch_stopped", "listed --seeds 2" },
-    { "others_none", "found --seeds 1" }
+    { "others_none", "found --seeds 1" },
+    { "heap_full", "brim --seeds 1" },
+    { "phase_from_twice", "mapped --seeds 40" },
+    { "validate_any", "strayed --seeds 8" },
+    { "convert_cells", "relisted --seeds 16" }
 };
 
 uint32_t cuts_list(const cuts_entry_t **cuts)

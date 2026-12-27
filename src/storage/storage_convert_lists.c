@@ -3,6 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bridge_cut.h"
 #include "storage_list.h"
 
 static uint32_t map_offset(const storage_move_t *move, uint32_t at)
@@ -25,6 +26,7 @@ void storage_carry_cells(storage_t *r, const storage_move_t *move,
     for (uint32_t k = 0; k < from->list_count; k++) {
         j = (uint32_t)(storage_find_list(to, map_offset(move,
             from->lists[k].at)) - to->lists);
-        *get_list_cell(r, to, owner, j) = *get_list_cell(r, from, owner, k);
+        if (!BRIDGE_CUT(convert_cells))
+            *get_list_cell(r, to, owner, j) = *get_list_cell(r, from, owner, k);
     }
 }
