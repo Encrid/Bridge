@@ -11,8 +11,8 @@ The build of Bridge that ships has no cut and no state of a cut: `docs/intern/br
 
 1. Outside `BRIDGE_TEST_BUILD`, each `BRIDGE_CUT(name)` is the constant `false`, and this file holds no function.
 2. `bridge_cut_select` refuses a name that is not a cut, and a row claims the refusal.
-3. The program `rules` runs the build that ships. A run with a cut runs the same words in `rules-cut`, which links the archive `bridge-cut`: `tests/support/cut`. Each artifact names its program in the define `TEST_CUT_PROGRAM`, so `test.py` builds both programs for a case of one.
-4. The program prints `cut: <name>` once it selects a cut. The rule `scans` of `tests/shared/drawn.py` claims 2 things. Each cut is selected by a run, and each selected name is a cut.
+3. The program `rules` runs the build that ships. The program `rules-cut` links the archive `bridge-cut`, and a run with a cut runs it: `tests/support/cut`. A case that needs both names both, so `test.py` builds only the programs that the case needs.
+4. The program prints `cut: <name>` once it selects a cut. The rule `scans` of `tests/shared/drawn.py` claims 3 things. Each cut is selected by a run, and each selected name is a cut. The sources and the list have the same names.
 5. The table of `tests/rules/rules_cuts_table.c` gives each cut the run that must notice it. The rule `cuts` starts that run with the cut, and it must find a fault. The rules `guarded` and `fenced` run the parts with the cut `none`, and each must pass. A cut that ends the process is in a false row of its own.
    A run with a cut ends itself after 30 seconds, and the rule `cuts` then fails with its name.
 
@@ -22,7 +22,7 @@ No package can hold a cut: `BRIDGE_CUT(name)` is `false` in it. The rule `shippe
 
 | Function | Result |
 | --- | --- |
-| `cut_state` | Gives the place of the id of the cut that runs. |
-| `bridge_cut_now` | Gives the id of the cut that runs, 0 for `none`. |
+| `cut_state` | Gives the place of the name of the cut that runs, which is empty for `none`. |
+| `bridge_cut_is` | Tells whether the cut of a name runs. |
 | `bridge_cut_select` | Selects the cut of a name, and gives 0. Gives -1 for a name that is not a cut, and keeps the cut that runs. |
 | `bridge_cut_name` | Gives the name of the cut that runs. |
