@@ -14,6 +14,10 @@ constexpr uint32_t VALUES = 7;
 constexpr int64_t ENTRY = 32;
 constexpr int64_t HEAD = 128;
 constexpr uint64_t THIN = 6;
+constexpr uint64_t START = 64;
+constexpr uint32_t INDEX = 3;
+constexpr uint32_t CELLS = 6;
+constexpr uint32_t REFERENCES = 7;
 constexpr int64_t SEEDS = 2048;
 constexpr uint32_t FOUND = 64;
 constexpr uint32_t FRAMES = 6;
@@ -83,9 +87,22 @@ static bool try_word(turned_t *x, uint8_t *at, uint32_t k, rules_try_t *t)
 }
 
 /*
+** 1 of 6 words of the entity index, of the cells and of the references, which
+** are 4 of 5 words of an image, and each other word.
+*/
+static bool is_turned(rules_bytes_t b, int64_t i, uint64_t seed)
+{
+    uint64_t in = (uint64_t)i;
+    const uint32_t part = rules_find_section(b, &in);
+
+    return ((part != INDEX && part != CELLS && part != REFERENCES)
+        || in < START || ((uint64_t)i / 4u + seed) % THIN == 0);
+}
+
+/*
 ** Changes the words of an image and of a delta in turn: docs/extern/
-** bridge.h.md, *bridge_apply_image*. 1 seed takes 1 of 6 words, so 6 seeds in a
-** row reach each place. With zeros, only the words of 0 change, each to 1.
+** bridge.h.md, *bridge_apply_image*. 6 seeds in a row reach each place, and 7
+** give a word 7 values. With zeros, only the words of 0 change, each to 1.
 */
 static bool try_words(turned_t *x, uint32_t k, bool zeros, rules_try_t *t)
 {
@@ -97,8 +114,7 @@ static bool try_words(turned_t *x, uint32_t k, bool zeros, rules_try_t *t)
 
     for (int64_t i = 0; ok && i + 4 <= len; i += 4) {
         memcpy(&was, bad.at + i, 4);
-        if ((zeros && was) || ((uint64_t)i / 4u + t->seed) % (zeros ? THIN / 2
-            : THIN))
+        if ((zeros && was) || !is_turned(x->good[k], i, t->seed))
             continue;
         turn_word(bad.at, i, t->seed + (uint64_t)i / 4u);
         if (zeros)
@@ -197,8 +213,6 @@ static bool try_seeds(turned_t *x, rules_try_t *t)
     bool ok = bad.at && !plan_open(&w);
 
     for (int64_t i = 0; ok && i < SEEDS && i + 4 <= len; i += 4) {
-        if (((uint64_t)i / 4u + t->seed) % (THIN / 2))
-            continue;
         memcpy(&was, bad.at + i, 4);
         turn_word(bad.at, i, t->seed + (uint64_t)i / 4u);
         plan_forget();
