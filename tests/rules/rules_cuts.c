@@ -52,13 +52,49 @@ static int run_cut(const char *words, const char *cut, bool is_late)
 }
 
 /*
+** As run_cut. A crash says a line that [test] refusal of project.toml names, so
+** that no false row can fail by it.
+*/
+static int run_whole(const char *words, const char *cut)
+{
+    const int got = run_cut(words, cut, false);
+
+    if (got > 1)
+        printf("Assertion failed: the run with the cut %s has no verdict\n",
+            cut);
+    return (got);
+}
+
+/*
+** A run past its limit ends, a name that is no cut starts no run, and a run
+** that fails only because it reached less than it says found no fault.
+*/
+static bool has_ends(rules_try_t *t, const char *words)
+{
+    const char *const flag = t->flag ? t->flag : "";
+    const char *few = strcmp(flag, "reached") ? "delta --seeds 8 nolist"
+        : "delta --seeds 8";
+
+    if (run_cut(words, "none", strcmp(flag, "patient") != 0) != CUT_LATE)
+        snprintf(t->why, sizeof(t->why), "a run past its limit goes on");
+    else if (run_cut(words, strcmp(flag, "known") ? "gone" : "none", false)
+        != CUT_CRASHED)
+        snprintf(t->why, sizeof(t->why), "a name that is no cut runs");
+    else if (run_cut(few, "none", false) != CUT_CRASHED)
+        snprintf(t->why, sizeof(t->why), "a run that reached too little gives "
+            "a verdict");
+    return (!t->why[0]);
+}
+
+/*
 ** Seed n is cut n of the table, and a seed past the last starts again at the
 ** first. The rule of the run finds a fault with the cut. That it finds none in
 ** the same build with no cut is the claim of guarded and fenced. A crash is no
 ** fault that a rule found: it makes the seed fail with the name of the cut, and
 ** the next seeds run. A run that passes its limit ends as a crash does, and
-** seed 1 makes 1 run pass it. With the flag none, no run has a cut, and with
-** patient that run has its whole limit.
+** seed 1 makes 1 run pass it. With the flag none, no run has a cut. With patient
+** that run has its whole limit, with known each name is a cut, and with reached
+** each run reaches what it says.
 */
 bool rules_cuts(rules_try_t *t)
 {
@@ -72,16 +108,14 @@ bool rules_cuts(rules_try_t *t)
     inputs_note_text(c->cut);
     last += t->seed == count;
     rules_need("the last cut of the table", last);
-    if (t->seed == 1 && run_cut(c->words, "none", !t->flag
-        || strcmp(t->flag, "patient")) != CUT_LATE) {
-        snprintf(t->why, sizeof(t->why), "a run past its limit goes on");
+    if (t->seed == 1 && !has_ends(t, c->words))
         return (false);
-    }
-    got = run_cut(c->words, none ? "none" : c->cut, false);
+    got = run_whole(c->words, none ? "none" : c->cut);
     if (got == 1)
         return (true);
     snprintf(t->why, sizeof(t->why), "%s %s the cut %s", c->words, got
-        ? "crashes or is late with" : "does not notice", c->cut);
+        ? "crashes, is late or only reaches less with" : "does not notice",
+        c->cut);
     return (false);
 }
 
@@ -101,7 +135,7 @@ static bool run_part(rules_try_t *t, const rules_part_t *parts, uint32_t count,
         p->each ? p->seeds : 1 + (p->seeds - 1) / 4);
     *last += t->seed == count;
     rules_need("the last part of the range", *last);
-    if (!strcmp(p->rule, "memory") || !run_cut(words, "none", false))
+    if (!strcmp(p->rule, "memory") || !run_whole(words, "none"))
         return (true);
     snprintf(t->why, sizeof(t->why), "%s fails in the heap with guard pages",
         words);

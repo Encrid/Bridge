@@ -132,7 +132,7 @@ def refusals(files, said):
     return faults
 
 
-# A run selects each cut of bridge_cuts.def, and each name that a run selects is a cut.
+# A run selects each cut of bridge_cuts.def, and each name that a run selects is a cut. The sources have the same names.
 def cuts(files, _):
     listed = [name for line in files['src/bridge/bridge_cuts.def'].splitlines() if line.startswith('#define BRIDGE_CUTS_')
               for name in re.findall(r'\bX\((\w+)\)', line.split(')', 1)[1])]
@@ -143,5 +143,8 @@ def cuts(files, _):
         for one in [one for each in falses for one in (each if isinstance(each, list) else [each])]:
             text = ' '.join(one.get('run', [])) if isinstance(one, dict) else one
             picks += re.findall(r' --cut (\w+)', text)
+    used = {name for path, text in files.items() if path.startswith('src/') and path != 'src/bridge/bridge_cut.h'
+            for name in re.findall(r'\bBRIDGE_CUT\((\w+)\)', text)}
     faults = ['the cut %s is selected by no run' % name for name in listed if name not in picks]
+    faults += ['the cut %s is in the sources or in the list, and not in both' % name for name in used ^ set(listed)]
     return faults + ['a run selects %s, which is no cut' % name for name in picks if name not in (*listed, 'none')]
