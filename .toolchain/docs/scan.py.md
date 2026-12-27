@@ -86,6 +86,25 @@ This costs trees and compiles, and never gives a wrong tree.
 A set of only the names on the lines of `#` is not safe. A line of code of a header that names the macro changes the text too.
 A header of the system out of zig, for example of a macOS SDK, is not in the names. Put a macro that only such a header reads in `flags`.
 
+## The names of a source
+
+A source that can name no function of a run needs no syntax tree: `.toolchain/docs/rewrite.py.md`, *A source with no name*.
+
+`tokens_of` gives the words that the text of a source can become. It starts with each word of the source itself, also one in a comment or in quotes.
+For each word that is a macro, it adds the words of each `#define` of it. It reads the files of the scan, the `-D` flags, and the headers of zig for the target.
+It reads no condition and takes a `#define` in a comment too, so it adds the words of each branch of an `#if`. It thus finds more words than the source has, and never fewer.
+
+If the source or a macro that it uses has `##`, words can join. `can_name` then takes a name as found when 2 or more words together make it: `joins`.
+`system_folders` gives the folders of the headers of zig that a target can read. For a system that it does not know, it gives them all.
+
+`tokens_of` gives `None` when it cannot be sure, and `can_name` then finds each name. Thus the source gets its tree:
+
+- the command is not of a zig with its headers;
+- the source or one of its headers includes a file that neither the project nor a header folder of zig has: `foreign`. An example is a header of a macOS SDK.
+
+
+The rule case of `tests/shared/cases/keys.toml` checks that each word of the source in the preprocessed text is found.
+
 ## Functions
 
 | Function | Result |
@@ -97,6 +116,7 @@ A header of the system out of zig, for example of a macOS SDK, is not in the nam
 | `pastes(text)` | Gives the fixed starts and ends of the names that each `##` of a file can make, or `None` if a `##` joins 2 parameters. |
 | `facts(path, memo)` | Gives the bytes, the SHA-256, the names and the `pastes` of a file, read 1 time for each run. |
 | `reached(source, dirs, memo, embeds)` | Gives each file that a source includes or embeds, from `scanned`, 1 time for each source and folders. |
+| `included(path, memo)` | Gives the text of a file with its lines joined, and each `#include`, `#embed` and probe in it, found 1 time for each run. |
 | `scanned(source, dirs, memo, embeds)` | Gives each file that a source includes or embeds: *The scan*. It gives `None` for an `#include` with no file and no macro. It keeps each name that it looks for, with the files that the name finds, and each macro of an `#include`, in `memo`. |
 | `macro_files(one, text, match, how, macros, memo)` | Gives the mark and the name of each literal value of the macro of an `#include`: *The include of a macro*. |
 | `values_of(name, path, memo)` | Gives the value of each `#define` of a macro in a file, with no comment. It reads the `#define` lines of a file 1 time for each run. |
@@ -111,3 +131,11 @@ A header of the system out of zig, for example of a macOS SDK, is not in the nam
 
 | `system_names(zig)` | Gives the names of the headers of a zig, 1 on each line, or `None` with no such headers: *The headers of zig*. |
 | `system_read(flag, zig)` | Tells if a header of zig can read the macro of a `-D` or `-U`: *The headers of zig*. |
+| `bodies_of(texts)` | Gives the text of each body of each macro of the texts. |
+| `system_folders(lib, target)` | Gives the folders of the headers of zig for a target: *The names of a source*. |
+| `system_bodies(zig, target)` | Gives `bodies_of` for these headers, read 1 time for each run, or `None` with no such headers. |
+| `system_paths(zig)` | Gives the path of each header of zig from its folder, for all systems. |
+| `foreign(files, zig, memo)` | Gives the names of the `#include` lines that no file of the scan and no header of zig has. It reads no condition, and it gives a name with `..` too. |
+| `joins(name, tokens)` | Tells if words of `tokens`, one after the other, make the name. |
+| `tokens_of(source, files, flags, zig, target, memo)` | Gives the words that a source can hold after its macros, and if `##` can join them: *The names of a source*. |
+| `can_name(names, found)` | Tells if a source with the words `found` of `tokens_of` can name one of `names`. |

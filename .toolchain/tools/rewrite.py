@@ -18,7 +18,7 @@ import build
 import locks
 import scan
 import watch
-from shared import HERE, die, expanded, status
+from shared import HERE, die, expanded, status, zig_only
 
 TOPS = ('src/', 'include/')
 RUNTIME = (HERE / '.toolchain' / 'runtime').as_posix()
@@ -349,12 +349,25 @@ def result_path(folder, key, mark):
     return folder / 'results' / (hashlib.sha256((key + mark).encode()).hexdigest() + '.json')
 
 
-def result_of(root, folder, key, job, use, mark):
+def tokens(root, command, memo):
+    dirs, flags, forced, embeds = scan.split(root, command[:command.index('-o')])
+    source = scan.full(root / command[-1])
+    files = scan.read_files([source] + forced, dirs, memo, embeds)
+    target = command[command.index('-target') + 1] if '-target' in command else ''
+    return scan.tokens_of(source, files, flags, command[0], target, memo)
+
+
+def nameless(root, key, command, names, memo):
+    return names is not None and not key.startswith(UNSCANNED) \
+        and not scan.can_name({name.encode() for name in names}, tokens(root, command, memo))
+
+
+def result_of(root, folder, key, job, use, mark, bare=False):
     path = result_path(folder, key, mark)
     stored = read_shared(path, key)
     if stored is not None:
         return unboxed(stored)
-    hits = use(root, job[0], kept_tree(root, folder, key, job[1]))
+    hits = use(root, job[0], {} if bare else kept_tree(root, folder, key, job[1]))
     if not key.startswith(UNSCANNED):
         written(path, boxed(hits))
     return hits
@@ -412,20 +425,24 @@ def dumping(jobs, told, kept, width):
     print('the trees: waited %.1f s for other runs' % (locks.WAITED[0] - before), flush=True)
 
 
-def dumps(root, jobs, width, folder, use, compiler, mark):
+def dumps(root, jobs, width, folder, use, compiler, mark, names=None):
     memo = {}
     keys = [keyed(tree_key(root, command, memo), compiler) for _, command in jobs]
     first = dict(reversed(list(zip(keys, jobs))))
-    told = Told(len(first))
+    results = {key: result_path(folder, key, mark) for key in first}
+    kept = {key for key in first if not key.startswith(UNSCANNED)
+            and (results[key].is_file() or (folder / (key + '.json')).is_file())}
+    bare = {key for key in first if key not in kept and nameless(root, key, first[key][1], names, memo)}
+    told = Told(len(first) - len(bare))
 
     def made(key):
-        hits = result_of(root, folder, key, first[key], use, mark)
-        told.one()
+        hits = result_of(root, folder, key, first[key], use, mark, key in bare)
+        if key not in bare:
+            told.one()
         return key, hits
-    results = {key: result_path(folder, key, mark) for key in first}
-    kept = sum(results[key].is_file() or (folder / (key + '.json')).is_file() for key in first
-               if not key.startswith(UNSCANNED))
-    with dumping(len(jobs), told, kept, width), concurrent.futures.ThreadPoolExecutor(width) as pool:
+    if bare:
+        print('the trees: %d sources can name no call, and need no tree' % len(bare), flush=True)
+    with zig_only(), dumping(len(jobs), told, len(kept), width), concurrent.futures.ThreadPoolExecutor(width) as pool:
         with watch.starting('a tree'):
             made_now = pool.map(made, first)
         found = dict(made_now)
@@ -435,12 +452,12 @@ def dumps(root, jobs, width, folder, use, compiler, mark):
     return keys, found
 
 
-def each(config, values, use, about, tests=False, picked=None):
+def each(config, values, use, about, tests=False, picked=None, names=None):
     root = Path(values['root'])
     jobs = [job for job in dump_jobs(config, values, tests).items()
             if picked is None or picked(job[0][0], job[1][0])]
     keys, found = dumps(root, [(source, command) for (source, _), (command, _) in jobs], values['jobs'],
-                        Path(values['build']) / 'trees', use, config['zig']['version'], mark_of(*about))
+                        Path(values['build']) / 'trees', use, config['zig']['version'], mark_of(*about), names)
     return [(found[key], sorted(parts)) for key, (_, (_, parts)) in zip(keys, jobs)]
 
 
