@@ -1149,6 +1149,10 @@ Bridge calls `fn` twice for each run: a begin, then an end, on the thread that r
 Systems run on each worker of the pool at once, so `fn` must bear calls from several threads at once.
 A host maps the two steps to its profiler, for example a span of Unreal Insights or of Tracy.
 
+`fn` calls no function of the world, and no function that only reads, such as `bridge_profile`.
+The call that runs `fn` has not returned, and other threads can write the counters: *The library*.
+Bridge does not refuse such a call on each thread, so its result means nothing.
+
 Bridge calls `fn` twice for each barrier too, on the thread that called the world.
 Each barrier shows: the one after a phase, the two around an exclusive system, and the one of `bridge_write`, load, unload or reload.
 Each observer pass is a barrier of its own, so the count of barrier spans matches `barriers` of the module header.
@@ -2538,6 +2542,7 @@ The reason is one of these:
 
 The reason is a reason of `did not load`, or one of these:
 
+- `type '<type>' has a field of '<field type>', which has another component layout here, and no module of the reload declares '<type>' again`
 - `what it keeps another way, <count> of its components, could not be moved: [budget] tables of <count>, [budget] columns of <bytes> bytes or [budget] references of <count> has no room for the rows where they are to go, while they are still where they were`
 - `out of memory: there was none to carry across the values of what it keeps another way, <count> of its components`
 

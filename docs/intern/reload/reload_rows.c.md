@@ -26,6 +26,7 @@ Where the component layout changed, it copies the value field by field, in the r
 
 ## A move refused
 
+- If a type would stay with the old layout of a field, the reload fails before any row moves: `docs/intern/reload/reload_left.c.md`.
 - If there is no memory to carry the values across, the reload fails with "out of memory", and the count of components.
 - If `[budget] tables` or `[budget] columns` has no room for the rows, the reload fails with a record that names both keys: `docs/extern/bridge.h.md`, *A reload*.
 

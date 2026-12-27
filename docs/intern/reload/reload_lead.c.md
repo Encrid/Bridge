@@ -15,7 +15,7 @@ A type can also have a field of a type that another member declares. If that typ
 So a member that declares such a type, and not the type of the field, waits in the same way.
 
 The field can be deeper, below a type that no module declares any more. The new version of the member can state that type again, and then needs the new layout too.
-So `reach_fields` follows the fields of each type of a member down, level by level. Each type gets its `level` once, so the steps are at most as many as the types.
+So `reload_reach` follows the fields of each type of a member down, level by level. Each type gets its `level` once, so the steps are at most as many as the types.
 
 ## The order
 
@@ -30,7 +30,7 @@ A new version can also find a type that its old version did not. Nothing tells o
 | Function | Result |
 | --- | --- |
 | `reach` | Gives the next level to each type that a type of one level has a field of. Tells if there was one. |
-| `reach_fields` | Gives level 1 to the types that a module declares, a higher one to each type that these hold, and 0 to the others. |
+| `reload_reach` | Goes down from the types of level 1, for at most `levels` steps, and gives each type below them its level. |
 | `waits_for` | Whether a module has a type that another one must declare first. |
-| `waits` | Whether a member waits for one of the members that are left. |
+| `waits` | Whether a member waits for one of the members that are left. Its own types have level 1. |
 | `reload_lead` | Puts each member after those that declared a type that it found. |

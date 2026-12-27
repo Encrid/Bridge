@@ -1563,11 +1563,14 @@ Bridge matches the fields by their names, and by the old names that the descript
 | An enum or a bitmask of another integer | The reload fails. |
 | A type of another kind | The reload fails. |
 | A type that a component of another module has a field of, at any depth | The reload fails. |
+| A type that a component has a field of, when no new instance declares that component | The reload fails, unless no module holds the component any more. |
 
 Bridge also lays out again a component with a field of a type that changed, when a new instance declares the component.
 
-A type stays after its last declarer goes, while another type has a field of it. No other module blocks a change below such a type if each holder is in the list.
-A holder then takes the new layout only if a module of the list also declares each type between the two.
+A type stays after its last declarer goes, while another type has a field of it, or a module that found it holds it.
+If a field below such a type changes, a new instance must declare the type again, with the type of its field declared first. Else the reload fails, and the record names the type.
+The reason is that a description names the type of a field by its name, and that name gives the new layout. So a tool would read each value of a type that kept the old one wrong.
+A type that only the old instance found goes with it, and needs no declaration.
 
 The bytes that the compiler leaves between two fields are no value. A move to a new layout keeps them or clears them.
 A loss needs its name in `losses` of the config: `docs/extern/bridge.h.md`, *The losses*.

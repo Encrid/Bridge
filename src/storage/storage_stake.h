@@ -61,7 +61,7 @@ static inline bool is_held(const storage_t *r, uint32_t index)
 [[gnu::always_inline]] static inline void fold_destroy(storage_t *r,
     module_t *m, uint32_t index)
 {
-    if (has_stake(r, m, index))
+    if (has_stake(r, m, index) && (!m->main || !BRIDGE_CUT(stake_worker)))
         fold_husk(r, index);
     else
         m->barred++;

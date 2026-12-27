@@ -63,6 +63,8 @@ int reload_move_rows(reloading_t *r)
     enum storage_moved moved = STORAGE_MOVED;
     uint32_t count = 0;
 
+    if (reload_check_left(r, 1, &r->err))
+        return (1);
     for (uint32_t i = 0; i < n->declared_count; i++)
         count += n->declared[i]->replaces != nullptr;
     if (count)
