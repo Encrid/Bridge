@@ -25,6 +25,7 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places.
 | `storage_aim_led` | A target query that a set leads does not test its terms of tables. |
 | `storage_toggle_again` | A toggle that a barrier takes and gives again keeps its bit. |
 | `restore_range_end` | An image whose index ends inside an id range is taken. |
+| `restore_ranges` | An apply leaves the count of the ranges of the arena as it was. |
 | `storage_merge_most` | The join gets memory for tables that no budget has room for. |
 | `stop_no_fault` | A count that an image put at the limit stops the module with no fault, and the record has no reason. |
 | `storage_delta_target` | A join that differs from the state that its delta states is taken. |
@@ -158,3 +159,6 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places.
 | `settle_unsorted` | A barrier writes its records in the order in which the modules came to the work list. |
 | `target_dead` | A restore takes an image in which a reference names an entity that is dead. |
 | `apply_uncounted` | An apply of an image or a delta leaves the count of each toggle in its column as it was. |
+| `share_moved` | The mark of the shares does not see that an early range of a share has another place. |
+| `triggered_word` | A barrier runs the observers of the first 64 jobs alone. |
+| `matrix_word` | The order between 2 systems goes through a third one in its first word alone. |

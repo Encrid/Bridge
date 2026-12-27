@@ -59,7 +59,8 @@ void schedule_run_triggered(schedule_pass_t *pass)
 {
     bridge_world_t *w = pass->w;
     uint64_t *bits = w->build_bits;
-    uint32_t words = bits_words(w->job_count);
+    uint32_t words = BRIDGE_CUT(triggered_word) ? 1
+        : bits_words(w->job_count);
     uint32_t level = UINT32_MAX;
 
     if (BRIDGE_CUT(barrier_unticked) && !w->triggered)

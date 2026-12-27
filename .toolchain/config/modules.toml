@@ -362,6 +362,10 @@ variants = [{ name = "heir-owner", defines = ["OWNER"] }]
 name = "strayed"
 
 [[modules]]
+name = "filler"
+sources = ["tests/modules/filler.c", "tests/binding/offsets_*.c"]
+
+[[modules]]
 name = "finds_row"
 sources = ["tests/modules/finds_row.c"]
 

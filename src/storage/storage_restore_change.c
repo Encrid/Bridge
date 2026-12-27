@@ -51,7 +51,6 @@ static void put_change(uint8_t *to, const change_t *ch,
         return;
     memcpy(to, ch, sizeof(*ch));
     memcpy(to + sizeof(*ch), payload, ch->size);
-    memset(to + sizeof(*ch) + ch->size, 0, (8u - ch->size % 8u) % 8u);
 }
 
 uint32_t storage_restore_change(const storage_t *r, module_t *m,
