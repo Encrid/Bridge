@@ -46,6 +46,10 @@ constexpr uint32_t REFUSED_HOST = 1450;
 /* The modules of a pass. A world holds their libraries open. */
 constexpr uint32_t REFUSED_HELD = 3;
 
+/* The range of a wide world that ends at a whole count of 64 ids. */
+constexpr uint32_t REFUSED_WHOLE = 1;
+constexpr uint32_t REFUSED_END = 576;
+
 typedef struct refused refused_t;
 
 typedef struct {

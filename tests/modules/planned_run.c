@@ -10,7 +10,8 @@ static const int ANSWERS[4] = { 0, 3, BRIDGE_END, BRIDGE_AGAIN };
 
 /*
 ** Destroys the first entities of the spans, and gives the planned answer. With
-** drops 2, each slice of the system destroys its part of them.
+** drops 2, each slice of the system destroys its part of them. The header then
+** has less room for changes, but not of a system that runs alone.
 */
 static int finish(const test_api_t *api, uint32_t k)
 {
@@ -19,6 +20,7 @@ static int finish(const test_api_t *api, uint32_t k)
         test_get_header(api) + BRIDGE_SLICE_AT);
     const uint32_t *span;
     uint64_t ids[64];
+    const uint32_t left = test_get_header(api)->changes_left;
     uint32_t n = 0;
     uint32_t rows;
 
@@ -35,6 +37,9 @@ static int finish(const test_api_t *api, uint32_t k)
     for (uint32_t i = 0; i < n; i++)
         if (planned.drops[k] != 2 || i % s->slices == s->slice)
             api->destroy(api, ids[i]);
+    if (n && !planned.sliced[k] && !planned.alone[k]
+        && test_get_header(api)->changes_left >= left)
+        planned_say(api, "strange memory", k, 4);
     if (planned.turns[0][k].count)
         return (planned_answer(api, 0, k));
     return (ANSWERS[planned.answers[k] % 4]);
@@ -112,6 +117,8 @@ static const bridge_query_t *say_query(const test_api_t *api, uint32_t k)
     const bridge_query_t *q = test_get_query(api, planned.systems[k]);
     uint32_t rows = 0;
 
+    if (!planned_see_scratch(api, k))
+        planned_say(api, "strange memory", k, 1);
     if (!k) {
         planned_work(api, planned.sliced[k]);
         planned_write_share(api);
@@ -119,14 +126,16 @@ static const bridge_query_t *say_query(const test_api_t *api, uint32_t k)
             planned_seek(api);
         planned_call_late(api, 0);
     }
-    if (!planned_see(api, k))
+    if (!planned_see(api, k) || !planned_see_table(api))
         planned_say(api, "strange memory", k, 0);
     if (planned.lists[k])
         return (say_ids(api, q));
     for (uint32_t i = 0; i < q->spans; i++)
         rows += test_get_rows(api, test_get_span(api, q, i, 0));
     planned_say(api, "ran", rows, q->spans);
-    if (planned.leads == 4)
+    if (planned.leads == 5)
+        planned_say_living(api);
+    else if (planned.leads == 4)
         planned_say_head(api, false);
     else if (planned.leads == 3)
         say_owned(api);
@@ -138,14 +147,21 @@ static const bridge_query_t *say_query(const test_api_t *api, uint32_t k)
     return (q);
 }
 
-/* Each slice gives the first type of the plan to a new entity. */
+/*
+** Each slice gives the first type of the plan to a new entity. The header
+** then has less room for changes.
+*/
 static void give_first(const test_api_t *api, uint32_t k)
 {
+    const uint32_t left = test_get_header(api)->changes_left;
+
     if (!planned.sliced[k] || planned.gives != 1)
         return;
     planned_queue(api);
     api->attach(api, api->spawn(api), planned.types[0], planned_put_value(api,
         0, 1));
+    if (test_get_header(api)->changes_left >= left)
+        planned_say(api, "strange memory", k, 3);
 }
 
 /* A system that adds a type gives it to its first entity, and says it. */
@@ -167,11 +183,24 @@ static int say_rows(const test_api_t *api, uint32_t k)
     return (finish(api, k));
 }
 
+/* Each second run gives the first byte of a list the value that it had. */
+static void flip_item(const test_api_t *api, uint8_t *head)
+{
+    bridge_items_t list;
+
+    memcpy(&list, head, sizeof(list));
+    if (planned.counted[2] && list.at)
+        api->shared_base[list.at] ^= 1;
+    else if (planned.counted[2] == 2)
+        head[sizeof(list)] ^= 1;
+}
+
 /* Writes the count of a list in each row of the first table that sa walks. */
 static void write_counts(const test_api_t *api)
 {
     const bridge_query_t *q = test_get_query(api, planned.systems[0]);
     const uint32_t *span;
+    uint8_t *head;
     uint32_t base;
 
     if (!planned.counted[0] || !q->spans)
@@ -179,9 +208,13 @@ static void write_counts(const test_api_t *api)
     span = test_get_span(api, q, 0, 1);
     base = get_column_bases(api)[span[0] * test_get_header(api)->types
         + planned.types[0]];
-    for (uint32_t i = 0; i < test_get_rows(api, span); i++)
-        memcpy(api->shared_base + base + i * planned.sizes[0]
-            + planned.counted[0] + 3, &planned.counted[1], sizeof(uint32_t));
+    for (uint32_t i = 0; i < test_get_rows(api, span); i++) {
+        head = api->shared_base + base + i * planned.sizes[0]
+            + planned.counted[0] - 1;
+        memcpy(head + 4, &planned.counted[1], sizeof(uint32_t));
+        if (!i)
+            flip_item(api, head);
+    }
 }
 
 TEST(sa)

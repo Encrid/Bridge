@@ -33,6 +33,7 @@ typedef struct {
     uint32_t field;
 } terms_term_t;
 
+/* A statement, and its faults: the kind is the format of the last one. */
 typedef struct {
     uint32_t events;
     uint32_t idle;
@@ -40,6 +41,7 @@ typedef struct {
     terms_term_t term[TERMS_MOST + 1];
     uint32_t count;
     bool tracked;
+    const char *kind;
     char fault[TERMS_FAULTS][256];
     uint32_t fault_count;
 } terms_t;

@@ -28,16 +28,20 @@ class Lost(Exception):
 
 
 def loaded(root, tool, changes):
-    path = root / tool
-    text = path.read_text(encoding='utf-8')
+    # A rule of 2 tools gets the first one, and beside in it is the second one.
+    texts = {root / one: (root / one).read_text(encoding='utf-8') for one in tool.split()}
     for old, new in changes:
-        if text.count(old) != 1:
-            raise Lost('%s holds %d times the text of a cut: %s' % (tool, text.count(old), old))
-        text = text.replace(old, new)
-    made = types.ModuleType(path.stem)
-    made.__file__ = str(path)
-    exec(compile(text, str(path), 'exec'), made.__dict__)
-    return made
+        count = sum(text.count(old) for text in texts.values())
+        if count != 1:
+            raise Lost('%s holds %d times the text of a cut: %s' % (tool, count, old))
+        texts = {path: text.replace(old, new) for path, text in texts.items()}
+    made = []
+    for path, text in texts.items():
+        made.append(types.ModuleType(path.stem))
+        made[-1].__file__ = str(path)
+        exec(compile(text, str(path), 'exec'), made[-1].__dict__)
+    made[0].beside = made[-1]
+    return made[0]
 
 
 def told_by(run, args):

@@ -462,7 +462,8 @@ static bool spoil_rows(rules_bytes_t *b, const spoil_marks_t *m)
     p += spots[count - 1u] / 4u;
     rows = spoil_body(*b, 4, &len);
     i = len / 4u;
-    while (i > 2 && (rows[i - 2] != count || rows[i - 1] != p[1]))
+    while (i > 2 && (rows[i - 2] != count || rows[i - 1] != p[1]
+        || !rows[i] || rows[i] >= SPOIL_IDS || rows[i + 1]))
         i -= 2;
     if (i <= 2)
         return (false);
@@ -575,13 +576,13 @@ const char *spoil_fact(uint32_t i, rules_bytes_t good, const spoil_marks_t *m,
     const uint32_t more = spoil_image_facts(&fact);
 
     *bad = (rules_bytes_t){};
-    if (i >= OWN + more)
-        return (nullptr);
-    fact = i < OWN ? &FACTS[i] : &fact[i - OWN];
     *bad = (rules_bytes_t){ calloc(1, (size_t)good.len + 64u), good.len };
     if (!bad->at)
         return (nullptr);
     memcpy(bad->at, good.at, (size_t)good.len);
+    if (i >= OWN + more)
+        return (spoil_link(i - OWN - more, bad));
+    fact = i < OWN ? &FACTS[i] : &fact[i - OWN];
     return (fact->spoil(bad, m) ? fact->text : "");
 }
 

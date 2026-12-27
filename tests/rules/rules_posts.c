@@ -222,25 +222,31 @@ static bool run_frames(posts_t *s, uint32_t *lost, rules_try_t *t)
     return (ok);
 }
 
-/* The host sends a message whose hearer went. */
-static bool send_alone(const posts_t *s, rules_try_t *t)
+/* The host sends a message of type k, with a value, as the module of it. */
+static bool send_alone(const posts_t *s, uint32_t k, uint32_t types,
+    rules_try_t *t)
 {
-    static const uint8_t VALUE[PLAYED_SIZE];
-    const uint32_t size = PLAYED[s->layout[0]].size;
-    const uint32_t used = count_bytes(s, 0);
+    alignas(8) uint8_t value[PLAYED_SIZE] = {};
+    const played_layout_t *l = &PLAYED[s->layout[k]];
+    const uint64_t none = 0;
     const bridge_edit_t e = { BRIDGE_EDIT_SEND, plan_find_type(s->w.h.w,
-        NAMES[0]), 0, size ? VALUE : nullptr };
-    const posts_batch_t b = { .count = { 1 }, .used = used };
+        NAMES[k]), 0, l->size ? value : nullptr };
+    posts_batch_t b = { .used = count_bytes(s, k) };
 
-    if (used > s->room)
+    if (b.used > s->room)
         return (true);
-    return ((!bridge_write(s->w.h.w, STAYS, &e, 1) || kept_fail(t, "no "
-        "send: %s", plan_heard.error)) && judge_batch(s, &b, POSTS_STAYS, t));
+    if (l->size)
+        played_fill(value, l, (uint32_t)t->seed + k + 1, &none, 1);
+    memcpy(b.values[k], value, l->size);
+    b.count[k] = 1;
+    return ((!bridge_write(s->w.h.w, k ? GOES : STAYS, &e, 1) || kept_fail(t,
+        "no send: %s", plan_heard.error)) && judge_batch(s, &b, types, t));
 }
 
 /*
 ** The messages of a type that goes keep their bytes, and no type has them. A
-** module that hears a type goes too, and the type still gets messages.
+** module that hears a type goes too, and the type still gets messages. The
+** host sends messages too, and each of them has its value.
 */
 bool rules_posts(rules_try_t *t)
 {
@@ -254,13 +260,15 @@ bool rules_posts(rules_try_t *t)
     draw(&s, &r, t->seed % 2);
     ok = load_both(&s) || kept_fail(t, "no world: %s", plan_heard.error);
     ok = ok && run_frames(&s, &lost, t);
+    for (uint32_t k = 0; ok && k < POSTS_TYPES; k++)
+        ok = send_alone(&s, k, POSTS_TYPES, t);
     plan_forget();
     ok = ok && (!bridge_unload(s.w.h.w, GOES) || kept_fail(t,
         "no unload: %s", plan_heard.error));
     send_all(&s, POSTS_FRAMES, &b);
     ok = ok && judge_batch(&s, &b, POSTS_STAYS, t) && retake(&s, t)
         && judge_batch(&s, &b, POSTS_STAYS, t);
-    ok = ok && send_alone(&s, t);
+    ok = ok && send_alone(&s, 0, POSTS_STAYS, t);
     left += ok && b.count[0] && b.used > b.count[0] * 8;
     plan_close(&s.w);
     rules_need("a message with no room", lost);

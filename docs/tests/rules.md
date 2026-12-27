@@ -71,11 +71,12 @@ So `guarded` and `fenced` hold this claim for each part: a phase and its barrier
 Each part also holds the claims of the world. `tests/rules/rules_inputs_laws.c` and `tests/rules/rules_inputs_back.c` judge them in 1 place:
 
 - After each phase, what `bridge_usage` tells of the world is what its lists hold. That is the modules, systems, types, terms and bytes of the shares.
-- 1 phase of 2 makes 1 barrier or more, and a tick for each.
-- After that phase, the world goes back to the image from before it. Then it goes on, by a delta if it tracks changes, else by the image from after it. Each time it gives the bytes that are due.
+- After a phase, a write or an unload, no table of a world that tracks changes has a change at the tick of now.
+- After 1 phase of 2, the world goes back to the image from before it. 1 time of 4 it waits for the next phase, so it goes back over 2. 1 time of 4 it goes back only before the next phase, after the calls of the host. Then it goes on, by a delta if it tracks changes, else by the newest image. Each time it gives the bytes that are due.
+- Such a delta holds no section that is longer than the whole one. After 1 barrier, it holds no block of the heap with the bytes that it had. It holds no reference that stays, if each holder of its target keeps its references.
 - At its end, a world takes its own image and gives the same bytes. Then it unloads its modules, and it uses nothing of its budget but entities.
 
-The first claim holds in each seed, and the others in 1 seed of 4. The other seeds run a world as a host does.
+The first 2 claims hold in each seed, and the others in 1 seed of 4. The other seeds run a world as a host does.
 The part goes on after that as if nothing had happened, so its own claims hold for a world that an image made.
 An apply drops the marks of the rows. So a part that judges the length or the bytes of a delta calls `inputs_stay`, and its worlds do not go back.
 A part needs no such claim of its own.

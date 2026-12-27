@@ -101,6 +101,48 @@ static bool forge_table(forged_t *f)
     return (false);
 }
 
+/* The last part, and each table after it, has a number past all others. */
+static bool forge_table_past(forged_t *f)
+{
+    uint64_t len;
+    uint32_t *at = spoil_body(*f->b, 4, &len);
+    const uint32_t count = at[0];
+    uint32_t last = count;
+
+    at += 2;
+    for (uint32_t i = 0; i < count; i++, at = pass_table(f, at))
+        last = at[3] ? i : last;
+    at = spoil_body(*f->b, 4, &len) + 2;
+    for (uint32_t i = 0; i < count; i++, at = pass_table(f, at))
+        at[0] += i >= last ? REFUSED_TABLES : 0;
+    return (last < count);
+}
+
+/*
+** The first table of the rows has the number 0, which no table has, and a count
+** of columns that no walk ends.
+*/
+static bool forge_table_order(forged_t *f)
+{
+    uint64_t len;
+    uint32_t *at = spoil_body(*f->b, 4, &len);
+
+    at[2] = 0;
+    at[4] = UINT32_MAX;
+    at[5] = 0;
+    return (at[0] != 0);
+}
+
+/* The first table of the rows is neither whole nor a part. */
+static bool forge_table_flag(forged_t *f)
+{
+    uint64_t len;
+    uint32_t *at = spoil_body(*f->b, 4, &len);
+
+    at[5] = 2;
+    return (at[0] != 0);
+}
+
 /* The runs of the first column of a part that has more than 1 run, or none. */
 static uint32_t *find_runs(const forged_t *f, uint32_t *rows)
 {
@@ -327,6 +369,56 @@ static bool forge_kept(forged_t *f)
     return (true);
 }
 
+/* The first share of a delta that gives its shares in parts, or null. */
+static uint32_t *find_share(const forged_t *f)
+{
+    uint32_t *flag = find_flag(f);
+    uint32_t *at = flag + 4;
+
+    for (uint32_t i = 0; flag[0] == 1 && i < flag[2]; i++)
+        at += 8u + (at[6] ? at[2] / 4u : 0u);
+    return (flag[0] == 1 && at[0] == 1 ? at + 2 : nullptr);
+}
+
+/*
+** The first run of the shares. A share has 4 words, each range of it 4, of
+** which the third counts its runs, and each run 2 and its bytes.
+*/
+static uint32_t *find_share_run(const forged_t *f)
+{
+    const uint32_t *end = (const uint32_t *)(const void *)(f->b->at
+        + f->b->len);
+    uint32_t *at = find_share(f);
+
+    while (at && at + 8 < end) {
+        const uint32_t ranges = at[0];
+
+        at += 4;
+        for (uint32_t i = 0; i < ranges; i++, at += 4)
+            if (at[2])
+                return (at + 4);
+    }
+    return (nullptr);
+}
+
+static bool forge_share_none(forged_t *f)
+{
+    uint32_t *run = find_share_run(f);
+
+    if (run)
+        run[1] = 0;
+    return (run != nullptr);
+}
+
+static bool forge_share_past(forged_t *f)
+{
+    uint32_t *run = find_share_run(f);
+
+    if (run)
+        run[0] = 1u << 20;
+    return (run != nullptr);
+}
+
 static const struct {
     bool (*forge)(forged_t *f);
     const char *text;
@@ -335,6 +427,9 @@ static const struct {
     { forge_tick, "the delta was not taken after the tick that it" },
     { forge_start, "the world did not apply the image that the delta" },
     { forge_table, "a part of the delta differs from the table of its" },
+    { forge_table_past, "a part of the delta differs from the table of its" },
+    { forge_table_order, "a table of the delta is out of its order" },
+    { forge_table_flag, "a table of the delta is neither whole nor a part" },
     { forge_run_past, "a run of the delta is out of its order or past the" },
     { forge_run_order, "a run of the delta is out of its order or past the" },
     { forge_run_none, "a run of the delta is out of its order or past the" },
@@ -347,21 +442,23 @@ static const struct {
     { forge_step, "an entry of the heap of the delta is out of its order" },
     { forge_section, "a section is out of its order" },
     { forge_block, "an entry of the heap of the delta holds no bytes" },
+    { forge_share_none, "a run of a share of the delta is empty" },
+    { forge_share_past, "a run of a share of the delta is empty" },
     { forge_kept, "a module of the delta keeps ids that its image does not" },
 };
 
 const char *spoil_delta_fact(uint32_t i, const rules_bytes_t *b,
     rules_bytes_t *bad)
 {
+    constexpr uint32_t OWN = sizeof(FACTS) / sizeof(*FACTS);
     static forged_t f;
 
-    *bad = (rules_bytes_t){};
-    if (i >= sizeof(FACTS) / sizeof(*FACTS))
-        return (nullptr);
     *bad = (rules_bytes_t){ calloc(1, (size_t)b[1].len + 64u), b[1].len };
     if (!bad->at)
         return (nullptr);
     memcpy(bad->at, b[1].at, (size_t)b[1].len);
+    if (i >= OWN)
+        return (spoil_delta_link(i - OWN, bad));
     f = (forged_t){ .b = bad, .base = b[0] };
     spoil_read_kinds(*bad, &f.k);
     return (FACTS[i].forge(&f) ? FACTS[i].text : "");

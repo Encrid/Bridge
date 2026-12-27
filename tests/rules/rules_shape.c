@@ -31,7 +31,7 @@ enum shape_part {
     PART_RANGE, PART_RANGE_NAME, PART_PAIR, PART_PAIR_TURNED, PART_ORDER,
     PART_VERSION, PART_COUNT, PART_SPLIT, PART_SIZE, PART_STORAGE,
     PART_NAME, PART_MOVED, PART_ONE_MORE, PART_ONE_SYSTEM,
-    PART_OTHER_SYSTEM, PARTS
+    PART_OTHER_SYSTEM, PART_RANGE_FIRST, PART_PAIR_FROM, PARTS
 };
 constexpr uint32_t SAMES = PART_RELOAD + 1;
 
@@ -96,8 +96,9 @@ static void set_config(host_t *h, void *ud)
     s->phases[2] = "late";
     c->phases = s->phases;
     c->phase_count = 2 + has(s, PART_PHASE_MORE);
-    s->ranges[0] = (bridge_range_t){ .first = 1000, .count = 100
-        + has(s, PART_RANGE) };
+    s->ranges[0] = (bridge_range_t){ .first = 1000
+        + has(s, PART_RANGE_FIRST), .count = 100 + has(s, PART_RANGE)
+        - has(s, PART_RANGE_FIRST) };
     s->ranges[1] = (bridge_range_t){ .module = has(s, PART_RANGE_NAME)
         ? "pb:two" : "pa:one", .first = 2000, .count = 100 };
     c->ranges = s->ranges;
@@ -105,8 +106,8 @@ static void set_config(host_t *h, void *ud)
     s->pairs[0] = (bridge_order_t){ "pa:one:sa", "pb:two:sa" };
     if (has(s, PART_PAIR_TURNED))
         s->pairs[0] = (bridge_order_t){ "pb:two:sa", "pa:one:sa" };
-    s->pairs[1] = (bridge_order_t){ "pd:none:sa", has(s, PART_PAIR)
-        ? "pd:none:sb" : "pd:none:sc" };
+    s->pairs[1] = (bridge_order_t){ has(s, PART_PAIR_FROM) ? "pb:two:sa"
+        : "pa:one:sa", has(s, PART_PAIR) ? "pd:none:sb" : "pd:none:sc" };
     c->order = s->pairs;
     c->order_count = 2;
 }
@@ -209,7 +210,7 @@ static const char *say_what(const shape_t *s)
             "image");
     if (s->part == PART_NAME)
         return ("type 'pa:T1' of the image is not in this world");
-    if (s->part < PART_ORDER)
+    if (s->part < PART_ORDER || s->part >= PART_RANGE_FIRST)
         return ("its budget, its knobs or its phases differ from this world");
     return ("type 'pa:T2' is at id ");
 }

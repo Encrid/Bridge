@@ -92,9 +92,16 @@ static bool open_worlds(traces_t *s, rules_rng_t *r, rules_try_t *t)
         plan_t p = {};
 
         s->w[i] = (plan_world_t){ .wide = true };
-        for (uint32_t k = 0; k < TRACES_TYPES; k++)
-            plan_add(&p, k == 3 ? "t 1 %u 8 4 %s { bridge_text_t s; }"
-                : "t 1 %u 16 4 %s { uint32_t v[4]; }", KINDS[k], NAMES[k]);
+        for (uint32_t k = 0; k < TRACES_TYPES; k++) {
+            const uint32_t words = 1u << (draw >> 2 * k & 3) % 3;
+
+            if (k == 3)
+                plan_add(&p, "t 1 %u 8 4 %s { bridge_text_t s; }", KINDS[k],
+                    NAMES[k]);
+            else
+                plan_add(&p, "t 1 %u %u 4 %s { uint32_t v[%u]; }", KINDS[k],
+                    4 * words, NAMES[k], words);
+        }
         ok = !plan_open(&s->w[i]) && !plan_load(&s->w[i], &p, &m)
             && !bridge_spawn(s->w[i].h.w, ME, s->ids, TRACES_IDS);
         for (uint32_t n = 0; ok && n < TRACES_IDS * TRACES_TYPES; n++)

@@ -12,19 +12,52 @@
 constexpr uint32_t BACK_EACH = 2;
 constexpr uint32_t AT_TICK = 16;
 constexpr uint32_t AT_SHAPE = 32;
-constexpr uint32_t AT_LENGTH = 48;
+constexpr int CHANGES = 256;
 
-/* The image of a world before a phase. */
+/* The image of a world before a phase, and how many phases it waits. */
 static struct {
+    const void *w;
     uint8_t *at;
     int64_t len;
+    uint32_t kept;
+    bool waits;
+    bool renews;
     uint32_t phases;
+    bool early;
     bool off;
     bool stopped;
+    bool dead;
+    uint32_t doubt;
 } before;
 
-/* The last worlds that track changes, so that they give a delta. */
+/*
+** The last worlds that track changes, so that they give a delta, and those of
+** them that no part gave an image. After an image of an older tick, the stamps
+** of later ticks stay until the world is past them.
+*/
 static const void *tracked[8];
+static const void *stamped[8];
+
+/*
+** A load, a reload, an unload and an image of the part end the wait: the world
+** has other modules then, or another past.
+*/
+void inputs_drop(const bridge_world_t *w)
+{
+    if (before.w != w)
+        return;
+    free(before.at);
+    before.at = nullptr;
+    before.w = nullptr;
+    before.early = false;
+}
+
+void inputs_note_apply(const bridge_world_t *w)
+{
+    inputs_drop(w);
+    for (uint32_t i = 0; i < 8; i++)
+        stamped[i] = stamped[i] == w ? nullptr : stamped[i];
+}
 
 void inputs_track(const bridge_world_t *w, bool tracks)
 {
@@ -32,14 +65,45 @@ void inputs_track(const bridge_world_t *w, bool tracks)
 
     for (uint32_t i = 0; i < 8; i++)
         tracked[i] = tracked[i] == w ? nullptr : tracked[i];
-    if (tracks)
-        tracked[made++ % 8] = w;
+    inputs_note_apply(w);
+    if (!tracks)
+        return;
+    tracked[made % 8] = w;
+    stamped[made % 8] = w;
+    made++;
 }
 
 /* No phase goes back until the end of the seed. */
 void inputs_stay(void)
 {
     before.off = true;
+}
+
+/*
+** A part calls it when it writes references to dead entities. Such a write
+** makes all references of its holder again, so a delta holds them all:
+** docs/intern/storage/storage_ref_same.c.md.
+*/
+void inputs_name_dead(void)
+{
+    before.dead = true;
+}
+
+/* A model tells if a holder named a dead entity in the last phase. */
+void inputs_settle_doubt(bool dead)
+{
+    if (before.doubt && !dead)
+        inputs_break("gives a delta with a reference that stays, of",
+            before.doubt, 0);
+    before.doubt = 0;
+}
+
+/* A delta holds a reference of the holder, which did not change. */
+void inputs_doubt(uint32_t holder)
+{
+    before.doubt = holder;
+    if (!before.dead)
+        inputs_settle_doubt(false);
 }
 
 /*
@@ -50,7 +114,11 @@ void inputs_go_on(uint64_t seed)
 {
     before.off = seed % 4 != 2;
     before.stopped = false;
+    before.dead = false;
+    before.doubt = 0;
     before.phases = 0;
+    before.kept = 0;
+    inputs_drop(before.w);
 }
 
 bool inputs_moves(void)
@@ -69,13 +137,26 @@ void inputs_hear_stop(const char *text)
 
 /*
 ** Keeps the image of a world before 1 phase of BACK_EACH. A world that stopped
-** gives none, and says so.
+** gives none, and says so. 1 image of 4 waits for 1 phase more, and 1 of 4 ends
+** its wait here, before the next phase: a delta since it holds what the host
+** did too. Of the images that wait, each second one gives way to a new image
+** after the first phase: the marks of the world are then those of 2 takes.
 */
 void inputs_keep(bridge_world_t *w)
 {
-    before.at = nullptr;
-    if (!before.off && !before.stopped && before.phases++ % BACK_EACH == 0)
-        before.at = inputs_take(w, &before.len);
+    const bool due = before.phases++ % BACK_EACH == 0;
+
+    if (before.early && before.w == w) {
+        before.early = false;
+        inputs_go_back(w, true);
+    }
+    if (!due || before.at || before.off || before.stopped)
+        return;
+    before.w = w;
+    before.at = inputs_take(w, &before.len);
+    before.waits = before.kept % 4 == 3;
+    before.renews = before.kept % 8 == 3;
+    before.early = before.kept++ % 4 == 1;
 }
 
 static uint32_t read_at(const uint8_t *image, uint32_t at)
@@ -84,14 +165,6 @@ static uint32_t read_at(const uint8_t *image, uint32_t at)
 
     memcpy(&v, image + at, sizeof(v));
     return (v);
-}
-
-/* The count of barriers starts the second section, after the first one. */
-static uint32_t read_barriers(const uint8_t *image)
-{
-    const uint32_t len = read_at(image, AT_LENGTH);
-
-    return (read_at(image, AT_LENGTH + 8 + (len + 7) / 8 * 8 + 16));
 }
 
 /* The world takes an image or a delta, and then gives the image that is due. */
@@ -111,16 +184,41 @@ static void judge_apply(bridge_world_t *w, const uint8_t *at, int64_t len,
     free(is);
 }
 
+static bool holds(const void *const *list, const bridge_world_t *w)
+{
+    bool found = false;
+
+    for (uint32_t i = 0; i < 8; i++)
+        found |= list[i] == w;
+    return (found && !before.stopped);
+}
+
+/*
+** A barrier stamps what it changes with the tick, and then the tick grows. So
+** after a phase, a write or an unload no table has a change at the tick of now:
+** docs/extern/bridge.h.md, *bridge_read_tick*.
+*/
+void inputs_judge_tick(bridge_world_t *w)
+{
+    static bridge_changed_t list[CHANGES];
+    const int64_t now = holds(stamped, w) ? bridge_read_tick(w) : -1;
+    const int n = now < 0 ? 0 : bridge_read_changes(w, (uint32_t)now, list,
+        CHANGES);
+
+    for (int i = 0; i < n && i < CHANGES; i++)
+        if (list[i].table)
+            inputs_break("has a change at the tick of now in table",
+                list[i].table, 0);
+}
+
 /* The delta since the image from before the phase, or null. */
 static uint8_t *take_delta(bridge_world_t *w, int64_t *len)
 {
     const uint32_t since = read_at(before.at, AT_TICK);
-    bool tracks = false;
     uint8_t *at;
 
-    for (uint32_t i = 0; i < 8; i++)
-        tracks |= tracked[i] == w;
-    *len = tracks ? bridge_take_delta(w, since, (bridge_buffer_t){}) : 0;
+    *len = holds(tracked, w) ? bridge_take_delta(w, since,
+        (bridge_buffer_t){}) : 0;
     at = *len > 0 ? malloc((size_t)*len) : nullptr;
     if (at)
         *len = bridge_take_delta(w, since,
@@ -134,6 +232,9 @@ static void judge_way(bridge_world_t *w, const uint8_t *after, int64_t len)
     int64_t size;
     uint8_t *delta = take_delta(w, &size);
 
+    before.doubt = 0;
+    if (delta)
+        inputs_judge_delta(before.at, after, delta);
     judge_apply(w, before.at, before.len, before.at, before.len);
     if (delta)
         judge_apply(w, delta, size, after, len);
@@ -142,27 +243,36 @@ static void judge_way(bridge_world_t *w, const uint8_t *after, int64_t len)
     free(delta);
 }
 
+/* Whether the image waits for more than this phase. */
+static bool is_waiting(bridge_world_t *w)
+{
+    if (!before.waits)
+        return (before.early);
+    before.waits = false;
+    if (before.renews && !before.stopped) {
+        free(before.at);
+        before.at = inputs_take(w, &before.len);
+    }
+    return (true);
+}
+
 /*
-** After the phase, the world goes back to the image from before it, and on to
-** the state from after it. Each time it gives the bytes that are due, and the
-** part goes on as if nothing had happened: docs/extern/bridge.h.md,
-** *bridge_apply_image*. A phase makes a barrier, and each barrier a tick.
+** After 1 or 2 phases, the world goes back to the image from before them, and
+** on to the state from after them. Each time it gives the bytes that are due, and
+** the part goes on as if nothing had happened: docs/extern/bridge.h.md,
+** *bridge_apply_image*.
 */
 void inputs_go_back(bridge_world_t *w, bool ran)
 {
     int64_t len = 0;
-    uint8_t *after = before.at && ran
-        && !before.stopped ? inputs_take(w, &len) : nullptr;
-    const uint32_t ticks = after ? read_at(after, AT_TICK)
-        - read_at(before.at, AT_TICK) : 0;
-    const uint32_t barriers = after ? read_barriers(after)
-        - read_barriers(before.at) : 0;
+    uint8_t *after;
 
-    if (after && (!barriers || ticks < barriers))
-        inputs_break("has fewer ticks than barriers", ticks, barriers);
-    if (after && !memcmp(after + AT_SHAPE, before.at + AT_SHAPE, 8))
+    if (before.w != w || (ran && is_waiting(w)))
+        return;
+    after = ran && !before.stopped ? inputs_take(w, &len) : nullptr;
+    if (after && before.at
+        && !memcmp(after + AT_SHAPE, before.at + AT_SHAPE, 8))
         judge_way(w, after, len);
     free(after);
-    free(before.at);
-    before.at = nullptr;
+    inputs_drop(w);
 }

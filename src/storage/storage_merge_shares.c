@@ -20,7 +20,6 @@ static uint32_t merge_run(delta_merge_t *m, const uint8_t *base,
         return (use);
     image_put(m->o, base + done, from - done);
     delta_copy(m->d, m->o, to - from);
-    (void)image_take(m->d, (8u - (to - from) % 8u) % 8u);
     return ((uint32_t)to);
 }
 
@@ -46,7 +45,7 @@ static void merge_range(delta_merge_t *m, const uint32_t *head, uint32_t i)
     memmove(v, range ? range : (const uint8_t *)v, 8);
     use = share_use(i, head, v);
     image_put(m->o, v, 8);
-    base = image_take(m->b, (use + 7ull) & ~7ull);
+    base = image_take(m->b, use);
     v[0] = image_u32(m->d);
     if (!image_check(m->d, range && !image_u32(m->d), "a range of "
         "a share of the delta is not in its image, or its runs are not "
@@ -55,7 +54,6 @@ static void merge_range(delta_merge_t *m, const uint32_t *head, uint32_t i)
     for (uint32_t k = 0; k < v[0] && !m->d->why; k++)
         done = merge_run(m, base, done, use);
     image_put(m->o, base + done, use - done);
-    image_put_zero(m->o, (8u - use % 8u) % 8u);
 }
 
 static void merge_share(delta_merge_t *m)

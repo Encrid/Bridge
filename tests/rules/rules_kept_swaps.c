@@ -201,6 +201,7 @@ bool rules_swaps(rules_try_t *t)
     }
     for (uint32_t i = 0; ok && i < SWAPS_GROUPS; i++)
         ok = rules_kept_group(&r, t) && rules_kept_held(&r, t)
+            && (i || rules_kept_grouped(&r, t))
             && rules_kept_laid(&r, t) && (i % 2 || rules_kept_deep(i / 2, &r, t));
     rules_need("a reload with too few references", seen[0]);
     rules_need("a reload that uses each reference", seen[1]);

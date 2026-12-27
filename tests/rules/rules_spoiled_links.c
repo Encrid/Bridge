@@ -1,0 +1,664 @@
+/*
+** Copyright (C) 2026 Enkrid
+**
+** Under the GNU Affero General Public License, version 3 only: see license.
+*/
+#include <string.h>
+
+#include "rules_spoiled.h"
+
+/*
+** More wrong facts of an image: the lists that go through its records, the
+** order of its records, and the queues of its modules. Each row of the table
+** gives the record and the word in it, and what the word gets.
+*/
+constexpr uint32_t NONE = UINT32_MAX;
+constexpr uint32_t STEP = 16;
+constexpr uint32_t PAIRS = 64;
+
+/*
+** What a word gets: more than it had, the count of the records, a value, or
+** other bits.
+*/
+constexpr uint32_t HIGH = 1u << 16;
+constexpr uint32_t ZERO = 1u << 17;
+constexpr uint32_t MOST = 1u << 18;
+constexpr uint32_t FLIP = 1u << 19;
+
+enum spoil_table : uint32_t { FULL, GONE, KEPT };
+enum spoil_op : uint32_t { ATTACH = 2, CLONE = 4, RESIZE = 5, SEND = 6 };
+
+typedef struct {
+    bool (*spoil)(rules_bytes_t *b, uint32_t where, uint32_t word,
+        uint32_t more);
+    uint32_t where;
+    uint32_t word;
+    uint32_t more;
+    const char *text;
+} link_t;
+
+typedef struct {
+    uint32_t *head;
+    uint32_t *at[SPOIL_SPOTS];
+    uint32_t count;
+} tables_t;
+
+static uint32_t change(uint32_t was, uint32_t more, uint32_t high)
+{
+    if (more == HIGH)
+        return (high);
+    if (more == ZERO)
+        return (0);
+    if (more != NONE && more & FLIP)
+        return (was ^ (more & ~FLIP));
+    return (more == MOST ? NONE - 1u : was + more);
+}
+
+static const tables_t *find_tables(rules_bytes_t b)
+{
+    static uint64_t spots[SPOIL_SPOTS];
+    static tables_t x;
+    uint64_t len;
+    uint32_t *body = spoil_body(b, SPOIL_TABLES, &len);
+
+    x.count = 0;
+    (void)spoil_tables((uint8_t *)body, len, spots, &x.count);
+    for (uint32_t i = 0; i < x.count; i++)
+        x.at[i] = body + spots[i] / 4u;
+    x.head = x.count ? x.at[0] - 4 : body;
+    return (&x);
+}
+
+/* A word of the first table with 2 rows, that is gone, or that is kept. */
+static bool spoil_table(rules_bytes_t *b, uint32_t kind, uint32_t word,
+    uint32_t more)
+{
+    const tables_t *x = find_tables(*b);
+    uint32_t i = 0;
+    uint32_t *p;
+
+    while (i < x->count && ((kind == FULL && x->at[i][1] < 2)
+        || (kind == GONE && x->at[i][0] & 1u)
+        || (kind == KEPT && !(x->at[i][0] & 4u))))
+        i++;
+    if (i == x->count)
+        return (false);
+    p = x->at[i];
+    p[word] = change(p[word], more, x->head[0]);
+    return (true);
+}
+
+/* A head of a list of tables. The list is not empty. */
+static bool spoil_table_head(rules_bytes_t *b, uint32_t where, uint32_t word,
+    uint32_t more)
+{
+    const tables_t *x = find_tables(*b);
+
+    if (!x->count || !x->head[where])
+        return (false);
+    x->head[word] = change(x->head[word], more, x->head[0]);
+    return (true);
+}
+
+/*
+** The list of the free entities ends after the first one, or its last one is
+** a live entity in row 0, so it has the right length and the right end.
+*/
+static bool spoil_free_list(rules_bytes_t *b, uint32_t where, uint32_t word,
+    uint32_t more)
+{
+    uint64_t len;
+    uint32_t *index = spoil_body(*b, 2, &len);
+    uint32_t *at = index + 1;
+    uint32_t e = 1;
+
+    (void)more;
+    if (!where) {
+        at = index + 2 + 3ull * index[1] + word;
+        e = index[1] && *at ? 0 : index[0];
+    } else {
+        while (*at && index[2 + 3ull * *at + word])
+            at = index + 2 + 3ull * *at + word;
+        while (e < index[0] && (!index[2 + 3ull * e]
+            || index[2 + 3ull * e] == NONE || index[2 + 3ull * e + word]))
+            e++;
+    }
+    if (!*at || e >= index[0])
+        return (false);
+    *at = e;
+    return (true);
+}
+
+/* A dead entity is in the bits of the spare ids, or in those of the husks. */
+static bool spoil_dead_bit(rules_bytes_t *b, uint32_t where, uint32_t word,
+    uint32_t more)
+{
+    uint64_t len;
+    uint32_t *index = spoil_body(*b, 2, &len);
+    uint32_t *bits = index + 2 + (3ull * index[0] + 1u) / 2u * 2u
+        + (index[0] + 63ull) / 64u * 2u * where;
+    uint32_t e = 1;
+
+    (void)word;
+    while (e < index[0] && (index[2 + 3ull * e] != NONE
+        || bits[e / 32u] & 1u << e % 32u))
+        e++;
+    if (e == index[0])
+        return (false);
+    bits[e / 32u] |= more << e % 32u;
+    return (true);
+}
+
+/* The first row of the first table has an id outside the index. */
+static bool spoil_row_id(rules_bytes_t *b, uint32_t where, uint32_t word,
+    uint32_t more)
+{
+    uint64_t len;
+    const uint32_t high = spoil_body(*b, 2, &len)[0];
+    uint32_t *rows = spoil_body(*b, where, &len);
+
+    if (rows[0])
+        rows[word] = change(rows[word], more, high);
+    return (rows[0] != 0);
+}
+
+/* A word at a fixed place of a section. */
+static bool spoil_at(rules_bytes_t *b, uint32_t where, uint32_t word,
+    uint32_t more)
+{
+    uint64_t len;
+    uint32_t *body = spoil_body(*b, where, &len);
+
+    body[word] = change(body[word], more, body[0]);
+    return (true);
+}
+
+/* A word of the pool of the references, from its first entry. */
+static bool spoil_ref(rules_bytes_t *b, uint32_t where, uint32_t word,
+    uint32_t more)
+{
+    uint64_t len;
+    const uint32_t high = spoil_body(*b, 2, &len)[0];
+    uint32_t *refs = spoil_body(*b, SPOIL_REFS, &len);
+
+    if (refs[0] < 2)
+        return (false);
+    refs += where ? 4ull + 8ull * (refs[0] - 1u) + (where - 1ull) * high : 4;
+    refs[word] = change(refs[word], more,
+        spoil_body(*b, SPOIL_REFS, &len)[0]);
+    return (true);
+}
+
+/* 2 entities with 1 reference each, to or from them, have their lists. */
+static bool spoil_ref_swap(rules_bytes_t *b, uint32_t where, uint32_t word,
+    uint32_t more)
+{
+    uint64_t len;
+    const uint32_t high = spoil_body(*b, 2, &len)[0];
+    uint32_t *refs = spoil_body(*b, SPOIL_REFS, &len);
+    const uint32_t *entry = refs + 4 - 8;
+    uint32_t *heads = refs + 4 + 8ull * (refs[0] - 1u) + (size_t)where * high;
+    uint32_t first = 0;
+
+    (void)more;
+    for (uint32_t e = 1; refs[0] && e < high; e++) {
+        if (!heads[e] || entry[8ull * heads[e] + word])
+            continue;
+        if (first) {
+            const uint32_t was = heads[first];
+
+            heads[first] = heads[e];
+            heads[e] = was;
+            return (true);
+        }
+        first = e;
+    }
+    return (false);
+}
+
+/* The first entry of a target names another one as the last. */
+static bool spoil_ref_last(rules_bytes_t *b, uint32_t where, uint32_t word,
+    uint32_t more)
+{
+    uint64_t len;
+    const uint32_t high = spoil_body(*b, 2, &len)[0];
+    uint32_t *refs = spoil_body(*b, SPOIL_REFS, &len);
+    uint32_t *entry = refs + 4 - 8;
+    const uint32_t *heads = refs + 4 + 8ull * (refs[0] - 1u);
+
+    (void)where;
+    (void)more;
+    for (uint32_t e = 1; refs[0] > 2 && e < high; e++)
+        if (heads[e]) {
+            uint32_t *last = entry + 8ull * heads[e] + word;
+
+            *last = *last == 1 ? 2 : 1;
+            return (true);
+        }
+    return (false);
+}
+
+/* A gap of a region reaches the next one, or both have 1 place. */
+static bool spoil_gap_pair(rules_bytes_t *b, uint32_t where, uint32_t word,
+    uint32_t more)
+{
+    uint64_t len;
+    uint32_t *space = spoil_body(*b, SPOIL_SPACE, &len);
+    const uint32_t gaps = spoil_region(&space, where)[0];
+
+    (void)more;
+    if (gaps < 2)
+        return (false);
+    if (word)
+        space[3] = space[4] - space[2];
+    else
+        space[4] = space[2];
+    return (true);
+}
+
+/* A word of the first block of the heap, or of what is before it. */
+static bool spoil_heap_word(rules_bytes_t *b, uint32_t where, uint32_t word,
+    uint32_t more)
+{
+    const spoil_heap_t h = spoil_heap(*b);
+
+    if (h.count < 2)
+        return (false);
+    if (where == 1)
+        h.block[word] = change(h.block[word], more, h.count);
+    else if (where == 2)
+        h.block[6u + h.block[1] / 4u] = h.block[0];
+    else
+        h.block[-1] = change(h.block[-1], more, h.count);
+    return (true);
+}
+
+/* The arena has another count of ranges. */
+static bool spoil_arena_ranges(rules_bytes_t *b, uint32_t where,
+    uint32_t word, uint32_t more)
+{
+    uint64_t len;
+    uint32_t *space = spoil_body(*b, SPOIL_SPACE, &len);
+
+    (void)word;
+    (void)spoil_region(&space, where);
+    space[-2] += more;
+    return (true);
+}
+
+/* A share takes from a place before its range, or between 2 steps. */
+static bool spoil_share_use(rules_bytes_t *b, uint32_t where, uint32_t word,
+    uint32_t more)
+{
+    uint32_t *share = spoil_find_share(*b);
+
+    (void)where;
+    (void)word;
+    if (!share || share[1] != share[0] || share[0] != 1)
+        return (false);
+    share[2] = more ? share[4] - more : share[2];
+    share[3] = more ? share[5] + more : share[3] + 8u;
+    return (true);
+}
+
+/* A system lists its last table 2 times, or a table after all of them. */
+static bool spoil_system_list(rules_bytes_t *b, uint32_t where, uint32_t word,
+    uint32_t more)
+{
+    uint64_t len;
+    const uint32_t high = find_tables(*b)->head[0];
+    uint32_t *at = spoil_body(*b, SPOIL_SYSTEMS, &len);
+    const uint32_t *end = at + len / 4u;
+
+    (void)word;
+    while (at < end && at[4] % 2u == 0)
+        at += 6u + (at[4] + 1u) / 2u * 2u;
+    if (at >= end || high > PAIRS)
+        return (false);
+    at[4]++;
+    at[5 + at[4]] = where ? high : at[4 + at[4]] + more;
+    return (true);
+}
+
+static bool spoil_system(rules_bytes_t *b, uint32_t where, uint32_t word,
+    uint32_t more)
+{
+    uint64_t len;
+    uint32_t *at = spoil_body(*b, SPOIL_SYSTEMS, &len);
+
+    (void)where;
+    at[word] = change(at[word], more, 0);
+    return (len != 0);
+}
+
+/* A word of the first change of an operation. */
+static bool spoil_change(rules_bytes_t *b, uint32_t where, uint32_t word,
+    uint32_t more)
+{
+    uint64_t len;
+    uint8_t *body = (uint8_t *)spoil_body(*b, SPOIL_CHANGES, &len);
+    uint32_t *at = spoil_queued(body, len, where);
+
+    if (!at || (more == NONE && at[word] % 8u == 1))
+        return (false);
+    at[word] = change(at[word], more, 0);
+    return (true);
+}
+
+/* A message is attached to an entity. */
+static bool spoil_send_attach(rules_bytes_t *b, uint32_t where, uint32_t word,
+    uint32_t more)
+{
+    uint64_t len;
+    uint8_t *body = (uint8_t *)spoil_body(*b, SPOIL_CHANGES, &len);
+    uint32_t *at = spoil_queued(body, len, where);
+
+    if (!at)
+        return (false);
+    at[word] = ATTACH;
+    at[0] = more;
+    return (true);
+}
+
+/* A word of the first queue with as many marks. Its first mark is at 4. */
+static bool spoil_queue_word(rules_bytes_t *b, uint32_t where, uint32_t word,
+    uint32_t more)
+{
+    uint64_t len;
+    uint8_t *body = (uint8_t *)spoil_body(*b, SPOIL_CHANGES, &len);
+    uint32_t *queue = spoil_queue(body, len, where);
+
+    if (!queue)
+        return (false);
+    queue[word] = change(queue[word], more, 0);
+    return (true);
+}
+
+/* The rows of a table, by its count of them: there is 1 mark for a sum. */
+static uint32_t *find_rows(rules_bytes_t b, uint32_t t, const uint32_t *p,
+    uint32_t from)
+{
+    uint64_t len;
+    uint32_t *rows = spoil_body(b, 4, &len);
+
+    for (uint64_t i = from; i + 6 <= len / 4u; i += 2)
+        if (rows[i] == t && rows[i + 1] == p[1] && rows[i + 2]
+            && rows[i + 2] < SPOIL_IDS && !rows[i + 3])
+            return (rows + i);
+    return (nullptr);
+}
+
+/* 2 tables with the same counts: the rows of the first one come 2 times. */
+static bool spoil_rows_twice(rules_bytes_t *b, uint32_t where, uint32_t word,
+    uint32_t more)
+{
+    const tables_t *x = find_tables(*b);
+    uint64_t len;
+    const uint32_t *body = spoil_body(*b, 4, &len);
+    uint32_t *old = nullptr;
+    uint32_t from = 2;
+
+    (void)word;
+    (void)more;
+    for (uint32_t i = 0; i < x->count; i++) {
+        uint32_t *now = x->at[i][1]
+            ? find_rows(*b, i + 1u, x->at[i], from) : old;
+
+        if (!now)
+            return (false);
+        if (now != old && old && now[1] == old[1] && now[2] == old[2]) {
+            now[where] = old[where];
+            return (true);
+        }
+        from = now != old ? (uint32_t)(now - body) + 4u : from;
+        old = now;
+    }
+    return (false);
+}
+
+/* The first row of a sparse set has another generation of its entity. */
+static bool spoil_row_old(rules_bytes_t *b, uint32_t where, uint32_t word,
+    uint32_t more)
+{
+    const tables_t *x = find_tables(*b);
+    spoil_kinds_t k;
+
+    (void)where;
+    spoil_read_kinds(*b, &k);
+    for (uint32_t i = 0; i < x->count; i++) {
+        const uint32_t *p = x->at[i];
+        const uint64_t set = p[10] * (1ull << 32) + p[9];
+        uint32_t *rows;
+
+        if (!p[1] || !set || k.kept[__builtin_ctzll(set)] != BRIDGE_SPARSE_SET)
+            continue;
+        rows = find_rows(*b, i + 1u, p, 2);
+        if (!rows)
+            return (false);
+        rows[word] += more;
+        return (true);
+    }
+    return (false);
+}
+
+static const link_t LINKS[] = {
+    { spoil_free_list, 0, 1, 0, "the free entities do not form one list" },
+    { spoil_free_list, 1, 1, 0, "the free entities do not form one list" },
+    { spoil_table_head, 1, 1, ZERO, "the free or kept tables do not form" },
+    { spoil_table_head, 2, 3, ZERO, "the free or kept tables do not form" },
+    { spoil_table_head, 0, 1, HIGH, "its tables are more than [budget]" },
+    { spoil_table_head, 0, 2, HIGH, "its tables are more than [budget]" },
+    { spoil_table_head, 0, 3, HIGH, "its tables are more than [budget]" },
+    { spoil_table, GONE, 0, 2, "a table breaks a rule of the tables" },
+    { spoil_table, GONE, 1, 1, "a table breaks a rule of the tables" },
+    { spoil_table, GONE, 3, STEP, "a table breaks a rule of the tables" },
+    { spoil_table, GONE, 7, HIGH, "a table breaks a rule of the tables" },
+    { spoil_table, FULL, 7, 1, "a table breaks a rule of the tables" },
+    { spoil_table, FULL, 2, ZERO, "a table breaks a rule of the tables" },
+    { spoil_table, FULL, 4, 1, "a table breaks a rule of the tables" },
+    { spoil_table, KEPT, 5, HIGH, "a table breaks a rule of the tables" },
+    { spoil_table, KEPT, 6, HIGH, "a table breaks a rule of the tables" },
+    { spoil_table, FULL, 1, NONE, "a table of the rows differs from its" },
+    { spoil_rows_twice, 0, 0, 0, "a table of the rows differs from its" },
+    { spoil_dead_bit, 0, 0, 1, "an entity of the index is not where" },
+    { spoil_dead_bit, 1, 0, 1, "an entity of the index is not where" },
+    { spoil_row_id, 4, 6, ZERO, "a row holds an id outside the entity" },
+    { spoil_row_id, 4, 6, HIGH, "a row holds an id outside the entity" },
+    { spoil_row_old, 0, 5, 1, "a row of a sparse set holds no live entity" },
+    { spoil_at, 1, 1, 1, "its header holds other ticks than its world" },
+    { spoil_at, 1, 2, 2, "a flag is neither 0 nor 1" },
+    { spoil_at, 1, 3, 2, "a flag is neither 0 nor 1" },
+    { spoil_at, 1, 5, 1, "it holds another count of id ranges" },
+    { spoil_at, 2, 1, HIGH, "its entity index is empty or longer than" },
+    { spoil_at, SPOIL_REFS, 1, HIGH, "its references are more than" },
+    { spoil_at, SPOIL_REFS, 2, MOST, "its references are more than" },
+    { spoil_ref, 0, 0, MOST, "a reference points outside its pool" },
+    { spoil_ref, 0, 2, MOST, "a reference points outside its pool" },
+    { spoil_ref, 0, 3, MOST, "a reference points outside its pool" },
+    { spoil_ref, 0, 6, HIGH, "a reference points outside its pool" },
+    { spoil_ref, 1, 0, HIGH, "a list of references starts outside its" },
+    { spoil_ref, 2, 0, HIGH, "a list of references starts outside its" },
+    { spoil_ref_swap, 0, 4, 0, "the references do not form their lists" },
+    { spoil_ref_swap, 1, 6, 0, "the references do not form their lists" },
+    { spoil_ref_last, 0, 5, 0, "the references do not form their lists" },
+    { spoil_gap_pair, 0, 0, 0, "a gap of free space breaks the order" },
+    { spoil_gap_pair, 0, 1, 0, "a gap of free space breaks the order" },
+    { spoil_gap_pair, 2, 0, 0, "a gap of free space breaks the order" },
+    { spoil_gap_pair, 2, 1, 0, "a gap of free space breaks the order" },
+    { spoil_heap_word, 0, 0, 1, "its count of doomed blocks differs" },
+    { spoil_heap_word, 1, 4, 1u << 20, "a block of the heap is outside" },
+    { spoil_heap_word, 2, 0, 0, "a block of the heap is outside" },
+    { spoil_arena_ranges, 2, 0, 1, "its shares of the arena count other" },
+    { spoil_share_use, 0, 0, 8, "the use of a share is outside the share" },
+    { spoil_share_use, 0, 0, 0, "the use of a share is outside the share" },
+    { spoil_system, 0, 0, 4, "a system breaks a rule of the systems" },
+    { spoil_system, 0, 3, 1u << 31, "a system breaks a rule of the systems" },
+    { spoil_system, 0, 5, 1, "a system breaks a rule of the systems" },
+    { spoil_system, 0, 4, 1u << 30, "a system matches more tables than" },
+    { spoil_system_list, 0, 0, 0, "two tables hold one set, or a system" },
+    { spoil_system_list, 1, 0, 0, "two tables hold one set, or a system" },
+    { spoil_at, SPOIL_CHANGES, 0, 32, "a module breaks a rule of the" },
+    { spoil_at, SPOIL_CHANGES, 1, 1, "a module breaks a rule of the" },
+    { spoil_at, SPOIL_CHANGES, 6, 1u << 30, "a module breaks a rule of the" },
+    { spoil_queue_word, 1, 0, 1u << 30, "a queue is longer than its room" },
+    { spoil_queue_word, 1, 1, ZERO, "a queue is longer than its room" },
+    { spoil_queue_word, 1, 4, 8, "a mark of a queue is out of its order" },
+    { spoil_change, SEND, 0, 1, "a queued change breaks a rule of its op" },
+    { spoil_change, SEND, 4, NONE, "a queued change breaks a rule of its op" },
+    { spoil_send_attach, SEND, 5, 1, "a queued change breaks a rule of its" },
+    { spoil_change, CLONE, 4, ZERO, "a queued change breaks a rule of its" },
+    { spoil_change, RESIZE, 4, NONE, "a queued change breaks a rule of its" },
+    { spoil_at, 1, 2, FLIP | 1, SPOIL_TAKEN },
+    { spoil_at, 1, 3, FLIP | 1, SPOIL_TAKEN },
+    { spoil_at, 1, 4, 1, SPOIL_TAKEN },
+    { spoil_at, SPOIL_CHANGES, 0, FLIP | 1, SPOIL_TAKEN },
+    { spoil_at, SPOIL_CHANGES, 0, FLIP | 4, SPOIL_TAKEN },
+    { spoil_at, SPOIL_CHANGES, 0, FLIP | 8, SPOIL_TAKEN },
+    { spoil_at, SPOIL_CHANGES, 0, FLIP | 16, SPOIL_TAKEN },
+    { spoil_at, SPOIL_CHANGES, 2, 1, SPOIL_TAKEN },
+    { spoil_at, SPOIL_CHANGES, 4, 1, SPOIL_TAKEN },
+    { spoil_system, 0, 0, FLIP | 1, SPOIL_TAKEN },
+    { spoil_system, 0, 0, FLIP | 2, SPOIL_TAKEN },
+    { spoil_system, 0, 1, 1, SPOIL_TAKEN },
+    { spoil_system, 0, 2, 1, SPOIL_TAKEN },
+};
+
+/* A word of a section of a delta gets this value. */
+static bool spoil_set_word(rules_bytes_t *b, uint32_t where, uint32_t word,
+    uint32_t more)
+{
+    uint64_t len;
+    uint32_t *body = spoil_body(*b, where, &len);
+
+    body[word] = more;
+    return (len / 4u > word);
+}
+
+/* The index of a delta has some pages, and it states another form. */
+static bool spoil_pages(rules_bytes_t *b, uint32_t where, uint32_t word,
+    uint32_t more)
+{
+    uint64_t len;
+    const uint32_t *index = spoil_body(*b, where, &len);
+
+    return (index[2] && !index[3] && spoil_set_word(b, where, word, more));
+}
+
+/* The references of a delta are in parts, of which the first is a run. */
+static bool spoil_ref_run(rules_bytes_t *b, uint32_t where, uint32_t word,
+    uint32_t more)
+{
+    uint64_t len;
+    const uint32_t *refs = spoil_body(*b, where, &len);
+
+    return (refs[3] == 1 && refs[4] && spoil_set_word(b, where, word, more));
+}
+
+/* A module of a delta tells which ids stay, and its pad is not 0. */
+static bool spoil_module_pad(rules_bytes_t *b, uint32_t where, uint32_t word,
+    uint32_t more)
+{
+    uint64_t len;
+    const uint32_t *module = spoil_body(*b, where, &len);
+
+    return (module[0] & 2u && spoil_set_word(b, where, word, more));
+}
+
+/*
+** The second entry of the heap of a delta starts before the first one ends:
+** the blocks between them come 2 times.
+*/
+static bool spoil_entry_back(rules_bytes_t *b, uint32_t where, uint32_t word,
+    uint32_t more)
+{
+    uint64_t len;
+    uint32_t *at = spoil_body(*b, SPOIL_SPACE, &len);
+    const uint32_t *end = at + len / 4u;
+
+    (void)spoil_region(&at, where);
+    at += 2u + 2ull * at[0] + 2;
+    if (at[0] != 1 || at[2] < 2)
+        return (false);
+    at += 4;
+    at += 8u + (at[6] ? at[2] / 4u : 0);
+    if (at + 8 > end || !at[word])
+        return (false);
+    at[word] = more;
+    return (true);
+}
+
+/*
+** The first entry of the heap of a delta is at the block before it, or it
+** has another flag than 0 or 1.
+*/
+static bool spoil_entry_word(rules_bytes_t *b, uint32_t where, uint32_t word,
+    uint32_t more)
+{
+    uint64_t len;
+    uint32_t *at = spoil_body(*b, SPOIL_SPACE, &len);
+
+    (void)spoil_region(&at, where);
+    at += 2u + 2ull * at[0] + 2;
+    if (at[0] != 1 || !at[2])
+        return (false);
+    at[4 + word] = more ? more : at[4];
+    return (true);
+}
+
+/* The second table in the rows of a delta is the first one again. */
+static bool spoil_table_again(rules_bytes_t *b, uint32_t where, uint32_t word,
+    uint32_t more)
+{
+    const tables_t *x = find_tables(*b);
+    uint64_t len;
+    uint32_t *rows = spoil_body(*b, where, &len);
+
+    for (uint64_t i = word + 6; rows[0] > 1 && i + 6 <= len / 4u; i += 2) {
+        const uint32_t t = rows[i];
+
+        if (t > rows[word] && t <= x->count && rows[i + 1]
+            && rows[i + 1] == x->at[t - 1u][1] && rows[i + 2]
+            && rows[i + 2] < SPOIL_IDS && rows[i + 3] <= 1) {
+            rows[i] = rows[word] + more;
+            return (true);
+        }
+    }
+    return (false);
+}
+
+static const link_t DELTA_LINKS[] = {
+    { spoil_set_word, SPOIL_CELLS, 0, 2, "the head of the cells of the" },
+    { spoil_set_word, SPOIL_CELLS, 1, 1, "the head of the cells of the" },
+    { spoil_pages, 2, 0, 1u << 30, "the delta holds more pages than its" },
+    { spoil_pages, 2, 2, NONE, "the delta holds more pages than its" },
+    { spoil_pages, 2, 3, 1, "the index of the delta is neither whole nor" },
+    { spoil_pages, 2, 3, 2, "the index of the delta is neither whole nor" },
+    { spoil_ref_run, SPOIL_REFS, 3, 2, "the references of the delta are" },
+    { spoil_ref_run, SPOIL_REFS, 6, 0, "a run of references of the delta" },
+    { spoil_ref_run, SPOIL_REFS, 6, NONE, "a run of references of the delta" },
+    { spoil_ref_run, SPOIL_REFS, 7, NONE, "a run of references of the delta" },
+    { spoil_module_pad, SPOIL_CHANGES, 9, 1, "a pad byte is not 0" },
+    { spoil_entry_back, 2, 0, 0, "an entry of the heap of the delta is out" },
+    { spoil_entry_word, 2, 1, 0, "an entry of the heap of the delta is out" },
+    { spoil_entry_word, 2, 6, 2, "an entry of the heap of the delta is out" },
+    { spoil_table_again, 4, 2, 0, "a table of the delta is out of its order" },
+};
+
+static const char *spoil_with(const link_t *x, rules_bytes_t *b)
+{
+    return (x->spoil(b, x->where, x->word, x->more) ? x->text : "");
+}
+
+const char *spoil_link(uint32_t i, rules_bytes_t *b)
+{
+    if (i >= sizeof(LINKS) / sizeof(*LINKS))
+        return (nullptr);
+    return (spoil_with(&LINKS[i], b));
+}
+
+const char *spoil_delta_link(uint32_t i, rules_bytes_t *b)
+{
+    if (i >= sizeof(DELTA_LINKS) / sizeof(*DELTA_LINKS))
+        return (nullptr);
+    return (spoil_with(&DELTA_LINKS[i], b));
+}

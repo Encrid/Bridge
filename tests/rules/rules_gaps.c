@@ -54,6 +54,7 @@ typedef struct {
     int64_t gap;
     int64_t most;
     uint32_t asks[GAPS_FRAMES][GAPS_KINDS];
+    bool idle[GAPS_FRAMES];
     gaps_gap_t gaps[GAPS_KINDS];
     char said[GAPS_SAID][PLAN_LINE];
     uint32_t said_count;
@@ -100,7 +101,7 @@ static bool open_gaps(gaps_t *s, rules_rng_t *r)
 
     *s = (gaps_t){ .gap = rules_below(r, 4) ? 1 + (int64_t)rules_below(r, 50)
         : BRIDGE_NONE };
-    s->most = rules_below(r, 2) ? 2 + (int64_t)rules_below(r, 6)
+    s->most = rules_below(r, 4) ? 2 + (int64_t)rules_below(r, 4)
         : BRIDGE_NO_LIMIT;
     s->w = (plan_world_t){ .clock = answers_clock, .gap = s->gap,
         .set = set_gaps };
@@ -111,10 +112,12 @@ static bool open_gaps(gaps_t *s, rules_rng_t *r)
     plan_add(&p, "o %u 1.1.1 - 2 2", (uint32_t)BRIDGE_ON_ENTER);
     plan_add(&p, "a 1 0,1");
     for (uint32_t f = 0; f < GAPS_FRAMES; f++) {
+        s->idle[f] = f && !rules_below(r, 3);
         for (uint32_t k = 0; k < GAPS_KINDS; k++)
-            s->asks[f][k] = rules_below(r, 3) ? 0 : 1 + rules_below(r,
-                GAPS_CALLS);
-        plan_frame(&p, s, f);
+            s->asks[f][k] = s->idle[f] || rules_below(r, 3) ? 0
+                : 1 + rules_below(r, GAPS_CALLS);
+        if (!s->idle[f])
+            plan_frame(&p, s, f);
     }
     return (!plan_open(&s->w) && !plan_load(&s->w, &p, &m)
         && !bridge_spawn(s->w.h.w, ME, &s->id, 1));
@@ -194,7 +197,10 @@ static void flush(gaps_t *s)
     }
 }
 
-/* A barrier counts 1 failure, and tells the last of its faults if it stops. */
+/*
+** A barrier counts 1 failure, and tells the last of its faults if it stops. A
+** frame in which the module changes nothing leaves the count as it was.
+*/
 static void account(gaps_t *s, uint32_t f)
 {
     const char *reason = nullptr;
@@ -206,7 +212,7 @@ static void account(gaps_t *s, uint32_t f)
         reason = k < GAPS_WARNS ? REASONS[k] : reason;
     }
     if (!reason) {
-        s->failures -= s->failures > 0;
+        s->failures -= s->failures > 0 && !s->idle[f];
         return;
     }
     s->failures++;
@@ -288,7 +294,7 @@ bool rules_gaps(rules_try_t *t)
         answers_advance(by[rules_below(&r, 4)]);
         plan_forget();
         s.said_count = 0;
-        ok = (rules_below(&r, 2) || write_twice(&s, t))
+        ok = (rules_below(&r, 4) || write_twice(&s, t))
             && (!bridge_run_phase(s.w.h.w, "update") || kept_fail(t,
             "no phase: %s", plan_heard.error));
         account(&s, f);

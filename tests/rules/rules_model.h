@@ -120,6 +120,7 @@ typedef struct {
     uint32_t attached[PLAYED_MADE];
     model_entity_t mid[PLAYED_MADE];
     uint32_t source[PLAYED_MADE];
+    bool names_dead;
     uint32_t soon;
     bool early[PLAYED_MADE];
     bool dropped[PLAYED_MADE];

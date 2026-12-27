@@ -15,7 +15,8 @@
 ** for their places. With 16 less, the module does not load, and the record
 ** names the type, the bytes that it asks for and the columns:
 ** docs/extern/bridge_abi.h.md, *Messages*. No columns have room for a type of
-** 2^31 bytes or more.
+** 2^31 bytes or more. A value of a host goes through the scratch arena of the
+** module, and fits when it takes all of it: docs/extern/bridge.h.md, *scratch*.
 */
 constexpr uint32_t UNFIT_WIDE = 1 << 20;
 constexpr uint32_t UNFIT_LESS = 16;
@@ -104,6 +105,39 @@ static bool try_huge(unfit_t u, rules_rng_t *r, rules_try_t *t)
         plan_heard.error));
 }
 
+static void set_scratch(bridge_module_config_t *cfg, void *ud)
+{
+    cfg->scratch = *(const uint32_t *)ud;
+}
+
+/* A value of the whole scratch arena fits, and one of 4 bytes more does not. */
+static bool try_scratch(rules_rng_t *r, rules_try_t *t)
+{
+    static const uint32_t VALUE[2049];
+    uint32_t scratch = 4 * (1024 + rules_below(r, 1024));
+    const plan_module_t me = { .identity = ME, .file = "planned",
+        .state = set_scratch, .ud = &scratch };
+    plan_world_t w = {};
+    plan_t p = {};
+    bridge_edit_t e = { .kind = BRIDGE_EDIT_ATTACH, .value = VALUE };
+    int got[2] = { -1, -1 };
+
+    for (uint32_t i = 0; i < 2; i++)
+        plan_add(&p, "t 1 1 %u 4 pa:T%u { uint32_t v[%u]; }", scratch + 4 * i,
+            i, scratch / 4 + i);
+    if (plan_open(&w) || plan_load(&w, &p, &me)
+        || bridge_spawn(w.h.w, ME, &e.id, 1))
+        (void)kept_fail(t, "no world: %s", plan_heard.error);
+    for (uint32_t i = 0; !t->why[0] && i < 2; i++) {
+        e.type = plan_find_type(w.h.w, i ? "pa:T1" : "pa:T0");
+        got[i] = bridge_write(w.h.w, ME, &e, 1);
+    }
+    plan_close(&w);
+    return (!t->why[0] && ((!got[0] && got[1] == 1) || kept_fail(t, "in a "
+        "scratch arena of %u bytes, a value of these bytes gives %d, and one "
+        "of 4 more %d", scratch, got[0], got[1])));
+}
+
 bool rules_unfit(rules_try_t *t)
 {
     static const enum bridge_storage KINDS[UNFIT_KINDS] = { BRIDGE_SINGLETON,
@@ -114,6 +148,8 @@ bool rules_unfit(rules_try_t *t)
     uint64_t need;
     uint64_t used;
 
+    if (!try_scratch(&r, t))
+        return (false);
     u.lists = u.storage == BRIDGE_TABLE ? 1 + rules_below(&r, UNFIT_LISTS)
         : (uint32_t)(t->seed / UNFIT_KINDS % (UNFIT_LISTS + 1));
     u.numbers = 8 + rules_below(&r, 40);

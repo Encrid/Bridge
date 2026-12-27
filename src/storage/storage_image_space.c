@@ -52,7 +52,6 @@ static void put_share(const storage_t *r, const module_t *m,
         if (storage_image_share_part(r, range, len, o))
             continue;
         image_put(o, r->w->shared + range->at, len);
-        image_put_zero(o, (8u - len % 8u) % 8u);
     }
 }
 

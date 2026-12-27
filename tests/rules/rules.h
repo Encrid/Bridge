@@ -127,6 +127,8 @@ void rules_step(rules_world_t *s, rules_rng_t *r, bool each);
 rules_bytes_t rules_take(bridge_world_t *w, int64_t since);
 bool rules_same(rules_bytes_t a, rules_bytes_t b, rules_try_t *t,
     const char *what);
+bool rules_has(bridge_world_t *w, rules_bytes_t image, uint8_t *room,
+    rules_try_t *t, const char *what);
 uint64_t rules_section(rules_bytes_t b, uint32_t id, uint64_t *at);
 uint32_t rules_find_section(rules_bytes_t b, uint64_t *at);
 uint32_t rules_count_sections(rules_bytes_t b);

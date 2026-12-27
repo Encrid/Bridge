@@ -42,7 +42,7 @@ static int load(rules_world_t *s)
     bridge_artifact_t a;
 
     host_state_guarded(&a, ME, "shown");
-    a.cfg.spawns = (s->base < RULES_SMALL ? RULES_SMALL : s->base) + 512;
+    a.cfg.spawns = (s->base < RULES_SMALL ? RULES_SMALL : s->base) + 128;
     a.cfg.persistent = 256;
     a.cfg.spans = 1 << 16;
     a.cfg.changes = 4096;

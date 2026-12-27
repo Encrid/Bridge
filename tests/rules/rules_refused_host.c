@@ -38,7 +38,7 @@ static bool try_spawn_in(refused_t *x)
 {
     static uint64_t ids[1024];
 
-    return (bridge_spawn_in(x->s.h.w, x->k->arg == FEW_RANGE ? 9 : 1,
+    return (bridge_spawn_in(x->s.h.w, x->k->arg == FEW_RANGE ? 4 : 1,
         x->k->arg == FEW_NONE ? nullptr : ids, x->k->arg == FEW_MANY ? 201
         : 1));
 }
@@ -85,8 +85,11 @@ static bool try_image(refused_t *x)
     return (got > 0 && none == -1 && told);
 }
 
-/* States more types in the first section: the names of modules lie first. */
-static void add_types(rules_bytes_t b)
+/*
+** States more types in the first section, or a number of the first type that
+** is past them: its id at 1, its place at 2. The names of modules lie first.
+*/
+static void add_types(rules_bytes_t b, uint32_t word)
 {
     const uint32_t many = UINT32_MAX;
     uint64_t at = 0;
@@ -101,7 +104,7 @@ static void add_types(rules_bytes_t b)
         memcpy(&len, b.at + at, 4);
         at += 8 + (len + 3ull) / 4 * 4;
     }
-    memcpy(b.at + at, &many, 4);
+    memcpy(b.at + at + 4ull * word, &many, 4);
 }
 
 /* A cut image after a good one, then the types of a load in a new world. */
@@ -115,7 +118,7 @@ static bool try_seed(refused_t *x)
     h.w = bridge_create(&h.cfg, x->s.h.sink, nullptr);
     if (h.w && !bridge_seed_image(h.w, b.at, (uint64_t)b.len)) {
         if (x->k->arg)
-            add_types(b);
+            add_types(b, x->k->arg - 1u);
         refused = x->refuse && bridge_seed_image(h.w, b.at, (uint64_t)b.len
             - (x->k->arg ? 0 : 8)) > 0;
         refused_state(&a, A_ID, "refuser-a", &(refused_given_t){});
@@ -249,6 +252,10 @@ static const refused_trial_t HOST[] = {
         REFUSED_BOTH },
     { "seed-types", "bridge_seed_image", "it holds more types than",
         try_seed, 1, REFUSED_BOTH },
+    { "seed-id", "bridge_seed_image", "a type of the image is past", try_seed,
+        2, REFUSED_BOTH },
+    { "seed-place", "bridge_seed_image", "a type of the image is past",
+        try_seed, 3, REFUSED_BOTH },
     { "spawn-list", "bridge_spawn", "it gives no list", try_spawn, FEW_NONE,
         0 },
     { "spawn-many", "bridge_spawn", "and 9 are asked", try_spawn, FEW_MANY,

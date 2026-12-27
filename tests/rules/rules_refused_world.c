@@ -25,6 +25,14 @@ static const bridge_range_t RANGES[4] = { { "few:few", REFUSED_FEW, 6 },
     { nullptr, REFUSED_HOST, 200 }, { "sliced:sliced", 1100, 120 },
     { "sliced:other", 1250, 120 } };
 
+/*
+** A wide world has fewer entities, so its ranges lie lower. Those of the slices
+** start as far inside of 64 ids as in RANGES. The one of the host ends at 64.
+*/
+static const bridge_range_t WIDE_RANGES[4] = { { "few:few", 480, 6 },
+    { nullptr, 490, REFUSED_END - 490 }, { "sliced:sliced", 204, 120 },
+    { "sliced:other", 354, 120 } };
+
 static const char *const PASSES[REFUSED_HELD] = { "refuser", "kinds",
     "finds_row" };
 
@@ -74,6 +82,7 @@ static void set(host_t *h)
         h->cfg.validate = BRIDGE_TRUE;
     }
     if (hears->kind == REFUSED_WIDE) {
+        h->cfg.ranges = WIDE_RANGES;
         h->cfg.budget.references = 4096;
         h->cfg.budget.heap = 1 << 18;
         h->cfg.budget.persistent = 1 << 17;

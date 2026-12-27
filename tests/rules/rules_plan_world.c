@@ -3,9 +3,45 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include <stdio.h>
 #include <string.h>
 
 #include "rules_plan.h"
+
+/*
+** The worlds of the plans hold at most 18 tables. An image costs time for each
+** table of the budget, so only a vast world has many more than it uses.
+*/
+constexpr uint32_t TABLES[2] = { 64, 512 };
+
+constexpr uint32_t HELD = 16;
+
+plan_room_t plan_room;
+
+static struct {
+    char path[256];
+    void *library;
+} held[HELD];
+static uint32_t held_count;
+
+/* A world of a vast seed opens and closes each library by itself. */
+static void hold(const char *path)
+{
+    uint32_t i = 0;
+
+    while (i < held_count && strcmp(held[i].path, path))
+        i++;
+    if (plan_room.vast || i < held_count || i == HELD)
+        return;
+    snprintf(held[i].path, sizeof(held[i].path), "%s", path);
+    held[held_count++].library = host_hold_library(path);
+}
+
+void plan_drop_libraries(void)
+{
+    while (held_count)
+        host_drop_library(held[--held_count].library);
+}
 
 static void set_room(plan_world_t *p)
 {
@@ -18,7 +54,7 @@ static void set_room(plan_world_t *p)
     if (!p->roomy)
         return;
     b->entities = 512;
-    b->tables = 512;
+    b->tables = TABLES[plan_room.vast];
 }
 
 int plan_open(plan_world_t *p)
@@ -29,6 +65,8 @@ int plan_open(plan_world_t *p)
         host_name_module(&planned, "planned");
         p->held = host_hold_library(planned.bytes);
     }
+    plan_room.all += p->wide && p->roomy;
+    plan_room.wide += p->wide && p->roomy && plan_room.vast;
     host_init(&p->h);
     p->h.cfg.order = p->order;
     p->h.cfg.order_count = p->order_count;
@@ -48,6 +86,8 @@ int plan_open(plan_world_t *p)
     p->h.cfg.clock = p->clock;
     if (p->set)
         p->set(&p->h, p->ud);
+    for (uint32_t i = 0; i < 2; i++)
+        hold(p->h.backends[i].library);
     plan_forget();
     p->h.w = bridge_create(&p->h.cfg, plan_hear, nullptr);
     return (p->h.w ? bridge_set_trace(p->h.w, plan_trace, p) : 1);
@@ -70,6 +110,7 @@ static void state_module(bridge_artifact_t *a, const plan_module_t *m,
     else
         host_state_plain(a, m->identity, nullptr);
     host_name_module(a, m->file);
+    hold(a->bytes);
     a->cfg.reloadable = BRIDGE_TRUE;
     a->cfg.hot_reload = BRIDGE_TRUE;
     a->cfg.spawns = 64;

@@ -13,7 +13,8 @@
 ** part has fixed seeds, 1 to its count, so each run reaches each branch that
 ** its generator can reach. The seeds of the file of test come after them. If
 ** each seed selects another fault or function, no run takes fewer seeds. A part
-** that runs no phase is idle.
+** that runs no phase is idle. The heap is the count of seeds that reach each
+** kind of block in the heap with guard pages, if that needs more than 1 of 4.
 */
 typedef struct {
     const char *rule;
@@ -21,6 +22,7 @@ typedef struct {
     uint32_t seeds;
     bool each;
     bool idle;
+    uint32_t heap;
 } rules_part_t;
 
 typedef struct {

@@ -12,6 +12,7 @@ Each reference field of the value, of clear, cascade or keep, is remapped by `ma
 
 Each list of the copy takes a new block and copies the items: `docs/intern/storage/storage_list_put.c.md`. Each that finds no block is counted for the module.
 No copy is made when the new id was destroyed in the phase, or when its source is a copy of the same barrier.
+Such a source had no component before the barrier, so its copy starts with zeros and with lists that have no block.
 A dropped copy is not placed, and each module that asked it counts it in `left`, as `write_value` does.
 An attach over the copy is written later by `write_all`, so it wins.
 

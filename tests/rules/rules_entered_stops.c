@@ -29,6 +29,8 @@ static const char *const TYPE[1] = { "pa:T" };
 static const char STOPPED[] = "the world has stopped: module 'pd:bad@0.1.0' "
     "was stopped and its on_error is fail";
 
+static const char BAD[] = "pd:bad@0.1.0";
+
 /* With acts, its init gives the type to a new entity. */
 static int load_me(plan_world_t *w, uint32_t i, bool reload, bool acts)
 {
@@ -65,9 +67,9 @@ static int reload_both(plan_world_t *w)
 static bool open_world(plan_world_t *w, enum stops_call call)
 {
     const plan_module_t base = { .identity = BASE, .file = "planned" };
-    const plan_module_t bad = { .identity = "pd:bad@0.1.0",
+    const plan_module_t bad = { .identity = BAD,
         .file = "planned-four", .reads = TYPE, .read_count = 1,
-        .failures = 1, .fails = true };
+        .failures = 1, .guarded = true, .fails = true };
     plan_t p[2] = {};
     bool ok;
 
@@ -101,6 +103,33 @@ static int make_call(plan_world_t *w, enum stops_call call)
         &e, 1));
 }
 
+/*
+** A stopped world refuses each group: it has at least 1 module that did not
+** stop the world. The module that did can come first or last.
+*/
+static bool try_group(plan_world_t *w, uint32_t first, rules_try_t *t)
+{
+    static plan_stated_t s[2];
+    bridge_artifact_t a[2];
+    plan_t p = {};
+
+    plan_add(&p, "f pa:T 4");
+    for (uint32_t i = 0; i < 2; i++) {
+        const bool bad = i == first;
+        const plan_module_t m = { .identity = bad ? BAD : ME[0],
+            .file = bad ? "planned-four" : FILES[0], .grants = TYPE,
+            .grant_count = !bad, .reads = TYPE, .read_count = bad,
+            .failures = bad, .guarded = true, .fails = bad, .reload = true };
+
+        plan_state(&s[i], w, &p, &m);
+        a[i] = s[i].a;
+    }
+    plan_forget();
+    return ((bridge_reload(w->h.w, a, 2) == 1 && !strcmp(plan_heard.error,
+        STOPPED)) || kept_fail(t, "a stopped world does not refuse a group: "
+        "\"%s\"", plan_heard.error));
+}
+
 bool entered_try_stops(uint64_t seed, rules_try_t *t)
 {
     const enum stops_call call = (enum stops_call)(seed % STOPS_CALLS);
@@ -114,6 +143,8 @@ bool entered_try_stops(uint64_t seed, rules_try_t *t)
     if (ok)
         got = make_call(&w, call);
     said = plan_count_said(STOPPED, "") == 1;
+    ok = ok && (!said || try_group(&w, (uint32_t)(seed / STOPS_CALLS % 2),
+        t));
     plan_forget();
     if (ok && (got || !said || bridge_run_phase(w.h.w, "update") != 1
         || strcmp(plan_heard.error, STOPPED)))

@@ -12,7 +12,8 @@ from unittest import mock
 # --build makes. It also stops the leaks pass at a drawn phase. The pass must tell each phase that ended, and the
 # report must tell its time also when it stops the run.
 # caches: each seed draws the local file of a tree and the variables of a user. The model gives the 2 caches of zig, or
-# the refusal.
+# the refusal. The tree can also have a file with a word of the machine, and a page with that word. The model gives what
+# text.py says of the page.
 FAILS = ('fail', 'sweep', 'hold')
 PHASES = ('the preparation', 'the trees', 'the rewrite', 'the build of the counted tree', 'the cases', 'the report')
 NAMES = ('ZIG_GLOBAL_CACHE_DIR', 'ZIG_LOCAL_CACHE_DIR')
@@ -37,6 +38,7 @@ CACHES = {
     'unset': (('    os.environ.update(caches_of(config, args.root, given))\n', ''),),
     'unmade': (('        shared.cache_made(given)\n', '        pass\n'),),
     'unread': (('    given = shared.local(shared.HERE)\n', '    given = None\n'),),
+    'wordless': (('        words.update(table[\'words\'])\n', '        pass\n'),),
     'own': (("shared.caches(shared.HERE, config['build']['cache'], given)", "shared.caches(root, 'cache', given)"),),
 }
 
@@ -101,11 +103,24 @@ def trees(test, tell, folder, given, reach):
 
 def drawn_file(draw):
     kind = draw.choice(('folder', 'folder', 'folder', 'there', 'none', 'no key', *REFUSED))
-    return kind, draw.choice(('', 'a b', 'deep/er')), [draw.choice(('', 'mine')) for _ in NAMES]
+    return kind, draw.choice(('', 'a b', 'deep/er')), [draw.choice(('', 'mine')) for _ in NAMES], \
+        draw.choice((None, '', 'better')), draw.choice(('quagga', 'Quagga', 'quaggas', 'better'))
+
+
+def worded(text, tell, folder, new, word, reach):
+    # The page has a word. The file of the machine is not there, or it retires quagga, with or without a new word.
+    if new is not None:
+        (folder / '.toolchain' / 'words.local.toml').write_text('[words]\nquagga = "%s"\n' % new, encoding='utf-8')
+    page, words = '# A page\n\nIt has a %s.\n' % word, {'check': {'retired': {'slow': 'fast'}}}
+    got = tell(lambda: print('\n'.join('%d: %s' % one for one in text.retired(page, text.words_of(folder, words)))), [])
+    refused = new is not None and word.lower() == 'quagga'
+    reach['a word of the machine'] += refused
+    want = ["3: '%s' is retired%s" % (word, new and ": write '%s'" % new)] if refused else ['']
+    return [] if got == want else ['a page with %s: it says %s, and the model has %s' % (word, got, want)]
 
 
 def caches(build, tell, folder, given, reach):
-    kind, name, users = given
+    kind, name, users, new, word = given
     root, home = Path(__file__).resolve().parent.parent.parent, Path.home().resolve()
     at = {'home': home, 'cache': home / 'Library' / 'Caches' / 'zig'}.get(kind, folder / 'shared' / name)
     line = {'no key': '', 'number': 'zig_global_cache = 1', 'empty': "zig_global_cache = ' '",
@@ -123,19 +138,19 @@ def caches(build, tell, folder, given, reach):
             mock.patch.object(build.fetch, 'zig_found', lambda zig: 'zig'):
         got = tell(lambda: build.prepared(args), [])
         seen = [(root / os.environ[one]).resolve() for one in NAMES]
-    named = kind in ('folder', 'there')
+    named, said = kind in ('folder', 'there'), worded(build.beside, tell, folder, new, word, reach)
     reach['a refusal' if kind in REFUSED else 'a folder of the file' if named else 'no folder'] += 1
     if kind in REFUSED:
         want = 'status 1: runs.py: ' + FILE + (REFUSED[kind] % at.as_posix() if '%' in REFUSED[kind] else REFUSED[kind])
-        return [] if got == [want] else ['%s: it says %s' % (kind, got)]
+        return said + ([] if got == [want] else ['%s: it says %s' % (kind, got)])
     own = folder / 'build' / 'zig-cache'
     want = [at if named else own / 'global', own / 'local']
     faults = [] if not got and seen == want else ['%s: the caches are %s, it says %s' % (kind, seen, got)]
-    return faults + ([] if kind != 'folder' or at.is_dir() else ['the folder of the file is not there'])
+    return said + faults + ([] if kind != 'folder' or at.is_dir() else ['the folder of the file is not there'])
 
 
 RULES = {
     'trees': ('.toolchain/tools/test.py', drawn_cases, trees, 60, (
         'a fail tree', 'a fail case that no -k names', 'a report that stops'), TREES),
-    'caches': ('.toolchain/tools/build.py', drawn_file, caches, 24, (
-        'a refusal', 'a folder of the file', 'no folder'), CACHES)}
+    'caches': ('.toolchain/tools/build.py .toolchain/tools/text.py', drawn_file, caches, 24, (
+        'a refusal', 'a folder of the file', 'no folder', 'a word of the machine'), CACHES)}

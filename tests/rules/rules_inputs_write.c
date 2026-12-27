@@ -10,19 +10,30 @@
 int inputs_write(bridge_world_t *w, const char *identity,
     const bridge_edit_t *edits, uint32_t count)
 {
+    int got;
+
     inputs_note_text(identity);
     for (uint32_t i = 0; edits && i < count && i < 1024; i++) {
         inputs_note(&edits[i], offsetof(bridge_edit_t, value));
         if (edits[i].kind == BRIDGE_EDIT_ATTACH)
             inputs_note(edits[i].value, 1);
     }
-    return (bridge_write(w, identity, edits, count));
+    got = bridge_write(w, identity, edits, count);
+    if (!got)
+        inputs_judge_tick(w);
+    return (got);
 }
 
 int inputs_unload(bridge_world_t *w, const char *identity)
 {
+    int got;
+
     inputs_note_text(identity);
-    return (bridge_unload(w, identity));
+    inputs_drop(w);
+    got = bridge_unload(w, identity);
+    if (!got)
+        inputs_judge_tick(w);
+    return (got);
 }
 
 int inputs_spawn(bridge_world_t *w, const char *identity, uint64_t *ids,

@@ -203,10 +203,11 @@ bool levels_judge(const levels_state_t *s, levels_refusal_t *no)
 
 /*
 ** The names of the systems of a phase as they run on 1 thread: by the
-** longest chain before each, then by the list of the systems.
+** longest chain before each, then by the list of the systems. The tick moves 1
+** time at each level, and at each of the 2 barriers around an exclusive system.
 */
 uint32_t levels_sort(const levels_state_t *s, uint32_t phase,
-    uint32_t *names)
+    uint32_t *names, uint32_t *ticks)
 {
     levels_at_t all[LEVELS_NAMES];
     const uint32_t n = list(s, all);
@@ -223,9 +224,16 @@ uint32_t levels_sort(const levels_state_t *s, uint32_t phase,
             for (uint32_t b = 0; b < LEVELS_NAMES; b++)
                 if (x.reach[a][b] && level[b] <= level[a])
                     level[b] = level[a] + 1;
-    for (uint32_t at = 0; at < LEVELS_NAMES; at++)
+    *ticks = 0;
+    for (uint32_t at = 0; at < LEVELS_NAMES; at++) {
+        const uint32_t before = count;
+
         for (uint32_t i = 0; i < n; i++)
-            if (all[i].s->phase == phase && level[all[i].s->name] == at)
+            if (all[i].s->phase == phase && level[all[i].s->name] == at) {
                 names[count++] = all[i].s->name;
+                *ticks += 2 * all[i].s->alone;
+            }
+        *ticks += count > before;
+    }
     return (count);
 }

@@ -77,18 +77,21 @@ bool kept_usage(const host_t *h, bridge_budget_t *last, rules_try_t *t)
 static bool judge(usage_t *u, rules_try_t *t)
 {
     bridge_module_usage_row_t rows[USAGE_MODULES];
-    const int n = bridge_module_usage(u->w.h.w, rows, USAGE_MODULES);
+    const int n = (memset(rows, 0xff, sizeof(rows)),
+        bridge_module_usage(u->w.h.w, rows, USAGE_MODULES));
     bridge_budget_t used = {};
     bridge_budget_t most = {};
     uint64_t entities = u->alive;
 
     inputs_judge(u->w.h.w);
-    (void)bridge_usage(u->w.h.w, &used, &most);
+    if (bridge_usage(u->w.h.w, &used, &most))
+        return (kept_fail(t, "bridge_usage gives an error"));
     for (int i = 0; i < n; i++) {
         entities += rows[i].entities;
-        if (rows[i].spans_peak > rows[i].spans)
-            return (kept_fail(t, "%s had %u bytes of spans, of %u",
-                rows[i].identity, rows[i].spans_peak, rows[i].spans));
+        if (rows[i].spans_peak > rows[i].spans || rows[i].pad)
+            return (kept_fail(t, "%s had %u bytes of spans, of %u, and a pad "
+                "of %u", rows[i].identity, rows[i].spans_peak, rows[i].spans,
+                rows[i].pad));
     }
     u->gaps += most.persistent > used.persistent;
     if (!judge_keys(&u->w.h.cfg.budget, &u->last, &used, &most, t))

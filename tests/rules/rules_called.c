@@ -78,6 +78,7 @@ typedef struct {
     called_t c[CALLED_MOST];
     uint32_t count;
     bool references;
+    uint32_t changes;
     uint32_t sizes[CALLED_TYPES];
 } called_world_t;
 
@@ -371,7 +372,8 @@ static void get_shown(const called_t *c, uint32_t *what, uint32_t *size)
         && c->slot);
 
     *what = KINDS[c->entry] + 10 * (whose ? c->id : 0) + 100 * (named
-        ? c->slot + 1 : 0);
+        ? c->slot + 1 : 0) + 10000 * (plain && TYPES[c->slot].size == 4
+        && c->at[0] != AT_ZEROED);
     *size = plain ? TYPES[c->slot].size : c->bytes;
 }
 
@@ -399,13 +401,18 @@ static bool judge_shown(const called_world_t *s, uint32_t n, uint32_t at,
     return (true);
 }
 
-static bool judge_gave(const called_world_t *s, rules_try_t *t)
+/*
+** Each of the first calls gave what the model says. The call after them has a
+** fault, so it did nothing, and no later one did either.
+*/
+static bool judge_gave(const called_world_t *s, uint32_t first, rules_try_t *t)
 {
+    static const called_t none;
     uint32_t n = 0;
 
     for (uint32_t i = 0; i < plan_heard.count && i < PLAN_HEARD; i++) {
         const plan_record_t *r = &plan_heard.r[i];
-        const called_t *c = &s->c[n];
+        const called_t *c = n < first ? &s->c[n] : &none;
 
         if (strcmp(r->text, "gave"))
             continue;
@@ -413,13 +420,38 @@ static bool judge_gave(const called_world_t *s, rules_try_t *t)
             break;
         if (r->arg[0] != c->gives || r->arg[1] != c->wrote)
             return (kept_fail(t, "call %u, %s, gives %u and writes %u, not "
-                "%u and %u", n, ENTRIES[c->entry], r->arg[0], r->arg[1],
-                c->gives, c->wrote));
-        if (!judge_shown(s, n - 1, i, t))
+                "%u and %u", n, ENTRIES[s->c[n - 1].entry], r->arg[0],
+                r->arg[1], c->gives, c->wrote));
+        if (n <= first && !judge_shown(s, n - 1, i, t))
             return (false);
     }
     return (n == s->count || kept_fail(t, "%u calls gave a result, not %u",
         n, s->count));
+}
+
+/*
+** In 1 of 3 rows the module states as many bytes of changes as the row queues,
+** and in 1 of 6 it states 8 less, so the last change has no room.
+*/
+static void draw_changes(called_world_t *s, rules_rng_t *r, uint32_t queued)
+{
+    const uint32_t way = rules_below(r, 6);
+    uint32_t last = s->count;
+
+    s->changes = queued && way < 3 ? queued - 8 * (way == 2) : 0;
+    while (last && s->c[last - 1].entry < C_CLONE)
+        last--;
+    if (s->changes && way == 2)
+        say(&s->c[last - 1], "its changes of %u bytes are used up",
+            s->changes);
+}
+
+static void state_changes(bridge_module_config_t *cfg, void *ud)
+{
+    const called_world_t *s = ud;
+
+    if (s->changes)
+        cfg->changes = s->changes;
 }
 
 static void add_calls(plan_t *p, called_world_t *s, rules_rng_t *r)
@@ -445,25 +477,26 @@ static void add_calls(plan_t *p, called_world_t *s, rules_rng_t *r)
             c->stated, c->slot, c->id, c->at[0], c->len[0], c->at[1],
             c->len[1], c->extra, c->name);
     }
+    draw_changes(s, r, queued);
     plan_add(p, "a 1 0,1,2,3,4");
 }
 
 /* The calls gave what the model says in the init. Now a system makes them. */
 static bool repeat(called_world_t *s, rules_try_t *t)
 {
-    if (!judge_gave(s, t))
+    if (!judge_gave(s, s->count, t))
         return (false);
     plan_forget();
     if (bridge_run_phase(s->w.h.w, "update"))
         return (kept_fail(t, "no phase: %s", plan_heard.error));
-    return (judge_gave(s, t));
+    return (judge_gave(s, s->count, t));
 }
 
 static bool try_row(called_world_t *s, rules_rng_t *r, rules_try_t *t)
 {
     static const char *const READS[1] = { "pb:Seen" };
     const plan_module_t m = { .identity = CALLED_ME, .file = "planned",
-        .reads = READS, .read_count = 1 };
+        .reads = READS, .read_count = 1, .state = state_changes, .ud = s };
     const called_t *c = s->c;
     plan_t p = {};
     uint32_t bad = 0;
@@ -484,8 +517,9 @@ static bool try_row(called_world_t *s, rules_rng_t *r, rules_try_t *t)
     }
     for (uint32_t i = 0; i < c[bad].count; i++)
         said = said || plan_said(c[bad].says[i]);
-    return ((refused && said) || kept_fail(t, "\"%s\" %s: %s; the model "
-        "says: %s", p.lines[6 + bad], refused ? "is refused" : "loads",
+    return ((refused && said && judge_gave(s, bad, t))
+        || kept_fail(t, "\"%s\" %s: %s; the model says: %s",
+        p.lines[6 + bad], refused ? "is refused" : "loads",
         plan_heard.error, c[bad].says[0]));
 }
 

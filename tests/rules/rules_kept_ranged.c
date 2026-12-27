@@ -13,7 +13,8 @@
 ** The share of a module grows at each reload, and a neighbour takes the bytes
 ** after it each time, so the share gets a drawn count of ranges: also more
 ** than the list of the owned ranges holds. The module reads the first ranges
-** there, and its rows of access: docs/extern/bridge_abi.h.md, *owned*.
+** there, and its rows of access. It takes the new bytes of its share, and they
+** lie in a range of the list: docs/extern/bridge_abi.h.md, *owned*.
 */
 constexpr uint32_t RANGED_MOST = 10;
 
@@ -23,6 +24,7 @@ typedef struct {
     plan_world_t w;
     int64_t share;
     int64_t listed;
+    uint32_t fresh;
 } ranged_t;
 
 static void state_share(bridge_module_config_t *cfg, void *ud)
@@ -47,6 +49,7 @@ static bool load(ranged_t *s, bool again)
     plan_add(&p, "t 1 1 4 4 pa:T0 { uint32_t v; }");
     plan_add(&p, "t 1 1 4 4 pa:T1 { uint32_t v; }");
     plan_add(&p, "l 3");
+    plan_add(&p, "m %u 0", s->fresh);
     plan_add(&p, "s update 0.1.1,1.2.1 - -");
     return (!plan_load(&s->w, &p, &m));
 }
@@ -89,12 +92,13 @@ bool rules_ranged(rules_try_t *t)
     bool ok;
 
     s = (ranged_t){ .w = { .set = set_arena }, .share = own,
-        .listed = own };
+        .listed = own, .fresh = (uint32_t)own };
     ok = !plan_open(&s.w) && load(&s, false);
     for (uint32_t k = 1; ok && k < count; k++) {
         s.share = 16;
         ok = load_next(&s, k);
         s.share = 16 + 8 * rules_below(&r, 8);
+        s.fresh = (uint32_t)s.share;
         own += s.share;
         s.listed += k < BRIDGE_OWNED_CAP ? s.share : 0;
         s.share = own;

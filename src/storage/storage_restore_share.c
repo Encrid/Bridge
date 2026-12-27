@@ -42,7 +42,6 @@ static void read_range(bridge_world_t *w, image_in_t *in, module_t *m,
         "of a share is outside the share"))
         used = v[2] - range.at;
     image_get(in, w->shared + range.at, used);
-    image_pad(in, (8u - used % 8u) % 8u);
     if (in->write)
         m->owned[i] = range;
 }

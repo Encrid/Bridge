@@ -14,7 +14,8 @@
 ** at an unload or at a reload. Its share holds what is left of it after init.
 ** At a reload the new instance goes on after the used bytes of the old one,
 ** and the old one takes its bytes from there. A system that runs in slices
-** fails, for the slices would call it in no order.
+** fails, for the slices would call it in no order. A call that was refused in
+** a system is no fault of the shutdown after it.
 */
 constexpr uint32_t LATE_TIMES = 12;
 
@@ -139,9 +140,11 @@ static bool try_late(plan_world_t *w, late_t *l, rules_try_t *t)
         return (kept_fail(t, "%s", plan_heard.error));
     if (ok && l->when != LATE_UNLOAD)
         ok = tells(l, t);
+    plan_heard.error[0] = '\0';
     got = ok && bridge_unload(w->h.w, ends);
-    if (got)
-        return (kept_fail(t, "no unload: %s", plan_heard.error));
+    if (got || (ok && l->when == LATE_RUN && plan_heard.error[0]))
+        return (kept_fail(t, "an unload after the late call says: %s",
+            plan_heard.error));
     return (ok && (l->when != LATE_UNLOAD || tells(l, t)));
 }
 
@@ -160,6 +163,7 @@ bool rules_late(rules_try_t *t)
         ok = try_late(&w, &l, t);
     }
     plan_close(&w);
+    ok = ok && rules_kept_removed(&r, t) && rules_kept_refilled(&r, t);
     printf("late: seed %llu: %u calls\n", (unsigned long long)t->seed,
         LATE_TIMES);
     return (ok);

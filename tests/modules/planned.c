@@ -40,7 +40,8 @@ static void set_skips([[maybe_unused]] const test_api_t *api,
 
 /*
 ** m <bytes> <writes>: takes the bytes of the share, and writes 1 in each. The
-** system sa writes some of them at each run, if writes is not 0.
+** system sa writes some of them at each run, if writes is not 0. Says "strange
+** memory" if they lie in no range that the header tells.
 */
 static void take_share(const test_api_t *api, planned_line_t *l)
 {
@@ -49,6 +50,8 @@ static void take_share(const test_api_t *api, planned_line_t *l)
 
     if (at)
         memset(api->shared_base + at, 1, len);
+    if (at && !planned_see_share(api, at, len))
+        planned_say(api, "strange memory", at, len);
     planned.share[0] = at;
     planned.share[1] = planned_read_number(l) ? len : 0;
 }
@@ -71,12 +74,16 @@ void planned_write_share(const test_api_t *api)
         to[4 + (v >> 7 * i & 0xffffu) % (planned.share[1] - 4)]++;
 }
 
-/* w <at> <count>: the head that system sa writes, plus 1, and its count. */
+/*
+** w <at> <count> <flips>: the head that system sa writes, plus 1, its count, and
+** whether it changes the first item too.
+*/
 static void set_counted([[maybe_unused]] const test_api_t *api,
     planned_line_t *l)
 {
     planned.counted[0] = planned_read_number(l) + 1;
     planned.counted[1] = planned_read_number(l);
+    planned.counted[2] = planned_read_number(l);
 }
 
 /* y <type>: the module says it if a call after the lines before acts. */
@@ -129,6 +136,7 @@ static void follow_plan(const test_api_t *api)
     uint32_t count = h->setting_count;
 
     memset(&planned, 0, sizeof(planned));
+    planned.home = api->private_base;
     planned.room = h->changes_left;
     planned.policy = BRIDGE_STRIP;
     planned.made_count = 1;

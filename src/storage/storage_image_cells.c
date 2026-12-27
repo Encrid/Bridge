@@ -32,7 +32,7 @@ static void put_lists(const storage_t *r, const storage_type_t *type,
 
     if (storage_image_cell_part(r, 2u * type->id + 1u, o))
         return;
-    put_padded(o, r->w->shared + record->cells,
+    image_put(o, r->w->shared + record->cells,
         (uint64_t)holders * type->list_count * sizeof(bridge_list_cell_t));
 }
 

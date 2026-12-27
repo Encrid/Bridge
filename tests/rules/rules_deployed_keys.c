@@ -196,12 +196,13 @@ static void reach_limits(deployed_t *d)
     bridge_budget_t *b = &d->h.cfg.budget;
 
     d->h.cfg.table_hash_fill = 50 + rules_below(&d->r, 50);
-    b->sparse_sets = 1 + rules_below(&d->r, 9);
+    b->sparse_sets = rules_below(&d->r, 9);
     if (rules_below(&d->r, 2))
         b->sparse_sets = (int64_t)(UINT32_MAX / (4 * b->entities));
     else
         b->tables = (uint32_t)((UINT64_C(1) << 31)
             * d->h.cfg.table_hash_fill / 100 - (uint64_t)b->sparse_sets - 1);
+    b->sparse_sets = b->sparse_sets ? b->sparse_sets : BRIDGE_NONE;
     deployed_say(d, "[budget] cannot be satisfied: the shared memory would "
         "be ");
 }

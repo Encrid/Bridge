@@ -184,7 +184,8 @@ static bool try_crowd(orphans_t *s, rules_rng_t *r, rules_try_t *t)
     *s = (orphans_t){ .w = { .wide = true } };
     plan_add(&p[0], "t 9 1 4 4 pa:Stay { uint32_t v; }");
     plan_add(&p[1], "p %u", (uint32_t)BRIDGE_DELETE);
-    plan_add(&p[1], "t 1 1 4 4 pb:Gone { uint32_t v; }");
+    plan_add(&p[1], "t %u 1 4 4 pb:Gone { uint32_t v; }", 1 + 8
+        * rules_below(r, 2));
     ok = !plan_open(&s->w) && !plan_load(&s->w, &p[0], &m[0])
         && !plan_load(&s->w, &p[1], &m[1]);
     w = s->w.h.w;

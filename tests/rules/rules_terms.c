@@ -11,15 +11,19 @@
 
 constexpr uint32_t TERMS_TRIES = 48;
 constexpr char TERMS_ME[] = "pa:one@0.1.0";
+constexpr uint32_t TERMS_RARE = 9;
+constexpr uint32_t TERMS_OTHER = 6;
 
-/* Mostly a term that is good alone: 1 of 12 has a number at a limit. */
+/* The texts of the model: tests/rules/rules_terms_judge.c. */
+constexpr uint32_t TERMS_KINDS = 29;
+
+static const char *alone[TERMS_KINDS];
+static uint32_t alone_count;
+
+/* A term that is good alone, but it can follow a term that it does not fit. */
 static void draw_term(terms_t *x, rules_rng_t *r, uint32_t i)
 {
-    static const uint32_t SPOILT[4][3] = { { TERMS_TYPES, UINT32_MAX,
-        TERMS_TYPES + 1 }, { 0, 3, 255 }, { 0, 8, 255 }, { 1, 2, 65535 } };
     terms_term_t *t = &x->term[i];
-    uint32_t *const each[4] = { &t->slot, &t->access, &t->oper, &t->field };
-    const uint32_t which = rules_below(r, 4);
 
     t->slot = x->events == BRIDGE_ON_MESSAGE && rules_below(r, 6) ? 8
         : rules_below(r, TERMS_TYPES);
@@ -34,8 +38,6 @@ static void draw_term(terms_t *x, rules_rng_t *r, uint32_t i)
     }
     if (i && x->term[i - 1].oper == BRIDGE_OR && rules_below(r, 4))
         t->oper = BRIDGE_OR;
-    if (!rules_below(r, 12))
-        *each[which] = SPOILT[which][rules_below(r, 3)];
 }
 
 static void draw(terms_t *x, rules_rng_t *r)
@@ -44,17 +46,74 @@ static void draw(terms_t *x, rules_rng_t *r)
 
     x->events = kind < 5 ? 0 : kind == 5 ? BRIDGE_ON_MESSAGE
         : 1 + rules_below(r, 7);
-    if (x->events && !rules_below(r, 16))
-        x->events += 8u << rules_below(r, 2);
-    x->idle = rules_below(r, 24) ? 1 + rules_below(r, 2)
-        : 3 * rules_below(r, 2);
-    x->run = rules_below(r, 24) ? 1 + rules_below(r, 4)
-        : 5 * rules_below(r, 2);
+    x->idle = 1 + rules_below(r, 2);
+    x->run = 1 + rules_below(r, 4);
     x->count = x->events == BRIDGE_ON_MESSAGE ? 1 : rules_below(r, 4);
-    if (!rules_below(r, 16))
-        x->count = TERMS_MOST + rules_below(r, 2);
     for (uint32_t i = 0; i < x->count; i++)
         draw_term(x, r, i);
+}
+
+/*
+** Terms of table types and of sparse sets, where the first that selects leads
+** the walk. Only that one can be a sparse set of BRIDGE_CHANGED.
+*/
+static void draw_sparse(terms_t *x, rules_rng_t *r)
+{
+    static const uint32_t SLOT[4] = { 0, 3, 4, 5 };
+    static const uint32_t OPER[4] = { BRIDGE_AND, BRIDGE_CHANGED,
+        BRIDGE_CHANGED, BRIDGE_NOT };
+
+    x->count = 2 + rules_below(r, 2);
+    for (uint32_t i = 0; i < x->count; i++)
+        x->term[i] = (terms_term_t){ SLOT[rules_below(r, 4)], BRIDGE_READ,
+            OPER[rules_below(r, 4)], 0 };
+}
+
+/* A statement of terms that chance seldom gives. */
+static void draw_rare(terms_t *x, rules_rng_t *r, uint32_t which)
+{
+    static const terms_term_t RARE[5][3] = {
+        { { 0, 1, BRIDGE_AND, 0 }, { 0, 1, BRIDGE_AND, 0 } },
+        { { 1, 1, BRIDGE_AND, 0 }, { 0, 1, BRIDGE_TARGET_AND, 1 },
+            { 3, 1, BRIDGE_CHANGED, 0 } },
+        { { 8, 1, BRIDGE_AND, 0 }, { 8, 1, BRIDGE_AND, 0 } },
+        { { 5, 1, BRIDGE_AND, 0 }, { 1, BRIDGE_WRITE, BRIDGE_AND, 0 } },
+        { { 4, 1, BRIDGE_AND, 0 }, { 5, 1, BRIDGE_NOT, 0 } }
+    };
+
+    x->events = which == 2 ? BRIDGE_ON_MESSAGE : 0;
+    if (which >= 5) {
+        draw_sparse(x, r);
+        return;
+    }
+    memcpy(x->term, RARE[which], sizeof(RARE[which]));
+    x->count = which ? 2 + (which == 1) : TERMS_MOST + rules_below(r, 2);
+    for (uint32_t i = 2; !which && i < x->count; i++)
+        x->term[i] = x->term[0];
+}
+
+/*
+** Each second statement has 1 more fault, in turn: a number of a term or of
+** the statement at its limit, or terms that do not go together.
+*/
+static void spoil(terms_t *x, rules_rng_t *r, uint64_t turn)
+{
+    static const uint32_t TERM[4][4] = { { TERMS_TYPES, UINT32_MAX,
+        TERMS_TYPES + 1, TERMS_TYPES }, { 0, BRIDGE_WRITE, 3, 255 },
+        { 0, 7, 8, 255 }, { 1, 2, 3, 65535 } };
+    static const uint32_t OTHER[TERMS_OTHER] = { 0, 3, 0, 5, 8, 16 };
+    const uint32_t which = (uint32_t)(turn % (16 + TERMS_OTHER + TERMS_RARE));
+    terms_term_t *t = &x->term[x->count ? rules_below(r, x->count) : 0];
+    uint32_t *const each[4] = { &t->slot, &t->access, &t->oper, &t->field };
+
+    if (which < 16)
+        *each[which / 4] = TERM[which / 4][which % 4];
+    else if (which >= 16 + TERMS_OTHER)
+        draw_rare(x, r, which - 16 - TERMS_OTHER);
+    else if (which < 20)
+        *(which < 18 ? &x->idle : &x->run) = OTHER[which - 16];
+    else
+        x->events += OTHER[which - 16];
 }
 
 static void write_plan(const terms_t *x, plan_t *p)
@@ -73,6 +132,22 @@ static void write_plan(const terms_t *x, plan_t *p)
             x->term[i].access, x->term[i].oper, x->term[i].field);
     plan_add(p, "q %u %u %u %u %s", x->events, x->idle, x->run, x->count,
         list);
+}
+
+/*
+** Keeps each text of the model that was the only fault of a statement: then
+** Bridge has no other reason to refuse it.
+*/
+static void note_alone(const terms_t *x)
+{
+    uint32_t i = 0;
+
+    if (x->fault_count != 1)
+        return;
+    while (i < alone_count && strcmp(alone[i], x->kind))
+        i++;
+    if (i == alone_count && i < TERMS_KINDS)
+        alone[alone_count++] = x->kind;
 }
 
 /* The world lists the statement as the module gave it. */
@@ -117,6 +192,7 @@ static bool try_one(plan_world_t *w, terms_t *x, rules_try_t *t)
 
     write_plan(x, &p);
     terms_judge(x);
+    note_alone(x);
     plan_forget();
     refused = plan_load(w, &p, &m);
     for (uint32_t i = 0; i < x->fault_count && i < TERMS_FAULTS; i++)
@@ -138,6 +214,7 @@ static bool try_one(plan_world_t *w, terms_t *x, rules_try_t *t)
 bool rules_terms(rules_try_t *t)
 {
     static terms_t x;
+    static uint64_t all;
     rules_rng_t r = { t->seed ^ 0xcbbb9d5dc1059ed8ull };
     plan_world_t w = { .wide = true, .untracked = rules_below(&r, 4) == 0 };
     uint32_t took = 0;
@@ -147,10 +224,16 @@ bool rules_terms(rules_try_t *t)
     for (uint32_t i = 0; ok && i < TERMS_TRIES; i++) {
         x = (terms_t){ .tracked = !w.untracked };
         draw(&x, &r);
+        if (i % 2)
+            spoil(&x, &r, (t->seed * TERMS_TRIES + i) / 2);
         ok = try_one(&w, &x, t);
         took += !x.fault_count;
     }
     plan_close(&w);
+    all += took;
+    rules_need("each fault of a statement, with no other fault",
+        alone_count == TERMS_KINDS);
+    rules_need("a statement that is taken", all);
     printf("terms: seed %llu: %u taken of %u\n",
         (unsigned long long)t->seed, took, TERMS_TRIES);
     return (ok);

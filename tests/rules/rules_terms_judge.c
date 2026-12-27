@@ -31,6 +31,7 @@ static void add(terms_t *x, const char *format, ...)
 {
     va_list args;
 
+    x->kind = format;
     va_start(args, format);
     vsnprintf(x->fault[x->fault_count++ % TERMS_FAULTS],
         sizeof(x->fault[0]), format, args);
