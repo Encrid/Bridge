@@ -42,6 +42,7 @@ What a reload may change is what belongs to the instance.
 The new config brings the work limit, the memory limit, the timeouts, the log level and the three sizes of the private memory.
 It brings `spawns` and the grants too, and `persistent`, which only grows.
 A component that the new instance no longer declares goes as at an unload: `docs/intern/module/module_types.c.md`, *The policies at unload*.
+A type that this reload replaced and that nothing holds goes then: `docs/intern/module/module_replaced.c.md`.
 
 The settings are not seeded again, since after `init` the settings component is the state.
 If the new instance no longer declares the settings component, the record forgets it: its value went by its policy.

@@ -12,7 +12,7 @@ A peer that loads its modules in another order gets other ids, and this reason t
 ## From a storage id to a type
 
 `storage_find_declared` follows `declared` of the storage type at that id, and walks no list.
-A storage type and its record live equally long. `abi_make_type` makes the two together, and `delete_type` ends them together: `docs/intern/module/module_types.c.md`.
+A storage type and its record live equally long. `abi_make_type` makes the two together, and `module_delete_type` ends them together: `docs/intern/module/module_types.c.md`.
 If a later change ends one of them alone, `declared` leads to freed memory.
 
 ## Functions

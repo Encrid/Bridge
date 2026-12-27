@@ -99,6 +99,10 @@ void module_drop_systems(bridge_world_t *w, module_t *m);
 
 void module_release_types(bridge_world_t *w, module_t *m, bool by_policy);
 
+void module_delete_type(bridge_world_t *w, declared_type_t *c, bool drops);
+
+void module_drop_replaced(bridge_world_t *w);
+
 uint64_t module_round_share(int64_t persistent);
 
 void module_give_share(bridge_world_t *w, const range_t *owned,
