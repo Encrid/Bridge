@@ -170,3 +170,4 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places.
 | `pool_held` | The end of a world keeps its pool, with the event and the thread of each worker. |
 | `restore_turned` | An apply takes the systems of a module in any order. |
 | `index_past` | The index past `high` keeps what the world held before an apply. |
+| `change_worker` | A change in the queue of a slice names a type by the old slots of that slice. |
