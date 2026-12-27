@@ -3,7 +3,6 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
-#include "bridge_claim.h"
 #include "bridge_cut.h"
 #include "storage.h"
 #include "storage_read.h"
@@ -57,8 +56,8 @@ static void clear_past(storage_t *r, uint32_t high)
     if (!BRIDGE_CUT(index_past))
         memset(r->index + high, 0, sizeof(*r->index)
             * (r->w->entities - high));
-    if (r->spare && words < r->bit_words)
-        BRIDGE_CLAIM(!r->spare[words]);
+    if (r->spare)
+        memset(r->spare + words, 0, rest);
     memset(r->husks + words, 0, rest);
 }
 
