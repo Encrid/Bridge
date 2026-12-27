@@ -17,11 +17,23 @@ static declared_type_t *alloc_type(declaring_t *g)
 
     if (c) {
         c->name = copy_text(g->name, strlen(g->name));
-        c->zero = calloc(1, g->d.size ? g->d.size : 1);
         c->deps = calloc(held ? held : 1, sizeof(*c->deps));
     }
-    if (c && c->name && c->zero && c->deps && types)
+    if (c && c->name && c->deps && types)
         return (c);
+    module_free_type(c);
+    return (nullptr);
+}
+
+static declared_type_t *take_room(declaring_t *g, declared_type_t *c,
+    const storage_shape_t *shape)
+{
+    c->type = storage_declare(g->m->w->storage, shape);
+    if (c->type)
+        c->zero = calloc(1, shape->size ? shape->size : 1);
+    if (!c->type || c->zero)
+        return (c);
+    storage_undeclare(g->m->w->storage, c->type);
     module_free_type(c);
     return (nullptr);
 }
@@ -77,7 +89,7 @@ int abi_make_type(declaring_t *g)
     shape.lists = g->lists.count;
     shape.declared = c;
     if (c)
-        c->type = storage_declare(g->m->w->storage, &shape);
+        c = take_room(g, c, &shape);
     if (c && c->type) {
         if (g->was)
             g->was->superseded = true;
