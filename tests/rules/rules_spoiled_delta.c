@@ -311,6 +311,22 @@ static bool forge_section(forged_t *f)
     return (true);
 }
 
+/*
+** The head of a module that gives its new ids only has the count of all of
+** them, and then of the new ones. It keeps 1 more than the image has.
+*/
+static bool forge_kept(forged_t *f)
+{
+    uint64_t len;
+    uint32_t *at = spoil_body(*f->b, SPOIL_CHANGES, &len);
+    const uint32_t *had = spoil_body(f->base, SPOIL_CHANGES, &len);
+
+    if (!(at[0] & 2u))
+        return (false);
+    at[6] = had[6] + at[8] + 1u;
+    return (true);
+}
+
 static const struct {
     bool (*forge)(forged_t *f);
     const char *text;
@@ -331,6 +347,7 @@ static const struct {
     { forge_step, "an entry of the heap of the delta is out of its order" },
     { forge_section, "a section is out of its order" },
     { forge_block, "an entry of the heap of the delta holds no bytes" },
+    { forge_kept, "a module of the delta keeps ids that its image does not" },
 };
 
 const char *spoil_delta_fact(uint32_t i, const rules_bytes_t *b,
