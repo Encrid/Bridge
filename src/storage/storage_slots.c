@@ -7,7 +7,6 @@
 
 #include "storage_list.h"
 #include "storage_set.h"
-#include "storage_stamp.h"
 
 uint32_t storage_count_free_sets(const storage_t *r)
 {
@@ -47,14 +46,12 @@ void storage_undeclare(storage_t *r, storage_type_t *type)
         r->direct_type[type->slot] = nullptr;
     if (type->cells_len)
         block_column_free(w, w->shared + type->cells, type->cells_len);
-    type->set = false;
     if (type->ref_count)
         set_take(r->ref_types, type->id);
     if (type->kept == BRIDGE_MESSAGE)
         storage_drop_messages(r, type);
     storage_forget_fields(r, type);
     r->types[type->id] = nullptr;
-    stamp_column(r, 0, type->id, get_old_stamp(r));
 }
 
 uint32_t storage_count_tables(storage_t *r)
