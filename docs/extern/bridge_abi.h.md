@@ -731,6 +731,9 @@ The values are a copy. A write to them changes nothing in the world.
 
 If a cascade destroys an entity that the same barrier changed, the record holds the values that the change left.
 
+An unload takes its components away one after another, and then the ids that Bridge held ready for the module.
+Each of these steps counts as a barrier here: a record holds the value from the start of the step that took it.
+
 ## bridge_term_t
 
 A term is one component that a query asks for: a `bridge_term_t`.

@@ -33,7 +33,7 @@ static bool is_cascade(const storage_t *r, const storage_ref_t *ref)
     return (found);
 }
 
-static void doom_holders(storage_t *r, uint32_t target)
+void storage_doom_holders(storage_t *r, uint32_t target)
 {
     const storage_ref_t *ref;
 
@@ -59,8 +59,8 @@ void storage_close_doom(storage_t *r)
 {
     for (uint32_t i = 0; i < r->changed_count; i++)
         if (is_gone(r, r->changed[i]))
-            doom_holders(r, r->changed[i]);
+            storage_doom_holders(r, r->changed[i]);
     for (uint32_t i = 0; i < r->doomed_count; i++)
         if (!leaves_husk(r, r->doomed[i]))
-            doom_holders(r, r->doomed[i]);
+            storage_doom_holders(r, r->doomed[i]);
 }

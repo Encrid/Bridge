@@ -82,6 +82,7 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places.
 | `image_shape` | An apply takes an image whose shape is not the one of the world. |
 | `doom_husk` | A cascade dooms a husk too, and destroys it. |
 | `clear_early` | A field of clear of a holder that a cascade dooms becomes 0 before the observers get its value. |
+| `mend_early` | The same, when an unload or a release destroys the target. |
 | `clear_unmarked` | Marks no column when an attach gives a reference that a barrier clears. |
 | `changes_taken` | Lists no rows of a table whose id a sparse set took. |
 | `put_rows` | Keeps the stamps of the rows that a refused move wrote. |
