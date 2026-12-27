@@ -87,8 +87,6 @@ void schedule_set_levels(schedule_phase_t *p);
 bool schedule_is_neighbor(const bridge_world_t *w, const bridge_system_t *s,
     const bridge_system_t *t);
 
-void schedule_mark_neighbors(bridge_world_t *w, const bridge_system_t *s);
-
 void schedule_leave_module(bridge_world_t *w, const module_t *m);
 
 void schedule_mark_all(bridge_world_t *w);
