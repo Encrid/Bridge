@@ -21,13 +21,18 @@ With `--pack`, it also puts the deliverable into a zip file. With `--join`, it j
 | `built(config, values, artifact, tree)` | Builds one artifact with the runner `mpbt`. It gives the name of the artifact and its files. |
 | `wrote(name, output)` | Stops if the steps of an artifact did not write its output. |
 | `compiled(kind, mine)` | Runs the step `each` of the kind once for each source, and sets `{objects}`: *Each source*. |
-| `specified(config, values, artifact, tree)` | Writes the spec of one artifact for the runner `zig`, and gives its path and its values. |
+| `specified(artifact, kind, mine)` | Writes the spec of one artifact for the runner `zig`, and gives its path. |
 | `arg(kind, value, prefix)` | Gives one argument of a step of the graph: `.toolchain/docs/graph.zig.md`. |
 | `changed_in(root, tree, memo)` | Gives each file of the tree with other bytes than the project, or with no file in the project: *The key of a compile*. |
 | `reach(root, source, flags, memo)` | Gives each file that a source includes with these flags, or `None` when the scan cannot tell, also when `unscannable` of `scan.py` is true. |
-| `shaped(mine, number, memo)` | Gives the path, the `-I` folders and the `-D` flags of the compile of one source: *The key of a compile*. |
+| `shaped(mine, number, memo)` | Gives the path, the `-I` folders, the `-D` flags and the headers of the compile of one source: *The key of a compile*. |
+| `reach_of(root, sources, flags, memo)` | Gives each file that the sources include, or `None` when `reach` gives `None` for one of them. |
+| `files_of(root, sources, flags, memo)` | Gives each file that the sources include, embed or probe with these flags, and not the sources: *The headers of a key*. |
+| `fitted(mine, sources, plain, memo)` | Gives the paths, the folders and the `-D` flags that the sources need, and their `files_of`. `plain` holds the paths in the project. |
+| `lone(kind)` | Gives the command of a kind whose only step is a `run` with no name of `WHOLE`, or `None`: *The key of a link*. |
+| `linked(mine, command, objects, links, inputs, memo)` | Gives the command of `lone` for one artifact, and the headers of its `{runtime}`: *The key of a link*. |
 | `object_names(sources)` | Gives the name of the object of each source: its file name, and its number too when 2 sources have 1 name. |
-| `marked(item, source, name)` | Gives the argument of the graph for one item of the step `each`: the source, `{object}`, `{deps}`, or a text. |
+| `marked(item, source, name)` | Gives the argument of the graph for one item of a command: the source, the output, `{deps}`, a file, or a text. |
 | `graphed(config, values, chosen, tree)` | Builds the artifacts of `chosen` with the runner `zig`: *The runner zig*. It gives the name and the files of each artifact. |
 | `one(spec)` | Does the steps of one artifact from its spec, as `build.py --one` asks. |
 | `runner(config)` | Gives `[build] runner`, or `zig`. It stops on a different value. |
@@ -110,14 +115,17 @@ The 2 runners make the same files.
 
 `.toolchain/docs/graph.zig.md` tells the form of the graph.
 `graph.zig` is the same file for each project, so zig builds it only once for each version of zig on a machine.
-For each artifact, `specified` writes `{work}.json`: the values of the artifact, and its steps with their variables replaced.
+
+For each artifact of `build.py --one`, `specified` writes `{work}.json`: the values of the artifact, and its steps with their variables replaced.
 It writes the spec only when its text changes, because zig runs a step again when an input has a new time of change.
 The spec holds each value but `jobs`, since `jobs` follows the free memory of each run and changes no output.
 The graph has these steps:
 
 1. For each source of a kind with `each`, the command of `each`. Its input is the source, and its output is `{object}`.
-   `{deps}` names the headers of the source, and zig takes them as inputs too.
-2. For each artifact, `python build.py --one <spec>`. Its inputs are the spec, the objects, and the files of `{sources}`, `{link}`, `{archives}` and `{runtime}`.
+   `{deps}` names the headers of the source, and zig takes them as inputs too. The headers of the scan are inputs of the kind `input`: *The headers of a key*.
+2. For each artifact with a command of `lone`, that command: *The key of a link*.
+   For each other artifact, `python build.py --one <spec>`. Its inputs are the spec, the objects, and the files of `{sources}`, `{link}`, `{archives}` and `{runtime}`.
+
    Its output is `{output}`. Each folder of `{inputs}` is an input too, after the prefix of the item.
    The files of `{sources}` and of `{runtime}` are inputs of the kind `input`, and no arguments.
    Windows refuses a command of more than 32767 characters.
@@ -147,6 +155,43 @@ The content of an input only tells if a step of the same key is still good. So 2
 
 `object_names` names each object after its source, so the object of a file has the same name in each artifact.
 The rule case of `tests/shared/cases/shape.toml` checks that each command of `shaped` preprocesses to the text of the whole command.
+
+## The headers of a key
+
+`{deps}` tells zig the headers that the last compile read. A new header in an earlier `-I` folder can hide one of them. No header of `{deps}` changed then, so zig would give the old object.
+Thus `graphed` also gives each compile the files of `files_of`, which the scan finds in each run: `.toolchain/docs/scan.py.md`, *The scan*. A new header changes that list, and thus the key.
+
+A link gets the headers of its `{runtime}`, and `build.py --one` gets the headers of its sources, in the same way.
+For an `#include` that the scan cannot read, `files_of` gives only the files that a name of the scan finds. `{deps}` then tells the other headers.
+
+The rule case of `tests/shared/cases/shape.toml` changes each file of a drawn project. The key of an artifact must change if, and only if, the artifact reads that file.
+
+## The key of a link
+
+The spec of an artifact holds the path of its output. So a run of `build.py --one` has a key of its own in each tree. It links each artifact again, also one with the same objects.
+Thus `graphed` gives zig the command itself when the kind has 1 step, a `run` that names no `{sources}`, `{probed}` or `{manifest}`. `lone` finds that command.
+
+The command names the objects, `{link}` and `{archives}` as outputs of steps or as files, and `{output}` by its file name. No part of it is a path of the tree.
+`linked` takes the `-D` flags and the `-I` folders of a compile from it, except those that a file of `{runtime}` reads. The headers of these files are inputs of the kind `input`.
+So a library whose objects did not change comes from the cache of zig in each tree. *The key of a compile* tells when 2 objects are the same.
+
+The key of a link has these parts:
+
+- the program zig, each flag of the command, which gives the target too, and the version of zig, which zig adds to each key;
+- the content of each object, by the step that makes it, and of each file of `{link}` and `{archives}`;
+- the content of each file of `{runtime}`, and of the headers that it reads;
+- the name of the output, and not its folder.
+
+These keep `build.py --one`: a kind with 2 steps or more, a step that is no `run`, and an artifact that is compiled and not linked.
+A file of `link` or `archives` can be no object and no library, for example a resource script. Such a file can read each flag, so the command keeps all of them. `LINKED` lists the suffixes of the objects and the libraries.
+
+## The folders of PATH
+
+On Windows, each start of clang for a target of MinGW looks for a program `gcc` in each folder of `PATH`. It uses nothing of it.
+So `zig build` and the dumps of the syntax trees get a `PATH` with the folder of the system only: `zig_env` of `shared.py`.
+`one` gives the steps of `build.py --one` the whole `PATH` back, since a step can start a program of the machine.
+
+## The steps of one artifact
 
 `build.py --one` runs `one`. It does the steps of the kind in order with `do`, as the runner `mpbt` does, with `{output}` at the file that zig gives.
 After `zig build`, `graphed` copies the files of `beside`.

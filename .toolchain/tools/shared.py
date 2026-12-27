@@ -47,6 +47,7 @@ sys.stderr.reconfigure(encoding='utf-8')
 
 CACHES = {'ZIG_GLOBAL_CACHE_DIR': 'global', 'ZIG_LOCAL_CACHE_DIR': 'local'}
 TEMPS = ('TMP', 'TEMP', 'TMPDIR')
+WHOLE_PATH = 'C23_WHOLE_PATH'
 OUTSIDE = ('clean.py',)
 LOCAL = 'toolchain.local.toml'
 
@@ -282,6 +283,24 @@ def files(root, patterns):
 
 def status(code):
     return '%d (0x%08X)' % (code, code & 0xFFFFFFFF)
+
+
+def zig_env(**more):
+    env = dict(os.environ, **more)
+    if os.name == 'nt':
+        env.update({WHOLE_PATH: env.get(WHOLE_PATH, env.get('PATH', '')),
+                    'PATH': os.path.join(env.get('SYSTEMROOT', ''), 'System32')})
+    return env
+
+
+@contextlib.contextmanager
+def zig_only():
+    whole = os.environ.get('PATH', '')
+    os.environ['PATH'] = zig_env().get('PATH', whole)
+    try:
+        yield
+    finally:
+        os.environ['PATH'] = whole
 
 
 def run(argv, root, env=None):

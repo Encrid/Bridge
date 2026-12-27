@@ -105,7 +105,7 @@
 | `stem(text)` | Gives the file name of a path, with no `{exe}` and no `.exe`. |
 | `needed_only(config, values, uses, shipped)` | Gives the configuration with only the artifacts that `uses` names, each artifact that is no program and no archive, and what they name. A use names an artifact by the name of its file or by the name of the artifact. A program can load a library or read a file with no name in a case, so these stay. With `shipped`, it keeps each shipped program and archive. |
 | `cases_of(config, values, args)` | Gives each case of the groups that the run picks. |
-| `changed(args, run, write, prepared, uses, phases)` | Does the steps of a changed run, as *A changed run* tells. It gives the config, the variables, what `write` gave, the artifacts and the groups. With `phases`, it says the time of the steps 1 and 4. |
+| `changed(args, run, write, prepared, uses, phases)` | Does the steps of a changed run, as *A changed run* tells. It gives the config, the variables, what `write` gave, the artifacts and the groups. With `phases`, it says the time of the steps 1 and 4. Else it writes `the build of the <run> tree took <seconds> s`. |
 | `scoped(args, entries, key, names)` | Gives the exemptions whose `key` matches one of the names, with `*`. With no `--part` and no `--group`, it gives all the exemptions. |
 | `measured(args)` | Runs the command `test --branches`, as *The branches* tells. |
 | `tallied(args)` | Runs the command `test --leaks`, as *The leaks* tells. |
