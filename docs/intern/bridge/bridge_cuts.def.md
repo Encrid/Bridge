@@ -120,6 +120,7 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places.
 | `reload_left` | A reload takes a type that would keep the old layout of a field. |
 | `space_lost` | An image can state bytes that no gap and no owner holds. |
 | `tables_left` | An apply leaves the first table past the ones of the image as it was. |
+| `claim_turned` | A claim of the source ends the program if it holds. |
 | `slices_jobs` | The pool has room for the jobs of the systems only, and not for those of the slices. |
 | `trace_name_moves` | The end of a run gives the name of its system at another address than the begin. |
 | `image_asked` | An image leaves out the types that wait for a barrier. |

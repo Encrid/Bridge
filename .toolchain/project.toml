@@ -7,7 +7,7 @@ job_memory = 1073741824
 
 [test]
 no_inputs = 1
-refusal = '^Traceback \(most recent call last\):|ERROR: AddressSanitizer|ERROR: LeakSanitizer|runtime error:|Assertion failed:|Assertion .+ failed\.|^no rule .|^no (seed reached|seed in the file|messages in the documents|mode)'
+refusal = '^Traceback \(most recent call last\):|ERROR: AddressSanitizer|ERROR: LeakSanitizer|runtime error:|Assertion failed:|Assertion .+ failed\.|^no rule .|^the run with the cut \S+ passed [1-9]|^no (seed reached|seed in the file|messages in the documents|mode)'
 cases = "tests/shared/cases"
 timeout = 120
 copies = 2

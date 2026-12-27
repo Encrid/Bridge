@@ -24,7 +24,7 @@ The walk ends, since `doom_holder` puts each holder in the list once.
 - A load or a reload that fails gives back ids with no fold too: `docs/intern/storage/storage_ids_back.c.md`. No barrier placed them, so they hold no entry.
 - An image with an entry of a dead holder is refused. `walk_entity` counts 0 fields for a dead entity, so its list has no entry: `docs/intern/storage/storage_check_refs.c.md`. The fact `spoil_holder` of `tests/rules/rules_spoiled_facts.c` shows it.
 
-The test build claims it at each entry that `doom_holders` and `settle_target` read. The cut `forget_held` makes the claim false: `docs/intern/bridge/bridge_claim.c.md`.
+The test build claims it at each entry that `doom_holders` and `settle_target` read.
 
 ## An entry with another type
 
