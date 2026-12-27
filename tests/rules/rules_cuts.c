@@ -84,28 +84,30 @@ static bool has_ends(rules_try_t *t, const char *words)
 }
 
 /*
-** Seed n is cut n of the table, and a seed past the last starts again at the
+** Seed n is row n of the share, and a seed past the last starts again at the
 ** first. The rule of the run finds a fault with the cut. That it finds none in
 ** the same build with no cut is the claim of guarded and fenced. A crash is no
 ** fault that a rule found: it makes the seed fail with the name of the cut, and
 ** the next seeds run. A run that passes its limit ends as a crash does, and
-** seed 1 makes 1 run pass it. With the flag none, no run has a cut. With patient
+** seed 1 of the first share makes 1 run pass it. With the flag none, no run has a cut. With patient
 ** that run has its whole limit, with known each name is a cut, and with reached
 ** each run reaches what it says.
 */
-bool rules_cuts(rules_try_t *t)
+static bool run_share(rules_try_t *t, uint32_t share)
 {
     static uint32_t last;
     const cuts_entry_t *cuts;
-    const uint32_t count = cuts_list(&cuts);
-    const cuts_entry_t *c = &cuts[t->seed ? (t->seed - 1) % count : 0];
+    const uint32_t count = (cuts_list(&cuts) + CUTS_SHARES - 1 - share)
+        / CUTS_SHARES;
+    const cuts_entry_t *c = &cuts[share + CUTS_SHARES
+        * (t->seed ? (t->seed - 1) % count : 0)];
     const bool none = t->flag && !strcmp(t->flag, "none");
     int got;
 
     inputs_note_text(c->cut);
     last += t->seed == count;
-    rules_need("the last cut of the table", last);
-    if (t->seed == 1 && !has_ends(t, c->words))
+    rules_need("the last cut of the share", last);
+    if (t->seed == 1 && !share && !has_ends(t, c->words))
         return (false);
     got = run_whole(c->words, none ? "none" : c->cut);
     if (got == 1)
@@ -114,6 +116,21 @@ bool rules_cuts(rules_try_t *t)
         ? "crashes, is late or only reaches less with" : "does not notice",
         c->cut);
     return (false);
+}
+
+bool rules_cuts_first(rules_try_t *t)
+{
+    return (run_share(t, 0));
+}
+
+bool rules_cuts_second(rules_try_t *t)
+{
+    return (run_share(t, 1));
+}
+
+bool rules_cuts_third(rules_try_t *t)
+{
+    return (run_share(t, 2));
 }
 
 /*
@@ -157,12 +174,12 @@ bool rules_guarded(rules_try_t *t)
     return (run_part(t, parts, GUARDED_PARTS, &last));
 }
 
-/* The same claim for the other parts, but not for the 3 that run parts. */
+/* The same claim for the other parts, but not for those that run parts. */
 bool rules_fenced(rules_try_t *t)
 {
     static uint32_t last;
     const rules_part_t *parts;
-    const uint32_t count = rules_list_parts(&parts) - 3 - GUARDED_PARTS;
 
-    return (run_part(t, parts + GUARDED_PARTS, count, &last));
+    (void)rules_list_parts(&parts);
+    return (run_part(t, parts + GUARDED_PARTS, FENCED_PARTS, &last));
 }

@@ -133,6 +133,7 @@ def refusals(files, said):
 
 
 # A run selects each cut of bridge_cuts.def, and each name that a run selects is a cut. The sources have the same names.
+# A case runs each rule of rules_parts.c, so no share of the table of the cuts is left out.
 def cuts(files, _):
     listed = [name for line in files['src/bridge/bridge_cuts.def'].replace('\\\n', ' ').splitlines() if line.startswith('#define BRIDGE_CUTS_')
               for name in re.findall(r'\bX\((\w+)\)', line.split(')', 1)[1])]
@@ -147,4 +148,7 @@ def cuts(files, _):
             for name in re.findall(r'\bBRIDGE_CUT\((\w+)\)', text)}
     faults = ['the cut %s is selected by no run' % name for name in listed if name not in picks]
     faults += ['the cut %s is in the sources or in the list, and not in both' % name for name in used ^ set(listed)]
+    ruled = re.findall(r'"rule", "([\w-]+)"', files[CASES + 'rules.toml'])
+    parts = re.findall(r'^    \{ "([\w-]+)", "[\w-]+",', files['tests/rules/rules_parts.c'], re.M)
+    faults += ['no case runs the rule %s' % name for name in dict.fromkeys(parts) if name not in ruled]
     return faults + ['a run selects %s, which is no cut' % name for name in picks if name not in (*listed, 'none')]

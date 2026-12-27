@@ -40,6 +40,7 @@ CUTS = {
     'selected': (('for name in listed if name not in picks]', 'for name in ()]'),),
     'both': (('for name in used ^ set(listed)]', 'for name in set(listed) - used]'),),
     'unread': (('for name in used ^ set(listed)]', 'for name in used - set(listed)]'),),
+    'ruled': (('for name in dict.fromkeys(parts) if name not in ruled]', 'for name in ()]'),),
     'no cut': (("for name in picks if name not in (*listed, 'none')]", 'for name in ()]'),),
 }
 GIVEN = {}
@@ -144,7 +145,7 @@ def plant_refusals(files, said, at, kind, one, two):
 
 def plant_cuts(files, said, at, kind, one, two):
     table, listed = 'tests/rules/rules_cuts_table.c', 'src/bridge/bridge_cuts.def'
-    name, place = 'planted_%d' % at, of(('cut', 'source', 'row', 'false', 'none', 'dropped', 'dropped'), kind)
+    name, place = 'planted_%d' % at, of(('cut', 'source', 'row', 'false', 'none', 'rule', 'dropped', 'dropped'), kind)
     if place == 'cut':
         files[listed] = files[listed].replace('_ABI(X) X(', '_ABI(X) X(%s) X(' % name, 1)
         return ['the cut %s is selected by no run' % name, 'the cut %s is in the sources or in the list, and not in both' % name], said
@@ -155,6 +156,10 @@ def plant_cuts(files, said, at, kind, one, two):
         files[table] += '\n    { "%s", "world --seeds 1" },\n' % ('none' if place == 'none' else name)
         return ['a run selects %s, which is no cut' % name] * (place == 'row'), said
     path = checks.CASES + 'rules.toml'
+    if place == 'rule':
+        rule = of(list(dict.fromkeys(re.findall(r'"rule", "([\w-]+)"', files[path]))), one)
+        files[path] = files[path].replace('"rule", "%s"' % rule, '"rule", ""')
+        return ['no case runs the rule %s' % rule], said
     if place == 'false':
         files[path] += '\n[[case]]\nname = "a"\n' + of((
             'false = { run = ["rules", "--cut", "%s"] }\n', 'false = [{ run = ["rules", "--cut", "%s"] }]\n',

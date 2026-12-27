@@ -26,7 +26,7 @@ run = ["{out}/storage{exe}"]
 sweep = ["calloc"]
 claims = { status = 0 }
 rows = [
-    { name = "a-type-that-is-refused-for-memory-leaves-each-count-of-storage-as-it-was", in = "undo", claims = { inputs = true, line = ["alive"], matches = ["(storage [1-6] refused [3-9] [3-9] [03-9]\\s+){6}"], lacks = ["FAIL"] }, false = "guards" },
+    { name = "a-type-that-is-refused-for-memory-leaves-each-count-of-storage-as-it-was", in = "undo", claims = { inputs = true, line = ["alive"], matches = ["(storage [1-5] refused [3-9] [3-9] [3-9]\\s+){5}storage 6 refused [3-9] [3-9] 0\\s"], lacks = ["FAIL"] }, false = "guards" },
 ]
 
 [[case]]
