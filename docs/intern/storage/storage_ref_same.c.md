@@ -34,7 +34,7 @@ The match does not check that each field names a live entity. The count check co
   A field of an old generation thus never matches an entry of the new one.
 - So a field that names a dead entity has no entry. Its target counts in the fields but not in the entries, and the match fails. The second pass then clears the field or dooms the holder.
 
-The rule case `storage_refs_same-keeps-the-entries-of-a-full-rebuild-by-rule` writes fields that name dead entities, and destroys targets of holders that no edit touches. It passes its 200 seeds with and without a check of life.
+The parts `world` and `turned` write fields that name dead entities, and destroy targets of holders that no edit touches.
 
 ## Functions
 

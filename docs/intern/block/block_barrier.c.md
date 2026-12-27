@@ -6,12 +6,12 @@ This file runs the barrier: what happens between two phases, in an order that ne
 ## The steps of a barrier
 
 1. to 5. `block_apply` applies the queues and writes the views: `docs/intern/block/block_apply.c.md`, *The steps of an apply*.
-6. The observers of what changed run in their phase: `docs/intern/abi/abi_system.c.md`, *observe*.
+6. The observers of what changed run in their phase: `docs/intern/abi/abi_system.c.md`, *observe*. This run adds 1 to `ticks`, so a later level sees the marks of this barrier.
 7. `schedule_clear_triggered` leaves no observer pending, and the count of lifecycle calls goes back to 0.
 8. The failure budgets of each module with work are settled: `src/schedule/schedule_account.c`.
 9. The log ring of each module with work is drained to the sink: `docs/intern/block/block_log.c.md`, *The log ring*.
 10. The work list keeps the modules that still have work: `docs/intern/block/block_work.c.md`.
-11. The count of barriers goes up by 1, and so does `ticks`. A later level sees the marks of this barrier.
+11. The count of barriers goes up by 1.
 
 Steps 1 and 8 first sort the work list: `docs/intern/block/block_sort.c.md`.
 An exclusive system runs steps 1 to 5 alone at each change: `docs/intern/abi/abi_now.c.md`.

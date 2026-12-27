@@ -4,6 +4,7 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include "bits.h"
+#include "bridge_cut.h"
 #include "schedule.h"
 
 static uint32_t hand_word(schedule_pass_t *pass, uint32_t first, uint64_t word,
@@ -62,6 +63,8 @@ void schedule_run_triggered(schedule_pass_t *pass)
     uint32_t words = bits_words(w->job_count);
     uint32_t level = UINT32_MAX;
 
+    if (BRIDGE_CUT(barrier_unticked) && !w->triggered)
+        return;
     for (uint32_t i = 0; i < words; i++)
         bits[i] = 0;
     for (const bridge_system_t *s = w->triggered; s; s = s->next_triggered)

@@ -19,6 +19,9 @@ Then `hand_word` walks the bits in their order. A build sorts the jobs by level 
 It hands each job once, a level at a time, as a phase does.
 So a barrier with no triggered observer runs no job, and visits no observer.
 
+Last, it calls `schedule_run_batch`, also with an empty list. That call makes the only tick of a barrier.
+A barrier with no observer must thus not skip it. The next writes would get the stamps of this barrier, and a delta from its tick would leave them out.
+
 ## Functions
 
 | Function | Result |
