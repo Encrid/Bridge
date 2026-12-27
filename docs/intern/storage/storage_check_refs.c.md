@@ -4,7 +4,7 @@ This file checks the lists of the references, for `docs/intern/storage/storage_c
 
 ## The checks
 
-Each list of a holder holds only entries in use with that holder. Each list of a target holds only entries in use with that target.
+Each list of a holder holds only entries in use with that holder. Each list of a target holds only entries in use with that target, and the target is alive.
 The `t_prev` of each entry of a target list names the entry before it, and the head names the last entry.
 The free list holds only free entries. No walk goes past `ref_high` steps, so a loop ends the walk.
 
