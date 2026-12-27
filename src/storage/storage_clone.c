@@ -66,8 +66,8 @@ static void place_pair(storage_t *r, clone_group_t *g, uint32_t i)
         return;
     }
     place_one(r, to);
-    if (folded & DESTROYED || (!is_alive(r, pair[0])
-        && !BRIDGE_CUT(storage_clone_stray)))
+    if (folded & DESTROYED || !(is_alive(r, pair[0])
+        + BRIDGE_CUT(storage_clone_stray)))
         return;
     BRIDGE_CLAIM((uint32_t)pair[0] < r->high);
     if (is_chained(r, pair[0]))

@@ -10,6 +10,30 @@ BridgeC = "Bridge"
 plugin = "module"
 plugins = "modules"
 
+[[leaks.exception]]
+case = "rule: each cut of the code breaks the run of its rule"
+kind = "os_reserve"
+count = 7
+why = "The cut shared_held keeps the shared memory of each of the 7 worlds of its run, which is the fault that its rule finds."
+
+[[leaks.exception]]
+case = "rule: each cut of the code breaks the run of its rule"
+kind = "memory"
+count = 9
+why = "The cut pool_held keeps the pool of the threads at the end of its run, which is the fault that its rule finds: 9 blocks."
+
+[[leaks.exception]]
+case = "rule: each cut of the code breaks the run of its rule"
+kind = "os_thread_start"
+count = 2
+why = "The cut pool_held keeps the pool of the threads at the end of its run: 2 threads."
+
+[[leaks.exception]]
+case = "rule: each cut of the code breaks the run of its rule"
+kind = "os_event_create"
+count = 5
+why = "The cut pool_held keeps the pool of the threads at the end of its run: 5 events."
+
 [[branches.exception]]
 path = "src/bridge/bridge_destroy.c"
 line = 63
@@ -25,13 +49,6 @@ side = "true"
 why = "Each kind of a field has its seeder in the table, and schema_set_type refuses each other kind: docs/intern/config/config_field.c.md. The check guards a call through a null pointer."
 
 [[branches.exception]]
-path = "src/module/module_slices.c"
-line = 22
-col = 12
-side = "false"
-why = "The first declare or find of a module makes the set, and no case gives slices to a module that names no type and has no memory left. The check guards the writes of storage_let_use, which has no test of its own."
-
-[[branches.exception]]
 path = "src/schedule/schedule_names.c"
 line = 31
 col = 13
@@ -40,17 +57,17 @@ why = "Bridge registers no system that has no full name: src/abi/abi_subscriber_
 
 [[branches.exception]]
 path = "src/storage/storage_make.h"
-line = 36
+line = 37
 col = 9
 side = "true"
 why = "A table needs an id only below [budget] tables, and the room of the ids is that budget and the sparse sets, so an id is always left. The check guards the arrays of the tables."
 
 [[branches.exception]]
 path = "src/storage/storage_make.h"
-line = 101
+line = 103
 col = 9
 side = "false"
-why = "The id is 0 only if take_table_id has none left, which no world reaches: the exception for line 36 of this file. The check guards the table with the id 0."
+why = "The id is 0 only if take_table_id has none left, which no world reaches: the exception for line 37 of this file. The check guards the table with the id 0."
 
 [[branches.exception]]
 path = "src/storage/storage_seeded.c"
@@ -75,7 +92,7 @@ why = "Each type that Bridge declares has a name. The check guards the compariso
 
 [[branches.exception]]
 path = "src/storage/storage_spans.c"
-line = 104
+line = 102
 col = 21
 side = "true"
 why = "The first publish of a module comes with its load, which moves the layout, and that publish writes each span and sets the end. The check guards the place where a later publish begins."
