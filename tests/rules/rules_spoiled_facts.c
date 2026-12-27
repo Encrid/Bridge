@@ -148,6 +148,23 @@ static bool spoil_index(rules_bytes_t *b, const spoil_marks_t *m)
     return (true);
 }
 
+/* The place of an entity is in the table of a sparse set. */
+static bool spoil_seat(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    uint32_t *index = spoil_body(*b, 2, &len);
+    uint32_t t = 0;
+    const uint32_t *p = find_table(*b, true, &t);
+
+    (void)m;
+    for (uint32_t e = 1; p && e < index[0]; e++)
+        if (index[2 + 3ull * e] && index[2 + 3ull * e] != NONE) {
+            index[2 + 3ull * e] = t;
+            return (true);
+        }
+    return (false);
+}
+
 /* An entity of the index is a husk, and it cannot be one. */
 static bool mark_husk(rules_bytes_t *b, uint32_t e)
 {
@@ -526,6 +543,7 @@ static bool spoil_items_low(rules_bytes_t *b, const spoil_marks_t *m)
 
 static const spoil_fact_t FACTS[] = {
     { spoil_index, "its entity index is empty or longer than" },
+    { spoil_seat, "an entity of the index is not where its table" },
     { spoil_husk, "an entity of the index is not where its table" },
     { spoil_husk_zero, "an entity of the index is not where its table" },
     { spoil_given_zero, "a direct-indexed cell is given to no live" },
