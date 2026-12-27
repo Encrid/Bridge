@@ -293,7 +293,11 @@ static const cuts_entry_t CUTS[] = {
     { "stake_bare", "staked --seeds 8" },
     { "owned_room", "ranged --seeds 8" },
     { "page_returned", "returned --seeds 8" },
-    { "reserve_left", "dropped --seeds 8" }
+    { "reserve_left", "dropped --seeds 8" },
+    { "holder_single", "sought --seeds 1" },
+    { "type_texts", "filled --seeds 8" },
+    { "switch_stopped", "listed --seeds 2" },
+    { "others_none", "found --seeds 1" }
 };
 
 uint32_t cuts_list(const cuts_entry_t **cuts)

@@ -130,3 +130,7 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `owned_room` | The rows of access start in the last range of the list of the owned ranges. |
 | `page_returned` | A delta counts the page after the last id too, if ids were there that a failed init gave back. |
 | `reserve_left` | An entity that finds no table still asks for its rows in the sparse sets. |
+| `holder_single` | The holder of an entity that a singleton holds has the id 1, and not 0. |
+| `type_texts` | The blocks of a type that goes stay in the heap. |
+| `switch_stopped` | A world that has stopped refuses to turn a system on or off. |
+| `others_none` | The refusal of another storage layout names no other module that declares the type. |
