@@ -3,6 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bridge_cut.h"
 #include "storage.h"
 #include "storage_read.h"
 
@@ -77,8 +78,8 @@ static void read_heap(bridge_world_t *w, image_in_t *in)
     uint32_t dying = image_u32(in);
     uint32_t doomed = 0;
 
-    if (!image_check(in, count <= w->heap.room, "its heap has more blocks "
-        "than the heap holds"))
+    if (!image_check(in, count + BRIDGE_CUT(heap_full) <= w->heap.room,
+        "its heap has more blocks than the heap holds"))
         return;
     in->last = 0;
     for (uint32_t i = 0; i < count && !in->why; i++)
