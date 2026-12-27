@@ -35,7 +35,6 @@ static int apply_now(bridge_world_t *w, const void *at, uint64_t len)
     if (refused)
         say_error(w, "the image is refused: %s", why);
     rebuild_work(w);
-    schedule_mark_all(w);
     (void)schedule_build(w, why, sizeof(why));
     w->layout_moved = 1;
     block_publish_all(w);

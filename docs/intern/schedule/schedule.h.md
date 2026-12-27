@@ -173,7 +173,6 @@ One phase that `schedule_run` runs.
 | `schedule_gather_group` | Gives the group of a phase: `docs/intern/schedule/schedule_group.c.md`, *Functions*. |
 | `schedule_set_levels` | Gives the levels of a group: `docs/intern/schedule/schedule_levels.c.md`, *Functions*. |
 | `schedule_is_neighbor` | Tells whether two systems are neighbors: `docs/intern/schedule/schedule_marks.c.md`, *Functions*. |
-| `schedule_mark_neighbors` | Marks the neighbors of a system dirty: `docs/intern/schedule/schedule_marks.c.md`, *Functions*. |
 | `schedule_leave_module` | Marks the neighbors of the systems of a module, and takes them out of the index: `docs/intern/schedule/schedule_marks.c.md`, *Functions*. |
 | `schedule_mark_all` | Marks each system for a build of the whole schedule: `docs/intern/schedule/schedule_marks.c.md`, *Functions*. |
 | `schedule_index_system` | Puts a system into the index of the components: `docs/intern/schedule/schedule_uses.c.md`, *Functions*. |
