@@ -903,7 +903,7 @@ Each number of the budget is the module's own. `persistent` of the rows sums to 
 | Field | Content |
 | --- | --- |
 | `identity` | The identity of the module. |
-| `persistent` | The bytes of the persistent arena that the module reserved at its load. |
+| `persistent` | The bytes of the persistent arena that the module holds now. A reload that states more adds to them, and an image brings its own number. |
 | `systems` | The systems that the module registered. |
 | `observers` | The observers that the module registered. |
 | `entities` | The entity ids that the module holds for its next spawns, in each of its slices. |
@@ -1030,7 +1030,7 @@ From the sink, the result is 1, with no record.
 | `count` | How many modules the list holds. A reload of one module is a list of one. |
 
 1. Bridge checks each config as a load does. Each module must allow `hot_reload`, and stay on its backend.
-2. The share of the arena of each module grows to the new `persistent`.
+2. The share of the arena of each module grows to the new `persistent`, if it is smaller. An image can bring a share that is larger, and that share stays.
 3. The systems of each old instance stand aside.
 4. The backend makes a new image, a new instance and a new private memory for each.
 5. Bridge calls `reload` of each new instance under `reload_timeout`. It declares and registers as `init` did.
