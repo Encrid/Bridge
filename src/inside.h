@@ -94,9 +94,9 @@ typedef struct {
     bool writes;
     bool filters;
     enum bridge_oper stated;
-    uint16_t follows;
-    uint16_t field;
+    uint32_t follows;
     uint32_t size;
+    uint16_t field;
 } system_term_t;
 
 struct system_use {

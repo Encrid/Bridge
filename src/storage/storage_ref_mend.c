@@ -47,8 +47,7 @@ void storage_mend_refs(storage_t *r)
             storage_settle_target(r, index);
     storage_doom(r);
     for (uint32_t e = 1; e < r->ref_high; e++)
-        BRIDGE_CLAIM(r->refs[e].type == REF_FREE
-            || is_alive(r, r->refs[e].target));
+        BRIDGE_CLAIM(is_settled(r, e));
     count_all(r);
 }
 
