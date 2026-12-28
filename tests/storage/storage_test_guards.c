@@ -70,7 +70,7 @@ enum storage_test_end storage_test_call_guards(storage_test_t *t)
     uint8_t buf[256] = {};
     bridge_world_t w = { .shared = buf + 100, .shared_len = 100 };
     module_t m = { .queue = buf, .queue_room = sizeof(buf) };
-    const change_t ch = {};
+    change_t ch = {};
     bridge_artifact_t a = storage_test_state(ONE_MORE_PATH, 6, 1 << 20,
         1 << 20);
     const size_t kept = t->w->shared_len;
@@ -78,7 +78,7 @@ enum storage_test_end storage_test_call_guards(storage_test_t *t)
     printf("offset null %u below %u above %u inside %u\n",
         block_get_offset(&w, nullptr), block_get_offset(&w, buf + 50),
         block_get_offset(&w, buf + 250), block_get_offset(&w, buf + 150));
-    printf("queued %d: %s\n", !queue_change(&m, &ch, nullptr), m.why);
+    printf("queued %d: %s\n", !queue_change(&m, &ch, 0, nullptr), m.why);
     t->w->shared_len = 0;
     printf("loaded %d\n", !bridge_load(t->w, &a));
     t->w->shared_len = kept;

@@ -116,6 +116,7 @@ static bool run_seed(const char *name, rules_rule_fn_t run, rules_try_t *t,
     plan_room.leaves = false;
     if (plan_room.vast)
         plan_drop_libraries();
+    cut_begin();
     inputs_start();
     inputs_go_on(BACK & kind);
     begun++;

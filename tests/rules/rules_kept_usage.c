@@ -377,5 +377,5 @@ bool rules_usage(rules_try_t *t)
     if (ok && !u.gaps)
         ok = kept_fail(t, "no unload left a gap");
     plan_close(&u.w);
-    return (ok && try_spans(t));
+    return (ok && try_spans(t) && rules_kept_pieces(&r, t));
 }

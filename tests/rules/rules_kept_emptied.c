@@ -361,7 +361,7 @@ bool rules_emptied(rules_try_t *t)
             && (i % 8 != 7 || follow_peer(&s, i, t))
             && (rules_below(&r, 3) || follow_mate(&s, &mate, t));
     }
-    ok = ok && drop_seer(&s, &kept, t);
+    ok = ok && drop_seer(&s, &kept, t) && kept_chain(&r, t);
     plan_close(&mate.w);
     plan_close(&s.w);
     for (uint32_t i = 0; i < 4; i++)

@@ -25,6 +25,7 @@ static _Atomic int64_t held;
 static _Atomic int64_t heap;
 static _Atomic int32_t lent;
 static uint64_t limit;
+static bool are_hollow;
 static _Atomic uint64_t refused;
 
 void guard_close(bool closed)
@@ -55,6 +56,16 @@ int64_t guard_held(void)
 int64_t guard_heap(void)
 {
     return (heap);
+}
+
+void guard_hollow(bool hollow)
+{
+    are_hollow = hollow;
+}
+
+bool guard_is_hollow(size_t len)
+{
+    return (are_hollow && len >= GUARD_VAST);
 }
 
 void guard_lend(int32_t count)
@@ -96,7 +107,9 @@ static uint8_t *take(size_t len)
     const bool wide = limit && len > limit;
     const size_t pages = wide || room < len ? 0 : round_up(room
         + sizeof(guard_head_t), guard_page());
-    uint8_t *base = pages > room ? guard_map(pages) : nullptr;
+    const size_t has = len < GUARD_VAST ? pages : round_up(pages - room
+        + GUARD_HAS, guard_page());
+    uint8_t *base = pages > room ? guard_map(pages, has) : nullptr;
     uint8_t *at;
 
     guard_note();
@@ -106,7 +119,8 @@ static uint8_t *take(size_t len)
     at = base + pages - room;
     memcpy(at - sizeof(guard_head_t), &(guard_head_t){ len, pages, MARK },
         sizeof(guard_head_t));
-    memset(at + len, SLACK, room - len);
+    if (len < GUARD_VAST)
+        memset(at + len, SLACK, room - len);
     heap += (int64_t)len;
     return (at);
 }
@@ -118,7 +132,8 @@ static guard_head_t get_head(const uint8_t *at)
     memcpy(&head, at - sizeof(head), sizeof(head));
     if (head.mark != MARK)
         stop("a write before a block, or the free of no block,", 0);
-    for (size_t i = head.len; i < round_up(head.len, STEP); i++)
+    for (size_t i = head.len; head.len < GUARD_VAST
+        && i < round_up(head.len, STEP); i++)
         if (at[i] != SLACK)
             stop("a write past a block", head.len);
     return (head);
@@ -129,7 +144,7 @@ void *guard_malloc(size_t len)
     uint8_t *at = take(len);
 
     if (at)
-        memset(at, UNSET, len);
+        memset(at, UNSET, len < GUARD_VAST ? len : 0);
     return (at);
 }
 
@@ -148,6 +163,7 @@ void *guard_realloc(void *at, size_t len)
     if (!at || !to)
         return (to);
     had = get_head(at).len;
+    had = had < GUARD_VAST ? had : GUARD_HAS;
     memcpy(to, at, had < len ? had : len);
     guard_free(at);
     return (to);

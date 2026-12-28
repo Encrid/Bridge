@@ -18,7 +18,15 @@
 ** The bytes of malloc hold a pattern, so a read of a byte that nobody wrote
 ** gives a wrong value and not a 0. A reservation has 1 page more, which no
 ** write commits.
+**
+** A block of GUARD_VAST bytes or more takes only addresses: it has memory for
+** its first GUARD_HAS bytes, and an access past them ends the program. So a test
+** can state a room near the last size of 32 bits.
 */
+constexpr size_t GUARD_VAST = (size_t)1 << 30;
+constexpr size_t GUARD_HAS = 65'536;
+constexpr size_t GUARD_ENDS = (size_t)1 << 20;
+
 void *guard_malloc(size_t len);
 void *guard_calloc(size_t count, size_t each);
 void *guard_realloc(void *at, size_t len);
@@ -39,6 +47,13 @@ int64_t guard_held(void);
 /* The bytes of all blocks that Bridge holds. */
 int64_t guard_heap(void);
 
+/*
+** From now on a reservation that asks for the memory of GUARD_VAST bytes or more
+** gets it only for its first and its last GUARD_ENDS bytes, or no longer.
+*/
+void guard_hollow(bool hollow);
+bool guard_is_hollow(size_t len);
+
 /* The events and the threads that Bridge holds. */
 void guard_lend(int32_t count);
 int32_t guard_lent(void);
@@ -51,8 +66,11 @@ int32_t guard_lent(void);
 void guard_limit(uint64_t most);
 uint64_t guard_refused(void);
 
-/* Pages, with 1 more after them that has no access. nullptr with no room. */
-uint8_t *guard_map(size_t len);
+/*
+** Pages, with 1 more after them that has no access. nullptr with no room. The
+** pages of the first bytes, as many as has says, have memory.
+*/
+uint8_t *guard_map(size_t len, size_t has);
 void guard_unmap(uint8_t *base, size_t len);
 size_t guard_page(void);
 
@@ -61,8 +79,14 @@ size_t guard_page(void);
 
 static inline void *guard_reserve(size_t room, size_t len)
 {
-    void *at = os_reserve(room + guard_page(), len);
+    const bool hollow = guard_is_hollow(len);
+    const size_t last = (len - (hollow ? GUARD_ENDS : 0)) & ~(guard_page() - 1);
+    uint8_t *at = os_reserve(room + guard_page(), hollow ? GUARD_ENDS : len);
 
+    if (at && hollow && os_commit(at + last, len - last)) {
+        os_release(at, room + guard_page());
+        at = nullptr;
+    }
     guard_note();
     guard_hold(at ? (int64_t)room : 0);
     return (at);

@@ -35,10 +35,6 @@ typedef struct {
     bool grows;
 } undone_t;
 
-static const char *const WHO[UNDONE] = { "pa:one@0.1.0", "pb:two@0.1.0" };
-static const char *const WAS[UNDONE] = { "planned", "planned-two" };
-static const char *const NEXT[UNDONE] = { "planned-three", "planned-four" };
-
 static void fail_plan(plan_t *p, const undone_t *s, char x)
 {
     if (s->way == UNDONE_TYPE)
@@ -80,9 +76,9 @@ static bool load(undone_t *s)
     bool ok = !plan_open(&s->w);
 
     for (uint32_t i = 0; ok && i < s->count; i++) {
-        const plan_module_t m = { .identity = WHO[i], .file = WAS[i],
-            .guarded = true, .spawns = 8 };
+        plan_module_t m = plan_pair(i, false);
 
+        m.spawns = 8;
         make_plan(&p, s, i, false);
         ok = !plan_load(&s->w, &p, &m);
     }
@@ -99,7 +95,7 @@ static bool give(undone_t *s, uint32_t i, rules_rng_t *r)
     uint32_t n = 0;
 
     name[1] = (char)('a' + i);
-    if (bridge_spawn(s->w.h.w, WHO[i], ids, UNDONE_IDS))
+    if (bridge_spawn(s->w.h.w, plan_who[i], ids, UNDONE_IDS))
         return (false);
     for (uint32_t k = 0; k < UNDONE_IDS * UNDONE_TYPES; k++) {
         const uint32_t type = k % UNDONE_TYPES;
@@ -113,24 +109,20 @@ static bool give(undone_t *s, uint32_t i, rules_rng_t *r)
             name), ids[k / UNDONE_TYPES], &v[n] };
         n++;
     }
-    return (!bridge_write(s->w.h.w, WHO[i], e, n));
+    return (!bridge_write(s->w.h.w, plan_who[i], e, n));
 }
 
 static int reload(undone_t *s)
 {
-    static plan_stated_t made[UNDONE];
-    bridge_artifact_t a[UNDONE];
+    plan_module_t m[UNDONE];
     plan_t p[UNDONE];
 
     for (uint32_t i = 0; i < s->count; i++) {
-        const plan_module_t m = { .identity = WHO[i], .file = NEXT[i],
-            .reload = true, .guarded = true, .spawns = 8 };
-
+        m[i] = plan_pair(i, true);
+        m[i].spawns = 8;
         make_plan(&p[i], s, i, true);
-        plan_state(&made[i], &s->w, &p[i], &m);
-        a[i] = made[i].a;
     }
-    return (bridge_reload(s->w.h.w, a, s->count));
+    return (plan_reload(&s->w, p, m, s->count));
 }
 
 /* The systems of each module that ran in 1 phase. */
@@ -140,7 +132,7 @@ static bool count_runs(undone_t *s, uint32_t ran[UNDONE])
     if (bridge_run_phase(s->w.h.w, "update"))
         return (false);
     for (uint32_t i = 0; i < s->count; i++)
-        ran[i] = plan_count_said("ran", WHO[i]);
+        ran[i] = plan_count_said("ran", plan_who[i]);
     return (true);
 }
 

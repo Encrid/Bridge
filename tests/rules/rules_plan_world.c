@@ -18,6 +18,8 @@ constexpr uint32_t HELD = 16;
 
 plan_room_t plan_room;
 
+const char *const plan_who[2] = { "pa:one@0.1.0", "pb:two@0.1.0" };
+
 static const char FILLER[] = "zz:far@0.1.0";
 
 static struct {
@@ -224,6 +226,40 @@ int plan_load(plan_world_t *p, const plan_t *plan, const plan_module_t *m)
     if (m->reload)
         return (bridge_reload(p->h.w, &s.a, 1));
     return (bridge_load(p->h.w, &s.a) || plan_leave(p));
+}
+
+plan_module_t plan_pair(uint32_t i, bool next)
+{
+    static const char *const FILES[2][2] = { { "planned", "planned-two" },
+        { "planned-three", "planned-four" } };
+
+    return ((plan_module_t){ .identity = plan_who[i], .file = FILES[next][i],
+        .reload = next, .guarded = true });
+}
+
+/* Reloads 1 or 2 modules in 1 list, each with its plan. */
+int plan_reload(plan_world_t *p, const plan_t *plan, const plan_module_t *m,
+    uint32_t count)
+{
+    static plan_stated_t made[2];
+    bridge_artifact_t a[2];
+
+    for (uint32_t i = 0; i < count; i++) {
+        plan_state(&made[i], p, &plan[i], &m[i]);
+        a[i] = made[i].a;
+    }
+    return (bridge_reload(p->h.w, a, count));
+}
+
+/* Opens world i of 2 that are the same: 1 module, and count new entities. */
+bool plan_open_one(plan_world_t *w, uint32_t i, const plan_t *p, uint64_t *ids,
+    uint32_t count)
+{
+    const plan_module_t m = { .identity = plan_who[0], .file = i
+        ? "planned-two" : "planned" };
+
+    return (!plan_open(w) && !plan_load(w, p, &m) && (!count
+        || !bridge_spawn(w->h.w, m.identity, ids, count)));
 }
 
 /* Gives the index of the type of a name in the list, or UINT32_MAX. */

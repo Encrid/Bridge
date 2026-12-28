@@ -12,6 +12,13 @@
 constexpr uint64_t KEPT_FIRST = 1ull << 32;
 
 /*
+** The heap of the test build ends a block at a page in steps of 8 bytes:
+** tests/support/guard.c. So an array ends there for each size of its records if
+** its count is a multiple of 8.
+*/
+constexpr uint32_t KEPT_STEP = 8;
+
+/*
 ** A world of the rule changes: 8 entities, the types T0 and T1 in tables,
 ** the sparse sets T2 and T3, and a message that no list may name.
 */
@@ -123,6 +130,7 @@ bool rules_dropped(rules_try_t *t);
 bool rules_kept_parted(rules_rng_t *r, rules_try_t *t);
 bool rules_kept_topped(rules_rng_t *r, rules_try_t *t);
 bool rules_kept_edges(rules_rng_t *r, rules_try_t *t);
+bool rules_kept_pieces(rules_rng_t *r, rules_try_t *t);
 bool rules_kept_wide(rules_rng_t *r, rules_try_t *t);
 bool rules_kept_deleted(uint32_t turn, rules_rng_t *r, uint32_t *left,
     rules_try_t *t);
@@ -136,6 +144,7 @@ bool rules_systems(rules_try_t *t);
 bool rules_ranges(rules_try_t *t);
 bool rules_placed(rules_try_t *t);
 bool rules_emptied(rules_try_t *t);
+bool kept_chain(rules_rng_t *r, rules_try_t *t);
 bool rules_workers(rules_try_t *t);
 bool rules_usage(rules_try_t *t);
 

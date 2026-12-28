@@ -42,6 +42,7 @@ static const char *const SAYS[W_ROLES] = {
 
 constexpr uint32_t WRONGS = 29;
 constexpr uint32_t WRONG_HELD = 24;
+constexpr uint32_t WRONG_LENGTH = 10;
 static const char *const WRONG[WRONGS] = { "", "%", "9x", "-q", "Zq", "7",
     "0", "-1", ",", ";", "[", "]", "{", "}", "=", "(", "was", "struct",
     "Flag", "int8_t", "int32_t", "int64_t", "uint64_t", "float",
@@ -169,14 +170,25 @@ static bool spoil_end(worded_token_t *k, const char *word, rules_rng_t *r)
     return (true);
 }
 
+static const char *draw_wrong(const worded_t *w, rules_rng_t *r)
+{
+    const bool own = rules_below(r, 2);
+
+    if (own && w->breaks == W_ITEM)
+        return (WRONG[WRONG_HELD + rules_below(r, 3)]);
+    if (own && w->breaks == W_LIST_ENDS)
+        return (WRONG[WRONG_LENGTH]);
+    return (WRONG[rules_below(r, WRONGS)]);
+}
+
 /*
-** Puts a wrong word in a place of the role of the trial, if it has one. For
-** the items of a list, it is a type that no list holds in 1 of 2 trials.
+** Puts a wrong word in a place of the role of the trial, if it has one. In 1 of
+** 2 trials it is a type that no list holds, for the items of a list, and the
+** start of a length, for its end.
 */
 bool worded_spoil(worded_t *w, rules_rng_t *r)
 {
-    const char *word = WRONG[w->breaks == W_ITEM && rules_below(r, 2)
-        ? WRONG_HELD + rules_below(r, 3) : rules_below(r, WRONGS)];
+    const char *word = draw_wrong(w, r);
     worded_token_t *k = nullptr;
     uint32_t count = 0;
     char format[200];

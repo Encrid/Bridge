@@ -14,6 +14,7 @@ constexpr uint32_t ABI_BLOBS = 32;
 constexpr uint32_t ABI_BYTES = 64;
 constexpr uint32_t ABI_SCRATCH = 16384;
 constexpr uint32_t ABI_SCRATCH_AT = 152;
+static_assert(ABI_SCRATCH_AT == BRIDGE_HEADER_SPLIT);
 constexpr uint32_t ABI_BLOB = 0x7FFF0000u;
 constexpr uint32_t ABI_LAST_ID = 0x7FFE0000u;
 constexpr uint32_t ABI_LAST_HIGH = 0x7FFD0000u;

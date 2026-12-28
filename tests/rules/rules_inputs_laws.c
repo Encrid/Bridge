@@ -132,8 +132,9 @@ static void judge_image(bridge_world_t *w)
 ** and the messages, which stay for the host to the first barrier of its next
 ** call: docs/extern/bridge.h.md, *The messages*.
 ** A world that stopped has no checksum, and it unloads no module.
+** A new world that took an image calls it too: rules_inputs_peer.c.
 */
-static void judge_empty(bridge_world_t *w)
+void inputs_judge_empty(bridge_world_t *w)
 {
     static bridge_module_info_t list[LAWS_MODULES];
     bridge_budget_t b = {};
@@ -177,7 +178,7 @@ int inputs_destroy(bridge_world_t *w)
     if (w && inputs_moves()) {
         judge_image(w);
         inputs_rerun(w);
-        judge_empty(w);
+        inputs_judge_empty(w);
     }
     inputs_drop(w);
     inputs_drop_first(w);

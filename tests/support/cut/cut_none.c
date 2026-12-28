@@ -20,6 +20,10 @@ const char *cut_build(const char *set)
     return (path);
 }
 
+void cut_begin(void)
+{
+}
+
 uint64_t cut_work(void)
 {
     return (0);
@@ -59,6 +63,17 @@ bool cut_limit(uint64_t most)
 uint64_t cut_refused(void)
 {
     return (0);
+}
+
+bool cut_hollow(bool hollow)
+{
+    (void)hollow;
+    return (false);
+}
+
+bool cut_can(void)
+{
+    return (false);
 }
 
 /* Sets how far a barrier moves the tick. Gives whether this build can. */

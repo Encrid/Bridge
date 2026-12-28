@@ -18,10 +18,12 @@ static const char DRIFT[] = "drift:drift@0.1.0";
 
 /*
 ** Loads 300 entities with references, or with lists and a singleton. A
-** second module writes its share in each phase.
+** second module writes its share in each phase. The share of the first one is
+** used to the end of a chunk.
 */
 static bool load_drift(rules_world_t *s, uint64_t seed)
 {
+    static const uint8_t CHUNK[64];
     rules_rng_t r = { seed ^ 0xbf58476d1ce4e5b9ull };
     bridge_artifact_t a;
     bridge_artifact_t b;
@@ -33,7 +35,8 @@ static bool load_drift(rules_world_t *s, uint64_t seed)
     a.cfg.persistent = 1 << 16;
     host_state_guarded(&b, "beats:beats@0.1.0", "beats");
     b.cfg.persistent = 1024;
-    return (!bridge_load(s->h.w, &a) && !bridge_load(s->h.w, &b));
+    return (!bridge_load(s->h.w, &a) && !bridge_load(s->h.w, &b)
+        && bridge_alloc(s->h.w, DRIFT, CHUNK, sizeof(CHUNK)) > 0);
 }
 
 /*

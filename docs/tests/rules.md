@@ -67,9 +67,21 @@ Only the test build counts steps, so the program `rules` always reads 0. The rul
 The part `aging` needs a world that is older than 2^31 ticks. The test build moves the tick by 2^26 at each step: `docs/intern/bridge/bridge_ticks.c.md`.
 In the program `rules`, the tick passes one multiple of 2^29. The rule `hedged` runs `aging` in the test build with all its seeds, and holds this claim there.
 
+The part `barred` needs a module whose count of publishes passes the end of its 32 bits. The test build moves that count by an odd step: `docs/intern/bridge/bridge_ticks.c.md`.
+In the program `rules`, the count stays far below its end.
+
 The test build takes its memory from `tests/support/guard.c`. Each block ends at a page with no access, and a freed block loses its pages.
 So a read past a block ends the run. A byte that nobody wrote holds a pattern, and not a 0.
 That build also counts the bytes of its blocks, the bytes of its reservations, and its events and threads. After the last seed of a part, no world is there, and each count must be 0.
+
+The test build stops at each step of Bridge that C does not define, for example a shift past the width of a type.
+The variable `undefined` of `.toolchain/config/variables.toml` gives the options.
+
+A part can let that heap refuse each block of more bytes than a number: `cut_limit` of `tests/support/cut/cut.h`. So the part `changes` asks for an order of 2^31 - 1 pairs, and the system gives no memory for it.
+
+In that build, a block of 1 GiB or more takes only addresses. Its first 64 KiB have memory, and an access past them ends the run.
+So `tests/rules/rules_kept_vast.c`, in the part `changes`, states rooms of changes near 2^32 bytes with no such memory.
+A reservation of 1 GiB or more has memory only at its 2 ends, while a part asks for that by `cut_hollow`. So the same part loads a split module whose private memory ends near 4 GiB.
 
 The part `workers` loads and unloads a split module 4 times. From the second time on, the blocks of the world have the same bytes after each unload.
 

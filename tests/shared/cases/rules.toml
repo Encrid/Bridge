@@ -154,6 +154,8 @@ false = [
     { name = "the cut slices_jobs in the part slices", run = ["{out}/rules-cut{exe}", "slices", "--seeds", "2", "--cut", "slices_jobs"], crash = true },
     { name = "the cut shared_held in the part levels", run = ["{out}/rules-cut{exe}", "levels", "--seeds", "1", "--cut", "shared_held"] },
     { name = "the cut pool_held in the part slices", run = ["{out}/rules-cut{exe}", "slices", "--seeds", "1", "--cut", "pool_held"] },
+    { name = "the cut replaced_stays in the part versions", run = ["{out}/rules-cut{exe}", "versions", "--seeds", "4", "--cut", "replaced_stays"] },
+    { name = "the cut replaced_rows in the part versions", run = ["{out}/rules-cut{exe}", "versions", "--seeds", "2", "--cut", "replaced_rows"] },
 ]
 
 [[case]]
@@ -251,6 +253,7 @@ seeds = [1001, 1002]
 claims = { status = 0, inputs = true, line = ["the rule guarded holds"], lacks = ["FAIL"] }
 false = [
     { name = "the cut read_past in the part heir", run = ["{out}/rules-cut{exe}", "heir", "--seeds", "8", "--cut", "read_past"], crash = true },
+    { name = "the part guarded claim_turned", run = ["{out}/rules{exe}", "guarded", "--seeds", "1", "--from", "3", "--build", "{out}/rules-cut{exe}", "claim_turned"] },
 ]
 
 [[case]]
@@ -261,7 +264,7 @@ run = ["{out}/rules{exe}", "rule", "fenced", "--docs", "{root}/docs/extern", "--
 seeds = [1001, 1002]
 claims = { status = 0, inputs = true, line = ["the rule fenced holds"], lacks = ["FAIL"] }
 false = [
-    { name = "the cut read_past in the part heir of fenced", run = ["{out}/rules-cut{exe}", "heir", "--seeds", "8", "--cut", "read_past"], crash = true },
+    { name = "the part fenced relay_levels", run = ["{out}/rules{exe}", "fenced", "--seeds", "1", "--from", "15", "--build", "{out}/rules-cut{exe}", "relay_levels"] },
 ]
 
 [[case]]
@@ -272,7 +275,7 @@ run = ["{out}/rules{exe}", "rule", "hedged", "--docs", "{root}/docs/extern", "--
 seeds = [1001, 1002]
 claims = { status = 0, inputs = true, line = ["the rule hedged holds"], lacks = ["FAIL"] }
 false = [
-    { name = "the cut read_past in the part heir of hedged", run = ["{out}/rules-cut{exe}", "heir", "--seeds", "8", "--cut", "read_past"], crash = true },
+    { name = "the part hedged storage_clone_stray", run = ["{out}/rules{exe}", "hedged", "--seeds", "1", "--from", "5", "--build", "{out}/rules-cut{exe}", "storage_clone_stray"] },
 ]
 
 [[case]]
@@ -283,7 +286,7 @@ run = ["{out}/rules{exe}", "rule", "walled", "--docs", "{root}/docs/extern", "--
 seeds = [1001, 1002]
 claims = { status = 0, inputs = true, line = ["the rule walled holds"], lacks = ["FAIL"] }
 false = [
-    { name = "the cut read_past in the part heir of walled", run = ["{out}/rules-cut{exe}", "heir", "--seeds", "8", "--cut", "read_past"], crash = true },
+    { name = "the part walled slices_jobs", run = ["{out}/rules{exe}", "walled", "--seeds", "1", "--from", "5", "--build", "{out}/rules-cut{exe}", "slices_jobs"] },
 ]
 
 # The bytes of an image are the same on each system. A new hash needs 2 proofs first. The image of the last

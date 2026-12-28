@@ -17,6 +17,13 @@ const char *cut_build(const char *set)
     return (set);
 }
 
+static _Atomic uint32_t begun;
+
+void cut_begin(void)
+{
+    begun++;
+}
+
 uint64_t cut_work(void)
 {
     return (bridge_work_done());
@@ -58,18 +65,29 @@ uint64_t cut_refused(void)
     return (guard_refused());
 }
 
+bool cut_hollow(bool hollow)
+{
+    guard_hollow(hollow);
+    return (guard_is_hollow(GUARD_VAST) == hollow);
+}
+
+bool cut_can(void)
+{
+    return (true);
+}
+
 /* Sets how far a barrier moves the tick. Gives whether this build can. */
 bool cut_ticks(uint32_t step)
 {
     bridge_ticks_set(step);
-    return (true);
+    return (bridge_ticks_step() == step);
 }
 
 /* Sets how far a publish moves the count of a module, as cut_ticks. */
 bool cut_publishes(uint32_t step)
 {
     bridge_publishes_set(step);
-    return (true);
+    return (bridge_publishes_step() == step);
 }
 
 typedef struct {
@@ -80,16 +98,20 @@ typedef struct {
 static void end_late(void *arg)
 {
     const cut_limit_t *limit = arg;
+    uint32_t seed;
 
-    host_wait_seconds(limit->seconds);
-    printf("the run with the cut %s passed %u seconds\n", limit->cut,
-        limit->seconds);
+    do {
+        seed = begun;
+        host_wait_seconds(limit->seconds);
+    } while (seed != begun);
+    printf("a seed of the run with the cut %s passed %u seconds\n",
+        limit->cut, limit->seconds);
     fflush(stdout);
     _Exit(CUT_LATE);
 }
 
 /*
-** Ends the program if it runs for more than its seconds. So a cut that makes
+** Ends the program if a seed runs for more than its seconds. So a cut that makes
 ** a run hang ends only its own run, and the run of all cuts names it. A run with
 ** the cut none has the limit of its case only. With --late as the last word the
 ** limit is 0, and the program waits for its end.

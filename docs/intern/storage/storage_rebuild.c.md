@@ -14,7 +14,7 @@ No table is dirty before it, and no entity is doomed: each barrier leaves none. 
 
 The bytes of the hash have the size of an address: 2^30 places are 2^32 bytes.
 No claim reaches that size. It needs more than 5,000,000 tables with a `table_hash_fill` of 1, and the build then writes all the 4 GiB of the hash.
-So it also needs that memory: a block with only addresses does not do.
+So it also needs that memory: a block with only addresses, as in `tests/rules/rules_kept_vast.c`, does not do.
 
 ## Functions
 

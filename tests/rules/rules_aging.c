@@ -19,7 +19,9 @@
 ** last reference, the last block of the heap and the last chunk of the arena are
 ** in use, and keep what the start gave them. In half of the seeds, each table
 ** is in use too. In half of the seeds, 36 rounds take nothing, so the last take
-** gets older than 2^31 ticks.
+** gets older than 2^31 ticks. A system changes a text in place in the
+** middle of them, about 2^31 ticks before the next take, and back just after
+** that take. The next delta then holds that text.
 */
 constexpr uint32_t AGING_TYPES = 6;
 constexpr uint32_t AGING_PLAIN = 4;
@@ -32,7 +34,9 @@ constexpr uint32_t AGING_SHARE = 1064;
 constexpr uint32_t AGING_ROUNDS = 64;
 constexpr uint32_t AGING_LAGS = 3;
 constexpr uint32_t AGING_REST = 36;
+constexpr uint32_t AGING_TURN = 19;
 constexpr uint32_t AGING_STEP = 1u << 26;
+constexpr uint32_t AGING_TEXT = 8;
 constexpr uint32_t AGING_ROWS = 4;
 constexpr uint32_t AGING_POOL = 6;
 
@@ -117,6 +121,19 @@ static bool fill(aging_t *s)
     return (ok && !bridge_write(s->w.h.w, ME, e, n));
 }
 
+/* The text that only the system changes is a singleton, and in the heap. */
+static bool put_text(aging_t *s)
+{
+    struct {
+        bridge_text_t name;
+        char text[AGING_TEXT];
+    } v = { { sizeof(bridge_text_t), AGING_TEXT }, "abcdefg" };
+    const bridge_edit_t e = { BRIDGE_EDIT_ATTACH, plan_find_type(s->w.h.w,
+        "pa:Text"), 0, &v };
+
+    return (!bridge_write(s->w.h.w, ME, &e, 1));
+}
+
 static bool open_world(aging_t *s, uint32_t tick, rules_try_t *t)
 {
     static const uint32_t STORAGES[AGING_PLAIN] = { 1, 1, 2, 4 };
@@ -125,12 +142,16 @@ static bool open_world(aging_t *s, uint32_t tick, rules_try_t *t)
     char name[16];
     plan_t p = {};
 
+    plan_add(&p, "t 1 %u 8 4 pa:Text { bridge_text_t name; }",
+        (uint32_t)BRIDGE_SINGLETON);
     for (uint32_t k = 0; k < AGING_PLAIN; k++)
         plan_add(&p, "t 1 %u 4 4 pa:T%u { uint32_t v; }", STORAGES[k], k);
     plan_add(&p, "t 1 1 16 4 pa:T4 { uint32_t v; uint32_t w; bridge_text_t "
         "name; }");
     plan_add(&p, "t 1 1 8 8 pa:T5 { bridge_ref_clear_t to; }");
     plan_add(&p, "m %u 1", AGING_SHARE);
+    plan_add(&p, "s present 0.2.3 - -");
+    plan_add(&p, "w 0 0 1");
     s->w = (plan_world_t){ .wide = true, .set = set_full,
         .ud = &s->tables };
     (void)cut_ticks(s->step);
@@ -140,7 +161,7 @@ static bool open_world(aging_t *s, uint32_t tick, rules_try_t *t)
         (void)snprintf(name, sizeof(name), "pa:T%u", k);
         s->types[k] = plan_find_type(s->w.h.w, name);
     }
-    if (!fill(s))
+    if (!fill(s) || !put_text(s))
         return (kept_fail(t, "no full world: %s", plan_heard.error));
     if (tick && !kept_pass(&s->w, tick, t))
         return (false);
@@ -150,9 +171,10 @@ static bool open_world(aging_t *s, uint32_t tick, rules_try_t *t)
 
 /*
 ** 0 to 2 edits of a small part of the entities, and at times a spawn. The
-** strings and the references change in the first 3 entities only.
+** strings and the references change in the first 3 entities only. While the
+** text of the system waits for a take, no other string changes.
 */
-static bool play(aging_t *s, uint64_t draw)
+static bool play(aging_t *s, uint64_t draw, bool waits)
 {
     rules_rng_t r = { draw };
     bridge_edit_t e[2];
@@ -162,7 +184,8 @@ static bool play(aging_t *s, uint64_t draw)
     bool ok = rules_below(&r, 4) || !bridge_spawn(s->w.h.w, ME, &id, 1);
 
     for (uint32_t i = 0; i < n; i++) {
-        const uint32_t k = rules_below(&r, AGING_TYPES);
+        const uint32_t drawn = rules_below(&r, AGING_TYPES);
+        const uint32_t k = waits && drawn == AGING_PLAIN ? 0 : drawn;
         const uint32_t e_at = k >= AGING_PLAIN || rules_below(&r, 6)
             ? rules_below(&r, 3) : rules_below(&r, AGING_ENTITIES);
 
@@ -231,10 +254,15 @@ static bool play_round(aging_t s[2], uint32_t round, uint64_t draw,
     const uint32_t lag = 1 + (uint32_t)(draw >> 40) % AGING_LAGS;
     const uint32_t from = round > lag ? round - lag : 0;
     const bool rests = s[0].rests && round - AGING_LAGS < AGING_REST;
+    const bool waits = s[0].rests && round >= AGING_TURN && round <= AGING_LAGS
+        + AGING_REST;
+    const bool turns = round == AGING_TURN || round == AGING_LAGS + AGING_REST
+        + 1;
 
     for (uint32_t i = 0; i < 2; i++) {
         (void)cut_ticks(s[i].step);
-        if (!play(&s[i], draw))
+        if (!play(&s[i], draw, waits) || (turns && bridge_run_phase(s[i].w.h.w,
+            "present")))
             return (kept_fail(t, "no round: %s", plan_heard.error));
     }
     for (uint32_t i = 0; i < 2; i++)

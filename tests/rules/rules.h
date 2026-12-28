@@ -6,6 +6,8 @@
 #ifndef TEST_RULES_H
     #define TEST_RULES_H
 
+    #include <string.h>
+
     #include "host.h"
     #include "rules_inputs.h"
 
@@ -125,6 +127,14 @@ void rules_find_types(rules_world_t *s);
 void rules_close(rules_world_t *s, rules_try_t *t);
 bool rules_took_all(rules_try_t *t, bool ok, bool lists);
 void rules_frame(rules_world_t *s);
+static inline uint32_t rules_u32(const uint8_t *at)
+{
+    uint32_t v;
+
+    memcpy(&v, at, sizeof(v));
+    return (v);
+}
+
 bool rules_join(rules_world_t *s, rules_bytes_t image, rules_try_t *t);
 void rules_advance(rules_world_t *s, rules_rng_t *r, int frames);
 void rules_spawn(rules_world_t *s, rules_rng_t *r);
