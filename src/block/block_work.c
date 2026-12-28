@@ -72,5 +72,7 @@ void block_take_place(bridge_world_t *w, module_t *n, const module_t *old)
     for (uint32_t i = 0; n->workers && i + 1u < n->split; i++) {
         n->workers[i]->place = n->place + i + 1u;
         n->workers[i]->linked = true;
+        if (!BRIDGE_CUT(worker_short))
+            block_note_work(w, n->workers[i]);
     }
 }
