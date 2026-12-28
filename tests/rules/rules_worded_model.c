@@ -49,6 +49,10 @@ static const char *const WRONG[WRONGS] = { "", "%", "9x", "-q", "Zq", "7",
     "bridge_text_t", "bridge_ref_keep_t", "bridge_ref_clear_t", "head",
     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" };
 
+/* A number of 64 digits: a word has 63 at the most. */
+static const char LONG[] =
+    "0000000000000000000000000000000000000000000000000000000000000007";
+
 bool worded_is_name(const char *word)
 {
     const char c = word[0];
@@ -178,13 +182,16 @@ static const char *draw_wrong(const worded_t *w, rules_rng_t *r)
         return (WRONG[WRONG_HELD + rules_below(r, 4)]);
     if (own && w->breaks == W_LIST_ENDS)
         return (WRONG[WRONG_LENGTH]);
+    if (own && w->breaks == W_VALUE)
+        return (LONG);
     return (WRONG[rules_below(r, WRONGS)]);
 }
 
 /*
 ** Puts a wrong word in a place of the role of the trial, if it has one. In 1 of
 ** 2 trials it is a type that no list holds, for the items of a list, and the
-** start of a length, for its end.
+** start of a length, for its end. For the value of a constant it is a number that
+** is too long.
 */
 bool worded_spoil(worded_t *w, rules_rng_t *r)
 {

@@ -182,6 +182,7 @@ bool rules_full(rules_try_t *t)
     static uint32_t least;
     bool ok = true;
 
+    /* Only the first seed searches, so its records are others when alone. */
     if (!least)
         least = find_least(1);
     inputs_start();

@@ -148,7 +148,10 @@ static bool leaves(const backed_wants_t *x, bool left, const char *identity,
         late ? "late" : "in time", plan_heard.error));
 }
 
-/* The turn of the first record with the word, or the most. */
+/*
+** The turn of the first record with the word, or the most. The library counts the
+** turns of all seeds, so only the order of 2 turns has a meaning.
+*/
 static uint32_t find_turn(const char *word)
 {
     for (uint32_t i = 0; i < plan_heard.count && i < PLAN_HEARD; i++)

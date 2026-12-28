@@ -559,6 +559,18 @@ static bool spoil_gone(rules_bytes_t *b, uint32_t where, uint32_t word,
     return (true);
 }
 
+/* The last table with rows has the first number after the tables. */
+static bool spoil_rows_high(rules_bytes_t *b, uint32_t where, uint32_t word,
+    uint32_t more)
+{
+    const spoil_list_t *x = spoil_list_rows(*b);
+
+    (void)where;
+    if (x->count)
+        x->at[x->count - 1][word] = spoil_list_tables(*b)->count + more;
+    return (x->count != 0);
+}
+
 /* The last table that is gone is a live one in the list of the free ones. */
 static bool spoil_gone_live(rules_bytes_t *b, uint32_t where, uint32_t word,
     uint32_t more)
@@ -641,6 +653,7 @@ static const link_t LINKS[] = {
     { spoil_table, KEPT, 6, HIGH, "a table breaks a rule of the tables" },
     { spoil_table, FULL, 1, NONE, "a table of the rows differs from its" },
     { spoil_rows_twice, 0, 0, 0, "a table of the rows differs from its" },
+    { spoil_rows_high, 0, 0, 1, "a table of the rows differs from its" },
     { spoil_dead_bit, 0, 0, 1, "an entity of the index is not where" },
     { spoil_dead_bit, 1, 0, 1, "an entity of the index is not where" },
     { spoil_row_id, 4, 6, ZERO, "a row holds an id outside the entity" },

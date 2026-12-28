@@ -359,7 +359,11 @@ static const cuts_entry_t CUTS[] = {
     { "spare_unborn", "spoiled --seeds 1" },
     { "low_passes", "spoiled --seeds 1" },
     { "work_told", "workers --seeds 1" },
-    { "declare_rival", "swaps --seeds 1 --from 2" }
+    { "declare_rival", "swaps --seeds 1 --from 2" },
+    { "ring_exact", "ring --seeds 2" },
+    { "follows_narrow", "unfit --seeds 1" },
+    { "slice_alone", "spoiled --seeds 2" },
+    { "slice_takes", "placed --seeds 1" }
 };
 
 static_assert(sizeof(CUTS) / sizeof(*CUTS) == CUTS_COUNT);

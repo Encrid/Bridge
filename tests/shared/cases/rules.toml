@@ -91,7 +91,7 @@ false = [
 name = "rule: after each barrier the world, its lists and its records are those of a model of the calls, and only a stray write is told"
 process = "command"
 run = ["{out}/rules{exe}", "rule", "world", "--docs", "{root}/docs/extern", "--file", "{seeds}"]
-seeds = [1001, 1002]
+seeds = [1001, 1002, 30023]
 claims = { status = 0, inputs = true, line = ["the rule world holds"], lacks = ["FAIL"] }
 false = [
     { name = "the cut doom_husk in the part world", run = ["{out}/rules-cut{exe}", "world", "--seeds", "2", "--cut", "doom_husk"] },
@@ -142,7 +142,7 @@ false = [
 name = "rule: a phase runs each system 1 time, in the order that the model gives, and its answers give the records and the stop"
 process = "command"
 run = ["{out}/rules{exe}", "rule", "phase", "--docs", "{root}/docs/extern", "--file", "{seeds}"]
-seeds = [1001, 1002]
+seeds = [52, 1001, 1002, 30045, 30115]
 claims = { status = 0, inputs = true, line = ["the rule phase holds"], lacks = ["FAIL"] }
 false = [
     { name = "the cut order_cross_pairs in the part levels", run = ["{out}/rules-cut{exe}", "levels", "--seeds", "38", "--cut", "order_cross_pairs"] },
@@ -176,7 +176,7 @@ false = [
 name = "rule: a world that takes the images and the deltas of another is equal to it, and its deltas do not grow with the world"
 process = "command"
 run = ["{out}/rules{exe}", "rule", "peers", "--docs", "{root}/docs/extern", "--file", "{seeds}"]
-seeds = [292, 293, 1001, 1002]
+seeds = [292, 293, 1001, 1002, 30002, 30113, 30485, 50980, 51346, 55794, 70206, 88434]
 claims = { status = 0, inputs = true, line = ["the rule peers holds"], lacks = ["FAIL"] }
 false = [
     { name = "the part delta skip", run = ["{out}/rules{exe}", "delta", "--seeds", "8", "skip"] },
@@ -279,6 +279,8 @@ seeds = [1001, 1002]
 claims = { status = 0, inputs = true, line = ["the rule hedged holds"], lacks = ["FAIL"] }
 false = [
     { name = "the part hedged storage_clone_stray", run = ["{out}/rules{exe}", "hedged", "--seeds", "1", "--from", "5", "--build", "{out}/rules-cut{exe}", "storage_clone_stray"] },
+    { name = "the part hedged owned_narrow", run = ["{out}/rules{exe}", "hedged", "--seeds", "1", "--from", "14", "--build", "{out}/rules-cut{exe}", "owned_narrow"] },
+    { name = "the part hedged runs_narrow", run = ["{out}/rules{exe}", "hedged", "--seeds", "1", "--from", "14", "--build", "{out}/rules-cut{exe}", "runs_narrow"] },
 ]
 
 [[case]]

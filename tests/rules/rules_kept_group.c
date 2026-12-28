@@ -4,6 +4,7 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "rules_kept.h"
@@ -51,7 +52,9 @@ typedef struct {
 /*
 ** The states of each module before and after, the modules in the order of
 ** their load, how many of them the list holds, which names it has wrong or
-** not at all, and if it names the first one again. The module who is the one that is refused.
+** not at all, and if it names the first one again. The module who is the one
+** that is refused. The world can take its image of before the first phase after
+** that phase, so no find of a phase is left.
 */
 typedef struct {
     group_state_t state[2][GROUP];
@@ -61,6 +64,7 @@ typedef struct {
     bool blank;
     bool twice;
     bool old;
+    bool back;
     uint32_t first;
     uint32_t who;
     int64_t share[2][GROUP];
@@ -115,15 +119,56 @@ static void draw(group_t *g, rules_rng_t *r)
     g->pair[1] = (g->pair[0] + 1 + rules_below(r, GROUP - 1)) % GROUP;
 }
 
+/*
+** The first module finds pb:T0 in a phase, before another one declares it. A
+** world that goes back undoes that phase, and the new version of the first
+** module finds pb:T0 in its init. In the other worlds the declarer changes it:
+** one that declares pb:H first holds pb:T0 as it was, so it is refused.
+*/
+static void find_first(group_t *g, uint32_t turn)
+{
+    g->back = turn % 2;
+    g->first = g->state[0][1].way == GROUP_DECLARES ? 1 : 2;
+    g->state[0][g->first].way = GROUP_DECLARES;
+    for (uint32_t i = 0; i < GROUP; i++) {
+        g->state[0][i].late |= g->first > i;
+        g->state[0][i].nested &= g->first <= i;
+    }
+    g->state[0][0].way = GROUP_FINDS;
+    g->state[1][0].way = GROUP_FINDS;
+    g->state[1][0].late = false;
+    if (g->back)
+        return;
+    g->state[1][0].nested = false;
+    g->state[1][g->first] = (group_state_t){ .way = GROUP_DECLARES,
+        .nested = turn, .wide = true, .early = turn };
+    g->state[1][GROUP - g->first].nested &= !turn;
+    g->count = GROUP;
+    g->odd = 0;
+    g->twice = false;
+}
+
 static void set_share(bridge_module_config_t *cfg, void *ud)
 {
     cfg->persistent = *(int64_t *)ud;
 }
 
-/* A module that uses pb:T0, or its field in pb:H, and did not declare it. */
-static bool waits(const group_state_t *s)
+/* What module i does with pb:T0 at the time of the reload. */
+static enum group_way get_way(const group_t *g, uint32_t i)
 {
-    return (s->way == GROUP_FINDS || (s->way == GROUP_NONE && s->nested));
+    const group_state_t *s = &g->state[0][i];
+
+    return (g->back && s->late && s->way == GROUP_FINDS ? GROUP_NONE
+        : s->way);
+}
+
+/* A module that uses pb:T0, or its field in pb:H, and did not declare it. */
+static bool waits(const group_t *g, uint32_t i)
+{
+    const enum group_way way = get_way(g, i);
+
+    return (way == GROUP_FINDS || (way == GROUP_NONE
+        && g->state[0][i].nested));
 }
 
 /*
@@ -138,11 +183,11 @@ static void line_up(const group_t *g, uint32_t *line)
     for (uint32_t i = 0; i < g->count; i++)
         last = g->state[0][i].way == GROUP_DECLARES ? i : last;
     for (uint32_t i = 0; i < g->count; i++) {
-        if (i < last && waits(&g->state[0][i]))
+        if (i < last && waits(g, i))
             continue;
         line[n++] = i;
         for (uint32_t k = 0; i == last && k < last; k++)
-            if (waits(&g->state[0][k]))
+            if (waits(g, k))
                 line[n++] = k;
     }
 }
@@ -159,7 +204,7 @@ static bool fits(group_t *g)
 
     line_up(g, line);
     for (uint32_t i = g->count; i < GROUP; i++)
-        held = held || g->state[0][i].way || g->state[0][i].nested;
+        held = held || get_way(g, i) || g->state[0][i].nested;
     for (uint32_t i = 0; i < g->count; i++) {
         const group_state_t *s = &g->state[1][line[i]];
 
@@ -218,6 +263,7 @@ static bool open_world(plan_world_t *w, group_t *g, uint64_t *id)
     static const uint32_t SEVEN = 7;
     bridge_edit_t e = { .kind = BRIDGE_EDIT_ATTACH, .value = &SEVEN };
     static plan_t p;
+    rules_bytes_t b = {};
     plan_module_t m;
     bool ok = !plan_open(w);
 
@@ -226,9 +272,12 @@ static bool open_world(plan_world_t *w, group_t *g, uint64_t *id)
         ok = !plan_load(w, &p, &m);
     }
     e.type = plan_find_type(w->h.w, "pb:T0");
+    b = ok && g->back ? rules_take(w->h.w, -1) : b;
     ok = ok && !bridge_run_phase(w->h.w, "update")
+        && (!g->back || !bridge_apply_image(w->h.w, b.at, (uint64_t)b.len))
         && !bridge_spawn(w->h.w, IDENTITIES[g->order[g->first]], &e.id, 1)
         && !bridge_write(w->h.w, IDENTITIES[g->order[g->first]], &e, 1);
+    free(b.at);
     *id = e.id;
     return (ok);
 }
@@ -435,7 +484,8 @@ static bool try_ring(bool turned, bool late, bool own, rules_try_t *t)
     return (ok);
 }
 
-bool rules_kept_group(rules_rng_t *r, rules_try_t *t)
+/* Each world of an odd turn goes back, and the first 2 others are aimed too. */
+bool rules_kept_group(uint32_t turn, rules_rng_t *r, rules_try_t *t)
 {
     static uint32_t seen[2];
     static uint32_t led;
@@ -449,6 +499,8 @@ bool rules_kept_group(rules_rng_t *r, rules_try_t *t)
         true, t))
         return (false);
     draw(&g, r);
+    if (turn % 2 || turn < 3)
+        find_first(&g, turn);
     fit = fits(&g) && !g.odd && !g.twice;
     g.who = g.twice ? 0 : g.who;
     ok = try_turn(&g, TURNS[0], &end[0], t) && judge(&g, &end[0], fit, t);
@@ -462,7 +514,7 @@ bool rules_kept_group(rules_rng_t *r, rules_try_t *t)
             (unsigned long long)end[1].sum, end[1].why, end[0].gave,
             (unsigned long long)end[0].sum, end[0].why));
     seen[fit]++;
-    led += fit && g.first && g.state[0][0].way && g.first < g.count
+    led += fit && g.first && get_way(&g, 0) && g.first < g.count
         && g.state[1][g.first].way == GROUP_DECLARES
         && g.state[1][g.first].wide;
     rules_need("a group that is refused in each order", seen[0]);

@@ -8,7 +8,7 @@
 TEST(oa)
 {
     planned_tell(api, 0);
-    if (planned.gives == 2)
+    if (planned.gives & 2)
         planned_seek(api);
     return (planned_act(api, PLANNED_WATCHES + 0));
 }

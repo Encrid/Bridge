@@ -38,7 +38,8 @@
 ** - g <count> <stem> <kept> <gives>: the system sa finds the types <stem>0,
 **   <stem>1, ... at each run, and says "found" with how many gave a slot. If
 **   gives is 1, each slice of a split system gives the first type of the plan
-**   to a new entity. If it is 2, the observer oa finds them, and not sa.
+**   to a new entity. If it is 2, the observer oa finds them, and not sa. If it
+**   is 3, both are so.
 ** - l 1: each system of the letter s says "led" too, with the first 4
 **   types that have a column in its first span, as bits. With l 2, it says
 **   "carried" with the count of the entities that have the first type. With
@@ -166,7 +167,7 @@ typedef struct {
 ** untracked, stamps. A roomy one is wide, with room for 8 types of each
 ** storage layout. The function set changes the config as the last step. From
 ** plan_open to plan_close it holds the library of the module planned open, so a
-** load does not read the file again.
+** load does not read the file again. An aged world passed the tick 2^31.
 */
 typedef struct {
     host_t h;
@@ -184,6 +185,7 @@ typedef struct {
     bool roomy;
     bool untracked;
     bool filled;
+    bool aged;
     void *held;
 } plan_world_t;
 

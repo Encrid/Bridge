@@ -299,7 +299,10 @@ static bool has_none(const room_world_t *s, rules_try_t *t)
         "row of their type fits right after"));
 }
 
-/* The clones of a frame are there, or the record counts them. */
+/*
+** The clones of a frame are there, or the record counts them. The first entity
+** has room for its row in each world.
+*/
 static bool run_clones(room_world_t *s, rules_rng_t *r, rules_try_t *t)
 {
     static const char TEXT[] = "[budget] references of";
@@ -308,7 +311,7 @@ static bool run_clones(room_world_t *s, rules_rng_t *r, rules_try_t *t)
 
     s->clones = true;
     if (!open_with(s, s->refs ? 1 << 20 : kept_least(open_with, s, &s->w)
-        + 24 * rules_below(r, 60)))
+        + 24 * (1 + rules_below(r, 60))))
         return (s->clones = false, s->refs == 0);
     for (uint32_t i = 1; !t->why[0] && i <= ROOM_FRAMES; i++) {
         uint32_t has = 0;

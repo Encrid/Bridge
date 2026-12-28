@@ -69,6 +69,13 @@ const char *levels_name(uint32_t name);
 void levels_draw_module(levels_module_t *m, uint32_t which, rules_rng_t *r);
 void levels_draw_pairs(levels_pairs_t *p, const levels_state_t *s,
     rules_rng_t *r);
+
+/*
+** The pairs of the world without the first pair from the number from that 2 of
+** its systems need. The answer is false if it needs none.
+*/
+bool levels_drop_pair(levels_pairs_t *p, const levels_state_t *s,
+    uint32_t from);
 void levels_plan(const levels_module_t *m, plan_t *p);
 
 bool levels_judge_pairs(const levels_pairs_t *p, levels_refusal_t *no);

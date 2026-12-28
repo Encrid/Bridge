@@ -226,7 +226,8 @@ bool room_left(rules_try_t *t)
     rules_rng_t r = { t->seed ^ 0xa54ff53a5f1d36f1ull };
     bool ok = true;
 
-    s.cells = s.cells ? s.cells : find_cells(&s);
+    s = (left_t){};
+    s.cells = find_cells(&s);
     for (uint32_t i = 0; ok && i < LEFT_WORLDS; i++)
         ok = run_lists(&s, &r, &kept, t) && run_pair(&s, &r, &left, t);
     rules_need("a list that stays, as its entity has no room", kept);

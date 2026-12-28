@@ -16,6 +16,7 @@ static const char *const NAMES[USAGE_MODULES] = { "pa:one@0.1.0",
 typedef struct {
     plan_world_t w;
     bool loaded[USAGE_MODULES];
+    uint32_t spans[USAGE_MODULES];
     uint32_t alive;
     uint32_t gaps;
     bridge_budget_t last;
@@ -74,6 +75,16 @@ bool kept_usage(const host_t *h, bridge_budget_t *last, rules_try_t *t)
     return (judge_keys(&h->cfg.budget, last, &used, &most, t));
 }
 
+/* The spans that a module of the rule stated, and those told of any other. */
+static uint32_t get_spans(const usage_t *u,
+    const bridge_module_usage_row_t *row)
+{
+    for (uint32_t i = 0; i < USAGE_MODULES; i++)
+        if (!strcmp(row->identity, NAMES[i]))
+            return (u->spans[i]);
+    return (row->spans);
+}
+
 /* The ids that the modules hold and the entities alive are those of the world. */
 static bool judge(usage_t *u, rules_try_t *t)
 {
@@ -89,7 +100,8 @@ static bool judge(usage_t *u, rules_try_t *t)
         return (kept_fail(t, "bridge_usage gives an error"));
     for (int i = 0; i < n; i++) {
         entities += rows[i].entities;
-        if (rows[i].spans_peak > rows[i].spans || rows[i].pad)
+        if (rows[i].spans_peak > rows[i].spans || rows[i].pad
+            || rows[i].spans != get_spans(u, &rows[i]))
             return (kept_fail(t, "%s had %u bytes of spans, of %u, and a pad "
                 "of %u", rows[i].identity, rows[i].spans_peak, rows[i].spans,
                 rows[i].pad));
@@ -116,6 +128,8 @@ static bool load(usage_t *u, uint32_t i, rules_rng_t *r)
     a.cfg.split = last ? (uint8_t)(2 + rules_below(r, 3)) : 1;
     a.cfg.spawns = 1 + rules_below(r, 30);
     a.cfg.persistent = 1 + rules_below(r, 200);
+    a.cfg.spans += 8 * rules_below(r, 64);
+    u->spans[i] = a.cfg.spans;
     return (!bridge_load(u->w.h.w, &a) && !plan_leave(&u->w));
 }
 

@@ -81,6 +81,11 @@ void inputs_count_way(enum inputs_way way)
     ways[way]++;
 }
 
+uint64_t inputs_get_ways(enum inputs_way way)
+{
+    return (ways[way]);
+}
+
 uint64_t inputs_take_ways(enum inputs_way way)
 {
     const uint64_t n = ways[way];

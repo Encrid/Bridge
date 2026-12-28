@@ -50,6 +50,9 @@ constexpr uint32_t REFUSED_HELD = 3;
 constexpr uint32_t REFUSED_WHOLE = 1;
 constexpr uint32_t REFUSED_END = 576;
 
+/* The first id of the module with slices in a wide world. */
+constexpr uint32_t REFUSED_SLICED = 204;
+
 typedef struct refused refused_t;
 
 typedef struct {

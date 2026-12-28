@@ -122,8 +122,10 @@ static bool run_seed(const char *name, rules_rule_fn_t run, rules_try_t *t,
     plan_room.leaves = false;
     if (plan_room.vast)
         plan_drop_libraries();
+    plan_forget();
     cut_begin();
     inputs_start();
+    inputs_start_orphans();
     inputs_go_on(BACK & kind);
     begun++;
     running = true;
@@ -190,34 +192,51 @@ static void tell_ways(const char *name, const rules_part_t *part)
         rules_need("a world that goes back", back);
 }
 
+/* What the reloads of a part did until now, as the row of a part states it. */
+static uint32_t find_reloads(const char *name, uint64_t same[2],
+    uint64_t ended[3])
+{
+    uint32_t found = inputs_tell_peers(name, same) ? RULES_RELOADS : 0;
+
+    found |= inputs_tell_orphans(name, ended) ? RULES_ORPHANS : 0;
+    found |= ended[1] + ended[2] ? RULES_LONE : 0;
+    found |= older + inputs_get_ways(INPUTS_OLDER) ? RULES_OLDER : 0;
+    return (found);
+}
+
 /*
 ** Tells what became of the reloads of a part, and of its ways with orphans. The
 ** needs stand for what the part states, so they are there also when nothing of
 ** it began. A part that does more than it states is told too: else the row would
-** be silent when that ends.
+** be silent when that ends. Only the seeds of the row decide that, and they did
+** what fixed says.
 */
-static bool tell_reloads(const char *name, const rules_part_t *part)
+static bool tell_reloads(const char *name, const rules_part_t *part,
+    uint32_t fixed)
 {
     const uint32_t stated = part ? part->reloads : 0;
-    uint32_t found;
     uint64_t same[2];
-    uint64_t ended;
+    uint64_t ended[3];
+    const uint32_t found = find_reloads(name, same, ended);
 
-    found = inputs_tell_peers(name, same) ? RULES_RELOADS : 0;
-    found |= inputs_tell_orphans(name, &ended) ? RULES_ORPHANS : 0;
-    found |= older ? RULES_OLDER : 0;
     if (stated & RULES_OLDER)
         rules_need("a world that runs again from before its reloads", older);
     if (stated & RULES_RELOADS)
         rules_need("a reload after which a new world takes the image", same[0]);
     if (stated & RULES_ORPHANS) {
-        rules_need("a reload of a world with orphans", ended);
+        rules_need("a reload of a world with orphans", ended[0]);
         rules_need("a new world after a reload with orphans", same[1]);
+    }
+    if (stated & RULES_LONE) {
+        rules_need("a singleton with no module whose number is compared after "
+            "the reload", ended[1]);
+        rules_need("a singleton with only a finder whose number is compared "
+            "after the reload", ended[2]);
     }
     if (found & ~stated)
         printf("the row of the part %s states %u of its reloads, and they do "
             "%u\n", name, stated, found);
-    return (!(found & ~stated));
+    return (!(fixed & ~stated));
 }
 
 /*
@@ -255,17 +274,22 @@ int rules_run_part(const char *name, rules_rule_fn_t run,
     rules_try_t t = { .first = p->from, .flag = p->flag, .sizes = p->sizes };
     const bool stops = p->first || p->cut || p->flag;
     uint64_t failed = 0;
+    uint64_t same[2];
+    uint64_t ended[3];
+    uint32_t fixed = 0;
     bool states;
 
     need_count = 0;
     begun = 0;
-    backs = stays = 0;
+    backs = stays = older = 0;
     plan_room = (plan_room_t){};
     inputs_open();
     (void)inputs_take_phases();
     for (uint64_t i = 0; i < p->seeds && !(stops && failed); i++) {
         t.seed = p->from + i;
         failed += !run_seed(name, run, &t, (uint32_t)(count ? i % count : i));
+        if (whole && i + 1 == part->seeds)
+            fixed = find_reloads(nullptr, same, ended);
     }
     for (uint32_t i = 0; i < count && !(stops && failed); i++) {
         t.seed = more[i];
@@ -277,7 +301,7 @@ int rules_run_part(const char *name, rules_rule_fn_t run,
     plan_drop_libraries();
     failed += !texts_known(name);
     tell_ways(name, part);
-    states = tell_reloads(name, part);
+    states = tell_reloads(name, part, fixed);
     if (!host_is_alone()) {
         printf("%s: FAIL: a backend stays after its world\n", name);
         failed++;

@@ -580,10 +580,97 @@ uint32_t spoil_find_heads(rules_bytes_t b, rules_rng_t *r,
     return (n);
 }
 
+static uint64_t find_module(const spots_t *s, uint32_t place)
+{
+    uint64_t at = 0;
+
+    for (uint32_t i = 0; i < place; i++)
+        at = pass_module(s, at);
+    return (at);
+}
+
+/* The first entity in a table, from this one on. */
+static uint32_t find_placed(const uint32_t *index, uint32_t e)
+{
+    while (e < index[0] && find_state(index + 2 + 3ull * e) != 3)
+        e++;
+    return (e);
+}
+
+bool spoil_queue_slice(rules_bytes_t *b, uint32_t main)
+{
+    spots_t s = { .at = (uint8_t *)spoil_body(*b, SPOIL_CHANGES, &s.len) };
+    uint64_t len;
+    const uint32_t *index = spoil_body(*b, SPOIL_INDEX, &len);
+    const uint32_t e = find_placed(index, REFUSED_SLICED);
+    const uint64_t slice = find_module(&s, main + 1);
+    const uint64_t queue = slice + 32u + 8ull * get(&s, slice + 24);
+    const uint32_t queued[12] = { BRIDGE_CHANGE_HEAD, 1, 0, 0, 0, 0, e,
+        index[2 + 3ull * e + 2], UINT32_MAX, 0, 0, BRIDGE_CHANGE_DESTROY };
+
+    if (e >= index[0] || queue + 8 > s.len || get(&s, queue))
+        return (false);
+    set(&s, find_module(&s, main) + 16, 2);
+    set(&s, find_module(&s, main) + 20, 0);
+    len = s.len;
+    spoil_end(b, (uint32_t *)(void *)s.at, len, (len + SPOIL_QUEUED) / 4u);
+    memmove(s.at + queue + sizeof(queued), s.at + queue + 8, (size_t)(len
+        - queue - 8));
+    memcpy(s.at + queue, queued, sizeof(queued));
+    return (true);
+}
+
+void spoil_note_slice(rules_bytes_t b, uint32_t main, uint32_t works)
+{
+    spots_t s = { .at = (uint8_t *)spoil_body(b, SPOIL_CHANGES, &s.len) };
+
+    for (uint32_t i = 0; i < 2; i++) {
+        const uint64_t at = find_module(&s, main + i);
+
+        set(&s, at, (get(&s, at) & ~17u) | (works >> i & 1u));
+    }
+}
+
+uint32_t spoil_get_failures(rules_bytes_t b, uint32_t main)
+{
+    spots_t s = { .at = (uint8_t *)spoil_body(b, SPOIL_CHANGES, &s.len) };
+
+    return (get(&s, find_module(&s, main) + 16));
+}
+
 void spoil_note_work(rules_bytes_t b)
 {
     spots_t s = { .at = (uint8_t *)spoil_body(b, SPOIL_CHANGES, &s.len) };
 
     for (uint64_t at = 0; at + 40 <= s.len; at = pass_module(&s, at))
         set(&s, at, get(&s, at) | 1u);
+}
+
+void spoil_note_rest(rules_bytes_t b)
+{
+    spots_t s = { .at = (uint8_t *)spoil_body(b, SPOIL_CHANGES, &s.len) };
+
+    for (uint64_t at = 0; at + 40 <= s.len; at = pass_module(&s, at))
+        set(&s, at, get(&s, at) & ~1u);
+}
+
+void spoil_note_change(rules_bytes_t b, bool works)
+{
+    spots_t s = { .at = (uint8_t *)spoil_body(b, SPOIL_CHANGES, &s.len) };
+
+    for (uint64_t at = 0; at + 40 <= s.len; at = pass_module(&s, at)) {
+        set(&s, at, (get(&s, at) & ~1u) | 16u | works);
+        set(&s, at + 16, 2);
+        set(&s, at + 20, 0);
+    }
+}
+
+bool spoil_has_failures(rules_bytes_t b, uint32_t due)
+{
+    spots_t s = { .at = (uint8_t *)spoil_body(b, SPOIL_CHANGES, &s.len) };
+    uint64_t at = 0;
+
+    while (at + 40 <= s.len && get(&s, at + 16) == due)
+        at = pass_module(&s, at);
+    return (at && at + 40 > s.len);
 }

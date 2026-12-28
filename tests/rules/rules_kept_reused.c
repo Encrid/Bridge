@@ -18,6 +18,8 @@
 constexpr uint32_t REUSED_FORMS = 4;
 constexpr uint32_t REUSED_IDS = 4;
 constexpr uint32_t REUSED_STEPS = 3;
+constexpr uint32_t REUSED_FIRST = 16;
+constexpr uint32_t REUSED_TICKS = 32;
 
 static const char ME[] = "pb:one@0.1.0";
 static const char *const NAMES[2] = { "pb:Old", "pb:New" };
@@ -112,6 +114,51 @@ static bool change(plan_world_t w[2], const uint64_t *ids, bool tag,
         && kept_carry(&w[0], &w[1], tick, t));
 }
 
+static void set_range(host_t *h, void *ud)
+{
+    h->cfg.ranges = ud;
+    h->cfg.range_count = 1;
+}
+
+/*
+** The marks of a table hold the ids of its rows, and then the tick of each. An
+** entity comes after the last row, and its id is the 2 ticks that the marks
+** have there: the first is its index, and the second its generation. The delta
+** tells of it. No call lets a host read the marks. So nothing here can count
+** that the 2 ticks are there: only a delta that leaves the entity out shows it.
+*/
+static bool try_ticks(uint32_t draw, rules_try_t *t)
+{
+    static bridge_range_t range = { nullptr, REUSED_FIRST - 1,
+        2 * REUSED_TICKS };
+    plan_world_t w[2] = { { .wide = true, .set = set_range, .ud = &range },
+        { .wide = true, .set = set_range, .ud = &range } };
+    static const uint32_t value[1] = { 7 };
+    uint32_t last = 0;
+    bridge_edit_t e[REUSED_IDS + 1] = {};
+    uint64_t ids[REUSED_IDS + 1] = {};
+    bool ok = !plan_open(&w[0]) && !plan_open(&w[1]) && load(w, 0, 1, false)
+        && !bridge_spawn(w[0].h.w, ME, ids, REUSED_IDS);
+
+    for (uint32_t i = 0; i <= REUSED_IDS; i++)
+        e[i] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, plan_find_type(w[0].h.w,
+            NAMES[0]), ids[i], value };
+    ok = ok && !bridge_write(w[0].h.w, ME, e, REUSED_IDS);
+    while (ok && last < REUSED_FIRST + draw % REUSED_TICKS) {
+        ok = !bridge_run_phase(w[0].h.w, "update");
+        last = bridge_read_tick(w[0].h.w);
+    }
+    ok = ok && kept_carry(&w[0], &w[1], -1, t);
+    e[REUSED_IDS].id = (uint64_t)(last - 1) << 32 | (last - 1);
+    ok = ok && !bridge_spawn_at(w[0].h.w, &e[REUSED_IDS].id, 1)
+        && !bridge_write(w[0].h.w, ME, &e[REUSED_IDS], 1)
+        && kept_carry(&w[0], &w[1], last, t);
+    plan_close(&w[1]);
+    plan_close(&w[0]);
+    return ((ok && !t->why[0]) || (!t->why[0] && kept_fail(t, "no entity has the id of 2 ticks: "
+        "%s", plan_heard.error)));
+}
+
 bool rules_kept_reused(uint32_t draw, rules_try_t *t)
 {
     const uint32_t was = draw % REUSED_FORMS;
@@ -135,5 +182,5 @@ bool rules_kept_reused(uint32_t draw, rules_try_t *t)
             plan_heard.error);
     plan_close(&w[1]);
     plan_close(&w[0]);
-    return (ok);
+    return (ok && (draw % 6 || try_ticks(draw / 6, t)));
 }

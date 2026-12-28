@@ -30,8 +30,8 @@ static const bridge_range_t RANGES[4] = { { "few:few", REFUSED_FEW, 6 },
 ** start as far inside of 64 ids as in RANGES. The one of the host ends at 64.
 */
 static const bridge_range_t WIDE_RANGES[4] = { { "few:few", 480, 6 },
-    { nullptr, 490, REFUSED_END - 490 }, { "sliced:sliced", 204, 120 },
-    { "sliced:other", 354, 120 } };
+    { nullptr, 490, REFUSED_END - 490 }, { "sliced:sliced",
+    REFUSED_SLICED, 120 }, { "sliced:other", 354, 120 } };
 
 static const char *const PASSES[REFUSED_HELD] = { "refuser", "kinds",
     "finds_row" };
@@ -169,8 +169,10 @@ bool refused_open(refused_t *x, uint64_t seed, enum refused_world kind)
     }
     ok = !rules_open_with(&x->s, seed, RULES_SMALL, set) && refused_load(x)
         && grow_share(x);
+    if (!ok)
+        return (false);
     rules_find_types(&x->s);
-    ok = ok && refused_fill(x);
+    ok = refused_fill(x);
     rules_frame(&x->s);
     refused_forget(x);
     return (ok);

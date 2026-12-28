@@ -207,6 +207,60 @@ bool spoil_find_work(bridge_world_t *w, rules_bytes_t image, rules_try_t *t)
         rules_last_say()));
 }
 
+bool spoil_find_change(bridge_world_t *w, rules_bytes_t image, rules_try_t *t)
+{
+    rules_bytes_t rest = pass_barrier(w, image);
+    rules_bytes_t after[2] = {};
+    bool ok = rest.at;
+
+    for (int works = 0; ok && works < 2; works++) {
+        spoil_note_change(rest, works);
+        after[works] = pass_barrier(w, rest);
+        ok = after[works].at && (spoil_has_failures(after[works], 1)
+            || kept_fail(t, "a barrier leaves the failures of a module"));
+    }
+    ok = ok && rules_same(after[0], after[1], t,
+        "after a barrier that finds the changes");
+    free(rest.at);
+    free(after[0].at);
+    free(after[1].at);
+    return (ok || t->why[0] || kept_fail(t, "no barrier: %.200s",
+        rules_last_say()));
+}
+
+/*
+** The queue of a slice belongs to its module, so its good change takes 1 of the
+** 2 failures of the module. The image tells of the work of the module, of its
+** slice, of both or of none, and each time the next image is the same.
+*/
+bool spoil_find_slice(bridge_world_t *w, rules_bytes_t image, uint32_t main,
+    rules_try_t *t)
+{
+    rules_bytes_t b = { malloc((size_t)image.len + SPOIL_QUEUED), image.len };
+    rules_bytes_t after[4] = {};
+    bool ok = b.at != nullptr;
+
+    if (ok)
+        memcpy(b.at, image.at, (size_t)image.len);
+    ok = (ok && spoil_queue_slice(&b, main)) || kept_fail(t, "no slice gets a "
+        "change");
+    for (uint32_t works = 0; ok && works < 4; works++) {
+        spoil_note_slice(b, main, 3u ^ works);
+        after[works] = pass_barrier(w, b);
+        ok = after[works].at || kept_fail(t, "no barrier: %.200s",
+            rules_last_say());
+        ok = ok && (spoil_get_failures(after[works], main) == 1 || kept_fail(t,
+            "a module has %u failures after the change of its slice, and its "
+            "work is %u", spoil_get_failures(after[works], main), 3u ^ works));
+        ok = ok && rules_same(after[0], after[works], t,
+            "after a barrier that finds the work of a slice");
+    }
+    for (uint32_t works = 0; works < 4; works++)
+        free(after[works].at);
+    free(b.at);
+    return (ok);
+}
+
 bool spoil_use_world(refused_t *x, rules_try_t *t)
 {
     bridge_world_t *w = x->s.h.w;
