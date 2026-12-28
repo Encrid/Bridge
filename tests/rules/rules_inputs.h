@@ -11,6 +11,9 @@
 /* The laws read the lists of a world with at most so many modules. */
 constexpr int INPUTS_MODULES = 256;
 
+/* The lines of a plan with types that go, and so the singletons among them. */
+constexpr uint32_t INPUTS_LONE = 32;
+
 /* Where an image has the hash of the shape of its world: 8 bytes. */
 constexpr uint32_t INPUTS_SHAPE = 32;
 
@@ -36,6 +39,8 @@ constexpr uint32_t INPUTS_DUE = INPUTS_AGAIN + 1;
 */
 void inputs_open(void);
 void inputs_start(void);
+uint64_t inputs_mark(void);
+void inputs_return(uint64_t mark);
 void inputs_end(uint32_t slot);
 bool inputs_differ(void);
 void inputs_print(void);
@@ -75,6 +80,8 @@ void inputs_settle_doubt(bool dead);
 void inputs_doubt(uint32_t holder);
 void inputs_go_on(bool back);
 void inputs_count_way(enum inputs_way way);
+uint64_t inputs_get_ways(enum inputs_way way);
+
 uint64_t inputs_take_ways(enum inputs_way way);
 bool inputs_moves(void);
 bool inputs_stopped(void);
@@ -103,9 +110,18 @@ const bridge_artifact_t *inputs_find_load(const bridge_world_t *w,
     const char *identity, uint32_t back);
 void inputs_open_peers(void);
 void inputs_open_orphans(void);
-bool inputs_tell_orphans(const char *name, uint64_t *ended);
-void inputs_leave_orphans(bridge_world_t *w, const bridge_artifact_t *a,
+void inputs_start_orphans(void);
+bool inputs_tell_orphans(const char *name, uint64_t ended[3]);
+uint32_t inputs_find_dropped(bridge_world_t *w, const bridge_artifact_t *a,
     uint32_t count);
+void inputs_leave_orphans(bridge_world_t *w, const bridge_artifact_t *a,
+    uint32_t count, uint32_t dropped);
+[[nodiscard]] bool inputs_give_lone(bridge_world_t *w, const char *by,
+    const char *name, uint32_t k);
+bool inputs_judge_lone(bridge_world_t *w, const char *name, uint32_t k,
+    uint32_t *numbers);
+bool inputs_writes_lone(const bridge_setting_list_t *plan, const char *name,
+    uint32_t actors);
 void inputs_meet(bool meets);
 void inputs_go_back(bridge_world_t *w, bool ran);
 const char *inputs_take_broken(void);

@@ -47,14 +47,15 @@ void inputs_open_peers(void)
 ** Tells what became of the new worlds of a part, after its own reloads and
 ** after those of a world with orphans: rules_inputs_orphan.c. Gives whether the
 ** part reloads, and how many new worlds then took the image: the first count is
-** of its own reloads, and the second one of the ways with orphans.
+** of its own reloads, and the second one of the ways with orphans. With no name
+** it prints nothing.
 */
 bool inputs_tell_peers(const char *name, uint64_t same[2])
 {
     static const char *const OF[2] = { "a reload", "a way with orphans" };
     uint32_t all = 0;
 
-    for (uint32_t i = 0; i < 2; i++)
+    for (uint32_t i = 0; name && i < 2; i++)
         printf("%s: new worlds after %s: %u take the image, %u have a stopped "
             "module, %u cannot load one so early, %u lack a type\n", name,
             OF[i], ends[i][PEER_SAME], ends[i][PEER_STOPPED],

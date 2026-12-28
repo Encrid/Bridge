@@ -162,8 +162,9 @@ bool kept_age(plan_world_t *w, rules_rng_t *r, uint32_t seen[2],
     uint64_t at;
     bool ok;
 
+    w->aged |= next - now <= 0x1fffffffu && next > 1u << 31;
     seen[0] += next - now <= 0x1fffffffu && next > 1u << 31;
-    seen[1] += next - now <= 0x1fffffffu && seen[0] && next < 1u << 30;
+    seen[1] += next - now <= 0x1fffffffu && w->aged && next < 1u << 30;
     rules_need("a tick past 2^31", seen[0]);
     rules_need("a tick that wrapped", seen[1]);
     if (next - now > 0x1fffffffu)

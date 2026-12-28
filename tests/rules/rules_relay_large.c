@@ -337,11 +337,15 @@ static bool try_twice(plan_world_t *w, relay_trial_t *x, rules_try_t *t,
 bool relay_try_large(plan_world_t *w, relay_trial_t *x, rules_try_t *t,
     rules_rng_t *r)
 {
+    static uint32_t deep;
+    const bool deepest = t->seed % 8 == 1;
     const uint32_t depths[4] = { LARGE_LEVELS, LARGE_LEVELS + 1,
         LARGE_LEVELS + 2 + rules_below(r, 90), 4096 + rules_below(r, 3000) };
-    bool ok = try_lost(w, x, t) && (t->seed != t->first || try_deep(w, x, t,
+    bool ok = try_lost(w, x, t) && (!deepest || try_deep(w, x, t,
         (uint32_t[3]){ LARGE_DEEP }));
 
+    deep += deepest;
+    rules_need("types of the most levels", deep);
     ok = ok && try_empty(w, x, t, false) && try_empty(w, x, t, true);
     for (uint32_t i = 1; ok && i < 8; i++)
         ok = try_twice(w, x, t, i);

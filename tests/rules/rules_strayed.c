@@ -368,6 +368,7 @@ static bool run_frame(strayed_t *s, bool checks, uint32_t run, rules_rng_t *r,
 bool rules_strayed(rules_try_t *t)
 {
     static strayed_t s;
+    const uint32_t before = granted;
     bool ok = true;
 
     /* It judges the marks of the rows, which an apply drops. */
@@ -382,7 +383,7 @@ bool rules_strayed(rules_try_t *t)
         for (uint32_t run = 1; ok && run <= FRAMES; run++) {
             ok = run_frame(&s, checks, run, &r, t);
             if (ok && checks && t->flag && !strcmp(t->flag, "granted"))
-                ok = !granted || kept_fail(t, "a write with its term gave no "
+                ok = granted == before || kept_fail(t, "a write with its term gave no "
                     "warning");
         }
         plan_close(&s.w);

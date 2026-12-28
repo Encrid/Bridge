@@ -15,6 +15,30 @@ constexpr uint32_t RERUNS = 2;
 constexpr int MODULES = INPUTS_MODULES;
 
 /*
+** The words with the terms, in each line of a plan that states a system or an
+** observer with terms: rules_plan.h. No other word gives a reason to refuse an
+** image. A term names a type by its place in the plan: no part whose worlds run
+** again from before a reload gives its types another order there.
+*/
+static const struct {
+    char letter;
+    uint8_t at;
+    uint8_t words;
+} TERMS[] = { { 's', 2, 1 }, { 'o', 2, 1 }, { 'x', 2, 1 }, { 'v', 2, 1 },
+    { 'k', 3, 1 }, { 'q', 4, 2 }, { 'b', 4, 1 } };
+constexpr char REFUSED[] = "the image is refused: ";
+
+/*
+** What the modules of a world state: their names, the terms that the systems and
+** the observers of their plans have, and the spawns of each one.
+*/
+typedef struct {
+    uint32_t names;
+    uint32_t terms;
+    int64_t spawns[MODULES];
+} stated_t;
+
+/*
 ** The first image of a world with its modules, a phase of it, and the image and
 ** the answer after that phase.
 */
@@ -26,7 +50,7 @@ typedef struct {
     int64_t end_len;
     int result;
     char phase[PHASE];
-    uint32_t modules;
+    stated_t modules;
     bool ran;
 } first_t;
 
@@ -37,6 +61,12 @@ static first_t oldest;
 static bool runs;
 static bool strange;
 static bool once;
+
+/* What the modules state at the end of the world. */
+static stated_t last;
+
+/* Why Bridge refused the last image that this file gave back. */
+static char refusal[160];
 
 /*
 ** A module of the part counts its runs in its own memory, which no image has,
@@ -64,17 +94,60 @@ void inputs_drop_first(const bridge_world_t *w)
     drop(&oldest, w);
 }
 
+static uint32_t add_text(uint32_t sum, const char *at)
+{
+    while (*at)
+        sum = sum * 31 + (uint8_t)*at++;
+    return (sum * 31);
+}
+
+static uint32_t add_line(uint32_t sum, const char *line)
+{
+    uint32_t i = 0;
+    uint32_t word = 0;
+
+    while (i < sizeof(TERMS) / sizeof(*TERMS) && TERMS[i].letter != line[0])
+        i++;
+    if (i == sizeof(TERMS) / sizeof(*TERMS))
+        return (sum);
+    sum = sum * 31 + (uint8_t)line[0];
+    for (const char *c = line; *c; c++) {
+        word += *c == ' ';
+        if (word >= TERMS[i].at && word < TERMS[i].at + TERMS[i].words)
+            sum = sum * 31 + (uint8_t)*c;
+    }
+    return (sum);
+}
+
+static uint32_t add_terms(uint32_t sum, const bridge_module_config_t *cfg)
+{
+    const bridge_setting_list_t *l;
+
+    for (uint32_t i = 0; cfg->settings && i < cfg->setting_count; i++) {
+        l = cfg->settings[i].kind == BRIDGE_LIST
+            && !strcmp(cfg->settings[i].key, "plan") ? cfg->settings[i].v.l
+            : nullptr;
+        for (uint32_t k = 0; l && l->item == BRIDGE_STRING && k < l->count;
+            k++)
+            sum = add_line(sum, l->items[k].s);
+    }
+    return (sum);
+}
+
 /* A policy of the host can unload a module in a phase. */
-static uint32_t sum_modules(bridge_world_t *w)
+static void read_modules(bridge_world_t *w, stated_t *s)
 {
     static bridge_module_info_t list[MODULES];
     const int n = bridge_list_modules(w, list, MODULES);
-    uint32_t sum = 0;
+    const bridge_artifact_t *a;
 
-    for (int i = 0; i < n && i < MODULES; i++)
-        for (const char *at = list[i].identity; *at; at++)
-            sum = sum * 31 + (uint8_t)*at;
-    return (sum);
+    *s = (stated_t){};
+    for (int i = 0; i < n && i < MODULES; i++) {
+        s->names = add_text(s->names, list[i].identity);
+        a = inputs_find_load(w, list[i].identity, 0);
+        s->spawns[i] = a ? a->cfg.spawns : 0;
+        s->terms = a ? add_terms(s->terms, &a->cfg) : s->terms;
+    }
 }
 
 /* The next phase is the first one of the modules after the reload. */
@@ -96,7 +169,7 @@ void inputs_keep_first(bridge_world_t *w, const char *phase)
     plan_turn_libraries(PLAN_FIRST, false);
     first.at = inputs_take(w, &first.len);
     first.w = w;
-    first.modules = sum_modules(w);
+    read_modules(w, &first.modules);
     (void)snprintf(first.phase, PHASE, "%s", phase);
 }
 
@@ -112,27 +185,68 @@ void inputs_keep_end(bridge_world_t *w, int result)
 
 /*
 ** Whether a record comes from a run that the part does not know. A module of
-** a plan can tell there that it sees a wrong place.
+** a plan can tell there that it sees a wrong place, and Bridge why it refuses
+** an image.
 */
 bool inputs_hear_again(const char *text)
 {
+    if (runs && !strncmp(text, REFUSED, sizeof(REFUSED) - 1))
+        (void)snprintf(refusal, sizeof(refusal), "%s", text
+            + sizeof(REFUSED) - 1);
     strange |= runs && !strncmp(text, "strange memory", 14);
     return (runs);
 }
 
 /*
+** Why a world can refuse its image from before a reload: docs/extern/bridge.h.md,
+** *bridge_apply_image*. The world has the shape of the image: fits. So it has
+** the same modules, types, systems and budget, and these can differ:
+** - The image can have more ids for the spawns of a module than the module has
+**   room for now: one that states fewer spawns.
+** - The image has the tables that each system matches. With other terms, a
+**   system matches other ones.
+** - The image has the count of the systems of a module that take a new lead or
+**   list ids at each barrier. Their terms say so too.
+** Each other text fails the part, and so does one of these if no module states
+** such another thing. The page has 3 more examples: a smaller queue, a grant that
+** is gone, and a system with no term now. The image is of before a first phase,
+** where no queue holds a change of a type that a reload takes away, and no part
+** reloads a module with 1 of these 3. So each of their texts is a fault here.
+*/
+static void judge_refusal(const stated_t *then)
+{
+    const bool terms = last.terms != then->terms;
+    bool fewer = false;
+
+    for (int i = 0; i < MODULES; i++)
+        fewer |= last.spawns[i] < then->spawns[i];
+    if ((terms && !strcmp(refusal, "two tables hold one set, or a system does "
+        "not list the tables it matches")) || ((terms || fewer)
+        && !strcmp(refusal, "a module breaks a rule of the modules")))
+        return;
+    printf("with %s terms and %s spawns, an image from before the reloads is "
+        "refused: %s\n", terms ? "other" : "the same", fewer ? "fewer"
+        : "no fewer", refusal);
+    inputs_break("refuses its image from before its reloads for no reason of "
+        "its modules", 1, 0);
+}
+
+/*
 ** The world goes back to a first image, and runs its phase again. For the one
 ** from before a reload, the modules have the plan that they have at the end of
-** the world. They can also have other types then, and refuse the image.
+** the world. They can state other things then, and refuse the image.
 */
 static uint8_t *run_again(bridge_world_t *w, const first_t *f, int64_t *len,
     int *result, bool *refused)
 {
     uint8_t *is;
 
+    refusal[0] = '\0';
     if (bridge_apply_image(w, f->at, (uint64_t)f->len)) {
         if (f == &first)
             inputs_break("refuses its first image at its end", 1, 0);
+        else
+            judge_refusal(&f->modules);
         *refused = true;
         return (nullptr);
     }
@@ -195,13 +309,14 @@ static void judge_runs(bridge_world_t *w, const first_t *f)
 }
 
 /* The world has the modules of the image, with as many types. */
-static bool fits(bridge_world_t *w, const first_t *f, const uint8_t *end)
+static bool fits(const bridge_world_t *w, const first_t *f,
+    const uint8_t *end)
 {
     bool same;
 
     if (f->w != w || !f->at)
         return (false);
-    same = (f->modules == sum_modules(w)
+    same = (f->modules.names == last.names
         && !memcmp(end + INPUTS_SHAPE, f->at + INPUTS_SHAPE, 8));
     if (!same)
         inputs_count_way(INPUTS_OTHER);
@@ -222,8 +337,10 @@ void inputs_rerun(bridge_world_t *w)
     uint8_t *end = due ? inputs_take_due(w, &len) : nullptr;
 
     runs = end != nullptr;
-    if (end)
+    if (end) {
+        read_modules(w, &last);
         plan_turn_libraries(PLAN_LAST, false);
+    }
     if (end && fits(w, &first, end))
         judge_runs(w, &first);
     if (end && fits(w, &oldest, end))

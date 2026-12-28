@@ -21,6 +21,12 @@ uint64_t answers_now(void)
     return (now);
 }
 
+/* The clock of each seed begins at the same time. */
+void answers_start(void)
+{
+    now = 1;
+}
+
 void answers_advance(uint64_t nanos)
 {
     now += nanos;

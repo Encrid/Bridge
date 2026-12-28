@@ -121,20 +121,23 @@ static bool try_kept(backed_t *b, rules_try_t *t)
 
 /*
 ** No system has the addresses for a reservation of 2^48 bytes or more, or for
-** the largest guard. The first seed has a granule of the most, which is good.
+** the largest guard. 1 seed of 8 has a granule of the most, which is good.
 ** The block that it would not give is a whole number of granules:
 ** docs/extern/bridge_backend.h.md, *memory_get_shape*.
 */
 static bool try_far(backed_t *b, rules_try_t *t)
 {
     static const char *const GIVES = "would not give ";
+    static uint32_t most;
     const int64_t far = 1ll << (48 + rules_below(&b->r, 15));
     const bool guard = rules_below(&b->r, 4) == 0;
-    const uint64_t granule = 1ull << (t->seed == t->first ? 30
-        : 16 + rules_below(&b->r, 15));
+    const uint32_t power = 16 + rules_below(&b->r, 15);
+    const uint64_t granule = 1ull << (t->seed % 8 == 1 ? 30 : power);
     const char *asked;
     char end[64];
 
+    most += t->seed % 8 == 1;
+    rules_need("a granule of the most", most);
     b->h.backends[1].library = BRIDGE_TESTS_PATH;
     (void)backed_draw_capabilities(b);
     b->can[0].v.i &= ~(int64_t)BACKED_COPY;

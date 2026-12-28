@@ -54,6 +54,7 @@ typedef struct {
     uint32_t turn;
     enum spoil_value value;
     bool wrong;
+    const char *text;
 } spoil_t;
 
 /*
@@ -81,8 +82,35 @@ typedef struct {
 uint32_t spoil_find_heads(rules_bytes_t b, rules_rng_t *r,
     spoil_place_t *heads);
 
-/* Each module and each slice of an image tells that it has work. */
+/*
+** Each module and each slice of an image tells that it has work. The next refill
+** finds that again, or takes it back.
+*/
 void spoil_note_work(rules_bytes_t b);
+
+/*
+** Each module and each slice of an image tells that an apply took changes of
+** it, and that it has 2 failures. `works` is what the image tells of its work.
+*/
+void spoil_note_change(rules_bytes_t b, bool works);
+
+/* Each module and each slice of an image has this count of failures. */
+bool spoil_has_failures(rules_bytes_t b, uint32_t due);
+
+/*
+** The first slice of a module with slices gets a change that destroys an entity
+** of its range, and the module gets 2 failures. No other queue of the image changes. `main` is
+** the place of the module in the modules and the slices of the image. The image
+** needs room for SPOIL_QUEUED more bytes.
+*/
+constexpr uint32_t SPOIL_QUEUED = 40;
+
+bool spoil_queue_slice(rules_bytes_t *b, uint32_t main);
+
+/* What a module, and its first slice, tell of their work: a bit for each. */
+void spoil_note_slice(rules_bytes_t b, uint32_t main, uint32_t works);
+
+uint32_t spoil_get_failures(rules_bytes_t b, uint32_t main);
 
 /*
 ** The records of a section in their order, and the words before the first:
@@ -220,6 +248,20 @@ void spoil_write_one(rules_world_t *s, const char *name, uint32_t row,
 ** module.
 */
 bool spoil_find_work(bridge_world_t *w, rules_bytes_t image, rules_try_t *t);
+
+/*
+** The world takes the image and has a barrier, so no module has work. Then an
+** image tells only that an apply took changes of each module. The next barrier
+** takes 1 from the failures of each one, whatever the image tells of its work.
+*/
+bool spoil_find_change(bridge_world_t *w, rules_bytes_t image, rules_try_t *t);
+
+/* The same for the work of a slice, whose good change counts for its module. */
+bool spoil_find_slice(bridge_world_t *w, rules_bytes_t image, uint32_t main,
+    rules_try_t *t);
+
+/* A barrier mends 2 entries of an image that are for 1 target of a holder. */
+bool spoil_mend_pair(rules_try_t *t);
 
 /*
 ** Works with a world that took a spoiled image, and unloads all its modules.

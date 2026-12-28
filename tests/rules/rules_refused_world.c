@@ -30,8 +30,8 @@ static const bridge_range_t RANGES[4] = { { "few:few", REFUSED_FEW, 6 },
 ** start as far inside of 64 ids as in RANGES. The one of the host ends at 64.
 */
 static const bridge_range_t WIDE_RANGES[4] = { { "few:few", 480, 6 },
-    { nullptr, 490, REFUSED_END - 490 }, { "sliced:sliced", 204, 120 },
-    { "sliced:other", 354, 120 } };
+    { nullptr, 490, REFUSED_END - 490 }, { "sliced:sliced",
+    REFUSED_SLICED, 120 }, { "sliced:other", 354, 120 } };
 
 static const char *const PASSES[REFUSED_HELD] = { "refuser", "kinds",
     "finds_row" };

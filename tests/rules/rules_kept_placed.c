@@ -16,6 +16,9 @@ constexpr uint32_t PLACED_RANGES = 3;
 constexpr uint32_t PLACED_STEPS = 60;
 constexpr uint32_t PLACED_LIST = 12;
 constexpr uint32_t PLACED_REFS = 6;
+constexpr uint32_t PLACED_WAYS = 4;
+constexpr uint32_t PLACED_RUNS = 3;
+constexpr uint32_t FEW_PHASES = 2;
 constexpr uint32_t PLACED_INDEX = 2;
 constexpr uint32_t PLACED_MODULES = 8;
 constexpr uint32_t PLACED_LAST = UINT32_MAX;
@@ -522,59 +525,167 @@ static bool try_back(placed_t *s, rules_try_t *t)
         "back: %s", held, plan_heard.error));
 }
 
+/*
+** A world with few ids. A full one gives each id to an entity. In another one,
+** each slice of the module gives a type to a new entity, or the host does. The
+** observer of the module can find a type of the other module at that barrier, and
+** can fail. That stops the module.
+*/
+typedef struct {
+    uint32_t entities;
+    uint32_t spawns;
+    uint8_t split;
+    bool full;
+    bool finds;
+    bool fails;
+} few_t;
+
 static void set_few(host_t *h, void *ud)
 {
-    const uint32_t *entities = ud;
+    const few_t *few = ud;
 
-    h->cfg.budget.entities = *entities;
+    h->cfg.budget.entities = few->entities;
 }
 
-/* A world of 1 module, which spawns until no id is left if it can spawn. */
-static bool open_few(plan_world_t *w, int64_t spawns)
+static bool open_few(plan_world_t *w, const few_t *few, bool spawns)
 {
-    const plan_module_t m = { .identity = ME, .file = "planned",
-        .spawns = spawns };
-    uint64_t id;
-    plan_t p = {};
-    bool ok = !plan_open(w);
+    static const char *const GRANTS[1] = { "pb:T0" };
+    const plan_module_t two = { .identity = "pb:two@0.1.0",
+        .file = "planned-two", .spawns = BRIDGE_NONE };
+    const plan_module_t one = { .identity = ME, .file = "planned",
+        .grants = GRANTS, .grant_count = 1, .split = few->split,
+        .failures = few->fails ? 1 : BRIDGE_NO_LIMIT,
+        .spawns = spawns ? few->spawns : BRIDGE_NONE };
+    plan_t p[2] = {};
 
-    plan_add(&p, "s update - - -");
-    ok = ok && !plan_load(w, &p, &m);
-    while (ok && spawns > 0 && !bridge_spawn(w->h.w, ME, &id, 1))
+    plan_add(&p[0], "t 1 1 4 4 pb:T0 { uint32_t v; }");
+    plan_add(&p[1], "t 1 1 4 4 pa:T { uint32_t v; }");
+    plan_add(&p[1], "k update %u 0.1.1 - 1", few->split > 1
+        ? BRIDGE_RUN_SPLIT : BRIDGE_RUN_SHARED);
+    plan_add(&p[1], "o 2 0.1.1 - - -");
+    plan_add(&p[1], "g %u pb:T 0 3", few->finds);
+    if (few->fails)
+        plan_add(&p[1], "r 1 0 1");
+    return (!plan_open(w) && !plan_load(w, &p[0], &two)
+        && !plan_load(w, &p[1], &one));
+}
+
+/* The module of a full world spawns until no id is left. */
+static bool use_few(bridge_world_t *w, const few_t *few)
+{
+    static const uint32_t VALUE = 1;
+    bridge_edit_t e = { .kind = BRIDGE_EDIT_ATTACH, .value = &VALUE,
+        .type = plan_find_type(w, "pa:T") };
+    bool ok = few->split > 1 || (!bridge_spawn(w, ME, &e.id, 1)
+        && (few->full || !bridge_write(w, ME, &e, 1)));
+
+    while (ok && few->full && !bridge_spawn(w, ME, &e.id, 1))
         continue;
-    return (ok && !bridge_run_phase(w->h.w, "update"));
+    return (ok && !bridge_run_phase(w, "update"));
+}
+
+/* Runs a world, and keeps its image after each phase. */
+static bool run_few(bridge_world_t *w, rules_bytes_t *b)
+{
+    bool ok = true;
+
+    for (uint32_t f = 0; f < FEW_PHASES; f++) {
+        ok = ok && !bridge_run_phase(w, "update");
+        b[f] = ok ? rules_take(w, -1) : (rules_bytes_t){};
+        ok = ok && b[f].len > 0;
+    }
+    return (ok);
+}
+
+static bool is_stopped(bridge_world_t *w)
+{
+    bridge_module_info_t m[2];
+
+    return (bridge_list_modules(w, m, 2) == 2
+        && m[strcmp(m[0].identity, ME) != 0].state == BRIDGE_STOPPED);
 }
 
 /*
-** The first world is full, so its module is short of ids. A world whose module
-** states no spawns takes its image, and both then run in the same way.
+** Whether the last find of the observer gave no slot, and an image tells of the
+** second slice that it is short of ids, and not of the first one. The other
+** module comes first and has no ids. A record has 8 words, its ids and 2 words
+** of its empty queue, and bit 3 of its first word tells it.
 */
-static bool try_none(rules_rng_t *r, rules_try_t *t)
+static bool is_waiting(const few_t *few, rules_bytes_t b)
 {
-    uint32_t entities = 2 + rules_below(r, 70);
-    plan_world_t w[2] = { { .wide = true, .set = set_few, .ud = &entities },
-        { .wide = true, .set = set_few, .ud = &entities } };
-    rules_bytes_t b[2] = {};
-    bool ok = open_few(&w[0], 1) && open_few(&w[1], BRIDGE_NONE);
+    uint32_t v[8] = {};
+    uint32_t flags;
+    uint64_t at;
+    bool waits = false;
+
+    for (uint32_t i = 0; i < plan_heard.count && i < PLAN_HEARD; i++)
+        if (!strcmp(plan_heard.r[i].text, "found"))
+            waits = few->finds && !plan_heard.r[i].arg[0];
+    if (few->split < 2 || !rules_section(b, PLACED_MODULES, &at))
+        return (false);
+    at += 16 + 4 * 10;
+    memcpy(v, b.at + at, sizeof(v));
+    memcpy(&flags, b.at + at + 4 * 10 + 8ull * v[6], sizeof(flags));
+    return (waits && !(v[0] & 8) && flags & 8);
+}
+
+/*
+** A second world takes the image of the first one, and then runs in the same
+** way. The module of a full world is short of ids, and that of the second one
+** states no spawns. In another world the module can be stopped with a type that
+** waits for its next barrier, while its second slice alone is short of ids. The
+** module has 1 memory for all worlds, so the worlds run one after the other.
+*/
+static bool try_few(const few_t *few, uint32_t *waits, rules_try_t *t)
+{
+    plan_world_t w[2] = { { .wide = true, .set = set_few, .ud = (void *)few },
+        { .wide = true, .set = set_few, .ud = (void *)few } };
+    rules_bytes_t b[2][FEW_PHASES] = {};
+    rules_bytes_t image = {};
+    bool ok = open_few(&w[0], few, true) && use_few(w[0].h.w, few);
+    const bool stopped = ok && is_stopped(w[0].h.w);
 
     if (ok)
-        b[0] = rules_take(w[0].h.w, -1);
-    ok = (ok && b[0].len > 0 && !bridge_apply_image(w[1].h.w, b[0].at,
-        (uint64_t)b[0].len)) || kept_fail(t, "no full world of %u: %s",
-            entities, plan_heard.error);
-    free(b[0].at);
-    for (uint32_t i = 0; i < 2; i++) {
-        ok = ok && !bridge_run_phase(w[i].h.w, "update");
-        b[i] = ok ? rules_take(w[i].h.w, -1) : (rules_bytes_t){};
+        image = rules_take(w[0].h.w, -1);
+    *waits += stopped && image.len > 0 && is_waiting(few, image);
+    ok = (ok && image.len > 0 && run_few(w[0].h.w, b[0])
+        && open_few(&w[1], few, !few->full) && !bridge_apply_image(w[1].h.w,
+            image.at, (uint64_t)image.len) && run_few(w[1].h.w, b[1]))
+        || kept_fail(t, "no world of %u: %s", few->entities, plan_heard.error);
+    for (uint32_t f = 0; f < FEW_PHASES; f++) {
+        ok = ok && ((b[0][f].len == b[1][f].len && !memcmp(b[0][f].at,
+            b[1][f].at, (size_t)b[0][f].len)) || kept_fail(t, "a world of %u, "
+            "whose module %s, goes another way than the one of its image",
+            few->entities, few->full ? "spawns nothing" : stopped
+            ? "is stopped" : "runs"));
+        free(b[0][f].at);
+        free(b[1][f].at);
     }
-    ok = ok && ((b[0].len > 0 && b[0].len == b[1].len && !memcmp(b[0].at,
-        b[1].at, (size_t)b[0].len)) || kept_fail(t, "a world of %u, whose "
-        "module spawns nothing, goes another way than the one of its image",
-        entities));
-    free(b[0].at);
-    free(b[1].at);
+    free(image.at);
     plan_close(&w[1]);
     plan_close(&w[0]);
+    return (ok);
+}
+
+static bool try_fews(rules_rng_t *r, rules_try_t *t)
+{
+    static uint32_t waits;
+    few_t few = { .entities = 2 + rules_below(r, 70), .spawns = 1,
+        .split = 1, .full = true };
+    bool ok = try_few(&few, &waits, t);
+
+    for (uint32_t i = 0; ok && i < PLACED_WAYS; i++) {
+        few = (few_t){ .spawns = PLACED_RUNS + rules_below(r, 14),
+            .split = (uint8_t)(1 + rules_below(r, 2)),
+            .finds = i == 0 || rules_below(r, 2),
+            .fails = i == 0 || rules_below(r, 2) };
+        few.split = i == 0 ? 2 : few.split;
+        few.entities = few.split * few.spawns + 2
+            + (i ? rules_below(r, 4) : 0);
+        ok = try_few(&few, &waits, t);
+    }
+    rules_need("a stopped module with a type that waits, whose slice is short "
+        "of ids", waits);
     return (ok);
 }
 
@@ -609,7 +720,7 @@ bool rules_placed(rules_try_t *t)
             && try_back(&s, t);
         plan_close(&s.w);
     }
-    ok = ok && try_none(&r, t);
+    ok = ok && try_fews(&r, t);
     rules_need("an image whose index ends in a range", ended);
     rules_need("an id that a reload drops", dropped);
     rules_need("a module with more ids than its config states", more);

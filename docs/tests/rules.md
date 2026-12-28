@@ -83,6 +83,8 @@ The program `rules` leaves out these claims, as only the test build can hold the
 | `workers` | The blocks of a world have the same bytes after each unload. | It counts the bytes. |
 
 Each run of the test build with no cut first shows that it can do each of these: `tests/rules/rules_can.c`. If 1 stops working, the run fails.
+
+The count of the steps of a `relay` is not among them: `tests/rules/rules_relay_large.c` fails itself if it counts none.
 The step of the publishes is only read back there. So `barred` first sets a step of 0, and then only 1 slice sees a new table.
 A hollow reservation is read back too. Without it, the claim of `changes` is the same and only takes more memory.
 
@@ -113,9 +115,10 @@ Each part also holds the claims of the world. `tests/rules/rules_inputs_laws.c` 
 - At its end, a world takes its own image and gives the same bytes. Then it unloads its modules, and it uses nothing of its budget but entities.
 - A world also goes back to its first image before it ends. It runs its first phase 2 times from there. Both runs give the bytes and the answer of the first one. A reload starts this again: the first phase after the last reload runs again too. From the image before all reloads, both runs only give the same as each other, since the modules are others.
 - After each reload, a new world loads the last version of each module and takes the image of the world. It gives the same bytes and uses as much of each key of the budget. So nothing of an older version stays. `tests/rules/rules_inputs_peer.c` judges it.
-- After such a reload, another world goes from the version before to this one, by a way where no module declares some of the types. The module finds them and gives them to an entity, and then it does not name them. The world takes its own image, and a new world takes it too. `tests/rules/rules_inputs_orphan.c` judges it, for each module of the letter `t`: `tests/rules/rules_plan.h`.
+- After such a reload, another world goes from the version before to this one, by a way where no module declares some of the types. The module finds them and gives them to an entity, or a value to a singleton, and then it does not name them. The world takes its own image, and a new world takes it too. `tests/rules/rules_inputs_orphan.c` judges it, for each module of the letter `t`: `tests/rules/rules_plan.h`.
+- In such a world, a singleton keeps each number of its value: before the reload, after it, and after its own image. After its type ended, one of the same name has no value. `tests/rules/rules_inputs_lone.c` judges it. The claim reads no value that a module can write itself: by a call of its init, its reload or an observer.
 
-The first 2 claims and the last 2 hold in each seed, and the others in 1 seed of 4. The other seeds run a world as a host does.
+The first 2 claims and the last 3 hold in each seed, and the others in 1 seed of 4. The other seeds run a world as a host does.
 The part goes on after that as if nothing had happened, so its own claims hold for a world that an image made.
 A part needs no such claim of its own.
 
@@ -167,13 +170,16 @@ A reload writes no setting into the component of its module. So a new world load
 The claim keeps what the host gave to a world, up to a limit. It is 16 worlds at a time, and for each of them 64 loads and 64 items in a list. A module that the host gives as bytes has at most 65536 of them.
 Past a limit nothing is kept of the world, and its next reload fails the part.
 
-A part whose worlds reload states `RULES_RELOADS` in `tests/rules/rules_parts.c`, and `RULES_ORPHANS` if one of them goes a way with orphans. It states `RULES_OLDER` if one of its worlds runs again from an image of before its reloads: `tests/rules/rules_inputs_rerun.c`. It fails if no new world took an image, if no such way was judged, or if no world ran again from there. A part that does more than its row states fails too.
+A part whose worlds reload states `RULES_RELOADS` in `tests/rules/rules_parts.c`, and `RULES_ORPHANS` if one of them goes a way with orphans. It states `RULES_OLDER` if one of its worlds runs again from an image of before its reloads: `tests/rules/rules_inputs_rerun.c`. It states `RULES_LONE` if a number of a singleton of such a way is compared after the reload: `tests/rules/rules_inputs_lone.c`. It fails if no new world took an image, if no such way was judged, or if no world ran again from there. It also fails if no such number was compared with no module, or none with a finder only.
 
-Each part prints what became of its new worlds. They take the image, have a stopped module, cannot load a module so early, or lack a type. The worlds with orphans have a line of their own. Another line tells how many of these ways began, were judged, were refused as the page says, and had no rows. The next one gives the reason of each reload that began none.
+A part that does more than its row states fails too. Only the seeds of the row decide that. More that comes from the seeds of a file, or from seeds past those of the row, is printed and fails nothing.
+
+Each part prints what became of its new worlds. They take the image, have a stopped module, cannot load a module so early, or lack a type. The worlds with orphans have a line of their own. Another line tells how many of these ways began, were judged, were refused as the page says, and had no rows. Then a line tells in how many of them a number of a singleton was compared, with no module or with a finder only. The next one gives the reason of each reload that began none.
 
 Any other part that runs a phase must have a world that goes back, or it fails. It needs none only if each of its seeds that can go back calls `inputs_stay` before its first phase. Each part prints how often its worlds went back, went on by a delta, waited and ran again.
 The rules `world`, `modules`, `phase` and `peers` fail if the worlds of all their parts together never did 1 of these 4.
-A world counts as one that ran again only if its bytes and its answer were compared with those of its real run.
+
+A world counts as one that ran again only if its answer was compared with that of its real run. Its bytes are compared too. A world that stopped in its first phase has no image after it. Then the second run must have none either.
 
 Each part also prints how many worlds ran again from before their reloads, and how many refused that image.
 It prints too how many had other modules or types at their end than in their first image.

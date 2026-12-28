@@ -362,8 +362,7 @@ bool rules_memory(rules_try_t *t)
     rules_need("a find in a phase with no memory", finds);
     rules_need("a type with no room that asks for no value", unasked);
     rules_need("a wrong image that a written world refuses", forged);
-    for (uint32_t i = 0; i < 3 && !t->why[0]; i++)
-        if (!reached[i])
-            (void)kept_fail(t, "no refusal was for %s", ROOMS[i]);
+    for (uint32_t i = 0; i < 3; i++)
+        rules_need(ROOMS[i], reached[i]);
     return (!t->why[0]);
 }

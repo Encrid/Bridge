@@ -253,7 +253,8 @@ static bool judge(const gaps_t *s, uint32_t f, rules_try_t *t)
 ** With no clock, Bridge reads that of the platform. A gap of an hour holds the
 ** line of a system that fails again. A gap of 1 ms lets it out at some run, and
 ** the time of the system comes to more than 0. The load of the machine changes no
-** answer: each wait has 2^24 runs, and a slow run can let out each of 3 lines.
+** answer: each wait has 2^24 runs, and a slow run can let out each of 3 lines. So
+** 2 runs of 1 seed have other records here, and the same inputs.
 */
 static bool try_platform(bool lengthy, rules_try_t *t)
 {
@@ -290,7 +291,11 @@ bool rules_gaps(rules_try_t *t)
     static uint32_t stops;
     static uint32_t left;
     rules_rng_t r = { t->seed ^ 0xbb67ae8584caa73bull };
-    bool ok = open_gaps(&s, &r) || kept_fail(t, "no world: %s",
+    uint64_t mark;
+    bool ok;
+
+    answers_start();
+    ok = open_gaps(&s, &r) || kept_fail(t, "no world: %s",
         plan_heard.error);
 
     /* A world counts the records that a gap held, also those of a run more. */
@@ -309,7 +314,9 @@ bool rules_gaps(rules_try_t *t)
         account(&s, f);
         ok = ok && judge(&s, f, t);
     }
+    mark = inputs_mark();
     ok = ok && try_platform(rules_below(&r, 2), t);
+    inputs_return(mark);
     plan_forget();
     s.said_count = 0;
     flush(&s);

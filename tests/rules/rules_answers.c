@@ -379,6 +379,7 @@ bool rules_answers(rules_try_t *t)
     rules_rng_t r = { t->seed ^ 0x5be0cd19137e2179ull };
     bool ok;
 
+    answers_start();
     plan_room.leaves = true;
     x = (answers_model_t){ .order = { 0, 1 }, .gap = rules_below(&r, 3)
         ? 1 + (int64_t)rules_below(&r, 50) : BRIDGE_NONE };

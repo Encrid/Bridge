@@ -73,6 +73,7 @@ extern const char *const ANSWERS_ID[ANSWERS_MODULES];
 uint64_t answers_clock(void *ud);
 uint64_t answers_now(void);
 void answers_advance(uint64_t nanos);
+void answers_start(void);
 
 void answers_run(answers_model_t *x, uint32_t phase);
 void answers_hear(answers_model_t *x, uint32_t m);
