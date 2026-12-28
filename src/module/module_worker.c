@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "bridge_cut.h"
 #include "module.h"
 
 static_assert(offsetof(module_t, arena_at) < offsetof(module_t, owned)
@@ -100,7 +101,7 @@ void module_drop_workers(bridge_world_t *w, module_t *m)
             drop_worker(w, m->workers[i]);
         i++;
     }
-    if (m->workers)
+    if (m->workers && !BRIDGE_CUT(workers_stay))
         w->worker_count -= m->split - 1u;
     free(m->workers);
     m->workers = nullptr;

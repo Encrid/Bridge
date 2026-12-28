@@ -21,7 +21,8 @@ static void finish_barrier(bridge_world_t *w)
         block_drain(w, m);
         m = m->next_work;
     }
-    block_keep_work(w);
+    if (!BRIDGE_CUT(idle_works))
+        block_keep_work(w);
     if (BRIDGE_CUT(barrier_takes))
         free(malloc(1));
     w->barriers++;
