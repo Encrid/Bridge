@@ -1676,6 +1676,10 @@ The result is -1 with a null `at`, if the call cannot write, or after the world 
 
 The world must have the modules of the image in the same order, with their types at the same storage ids.
 The systems can be in another order: the apply puts them in the order of the image.
+
+An image does not hold the config of a module. If a module of this world states more `spawns`, the next barrier gives it the ids that lack.
+If it states fewer, or a smaller `changes`, the image can have more ids or changes than the module has room for. Then Bridge refuses it.
+
 A peer that joins a world gets the same storage ids with *bridge_seed_image*.
 An apply never maps the ids of an image to other ids. The layout of a block and the fold walk the types in id order, so other ids give other runs.
 

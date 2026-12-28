@@ -295,6 +295,7 @@ A `schedule_pairs_t` holds the pairs of `[order]`: `docs/intern/schedule/schedul
 | `systems`, `system_count` | The systems of every module, in the order of registration: `docs/intern/abi/abi_subscribe.c.md`, *The slot*. |
 | `modules`, `module_count`, `max_modules` | The loaded modules, how many, and `[budget] modules`. |
 | `work`, `work_mixed` | The head of the work list, and whether the list needs a sort: `docs/intern/block/block_work.c.md`. |
+| `work_told` | Whether the work list comes from an image, and no barrier checked it yet: `docs/intern/block/block_apply.c.md`, *The first apply after an image*. |
 | `writer` | The module of the `bridge_write` that runs its barrier now, else null. The barrier does not tell its skipped edits: `docs/intern/storage/storage_settle_say.h.md`. |
 | `places` | The place that the next loaded module gets. |
 | `profile` | Whether a phase times each system and observer: true when `profile` of the config is `BRIDGE_TRUE`. `docs/intern/schedule/schedule_dispatch.c.md`, *The time*. |

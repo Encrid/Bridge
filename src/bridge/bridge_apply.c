@@ -46,6 +46,7 @@ static int apply_now(bridge_world_t *w, const void *at, uint64_t len)
     w->layout_moved = 0;
     if (!refused)
         storage_follow(w->storage);
+    w->work_told |= !refused && !BRIDGE_CUT(work_told);
     return (refused);
 }
 
