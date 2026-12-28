@@ -5,9 +5,14 @@ This file checks the entity index, for `docs/intern/storage/storage_check_world.
 ## The checks
 
 The entry 0 is zero and no husk: no entity has it, and the singletons are on it. A dead entry is not a husk, and is spare only when it is in a range.
-A held entry is not a husk. A live entry has a generation, and is held, empty, or at a row of a live table whose id points back to it.
+
+Each other entry has a generation from 1 to 4294967294, also a dead one, because the next spawn hands out the id with that generation. Bridge gives an entry the generation 1 when it is first used.
+
+A held entry is not a husk. A live entry is held, empty, or at a row of a live table whose id points back to it.
 That table must not be a sparse set, because the index never points into one.
 So each entry in a table names a row of a table that the count of the rows holds.
+
+Each free index of an id range is at its `low` or after it, or no spawn would find it: `docs/intern/storage/storage_free_count.c.md`.
 
 The free entries form one list from `free_head`, with no loop, and the list holds each free entry.
 The count of the entries in tables equals the count of the rows of the tables that are not sparse sets.
