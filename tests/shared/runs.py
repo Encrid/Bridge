@@ -37,6 +37,8 @@ TREES = {
                 "    except ValueError:\n        pass\n    phases.done('the report')\n"),),
     'late branches': (("    whole('--branches', late)\n", ''),),
     'late leaks': (("    whole('--leaks', late)\n", ''),),
+    'late text': (('how.startswith(UNENDED)', "how.startswith('ends')"),),
+    'late wrote': (('for one in (late, wrote) if one', 'for one in (wrote, late) if one'),),
 }
 CACHES = {
     'unset': (('    os.environ.update(caches_of(config, args.root, given))\n', ''),),
@@ -56,7 +58,8 @@ def drawn_cases(draw):
                 one[draw.choice(FAILS)] = {'malloc': 1}
         cases.append(case)
     picks = draw.sample(range(len(cases)), draw.randint(1, len(cases))) if draw.random() < 0.6 else []
-    return cases, picks, draw.random() < 0.4, draw.random() < 0.4, draw.choice((None, *PHASES)), draw.choice((None, None, 'a late case'))
+    return cases, picks, draw.random() < 0.4, draw.random() < 0.4, draw.choice((None, *PHASES)), draw.choice((None, None, 'a late case')), \
+        draw.random() < 0.5
 
 
 def pass_told(test, tell, folder, stop, late):
@@ -77,6 +80,18 @@ def pass_told(test, tell, folder, stop, late):
         return tell(lambda: test.tallied(args), [])
 
 
+def late_told(test, tell, late, wrote):
+    # A run of 1 case that fails: the real test names it if its time limit ended it, also if it wrote into the output.
+    config, named = {'test': {'timeout': 3}}, []
+    run = [(None if late else 1, '')], [], {test.WROTE: ['a file'] * wrote}
+
+    def one(*given, **more):
+        return [('a late case', False, test.stopped(config, run) or 'differs')], run[0]
+    with mock.patch.object(test, 'one', one):
+        tell(lambda: named.extend(test.test(config, {}, {}, [('group', [{'name': 'a late case'}])], False, False, 1)), [])
+    return named[1]
+
+
 def branches_told(test, tell, folder, late):
     args = argparse.Namespace(broken=False, toolchain=False, copies=None, rounds=None, part=None, group=None, workers=1)
     values = {'out': str(folder), 'build': str(folder / 'build'), 'system': 'here'}
@@ -88,8 +103,9 @@ def branches_told(test, tell, folder, late):
 
 
 def trees(test, tell, folder, given, reach):
-    cases, picks, branches, leaks, stop, late = given
-    late, ends = [late] * bool(late), late and stop in (None, PHASES[5])
+    cases, picks, branches, leaks, stop, late, wrote = given
+    want_late, late = [late] * bool(late), late_told(test, tell, late, wrote)
+    ends = want_late and stop in (None, PHASES[5])
     made = []
 
     def changed(args, run, write, prepared=None, phases=None):
@@ -107,14 +123,16 @@ def trees(test, tell, folder, given, reach):
         name in one for case in cases for one in (case, case['false']) for name in FAILS)
     faults = [] if made == want and said == (', and the trees ' + ', '.join(want) if want else '') else [
         '--build makes %s and says %s, and the model has %s' % (made, said, want)]
+    faults += [] if late == want_late else ['the cases that a limit ended are %s, and not %s' % (late, want_late)]
     got = pass_told(test, tell, folder, stop, late)
     ended = PHASES[:5] if ends else PHASES[:PHASES.index(stop)] if stop not in (None, PHASES[5]) else PHASES
     lines = ['the leaks pass: %s took' % name for name in ended]
-    lines += [NO_REPORT % ('--leaks', late[0])] if ends else ['status 1: runs.py: stopped at ' + stop] if stop else []
+    lines += [NO_REPORT % ('--leaks', want_late[0])] if ends else ['status 1: runs.py: stopped at ' + stop] if stop else []
     reach['a report that stops'] += stop == PHASES[5] and not ends
     reach['a case that its limit ends'] += bool(ends)
+    reach['such a case that wrote into the output'] += bool(want_late) and wrote
     told = branches_told(test, tell, folder, late)
-    faults += [] if told == [NO_REPORT % ('--branches', late[0]) if late else 'a report'] else ['--branches says %s' % told]
+    faults += [] if told == [NO_REPORT % ('--branches', want_late[0]) if want_late else 'a report'] else ['--branches says %s' % told]
     same = len(got) == len(lines) and all(a.startswith(b) for a, b in zip(got, lines))
     return faults + ([] if same else ['a stop at %s: the pass says %s' % (stop, got)])
 
@@ -169,6 +187,7 @@ def caches(build, tell, folder, given, reach):
 
 RULES = {
     'trees': ('.toolchain/tools/test.py', drawn_cases, trees, 60, (
-        'a fail tree', 'a fail case that no -k names', 'a report that stops', 'a case that its limit ends'), TREES),
+        'a fail tree', 'a fail case that no -k names', 'a report that stops', 'a case that its limit ends',
+        'such a case that wrote into the output'), TREES),
     'caches': ('.toolchain/tools/build.py .toolchain/tools/text.py', drawn_file, caches, 24, (
         'a refusal', 'a folder of the file', 'no folder', 'a word of the machine'), CACHES)}

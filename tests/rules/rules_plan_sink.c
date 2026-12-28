@@ -72,6 +72,42 @@ uint32_t plan_count_said(const char *text, const char *identity)
     return (n);
 }
 
+/* How often an observer tells the leave of an entity, and the last name. */
+uint32_t plan_find_told(const plan_heard_t *h, const char *told, uint64_t id,
+    uint32_t *name)
+{
+    uint32_t n = 0;
+
+    for (uint32_t i = 0; i + 1 < h->count && i + 1 < PLAN_HEARD; i++) {
+        if (strcmp(h->r[i].text, told) || h->r[i].arg[1] != (uint32_t)id)
+            continue;
+        *name = h->r[i + 1].arg[1];
+        n++;
+    }
+    return (n);
+}
+
+/*
+** Reads the type that a field needs from the text of a refusal. The text names
+** it without its namespace, if that is the one of the type with the field.
+*/
+bool plan_read_missing(const char *text, char *name, size_t len)
+{
+    const char *of = strstr(text, "type '");
+    const char *field = strstr(text, "its descriptor says '");
+    char space[128];
+    char bare[128];
+
+    if (!of || !field || sscanf(of, "type '%127[^':]", space) != 1
+        || sscanf(field, "its descriptor says '%127[^']", bare) != 1)
+        return (false);
+    if (strchr(bare, ':'))
+        (void)snprintf(name, len, "%s", bare);
+    else
+        (void)snprintf(name, len, "%s:%s", space, bare);
+    return (true);
+}
+
 void plan_add(plan_t *p, const char *format, ...)
 {
     va_list ap;

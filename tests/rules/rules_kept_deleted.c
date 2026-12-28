@@ -254,20 +254,6 @@ static uint32_t find_heard(const plan_heard_t *h, uint32_t i)
     return (i);
 }
 
-/* How often an observer hears that this entity lost D, and the last name. */
-static uint32_t count_lost(const plan_heard_t *h, uint32_t id, uint32_t *name)
-{
-    uint32_t n = 0;
-
-    for (uint32_t i = 0; i + 1 < h->count && i + 1 < PLAN_HEARD; i++) {
-        if (strcmp(h->r[i].text, "told d") || h->r[i].arg[1] != id)
-            continue;
-        *name = h->r[i + 1].arg[1];
-        n++;
-    }
-    return (n);
-}
-
 static bool judge_lost(const deleted_t *s, uint32_t *settled, rules_try_t *t)
 {
     const plan_heard_t *h[2] = { &s->heard, &plan_heard };
@@ -283,7 +269,8 @@ static bool judge_lost(const deleted_t *s, uint32_t *settled, rules_try_t *t)
         const uint32_t due = s->had[e] && !(stays && i % 2);
         const uint32_t want = stays ? (uint32_t)now : was;
         uint32_t name = 0;
-        const uint32_t n = count_lost(h[i % 2], (uint32_t)s->ids[e], &name);
+        const uint32_t n = plan_find_told(h[i % 2], "told d", s->ids[e],
+            &name);
 
         if (n != due || (due && name != want))
             return (kept_fail(t, "world %u tells %u times that entity %u lost "

@@ -351,18 +351,14 @@ static int take_first(const swept_t *s)
 /* Only a group of each declarer changes a layout. */
 static int reload_both(swept_t *s)
 {
-    static plan_stated_t made[2];
-    bridge_artifact_t a[2];
-    plan_module_t m;
+    plan_module_t m[2];
     plan_t p[2];
 
     for (uint32_t i = 0; i < 2; i++) {
         make_plan(&p[i], i, 1);
-        m = make_module(i, true);
-        plan_state(&made[i], &s->w, &p[i], &m);
-        a[i] = made[i].a;
+        m[i] = make_module(i, true);
     }
-    return (bridge_reload(s->w.h.w, a, 2));
+    return (plan_reload(&s->w, p, m, 2));
 }
 
 /* Makes the call of the trial. Gives 0 when it worked. */

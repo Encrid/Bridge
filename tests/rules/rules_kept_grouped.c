@@ -35,7 +35,6 @@ static const bridge_order_t PAIR = { "pa:one:sa", "pc:three:sa" };
 typedef struct {
     plan_world_t w;
     plan_t p[GROUPED];
-    plan_stated_t made[GROUPED];
     uint32_t bad;
     uint64_t id;
 } grouped_t;
@@ -77,16 +76,12 @@ static plan_module_t state(grouped_t *s, uint32_t i, enum grouped_step step)
 
 static int reload_both(grouped_t *s, enum grouped_step step)
 {
-    bridge_artifact_t a[GROUPED];
-    plan_module_t m;
+    plan_module_t m[GROUPED];
 
-    for (uint32_t i = 0; i < GROUPED; i++) {
-        m = state(s, i, step);
-        plan_state(&s->made[i], &s->w, &s->p[i], &m);
-        a[i] = s->made[i].a;
-    }
+    for (uint32_t i = 0; i < GROUPED; i++)
+        m[i] = state(s, i, step);
     plan_forget();
-    return (bridge_reload(s->w.h.w, a, GROUPED));
+    return (plan_reload(&s->w, s->p, m, GROUPED));
 }
 
 /* The entity has both types, with 7 and 9. */

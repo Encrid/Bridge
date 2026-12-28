@@ -206,14 +206,6 @@ void inputs_keep(bridge_world_t *w)
     before.early = before.kept++ % 4 == 1;
 }
 
-static uint32_t read_at(const uint8_t *image, uint32_t at)
-{
-    uint32_t v;
-
-    memcpy(&v, image + at, sizeof(v));
-    return (v);
-}
-
 /* The world takes an image or a delta, and then gives the image that is due. */
 static void judge_apply(bridge_world_t *w, const uint8_t *at, int64_t len,
     const uint8_t *due, int64_t due_len)
@@ -261,7 +253,7 @@ void inputs_judge_tick(bridge_world_t *w)
 /* The delta since the image from before the phase, or null. */
 static uint8_t *take_delta(bridge_world_t *w, int64_t *len)
 {
-    const uint32_t since = read_at(before.at, AT_TICK);
+    const uint32_t since = rules_u32(before.at + AT_TICK);
     uint8_t *at;
 
     *len = holds(tracked, w) ? bridge_take_delta(w, since,

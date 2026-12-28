@@ -9,8 +9,8 @@
 
 #define INPUTS_OWN
 #include "bridge_abi.h"
-#include "rules.h"
 #include "rules_inputs_copy.h"
+#include "rules_plan.h"
 
 constexpr uint32_t WORLDS = 16;
 constexpr uint32_t LOADS = 64;
@@ -273,17 +273,11 @@ static bool has_type(bridge_world_t *w, const char *name)
 static bool is_early(bridge_world_t *w, bridge_world_t *peer,
     const bridge_artifact_t *a)
 {
-    const char *at = strstr(said, "type '");
     const int types = bridge_count_types(w);
-    char of[128];
-    char word[128];
     char name[256];
 
-    if (at && sscanf(at, "type '%127[^':]:%*[^']': its descriptor says "
-        "'%127[^']', which is neither a type", of, word) == 2) {
-        (void)snprintf(name, sizeof(name), "%s:%s", of, word);
+    if (plan_read_missing(said, name, sizeof(name)))
         return (has_type(w, name) && !has_type(peer, name));
-    }
     for (int k = 0; strstr(said, ", which it never declared") && k < types;
         k++) {
         (void)snprintf(name, sizeof(name), "%s", name_type(w, k));
@@ -397,16 +391,18 @@ static enum peer_end meet(bridge_world_t *w, bridge_world_t *peer,
     if (!judge_types(w, peer, n))
         return (PEER_MORE);
     judge_peer(w, peer, image, len);
+    inputs_judge_empty(peer);
     return (PEER_SAME);
 }
 
 /*
 ** After a reload, a new world loads only the last version of each module. It
 ** takes the image of the world, gives the same bytes, and uses as much of each
-** key of the budget: nothing of the older versions stays. A world can have a
-** type that only a finder holds, or that only a field of another type names. No
-** new world has that type, so it takes no image of such a one. The world can be
-** one that had a way with orphans.
+** key of the budget: nothing of the older versions stays. Then it unloads each
+** module, and uses no byte of the arena, the columns or the heap. A world can
+** have a type that only a finder holds, or that only a field of another type
+** names. No new world has that type, so it takes no image of such a one. The
+** world can be one that had a way with orphans.
 */
 void inputs_meet_peer(bridge_world_t *w, bool orphans)
 {

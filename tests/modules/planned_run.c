@@ -267,7 +267,7 @@ static int say_rows(const test_api_t *api, uint32_t k)
 
 /*
 ** Writes the count of a list in each row of the first table that sa walks.
-** Gives the list of row 0.
+** Gives the list of row 0. A singleton has no row.
 */
 static uint8_t *write_counts(const test_api_t *api)
 {
@@ -277,7 +277,8 @@ static uint8_t *write_counts(const test_api_t *api)
     uint8_t *head;
     uint32_t base;
 
-    if (!planned.counted[0] || !q->spans)
+    if (!planned.counted[0] || !q->spans
+        || planned.kinds[0] == BRIDGE_SINGLETON)
         return (nullptr);
     span = test_get_span(api, q, 0, 1);
     base = get_column_bases(api)[span[0] * test_get_header(api)->types

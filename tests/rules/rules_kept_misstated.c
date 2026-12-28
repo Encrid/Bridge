@@ -115,7 +115,6 @@ static bool leave_out(rules_bytes_t *b)
 static bool try_row(rules_try_t *t)
 {
     static plan_world_t w[2];
-    const plan_module_t one = { .identity = ONE, .file = "planned" };
     rules_bytes_t b = {};
     plan_t p = {};
     uint32_t type;
@@ -125,7 +124,7 @@ static bool try_row(rules_try_t *t)
     plan_add(&p, "t 1 %u 4 4 pa:On { uint32_t v; }", (uint32_t)BRIDGE_TOGGLE);
     for (uint32_t i = 0; ok && i < 2; i++) {
         w[i] = (plan_world_t){ .wide = true };
-        ok = !plan_open(&w[i]) && !plan_load(&w[i], &p, &one);
+        ok = plan_open_one(&w[i], i, &p, nullptr, 0);
     }
     type = ok ? plan_find_type(w[0].h.w, "pa:On") : 0;
     ok = ok && give_odd(w[0].h.w, type) && kept_carry(&w[0], &w[1], -1, t);

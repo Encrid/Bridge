@@ -29,7 +29,9 @@ constexpr uint32_t UNFIT_LESS = 16;
 constexpr uint32_t UNFIT_STEP = 16;
 constexpr uint32_t UNFIT_KINDS = 3;
 constexpr uint32_t UNFIT_LISTS = 3;
-constexpr uint32_t UNFIT_MOST = 64 * 9;
+constexpr uint32_t UNFIT_IDS = 64;
+constexpr uint32_t UNFIT_MOST = UNFIT_IDS * 9;
+static_assert(UNFIT_IDS % KEPT_STEP == 0);
 constexpr uint32_t UNFIT_WORDS = 64;
 
 static const char ME[] = "pa:one@0.1.0";
@@ -229,7 +231,7 @@ bool rules_unfit(rules_try_t *t)
     u.lists = u.storage == BRIDGE_TABLE ? 1 + rules_below(&r, UNFIT_LISTS)
         : (uint32_t)(t->seed / UNFIT_KINDS % (UNFIT_LISTS + 1));
     u.numbers = 8 + rules_below(&r, 40);
-    u.entities = 64 * (2 + rules_below(&r, 8));
+    u.entities = UNFIT_IDS * (2 + rules_below(&r, 8));
     u.policy = 1 + rules_below(&r, 3);
     u.size = 4 * u.numbers + 8 * u.lists;
     if (try_columns(&u, UNFIT_WIDE, &need) || !need)

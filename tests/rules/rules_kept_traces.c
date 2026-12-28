@@ -86,8 +86,6 @@ static bool open_worlds(traces_t *s, rules_rng_t *r, rules_try_t *t)
     for (uint32_t k = 0; k < TRACES_IDS; k++)
         s->has[k] = rules_below(r, 16) & (k ? 11u : 15u);
     for (uint32_t i = 0; ok && i < 2; i++) {
-        const plan_module_t m = { .identity = ME, .file = i ? "planned-two"
-            : "planned" };
         rules_rng_t same = { draw };
         plan_t p = {};
 
@@ -102,8 +100,7 @@ static bool open_worlds(traces_t *s, rules_rng_t *r, rules_try_t *t)
                 plan_add(&p, "t 1 %u %u 4 %s { uint32_t v[%u]; }", KINDS[k],
                     4 * words, NAMES[k], words);
         }
-        ok = !plan_open(&s->w[i]) && !plan_load(&s->w[i], &p, &m)
-            && !bridge_spawn(s->w[i].h.w, ME, s->ids, TRACES_IDS);
+        ok = plan_open_one(&s->w[i], i, &p, s->ids, TRACES_IDS);
         for (uint32_t n = 0; ok && n < TRACES_IDS * TRACES_TYPES; n++)
             ok = !(s->has[n / TRACES_TYPES] >> n % TRACES_TYPES & 1)
                 || edit(&s->w[i], s, &same, (uint32_t[]){ n / TRACES_TYPES,

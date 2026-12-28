@@ -44,10 +44,6 @@ typedef struct {
     uint64_t rows;
 } twin_seen_t;
 
-static const char *const WHO[TWIN] = { "pa:one@0.1.0", "pb:two@0.1.0" };
-static const char *const WAS[TWIN] = { "planned", "planned-two" };
-static const char *const NEXT[TWIN] = { "planned-three", "planned-four" };
-
 /* The storage of each type. The type that names an entity is 5. */
 static const enum bridge_storage KEPT[TWIN_TYPES] = { BRIDGE_TABLE,
     BRIDGE_TABLE, BRIDGE_TABLE, BRIDGE_SPARSE_SET, BRIDGE_SPARSE_SET,
@@ -113,9 +109,11 @@ static void make_plan(plan_t *p, const twin_t *s, uint32_t i, bool next)
 
 static plan_module_t get_module(const twin_t *s, uint32_t i, bool next)
 {
-    return ((plan_module_t){ .identity = WHO[i], .file = next ? NEXT[i]
-        : WAS[i], .reload = next, .guarded = true, .spawns = 4 * TWIN_IDS,
-        .split = (uint8_t)s->split });
+    plan_module_t m = plan_pair(i, next);
+
+    m.spawns = 4 * TWIN_IDS;
+    m.split = (uint8_t)s->split;
+    return (m);
 }
 
 static bool load(twin_t *s)
@@ -127,7 +125,7 @@ static bool load(twin_t *s)
         const plan_module_t m = get_module(s, i, false);
 
         make_plan(&p, s, i, false);
-        ok = !plan_load(&s->w, &p, &m) && !bridge_spawn(s->w.h.w, WHO[i],
+        ok = !plan_load(&s->w, &p, &m) && !bridge_spawn(s->w.h.w, plan_who[i],
             s->ids[i], TWIN_IDS);
     }
     return (ok);
@@ -135,18 +133,14 @@ static bool load(twin_t *s)
 
 static int reload(twin_t *s)
 {
-    static plan_stated_t made[TWIN];
-    bridge_artifact_t a[TWIN];
+    plan_module_t m[TWIN];
     plan_t p[TWIN];
 
     for (uint32_t i = 0; i < s->count; i++) {
-        const plan_module_t m = get_module(s, i, true);
-
+        m[i] = get_module(s, i, true);
         make_plan(&p[i], s, i, true);
-        plan_state(&made[i], &s->w, &p[i], &m);
-        a[i] = made[i].a;
     }
-    return (bridge_reload(s->w.h.w, a, s->count));
+    return (plan_reload(&s->w, p, m, s->count));
 }
 
 /*
@@ -180,31 +174,23 @@ static bool edit(twin_t *s)
         s->has[i][e] &= (uint8_t)~(1u << k);
     if (ends)
         s->has[i][e] = 0;
-    return (!bridge_write(s->w.h.w, WHO[i], &x, 1) && (!ends
-        || !bridge_spawn(s->w.h.w, WHO[i], &s->ids[i][e], 1)));
-}
-
-static uint64_t fold(uint64_t h, const void *bytes, size_t len)
-{
-    const uint8_t *at = bytes;
-
-    for (size_t i = 0; i < len; i++)
-        h = (h ^ at[i]) * 0x100000001b3ull;
-    return (h);
+    return (!bridge_write(s->w.h.w, plan_who[i], &x, 1) && (!ends
+        || !bridge_spawn(s->w.h.w, plan_who[i], &s->ids[i][e], 1)));
 }
 
 /* A digest of the records of a step, in their order. */
 static uint64_t read_said(uint64_t *rows)
 {
-    uint64_t h = 0xcbf29ce484222325ull;
+    uint64_t h = 0;
 
     for (uint32_t i = 0; i < plan_heard.count && i < PLAN_HEARD; i++) {
-        const plan_record_t *k = &plan_heard.r[i];
+        plan_record_t *k = &plan_heard.r[i];
+        void *const at[4] = { k->text, k->system, k->identity, k->arg };
+        const size_t len[4] = { strlen(k->text), strlen(k->system),
+            strlen(k->identity), sizeof(k->arg) };
 
-        h = fold(h, k->text, strlen(k->text) + 1);
-        h = fold(h, k->system, strlen(k->system) + 1);
-        h = fold(h, k->identity, strlen(k->identity) + 1);
-        h = fold(h, k->arg, sizeof(k->arg));
+        for (uint32_t n = 0; n < 4; n++)
+            h = h * 31 + rules_hash((rules_bytes_t){ at[n], (int64_t)len[n] });
         *rows += !strcmp(k->text, "ran") ? k->arg[0] : 0;
     }
     return (h);

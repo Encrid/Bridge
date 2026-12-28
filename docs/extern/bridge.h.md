@@ -1559,6 +1559,8 @@ A table that lost its last row since is listed with its rows, so a tool knows th
 The ticks compare as the change ticks do, so the list holds across the wrap of 32 bits.
 It can name more than what changed if `since` is more than 1073741824 ticks old.
 
+If `since` is more than 2147483648 ticks old, the list can lack a change, since a tick is a count of 32 bits. Then a host reads each table.
+
 The result is how many items there are, and Bridge writes as many as fit in `max`. So a host with too small a room calls again.
 The result is -1 while `track_changes` is off, or if the call cannot read.
 

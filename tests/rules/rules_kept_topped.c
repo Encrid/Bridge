@@ -17,15 +17,19 @@
 ** that are off, takes a delta with 1 of its pages, and refuses an image that
 ** names the first table or the first entity after the last one.
 */
-constexpr uint32_t TOPPED_TYPES = 3;
-constexpr uint32_t TOPPED_TABLES = 3;
+constexpr uint32_t TOPPED_TYPES = 4;
+constexpr uint32_t TOPPED_TABLES = 4;
 constexpr uint32_t TOPPED_SYSTEMS = 2;
 constexpr uint32_t TOPPED_TERMS = 4;
-constexpr uint32_t TOPPED_MOST = 192;
+constexpr uint32_t TOPPED_IDS = 64;
+constexpr uint32_t TOPPED_MOST = 3 * TOPPED_IDS;
+static_assert(TOPPED_IDS % KEPT_STEP == 0);
+/* With the empty table and the set: each array of 4 bytes ends there too. */
+static_assert((TOPPED_TABLES + 2) * sizeof(uint32_t) % KEPT_STEP == 0);
 constexpr uint32_t TOPPED_SPAWNS = 8;
 constexpr uint32_t TOPPED_GONE = 12;
 
-enum { TOPPED_ROW, TOPPED_LIT, TOPPED_LAST };
+enum { TOPPED_ROW, TOPPED_LIT, TOPPED_A, TOPPED_LAST };
 
 static const char ME[] = "pa:one@0.1.0";
 static const char NOT_SEATED[] = "an entity of the index is not where its "
@@ -83,6 +87,7 @@ static bool fill(topped_t *s, rules_rng_t *r)
 
     s->types[TOPPED_ROW] = plan_find_type(s->w.h.w, "pa:Row");
     s->types[TOPPED_LIT] = plan_find_type(s->w.h.w, "pa:Lit");
+    s->types[TOPPED_A] = plan_find_type(s->w.h.w, "pa:A");
     s->types[TOPPED_LAST] = plan_find_type(s->w.h.w, "pa:Last");
     s->off = 0;
     for (uint32_t i = 0; i + 1 < s->entities; i += TOPPED_SPAWNS)
@@ -96,7 +101,8 @@ static bool fill(topped_t *s, rules_rng_t *r)
             if (k == TOPPED_LAST || (i % TOPPED_TABLES + 1) >> k & 1)
                 e[n++] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, s->types[k],
                     s->ids[i], &value[i] };
-        if (i < TOPPED_GONE || !(i % TOPPED_TABLES) || rules_below(r, 2))
+        if (i < TOPPED_GONE || !((i % TOPPED_TABLES + 1) >> TOPPED_LIT & 1)
+            || rules_below(r, 2))
             continue;
         e[n++] = (bridge_edit_t){ BRIDGE_EDIT_TOGGLE, s->types[TOPPED_LIT],
             s->ids[i], &OFF };
@@ -224,7 +230,7 @@ bool rules_kept_topped(rules_rng_t *r, rules_try_t *t)
     static topped_t s;
     bool ok;
 
-    s.entities = 64 * (2 + rules_below(r, 2));
+    s.entities = TOPPED_IDS * (2 + rules_below(r, 2));
     s.w = (plan_world_t){ .wide = true, .set = set_topped, .ud = &s };
     ok = !plan_open(&s.w) && load(&s, false) && fill(&s, r);
     if (!ok)
