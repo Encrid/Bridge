@@ -14,7 +14,9 @@ After both, an entry can name a holder that no longer carries its type, or a tar
 2. `storage_doom_holders` runs for each dead entity, and `storage_close_doom` follows the cascades. This comes before any field becomes 0: `docs/intern/storage/storage_ref_close.c.md`, *Why before*.
 3. `storage_settle_target` runs for each dead entity.
 4. `storage_doom` destroys the doomed holders.
-5. `count_all` counts again the fields that the entities carry, so `ref_used` is right.
+5. A claim of the test build then holds that each entry that stays has a living target. Steps 2 and 3 look for a dead index, not for an old generation.
+   The 2 are the same only while no index is given out again between the drop and the mend.
+6. `count_all` counts again the fields that the entities carry, so `ref_used` is right.
 
 An unload and a release are rare, so the walk of the whole pool and index costs nothing at a barrier.
 

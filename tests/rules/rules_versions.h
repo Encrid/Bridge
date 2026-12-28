@@ -23,9 +23,10 @@
 ** type is a reference. An empty table stays for 1 to 4 barriers. In 1 of 3 worlds
 ** no type is in a table.
 **
-** After each reload each entity has its values, the world takes its own image,
-** and a new world takes the image: inputs_meet_peer. So nothing of an older
-** version stays. A reload that is refused tells its fault, and changes no byte of
+** After each reload the world has the types of the model and no other one, and
+** each entity has each unit of its values. The world takes its own image, and a
+** new world takes the image: inputs_meet_peer. So nothing of an older version
+** stays. A reload that is refused tells its fault, and changes no byte of
 ** the image. At the end no type is left, and nothing that a type used.
 */
 constexpr uint32_t VERSIONS_TYPES = 4;
@@ -53,9 +54,10 @@ enum versions_way { VERSIONS_TAKEN, VERSIONS_AGAIN, VERSIONS_GIVEN,
 /*
 ** The type below each one that it has a field of, or its own number. Each entity
 ** has a row of each type that has is true for. A type that no module declares
-** keeps its layout in now. The world has each type that knew is true for, before
-** the reload. In a deep world, versions leave out each type that a field needs, so
-** orphans lie below orphans.
+** keeps its layout in now. Bit i of full is 1 if the unit i of the rows of a type
+** has the value of its entity, and 0 if a version added it, with zeros. The world
+** has each type that knew is true for, before the reload. In a deep world,
+** versions leave out each type that a field needs, so orphans lie below orphans.
 */
 typedef struct {
     plan_world_t w;
@@ -63,17 +65,25 @@ typedef struct {
     version_t now[VERSIONS_TYPES];
     version_t next[VERSIONS_TYPES];
     uint64_t ids[VERSIONS_IDS];
+    uint64_t full[VERSIONS_TYPES];
     bool has[VERSIONS_TYPES];
     bool knew[VERSIONS_TYPES];
     bool refers;
     bool apart;
     bool deep;
+    bool low;
     uint32_t keeps;
     uint32_t seen[VERSIONS_WAYS];
 } versions_t;
 
 uint32_t versions_get_owner(const versions_t *s, uint32_t k);
-bool versions_is_known(const versions_t *s, uint32_t k);
+
+/*
+** Whether the world of now, or that of the next version, has k: a module
+** declares it or found it, or a type that the world has has a field of it:
+** docs/extern/bridge_abi.h.md, *A reload*.
+*/
+bool versions_is_known(const versions_t *s, uint32_t k, bool now);
 
 /* Whether k has a field of the type below it, in the world or in the version. */
 bool versions_has_field(const versions_t *s, uint32_t k, bool now);

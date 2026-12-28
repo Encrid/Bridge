@@ -3,7 +3,7 @@ code = ["include/**", "docs/extern/**", "src/bridge/bridge_image.c", "src/bridge
 # 1 rule is 1 case: docs/contributing/tests.md. A run of a rule has the fixed
 # seeds of each of its parts, tests/rules/rules_parts.c, and then the seeds of
 # the case for each part. Each fault runs the 1 part that must find it.
-# The rules of the cuts, guarded and fenced run parts of the other rules, whose cases have
+# The rules of the cuts, guarded, fenced, hedged and walled run parts of the other rules, whose cases have
 # the copies, so each of them is alone.
 
 [[case]]
@@ -196,7 +196,7 @@ false = [
 name = "rule: an image or a delta with a wrong part, or of a world of another shape, is refused, and any other gives a valid world"
 process = "command"
 run = ["{out}/rules{exe}", "rule", "spoiled", "--docs", "{root}/docs/extern", "--file", "{seeds}"]
-seeds = [1001, 1002]
+seeds = [797, 1001, 1002]
 claims = { status = 0, inputs = true, line = ["the rule spoiled holds"], lacks = ["FAIL"] }
 false = [
     { name = "the part spoiled tick", run = ["{out}/rules{exe}", "spoiled", "--seeds", "1", "tick"] },
@@ -254,14 +254,36 @@ false = [
 ]
 
 [[case]]
-name = "rule: the other parts of the rules also hold in the test build with no cut, and stay in the blocks of the heap"
+name = "rule: the parts from the config to the lists of a type also hold in the test build with no cut, and stay in the blocks of the heap"
 process = "command"
 alone = true
 run = ["{out}/rules{exe}", "rule", "fenced", "--docs", "{root}/docs/extern", "--build", "{out}/rules-cut{exe}", "--file", "{seeds}"]
 seeds = [1001, 1002]
 claims = { status = 0, inputs = true, line = ["the rule fenced holds"], lacks = ["FAIL"] }
 false = [
-    { name = "the cut read_past in the part heir of the other parts", run = ["{out}/rules-cut{exe}", "heir", "--seeds", "8", "--cut", "read_past"], crash = true },
+    { name = "the cut read_past in the part heir of fenced", run = ["{out}/rules-cut{exe}", "heir", "--seeds", "8", "--cut", "read_past"], crash = true },
+]
+
+[[case]]
+name = "rule: the parts of the world and of the modules also hold in the test build with no cut, and stay in the blocks of the heap"
+process = "command"
+alone = true
+run = ["{out}/rules{exe}", "rule", "hedged", "--docs", "{root}/docs/extern", "--build", "{out}/rules-cut{exe}", "--file", "{seeds}"]
+seeds = [1001, 1002]
+claims = { status = 0, inputs = true, line = ["the rule hedged holds"], lacks = ["FAIL"] }
+false = [
+    { name = "the cut read_past in the part heir of hedged", run = ["{out}/rules-cut{exe}", "heir", "--seeds", "8", "--cut", "read_past"], crash = true },
+]
+
+[[case]]
+name = "rule: the parts of the phase, the settings, the peers and the wrong images also hold in the test build with no cut, and stay in the blocks of the heap"
+process = "command"
+alone = true
+run = ["{out}/rules{exe}", "rule", "walled", "--docs", "{root}/docs/extern", "--build", "{out}/rules-cut{exe}", "--file", "{seeds}"]
+seeds = [1001, 1002]
+claims = { status = 0, inputs = true, line = ["the rule walled holds"], lacks = ["FAIL"] }
+false = [
+    { name = "the cut read_past in the part heir of walled", run = ["{out}/rules-cut{exe}", "heir", "--seeds", "8", "--cut", "read_past"], crash = true },
 ]
 
 # The bytes of an image are the same on each system. A new hash needs 2 proofs first. The image of the last

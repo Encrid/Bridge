@@ -12,6 +12,9 @@ The last line of a run tells that the rule holds. A failed seed goes into the li
 A part tells how often it reached each branch that its claim needs. A part whose fixed seeds never reach one of them fails.
 So a run reaches each branch every time, and not by chance.
 
+Each seed of the part must tell each count, or the part fails. A count inside the branch that it asks for is silent when no seed reaches that branch.
+So `tests/shared/checks.py` fails for a count in a branch, and for one after a return that is no failure. It also fails for one that adds 1 to itself.
+
 The line `inputs: ` has 1 digest for each seed of the case. Each part whose seeds all give the same inputs also fails.
 The digest holds no seed, no path and no time.
 
@@ -35,8 +38,10 @@ Each fault of the list `false` runs 1 part, with a cut of the test build or with
 | `peers` | A world that takes the images and the deltas of another is equal to it. | `delta`, `size`, `determinism`, `joined`, `failing`, `retyped`, `guest`, `remains`, `halted`, `brim`, `returned`, `shares`, `dropped`, `traces`, `sought` |
 | `spoiled` | An image or a delta with a wrong part, or of a world of another shape, is refused. Any other gives a valid world. | `spoiled`, `forged`, `crowded`, `older`, `systems`, `shape` |
 | `cuts-first`, `cuts-second`, `cuts-third` | Each cut of `src/bridge/bridge_cuts.def` breaks the run of its rule. Row n of the table of the cuts is in 1 of the 3 rules, by n modulo 3, so no case is long. | The rule is its part. |
-| `guarded` | The test build with no cut holds the first 25 parts. It reads or writes no byte past a block of its heap, and no phase takes memory. | `guarded` |
-| `fenced` | The same claim, for the other parts. | `fenced` |
+| `guarded` | The test build with no cut holds the first 6 parts, up to `deployed`. It reads or writes no byte past a block of its heap, and no phase takes memory. | `guarded` |
+| `fenced` | The same claim, for the parts from `backed` to `versions`. | `fenced` |
+| `hedged` | The same claim, for the parts from `relisted` to `usage`. | `hedged` |
+| `walled` | The same claim, for the parts from `listed` to `strayed`. | `walled` |
 
 The programs `region` and `pool` hold the rules of the free space and of the pool: `tests/shared/cases/region.toml` and `tests/shared/cases/pool.toml`.
 `tests/shared/drawn.py` runs the rules of the parts in Python. They hold the tools of `tools`, the artifacts of the package, the trees and the caches of the toolchain, and the texts of the tree.
@@ -57,17 +62,19 @@ A run prints the first record of each text after `says: `. So the check of the m
 
 The part `relay` also gives old descriptions that no Bridge wrote: many types, many old names, and types that hold one another too deep.
 It compares the steps of the relay with the bytes of the set, and it measures no time. `docs/intern/bridge/bridge_work.c.md` tells what a step is.
-Only the test build counts steps, so the program `rules` always reads 0. The rule `guarded` runs `relay` in the test build with no cut, and holds this claim there.
+Only the test build counts steps, so the program `rules` always reads 0. The rule `fenced` runs `relay` in the test build with no cut, and holds this claim there.
 
 The part `aging` needs a world that is older than 2^31 ticks. The test build moves the tick by 2^26 at each step: `docs/intern/bridge/bridge_ticks.c.md`.
-In the program `rules`, the tick passes one multiple of 2^29. The rule `fenced` runs `aging` in the test build with all its seeds, and holds this claim there.
+In the program `rules`, the tick passes one multiple of 2^29. The rule `hedged` runs `aging` in the test build with all its seeds, and holds this claim there.
 
 The test build takes its memory from `tests/support/guard.c`. Each block ends at a page with no access, and a freed block loses its pages.
 So a read past a block ends the run. A byte that nobody wrote holds a pattern, and not a 0.
-That build also counts the bytes of its reservations, and its events and threads. After the last seed of a part, no world is there, and both counts must be 0.
+That build also counts the bytes of its blocks, the bytes of its reservations, and its events and threads. After the last seed of a part, no world is there, and each count must be 0.
+
+The part `workers` loads and unloads a split module 4 times. From the second time on, the blocks of the world have the same bytes after each unload.
 
 While a phase runs, that build counts each call of Bridge that takes a block, pages or a thread. A seed with such a call fails.
-So `guarded` and `fenced` hold this claim for each part: a phase and its barriers take no memory. The program `rules` cannot count these calls.
+So `guarded`, `fenced`, `hedged` and `walled` hold this claim for each part: a phase and its barriers take no memory. The program `rules` cannot count these calls.
 
 Each part also holds the claims of the world. `tests/rules/rules_inputs_laws.c` and `tests/rules/rules_inputs_back.c` judge them in 1 place:
 
@@ -76,13 +83,26 @@ Each part also holds the claims of the world. `tests/rules/rules_inputs_laws.c` 
 - After 1 phase of 2, the world goes back to the image from before it. 1 time of 4 it waits for the next phase, so it goes back over 2. 1 time of 4 it goes back only before the next phase, after the calls of the host. Then it goes on, by a delta if it tracks changes, else by the newest image. Each time it gives the bytes that are due.
 - Such a delta holds no section that is longer than the whole one. After 1 barrier, it holds no block of the heap with the bytes that it had. It holds no reference that stays, if each holder of its target keeps its references.
 - At its end, a world takes its own image and gives the same bytes. Then it unloads its modules, and it uses nothing of its budget but entities.
-- A world also goes back to its first image before it ends. It runs its first phase 2 times from there. Both runs give the bytes and the answer of the first one, or, after a reload, the same as each other.
+- A world also goes back to its first image before it ends. It runs its first phase 2 times from there. Both runs give the bytes and the answer of the first one. A reload starts this again: the first phase after the last reload runs again too. From the image before all reloads, both runs only give the same as each other, since the modules are others.
 - After each reload, a new world loads the last version of each module and takes the image of the world. It gives the same bytes and uses as much of each key of the budget. So nothing of an older version stays. `tests/rules/rules_inputs_peer.c` judges it.
 - After such a reload, another world goes from the version before to this one, by a way where no module declares some of the types. The module finds them and gives them to an entity, and then it does not name them. The world takes its own image, and a new world takes it too. `tests/rules/rules_inputs_orphan.c` judges it, for each module of the letter `t`: `tests/rules/rules_plan.h`.
 
 The first 2 claims and the last 2 hold in each seed, and the others in 1 seed of 4. The other seeds run a world as a host does.
 The part goes on after that as if nothing had happened, so its own claims hold for a world that an image made.
 A part needs no such claim of its own.
+
+The last 3 bits of a seed say what its worlds are, so the seeds 1 to 8 give each kind:
+
+| Seed, without its multiples of 8 | A budget of far more tables | 62 types before the others | Goes back |
+| --- | --- | --- | --- |
+| 0, 4, 5 | no | no | no |
+| 1 | yes | no | no |
+| 2 | no | yes | yes |
+| 3 | no | yes | no |
+| 6 | yes | no | yes |
+| 7 | yes | yes | no |
+
+The seeds that go back all end in the same 2 bits. So a part never takes a choice of 2 or 4 from the last bits of its seed: `rules_turn` or the generator gives it.
 
 A part that calls `inputs_stay` has no world that goes back. One that calls `inputs_run_once` has no phase that runs again:
 
@@ -102,7 +122,7 @@ It keeps the memory of a world too while a new world runs beside it. So the clai
 A new world cannot take the image in 7 cases, and then the claim looks at no image. A refusal of the seed or of a module in any other case fails the part:
 
 - A type has only a finder, or only a field that names it. No module of a new world declares it. The claim then looks for that finder or that field, and it fails if nothing holds the type.
-- A module finds a type, or has a field of one, that a later module of the list declares. No new world can load it at that place.
+- A module finds a type, or has a field of one, that a later module of the list declares. No new world can load it at that place. The text of the refusal must say so.
 - A module stopped. It has no system in its world.
 - The modules keep in their own memory what they tell, and a native module has 1 memory for all worlds. `entered` calls `inputs_meet` for that, and `inputs_run_once` does it too.
 - `swept` refuses 1 call for memory in each reload. A new world would take that refusal in its place, so `swept` calls `inputs_meet` too.
@@ -114,7 +134,7 @@ A reload writes no setting into the component of its module. So a new world load
 The claim keeps what the host gave to a world, up to a limit. It is 16 worlds at a time, and for each of them 64 loads and 64 items in a list. A module that the host gives as bytes has at most 65536 of them.
 Past a limit nothing is kept of the world, and its next reload fails the part.
 
-A part that reloads must have a new world that took an image, or it fails. Each part prints how often.
+A part that reloads must have a new world that took an image, or it fails. Each part prints what became of its new worlds. They take the image, have a stopped module, cannot load a module so early, or lack a type. The worlds with orphans have a line of their own.
 
 Any other part that runs a phase must have a world that goes back, or it fails. It needs none only if each of its seeds that can go back calls `inputs_stay` before its first phase. Each part prints how often its worlds went back, went on by a delta, waited and ran again.
 The rules `world`, `modules`, `phase` and `peers` fail if the worlds of all their parts together never did 1 of these 4.

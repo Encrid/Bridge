@@ -95,6 +95,12 @@ typedef struct {
 
 void rules_need(const char *what, uint64_t count);
 
+/*
+** A number of a seed for a choice of 2 or 4. The seeds whose worlds go back have
+** 2 as their last 2 bits, so those bits alone would give them 1 choice.
+*/
+uint32_t rules_turn(uint64_t seed);
+
 typedef uint32_t (*rules_area_fn_t)(const rules_entry_t **rules);
 
 uint32_t rules_area_image(const rules_entry_t **rules);
@@ -125,7 +131,10 @@ void rules_spawn(rules_world_t *s, rules_rng_t *r);
 void rules_step(rules_world_t *s, rules_rng_t *r, bool each);
 
 bool kept_fail(rules_try_t *t, const char *format, ...);
+bool rules_reached(const rules_try_t *t, const char *part,
+    const char *const *names, const uint32_t *reached, uint32_t n);
 rules_bytes_t rules_take(bridge_world_t *w, int64_t since);
+bool rules_takes_own(bridge_world_t *w);
 bool rules_same(rules_bytes_t a, rules_bytes_t b, rules_try_t *t,
     const char *what);
 bool rules_has(bridge_world_t *w, rules_bytes_t image, uint8_t *room,

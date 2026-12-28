@@ -143,7 +143,7 @@ static bool try_world(doom_t *s, rules_rng_t *r, rules_try_t *t)
     if (!fill(s, r))
         return (kept_fail(t, "no values: %s", plan_heard.error));
     ok = kept_carry(&s->w, &s->peer, since, t)
-        && kept_carry(&s->w, &s->peer, -1, t);
+        && doom_keep(s, t) && kept_carry(&s->w, &s->peer, -1, t);
     since = bridge_read_tick(s->w.h.w);
     for (uint32_t i = 0; ok && i < rounds; i++)
         ok = destroy(s, r, t);
@@ -166,6 +166,7 @@ bool rules_doom(rules_try_t *t)
     static doom_t s;
     rules_rng_t r = { t->seed ^ 0xe7037ed1a0b428dbull };
     static uint32_t late;
+    static uint32_t doomed;
     uint32_t husks = 0;
     uint32_t spoilt = 0;
     bool ok = true;
@@ -179,7 +180,10 @@ bool rules_doom(rules_try_t *t)
         plan_close(&s.w);
         plan_close(&s.peer);
     }
+    for (uint32_t i = 0; ok && i < 32; i++)
+        ok = doom_unload(&r, &doomed, t);
     rules_need("an entity that a reload makes a husk", late);
+    rules_need("an entity that goes by the unload of another module", doomed);
     if (ok && !spoilt)
         return (kept_fail(t, "no peer took a spoiled image"));
     return (ok && (husks || kept_fail(t, "no entity became a husk")));

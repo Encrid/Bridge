@@ -68,7 +68,7 @@ bool rules_slices(rules_try_t *t)
 
     a.swap = t->flag && !strcmp(t->flag, "swap");
     world_set_host(&a.h);
-    a.h.cfg.threads = 1 + (uint32_t)(t->seed % 4);
+    a.h.cfg.threads = 1 + rules_turn(t->seed) % 4;
     a.h.cfg.budget.sparse_sets = 1;
     a.h.cfg.budget.direct_indexed = 1;
     printf("slices: seed %llu: %u slices on %u threads\n",

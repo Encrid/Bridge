@@ -174,6 +174,7 @@ bool planned_see_share(const test_api_t *api, uint32_t at, uint32_t len);
 bool planned_see_scratch(const test_api_t *api, uint32_t k);
 uint32_t planned_count_carriers(const test_api_t *api);
 void planned_say_living(const test_api_t *api);
+void planned_say_seen(const test_api_t *api, uint32_t k);
 void planned_say(const test_api_t *api, const char *text, uint32_t a0,
     uint32_t a1);
 

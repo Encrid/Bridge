@@ -15,25 +15,103 @@ constexpr uint32_t GIVEN = 8;
 constexpr uint32_t NAME = 128;
 constexpr uint32_t BYTES = 4096;
 constexpr int MODULES = 64;
+constexpr uint32_t GROUP = 8;
+constexpr uint32_t LOSSES = 32;
+constexpr uint32_t REFERENCES = LINES * BYTES / 8;
 
 /*
 ** A world whose module lets some of its types go. The lines of its plan that
-** declare them are in goes, with the name and the size of each one.
+** declare them are in goes, with the name and the size of each one. The reload
+** is of the modules of a, and was is the version before of one of them.
 */
 typedef struct {
     bridge_world_t *w;
+    const bridge_artifact_t *a;
+    uint32_t modules;
     const bridge_artifact_t *was;
     const bridge_setting_list_t *plan;
     bool goes[LINES];
     char name[LINES][NAME];
     uint32_t size[LINES];
     uint32_t count;
+    bool leaves;
 } orphans_t;
 
-static void hear_nothing(void *ud, const bridge_record_t *r)
+/* The names in each text of a loss, which are the losses of its module. */
+typedef struct {
+    char text[LOSSES][NAME];
+    const char *names[GROUP][LOSSES];
+    uint32_t count[GROUP];
+    uint32_t used;
+} orphans_losses_t;
+
+static char heard[1024];
+static char lost[1024];
+static uint32_t begun;
+static uint32_t judged;
+
+/* Each part counts its own worlds with orphans. */
+void inputs_open_orphans(void)
+{
+    begun = 0;
+    judged = 0;
+}
+
+/* Gives whether the part began a way with orphans, and how many ended. */
+bool inputs_tell_orphans(uint64_t *ended)
+{
+    *ended = judged;
+    return (begun != 0);
+}
+
+static void hear(void *ud, const bridge_record_t *r)
 {
     (void)ud;
-    (void)r;
+    if (r->level == BRIDGE_ERR)
+        (void)snprintf(heard, sizeof(heard), "%s", r->text);
+    if (strstr(r->text, " rows would lose "))
+        (void)snprintf(lost, sizeof(lost), "%s", r->text);
+    if (!strncmp(r->text, "strange memory", 14))
+        inputs_break("reloads, and one with orphans shows a wrong place", 1,
+            0);
+}
+
+/*
+** The type that a field needs is not in the world: nothing held it, so it ended.
+** The text names it without its namespace, which is that of the type with the
+** field.
+*/
+static bool has_ended(const orphans_t *o)
+{
+    const char *of = strstr(heard, "type '");
+    const char *field = strstr(heard, "its descriptor says '");
+    char space[NAME];
+    char bare[NAME];
+    char name[2 * NAME];
+
+    if (!of || !field || sscanf(of, "type '%127[^:']", space) != 1
+        || sscanf(field, "its descriptor says '%127[^']", bare) != 1)
+        return (false);
+    (void)snprintf(name, sizeof(name), "%s:%s", space, bare);
+    return (plan_find_type(o->w, strchr(bare, ':') ? bare : name)
+        == UINT32_MAX);
+}
+
+/*
+** The first world took each step. One with orphans can refuse a step for these
+** reasons only: a field needs a type that ended, a type that has rows only here
+** moves to a message, or a module that waits for the type of an orphan starts at
+** another place of the group: docs/extern/bridge.h.md, *bridge_reload*.
+*/
+static bool refuse(const orphans_t *o, const char *law)
+{
+    if (has_ended(o) || strstr(heard, ", and is not moved to a message: ")
+        || (o->modules > 1 && (strstr(heard, " has another component layout "
+            "here") || strstr(heard, " in the module and "))))
+        return (false);
+    printf("a world with orphans says: %s\n", heard);
+    inputs_break(law, 1, 0);
+    return (false);
 }
 
 static const bridge_setting_list_t *find_plan(const bridge_artifact_t *a)
@@ -114,15 +192,19 @@ static bool leave(const orphans_t *o, bool finds)
     return (!bridge_reload(o->w, &a, 1));
 }
 
-/* An entity gets each type that goes, from the module that found it. */
+/*
+** An entity gets each type that goes, from the module that found it. A module
+** that states no spawns gives nothing.
+*/
 static bool give(const orphans_t *o)
 {
     alignas(8) static const uint8_t zero[BYTES];
     const char *const by = o->was->cfg.identity;
+    const bool gives = o->was->cfg.spawns > 0;
     uint64_t id;
-    bool ok = !bridge_spawn(o->w, by, &id, 1);
+    bool ok = !gives || !bridge_spawn(o->w, by, &id, 1);
 
-    for (uint32_t i = 0; ok && i < o->plan->count; i++) {
+    for (uint32_t i = 0; gives && ok && i < o->plan->count; i++) {
         const bridge_edit_t e = { BRIDGE_EDIT_ATTACH, o->goes[i]
             ? plan_find_type(o->w, o->name[i]) : 0, id, o->size[i] ? zero
             : nullptr };
@@ -132,37 +214,109 @@ static bool give(const orphans_t *o)
     return (ok);
 }
 
-/* The modules of w, and the version of the module of a that was before. */
+/* The modules of w, and those of the reload with their version before. */
 static bool load_all(bridge_world_t *w, const orphans_t *o)
 {
     static bridge_module_info_t list[MODULES];
     const int n = bridge_list_modules(w, list, MODULES);
-    bool ok = n >= 0 && n <= MODULES;
+    bool ok = true;
 
     for (int m = 0; ok && m < n; m++) {
-        const bridge_artifact_t *a = strcmp(list[m].identity,
-            o->was->cfg.identity) ? inputs_find_load(w, list[m].identity, 0)
-            : o->was;
+        const bridge_artifact_t *a;
+        uint32_t back = 0;
 
-        ok = a && list[m].state == BRIDGE_RUNNING && !bridge_load(o->w, a);
+        for (uint32_t i = 0; i < o->modules; i++)
+            back |= !strcmp(o->a[i].cfg.identity, list[m].identity);
+        a = inputs_find_load(w, list[m].identity, back);
+        ok = a && !bridge_load(o->w, a);
         if (ok)
             inputs_tell_story(o->w, a, 1, false);
     }
     return (ok);
 }
 
-static void judge(const orphans_t *o, const bridge_artifact_t *a)
+/* The reload of the first world, with the losses of the rows of this one. */
+static bool reload(const orphans_t *o, const orphans_losses_t *l)
+{
+    bridge_artifact_t a[GROUP];
+
+    for (uint32_t i = 0; i < o->modules; i++) {
+        a[i] = o->a[i];
+        a[i].cfg.losses = l->count[i] ? l->names[i] : nullptr;
+        a[i].cfg.loss_count = l->count[i] ? l->count[i] : BRIDGE_NONE;
+    }
+    return (!bridge_reload(o->w, a, o->modules));
+}
+
+/* The steps of the way with orphans. The first world shows that each works. */
+static bool walk(const orphans_t *o, bridge_world_t *w,
+    const orphans_losses_t *l)
+{
+    if (!o->w || !load_all(w, o))
+        return (refuse(o, "reloads, and one with orphans has no such module"));
+    if (!leave(o, true) || !give(o))
+        return (refuse(o, "reloads, and one with orphans finds no type"));
+    if (o->leaves && !leave(o, false))
+        return (refuse(o, "reloads, and one with orphans leaves no type"));
+    return (reload(o, l) || (!lost[0] && refuse(o, "reloads, and one with "
+        "orphans does not")));
+}
+
+/* Adds the names of the last text of a loss to those of its module. */
+static bool read_losses(const orphans_t *o, orphans_losses_t *l)
+{
+    const char *at = strstr(lost, " rows would lose '");
+    const char *end = at ? strstr(at, ". A reload that accepts") : nullptr;
+    const uint32_t was = l->used;
+    uint32_t i = 0;
+    int len = 0;
+
+    while (i < o->modules && !strstr(lost, o->a[i].cfg.identity))
+        i++;
+    at = end && i < o->modules ? strchr(at, '\'') : end;
+    while (at < end && l->used < LOSSES && sscanf(at, "'%127[^']'%n",
+        l->text[l->used], &len) == 1) {
+        l->names[i][l->count[i]++] = l->text[l->used++];
+        at += len + 2;
+    }
+    return (l->used > was);
+}
+
+static void judge(const orphans_t *o)
 {
     int64_t len = 0;
     uint8_t *image;
 
-    inputs_tell_story(o->w, a, 1, true);
+    inputs_tell_story(o->w, o->a, o->modules, true);
     image = inputs_take(o->w, &len);
     if (!image || bridge_apply_image(o->w, image, (uint64_t)len))
         inputs_break("refuses its own image after a reload that takes types "
             "with no module", 1, 0);
     free(image);
-    inputs_meet_peer(o->w);
+    judged++;
+    inputs_meet_peer(o->w, true);
+}
+
+/*
+** A module that stopped has no system in its world, and no other world can do
+** that. A version that finds a type needs a module that holds it.
+*/
+static bool can_walk(bridge_world_t *w, orphans_t *o)
+{
+    static bridge_module_info_t list[MODULES];
+    const int n = bridge_list_modules(w, list, MODULES);
+    bool ok = n > 0 && n <= MODULES;
+
+    for (int m = 0; ok && m < n; m++)
+        ok = list[m].state == BRIDGE_RUNNING;
+    for (uint32_t i = 0; ok && i < o->modules; i++) {
+        const bridge_setting_list_t *plan = find_plan(&o->a[i]);
+
+        for (uint32_t k = 0; plan && k < plan->count; k++)
+            o->leaves &= plan->items[k].s[0] != 'f'
+                && plan->items[k].s[0] != 'g';
+    }
+    return (ok);
 }
 
 /*
@@ -172,32 +326,43 @@ static void judge(const orphans_t *o, const bridge_artifact_t *a)
 ** another type needs have rows and no module. Then it is the new version, which
 ** declares them again or lets them end. The world is then as each other one
 ** after a reload: it takes its own image, and a new world takes it too. An empty
-** table stays for 1 to 4 barriers.
+** table stays for 1 to 4 barriers. The entity can need references that the first
+** world does not have, so this world has room for them.
 **
-** Such a world can refuse a step, for example a loss of the rows that it has
-** and the first world did not have. Then it tells nothing.
+** The rows that only this world has can lose fields. The text of the refusal
+** names them, and the way starts again with these losses.
 */
-void inputs_leave_orphans(bridge_world_t *w, const bridge_artifact_t *a)
+void inputs_leave_orphans(bridge_world_t *w, const bridge_artifact_t *a,
+    uint32_t count)
 {
-    const bridge_config_t *was = inputs_find_config(w);
+    static orphans_losses_t l;
     const uint64_t digest = inputs_get_digest();
-    orphans_t o = { .was = was ? inputs_find_load(w, a->cfg.identity, 1)
-        : nullptr };
+    const uint64_t way = digest * 0x9e3779b97f4a7c15ull >> 32;
+    orphans_t o = { .a = a, .modules = count, .leaves = way >> 8 & 3 };
     bridge_config_t cfg;
+    bool took = false;
 
+    if (!count || count > GROUP || !inputs_read_config(w, &cfg))
+        return;
+    o.was = inputs_find_load(w, a[(way >> 16) % count].cfg.identity, 1);
     o.plan = find_plan(o.was);
     if (o.plan)
         draw(&o, digest);
-    if (!o.count)
+    if (!o.count || !can_walk(w, &o))
         return;
-    cfg = *was;
-    cfg.table_keep = 1 + (digest >> LINES) % 4;
-    o.w = bridge_create(&cfg, hear_nothing, nullptr);
-    inputs_start_story(o.w, &cfg);
-    if (o.w && load_all(w, &o) && leave(&o, true) && give(&o)
-        && (!(digest >> 40 & 3) || leave(&o, false)) && !bridge_reload(o.w, a, 1))
-        judge(&o, a);
-    inputs_drop_story(o.w);
-    if (o.w)
-        (void)bridge_destroy(o.w);
+    begun++;
+    cfg.table_keep = 1 + (way & 3);
+    cfg.budget.references += cfg.budget.references > 0 ? REFERENCES : 0;
+    l = (orphans_losses_t){};
+    do {
+        heard[0] = lost[0] = '\0';
+        o.w = bridge_create(&cfg, hear, nullptr);
+        inputs_start_story(o.w, &cfg);
+        took = walk(&o, w, &l);
+        if (took)
+            judge(&o);
+        inputs_drop_story(o.w);
+        if (o.w)
+            (void)bridge_destroy(o.w);
+    } while (!took && lost[0] && read_losses(&o, &l));
 }

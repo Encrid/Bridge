@@ -3,6 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include <stdlib.h>
 #include <string.h>
 
 #include "rules_spoiled.h"
@@ -513,6 +514,36 @@ static bool spoil_named(rules_bytes_t *b, const spoil_marks_t *m)
         a = spoil_pass_text(a);
     }
     return (false);
+}
+
+/* The same, and the name that is left out comes after the end of the order. */
+static bool spoil_named_past(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    const uint32_t *was;
+    uint32_t name[64];
+    spoil_kinds_t k;
+    uint32_t *is;
+    uint32_t size;
+    rules_bytes_t good = { malloc((size_t)b->len), b->len };
+    bool ok;
+
+    if (good.at)
+        memcpy(good.at, b->at, (size_t)b->len);
+    ok = good.at && spoil_named(b, m);
+    spoil_read_kinds(*b, &k);
+    is = k.systems + 1;
+    was = (const uint32_t *)(void *)(good.at + ((uint8_t *)is - b->at));
+    for (uint32_t i = 0; ok && i < k.systems[0]; i++) {
+        size = (uint32_t)(spoil_pass_text(is) - is);
+        if (memcmp(is, was, 4ull * size))
+            memcpy(name, was, 4ull * size);
+        is += size;
+        was += size;
+    }
+    if (ok)
+        memcpy(is, name, 4 + (name[0] + 3ull) / 4u * 4u);
+    free(good.at);
+    return (ok);
 }
 
 /* The first 2 systems of the module drift change their places. */
@@ -1060,15 +1091,17 @@ static bool spoil_twice(rules_bytes_t *b, const spoil_marks_t *m)
     return (true);
 }
 
-/* The first type comes 2 times, and the third one has a name past the end. */
+/* The first type comes 2 times, and the section ends in the name of the next. */
 static bool spoil_twice_long(rules_bytes_t *b, const spoil_marks_t *m)
 {
+    uint64_t len;
+    uint32_t *body = spoil_body(*b, 0, &len);
     uint32_t *w = spoil_find_types(*b);
 
     if (!spoil_twice(b, m))
         return (false);
-    w += 1 + 2 * (7 + (w[1 + 6] + 3) / 4);
-    w[6] = 1u << 30;
+    w += 1 + 2 * (7 + (w[1 + 6] + 3) / 4) + 7;
+    spoil_end(b, body, len, (uint64_t)(w - body + 1) / 2 * 2);
     return (true);
 }
 
@@ -1170,6 +1203,7 @@ static const spoil_fact_t FACTS[] = {
     { spoil_unnamed, "a table breaks a rule of the tables" },
     { spoil_set_type, "a table holds a type that no table can hold" },
     { spoil_named, "it leaves out a system of this world" },
+    { spoil_named_past, "it leaves out a system of this world" },
     { spoil_apart, "the systems of a module do not follow each other" },
     { spoil_turned, "the systems of a module do not follow each other" },
     { spoil_failures, "a module breaks a rule of the modules" },

@@ -86,12 +86,14 @@ static bool try_image(refused_t *x)
 }
 
 /*
-** States more types in the first section, or a number of the first type that
-** is past them: its id at 1, its place at 2. The names of modules lie first.
+** States more types in the first section, or a number of the first type that is
+** the first one past them: its id at 1, its place at 2, which has as many as the
+** bits of the words of a set of types. The names of modules lie first.
 */
-static void add_types(rules_bytes_t b, uint32_t word)
+static void add_types(rules_bytes_t b, uint32_t word, uint32_t types)
 {
-    const uint32_t many = UINT32_MAX;
+    const uint32_t many = !word ? UINT32_MAX : word == 1 ? types
+        : (types + 63) / 64 * 64;
     uint64_t at = 0;
     uint32_t count;
     uint32_t len;
@@ -118,7 +120,7 @@ static bool try_seed(refused_t *x)
     h.w = bridge_create(&h.cfg, x->s.h.sink, nullptr);
     if (h.w && !bridge_seed_image(h.w, b.at, (uint64_t)b.len)) {
         if (x->k->arg)
-            add_types(b, x->k->arg - 1u);
+            add_types(b, x->k->arg - 1u, h.cfg.budget.types);
         refused = x->refuse && bridge_seed_image(h.w, b.at, (uint64_t)b.len
             - (x->k->arg ? 0 : 8)) > 0;
         refused_state(&a, A_ID, "refuser-a", &(refused_given_t){});

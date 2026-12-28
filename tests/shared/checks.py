@@ -5,7 +5,7 @@ import functools
 import re
 import tomllib
 
-# 4 checks of the texts of the tree. files maps a path to its text, and said gives the output of 1 run of a part.
+# 5 checks of the texts of the tree. files maps a path to its text, and said gives the output of 1 run of a part.
 # Each check gives its faults. The rule scans, tests/shared/scans.py, holds each of them.
 C_CALLS = r'\b(?:secure_getenv|_?w?getenv(?:_s)?|_w?dupenv_s|GetEnvironment(?:Variable|Strings)[AW]?)'
 C_READS = re.compile(r'(?:%s|\b_{0,2}environ)\b(?:\s*\(\s*"([^"]*)")?' % C_CALLS)
@@ -22,6 +22,9 @@ TRIAL = re.compile(r'^refused: (\S+) of ([^:]+): (.*)$', re.M)
 PART = re.compile(r'(<[^>]+>)')
 HOST, ABI = 'include/bridge.h', 'include/bridge_abi.h'
 CASES = 'tests/shared/cases/'
+NEED = re.compile(r'\brules_need\(')
+LOST = re.compile(r'return \((?:false|\w+_fail\(.*)')
+RUNNER = 'tests/rules/rules_run.c'
 
 
 @functools.cache
@@ -152,3 +155,50 @@ def cuts(files, _):
     parts = re.findall(r'^    \{ "([\w-]+)", "[\w-]+",', files['tests/rules/rules_parts.c'], re.M)
     faults += ['no case runs the rule %s' % name for name in dict.fromkeys(parts) if name not in ruled]
     return faults + ['a run selects %s, which is no cut' % name for name in picks if name not in (*listed, 'none')]
+
+
+def call_at(text, at):
+    depth = 0
+    for end in range(text.index('(', at), len(text)):
+        depth += {'(': 1, ')': -1}.get(text[end], 0)
+        if not depth:
+            break
+    return text[at:end]
+
+
+# The conditions of the line: each line above it with a smaller indent, which is no for, up to the start of the function.
+def above(lines, at):
+    indent, found = len(lines[at]) - len(lines[at].lstrip()), []
+    while indent > 4 and at:
+        at -= 1
+        line = lines[at]
+        now = len(line) - len(line.lstrip())
+        if line.strip() and now % 4 == 0 and now < indent and re.match(r'(?:if|else|while|do|switch|for|case|default|\})\b|\}', line.strip()):
+            indent = now
+            found += [line.strip()] * (not line.strip().startswith('for '))
+    return found
+
+
+# A need stands where each run of its function comes: in no branch, after no return but that of a failure, and with a
+# count that the need itself does not change. Else no seed tells a need that no seed reaches, and the part passes.
+@functools.cache
+def silent(name, text):
+    faults, lines = [], text.split('\n')
+    offsets = [0]
+    for line in lines:
+        offsets.append(offsets[-1] + len(line) + 1)
+    start = 0
+    for at, line in enumerate(lines):
+        start = at if line == '{' else start
+        if not NEED.search(line) or line.startswith('void '):
+            continue
+        why = 'in a branch' if above(lines, at) else 'after a return that is no failure' if any(
+            re.match(r'\s+return\b', one) and not LOST.match(one.strip()) for one in lines[start:at]) else \
+            'with a count that it changes' if re.search(r'\+\+|--', call_at(text, offsets[at])) else ''
+        faults += ['%s:%d: a need stands %s' % (name, at + 1, why)] * bool(why)
+    return faults
+
+
+def needs(files, _):
+    return [one for name, text in files.items() if re.fullmatch(r'tests/rules/.*\.c', name) and name != RUNNER
+            for one in silent(name, text)]

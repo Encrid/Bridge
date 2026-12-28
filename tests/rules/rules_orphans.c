@@ -30,6 +30,7 @@ typedef struct {
     bool has[ORPHANS_IDS][3];
     uint32_t names[ORPHANS_IDS][2][2];
     bool dead[ORPHANS_IDS];
+    bool leads;
     uint32_t cleared;
     uint32_t followed;
 } orphans_t;
@@ -43,6 +44,7 @@ static bool open_world(orphans_t *s, rules_rng_t *r, uint32_t turn)
         { .identity = OTHER, .file = "planned-two" } };
     plan_t p[2] = {};
 
+    s->leads = turn % 2;
     s->policy[HAS_GONE] = (enum bridge_on_unload)(1 + turn % 3);
     s->policy[HAS_MORE] = (enum bridge_on_unload)(1 + turn / 9 % 3);
     plan_add(&p[0], "t 1 %u 16 8 pa:Stay { bridge_ref_clear_t a; "
@@ -59,7 +61,11 @@ static bool open_world(orphans_t *s, rules_rng_t *r, uint32_t turn)
         && !bridge_spawn(s->w.h.w, ME, s->ids, ORPHANS_IDS));
 }
 
-/* The first entity carries only the type that goes. */
+/*
+** The first entity carries only the type that goes. In 1 world of 2, the second
+** one carries only the type that goes before it, and the third one names it in a
+** field of cascade.
+*/
 static bool fill(orphans_t *s, rules_rng_t *r, uint32_t k)
 {
     static const char *const NAMES[3] = { "pa:Stay", "pb:Gone",
@@ -71,8 +77,11 @@ static bool fill(orphans_t *s, rules_rng_t *r, uint32_t k)
     for (uint32_t i = 0; i < ORPHANS_IDS; i++) {
         s->has[i][k] = i ? rules_below(r, 6) >= 2 + 2 * (k == HAS_GONE)
             : k == HAS_GONE;
+        if (s->leads && (i == 1 || (i == 2 && k == HAS_STAY)))
+            s->has[i][k] = k == (i == 1 ? HAS_MORE : HAS_STAY);
         for (uint32_t f = 0; s->has[i][k] && k < HAS_MORE && f < 2; f++) {
-            s->names[i][k][f] = rules_below(r, ORPHANS_IDS + 1);
+            s->names[i][k][f] = s->leads && i == 2 && f == 1
+                && k == HAS_STAY ? 2 : rules_below(r, ORPHANS_IDS + 1);
             values[i][f] = s->names[i][k][f] ? s->ids[s->names[i][k][f] - 1]
                 : 0;
         }

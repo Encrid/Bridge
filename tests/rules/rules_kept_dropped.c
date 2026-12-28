@@ -102,6 +102,7 @@ bool rules_dropped(rules_try_t *t)
 {
     static dropped_t s;
     static uint32_t dropped;
+    static uint32_t kept[2];
     rules_rng_t r = { t->seed ^ 0x1f83d9abfb41bd6bull };
     rules_bytes_t b[2] = {};
     uint32_t left[2] = {};
@@ -125,6 +126,10 @@ bool rules_dropped(rules_try_t *t)
         plan_close(&s.w[i]);
     }
     dropped += left[0];
+    for (uint32_t i = 0; ok && i < 16; i++)
+        ok = rules_kept_deleted(i, &r, kept, t);
     rules_need("an entity that is left for want of a table", dropped);
+    rules_need("a carrier that an unload leaves for want of a table", kept[0]);
+    rules_need("such a carrier whose name goes before its strip", kept[1]);
     return (ok);
 }

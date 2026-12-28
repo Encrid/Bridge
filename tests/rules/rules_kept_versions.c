@@ -24,6 +24,7 @@ static void set_budget(host_t *h, void *ud)
 
     h->cfg.table_keep = s->keeps;
     h->cfg.budget.references = 256;
+    h->cfg.budget.columns = 2 << 20;
     h->cfg.budget.sparse_sets = 2 * VERSIONS_TYPES;
     h->cfg.budget.direct_indexed = 2 * VERSIONS_TYPES;
 }
@@ -119,43 +120,114 @@ static bool give(versions_t *s)
             s->w.h.w, VERSIONS_NAMES[k]), s->ids[i / VERSIONS_TYPES],
             v->words ? value : nullptr };
 
-        if (!v->stated && !v->finders)
+        if (!v->stated && (!v->finders || (s->low && versions_has_field(s, k,
+            true))))
             continue;
         fill(s, i / VERSIONS_TYPES, value);
         ok = !bridge_write(s->w.h.w, VERSIONS_ID[by], &e, 1);
         s->seen[VERSIONS_GIVEN] += !v->stated && !s->has[k];
         s->has[k] |= i / VERSIONS_TYPES == VERSIONS_IDS - 1;
+        s->full[k] = (1ull << v->words) - 1;
     }
     return (ok);
 }
 
+/* The bytes of the row of entity e, and then those that no read writes. */
+static void expect(const versions_t *s, uint32_t k, uint32_t e,
+    uint32_t want[2 * VERSIONS_WORDS])
+{
+    uint32_t value[2 * VERSIONS_WORDS];
+    const uint32_t step = s->refers ? 2 : 1;
+    const uint32_t end = s->has[k] ? s->now[k].words * step : 0;
+
+    fill(s, e, value);
+    memset(want, 0xa5, 2 * VERSIONS_WORDS * sizeof(*want));
+    for (uint32_t i = 0; i < end; i++)
+        want[i] = s->full[k] >> i / step & 1 ? value[i] : 0;
+}
+
 /*
-** The rows of a type go with its last declarer, and those of an orphan go with
-** the orphan. All others stay, with the first field of each value.
+** The world uses 1 reference of the budget for each one that a row has a field
+** of, and none for the rows that went. A type has 1, and that of each field.
+*/
+static bool judge_references(const versions_t *s, rules_try_t *t)
+{
+    bridge_budget_t used = {};
+    uint32_t due = 0;
+
+    for (uint32_t k = 0; s->refers && k < VERSIONS_TYPES; k++)
+        for (uint32_t i = k; s->has[k] && s->now[k].words; i = s->below[i]) {
+            due += VERSIONS_IDS;
+            if (!versions_has_field(s, i, true))
+                break;
+        }
+    (void)bridge_usage(s->w.h.w, &used, nullptr);
+    return (used.references == due || kept_fail(t, "after a reload, the "
+        "world uses %lld references, and its rows have %u",
+        (long long)used.references, due));
+}
+
+/*
+** Each table has a type, and no 2 tables have the same ones. A table that stays
+** with a type that ended shows only the others.
+*/
+static bool judge_tables(const versions_t *s, rules_try_t *t)
+{
+    static bridge_table_row_t rows[VERSIONS_WORDS];
+    static uint32_t types[VERSIONS_WORDS][VERSIONS_WORDS];
+    const int n = bridge_list_tables(s->w.h.w, rows, VERSIONS_WORDS);
+    bool ok = n <= (int)VERSIONS_WORDS;
+
+    memset(types, 0xff, sizeof(types));
+    for (int i = 0; ok && i < n; i++) {
+        const int count = bridge_table_types(s->w.h.w, rows[i].table, types[i],
+            VERSIONS_WORDS);
+
+        ok = count > 0 && count <= (int)VERSIONS_WORDS;
+        for (int k = 0; ok && k < i; k++)
+            ok = memcmp(types[i], types[k], sizeof(types[i])) != 0;
+    }
+    return (ok || kept_fail(t, "after a reload, 1 of %d tables has no type, or "
+        "the types of another one", n));
+}
+
+/*
+** The world has each type of the model, and no other one. The rows of a type go
+** with its last declarer, and those of an orphan go with the orphan. All others
+** stay, with each unit of each value.
 */
 static bool judge(versions_t *s, rules_try_t *t)
 {
-    uint32_t value[2 * VERSIONS_WORDS];
-    uint32_t got[4 * VERSIONS_WORDS];
+    uint32_t want[2 * VERSIONS_WORDS];
+    uint32_t got[2 * VERSIONS_WORDS];
 
     for (uint32_t i = 0; i < VERSIONS_IDS * VERSIONS_TYPES; i++) {
         const uint32_t k = i % VERSIONS_TYPES;
         const uint32_t e = i / VERSIONS_TYPES;
+        const uint32_t type = plan_find_type(s->w.h.w, VERSIONS_NAMES[k]);
+        const bool known = versions_is_known(s, k, true);
+        uint32_t at = 0;
         int is;
 
-        if (!versions_is_known(s, k))
+        if (known != (type != UINT32_MAX))
+            return (kept_fail(t, "the world has %s '%s', which %s", known
+                ? "no" : "the type", VERSIONS_NAMES[k], known
+                ? "something holds" : "nothing holds"));
+        if (!known)
             continue;
-        fill(s, e, value);
-        memcpy(got, value, sizeof(value));
-        is = bridge_read_value(s->w.h.w, s->ids[e], plan_find_type(
-            s->w.h.w, VERSIONS_NAMES[k]), (bridge_buffer_t){ got,
-                sizeof(got) });
-        if (is != s->has[k] || memcmp(got, value, s->refers ? 8 : 4))
-            return (kept_fail(t, "after a reload, entity %u has '%s' as %d "
-                "with %u, and it had it as %d with %u", e, VERSIONS_NAMES[k],
-                is, got[0], s->has[k], value[0]));
+        expect(s, k, e, want);
+        memset(got, 0xa5, sizeof(got));
+        is = bridge_read_value(s->w.h.w, s->ids[e], type,
+            (bridge_buffer_t){ got, sizeof(got) });
+        while (at < 2 * VERSIONS_WORDS && got[at] == want[at])
+            at++;
+        if (is != s->has[k] || at < 2 * VERSIONS_WORDS)
+            return (kept_fail(t, "after a reload, entity %u has '%s' as %d, "
+                "and it had it as %d: word %u of %u is other", e,
+                VERSIONS_NAMES[k], is, s->has[k], at, s->now[k].words));
     }
-    return (kept_carry(&s->w, &s->w, -1, t));
+    return (judge_references(s, t) && judge_tables(s, t)
+        && kept_carry(&s->w, &s->w, -1, t));
 }
 
 /* What the version does with the orphans that the world has before it. */
@@ -164,7 +236,8 @@ static void note(versions_t *s)
     for (uint32_t k = 0; k < VERSIONS_TYPES; k++) {
         const version_t *was = &s->now[k];
         const version_t *v = &s->next[k];
-        const bool held = !was->stated && v->stated && versions_is_known(s, k);
+        const bool held = !was->stated && v->stated && versions_is_known(s, k,
+            true);
         const bool moves = was->storage != v->storage
             || was->words != v->words;
 
@@ -188,12 +261,43 @@ static bool is_below(const versions_t *s, uint32_t k)
     return (below);
 }
 
+/*
+** The units of k in the next version that have a value: those of each field that
+** both versions have, also of the types below it. Each unit has its old place in
+** from, and its new one in to.
+*/
+static uint64_t carry(const versions_t *s, uint32_t k)
+{
+    const uint64_t was = s->full[k];
+    uint64_t is = 0;
+    uint32_t from = 0;
+    uint32_t to = 0;
+    bool both = s->now[k].words && s->next[k].words;
+
+    while (both) {
+        const version_t *old = &s->now[k];
+        const version_t *new = &s->next[k];
+        const uint32_t more = old->more < new->more ? old->more : new->more;
+
+        is |= (was >> from & 1) << to;
+        is |= (was >> (from + old->words - old->more) & ((1ull << more) - 1))
+            << (to + new->words - new->more);
+        both = versions_has_field(s, k, true) && versions_has_field(s, k,
+            false);
+        k = s->below[k];
+        from++;
+        to++;
+    }
+    return (is);
+}
+
 /* The world has the version now, so the rows of some types went. */
 static void follow(versions_t *s)
 {
     for (uint32_t k = 0; k < VERSIONS_TYPES; k++) {
-        const bool ends = !versions_is_known(s, k);
+        const bool ends = !versions_is_known(s, k, false);
 
+        s->full[k] = carry(s, k);
         s->seen[VERSIONS_ENDED] += ends && s->has[k] && !s->now[k].stated
             && s->refers && is_below(s, k);
         s->has[k] &= !ends && (!s->now[k].stated || s->next[k].stated);
@@ -202,9 +306,8 @@ static void follow(versions_t *s)
 }
 
 /*
-** A refused reload changes nothing in the image but 2 sections, since the new
-** instance took ids: the section 2 has the first spare id of each range, and the
-** section 9 tells that a module asks for ids at the next barrier.
+** A refused reload changes nothing in the image, with no barrier between:
+** *bridge_reload* of docs/extern/bridge.h.md.
 */
 static bool stays(versions_t *s, rules_bytes_t was, rules_try_t *t)
 {
@@ -212,9 +315,9 @@ static bool stays(versions_t *s, rules_bytes_t was, rules_try_t *t)
     bool ok = true;
 
     for (uint32_t id = 0; id < RULES_SECTIONS; id++)
-        ok = ok && (id == 1 || id == 8 || rules_same_section(was, now, id)
-            || kept_fail(t, "a version that is refused changes the section "
-                "%u of the image", id + 1));
+        ok = ok && (rules_same_section(was, now, id) || kept_fail(t, "a "
+            "version that is refused changes the section %u of the image",
+            id + 1));
     free(now.at);
     return (ok);
 }
@@ -263,23 +366,35 @@ static bool leave(const versions_t *s, rules_try_t *t)
         plan_heard.error));
 }
 
-/* In half of the worlds each type of the first module is below the next one. */
+/*
+** In half of the worlds each type of the first module is below the next one. A
+** low world is one of these, with references. There only the lowest orphan has
+** rows, and no version states it. So a version can replace an orphan above it
+** that has none, and then the rows below go with no table that changes.
+*/
 static void lay(versions_t *s, rules_rng_t *r)
 {
-    s->deep = rules_below(r, 2);
+    s->deep = rules_below(r, 2) || s->low;
+    s->refers |= s->low;
+    s->apart |= s->low;
     s->below[0] = s->deep ? 2 : rules_below(r, 3);
     for (uint32_t k = 1; k < VERSIONS_TYPES; k++)
         s->below[k] = s->deep ? k - 1 : rules_below(r, k + 1);
 }
 
+/*
+** A world that fails stays open: its end can crash, and then no text of the
+** fault comes.
+*/
 static bool try_world(versions_t *s, rules_rng_t *r, uint32_t *refused,
     rules_try_t *t)
 {
+    const bool low = s->low;
     bool ok;
 
     *s = (versions_t){ .w = { .wide = true, .set = set_budget, .ud = s },
         .refers = rules_below(r, 2), .apart = !rules_below(r, 3),
-        .keeps = 1 + rules_below(r, 4) };
+        .keeps = 1 + rules_below(r, 4), .low = low };
     lay(s, r);
     ok = !plan_open(&s->w);
     for (uint32_t i = 0; ok && i < VERSIONS_MODULES; i++) {
@@ -292,7 +407,8 @@ static bool try_world(versions_t *s, rules_rng_t *r, uint32_t *refused,
     for (uint32_t i = 0; ok && i < VERSIONS_STEPS; i++)
         ok = step(s, r, refused, t);
     ok = ok && leave(s, t);
-    plan_close(&s->w);
+    if (ok)
+        plan_close(&s->w);
     return (ok);
 }
 
@@ -313,6 +429,7 @@ bool rules_versions(rules_try_t *t)
 
     plan_room.leaves = true;
     for (uint32_t w = 0; ok && w < VERSIONS_WORLDS; w++) {
+        s.low = !w;
         ok = try_world(&s, &r, &refused, t);
         for (uint32_t i = 0; i < VERSIONS_WAYS; i++)
             seen[i] += s.seen[i];

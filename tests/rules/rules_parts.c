@@ -20,7 +20,7 @@ static const rules_part_t PARTS[] = {
     { "stated", "ranges", 4, .idle = true },
     { "stated", "posed", 16 },
     { "stated", "budget", 1, .idle = true },
-    { "stated", "unfit", 12, .idle = true },
+    { "stated", "unfit", 12 },
     { "descriptor", "declare", 4, .idle = true },
     { "descriptor", "worded", 16, .idle = true },
     { "statements", "abi-fault", 13 },
@@ -46,7 +46,7 @@ static const rules_part_t PARTS[] = {
     { "world", "room", 4 },
     { "world", "full", 4 },
     { "world", "grown", 4, .idle = true },
-    { "world", "cells", 12, .idle = true },
+    { "world", "cells", 12 },
     { "world", "changes", 4 },
     { "world", "placed", 8 },
     { "world", "emptied", 12 },
@@ -105,7 +105,7 @@ static const rules_part_t PARTS[] = {
     { "peers", "traces", 8 },
     { "peers", "sought", 8 },
     { "spoiled", "spoiled", 2, true },
-    { "spoiled", "forged", 8, .idle = true },
+    { "spoiled", "forged", 8 },
     { "spoiled", "crowded", 4 },
     { "spoiled", "older", 4, .idle = true },
     { "spoiled", "systems", 4 },
@@ -115,11 +115,13 @@ static const rules_part_t PARTS[] = {
     { "cuts-second", "cuts-second", CUTS_SECOND, .idle = true },
     { "cuts-third", "cuts-third", CUTS_THIRD, .idle = true },
     { "guarded", "guarded", GUARDED_PARTS, .idle = true },
-    { "fenced", "fenced", FENCED_PARTS, .idle = true }
+    { "fenced", "fenced", FENCED_PARTS, .idle = true },
+    { "hedged", "hedged", HEDGED_PARTS, .idle = true },
+    { "walled", "walled", WALLED_PARTS, .idle = true }
 };
 
 static_assert(sizeof(PARTS) / sizeof(*PARTS) == GUARDED_PARTS + FENCED_PARTS
-    + CUTS_SHARES + 2);
+    + HEDGED_PARTS + WALLED_PARTS + CUTS_SHARES + 4);
 
 uint32_t rules_list_parts(const rules_part_t **parts)
 {

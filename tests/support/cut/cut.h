@@ -29,10 +29,20 @@ uint32_t cut_taken(void);
 
 /*
 ** What the test build has of the operating system: the bytes of its reservations,
-** and its events and threads. The build that ships gives 0.
+** the bytes of its blocks, and its events and threads. The build that ships
+** gives 0.
 */
 int64_t cut_held(void);
+int64_t cut_heap(void);
 int32_t cut_lent(void);
+
+/*
+** From now on the test build refuses each block of more bytes than most, and 0
+** ends that. Gives whether this build can. cut_refused gives the bytes of the
+** blocks that it refused.
+*/
+bool cut_limit(uint64_t most);
+uint64_t cut_refused(void);
 
 int cut_pick(int count, char **words, const char *cut);
 

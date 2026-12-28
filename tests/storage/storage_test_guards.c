@@ -4,7 +4,9 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include <stdio.h>
+#include <string.h>
 
+#include "abi.h"
 #include "abi_entry.h"
 #include "block.h"
 #include "schema.h"
@@ -40,6 +42,25 @@ static void read_bad_types(void)
 }
 
 /*
+** A backend gives room for the results, and it can hold another value before the
+** call: docs/extern/bridge_backend.h.md. The world has no type of this number.
+*/
+static void describe_none(bridge_world_t *w)
+{
+    alignas(8) uint8_t priv[64] = {};
+    const bridge_lookup_t l = { .struct_size = sizeof(l), .index = UINT32_MAX,
+        .out = 8 };
+    module_t m = { .w = w, .priv = priv, .scratch = 8, .scratch_len = 56 };
+    const uint64_t at[1] = { 8 };
+    uint64_t r[1] = { 7 };
+    int refused;
+
+    memcpy(priv + at[0], &l, sizeof(l));
+    refused = abi_describe(&m, at, r);
+    printf("described %d: %llu bytes\n", !refused, (unsigned long long)r[0]);
+}
+
+/*
 ** Checks that no call of a host reaches: the room of the marks, the bounds of
 ** the block, the entity index in the block, and the size of a type that a
 ** field names. Each one guards memory, so this case calls it in a direct way.
@@ -62,5 +83,6 @@ enum storage_test_end storage_test_call_guards(storage_test_t *t)
     printf("loaded %d\n", !bridge_load(t->w, &a));
     t->w->shared_len = kept;
     read_bad_types();
+    describe_none(t->w);
     return (STORAGE_TEST_DONE);
 }

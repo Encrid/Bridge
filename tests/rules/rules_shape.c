@@ -147,6 +147,8 @@ static bool load(shape_t *s, uint32_t module, bool reload)
     plan_t p = {};
 
     plan_types(s, &p, module);
+    if (module)
+        plan_add(&p, "o %u 0.1.1 - - -", (uint32_t)BRIDGE_ON_LEAVE);
     for (uint32_t i = 0; i < systems; i++)
         plan_add(&p, "s update 0.1.1 - -");
     return (plan_load(&s->w, &p, &m) == 0);
@@ -254,6 +256,23 @@ static bool apply(shape_t *a, shape_t *b, rules_bytes_t image, bool want,
     return (true);
 }
 
+/*
+** An image tells the hash of the shape of its world after its length, and only
+** worlds of 1 shape give the same: docs/extern/bridge.h.md, *bridge_take_image*.
+*/
+static bool judge_hash(const shape_t *a, const shape_t *b, rules_try_t *t)
+{
+    const rules_bytes_t x = rules_take(a->w.h.w, -1);
+    const rules_bytes_t y = rules_take(b->w.h.w, -1);
+    const bool ok = x.at && y.at
+        && !memcmp(x.at + 32, y.at + 32, 8) == (b->part < SAMES);
+
+    free(x.at);
+    free(y.at);
+    return (ok || kept_fail(t, "part %u: the 2 images must have %s hash of "
+        "the shape", b->part, b->part < SAMES ? "1" : "another"));
+}
+
 /* The image of the first world, then a delta that follows it. */
 static bool carry(shape_t *a, shape_t *b, rules_rng_t *r, rules_try_t *t)
 {
@@ -296,7 +315,8 @@ bool rules_shape(rules_try_t *t)
     s[1].second = true;
     ok = open_world(&s[0], t) && open_world(&s[1], t);
     ok = ok && (play(&s[0], &r) || kept_fail(t, "no frame: %s",
-        plan_heard.error)) && carry(&s[0], &s[1], &r, t);
+        plan_heard.error)) && judge_hash(&s[0], &s[1], t)
+        && carry(&s[0], &s[1], &r, t);
     plan_close(&s[1].w);
     plan_close(&s[0].w);
     printf("shape: seed %llu: part %u, %u taken, %u refused\n",

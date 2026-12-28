@@ -111,6 +111,8 @@ static bool refuse(const swept_t *peer, const char *call, unsigned at,
         ok = kept_fail(t, "%s with %s %u %s is refused: %s",
             SWEPT_NAMES[s.call], call, at, *end ? "allowed" : "refused",
             plan_heard.error);
+    if (ok && refused && s.call == SWEPT_TAKE)
+        ok = swept_marks_anew(&s, t);
     if (ok && refused && again) {
         refused = swept_do(&s);
         ok = !refused || kept_fail(t, "%s is refused again after %s %u: %s",

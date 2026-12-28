@@ -40,6 +40,8 @@ static void draw_list(posed_t *p, uint32_t i)
         p->items[i][k] = (bridge_value_t){ .i = k };
         if (l->item == BRIDGE_STRING)
             p->items[i][k].s = draw_text(p, i, k);
+        if (l->item == BRIDGE_BOOL)
+            p->items[i][k] = (bridge_value_t){ .b = k % 2 };
     }
     if (!l->count) {
         l->items = nullptr;

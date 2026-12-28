@@ -73,11 +73,26 @@ bool changes_open_late(rules_rng_t *r, rules_try_t *t)
     return (ok);
 }
 
-static void set_three(host_t *h, void *)
+/*
+** The entities of a move and the 2 types of each, 4 for none. The rest of the
+** entities, from kept on, lose their last type before it, the last one first.
+*/
+typedef struct {
+    uint32_t tables;
+    uint32_t keep;
+    uint32_t kept;
+    uint32_t count;
+    uint8_t given[5][2];
+} opened_move_t;
+
+static void set_move(host_t *h, void *ud)
 {
-    h->cfg.budget.tables = 3;
+    const opened_move_t *m = ud;
+
+    h->cfg.budget.tables = m->tables;
     h->cfg.budget.sparse_sets = BRIDGE_NONE;
     h->cfg.budget.direct_indexed = 1;
+    h->cfg.table_keep = m->keep;
 }
 
 /* The first type moves out of the tables in the second plan. */
@@ -93,40 +108,76 @@ static int load(plan_world_t *w, bool moves)
     return (plan_load(w, &p, &m));
 }
 
-/*
-** Each table that [budget] gives is in use, and the last one is empty. A
-** reload moves a type out of 2 tables with rows. The first of them takes the
-** place of the empty one, and the second has no place, so the reload is
-** refused. Then no table has a change: *bridge_read_changes*.
-*/
-bool changes_move_nothing(rules_try_t *t)
+/* Gives entity e its types, or takes them away. */
+static bool write_types(changes_t *s, const opened_move_t *m, uint32_t e,
+    bool gives)
 {
-    static const uint32_t GIVEN[5][2] = { { 0, 0 }, { 0, 1 }, { 1, 0 },
-        { 1, 2 }, { 2, 3 } };
+    const uint32_t value = 7;
+    bridge_edit_t x[2];
+    uint32_t n = 0;
+    char name[16];
+
+    for (uint32_t i = 0; i < 2 && m->given[e][i] < OPENED_TYPES; i++) {
+        (void)snprintf(name, sizeof(name), "pa:T%u", m->given[e][i]);
+        x[n++] = (bridge_edit_t){ gives ? BRIDGE_EDIT_ATTACH
+            : BRIDGE_EDIT_DETACH, plan_find_type(s->w.h.w, name), s->ids[e],
+            gives ? &value : nullptr };
+    }
+    return (!bridge_write(s->w.h.w, ME, x, n));
+}
+
+static bool open_move(changes_t *s, const opened_move_t *m)
+{
+    bool ok = !plan_open(&s->w) && !load(&s->w, false)
+        && !bridge_spawn(s->w.h.w, ME, s->ids, m->count);
+
+    for (uint32_t e = 0; ok && e < m->count; e++)
+        ok = write_types(s, m, e, true);
+    for (uint32_t e = m->count; ok && e > m->kept; e--)
+        ok = write_types(s, m, e - 1, false);
+    return (ok);
+}
+
+/*
+** The empty tables take their rows again, each in turn. A new module sees the
+** columns of each table as docs/extern/bridge_abi.h.md tells them.
+*/
+static bool goes_on(changes_t *s, const opened_move_t *m)
+{
+    const plan_module_t two = { .identity = "pa:two@0.1.0",
+        .file = "planned-two" };
+    plan_t p = {};
+    bool ok;
+
+    plan_add(&p, "t 1 1 4 4 pa:T1 { uint32_t v; }");
+    plan_add(&p, "s update 0.%u.%u - -", (uint32_t)BRIDGE_READ,
+        (uint32_t)BRIDGE_AND);
+    ok = !plan_load(&s->w, &p, &two) && !bridge_run_phase(s->w.h.w, "update")
+        && !plan_heard.strange;
+    for (uint32_t e = m->kept; ok && e < m->count; e++)
+        ok = write_types(s, m, e, true);
+    return (ok);
+}
+
+/*
+** Each table that [budget] gives is in use, or was. A reload moves a type out
+** of the tables with rows. The first of them takes the place of an empty table,
+** or goes into it, and the last one has no place, so the reload is refused. Then
+** no table has a change: *bridge_read_changes*. The empty tables, and the places
+** of those that are gone, are as before.
+*/
+static bool move_nothing(const opened_move_t *m, rules_try_t *t)
+{
     static changes_t s;
     bridge_changed_t list[CHANGES_SEEN];
-    bridge_edit_t e[5];
-    const uint32_t value = 7;
     uint32_t since = 0;
     int n = -1;
     bool ok;
 
-    s = (changes_t){ .w = { .wide = true, .set = set_three } };
-    ok = !plan_open(&s.w) && !load(&s.w, false)
-        && !bridge_spawn(s.w.h.w, ME, s.ids, 3);
-    for (uint32_t i = 0; i < 5; i++) {
-        char name[16];
-
-        (void)snprintf(name, sizeof(name), "pa:T%u", GIVEN[i][1]);
-        e[i] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, ok ? plan_find_type(
-            s.w.h.w, name) : 0, s.ids[GIVEN[i][0]], &value };
-    }
-    for (uint32_t i = 0; ok && i < 5; i += 2)
-        ok = !bridge_write(s.w.h.w, ME, e + i, i < 4 ? 2 : 1);
-    e[4].kind = BRIDGE_EDIT_DETACH;
-    e[4].value = nullptr;
-    ok = (ok && !bridge_write(s.w.h.w, ME, e + 4, 1)) || kept_fail(t,
-        "no world with 3 tables: %s", plan_heard.error);
+    s = (changes_t){ .w = { .wide = true, .set = set_move,
+        .ud = (void *)(uintptr_t)m } };
+    ok = open_move(&s, m) || kept_fail(t, "no world with %u tables: %s",
+        m->tables, plan_heard.error);
     if (ok) {
         since = (uint32_t)bridge_read_tick(s.w.h.w);
         plan_forget();
@@ -136,7 +187,24 @@ bool changes_move_nothing(rules_try_t *t)
     }
     if (ok)
         n = bridge_read_changes(s.w.h.w, since, list, CHANGES_SEEN);
+    ok = ok && (!n || kept_fail(t, "a refused move lists %d changes, the "
+        "first in table %u", n, list[0].table));
+    plan_forget();
+    ok = ok && (goes_on(&s, m) || kept_fail(t, "after a refused move, a "
+        "world of %u tables does not go on: %s", m->tables,
+        plan_heard.error));
     plan_close(&s.w);
-    return (ok && (!n || kept_fail(t, "a refused move lists %d changes, the "
-        "first in table %u", n, list[0].table)));
+    return (ok);
+}
+
+bool changes_move_nothing(rules_try_t *t)
+{
+    static const opened_move_t MOVES[3] = {
+        { 3, 9, 2, 3, { { 0, 1 }, { 0, 2 }, { 3, 4 } } },
+        { 3, 9, 2, 3, { { 0, 1 }, { 0, 2 }, { 1, 4 } } },
+        { 5, 1, 3, 5, { { 0, 1 }, { 0, 2 }, { 0, 3 }, { 1, 2 }, { 1, 3 } } }
+    };
+
+    return (move_nothing(&MOVES[0], t) && move_nothing(&MOVES[1], t)
+        && move_nothing(&MOVES[2], t));
 }

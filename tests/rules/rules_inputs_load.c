@@ -78,9 +78,9 @@ int inputs_reload(bridge_world_t *w, const bridge_artifact_t *a,
     if (!got) {
         inputs_tell_story(w, a, count, true);
         plan_turn_libraries(PLAN_BESIDE, false);
-        inputs_leave_orphans(w, a);
+        inputs_leave_orphans(w, a, count);
         plan_turn_libraries(PLAN_BESIDE, true);
-        inputs_meet_peer(w);
+        inputs_meet_peer(w, false);
         plan_turn_libraries(PLAN_BESIDE, true);
     }
     inputs_spoil(&copies);

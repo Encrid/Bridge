@@ -29,7 +29,9 @@ static const rules_entry_t WORLD_RULES[] = {
     { "cuts-second", rules_cuts_second },
     { "cuts-third", rules_cuts_third },
     { "guarded", rules_guarded },
-    { "fenced", rules_fenced }
+    { "fenced", rules_fenced },
+    { "hedged", rules_hedged },
+    { "walled", rules_walled }
 };
 
 uint32_t rules_area_world(const rules_entry_t **rules)

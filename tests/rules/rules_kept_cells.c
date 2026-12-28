@@ -112,5 +112,5 @@ bool rules_cells(rules_try_t *t)
     for (uint32_t k = 0; ok && k < CELLS_TYPES; k++)
         ok = judge(&s, k, t);
     plan_close(&s.w);
-    return (ok);
+    return (ok && rules_kept_parted(&r, t));
 }

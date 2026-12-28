@@ -6,10 +6,10 @@ import subprocess
 
 import checks
 
-# The rule of the 4 checks of checks.py. The tree itself has no fault of them. Each seed plants changes in the texts of
+# The rule of the 5 checks of checks.py. The tree itself has no fault of them. Each seed plants changes in the texts of
 # the tree and in the output of the rules. A check gives exactly the faults of the changes, and no fault for a change
 # that breaks nothing.
-KINDS = ('environment', 'strays', 'refusals', 'cuts')
+KINDS = ('environment', 'strays', 'refusals', 'cuts', 'needs')
 RUNS = {'strays': 'stray', 'refusals': 'refused'}
 C_FORMS = ('getenv("%s")', 'secure_getenv( "%s" )', '_wgetenv("%s")', 'GetEnvironmentVariableA("%s", 0, 0)', '_dupenv_s("%s")')
 PY_FORMS = ("os.environ.get('%s')", 'os.getenv("%s", 1)', "os.environ['%s'] == 1", "C = 'getenv(\"%s\")'")
@@ -20,7 +20,22 @@ CASE_FORMS = (
     CASE + 'rows = [{ name = "a", in = "+env %s=1 run" }]\n', CASE + 'rows = [{ name = "a", in = "b", false = "+env %s=1" }]\n',
     CASE + 'script = [{ type = "+env %s=1 run" }]\n', CASE + 'helper = { stdin = "+env %s=1 run" }\n')
 ID_FORMS = ('uint64_t id', 'const uint64_t *ids, uint32_t count', 'const planted_t *given', 'bridge_world_t *w, planted_t given')
+NEED_FORMS = {
+    'in a branch': ('    if (seen)\n        rules_need("a", 1);\n', '    for (;;) {\n        if (seen\n            && 1) {\n            rules_need("a", 1);\n',
+                    '    if (seen)\n        return (false);\n    else\n        rules_need("a",\n            seen);\n'),
+    'after a return that is no failure': (
+        '    if (seen)\n        return (true);\n    rules_need("a", 1);\n', '    if (seen)\n        return;\n    rules_need("a", 1);\n',
+        '    if (seen)\n        return (load(seen));\n    for (;;)\n        rules_need("a", 1);\n'),
+    'with a count that it changes': ('    rules_need("a", ++seen);\n', '    rules_need("a",\n        seen++);\n'),
+    '': ('    rules_need("a", seen);\n', '    for (;;)\n        rules_need(A[i], seen[i]);\n',
+         '    if (seen)\n        return (false);\n    rules_need("a", 1);\n', '    if (seen)\n        seen++;\n    rules_need("a", 1);\n',
+         '    if (seen)\n        return (kept_fail(t, "a",\n            1));\n    rules_need("a", 1);\n')}
 CUTS = {
+    'branch': (("'in a branch' if above(lines, at)", "'in a branch' if False"),),
+    'return': (('not LOST.match(one.strip())', 'False'),),
+    'failure': (('not LOST.match(one.strip())', 'True'),),
+    'changed': (("if re.search(r'\\+\\+|--'", "if False and re.search(r'\\+\\+|--'"),),
+    'loop': (("[line.strip()] * (not line.strip().startswith('for '))", '[line.strip()]'),),
     'exempt': (("if one[1] not in reads_ok]", 'if False]'),),
     'sources': (('for one in reads_in(sources, (C_READS, C_MAIN_ENV))]', 'for one in reads_in(sources, (C_READS,))]'),),
     'python': (('reads_in(tools, (C_IN_PY, PY_READS))', 'reads_in(tools, (PY_READS,))'),),
@@ -170,6 +185,15 @@ def plant_cuts(files, said, at, kind, one, two):
     files[table] = re.sub(r'(?m)^    \{ "%s",.*\n' % cut, '', files[table])
     lost = had and not re.search(r'--cut",? "?%s"' % cut, files[path])
     return ['the cut %s is selected by no run' % cut] * bool(lost), said
+
+
+def plant_needs(files, said, at, kind, one, two):
+    why, path = of(list(NEED_FORMS), kind), 'tests/%s/planted_%d.c' % (of(('rules', 'rules', 'rules', 'modules'), two), at)
+    head = 'static bool planted(void)\n{\n    static uint32_t seen;\n\n' * (1 + int(one * 7) % 2)
+    text = head.replace('\n\nstatic', '\n\n}\n\nstatic') + of(NEED_FORMS[why], one)
+    files[path] = text + '}\n'
+    line = text.count('\n', 0, text.index('rules_need(')) + 1
+    return ['%s:%d: a need stands %s' % (path, line, why)] * (why != '' and '/rules/' in path), said
 
 
 def judged(module, _, folder, given, reach):

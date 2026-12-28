@@ -40,13 +40,36 @@ int64_t cut_held(void)
     return (0);
 }
 
+int64_t cut_heap(void)
+{
+    return (0);
+}
+
 int32_t cut_lent(void)
+{
+    return (0);
+}
+
+bool cut_limit(uint64_t most)
+{
+    (void)most;
+    return (false);
+}
+
+uint64_t cut_refused(void)
 {
     return (0);
 }
 
 /* Sets how far a barrier moves the tick. Gives whether this build can. */
 bool cut_ticks(uint32_t step)
+{
+    (void)step;
+    return (false);
+}
+
+/* Sets how far a publish moves the count of a module, as cut_ticks. */
+bool cut_publishes(uint32_t step)
 {
     (void)step;
     return (false);

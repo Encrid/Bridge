@@ -110,7 +110,11 @@ static bool spoil_free_list(rules_bytes_t *b, uint32_t where, uint32_t word,
     return (true);
 }
 
-/* A dead entity is in the bits of the spare ids, or in those of the husks. */
+/*
+** A dead entity is in the bits of the spare ids, or in those of the husks. With
+** a word it is the last entity. Its bit lies past the index of the world, so it
+** must go when the refused image does.
+*/
 static bool spoil_dead_bit(rules_bytes_t *b, uint32_t where, uint32_t word,
     uint32_t more)
 {
@@ -118,10 +122,9 @@ static bool spoil_dead_bit(rules_bytes_t *b, uint32_t where, uint32_t word,
     uint32_t *index = spoil_body(*b, 2, &len);
     uint32_t *bits = index + 2 + (3ull * index[0] + 1u) / 2u * 2u
         + (index[0] + 63ull) / 64u * 2u * where;
-    uint32_t e = 1;
+    uint32_t e = word ? index[0] - 1 : 1;
 
-    (void)word;
-    while (e < index[0] && (index[2 + 3ull * e] != NONE
+    while (!word && e < index[0] && (index[2 + 3ull * e] != NONE
         || bits[e / 32u] & 1u << e % 32u))
         e++;
     if (e == index[0])
@@ -168,6 +171,34 @@ static bool spoil_ref(rules_bytes_t *b, uint32_t where, uint32_t word,
     refs[word] = change(refs[word], more,
         spoil_body(*b, SPOIL_REFS, &len)[0]);
     return (true);
+}
+
+/*
+** The last entry of a target, or of a holder, goes on with the list of another
+** one. Each entry is still in 1 list, so only its owner shows it.
+*/
+static bool spoil_ref_join(rules_bytes_t *b, uint32_t where, uint32_t word,
+    uint32_t more)
+{
+    uint64_t len;
+    const uint32_t high = spoil_body(*b, 2, &len)[0];
+    uint32_t *refs = spoil_body(*b, SPOIL_REFS, &len);
+    uint32_t *entry = refs + 4 - 8;
+    const uint32_t *heads = refs + 4 + 8ull * (refs[0] - 1u)
+        + (size_t)where * high;
+    uint32_t at = 0;
+
+    (void)more;
+    for (uint32_t e = 1; refs[0] && e < high; e++) {
+        if (at && heads[e])
+            entry[8ull * at + word] = heads[e];
+        if (at && heads[e])
+            return (true);
+        at = at ? at : heads[e];
+        while (at && entry[8ull * at + word])
+            at = entry[8ull * at + word];
+    }
+    return (false);
 }
 
 /* 2 entities with 1 reference each, to or from them, have their lists. */
@@ -309,6 +340,38 @@ static bool spoil_share_use(rules_bytes_t *b, uint32_t where, uint32_t word,
     return (true);
 }
 
+/*
+** A range of a share has no bytes, and it is at the place of a range of another
+** share, which comes after it in the image or before it. A range with no bytes
+** overlaps no other one, so only the bytes that it had are lost.
+*/
+static bool spoil_share_flat(rules_bytes_t *b, uint32_t where, uint32_t word,
+    uint32_t more)
+{
+    uint64_t len;
+    const uint32_t *end = spoil_body(*b, SPOIL_SPACE, &len) + len / 4u;
+    uint32_t *share = spoil_find_share(*b);
+    uint32_t *next = share ? share + 6 : nullptr;
+    uint32_t *last;
+
+    (void)word;
+    (void)more;
+    while (next && next + 6 <= end && !next[0])
+        next += 4;
+    if (!share || share[0] != 1 || share[2] != share[4] || next + 6 > end
+        || next[0] != 2 || next[1] != 1)
+        return (false);
+    last = next + 6 + (next[2] - next[4] + 7u) / 8u * 2u;
+    if (where) {
+        last[0] = share[4];
+        last[1] = 0;
+        return (true);
+    }
+    share[2] = share[4] = next[4];
+    share[3] = share[5] = 0;
+    return (true);
+}
+
 /* A system lists its last table 2 times, or a table after all of them. */
 static bool spoil_system_list(rules_bytes_t *b, uint32_t where, uint32_t word,
     uint32_t more)
@@ -334,8 +397,7 @@ static bool spoil_system(rules_bytes_t *b, uint32_t where, uint32_t word,
     uint64_t len;
     uint32_t *at = spoil_body(*b, SPOIL_SYSTEMS, &len);
 
-    (void)where;
-    at[word] = change(at[word], more, 0);
+    at[word] = where ? where : change(at[word], more, 0);
     return (len != 0);
 }
 
@@ -497,6 +559,69 @@ static bool spoil_gone(rules_bytes_t *b, uint32_t where, uint32_t word,
     return (true);
 }
 
+/* The last table that is gone is a live one in the list of the free ones. */
+static bool spoil_gone_live(rules_bytes_t *b, uint32_t where, uint32_t word,
+    uint32_t more)
+{
+    const spoil_list_t *x = spoil_list_tables(*b);
+    uint32_t *at = &x->head[where];
+    uint32_t live = 0;
+
+    (void)more;
+    while (*at && x->at[*at - 1u][word])
+        at = &x->at[*at - 1u][word];
+    while (live < x->count && !(x->at[live][0] & 1u))
+        live++;
+    if (!*at || live == x->count)
+        return (false);
+    *at = live + 1u;
+    return (true);
+}
+
+/* A system lists 1 of the tables, and not the other one. */
+static bool is_told_apart(rules_bytes_t b, uint32_t t, uint32_t u)
+{
+    uint64_t len;
+    const uint32_t *at = spoil_body(b, SPOIL_SYSTEMS, &len);
+    const uint32_t *end = at + len / 4u;
+    uint32_t n;
+
+    while (at < end) {
+        n = 0;
+        for (uint32_t k = 0; k < at[4]; k++)
+            n += (at[6 + k] == t) + (at[6 + k] == u);
+        if (n == 1)
+            return (true);
+        at += 6u + (at[4] + 1u) / 2u * 2u;
+    }
+    return (false);
+}
+
+/*
+** An empty table that is kept gets the set of another table with a name and as
+** many types. No system tells the 2 apart, so only the names show it.
+*/
+static bool spoil_two_names(rules_bytes_t *b, uint32_t where, uint32_t word,
+    uint32_t more)
+{
+    const spoil_list_t *x = spoil_list_tables(*b);
+
+    (void)more;
+    for (uint32_t i = 0; i < x->count; i++)
+        for (uint32_t k = 0; x->at[i][0] & 4u && k < x->count; k++) {
+            uint32_t *p = x->at[i];
+            const uint32_t *q = x->at[k];
+
+            if (k == i || !(q[0] & where) || is_told_apart(*b, i + 1u, k + 1u)
+                || __builtin_popcount(p[word]) + __builtin_popcount(p[word + 1])
+                != __builtin_popcount(q[word]) + __builtin_popcount(q[word + 1]))
+                continue;
+            memcpy(p + word, q + word, 8);
+            return (true);
+        }
+    return (false);
+}
+
 static const link_t LINKS[] = {
     { spoil_free_list, 0, 1, 0, "the free entities do not form one list" },
     { spoil_free_list, 1, 1, 0, "the free entities do not form one list" },
@@ -540,6 +665,10 @@ static const link_t LINKS[] = {
     { spoil_ref_ring, 0, 4, 0, "the references do not form their lists" },
     { spoil_ref_ring, 1, 6, 0, "the references do not form their lists" },
     { spoil_set_twice, 0, 4, 0, "or two rows hold one entity" },
+    { spoil_ref_join, 0, 4, 0, "the references do not form their lists" },
+    { spoil_ref_join, 1, 6, 0, "the references do not form their lists" },
+    { spoil_gone_live, 1, 7, 0, "the free or kept tables do not form" },
+    { spoil_two_names, 2, 9, 0, "two tables hold one set, or a system" },
     { spoil_gone, NEXT, 7, 0, "the free or kept tables do not form" },
     { spoil_gone, ROWS, 0, 0, "a table of the rows differs from its" },
     { spoil_gone, ENTITY, 0, 0, "an entity of the index is not where" },
@@ -552,11 +681,14 @@ static const link_t LINKS[] = {
     { spoil_heap_word, 2, 0, 0, "a block of the heap is outside" },
     { spoil_arena_ranges, 2, 0, 1, "its shares of the arena count other" },
     { spoil_share_use, 0, 0, 8, "the use of a share is outside the share" },
+    { spoil_share_flat, 0, 0, 0, "a part of the shared memory is no gap" },
+    { spoil_share_flat, 1, 0, 0, "a part of the shared memory is no gap" },
     { spoil_share_use, 0, 0, 0, "the use of a share is outside the share" },
     { spoil_system, 0, 0, 4, "a system breaks a rule of the systems" },
     { spoil_system, 0, 3, 1u << 31, "a system breaks a rule of the systems" },
     { spoil_system, 0, 5, 1, "a system breaks a rule of the systems" },
     { spoil_system, 0, 4, 1u << 30, "a system matches more tables than" },
+    { spoil_system, REFUSED_TABLES + 17, 4, 0, "a system matches a table" },
     { spoil_system_list, 0, 0, 0, "two tables hold one set, or a system" },
     { spoil_system_list, 1, 0, 0, "two tables hold one set, or a system" },
     { spoil_at, SPOIL_CHANGES, 0, 32, "a module breaks a rule of the" },
@@ -585,6 +717,7 @@ static const link_t LINKS[] = {
     { spoil_system, 0, 0, FLIP | 2, SPOIL_TAKEN },
     { spoil_system, 0, 1, 1, SPOIL_TAKEN },
     { spoil_system, 0, 2, 1, SPOIL_TAKEN },
+    { spoil_dead_bit, 0, 1, 1, "an entity of the index is not where" },
 };
 
 /* A word of a section of a delta gets this value. */
@@ -704,14 +837,18 @@ static const char *spoil_with(const link_t *x, rules_bytes_t *b)
 
 const char *spoil_link(uint32_t i, rules_bytes_t *b)
 {
-    if (i >= sizeof(LINKS) / sizeof(*LINKS))
-        return (nullptr);
+    constexpr uint32_t OWN = sizeof(LINKS) / sizeof(*LINKS);
+
+    if (i >= OWN)
+        return (spoil_byte(i - OWN, b));
     return (spoil_with(&LINKS[i], b));
 }
 
 const char *spoil_delta_link(uint32_t i, rules_bytes_t *b)
 {
-    if (i >= sizeof(DELTA_LINKS) / sizeof(*DELTA_LINKS))
-        return (nullptr);
+    constexpr uint32_t OWN = sizeof(DELTA_LINKS) / sizeof(*DELTA_LINKS);
+
+    if (i >= OWN)
+        return (spoil_delta_byte(i - OWN, b));
     return (spoil_with(&DELTA_LINKS[i], b));
 }

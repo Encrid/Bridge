@@ -26,6 +26,7 @@ constexpr uint32_t GROUP_TURNS = 6;
 
 static const char *const IDENTITIES[GROUP] = { "pa:one@0.1.0",
     "pb:two@0.1.0", "pc:three@0.1.0" };
+static const char *const MISSING[2] = { "ab:none@0.1.0", "aa:none@0.1.0" };
 static const char *const FILES[GROUP] = { "planned", "planned-two",
     "planned-three" };
 static const uint8_t TURNS[GROUP_TURNS][GROUP] = { { 0, 1, 2 }, { 1, 0, 2 },
@@ -59,6 +60,7 @@ typedef struct {
     uint32_t odd;
     bool blank;
     bool twice;
+    bool old;
     uint32_t first;
     uint32_t who;
     int64_t share[2][GROUP];
@@ -68,6 +70,8 @@ typedef struct {
 typedef struct {
     int gave;
     char why[PLAN_LINE];
+    uint32_t acts;
+    uint32_t last;
     uint64_t sum;
     uint32_t value[2];
     uint64_t held;
@@ -102,6 +106,7 @@ static void draw(group_t *g, rules_rng_t *r)
     g->odd = rules_below(r, 8) ? 0 : 1 + rules_below(r, 3);
     g->blank = rules_below(r, 2);
     g->twice = g->count == 2 && !rules_below(r, 6);
+    g->old = rules_below(r, 2);
     for (uint32_t i = 0; i < GROUP; i++) {
         g->share[0][i] = 8 + 8 * rules_below(r, 9);
         g->share[1][i] = g->share[0][i] + 8 * rules_below(r, 9);
@@ -189,6 +194,8 @@ static void state(group_t *g, uint32_t i, bool after, plan_t *p,
     *m = (plan_module_t){ .identity = IDENTITIES[k], .file = FILES[k],
         .grants = GRANTS, .grant_count = k == 1 ? 0 : 2, .guarded = true,
         .reload = after, .state = set_share, .ud = &g->share[after][i] };
+    if (after)
+        plan_add(p, "y pb:T0");
     if (more)
         plan_add(p, "m %u 0", (uint32_t)more);
     if (s->nested && s->early)
@@ -203,7 +210,7 @@ static void state(group_t *g, uint32_t i, bool after, plan_t *p,
         plan_add(p, "t 1 1 %u 4 pb:H { T0 v; }", s->wide ? 8 : 4);
     plan_add(p, "s update - - -");
     if (after && g->odd >> i & 1)
-        m->identity = i ? "px:none@0.1.0" : "py:none@0.1.0";
+        m->identity = MISSING[i];
 }
 
 static bool open_world(plan_world_t *w, group_t *g, uint64_t *id)
@@ -253,13 +260,16 @@ static bool try_turn(group_t *g, const uint8_t *turn, group_end_t *end,
             a[i].cfg.identity = nullptr;
         if (g->twice && turn[i] == 2)
             a[i].backend = "none";
-        else if (g->twice && !turn[i])
+        else if ((g->twice && !turn[i])
+            || (g->old && g->odd && !(g->odd >> turn[i] % g->count & 1)))
             a[i].cfg.abi++;
     }
     plan_forget();
     if (ok)
         end->gave = bridge_reload(w.h.w, a, count);
     memcpy(end->why, plan_heard.error, sizeof(end->why));
+    end->acts = plan_count_said("acts", "");
+    end->last = plan_count_said("acts", IDENTITIES[g->order[g->who]]);
     ok = ok && ((!bridge_run_phase(w.h.w, "update")
         && !bridge_checksum(w.h.w, &end->sum)) || kept_fail(t, "no phase "
             "after the group: %s", plan_heard.error));
@@ -277,8 +287,23 @@ static bool try_turn(group_t *g, const uint8_t *turn, group_end_t *end,
 }
 
 /*
+** The modules of the list that the world has come first, in the order of their
+** load, and then the others by their names. The first one with a fault is named.
+*/
+static const char *name_odd(const group_t *g)
+{
+    const uint32_t odd = g->odd & ((1u << g->count) - 1);
+
+    for (uint32_t i = 0; g->old && i < g->count; i++)
+        if (!(odd >> i & 1))
+            return (IDENTITIES[g->order[i]]);
+    return (odd & 2 ? MISSING[1] : MISSING[0]);
+}
+
+/*
 ** The reason names the module that is refused, or the one that is there twice.
 ** A module that declares pb:T0 after the reload keeps the value of the row.
+** Each module that starts says "acts", also the one that is refused in its init.
 */
 static bool judge(const group_t *g, const group_end_t *end, bool fit,
     rules_try_t *t)
@@ -301,6 +326,13 @@ static bool judge(const group_t *g, const group_end_t *end, bool fit,
         || !strstr(end->why, "twice") == g->twice))
         return (kept_fail(t, "the reason of a group does not name '%s': %s",
             IDENTITIES[g->order[g->who]], end->why));
+    if (g->odd && !g->blank && !g->twice && !strstr(end->why, name_odd(g)))
+        return (kept_fail(t, "the reason of a group does not name '%s': %s",
+            name_odd(g), end->why));
+    if (fit ? end->acts != g->count : !g->odd && !g->twice && end->last != 1)
+        return (kept_fail(t, "a group of %u gives %d, %u modules act, and the "
+            "last one that starts does so %u times", g->count, end->gave,
+            end->acts, end->last));
     return (!stays || (end->value[0] == 7 && !end->value[1])
         || kept_fail(t, "after a group that gives %d, the value is %u and "
             "%u", end->gave, end->value[0], end->value[1]));

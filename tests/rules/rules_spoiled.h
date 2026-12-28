@@ -9,7 +9,7 @@
     #include "rules_refused.h"
 
 constexpr uint32_t SPOIL_TRIALS = 600;
-constexpr uint32_t SPOIL_FACTS = 192;
+constexpr uint32_t SPOIL_FACTS = 224;
 constexpr uint32_t SPOIL_SPOTS = 1024;
 
 enum spoil_how : uint32_t {
@@ -36,6 +36,7 @@ typedef struct {
     uint32_t section;
     uint32_t word;
     uint32_t turn;
+    bool wrong;
 } spoil_t;
 
 /*
@@ -78,9 +79,14 @@ uint32_t *spoil_queue(uint8_t *at, uint64_t len, uint32_t marks);
 /* The types that the first queued attach gets in turn. */
 constexpr uint32_t SPOIL_TYPES = 48;
 
-/* The word of the cells where the bits of shown:Cell start, or none. */
+/*
+** The word of the cells where the bits of shown:Cell start, or none, and 2
+** numbers of the budget.
+*/
 typedef struct {
     uint64_t given;
+    uint32_t columns;
+    uint32_t types;
 } spoil_marks_t;
 
 /*
@@ -113,6 +119,13 @@ uint32_t spoil_image_facts(const spoil_fact_t **facts);
 
 const char *spoil_link(uint32_t i, rules_bytes_t *b);
 const char *spoil_delta_link(uint32_t i, rules_bytes_t *b);
+
+/* The facts of tests/rules/rules_spoiled_limits.c, and after them the links. */
+const char *spoil_limit(uint32_t i, rules_bytes_t *b, const spoil_marks_t *m);
+
+/* The facts after those, of tests/rules/rules_spoiled_bytes.c. */
+const char *spoil_byte(uint32_t i, rules_bytes_t *b);
+const char *spoil_delta_byte(uint32_t i, rules_bytes_t *b);
 
 /* The storage and the size of each id, and the count of the systems. */
 constexpr uint32_t SPOIL_IDS = 256;

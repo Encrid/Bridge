@@ -16,10 +16,14 @@
 ** writes a list 2 times between 2 deltas. The peer is the same after each. So
 ** it is when a reload gave the type of the lists a new field, and nothing but
 ** items in place changed since.
+**
+** The system also writes at most 4 places of a share of COUNTED_SHARE bytes. A
+** reload takes as many bytes more.
 */
 constexpr uint32_t COUNTED_IDS = 6;
 constexpr uint32_t COUNTED_ITEMS = 256;
 constexpr uint32_t COUNTED_DELTAS = 4;
+constexpr uint32_t COUNTED_SHARE = 1024;
 
 static const char ME[] = "pa:one@0.1.0";
 static const char NAME[] = "pa:List";
@@ -37,6 +41,11 @@ static void set_counted(host_t *h, [[maybe_unused]] void *ud)
     h->cfg.track_changes = BRIDGE_TRUE;
 }
 
+static void state_share(bridge_module_config_t *c, void *ud)
+{
+    c->persistent = *(const uint32_t *)ud;
+}
+
 static void close_pair(counted_t *s)
 {
     for (uint32_t i = 0; i < 2; i++)
@@ -48,11 +57,12 @@ static bool load_pair(counted_t *s, const plan_t *p, bool reload,
     rules_try_t *t)
 {
     static const char *const FILES[2] = { "planned", "planned-two" };
+    uint32_t share = reload ? 2 * COUNTED_SHARE : COUNTED_SHARE;
     bool ok = true;
 
     for (uint32_t i = 0; ok && i < 2; i++) {
         const plan_module_t m = { .identity = ME, .file = FILES[i],
-            .reload = reload };
+            .reload = reload, .state = state_share, .ud = &share };
 
         if (!reload)
             s->w[i] = (plan_world_t){ .wide = true, .set = set_counted };
@@ -73,6 +83,7 @@ static bool load(counted_t *s, bool row, bool reload, rules_try_t *t)
     plan_add(&p, "t 1 %u 8 4 %s { bridge_text_t s; }",
         (uint32_t)BRIDGE_SINGLETON, LONE);
     plan_add(&p, "s update 0.2.1 - -");
+    plan_add(&p, "m %u 1", COUNTED_SHARE);
     plan_add(&p, "w 0 %u %u", s->count, 1 + row);
     return (load_pair(s, &p, reload, t));
 }

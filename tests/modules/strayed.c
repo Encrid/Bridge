@@ -77,8 +77,8 @@ static int run(const test_api_t *api, uint32_t system)
         if (p.flips)
             flip(api, p.entity);
         else
-            api->shared_base[find_value(api, type, p.entity) + p.byte]
-                ^= p.mask;
+            strayed_change(api->shared_base + find_value(api, type,
+                p.entity), &p);
     }
     return (0);
 }
@@ -105,8 +105,8 @@ TEST(late)
     uint8_t value[STRAYED_BYTES];
 
     if (p.made)
-        api->shared_base[find_value(api, STRAYED_NEAR, p.entity) + p.byte]
-            ^= p.mask;
+        strayed_change(api->shared_base + find_value(api, STRAYED_NEAR,
+            p.entity), &p);
     memset(value, (int)(runs[0] & 0xff), sizeof(value));
     TEST_ATTACH(api, ids[runs[0] % STRAYED_ENTITIES], slots[STRAYED_ROW],
         value);
@@ -159,7 +159,7 @@ static void declare(const test_api_t *api)
         { "st:Bit", BRIDGE_TOGGLE }, { "st:Near", BRIDGE_SPARSE_SET },
         { "st:Cell", BRIDGE_DIRECT_INDEXED },
         { "st:World", BRIDGE_SINGLETON } };
-    static const char DESC[] = "{ uint32_t a; uint32_t b; uint32_t c; }";
+    static const char DESC[] = "{ uint32_t a[5]; }";
 
     for (uint32_t i = 0; i < STRAYED_TYPES; i++)
         slots[i] = api->declare(api, TEST_STATE(api, bridge_declaration_t,

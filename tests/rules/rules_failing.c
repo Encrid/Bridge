@@ -458,6 +458,8 @@ bool rules_failing(rules_try_t *t)
     }
     plan_close(&s.w);
     ok = ok && take_back(&r, t) && leave_queue(t);
+    rules_need("messages in an image that a peer takes",
+        kept_count_messages());
     for (uint32_t i = 0; i < DID_ALL; i++)
         printf("failing: seed %llu: %u %s, %u refused\n",
             (unsigned long long)t->seed, s.did[i], NAMES[i], s.failed[i]);

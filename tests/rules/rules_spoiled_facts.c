@@ -541,7 +541,7 @@ const char *spoil_fact(uint32_t i, rules_bytes_t good, const spoil_marks_t *m,
         return (nullptr);
     memcpy(bad->at, good.at, (size_t)good.len);
     if (i >= OWN + more)
-        return (spoil_link(i - OWN - more, bad));
+        return (spoil_limit(i - OWN - more, bad, m));
     fact = i < OWN ? &FACTS[i] : &fact[i - OWN];
     return (fact->spoil(bad, m) ? fact->text : "");
 }

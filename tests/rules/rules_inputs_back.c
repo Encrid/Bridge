@@ -173,7 +173,7 @@ void inputs_hear_stop(const char *text)
 }
 
 /* The image of a world that runs. It gives one at any place of a part. */
-static uint8_t *take_due(bridge_world_t *w, int64_t *len)
+uint8_t *inputs_take_due(bridge_world_t *w, int64_t *len)
 {
     uint8_t *at = inputs_take(w, len);
 
@@ -200,7 +200,7 @@ void inputs_keep(bridge_world_t *w)
     if (!due || before.at || before.off || before.stopped)
         return;
     before.w = w;
-    before.at = take_due(w, &before.len);
+    before.at = inputs_take_due(w, &before.len);
     before.waits = before.kept % 4 == 3;
     before.renews = before.kept % 8 == 3;
     before.early = before.kept++ % 4 == 1;
@@ -224,7 +224,7 @@ static void judge_apply(bridge_world_t *w, const uint8_t *at, int64_t len,
     if (bridge_apply_image(w, at, (uint64_t)len))
         inputs_break("refuses an image that it gave", 1, 0);
     else
-        is = take_due(w, &is_len);
+        is = inputs_take_due(w, &is_len);
     if (is && (is_len != due_len || memcmp(is, due, (size_t)is_len)))
         inputs_break("gives other bytes after it went back or on",
             (uint64_t)is_len, (uint64_t)due_len);
@@ -305,7 +305,7 @@ static bool is_waiting(bridge_world_t *w)
     inputs_count_way(INPUTS_WAITED);
     if (before.renews && !before.stopped) {
         free(before.at);
-        before.at = take_due(w, &before.len);
+        before.at = inputs_take_due(w, &before.len);
     }
     return (true);
 }
@@ -323,7 +323,7 @@ void inputs_go_back(bridge_world_t *w, bool ran)
 
     if (before.w != w || (ran && is_waiting(w)))
         return;
-    after = ran && !before.stopped ? take_due(w, &len) : nullptr;
+    after = ran && !before.stopped ? inputs_take_due(w, &len) : nullptr;
     if (after && before.at
         && !memcmp(after + AT_SHAPE, before.at + AT_SHAPE, 8))
         judge_way(w, after, len);

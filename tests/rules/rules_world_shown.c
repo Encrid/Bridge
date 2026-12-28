@@ -156,7 +156,7 @@ bool rules_shown(rules_rng_t *r, rules_try_t *t)
     bool ok;
 
     s = (shown_t){ .w = { .wide = true }, .slices = 3 + rules_below(r, 3),
-        .threads = 1 + (uint32_t)(t->seed % 4), .systems = 2 };
+        .threads = 1 + rules_turn(t->seed) % 4, .systems = 2 };
     ok = open_world(&s) || kept_fail(t, "no world: %s", plan_heard.error);
     for (uint32_t f = 0; ok && f < SHOWN_FRAMES; f++)
         ok = ((change(&s, r) && add_far(&s, 1 + rules_below(r, SHOWN_MORE)))

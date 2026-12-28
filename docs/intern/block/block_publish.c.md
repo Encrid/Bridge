@@ -14,6 +14,9 @@ When the columns of a table moved, or the layout moved, it publishes each runnin
 A module then gets the cells of such a table only if it declares a type of the table: `docs/intern/storage/storage_cells.c.md`.
 Both walks keep the order of the modules, so the records of stopped modules come in that order.
 
+Each publish adds `BRIDGE_PUBLISHES()` to `published` of the module, which is 1 outside the test build: `docs/intern/bridge/bridge_ticks.h.md`.
+A slice reads that count to know if its header and its spans are old: `docs/intern/schedule/schedule_slices.c.md`.
+
 ## A module that no longer fits
 
 The header of a module tells how many table ids there are.

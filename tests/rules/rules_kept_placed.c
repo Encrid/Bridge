@@ -9,12 +9,15 @@
 
 #include "rules_kept.h"
 
-constexpr uint32_t PLACED_ENTITIES = 170;
+/* The bits of 256 entities fill their words, and those of 170 do not. */
+constexpr uint32_t PLACED_MOST = 256;
+constexpr uint32_t PLACED_FEW = 170;
 constexpr uint32_t PLACED_RANGES = 3;
 constexpr uint32_t PLACED_STEPS = 60;
 constexpr uint32_t PLACED_LIST = 12;
 constexpr uint32_t PLACED_REFS = 6;
 constexpr uint32_t PLACED_INDEX = 2;
+constexpr uint32_t PLACED_MODULES = 8;
 constexpr uint32_t PLACED_LAST = UINT32_MAX;
 
 static const char ME[] = "pa:one@0.1.0";
@@ -28,9 +31,11 @@ typedef struct {
     bridge_range_t g[PLACED_RANGES];
     uint32_t spawns;
     uint32_t home;
-    uint32_t born[PLACED_ENTITIES];
-    uint32_t range[PLACED_ENTITIES];
-    bool alive[PLACED_ENTITIES];
+    uint32_t entities;
+    uint32_t born[PLACED_MOST];
+    uint32_t range[PLACED_MOST];
+    bool turned[PLACED_MOST];
+    bool alive[PLACED_MOST];
     bool late;
 } placed_t;
 
@@ -38,7 +43,7 @@ static void set_ranges(host_t *h, void *ud)
 {
     const placed_t *s = ud;
 
-    h->cfg.budget.entities = PLACED_ENTITIES;
+    h->cfg.budget.entities = s->entities;
     h->cfg.budget.references = BRIDGE_NONE;
     h->cfg.ranges = s->g;
     h->cfg.range_count = PLACED_RANGES;
@@ -60,7 +65,8 @@ static uint32_t draw_count(uint32_t first, rules_rng_t *r)
 ** Ranges that touch or not, in any order. The last one that holds a list of
 ** ids can name the module.
 */
-static bool open_world(placed_t *s, rules_rng_t *r, rules_try_t *t)
+static bool open_world(placed_t *s, uint32_t entities, rules_rng_t *r,
+    rules_try_t *t)
 {
     const uint32_t turn = rules_below(r, PLACED_RANGES);
     uint32_t next = 1 + rules_below(r, 24);
@@ -70,10 +76,11 @@ static bool open_world(placed_t *s, rules_rng_t *r, rules_try_t *t)
     plan_add(&p, "l 5");
     plan_add(&p, "s update - - -");
     *s = (placed_t){ .w = { .set = set_ranges, .wide = true },
+        .entities = entities,
         .spawns = 1 + rules_below(r, PLACED_LIST) };
     s->w.ud = s;
     m.spawns = s->spawns;
-    for (uint32_t i = 0; i < PLACED_ENTITIES; i++)
+    for (uint32_t i = 0; i < PLACED_MOST; i++)
         s->born[i] = 1;
     for (uint32_t i = 0; i < PLACED_RANGES; i++) {
         const uint32_t k = (turn + i) % PLACED_RANGES;
@@ -95,13 +102,14 @@ static bool open_world(placed_t *s, rules_rng_t *r, rules_try_t *t)
 
 static uint32_t ended;
 static uint32_t dropped;
+static uint32_t more;
 
 /* The free indices of range k, or of the common space with 0. */
 static uint32_t count_free(const placed_t *s, uint32_t k)
 {
     uint32_t n = 0;
 
-    for (uint32_t i = 1; i < PLACED_ENTITIES; i++)
+    for (uint32_t i = 1; i < s->entities; i++)
         n += s->range[i] == k && !s->alive[i];
     return (n);
 }
@@ -121,7 +129,7 @@ static bool try_in(placed_t *s, rules_rng_t *r, rules_try_t *t)
     const uint32_t room = count_free(s, k + 1);
     const uint32_t count = rules_below(r, 3) ? rules_below(r, PLACED_LIST)
         : room + rules_below(r, 2);
-    uint64_t ids[PLACED_ENTITIES] = {};
+    uint64_t ids[PLACED_MOST] = {};
     char want[PLAN_LINE] = "";
     uint32_t n = 0;
 
@@ -148,7 +156,7 @@ static const char *find_why(const placed_t *s, const uint64_t *ids,
     const uint32_t index = (uint32_t)ids[i];
     const uint32_t born = (uint32_t)(ids[i] >> 32);
 
-    if (index >= PLACED_ENTITIES || !s->range[index])
+    if (index >= s->entities || !s->range[index])
         return ("is in no range");
     if (!born || born == PLACED_LAST)
         return ("has the generation 0 or 4294967295");
@@ -173,14 +181,14 @@ static bool try_at(placed_t *s, rules_rng_t *r, rules_try_t *t)
     uint32_t i;
 
     for (i = 0; i < count; i++) {
-        uint32_t at = rules_below(r, PLACED_ENTITIES);
+        uint32_t at = rules_below(r, s->entities);
 
         while (at && ((i != odd && (!s->range[at] || s->alive[at]))
             || (s->home && s->range[at] == s->home)))
             at--;
         ids[i] = (uint64_t)(i == odd || rules_below(r, 2) ? border[i == odd
             ? rules_below(r, 4) : 1 + rules_below(r, 2)] : s->born[at]) << 32
-            | (at ? at : PLACED_ENTITIES);
+            | (at ? at : s->entities);
     }
     for (i = 0; !why && i < count; i++)
         why = find_why(s, ids, i);
@@ -213,7 +221,7 @@ static bool try_spawn(placed_t *s, rules_rng_t *r, rules_try_t *t)
             plan_heard.error));
     for (uint32_t i = 0; fits && i < count; i++) {
         index = (uint32_t)ids[i];
-        if (index >= PLACED_ENTITIES || s->range[index] != s->home
+        if (index >= s->entities || s->range[index] != s->home
             || s->alive[index] || ids[i] >> 32 != s->born[index])
             return (kept_fail(t, "a module gets the id %llx",
                 (unsigned long long)ids[i]));
@@ -249,6 +257,7 @@ static bool drop(placed_t *s, uint32_t count, rules_try_t *t)
             continue;
         ok = !s->alive[i] && s->range[i] == s->home
             && born == get_next(s->born[i]);
+        s->turned[i] |= born == 1;
         s->born[i] = born;
         found++;
     }
@@ -291,7 +300,7 @@ static bool fill_world(placed_t *s, rules_rng_t *r, rules_try_t *t)
 {
     bool ok = true;
 
-    for (uint32_t i = 0; ok && i < 4 * PLACED_ENTITIES
+    for (uint32_t i = 0; ok && i < 4 * s->entities
         && count_free(s, s->home); i++)
         ok = try_spawn(s, r, t);
     return (ok);
@@ -304,7 +313,7 @@ static bool judge_usage(const placed_t *s, rules_try_t *t)
     bridge_budget_t used = {};
     uint64_t alive = 0;
 
-    for (uint32_t i = 1; i < PLACED_ENTITIES; i++)
+    for (uint32_t i = 1; i < s->entities; i++)
         alive += s->alive[i];
     if (bridge_usage(s->w.h.w, &used, nullptr)
         || bridge_module_usage(s->w.h.w, &row, 1) != 1)
@@ -319,32 +328,41 @@ static bool judge_usage(const placed_t *s, rules_try_t *t)
 static bool try_destroy(placed_t *s, uint32_t of, rules_rng_t *r,
     rules_try_t *t)
 {
-    bridge_edit_t e[PLACED_ENTITIES];
+    bridge_edit_t e[PLACED_MOST];
     uint32_t n = 0;
 
-    for (uint32_t i = 1; i < PLACED_ENTITIES; i++) {
+    for (uint32_t i = 1; i < s->entities; i++) {
         if (!s->alive[i] || rules_below(r, of))
             continue;
         e[n++] = (bridge_edit_t){ BRIDGE_EDIT_DESTROY, 0,
             (uint64_t)s->born[i] << 32 | i, nullptr };
         s->alive[i] = false;
         s->born[i] = get_next(s->born[i]);
+        s->turned[i] |= s->born[i] == 1;
     }
     return (!bridge_write(s->w.h.w, ME, e, n) || kept_fail(t, "a destroy of "
         "%u entities changes nothing with one: %s", n, plan_heard.error));
 }
 
 /*
-** The module finds each entity that is alive in the index, and no other id.
-** One that a module spawned shows there at the latest from the next barrier on.
+** The module finds each entity that is alive in the index, and no other id. It
+** finds each entry that no entity had. One whose generation began again at 1 can
+** look like that too. An entity that a module spawned shows there at the latest
+** from the next barrier on.
 */
 static bool try_phase(placed_t *s, rules_try_t *t)
 {
     uint32_t want[2] = {};
     uint32_t got[2] = { UINT32_MAX, 0 };
+    uint32_t unborn = UINT32_MAX;
+    uint32_t new = 0;
+    uint32_t turned = 0;
 
-    for (uint32_t i = 1; i < PLACED_ENTITIES; i++)
-        if (s->alive[i]) {
+    for (uint32_t i = 1; i < s->entities; i++)
+        if (!s->alive[i]) {
+            new += s->born[i] == 1 && !s->turned[i];
+            turned += s->born[i] == 1 && s->turned[i];
+        } else {
             want[0]++;
             want[1] += (s->born[i] ^ i << 8) * 0x9e3779b1u;
         }
@@ -357,6 +375,11 @@ static bool try_phase(placed_t *s, rules_try_t *t)
     for (uint32_t i = 0; i < plan_heard.count; i++)
         if (!strcmp(plan_heard.r[i].text, "living"))
             memcpy(got, plan_heard.r[i].arg, sizeof(got));
+        else if (!strcmp(plan_heard.r[i].text, "unborn"))
+            unborn = plan_heard.r[i].arg[0];
+    if (unborn < new || unborn > new + turned)
+        return (kept_fail(t, "a module sees %u entries that no entity had, "
+            "and there are %u, and %u that began again", unborn, new, turned));
     return (!memcmp(got, want, sizeof(got)) || kept_fail(t, "a module sees "
         "%u entities in the index, of sum %u, and %u are alive, of sum %u",
         got[0], got[1], want[0], want[1]));
@@ -437,6 +460,125 @@ static bool try_image(placed_t *s, rules_rng_t *r, rules_try_t *t)
 }
 
 /*
+** A module that runs and spawns nothing keeps its ids, so a delta holds none of
+** them, and an image holds each of 8 bytes. The delta tells so in 8 bytes more.
+** An applied image would make each id a new one, so no phase goes back. The
+** first phase can fill the ids that entities had before the destroy.
+*/
+static bool try_quiet(placed_t *s, rules_try_t *t)
+{
+    const uint32_t held = count_held(s);
+    rules_bytes_t b[2];
+    uint64_t len[2];
+    uint32_t since;
+    uint64_t at;
+    bool ok;
+
+    inputs_stay();
+    ok = !bridge_run_phase(s->w.h.w, "update")
+        && !bridge_run_phase(s->w.h.w, "update");
+    since = (uint32_t)bridge_read_tick(s->w.h.w);
+    ok = ok && !bridge_run_phase(s->w.h.w, "update");
+    b[0] = rules_take(s->w.h.w, -1);
+    b[1] = rules_take(s->w.h.w, since);
+    ok = ok && b[0].len > 0 && b[1].len > 0;
+    for (uint32_t i = 0; i < 2; i++) {
+        len[i] = ok ? rules_section(b[i], PLACED_MODULES, &at) : 0;
+        free(b[i].at);
+    }
+    return ((ok && len[0] + 8 == len[1] + 8ull * held) || kept_fail(t, "a module "
+        "that took none of its %u ids has %llu bytes in an image and %llu in "
+        "a delta", held, (unsigned long long)len[0],
+        (unsigned long long)len[1]));
+}
+
+/*
+** An image of before a reload that stated 1 id gives the module the ids back
+** that it held. A spawn takes them all, and not 1 more, also if more are free.
+*/
+static bool try_back(placed_t *s, rules_try_t *t)
+{
+    const plan_module_t m = { .identity = ME, .file = "planned",
+        .reload = true, .spawns = 1 };
+    const uint32_t held = count_held(s);
+    rules_bytes_t b = rules_take(s->w.h.w, -1);
+    uint64_t ids[PLACED_LIST + 1] = {};
+    plan_t p = {};
+    bool ok;
+
+    plan_add(&p, "l 5");
+    plan_add(&p, "s update - - -");
+    ok = b.len > 0 && !plan_load(&s->w, &p, &m)
+        && !bridge_apply_image(s->w.h.w, b.at, (uint64_t)b.len)
+        && count_held(s) == held
+        && bridge_spawn(s->w.h.w, ME, ids, held + 1) == 1
+        && !bridge_spawn(s->w.h.w, ME, ids, held);
+    free(b.at);
+    for (uint32_t i = 0; ok && i < held; i++)
+        ok = s->range[(uint32_t)ids[i]] == s->home
+            && ids[i] >> 32 == s->born[(uint32_t)ids[i]];
+    more += held > 1 && count_free(s, s->home) > held;
+    return (ok || kept_fail(t, "an image does not give a module its %u ids "
+        "back: %s", held, plan_heard.error));
+}
+
+static void set_few(host_t *h, void *ud)
+{
+    const uint32_t *entities = ud;
+
+    h->cfg.budget.entities = *entities;
+}
+
+/* A world of 1 module, which spawns until no id is left if it can spawn. */
+static bool open_few(plan_world_t *w, int64_t spawns)
+{
+    const plan_module_t m = { .identity = ME, .file = "planned",
+        .spawns = spawns };
+    uint64_t id;
+    plan_t p = {};
+    bool ok = !plan_open(w);
+
+    plan_add(&p, "s update - - -");
+    ok = ok && !plan_load(w, &p, &m);
+    while (ok && spawns > 0 && !bridge_spawn(w->h.w, ME, &id, 1))
+        continue;
+    return (ok && !bridge_run_phase(w->h.w, "update"));
+}
+
+/*
+** The first world is full, so its module is short of ids. A world whose module
+** states no spawns takes its image, and both then run in the same way.
+*/
+static bool try_none(rules_rng_t *r, rules_try_t *t)
+{
+    uint32_t entities = 2 + rules_below(r, 70);
+    plan_world_t w[2] = { { .wide = true, .set = set_few, .ud = &entities },
+        { .wide = true, .set = set_few, .ud = &entities } };
+    rules_bytes_t b[2] = {};
+    bool ok = open_few(&w[0], 1) && open_few(&w[1], BRIDGE_NONE);
+
+    if (ok)
+        b[0] = rules_take(w[0].h.w, -1);
+    ok = (ok && b[0].len > 0 && !bridge_apply_image(w[1].h.w, b[0].at,
+        (uint64_t)b[0].len)) || kept_fail(t, "no full world of %u: %s",
+            entities, plan_heard.error);
+    free(b[0].at);
+    for (uint32_t i = 0; i < 2; i++) {
+        ok = ok && !bridge_run_phase(w[i].h.w, "update");
+        b[i] = ok ? rules_take(w[i].h.w, -1) : (rules_bytes_t){};
+    }
+    ok = ok && ((b[0].len > 0 && b[0].len == b[1].len && !memcmp(b[0].at,
+        b[1].at, (size_t)b[0].len)) || kept_fail(t, "a world of %u, whose "
+        "module spawns nothing, goes another way than the one of its image",
+        entities));
+    free(b[0].at);
+    free(b[1].at);
+    plan_close(&w[1]);
+    plan_close(&w[0]);
+    return (ok);
+}
+
+/*
 ** The host places entities in the ranges, a module takes its own from the
 ** rest, and each index is free, held or alive, as the docs state it:
 ** docs/extern/bridge.h.md, *bridge_range_t* and from *bridge_spawn* on.
@@ -449,7 +591,8 @@ bool rules_placed(rules_try_t *t)
 
     plan_room.leaves = true;
     for (uint32_t i = 0; ok && i < 4; i++) {
-        ok = open_world(&s, &r, t) && judge_usage(&s, t)
+        ok = open_world(&s, i < 2 ? PLACED_FEW : PLACED_MOST, &r, t)
+            && judge_usage(&s, t)
             && (i % 2 || fill_world(&s, &r, t));
         for (uint32_t k = 0; ok && k < PLACED_STEPS; k++) {
             const uint32_t op = rules_below(&r, 12);
@@ -462,10 +605,13 @@ bool rules_placed(rules_try_t *t)
             ok = ok && judge_usage(&s, t);
         }
         plan_forget();
-        ok = ok && try_destroy(&s, 1, &r, t);
+        ok = ok && try_destroy(&s, 1, &r, t) && (i < 3 || try_quiet(&s, t))
+            && try_back(&s, t);
         plan_close(&s.w);
     }
+    ok = ok && try_none(&r, t);
     rules_need("an image whose index ends in a range", ended);
     rules_need("an id that a reload drops", dropped);
+    rules_need("a module with more ids than its config states", more);
     return (ok);
 }

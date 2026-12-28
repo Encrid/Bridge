@@ -41,6 +41,27 @@ static uint64_t ask_len(uint64_t columns, const char *text)
 }
 
 /*
+** The heap ends at a multiple of 16, and the columns start there. So the most
+** columns of a shared memory of 4 GiB are a multiple of 16 too: the memory has
+** no byte after them. The ends are `from`, which fits, and 1 granule more.
+*/
+static bool fill_reach(uint64_t from, const char *gives, rules_try_t *t)
+{
+    uint64_t past = from + HOST_TESTS_GRANULE;
+    uint64_t half;
+
+    while (past - from > 1) {
+        half = from + (past - from) / 2;
+        if (ask_len(half, gives) == REACH)
+            from = half;
+        else
+            past = half;
+    }
+    return (from % 16 == 0 || kept_fail(t, "a shared memory of 4 GiB has at "
+        "most %llu bytes of columns", (unsigned long long)from));
+}
+
+/*
 ** An offset of 32 bits reaches a shared memory of 4 GiB, and none that is
 ** longer: docs/extern/bridge.h.md, *bridge_budget_t*. The most columns are too
 ** long by the parts before them, rounded up to whole granules. Without that
@@ -64,6 +85,8 @@ bool deployed_reach(rules_try_t *t)
         return (kept_fail(t, "a shared memory of 4 GiB is refused: %s",
             plan_heard.error));
     columns = columns < REACH ? columns : UINT32_MAX;
+    if (!fill_reach(REACH - over, GIVES, t))
+        return (false);
     return (ask_len(columns, LONG) == REACH + HOST_TESTS_GRANULE
         || kept_fail(t, "a shared memory of 4 GiB and 1 granule says %s",
             plan_heard.error));

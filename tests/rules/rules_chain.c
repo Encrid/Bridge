@@ -155,6 +155,91 @@ static bool load_round(plan_world_t *w, uint32_t hops, rules_try_t *t)
         "no unload: %s", plan_heard.error));
 }
 
+/*
+** The observer of the module that writes detaches T0 from a dead entity, in a
+** later pass of the barrier. The write gives 0, since its count is of its own
+** list alone: docs/extern/bridge.h.md, *bridge_write*.
+*/
+static bool check_list(rules_try_t *t)
+{
+    const plan_module_t quiet = { .identity = "pb:quiet@0.1.0",
+        .file = "planned-two" };
+    const plan_module_t one = { .identity = "pa:one@0.1.0",
+        .file = "planned" };
+    plan_world_t w = { .passes = 2 };
+    bridge_edit_t gone = { .kind = BRIDGE_EDIT_DESTROY };
+    uint64_t id = 0;
+    plan_t p = {};
+    bool ok;
+
+    ok = !plan_open(&w) && !plan_load(&w, &p, &quiet)
+        && !bridge_spawn(w.h.w, quiet.identity, &gone.id, 1)
+        && !bridge_write(w.h.w, quiet.identity, &gone, 1);
+    schedule_add_types(&p, "pa", 1);
+    plan_add(&p, "o 1 0.1.1 - 0 -");
+    plan_add(&p, "i %u,%u", (uint32_t)(gone.id >> 32), (uint32_t)gone.id);
+    plan_add(&p, "c 2 1 %u,1,0,0", PLAYED_DETACH);
+    ok = ok && !plan_load(&w, &p, &one)
+        && !bridge_spawn(w.h.w, one.identity, &id, 1);
+    plan_forget();
+    ok = (ok && schedule_attach(&w, &id, 1, 0)
+        && plan_count_said("told a", one.identity) == 1)
+        || kept_fail(t, "a write whose observer detaches from a dead entity "
+        "does not give 0: %s", plan_heard.error);
+    plan_close(&w);
+    return (ok);
+}
+
+/*
+** A write destroys an entity, and a cascade destroys the one that names it. So
+** 2 modules hear of it that had no work before. Their lines come in the order of
+** their load: docs/intern/block/block_sort.c.md, *The order*.
+*/
+static bool check_order(rules_try_t *t)
+{
+    static const char *const WHO[3] = { "pa:one@0.1.0", "pb:two@0.1.0",
+        "pc:three@0.1.0" };
+    static const char *const FILES[3] = { "planned", "planned-two",
+        "planned-three" };
+    static const char *const GRANTS[1] = { "pa:T0" };
+    bridge_edit_t e = { .kind = BRIDGE_EDIT_ATTACH };
+    const char *heard[2] = { "", "" };
+    uint32_t count = 0;
+    plan_world_t w = { .wide = true };
+    uint64_t ids[2] = {};
+    bool ok = !plan_open(&w);
+
+    for (uint32_t i = 0; ok && i < 3; i++) {
+        const plan_module_t m = { .identity = WHO[i], .file = FILES[i],
+            .grants = GRANTS, .grant_count = i != 0 };
+        plan_t p = {};
+
+        plan_add(&p, i ? "f pa:T0 8" : "t 1 1 8 8 pa:T0 { "
+            "bridge_ref_cascade_t to; }");
+        if (i)
+            plan_add(&p, "o %u 0.1.1 - - -", (uint32_t)BRIDGE_ON_LEAVE);
+        ok = !plan_load(&w, &p, &m);
+    }
+    ok = ok && !bridge_spawn(w.h.w, WHO[0], ids, 2);
+    e.id = ids[1];
+    e.type = ok ? plan_find_type(w.h.w, GRANTS[0]) : 0;
+    e.value = &ids[0];
+    ok = ok && !bridge_write(w.h.w, WHO[0], &e, 1);
+    if (ok)
+        plan_forget();
+    e = (bridge_edit_t){ .kind = BRIDGE_EDIT_DESTROY, .id = ids[0] };
+    ok = ok && !bridge_write(w.h.w, WHO[0], &e, 1);
+    for (uint32_t i = 0; i < plan_heard.count && i < PLAN_HEARD; i++)
+        if (!strcmp(plan_heard.r[i].text, "told a") && count++ < 2)
+            heard[count - 1] = plan_heard.r[i].identity;
+    ok = (ok && count == 2 && !strcmp(heard[0], WHO[1])
+        && !strcmp(heard[1], WHO[2])) || kept_fail(t, "a cascade tells %u "
+        "modules, '%s' and then '%s': %s", count, heard[0], heard[1],
+        plan_heard.error);
+    plan_close(&w);
+    return (ok);
+}
+
 /* Attaches T0 to a random part of new entities, in 1 write of the host. */
 static bool write_round(plan_world_t *w, uint32_t hops, rules_try_t *t,
     rules_rng_t *r)
@@ -204,6 +289,7 @@ bool rules_chain(rules_try_t *t)
         ok = ok && load_round(&w, hops, t);
         plan_close(&w);
     }
+    ok = ok && check_list(t) && check_order(t);
     printf("chain: seed %llu: reached hops %u\n", (unsigned long long)t->seed,
         hops);
     return (ok);

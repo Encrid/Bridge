@@ -9,25 +9,35 @@
 
     #include <stdatomic.h>
 
-static _Atomic uint32_t *get_step(void)
+static _Atomic uint32_t *get_step(bool publishes)
 {
-    static _Atomic uint32_t step = 1;
+    static _Atomic uint32_t steps[2] = { 1, 1 };
 
-    return (&step);
+    return (&steps[publishes]);
 }
 
 uint32_t bridge_ticks_step(void)
 {
-    return (atomic_load_explicit(get_step(), memory_order_relaxed));
+    return (atomic_load_explicit(get_step(false), memory_order_relaxed));
 }
 
 void bridge_ticks_set(uint32_t step)
 {
-    atomic_store_explicit(get_step(), step, memory_order_relaxed);
+    atomic_store_explicit(get_step(false), step, memory_order_relaxed);
+}
+
+uint32_t bridge_publishes_step(void)
+{
+    return (atomic_load_explicit(get_step(true), memory_order_relaxed));
+}
+
+void bridge_publishes_set(uint32_t step)
+{
+    atomic_store_explicit(get_step(true), step, memory_order_relaxed);
 }
 
 #else
 
-static_assert(true, "a build that is not a test build adds 1 to its ticks");
+static_assert(true, "a build that is not a test build adds 1 to its counts");
 
 #endif

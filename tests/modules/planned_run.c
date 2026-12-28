@@ -189,6 +189,8 @@ static const bridge_query_t *say_query(const test_api_t *api, uint32_t k)
         planned_say(api, "strange memory", k, 5);
     if (planned.lists[k] && q->at % sizeof(uint64_t))
         planned_say(api, "strange memory", k, 3);
+    if (planned.leads == 8)
+        planned_say_seen(api, k);
     if (planned.lists[k])
         return (say_ids(api, q));
     if (planned.home == api->private_base && !sees_columns(api, k))
@@ -204,7 +206,7 @@ static const bridge_query_t *say_query(const test_api_t *api, uint32_t k)
         planned_say_owned(api);
     else if (planned.leads == 2)
         planned_say(api, "carried", planned_count_carriers(api), 0);
-    else if (planned.leads && q->spans)
+    else if (planned.leads == 1 && q->spans)
         planned_say(api, "led", get_held(api, test_get_span(api, q, 0,
             0)[0]), 0);
     return (q);

@@ -55,7 +55,12 @@ static void state_text(bridge_artifact_t *a)
     a->cfg.setting_count = 1;
 }
 
-/* The span region has no room for the head of its share, nor for a trigger. */
+/*
+** The span region has no room for the head of its share, nor for a trigger. It
+** ends the private memory at the end of a page of each system, so a write past
+** it ends the program: docs/extern/bridge_abi.h.md, *The span
+** region*.
+*/
 static int load_tiny(bridge_world_t *w)
 {
     const plan_module_t m = { .identity = T_ID, .file = "planned" };
@@ -67,7 +72,9 @@ static int load_tiny(bridge_world_t *w)
     plan_add(&p, "o 1 0.1.1 - - -");
     plan_state(&s, &none, &p, &m);
     s.a.cfg.persistent = 4096;
+    s.a.cfg.log_ring = sizeof(bridge_log_record_t);
     s.a.cfg.spans = 4;
+    s.a.cfg.scratch = (1 << 16) - BRIDGE_HEADER_SPLIT - s.a.cfg.log_ring - 8;
     return (bridge_load(w, &s.a));
 }
 
@@ -181,7 +188,8 @@ static const refused_trial_t LOADS[] = {
     LOAD("range", "the free ids of [ranges]", LOAD_RANGE),
     LOAD("entities", "do not fit under [budget]", LOAD_ENTITIES),
     LOAD("split", "it accepts the loss of", LOAD_SPLIT),
-    LOAD("copy", "its copy into worker", LOAD_COPY),
+    LOAD("copy", "its copy into worker 1 failed: the module asks it to fail",
+        LOAD_COPY),
     LOAD("blind", "no exported function 'walk'", LOAD_BLIND),
     LOAD("tiny", "do not hold a column_base", LOAD_TINY),
     LOAD("shutdown", "no exported function 'module_shutdown'",

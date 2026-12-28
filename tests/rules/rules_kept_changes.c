@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "rules_kept.h"
+#include "rules_kept_exact.h"
 
 static const char ME[] = "pa:one@0.1.0";
 
@@ -96,9 +97,28 @@ static void set_tables(host_t *h, void *)
     h->cfg.budget.sparse_sets = 2;
 }
 
+/* A second module gets a system over the tables, and the query of a host too. */
+static bool walks(changes_t *s)
+{
+    const plan_module_t two = { .identity = "pa:two@0.1.0",
+        .file = "planned-two" };
+    const bridge_system_term_t term = { .type = s->types[0],
+        .access = BRIDGE_READ, .oper = BRIDGE_AND };
+    const bridge_match_t query = { &term, 1, 0 };
+    uint64_t id = 0;
+    plan_t p = {};
+
+    plan_add(&p, "f pa:T0 4");
+    plan_add(&p, "s update 0.%u.%u - -", (uint32_t)BRIDGE_READ,
+        (uint32_t)BRIDGE_AND);
+    return (!plan_load(&s->w, &p, &two)
+        && bridge_match(s->w.h.w, &query, &id, 1) == 1 && id == s->ids[0]);
+}
+
 /*
 ** A world with as many tables as it has room for, the last of them of a
-** sparse set. Only the table of T0 has rows that changed.
+** sparse set. Only the table of T0 has rows that changed. An image of the
+** world with no table takes them all away, and the same edits give them again.
 */
 static bool fill(rules_try_t *t)
 {
@@ -106,19 +126,26 @@ static bool fill(rules_try_t *t)
     bridge_changed_t list[CHANGES_SEEN];
     bridge_edit_t e[3];
     const uint32_t value = 7;
+    rules_bytes_t none = {};
     uint32_t rows = 0;
     int n = 0;
     bool ok;
 
     s = (changes_t){ .w = { .set = set_tables } };
     ok = changes_open(&s, t) && !bridge_spawn(s.w.h.w, ME, s.ids, 3);
+    if (ok)
+        none = rules_take(s.w.h.w, -1);
     for (uint32_t i = 0; i < 3; i++)
         e[i] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, s.types[i ? 1 + i : 0],
             s.ids[i], &value };
+    ok = ok && none.at && !bridge_write(s.w.h.w, ME, e, 3)
+        && !bridge_apply_image(s.w.h.w, none.at, (uint64_t)none.len);
     if (ok && !bridge_write(s.w.h.w, ME, e, 3))
         n = bridge_read_changes(s.w.h.w, 0, list, CHANGES_SEEN);
     for (int i = 0; i < n; i++)
         rows += list[i].table && list[i].type == BRIDGE_CHANGED_ROWS;
+    ok = ok && rules_takes_own(s.w.h.w) && walks(&s);
+    free(none.at);
     plan_close(&s.w);
     return ((ok && rows == 1) || kept_fail(t, "a world with 1 table has %u "
         "tables with rows that changed: %s", rows, plan_heard.error));
@@ -168,7 +195,7 @@ bool rules_changes(rules_try_t *t)
     for (uint32_t i = 0; ok && i < 96; i++)
         ok = (rules_below(&r, 6) || kept_age(&s.w, &r, t)) && step(&s, &r, t);
     ok = ok && copy(&s, t) && fill(t) && changes_open_late(&r, t)
-        && changes_move_nothing(t);
+        && changes_move_nothing(t) && kept_exact(&r, t);
     if (ok && !s.emptied)
         ok = kept_fail(t, "no sparse set lost its last row");
     plan_close(&s.w);

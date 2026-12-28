@@ -4,6 +4,7 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "cut.h"
@@ -27,8 +28,14 @@ constexpr uint32_t BACK = 1u << 2 | 1u << 6;
 static struct {
     const char *what;
     uint64_t count;
+    uint64_t told;
+    uint64_t last;
 } needs[NEEDS];
 static uint32_t need_count;
+
+/* How many seeds of the part began, and whether one of them runs. */
+static uint64_t begun;
+static bool running;
 
 /* What the worlds of all parts of this run did: rules_inputs.h. */
 static uint64_t ways[INPUTS_WAYS];
@@ -41,7 +48,9 @@ static const char *const WAYS[INPUTS_WAYS] = { "went back",
 
 /*
 ** A part tells here how often it reached what it must reach. A part whose
-** fixed seeds reach it 0 times fails: such a part checks less than it says.
+** fixed seeds reach it 0 times fails: such a part checks less than it says. So
+** does one with a seed that does not tell it, since a need that stands inside
+** the branch that it asks for is silent when no seed reaches the branch.
 */
 void rules_need(const char *what, uint64_t count)
 {
@@ -49,10 +58,22 @@ void rules_need(const char *what, uint64_t count)
 
     while (i < need_count && strcmp(needs[i].what, what))
         i++;
-    if (i == need_count && need_count < NEEDS)
-        needs[need_count++].what = what;
-    if (i < NEEDS)
-        needs[i].count = count;
+    if (i == NEEDS) {
+        printf("no room for the need: %s\n", what);
+        abort();
+    }
+    if (i == need_count) {
+        needs[i] = (typeof(needs[i])){ .what = what };
+        need_count++;
+    }
+    needs[i].count = count;
+    needs[i].told += running && needs[i].last != begun;
+    needs[i].last = begun;
+}
+
+uint32_t rules_turn(uint64_t seed)
+{
+    return ((uint32_t)(seed ^ seed >> 2));
 }
 
 static bool reaches_all(const char *name)
@@ -65,7 +86,12 @@ static bool reaches_all(const char *name)
         if (!needs[i].count)
             printf("no seed reached, in the part %s: %s\n", name,
                 needs[i].what);
-        all = all && needs[i].count;
+        if (needs[i].told && needs[i].told != begun)
+            printf("a need of the part %s that only %llu of %llu seeds tell: %s\n", name,
+                (unsigned long long)needs[i].told, (unsigned long long)begun,
+                needs[i].what);
+        all = all && needs[i].count && (!needs[i].told
+            || needs[i].told == begun);
     }
     return (all);
 }
@@ -92,7 +118,10 @@ static bool run_seed(const char *name, rules_rule_fn_t run, rules_try_t *t,
         plan_drop_libraries();
     inputs_start();
     inputs_go_on(BACK & kind);
+    begun++;
+    running = true;
     good = run(t) && !t->why[0];
+    running = false;
     backs += (BACK & kind) != 0;
     stays += inputs_take_stay() && BACK & kind;
     broken = inputs_take_broken();
@@ -188,8 +217,11 @@ int rules_run_part(const char *name, rules_rule_fn_t run,
     rules_try_t t = { .first = p->from, .flag = p->flag, .sizes = p->sizes };
     const bool stops = p->first || p->cut || p->flag;
     uint64_t failed = 0;
+    uint64_t same[2];
+    uint64_t ended;
 
     need_count = 0;
+    begun = 0;
     backs = stays = 0;
     plan_room = (plan_room_t){};
     inputs_open();
@@ -208,6 +240,12 @@ int rules_run_part(const char *name, rules_rule_fn_t run,
     plan_drop_libraries();
     failed += !texts_known(name);
     tell_ways(name, part);
+    if (inputs_tell_peers(name, same))
+        rules_need("a reload after which a new world takes the image", same[0]);
+    if (inputs_tell_orphans(&ended)) {
+        rules_need("a reload of a world with orphans", ended);
+        rules_need("a new world after a reload with orphans", same[1]);
+    }
     if (!host_is_alone()) {
         printf("%s: FAIL: a backend stays after its world\n", name);
         failed++;
@@ -215,6 +253,11 @@ int rules_run_part(const char *name, rules_rule_fn_t run,
     if (cut_held()) {
         printf("%s: FAIL: %lld bytes of the reservations stay after their "
             "world\n", name, (long long)cut_held());
+        failed++;
+    }
+    if (cut_heap()) {
+        printf("%s: FAIL: %lld bytes of the blocks stay after their world\n",
+            name, (long long)cut_heap());
         failed++;
     }
     if (cut_lent()) {
