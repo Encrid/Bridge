@@ -7,6 +7,7 @@ This file takes the terms of a system or of an observer at a load, and forgets t
 Storage has `[budget] systems` records, for the systems and the observers together.
 The module that registers counted first, so a free record exists.
 A record has its own part of each list: `[budget] terms` terms, and a `list` and a `pos` of `table_room` plus 2 places each.
+The bytes of the 2 fit in 32 bits. The shared block has 8 bytes for each table id too, and it is at most 4 GiB: `docs/intern/block/block_layout.c.md`, *The limits*.
 
 A new system gets each live table that it reads, and its load or its reload then writes all spans again.
 A system that comes back after a refused reload gets them too: `docs/intern/abi/abi_alloc.c.md` tells what else comes back.

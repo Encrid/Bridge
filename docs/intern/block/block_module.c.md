@@ -22,6 +22,9 @@ A module that states no `spawns` gets no ids, and gives back the ids that it hel
 The entity index is twelve bytes for each id up to the highest, and the budget states that size.
 So a refill can come up short, and then `ids_short` is set: the next `spawn` past the ids names `[budget] entities`.
 
+An image can bring `ids_short` to a module that states no `spawns`. The refill keeps it, since the image and the checksum hold it.
+So this world stays equal to the one of the image, whose module is still short. The cost is 1 visit of the module at each barrier.
+
 ## The header
 
 The header is the `bridge_header_t` at offset 0 of the private memory: `docs/extern/bridge_abi.h.md`, *bridge_header_t*.

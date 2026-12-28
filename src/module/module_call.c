@@ -5,12 +5,15 @@
 */
 #include <stdio.h>
 
+#include "bridge_cut.h"
 #include "module.h"
 
 static uint32_t count_lines(uint32_t log_ring)
 {
     uint32_t room = log_ring / (uint32_t)sizeof(bridge_log_record_t);
 
+    if (BRIDGE_CUT(ring_exact))
+        return (room);
     return (1u << (31 - (uint32_t)__builtin_clz(room)));
 }
 
