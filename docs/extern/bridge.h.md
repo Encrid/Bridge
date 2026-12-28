@@ -2269,6 +2269,7 @@ The bytes of a delta can be damaged:
 The bytes of an image or of a joined delta can be damaged:
 
 - `an entity of the index is not where its table holds it`
+- `an id range passes over a free id of its own`
 - `the free entities do not form one list, or a row of a table has no entity`
 - `a list of a value names no block of its own in the heap`
 - `a block of the heap belongs to no list`
