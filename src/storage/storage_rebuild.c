@@ -40,7 +40,7 @@ static void rebuild_tables(storage_t *r)
 {
     size_t cells = 4u * (size_t)r->set_room * r->w->entities;
 
-    memset(r->hash, 0, 4u * r->hash_room);
+    memset(r->hash, 0, 4u * (size_t)r->hash_room);
     memset(r->set_table, 0, 4u * (size_t)r->set_room);
     memset(r->where, 0, cells);
     memset(r->w->shared + r->w->sparse, 0, cells);

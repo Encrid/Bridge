@@ -23,9 +23,9 @@ typedef struct system_use system_use_t;
 constexpr uint32_t IDS_LOG = 16;
 
 typedef struct {
+    uint64_t count;
     uint32_t tick;
     uint32_t added;
-    uint32_t count;
     uint32_t ticks[IDS_LOG];
     uint32_t from[IDS_LOG];
 } ids_log_t;

@@ -1261,6 +1261,7 @@ A type that two modules declare is one item of the list. A reload takes the type
 
 The result is 0 if no type has that name or that index. A name with a zero byte is the name of no type.
 Else the result is the size of the description. A result above `out_len` writes nothing.
+A description of more than 4294967295 bytes gives that number, and no room holds it.
 
 Then the module calls again, with that much room. Thus a call with an `out_len` of 0 asks only for the size.
 To walk each type, a module calls with the index 0, 1 and on, until a result of 0.

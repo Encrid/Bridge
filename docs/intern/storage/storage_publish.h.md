@@ -54,6 +54,13 @@ One module that storage writes for.
 
 `lay_private` places these arrays in the private memory, one after another, and leaves `at` past them for the spans.
 
+`get_slot_bytes`, `get_access_bytes` and `span_bytes` count in 64 bits. 65,536 types and as many systems have 2^32 bytes of access, which 32 bits hold as 0.
+So `check_spans` and `storage_publish` compare the true size with the span region before anything is written.
+
+No claim reaches that size. Bridge compares each new name with all names before it: those of the types of the world, and those of the subscribers of the module.
+This takes about half the square of each count, and the sum of the 2 is never less than their product. So such a load makes at least 2^32 compares of texts.
+The slots need 2^29 systems to pass 32 bits, and no memory holds them.
+
 ## Functions
 
 | Function | Result |
@@ -66,6 +73,7 @@ One module that storage writes for.
 | `storage_write_triggers` | Writes the list of an observer of entity events: `docs/intern/storage/storage_triggers.c.md`. |
 | `storage_pick_lead` | The table of the smallest set that leads a system: `docs/intern/storage/storage_spans.c.md`, *Functions*. |
 | `storage_publish_targets` | Writes the lists of ids: `docs/intern/storage/storage_targets.c.md`, *Functions*. |
+| `get_slot_bytes` | How many bytes the slots of the queries and of the lists of the observers take. |
 | `get_access_bytes` | How many bytes the rows of access of a module take: its systems and observers, times its declared types. |
 | `span_bytes` | How many bytes the slots, the capability table and the rows of access take, rounded up to a multiple of 8. |
 | `lay_private` | Lays the arrays of the capability table and the rows of access in the private memory, keeps `access_at`, and sets `at` past them. |

@@ -69,6 +69,11 @@ It writes `entities` too, the value of `[budget] entities`.
 It writes the count first, then a pair of an offset and a length for each range.
 It writes nothing if the ranges do not fit in the span region.
 
+It counts the end of the ranges in 64 bits. The header of a worker is written before `check_spans`, so its arrays can end past the private memory, and past 32 bits.
+Then the load is refused, and nobody reads the header.
+
+`write_caps` keeps its sums in 32 bits. They only go in the fields of the header, and no write uses them as a place. If `check_spans` passes, each is below the end of the spans, so it fits.
+
 ## Functions
 
 | Function | Result |

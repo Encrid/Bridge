@@ -40,26 +40,32 @@ typedef struct {
     bool led;
 } row_test_t;
 
-static inline uint32_t get_access_bytes(const module_t *m)
+static inline uint64_t get_slot_bytes(const module_t *m)
 {
-    return ((m->system_count + m->observer_count) * m->declared_count);
+    return ((uint64_t)sizeof(bridge_query_t) * m->system_count
+        + (uint64_t)sizeof(bridge_list_t) * m->observer_count);
 }
 
-static inline uint64_t span_bytes(uint32_t slots, const module_t *m,
-    uint32_t tables)
+static inline uint64_t get_access_bytes(const module_t *m)
 {
-    uint64_t need = (uint64_t)slots + 4ull * m->declared_count * tables
+    return (((uint64_t)m->system_count + m->observer_count)
+        * m->declared_count);
+}
+
+static inline uint64_t span_bytes(const module_t *m, uint32_t tables)
+{
+    uint64_t need = get_slot_bytes(m) + 4ull * m->declared_count * tables
         + 20ull * m->declared_count + 4ull + 8ull * BRIDGE_OWNED_CAP
         + get_access_bytes(m);
 
     return ((need + 7u) & ~7ull);
 }
 
-static inline void lay_private(publish_t *p, uint32_t tables, uint32_t slots)
+static inline void lay_private(publish_t *p, uint32_t tables)
 {
     module_t *m = p->m;
 
-    p->cell = (uint32_t *)(m->priv + m->spans + slots);
+    p->cell = (uint32_t *)(m->priv + m->spans + get_slot_bytes(m));
     p->kept = p->cell + (size_t)m->declared_count * tables;
     p->stride = p->kept + m->declared_count;
     p->write = p->stride + m->declared_count;
@@ -69,7 +75,7 @@ static inline void lay_private(publish_t *p, uint32_t tables, uint32_t slots)
     p->access = (uint8_t *)(p->owned + 1 + 2 * BRIDGE_OWNED_CAP
         - BRIDGE_CUT(owned_room));
     m->access_at = (uint32_t)(p->access - m->priv);
-    p->at = m->spans + span_bytes(slots, m, tables);
+    p->at = m->spans + span_bytes(m, tables);
     p->start = p->at;
 }
 
