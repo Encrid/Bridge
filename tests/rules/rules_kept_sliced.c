@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "bridge_cut_test.h"
+#include "cut.h"
 #include "rules_kept.h"
 
 /*
@@ -213,8 +214,9 @@ static uint32_t get_step(uint32_t publishes)
     return (0 - inverse);
 }
 
-static bool count_round(plan_world_t *w, uint32_t slices, uint32_t rows,
-    uint32_t tables, rules_try_t *t)
+/* So many slices, of all of them, must walk these rows and tables. */
+static bool count_round(plan_world_t *w, const uint32_t slices[2],
+    uint32_t rows, uint32_t tables, rules_try_t *t)
 {
     const plan_record_t *k = plan_heard.r;
     uint32_t count = 0;
@@ -225,38 +227,66 @@ static bool count_round(plan_world_t *w, uint32_t slices, uint32_t rows,
     for (uint32_t i = 0; i < plan_heard.count && i < PLAN_HEARD; i++)
         count += !strcmp(k[i].text, "ran") && k[i].arg[0] == rows
             && k[i].arg[1] == tables;
-    return (count == slices || kept_fail(t, "%u of %u slices walk the %u rows "
-        "of %u tables", count, slices, rows, tables));
+    return (count == slices[0] || kept_fail(t, "%u of %u slices walk the %u "
+        "rows of %u tables, and not %u", count, slices[1], rows, tables,
+        slices[0]));
+}
+
+static bool open_counted(plan_world_t *w, uint32_t slices, rules_try_t *t)
+{
+    const plan_module_t m = { .identity = ME, .file = "planned",
+        .split = (uint8_t)slices };
+    plan_t p = {};
+
+    *w = (plan_world_t){ .wide = true };
+    for (uint32_t i = 0; i < SLICED_TYPES; i++)
+        plan_add(&p, "t 1 %u 4 4 pa:T%u { uint32_t v; }", BRIDGE_TABLE, i);
+    plan_add(&p, "k update %u 0.%u.%u - -", BRIDGE_RUN_SPLIT,
+        (uint32_t)BRIDGE_READ, (uint32_t)BRIDGE_AND);
+    return ((!plan_open(w) && !plan_load(w, &p, &m)) || kept_fail(t,
+        "no world of slices: %s", plan_heard.error));
+}
+
+/*
+** With a step of 0, a publish moves no count. Then all slices see the first table,
+** as each new slice takes what its module has, and only the first slice sees the
+** second one. So the step has an effect, and the claim on its end is not empty:
+** docs/tests/rules.md, *The work*.
+*/
+static bool try_step(uint32_t slices, rules_try_t *t)
+{
+    static plan_world_t w;
+    bool ok = open_counted(&w, slices, t);
+
+    (void)cut_publishes(0);
+    for (uint32_t i = 0; ok && i < 2; i++)
+        ok = (add_kind(&w, i, false) || kept_fail(t, "no entity: %s",
+            plan_heard.error)) && count_round(&w, (uint32_t[2]){ i ? 1
+            : slices, slices }, 1 + i, 1 + i, t);
+    (void)cut_publishes(1);
+    plan_close(&w);
+    return (ok);
 }
 
 static bool count_world(uint32_t slices, uint32_t publishes, rules_rng_t *r,
     rules_try_t *t)
 {
     static plan_world_t w;
-    const plan_module_t m = { .identity = ME, .file = "planned",
-        .split = (uint8_t)slices };
     const uint32_t turn = 1 + 2 * rules_below(r, 8);
     uint32_t seen = 0;
     uint32_t tables = 0;
     uint32_t kind;
-    plan_t p = {};
     bool ok;
 
     (void)cut_publishes(get_step(publishes));
-    w = (plan_world_t){ .wide = true };
-    for (uint32_t i = 0; i < SLICED_TYPES; i++)
-        plan_add(&p, "t 1 %u 4 4 pa:T%u { uint32_t v; }", BRIDGE_TABLE, i);
-    plan_add(&p, "k update %u 0.%u.%u - -", BRIDGE_RUN_SPLIT,
-        (uint32_t)BRIDGE_READ, (uint32_t)BRIDGE_AND);
-    ok = (!plan_open(&w) && !plan_load(&w, &p, &m)) || kept_fail(t,
-        "no world of slices: %s", plan_heard.error);
+    ok = open_counted(&w, slices, t);
     for (uint32_t i = 1; ok && i <= SLICED_ROUNDS; i++) {
         kind = i * turn % (1u << (SLICED_TYPES - 1));
         tables += !(seen >> kind & 1);
         seen |= 1u << kind;
         ok = (add_kind(&w, kind, rules_below(r, 2)) || kept_fail(t,
             "no entity: %s", plan_heard.error))
-            && count_round(&w, slices, i, tables, t);
+            && count_round(&w, (uint32_t[2]){ slices, slices }, i, tables, t);
     }
     (void)cut_publishes(1);
     plan_close(&w);
@@ -270,7 +300,7 @@ static bool count_world(uint32_t slices, uint32_t publishes, rules_rng_t *r,
 */
 bool kept_count_slices(uint32_t slices, rules_rng_t *r, rules_try_t *t)
 {
-    bool ok = true;
+    bool ok = !cut_can() || try_step(slices, t);
 
     for (uint32_t i = 0; ok && i < SLICED_WORLDS; i++)
         ok = count_world(slices, 7 + 2 * (3 * i + rules_below(r, 3)), r, t);

@@ -435,10 +435,12 @@ static bool leave_queue(rules_try_t *t)
 bool rules_failing(rules_try_t *t)
 {
     static failing_t s;
+    static uint64_t messages;
     static const char *const NAMES[DID_ALL] = { "phases", "spawns", "writes",
         "loads", "reloads", "unloads" };
     rules_rng_t r = { t->seed * 0x9e3779b97f4a7c15ull + 83 };
     enum failing_step last = DID_ALL;
+    const uint64_t before = kept_count_messages();
     bool ok = open_world(&s, &r, t);
     int got = 0;
 
@@ -458,8 +460,8 @@ bool rules_failing(rules_try_t *t)
     }
     plan_close(&s.w);
     ok = ok && take_back(&r, t) && leave_queue(t);
-    rules_need("messages in an image that a peer takes",
-        kept_count_messages());
+    messages += kept_count_messages() - before;
+    rules_need("messages in an image that a peer takes", messages);
     for (uint32_t i = 0; i < DID_ALL; i++)
         printf("failing: seed %llu: %u %s, %u refused\n",
             (unsigned long long)t->seed, s.did[i], NAMES[i], s.failed[i]);

@@ -187,13 +187,15 @@ bool rules_changes(rules_try_t *t)
 {
     static changes_t s;
     static const changes_shown_t none;
+    static uint32_t ages[2];
     rules_rng_t r = { t->seed ^ 0x4be98134a5976fd3ull };
     bool ok;
 
     s = (changes_t){};
     ok = changes_open(&s, t) && changes_judge(&s, 0, &none, t);
     for (uint32_t i = 0; ok && i < 96; i++)
-        ok = (rules_below(&r, 6) || kept_age(&s.w, &r, t)) && step(&s, &r, t);
+        ok = (rules_below(&r, 6) || kept_age(&s.w, &r, ages, t))
+            && step(&s, &r, t);
     ok = ok && copy(&s, t) && fill(t) && changes_open_late(&r, t)
         && changes_move_nothing(t) && kept_exact(&r, t)
         && kept_vast(&r, t);

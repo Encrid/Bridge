@@ -11,7 +11,6 @@
 
 constexpr uint32_t BACK_EACH = 2;
 constexpr uint32_t AT_TICK = 16;
-constexpr uint32_t AT_SHAPE = 32;
 constexpr int CHANGES = 256;
 
 /* The image of a world before a phase, and how many phases it waits. */
@@ -317,7 +316,7 @@ void inputs_go_back(bridge_world_t *w, bool ran)
         return;
     after = ran && !before.stopped ? inputs_take_due(w, &len) : nullptr;
     if (after && before.at
-        && !memcmp(after + AT_SHAPE, before.at + AT_SHAPE, 8))
+        && !memcmp(after + INPUTS_SHAPE, before.at + INPUTS_SHAPE, 8))
         judge_way(w, after, len);
     free(after);
     inputs_drop(w);

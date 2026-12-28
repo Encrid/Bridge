@@ -155,6 +155,7 @@ static void count_ticks(filtered_t *f)
 static bool age(filtered_t *f, rules_rng_t *r, rules_try_t *t)
 {
     static uint32_t late;
+    static uint32_t ages[2];
     uint32_t times = 1 + 4 * rules_below(r, 3);
     bool ok = true;
 
@@ -167,7 +168,7 @@ static bool age(filtered_t *f, rules_rng_t *r, rules_try_t *t)
             ok = !bridge_run_phase(f->w.h.w, "later");
             count_ticks(f);
         }
-        ok = ok && kept_age(&f->w, r, t);
+        ok = ok && kept_age(&f->w, r, ages, t);
         count_ticks(f);
     }
     for (uint32_t i = 0; i < f->count; i++)

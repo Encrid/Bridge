@@ -73,7 +73,8 @@ bool kept_give(const plan_world_t *from, const plan_world_t *to,
     rules_try_t *t);
 uint64_t kept_least(bool (*opens)(void *ud, uint64_t columns), void *ud,
     plan_world_t *w);
-bool kept_age(plan_world_t *w, rules_rng_t *r, rules_try_t *t);
+bool kept_age(plan_world_t *w, rules_rng_t *r, uint32_t seen[2],
+    rules_try_t *t);
 bool kept_pass(plan_world_t *w, uint32_t tick, rules_try_t *t);
 
 bool rules_sought(rules_try_t *t);

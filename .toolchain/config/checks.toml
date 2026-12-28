@@ -11,6 +11,34 @@ plugin = "module"
 plugins = "modules"
 
 [[branches.exception]]
+path = "src/abi/abi_describe.c"
+line = 70
+col = 12
+side = "false"
+why = "A description of more than 4 GiB needs a descriptor of more than 128 MiB, for which Bridge keeps more than 10,000,000 fields: docs/intern/abi/abi_describe.c.md. The check guards the length, which has 32 bits."
+
+[[branches.exception]]
+path = "src/abi/abi_make.c"
+line = 37
+col = 9
+side = "false"
+why = "Only the cut abi_unmade_stays makes it false: docs/intern/bridge/bridge_cuts.def.md. Its run keeps memory, so it is a false case of tests/shared/cases/rules.toml, and test --branches runs no false case."
+
+[[branches.exception]]
+path = "src/block/block_destroy.c"
+line = 20
+col = 22
+side = "false"
+why = "Only the cut shared_held makes it false: docs/intern/bridge/bridge_cuts.def.md. Its run keeps memory, so it is a false case of tests/shared/cases/rules.toml, and test --branches runs no false case."
+
+[[branches.exception]]
+path = "src/bridge/bridge_describe.c"
+line = 27
+col = 9
+side = "true"
+why = "A description of more than 4 GiB needs a descriptor of more than 128 MiB, for which Bridge keeps more than 10,000,000 fields: docs/intern/abi/abi_describe.c.md. The check guards the length, which has 32 bits."
+
+[[branches.exception]]
 path = "src/bridge/bridge_destroy.c"
 line = 63
 col = 16

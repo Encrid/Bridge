@@ -156,8 +156,12 @@ static bool run_part(rules_try_t *t, uint32_t from, uint32_t count)
         p->each ? p->seeds : few);
     last += t->seed == count;
     rules_need("the last part of the range", last);
-    if (!strcmp(p->rule, "memory") || !(t->flag ? run_cut(words, t->flag,
-        false) : run_whole(words, "none")))
+    if (!strcmp(p->rule, "memory")) {
+        printf("%s: not run here: it needs calls of the system that fail\n",
+            p->part);
+        return (true);
+    }
+    if (!(t->flag ? run_cut(words, t->flag, false) : run_whole(words, "none")))
         return (true);
     snprintf(t->why, sizeof(t->why), "%s fails in the heap with guard pages",
         words);

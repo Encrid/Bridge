@@ -295,7 +295,10 @@ static bool pack_more(spans_t *s, plan_world_t *w, const plan_t *p,
     return (ok);
 }
 
-/* The sets come in the order that turn gives. 1 of them comes 2 times. */
+/*
+** The sets come in the order that turn gives. 1 of them comes 2 times. The turns
+** 1 to 4 have each of the packs and each of the mores, and 1 to 16 each pair.
+*/
 static bool walk_spans(spans_t *s, uint32_t turn, rules_try_t *t)
 {
     const plan_module_t m = { .identity = NAMES[0], .file = "planned",
@@ -337,7 +340,8 @@ static bool walk_spans(spans_t *s, uint32_t turn, rules_try_t *t)
             ok = pack(s, &w.h, (enum packs)(turn % PACKS)) || kept_fail(t,
                 "a world cannot write its spans again: %s", plan_heard.error);
         if (ok && i == packed + 2)
-            ok = pack_more(s, &w, &p, (enum mores)(turn % MORES))
+            ok = pack_more(s, &w, &p, (enum mores)((turn + (turn - 1)
+                / PACKS) % MORES))
                 || kept_fail(t, "a world has no other module: %s",
                     plan_heard.error);
     }

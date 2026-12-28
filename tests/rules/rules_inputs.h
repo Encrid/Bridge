@@ -11,10 +11,22 @@
 /* The laws read the lists of a world with at most so many modules. */
 constexpr int INPUTS_MODULES = 256;
 
-/* What a world did for the claims that move it: rules_inputs_back.c. */
+/* Where an image has the hash of the shape of its world: 8 bytes. */
+constexpr uint32_t INPUTS_SHAPE = 32;
+
+/*
+** What a world did for the claims that move it: rules_inputs_back.c. The last 4
+** are of the end of a world. It ran again and gave what its real run gave, or it
+** ran again 2 times from before its reloads. Or it refused that image, or it had
+** other modules or types at its end than in its first image.
+*/
 enum inputs_way {
-    INPUTS_BACK, INPUTS_ON, INPUTS_WAITED, INPUTS_AGAIN, INPUTS_WAYS
+    INPUTS_BACK, INPUTS_ON, INPUTS_WAITED, INPUTS_AGAIN, INPUTS_OLDER,
+    INPUTS_REFUSED, INPUTS_OTHER, INPUTS_WAYS
 };
+
+/* The ways that the parts of a rule must reach together. */
+constexpr uint32_t INPUTS_DUE = INPUTS_AGAIN + 1;
 
 /*
 ** The digest of the inputs of a seed: docs/contributing/tests.md, *The inputs
@@ -91,7 +103,7 @@ const bridge_artifact_t *inputs_find_load(const bridge_world_t *w,
     const char *identity, uint32_t back);
 void inputs_open_peers(void);
 void inputs_open_orphans(void);
-bool inputs_tell_orphans(uint64_t *ended);
+bool inputs_tell_orphans(const char *name, uint64_t *ended);
 void inputs_leave_orphans(bridge_world_t *w, const bridge_artifact_t *a,
     uint32_t count);
 void inputs_meet(bool meets);

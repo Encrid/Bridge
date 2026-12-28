@@ -265,7 +265,8 @@ static bool judge_hash(const shape_t *a, const shape_t *b, rules_try_t *t)
     const rules_bytes_t x = rules_take(a->w.h.w, -1);
     const rules_bytes_t y = rules_take(b->w.h.w, -1);
     const bool ok = x.at && y.at
-        && !memcmp(x.at + 32, y.at + 32, 8) == (b->part < SAMES);
+        && !memcmp(x.at + INPUTS_SHAPE, y.at + INPUTS_SHAPE, 8)
+            == (b->part < SAMES);
 
     free(x.at);
     free(y.at);

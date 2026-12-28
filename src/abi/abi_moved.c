@@ -41,7 +41,7 @@ static const module_t *find_declarer(const module_t *m,
 {
     const module_t *o = m->w->modules;
     const module_t *rival = abi_declares(m, type)
-        && !BRIDGE_CUT(declare_twice) ? m : nullptr;
+        && !BRIDGE_CUT(declare_rival) ? m : nullptr;
 
     while (o && !rival) {
         rival = abi_find_rival(o, m, type);
