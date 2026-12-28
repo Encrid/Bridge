@@ -39,7 +39,8 @@ static inline int mark_turn(module_t *m)
 static inline int queue_change(module_t *m, change_t *ch, uint64_t size,
     const void *value)
 {
-    uint64_t need = BRIDGE_CHANGE_HEAD + ((size + 7u) & ~7ull);
+    uint64_t len = BRIDGE_CUT(change_narrow) ? (uint32_t)size : size;
+    uint64_t need = BRIDGE_CHANGE_HEAD + ((len + 7u) & ~7ull);
     uint8_t *at = m->queue + m->queue_len;
 
     if (!m->queue_room)

@@ -3,6 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bridge_cut.h"
 #include "storage_check_made.h"
 
 static bool mark_ids(storage_t *r, const module_t *m, bool undo)
@@ -38,11 +39,13 @@ static bool visit(storage_t *r, const module_t *m, uint32_t what)
 
 static bool walk_modules(storage_t *r, uint32_t what)
 {
+    bool workers = !BRIDGE_CUT(worker_taken);
     bool fit = true;
 
     for (const module_t *m = r->w->modules; m; m = m->next) {
         fit &= visit(r, m, what);
-        for (uint32_t i = 0; m->workers && i + 1u < m->split; i++)
+        for (uint32_t i = 0; m->workers && workers && i + 1u
+            < m->split; i++)
             fit &= visit(r, m->workers[i], what);
     }
     return (fit);

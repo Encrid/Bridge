@@ -5,6 +5,7 @@
 */
 #include <stdlib.h>
 
+#include "bridge_cut.h"
 #include "storage_cell_marks.h"
 #include "storage_marks.h"
 
@@ -86,7 +87,7 @@ bool storage_mark_cells(storage_t *r)
             sizeof(cell_mark_t *));
     if (!r->cell_marks)
         return (false);
-    if (fresh || sum != r->type_sum)
+    if (fresh || (sum != r->type_sum && !BRIDGE_CUT(cells_typed)))
         r->typed = tick;
     r->type_sum = sum;
     for (uint32_t slot = 0; slot < 2u * r->type_room; slot++) {
