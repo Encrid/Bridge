@@ -59,6 +59,7 @@ void relay_describe_olds(const relay_trial_t *x, relay_olds_t *o)
 {
     char text[PLAN_LINE];
 
+    memset(o->room, 0, sizeof(o->room));
     o->count = 0;
     o->size = 4;
     o->align = 4;

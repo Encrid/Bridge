@@ -245,8 +245,19 @@ static bool sees_regions(const test_api_t *api)
         && h->owned == h->lists + size);
 }
 
+/* Whether this instance is a slice, and a system runs in all of them. */
+static bool is_slice(const test_api_t *api)
+{
+    const bridge_slice_t *s = (const bridge_slice_t *)(api->private_base
+        + BRIDGE_SLICE_AT);
+
+    return (test_get_header(api)->size >= BRIDGE_HEADER_SPLIT
+        && s->slices > 1);
+}
+
 /*
-** Whether the row of access of system k says what its terms say, and the
+** Whether the row of access of system k says what its terms say, also in each
+** slice, since each slice has its own header and its own spans. And whether the
 ** index of the entities and of each sparse set is whole, and so are the
 ** columns, the room of changes, the observer slots, the bounds and the regions.
 */
@@ -256,7 +267,7 @@ bool planned_see(const test_api_t *api, uint32_t k)
         ? planned.type_count : PLANNED_MOST;
     const bool mine = planned.home == api->private_base;
 
-    if (mine && !planned_see_access(api, k))
+    if ((mine || is_slice(api)) && !planned_see_access(api, k))
         return (false);
     for (uint32_t i = 0; mine && planned.asked_count[k] && i < places; i++)
         if (!sees_set(api, i) || !sees_columns(api, i))

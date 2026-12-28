@@ -92,7 +92,7 @@ bool rules_orphans(rules_try_t *t);
 bool rules_outgrown(rules_try_t *t);
 bool rules_moved(rules_try_t *t);
 bool rules_swaps(rules_try_t *t);
-bool rules_kept_group(rules_rng_t *r, rules_try_t *t);
+bool rules_kept_group(uint32_t turn, rules_rng_t *r, rules_try_t *t);
 bool rules_kept_grouped(rules_rng_t *r, rules_try_t *t);
 bool rules_kept_chained(rules_rng_t *r, rules_try_t *t);
 bool rules_kept_removed(rules_rng_t *r, rules_try_t *t);

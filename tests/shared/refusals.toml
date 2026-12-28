@@ -12,7 +12,7 @@ reads = [
 [[group]]
 doc = "docs/extern/bridge.h.md"
 heading = "The deployment"
-count = 46
+count = 47
 why = "no world is there yet, and bridge_set_order has its own trials"
 
 [[group]]

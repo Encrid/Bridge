@@ -68,6 +68,7 @@ int inputs_reload(bridge_world_t *w, const bridge_artifact_t *a,
     uint32_t count)
 {
     inputs_block_t *copies = nullptr;
+    const uint32_t dropped = inputs_find_dropped(w, a, count);
     int got;
 
     for (uint32_t i = 0; a && i < count && i < MOST; i++)
@@ -78,7 +79,7 @@ int inputs_reload(bridge_world_t *w, const bridge_artifact_t *a,
     if (!got) {
         inputs_tell_story(w, a, count, true);
         plan_turn_libraries(PLAN_BESIDE, false);
-        inputs_leave_orphans(w, a, count);
+        inputs_leave_orphans(w, a, count, dropped);
         plan_turn_libraries(PLAN_BESIDE, true);
         inputs_meet_peer(w, false);
         plan_turn_libraries(PLAN_BESIDE, true);

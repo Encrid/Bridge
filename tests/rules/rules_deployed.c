@@ -10,6 +10,7 @@
 #include "rules_deployed.h"
 
 static uint32_t reached[2];
+static uint32_t reaches;
 
 /* Adds a text that the record of a refusal can have. */
 void deployed_say(deployed_t *d, const char *format, ...)
@@ -159,8 +160,11 @@ bool rules_deployed(rules_try_t *t)
     void *const held[2] = { host_hold_library(BRIDGE_TESTS_ALL_PATH),
         host_hold_library(BRIDGE_TESTS_PATH) };
     static deployed_t d;
-    bool ok = try_sinkless(t) && (t->seed != t->first || deployed_reach(t));
+    const bool reaching = t->seed % 8 == 1;
+    bool ok = try_sinkless(t) && (!reaching || deployed_reach(t));
 
+    reaches += reaching;
+    rules_need("a shared memory of 4 GiB", reaches);
     memset(reached, 0, sizeof(reached));
     for (uint32_t i = 0; ok && i < 24; i++) {
         d = (deployed_t){ .r = { t->seed * 0x9e3779b97f4a7c15ull + i } };

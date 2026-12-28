@@ -197,6 +197,42 @@ static bool try_found(rules_try_t *t)
     return (ok);
 }
 
+/*
+** 2 modules hear the messages of the first one, and 1 of them goes: the one
+** that came first or the last one. The other still hears each message once, and
+** the one that went hears none: docs/extern/bridge_abi.h.md, *Messages*.
+*/
+static bool try_unheard(uint32_t goes, rules_try_t *t)
+{
+    static const char *const SENT[1] = { "pa:Sent" };
+    static const uint32_t VALUE = 7;
+    plan_world_t w = {};
+    bridge_edit_t e = { .kind = BRIDGE_EDIT_SEND, .value = &VALUE };
+    bool ok = !plan_open(&w);
+
+    for (uint32_t k = 0; ok && k < 3; k++) {
+        const plan_module_t m = { .identity = ID[k], .file = FILES[k],
+            .grants = SENT, .grant_count = k != 0 };
+        plan_t p = {};
+
+        plan_add(&p, k ? "f pa:Sent 4" : "t 1 %u 4 4 pa:Sent { uint32_t a; }",
+            (uint32_t)BRIDGE_MESSAGE);
+        plan_add(&p, k ? "o 8 0.1.1 - - 0" : "s update - - -");
+        ok = !plan_load(&w, &p, &m);
+    }
+    ok = ok && !bridge_unload(w.h.w, ID[goes]);
+    plan_forget();
+    e.type = ok ? plan_find_type(w.h.w, SENT[0]) : 0;
+    ok = (ok && !bridge_write(w.h.w, ID[0], &e, 1)
+        && !bridge_run_phase(w.h.w, "update")) || kept_fail(t, "no message "
+        "after the unload of a hearer: %s", plan_heard.error);
+    plan_close(&w);
+    return (ok && ((plan_count_said("heard a", ID[3 - goes]) == 1
+        && !plan_count_said("heard a", ID[goes])) || kept_fail(t, "'%s' went, "
+            "and '%s' hears a message %u times", ID[goes], ID[3 - goes],
+            plan_count_said("heard a", ID[3 - goes]))));
+}
+
 bool rules_kept_held(rules_rng_t *r, rules_try_t *t)
 {
     static const enum bridge_storage KEPT[3] = { BRIDGE_TABLE,
@@ -219,5 +255,6 @@ bool rules_kept_held(rules_rng_t *r, rules_try_t *t)
     plan_close(&w);
     if (!ok && !t->why[0])
         return (kept_fail(t, "no unload: %s", plan_heard.error));
-    return (ok && try_two(own, t) && try_found(t));
+    return (ok && try_two(own, t) && try_found(t) && try_unheard(1, t)
+        && try_unheard(2, t));
 }

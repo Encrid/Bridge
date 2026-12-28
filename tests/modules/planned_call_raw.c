@@ -19,7 +19,8 @@ enum raw_entry : uint32_t { RAW_DESCRIBE, RAW_FIND, RAW_QUEUED, RAW_HOLDERS,
 
 constexpr uint8_t RAW_FILL = 0xA5;
 constexpr uint32_t RAW_NAME = 160;
-constexpr uint32_t RAW_MOST = 8;
+constexpr uint32_t RAW_MOST = 10;
+constexpr uint32_t RAW_LATER = 100;
 
 typedef struct {
     uint32_t entry;
@@ -255,17 +256,19 @@ void planned_repeat_raw(const test_api_t *api)
 
 /*
 ** e <entry> <delta> <stated> <slot> <id> <at> <len> <at 2> <len 2> <extra>
-** <name>: 1 call. The size of the statement is delta too large. The id is
+** <name>: 1 call. An entry of RAW_LATER more is a call that only the system
+** makes. The size of the statement is delta too large. The id is
 ** 0, a new entity (1) or an id of no entity (2). The name "-" is an empty
 ** one. The module says "gave" with the result, and for a description or a
 ** row of changes with 1 if the room has it, then "shown" for each change.
 */
 void planned_call_raw(const test_api_t *api, planned_line_t *l)
 {
+    const uint32_t entry = planned_read_number(l);
     raw_call_t c = {};
     const char *name;
 
-    c.entry = planned_read_number(l);
+    c.entry = entry % RAW_LATER;
     c.delta = planned_read_number(l);
     c.stated = planned_read_number(l);
     c.slot = planned_read_number(l);
@@ -281,5 +284,6 @@ void planned_call_raw(const test_api_t *api, planned_line_t *l)
     memcpy(c.name, name, c.name_len < RAW_NAME ? c.name_len : RAW_NAME);
     if (planned.raw_count < RAW_MOST)
         raw_kept[planned.raw_count++] = c;
-    make_call(api, &c);
+    if (entry < RAW_LATER)
+        make_call(api, &c);
 }

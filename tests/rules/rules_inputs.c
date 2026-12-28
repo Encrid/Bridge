@@ -32,6 +32,20 @@ void inputs_start(void)
     now = 0xcbf29ce484222325ull;
 }
 
+/*
+** The digest of now, and the way back to it: for worlds whose count depends on
+** the time that they take. So each run of a seed has the same inputs.
+*/
+uint64_t inputs_mark(void)
+{
+    return (now);
+}
+
+void inputs_return(uint64_t mark)
+{
+    now = mark;
+}
+
 /* Takes 8 bytes at a time, as the images are most of the bytes. */
 void inputs_note(const void *at, uint64_t len)
 {

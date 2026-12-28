@@ -279,6 +279,33 @@ static bool try_found(turned_t *x, rules_try_t *t)
         (uint64_t)x->base.len));
 }
 
+/*
+** A world with no range has no bits for the spare ids, so an image of it has 0
+** there. Each of these words in turn has 1 bit.
+*/
+static bool try_spare(turned_t *x, rules_try_t *t)
+{
+    rules_bytes_t bad = rules_guard(x->good[1].at, x->good[1].len);
+    uint64_t len;
+    const uint32_t *index = bad.at ? spoil_body(bad, INDEX - 1, &len)
+        : nullptr;
+    const uint32_t words = index ? (index[0] + 63u) / 64u * 2u : 0;
+    uint32_t *bits = index ? spoil_body(bad, INDEX - 1, &len) + 2
+        + (3ull * index[0] + 1u) / 2u * 2u : nullptr;
+    bool ok = words != 0;
+
+    for (uint32_t i = 0; ok && i < words; i++) {
+        bits[i] = 1u << i % 32u;
+        plan_forget();
+        ok = bridge_apply_image(x->m.w.h.w, bad.at, (uint64_t)bad.len) == 1
+            && strstr(plan_heard.error, "a bit is set past its count");
+        bits[i] = 0;
+    }
+    rules_unguard(bad);
+    return (ok || kept_fail(t, "a spare id of a world with no range: %s",
+        plan_heard.error));
+}
+
 /* A world with no module takes the ids of its types from the bytes. */
 static bool try_seeds(turned_t *x, rules_try_t *t)
 {
@@ -399,7 +426,8 @@ static void leave_changes(plan_t *p, const char *stem, bool bare)
 
 /*
 ** 2 modules more each have a share that they write, and find types in a
-** phase. The share of the first one grows past that of the second.
+** phase. The share of the first one grows past that of the second. In 1 of 3
+** seeds the world has no range, and in half of the others.
 */
 static bool open_world(turned_t *x, rules_rng_t *r, rules_try_t *t)
 {
@@ -417,6 +445,7 @@ static bool open_world(turned_t *x, rules_rng_t *r, rules_try_t *t)
     bool ok;
 
     x->ranges = 2 * rules_below(r, 2);
+    x->ranges = t->seed % THIN == 1 ? 0 : x->ranges;
     plan_close(&x->m.w);
     x->m.w.set = set_ranges;
     x->m.w.ud = x;
@@ -517,8 +546,9 @@ bool rules_turned(rules_try_t *t)
         && try_ends(&x, 0, t) && try_ends(&x, 1, t)
         && try_found(&x, t) && try_words(&x, 0, false, t)
         && try_words(&x, 1, false, t) && try_past(&x, t)
+        && (x.ranges || try_spare(&x, t))
         && (!x.bare || try_words(&x, 0, true, t)) && try_seeds(&x, t)
-        && judge_new(&x, from, t);
+        && judge_new(&x, from, t) && spoil_mend_pair(t);
     reached[0] += x.got[0];
     reached[1] += x.got[1];
     places |= 1u << t->seed % THIN;

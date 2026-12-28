@@ -14,6 +14,9 @@
 constexpr uint32_t STEPS = 3;
 constexpr uint32_t FILLED = 64;
 
+/* The place of the module with slices: refused_open loads 3 before it. */
+constexpr uint32_t SPLIT_AT = 3;
+
 static const char DRIFT[] = "drift:drift@0.1.0";
 
 /* The libraries stay open, since each world that is used loads them again. */
@@ -141,6 +144,7 @@ typedef struct {
     uint32_t used;
     bool facts[2][SPOIL_FACTS];
     uint32_t missed[2];
+    uint32_t types;
 } spoil_seen_t;
 
 static spoil_seen_t seen;
@@ -235,6 +239,8 @@ static bool judge(refused_t *x, const spoil_t *p, const rules_bytes_t *b,
     if (memcmp(use, use + 2, 2 * sizeof(*use)))
         return (fail(t, "the refused bytes changed the use or its peaks",
             p));
+    if (p->text && !strstr(x->heard, p->text))
+        return (fail(t, "it was refused with the text of another check", p));
     return (x->heard[0] || fail(t, "it was refused with no text", p));
 }
 
@@ -423,6 +429,16 @@ static bool try_fault(refused_t *x, const rules_bytes_t *b, rules_rng_t *r,
     return (ok);
 }
 
+/* The text for each other value of a word of the world that has 1 right one. */
+static const char *get_text(const spoil_t *p)
+{
+    if (p->section == SPOIL_WORLD && p->word == 1)
+        return ("its header holds other ticks than its world");
+    if (p->section == SPOIL_WORLD && p->word == 5)
+        return ("it holds another count of id ranges");
+    return (nullptr);
+}
+
 /*
 ** Changes each word of the heads. 2 seeds in a row give each value to each
 ** word.
@@ -439,6 +455,8 @@ static bool try_heads(refused_t *x, const rules_bytes_t *b, rules_rng_t *r,
         p.section = heads[i / 4].section;
         p.word = heads[i / 4].word;
         p.value = (enum spoil_value)(SPOIL_ZERO + i % 4);
+        p.text = get_text(&p);
+        p.wrong = p.text != nullptr;
         if ((i / 4 + i + t->seed) % 2 == 0)
             ok = try_fault(x, b, r, p, t);
     }
@@ -456,13 +474,16 @@ static bool try_each(refused_t *x, const rules_bytes_t *b, rules_try_t *t)
 
     mark(x, &m);
     ok = spoil_find_work(x->s.h.w, b[2], t)
-        && spoil_find_work(x->s.h.w, b[0], t);
+        && spoil_find_work(x->s.h.w, b[0], t)
+        && spoil_find_change(x->s.h.w, b[0], t)
+        && (unsliced || spoil_find_slice(x->s.h.w, b[0], SPLIT_AT, t));
     if (ok && bridge_apply_image(x->s.h.w, b[0].at, (uint64_t)b[0].len))
         ok = kept_fail(t, "the world refuses its own base: %.300s",
             rules_last_say());
     ok = ok && try_facts(x, b, t, &m, true)
         && try_facts(x, b, t, &m, false) && try_cuts(x, b, t)
-        && (t->seed != t->first || try_types(x, b, t));
+        && (t->seed % 8 != 1 || try_types(x, b, t));
+    seen.types += ok && t->seed % 8 == 1;
     for (uint32_t i = 0; ok && i < SPOIL_TRIALS; i++) {
         p = spoil_pick(&r, first + i);
         ok = try_fault(x, b, &r, p, t);
@@ -496,16 +517,20 @@ bool rules_spoiled(rules_try_t *t)
     unsliced = t->seed % 4 != 2;
     /* It judges the marks of the rows, which an apply drops. */
     inputs_stay();
-    if (!ok)
+    if (!ok) {
         snprintf(t->why, sizeof(t->why), "no world: %.300s",
             rules_last_say());
-    for (uint32_t i = 0; ok && i < STEPS; i++)
+        refused_close(&x);
+        hold_libraries(false);
+        return (false);
+    }
+    for (uint32_t i = 0; i < STEPS; i++)
         advance(&x, i, false);
     if (unsliced)
         (void)bridge_unload(x.s.h.w, "sliced:sliced@0.1.0");
     b[0] = rules_take(x.s.h.w, -1);
     room = malloc(b[0].len > 0 ? (size_t)b[0].len : 1);
-    ok = ok && room;
+    ok = room != nullptr;
     x.s.since = (uint32_t)bridge_read_tick(x.s.h.w);
     ok = ok && spawn_bare(&x);
     for (uint32_t i = 0; ok && i < STEPS; i++)
@@ -529,6 +554,7 @@ bool rules_spoiled(rules_try_t *t)
     rules_need("a delta that is refused", seen.deltas[0]);
     rules_need("a delta that is taken", seen.deltas[1]);
     rules_need("a world that is used after a spoiled image", seen.used);
+    rules_need("a queued attach of each type", seen.types);
     rules_need("each fact of an image", !seen.missed[1]);
     rules_need("each fact of a delta", !seen.missed[0]);
     return (ok);

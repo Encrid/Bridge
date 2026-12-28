@@ -179,7 +179,7 @@ static const bridge_query_t *say_query(const test_api_t *api, uint32_t k)
     if (!k) {
         planned_work(api, planned.sliced[k]);
         planned_write_share(api);
-        if (planned.gives != 2)
+        if (!(planned.gives & 2))
             planned_seek(api);
         planned_call_late(api, 0);
     }
@@ -220,7 +220,7 @@ static void give_first(const test_api_t *api, uint32_t k)
 {
     const uint32_t left = test_get_header(api)->changes_left;
 
-    if (!planned.sliced[k] || planned.gives != 1)
+    if (!planned.sliced[k] || !(planned.gives & 1))
         return;
     planned_queue(api);
     api->attach(api, api->spawn(api), planned.types[0], planned_put_value(api,

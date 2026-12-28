@@ -3,6 +3,9 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include <stdlib.h>
+#include <string.h>
+
 #include "rules_spoiled.h"
 
 /*
@@ -13,6 +16,8 @@
 constexpr uint32_t NONE = UINT32_MAX;
 constexpr uint32_t ATTACH = 2;
 constexpr uint32_t DYING = 1u << 31;
+constexpr uint32_t STEP = 16;
+constexpr uint32_t PLACES = 2048;
 
 /* The first id that a module holds is the first one after the entities. */
 static bool limit_id(rules_bytes_t *b, const spoil_marks_t *m)
@@ -104,6 +109,41 @@ static bool limit_columns(rules_bytes_t *b, const spoil_marks_t *m)
     return (true);
 }
 
+/*
+** The columns have more gaps than a world has room for: each second step after
+** the last place is one. The apply writes them before it counts the space.
+*/
+static bool limit_places(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    uint32_t *space = spoil_body(*b, SPOIL_SPACE, &len);
+    const uint32_t used = space[1];
+    const uint64_t more = 8ull * PLACES;
+    const uint64_t past = (uint64_t)(b->at + b->len - (uint8_t *)space);
+    const bool fits = used + 2ull * PLACES * STEP + STEP <= m->columns;
+    uint8_t *at = fits ? realloc(b->at, (uint64_t)b->len + more) : nullptr;
+    uint32_t *gap;
+
+    if (!at)
+        return (false);
+    space = (uint32_t *)(void *)(at + b->len - past);
+    b->at = at;
+    b->len += (int64_t)more;
+    gap = space + 2 + 2ull * space[0];
+    memmove(gap + 2ull * PLACES, gap, past - 4u * (2 + 2ull * space[0]));
+    for (uint32_t i = 0; i < PLACES; i++) {
+        gap[2ull * i] = used + (2 * i + 1) * STEP;
+        gap[2ull * i + 1] = STEP;
+    }
+    space[0] += PLACES;
+    space[1] = used + (2 * PLACES + 1) * STEP;
+    len += more;
+    memcpy(space - 2, &len, 8);
+    len = (uint64_t)b->len;
+    memcpy(b->at + 24, &len, 8);
+    return (true);
+}
+
 /* The first block of the heap has the first type after the last one. */
 static bool limit_type(rules_bytes_t *b, const spoil_marks_t *m)
 {
@@ -137,6 +177,7 @@ static const spoil_fact_t FACTS[] = {
     { limit_gap, "a gap of free space breaks the order of the gaps" },
     { limit_gaps, "it ends inside the section" },
     { limit_columns, "a part of the shared memory is no gap" },
+    { limit_places, "a part of the shared memory is no gap" },
     { limit_type, "a block of the heap is outside the heap or out" },
     { limit_change, "a queued change breaks a rule of its op" },
 };

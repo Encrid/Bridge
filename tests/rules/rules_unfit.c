@@ -94,7 +94,11 @@ static bool fill(const unfit_t *u, bridge_world_t *w)
     return (ok);
 }
 
-/* Loads the type in a world of these columns, and gives the bytes in use. */
+/*
+** Loads the type in a world of these columns, and gives the bytes in use. Only a
+** direct-indexed type has another one before it, so each other type can be the
+** only one that takes columns, up to the last byte.
+*/
 static int try_columns(unfit_t *u, uint64_t columns, uint64_t *used)
 {
     const plan_module_t me = { .identity = ME, .file = "planned",
@@ -106,8 +110,9 @@ static int try_columns(unfit_t *u, uint64_t columns, uint64_t *used)
     int rc;
 
     plan_add(&p, "p %u", u->policy);
-    plan_add(&p, "t 1 %u 8 8 pa:One { bridge_ref_clear_t a; }",
-        (uint32_t)BRIDGE_SINGLETON);
+    if (u->storage == BRIDGE_DIRECT_INDEXED)
+        plan_add(&p, "t 1 %u 8 8 pa:One { bridge_ref_clear_t a; }",
+            (uint32_t)BRIDGE_SINGLETON);
     plan_add(&p, "t %u %u %u 4 pa:Row { uint32_t v[%u]; %s }", BRIDGE_STRUCT,
         u->storage, u->size, u->numbers, u->lists ? u->lists == 1
         ? "bridge_text_t a;" : u->lists == 2 ? "bridge_text_t a; "
@@ -134,15 +139,13 @@ static uint64_t count_bytes(const unfit_t *u)
 
 /*
 ** What a type takes past its values, at most. Each block is rounded up to 16
-** bytes: 1 of the other type, 1 before the cells of a direct-indexed type,
+** bytes: 1 of the other type and 1 before the cells of a direct-indexed type,
 ** those that say where the cells of the lists are, and the end of a singleton.
 */
 static uint64_t count_more(const unfit_t *u)
 {
-    uint64_t more = UNFIT_STEP;
+    uint64_t more = u->storage == BRIDGE_DIRECT_INDEXED ? 2 * UNFIT_STEP : 0;
 
-    if (u->storage == BRIDGE_DIRECT_INDEXED)
-        more += UNFIT_STEP;
     if (u->lists)
         more += UNFIT_STEP * (u->lists + 1ull);
     if (u->storage == BRIDGE_SINGLETON)
