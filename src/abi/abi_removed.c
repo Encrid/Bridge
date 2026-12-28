@@ -37,7 +37,7 @@ int abi_room_removed(subscribing_t *g)
 static void write_olds(const bridge_system_t *s, uint8_t *at,
     const uint32_t *olds)
 {
-    uint32_t put = get_mask_bytes(s->terms);
+    uint64_t put = get_mask_bytes(s->terms);
     uint32_t size;
 
     for (uint32_t i = 0; i < s->terms; i++) {
@@ -45,7 +45,7 @@ static void write_olds(const bridge_system_t *s, uint8_t *at,
         if (olds[i])
             memcpy(at + put, s->m->w->shared + olds[i], size);
         at[i / 8] |= (uint8_t)((olds[i] != 0) << (i % 8));
-        put += (size + 7u) & ~7u;
+        put += (size + 7ull) & ~7ull;
     }
 }
 

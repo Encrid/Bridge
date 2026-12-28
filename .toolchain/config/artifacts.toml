@@ -89,7 +89,7 @@ name = "region"
 kind = "program"
 test = true
 sources = ["tests/region/*.c", "src/region/*.c"]
-include = ["src/region", "{toolchain}/runtime"]
+include = ["src/region", "src/bridge", "{toolchain}/runtime"]
 flags = ["{quiet}", "{system_defines}", "{system_libraries}", "{aligned}"]
 
 [[artifact]]

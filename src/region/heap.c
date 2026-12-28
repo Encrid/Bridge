@@ -19,7 +19,7 @@ bool heap_make(heap_t *h, uint32_t base, uint32_t len)
     if (!len)
         return (true);
     h->blocks = malloc((size_t)most * sizeof(*h->blocks));
-    return (h->blocks && region_make_room(&h->space, most + 1));
+    return (h->blocks && region_make_room(&h->space, most));
 }
 
 void heap_free(heap_t *h)

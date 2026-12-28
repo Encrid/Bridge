@@ -13,6 +13,14 @@ The blocks of the heap must be in order, apart, and each at a step of `HEAP_STEP
 A block that a resize doomed keeps `HEAP_DYING` in its type until the next settle. The count of such blocks must equal `dying`.
 The count of shares must equal `arena_ranges`: `docs/intern/storage/storage_restore_share.c.md`.
 
+## The ranges of the arena
+
+A module gets one more range of the arena from each reload that takes more bytes. A new world gives it one range with all of them.
+So an image can bring more ranges than the world made itself.
+The pass that checks gets room for the gaps of so many ranges: `docs/intern/region/region.c.md`, *The room of the list*.
+Without it, an unload after the image finds a full list, and the bytes of a range are lost.
+It asks after the check of the count, so a wrong count takes no memory.
+
 ## Functions
 
 | Function | Result |
