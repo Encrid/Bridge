@@ -10,13 +10,18 @@ static uint32_t count_spare(const storage_t *r, uint32_t from, uint32_t end,
     uint32_t most)
 {
     uint32_t count = 0;
-    uint32_t i = from;
+    uint64_t i = from;
+    uint64_t word;
 
     while (i < end && count < most) {
-        count += (uint32_t)(r->spare[i / 64] >> i % 64 & 1u);
-        i++;
+        word = r->spare[i / 64] >> i % 64;
+        if (end - i < 64)
+            word &= (1ull << (end - i)) - 1u;
+        if (word)
+            count += (uint32_t)__builtin_popcountll(word);
+        i = (i / 64 + 1u) * 64;
     }
-    return (count);
+    return (count < most ? count : most);
 }
 
 static uint32_t get_low(const id_range_t *g)
