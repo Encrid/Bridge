@@ -27,6 +27,9 @@ enum bend : uint32_t {
     BENDS
 };
 
+/* The most bytes of a name: docs/extern/bridge_abi.h.md, name_len. */
+constexpr uint32_t RELAY_NAME_MOST = 127;
+
 typedef struct {
     relay_trial_t *x;
     relay_olds_t *o;
@@ -120,6 +123,8 @@ static void bend_head(const bending_t *b, uint32_t i, enum bend k)
         snprintf(b->x->refusal, RELAY_TEXT, "description %u has %u bytes, "
             "and this Bridge reads %u at most", i, d->struct_size,
             (uint32_t)sizeof(bridge_description_t));
+        if (d->struct_size % 2)
+            was->len = sizeof(d->struct_size);
     } else if (!how)
         was->at = nullptr;
     else if (how == 1)
@@ -211,6 +216,39 @@ static void bend(const bending_t *b, enum bend k)
         bend_type(b, i, k);
 }
 
+/* The first description has a name of the most bytes, which no type has. */
+static bool try_long_name(const bending_t *b, plan_world_t *w, rules_try_t *t)
+{
+    char *at = (char *)b->o->room[0];
+    bridge_declared_t *d = get_old(b, 0);
+
+    relay_describe_olds(b->x, b->o);
+    memmove(at + d->name + RELAY_NAME_MOST, at + d->desc, d->desc_len);
+    memset(at + d->name, 'q', RELAY_NAME_MOST);
+    memcpy(at + d->name, "pl:", 3);
+    d->name_len = RELAY_NAME_MOST;
+    d->desc = d->name + RELAY_NAME_MOST;
+    b->o->was[0].len = d->desc + d->desc_len;
+    snprintf(b->x->refusal, RELAY_TEXT, "no type '%.*s' is in the world",
+        (int)RELAY_NAME_MOST, at + d->name);
+    return (relay_call(w, b->x, b->q, t));
+}
+
+/* Each description ends with its head, so its texts are not in it. */
+static bool try_ends(const bending_t *b, plan_world_t *w, rules_try_t *t)
+{
+    bool ok = true;
+
+    for (uint32_t i = 0; ok && i < b->o->count; i++) {
+        relay_describe_olds(b->x, b->o);
+        b->o->was[i].len = get_old(b, i)->struct_size;
+        snprintf(b->x->refusal, RELAY_TEXT, "description %u is not one that "
+            "bridge_describe wrote", i);
+        ok = relay_call(w, b->x, b->q, t);
+    }
+    return (ok);
+}
+
 /* A zero byte at each place of the name of each description. */
 static bool try_zeros(const bending_t *b, plan_world_t *w, rules_try_t *t)
 {
@@ -256,5 +294,6 @@ bool relay_try_bent(plan_world_t *w, relay_trial_t *x, rules_try_t *t,
     relay_describe_olds(x, &o);
     q = (bridge_relay_t){ o.was, o.count, o.len, x->in, { x->out,
         RELAY_ROOM }, {} };
-    return (ok && try_zeros(&b, w, t));
+    return (ok && try_zeros(&b, w, t) && try_ends(&b, w, t)
+        && try_long_name(&b, w, t));
 }

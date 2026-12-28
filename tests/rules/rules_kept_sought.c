@@ -308,20 +308,22 @@ static bool crowd(const sought_t *s, rules_try_t *t)
     return (true);
 }
 
+/* The deltas with finds, and those of them over a reload. */
+static uint32_t deltas[2];
+
 /*
 ** The module takes new ids, and then its first world reloads it. The delta
 ** after that still holds the ids that came before the reload.
 */
 static bool renew_first(sought_t *s, rules_rng_t *r, rules_try_t *t)
 {
-    static uint32_t seen;
     uint64_t ids[8];
     uint32_t gave;
 
     if (s->kept || !rules_below(r, 3))
         return (true);
     s->knows = false;
-    rules_need("a delta over a reload", ++seen);
+    deltas[1]++;
     return ((!bridge_spawn(s->w[0].h.w, SECOND, ids, 1 + rules_below(r, 8))
         && run(s, 0, &gave) && load_second(s, 0, true)) || kept_fail(t, "no reload for a delta: "
         "%s", plan_heard.error));
@@ -330,7 +332,6 @@ static bool renew_first(sought_t *s, rules_rng_t *r, rules_try_t *t)
 /* The peer takes an image, and in a delta world the finds after it too. */
 static bool carry(sought_t *s, rules_rng_t *r, rules_try_t *t)
 {
-    static uint32_t seen;
     const uint32_t runs = 1 + rules_below(r, 2);
     uint32_t gave;
     int64_t since;
@@ -345,7 +346,7 @@ static bool carry(sought_t *s, rules_rng_t *r, rules_try_t *t)
             return (kept_fail(t, "no phase for a delta: %s",
                 plan_heard.error));
     s->knows = true;
-    rules_need("finds in a delta", ++seen);
+    deltas[0]++;
     return (renew_first(s, r, t) && kept_carry(&s->w[0], &s->w[1], since, t));
 }
 
@@ -419,5 +420,7 @@ bool rules_sought(rules_try_t *t)
             && rules_kept_alone((uint32_t)t->seed * SOUGHT_WORLDS + i, t)
             && rules_kept_synced((uint32_t)t->seed * SOUGHT_WORLDS + i, t);
     }
+    rules_need("finds in a delta", deltas[0]);
+    rules_need("a delta over a reload", deltas[1]);
     return (ok);
 }

@@ -285,7 +285,8 @@ uint32_t planned_count_carriers(const test_api_t *api)
 
 /*
 ** Says "living" with how many entities the index tells and a sum of their ids.
-** The entry of an id that no module gave out yet has another generation.
+** Then "unborn" with how many entries have the generation 0: no entity had one
+** of these ids yet.
 */
 void planned_say_living(const test_api_t *api)
 {
@@ -294,12 +295,15 @@ void planned_say_living(const test_api_t *api)
         + h->entity_index);
     uint32_t count = 0;
     uint32_t sum = 0;
+    uint32_t unborn = 0;
 
     for (uint32_t i = 1; i < h->entities; i++) {
+        unborn += !e[i].generation;
         if (!e[i].generation || e[i].generation == UINT32_MAX)
             continue;
         count++;
         sum += (e[i].generation ^ i << 8) * 0x9e3779b1u;
     }
     planned_say(api, "living", count, sum);
+    planned_say(api, "unborn", unborn, 0);
 }

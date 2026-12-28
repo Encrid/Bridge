@@ -43,6 +43,7 @@ bool swept_peer(swept_t *s, rules_try_t *t);
 bool swept_open(swept_t *s, const swept_t *peer, rules_try_t *t);
 int swept_do(swept_t *s);
 bool swept_after(swept_t *s, bool did, rules_try_t *t);
+bool swept_marks_anew(swept_t *s, rules_try_t *t);
 void swept_drop(swept_t *s);
 
 #endif

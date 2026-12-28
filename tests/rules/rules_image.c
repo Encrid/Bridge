@@ -24,6 +24,17 @@ rules_bytes_t rules_take(bridge_world_t *w, int64_t since)
     return (b);
 }
 
+/* A world takes the image that it just gave. */
+bool rules_takes_own(bridge_world_t *w)
+{
+    const rules_bytes_t all = rules_take(w, -1);
+    const bool ok = all.at && !bridge_apply_image(w, all.at,
+        (uint64_t)all.len);
+
+    free(all.at);
+    return (ok);
+}
+
 uint64_t rules_section(rules_bytes_t b, uint32_t id, uint64_t *at)
 {
     uint64_t pos = b.len >= 16 && b.at && b.at[12] == 2 ? 56 : 40;

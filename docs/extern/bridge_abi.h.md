@@ -733,6 +733,8 @@ If a cascade destroys an entity that the same barrier changed, the record holds 
 
 An unload takes its components away one after another, and then the ids that Bridge held ready for the module.
 Each of these steps counts as a barrier here: a record holds the value from the start of the step that took it.
+An entity that has no room to become a husk loses the component of a delete in a second step, after the others are destroyed.
+So the record of that entity holds 0 in each field of `bridge_ref_clear_t` that named one of the others.
 
 ## bridge_term_t
 

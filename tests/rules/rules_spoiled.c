@@ -12,6 +12,7 @@
 #include "rules_spoiled.h"
 
 constexpr uint32_t STEPS = 3;
+constexpr uint32_t FILLED = 64;
 
 static const char DRIFT[] = "drift:drift@0.1.0";
 
@@ -236,6 +237,8 @@ static bool judge(refused_t *x, const spoil_t *p, const rules_bytes_t *b,
     refused_forget(x);
     (void)bridge_usage(w, &use[0], &use[1]);
     got = bridge_apply_image(w, bad.at, (uint64_t)bad.len);
+    if (got == 0 && p->wrong)
+        return (fail(t, "the world takes a wrong fact", p));
     if (got == 0)
         return (judge_applied(x, b, p, bad, t));
     if (t->flag && !strcmp(t->flag, "tick"))
@@ -250,6 +253,48 @@ static bool judge(refused_t *x, const spoil_t *p, const rules_bytes_t *b,
         return (fail(t, "the refused bytes changed the use or its peaks",
             p));
     return (x->heard[0] || fail(t, "it was refused with no text", p));
+}
+
+/*
+** The entities that fill the last page of the entity index: the free ones go
+** first, and then the index grows.
+*/
+static uint32_t count_missing(const refused_t *x)
+{
+    rules_bytes_t b = rules_take(x->s.h.w, -1);
+    uint64_t len;
+    const uint32_t *index = b.at ? spoil_body(b, 2, &len) : nullptr;
+    const uint32_t high = index ? index[0] : 0;
+    uint32_t n = (64u - high % 64u) % 64u;
+
+    for (uint32_t e = n ? index[1] : 0; e; e = index[3 + 3ull * e])
+        n++;
+    free(b.at);
+    return (n);
+}
+
+/*
+** Spawns until the entity index ends at the end of a page of the delta. The
+** module takes new ids for those that it gave at each write.
+*/
+static bool fill_page(refused_t *x)
+{
+    static uint64_t ids[FILLED];
+    bridge_edit_t e = { .kind = BRIDGE_EDIT_ATTACH };
+    uint32_t n = count_missing(x);
+    bool ok = true;
+
+    rules_find_types(&x->s);
+    e.type = x->s.types[RULES_POS];
+    for (uint32_t i = 0; ok && n && i < FILLED; i++) {
+        n = n < FILLED ? n : FILLED;
+        ok = !bridge_spawn(x->s.h.w, REFUSED_ME, ids, n);
+        e.id = ids[0];
+        ok = ok && !bridge_write(x->s.h.w, REFUSED_ME, &e, 1);
+        n = count_missing(x);
+    }
+    e.kind = BRIDGE_EDIT_DESTROY;
+    return (ok && !n && (!e.id || !bridge_write(x->s.h.w, REFUSED_ME, &e, 1)));
 }
 
 /* An entity with a cell of shown:Cell, or 0. */
@@ -279,6 +324,8 @@ static void mark(refused_t *x, spoil_marks_t *m)
     rules_bytes_t was;
     rules_bytes_t now;
 
+    m->columns = (uint32_t)x->s.h.cfg.budget.columns;
+    m->types = x->s.h.cfg.budget.types;
     rules_find_types(&x->s);
     e.id = find_given(x);
     e.type = x->s.types[RULES_MARK];
@@ -296,7 +343,8 @@ static void mark(refused_t *x, spoil_marks_t *m)
 static bool try_facts(refused_t *x, const rules_bytes_t *b, rules_try_t *t,
     const spoil_marks_t *m, bool image)
 {
-    const spoil_t p = { .image = image, .how = SPOIL_RECORD };
+    spoil_t p = { .image = image, .how = SPOIL_RECORD };
+    const uint32_t *applied = image ? seen.images : seen.deltas;
     const char *text = "";
     rules_bytes_t bad;
     rules_bytes_t guarded;
@@ -315,9 +363,10 @@ static bool try_facts(refused_t *x, const rules_bytes_t *b, rules_try_t *t,
         seen.missed[image] += text && !text[0] && !seen.facts[image][i];
         if (!text || !text[0])
             continue;
-        taken = seen.images[1];
+        taken = applied[1];
+        p.wrong = strcmp(text, SPOIL_TAKEN) != 0;
         ok = guarded.at && judge(x, &p, b, guarded, t);
-        taken = seen.images[1] - taken;
+        taken = applied[1] - taken;
         rules_unguard(guarded);
         if (ok && (strcmp(text, SPOIL_TAKEN) ? !strstr(x->heard, text)
             : !taken)) {
@@ -404,6 +453,14 @@ static bool try_each(refused_t *x, const rules_bytes_t *b, rules_try_t *t)
     return (ok);
 }
 
+/* As many new entities with no value as 2 words of the bits of a type hold. */
+static bool spawn_bare(refused_t *x)
+{
+    uint64_t ids[128];
+
+    return (!bridge_spawn(x->s.h.w, REFUSED_ME, ids, 128));
+}
+
 /*
 ** A delta or an image comes from outside, so no byte of it is trusted:
 ** docs/extern/bridge.h.md, *bridge_apply_image*. A spoiled one is refused
@@ -430,8 +487,12 @@ bool rules_spoiled(rules_try_t *t)
     room = malloc(b[0].len > 0 ? (size_t)b[0].len : 1);
     ok = ok && room;
     x.s.since = (uint32_t)bridge_read_tick(x.s.h.w);
+    ok = ok && spawn_bare(&x);
     for (uint32_t i = 0; ok && i < STEPS; i++)
         advance(&x, STEPS + i, quiet);
+    if (ok && t->seed % 4 == 1 && !fill_page(&x))
+        ok = kept_fail(t, "no full page of the index: %.300s",
+            rules_last_say());
     write_one(&x.s, "drift:Load", 0, BRIDGE_EDIT_DETACH);
     b[1] = rules_take(x.s.h.w, x.s.since);
     b[2] = rules_take(x.s.h.w, -1);

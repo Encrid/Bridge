@@ -151,7 +151,7 @@ static bool draw(turns_plan_t *p, uint64_t seed, rules_rng_t *r)
     uint32_t free[TURNS_MODULES];
     uint32_t n = 0;
 
-    *p = (turns_plan_t){ .threads = 1 + (uint32_t)(seed % 4) };
+    *p = (turns_plan_t){ .threads = 1 + rules_turn(seed) % 4 };
     for (uint32_t i = 0; i < TURNS_MODULES; i++) {
         turns_module_t *m = &p->m[i];
 

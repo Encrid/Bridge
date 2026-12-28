@@ -12,6 +12,9 @@
 constexpr uint32_t ENTITIES = SWEPT_ENTITIES;
 constexpr uint32_t TYPES = 5;
 
+/* The place of the rows among the sections of an image. */
+constexpr uint32_t SWEPT_ROWS = 4;
+
 static const char *const ID[3] = { "pa:one@0.1.0", "pb:two@0.1.0",
     "pc:three@0.1.0" };
 static const char *const FILES[3] = { "planned", "planned-two",
@@ -307,6 +310,7 @@ static int write_one(swept_t *s)
 /*
 ** Takes the delta since the last image, which holds a string that is new. Taken
 ** again with all the memory, it has the same bytes. Then it takes the image.
+** 2 deltas that differ are no refusal, so no record of the memory stays.
 */
 static int take(const swept_t *s)
 {
@@ -326,6 +330,7 @@ static int take(const swept_t *s)
             sizeof(room[0]) });
         return (image < 0 || image > (int64_t)sizeof(room[0]));
     }
+    plan_forget();
     snprintf(plan_heard.error, sizeof(plan_heard.error), "2 deltas differ");
     return (1);
 }
@@ -401,6 +406,24 @@ int swept_do(swept_t *s)
         default:
             return (bridge_unload(w, ID[1]));
     }
+}
+
+/*
+** A take that is refused drops the marks of all rows, and the next one makes
+** them: docs/intern/storage/storage_marks.c.md. So its delta holds each row,
+** as a delta since the first tick does.
+*/
+bool swept_marks_anew(swept_t *s, rules_try_t *t)
+{
+    const rules_bytes_t is = rules_take(s->w.h.w, s->tick);
+    const rules_bytes_t all = rules_take(s->w.h.w, 1);
+    uint64_t at;
+    const uint64_t len = rules_section(is, SWEPT_ROWS, &at);
+    const bool ok = at && len == rules_section(all, SWEPT_ROWS, &at);
+
+    free(is.at);
+    free(all.at);
+    return (ok || fail(s, "a delta after a refused take has not each row", t));
 }
 
 /*

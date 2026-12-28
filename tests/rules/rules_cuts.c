@@ -86,9 +86,9 @@ static bool has_ends(rules_try_t *t, const char *words)
 /*
 ** Seed n is row n of the share, and a seed past the last starts again at the
 ** first. The rule of the run finds a fault with the cut. That it finds none in
-** the same build with no cut is the claim of guarded and fenced. A crash is no
-** fault that a rule found: it makes the seed fail with the name of the cut, and
-** the next seeds run. A run that passes its limit ends as a crash does, and
+** the same build with no cut is the claim of guarded, fenced, hedged and walled.
+** A crash is no fault that a rule found: it makes the seed fail with the name of
+** the cut, and the next seeds run. A run that passes its limit ends as a crash does, and
 ** seed 1 of the first share makes 1 run pass it. With the flag none, no run has a cut. With patient
 ** that run has its whole limit, with known each name is a cut, and with reached
 ** each run reaches what it says.
@@ -139,19 +139,22 @@ bool rules_cuts_third(rules_try_t *t)
 ** fault. The rule memory needs a build whose calls of the system fail, so its
 ** parts do not run here.
 */
-static bool run_part(rules_try_t *t, const rules_part_t *parts, uint32_t count,
-    uint32_t *last)
+static bool run_part(rules_try_t *t, uint32_t from, uint32_t count)
 {
-    const rules_part_t *p = &parts[(t->seed - 1) % count];
-    const uint32_t few = p->heap ? p->heap : p->seeds < 8
-        ? 1 + (p->seeds > 1) : 1 + (p->seeds - 1) / 4;
+    static uint32_t last;
+    const rules_part_t *p;
+    uint32_t few;
     char words[64];
 
+    (void)rules_list_parts(&p);
+    p += from + (t->seed - 1) % count;
+    few = p->heap ? p->heap : p->seeds < 8 ? 1 + (p->seeds > 1)
+        : 1 + (p->seeds - 1) / 4;
     inputs_note_text(p->part);
     snprintf(words, sizeof(words), "%s --seeds %u", p->part,
         p->each ? p->seeds : few);
-    *last += t->seed == count;
-    rules_need("the last part of the range", *last);
+    last += t->seed == count;
+    rules_need("the last part of the range", last);
     if (!strcmp(p->rule, "memory") || !run_whole(words, "none"))
         return (true);
     snprintf(t->why, sizeof(t->why), "%s fails in the heap with guard pages",
@@ -167,19 +170,24 @@ static bool run_part(rules_try_t *t, const rules_part_t *parts, uint32_t count,
 */
 bool rules_guarded(rules_try_t *t)
 {
-    static uint32_t last;
-    const rules_part_t *parts;
-
-    (void)rules_list_parts(&parts);
-    return (run_part(t, parts, GUARDED_PARTS, &last));
+    return (run_part(t, 0, GUARDED_PARTS));
 }
 
-/* The same claim for the other parts, but not for those that run parts. */
+/* The same claim for the next parts. */
 bool rules_fenced(rules_try_t *t)
 {
-    static uint32_t last;
-    const rules_part_t *parts;
+    return (run_part(t, GUARDED_PARTS, FENCED_PARTS));
+}
 
-    (void)rules_list_parts(&parts);
-    return (run_part(t, parts + GUARDED_PARTS, FENCED_PARTS, &last));
+/* The same claim for the parts after those. */
+bool rules_hedged(rules_try_t *t)
+{
+    return (run_part(t, GUARDED_PARTS + FENCED_PARTS, HEDGED_PARTS));
+}
+
+/* The same claim for the last parts, but not for those that run parts. */
+bool rules_walled(rules_try_t *t)
+{
+    return (run_part(t, GUARDED_PARTS + FENCED_PARTS + HEDGED_PARTS,
+        WALLED_PARTS));
 }

@@ -15,8 +15,9 @@ Then it goes over the list of the doomed, which grows on the way, and does the s
 A doomed holder that keeps a component becomes a husk. Its id stays good, so nothing that names it goes.
 The walk ends, since `doom_holder` puts each holder in the list once.
 
-An unload and a release destroy entities with no fold, so the list of the changed has none of them.
+A strip, a sweep and a release destroy entities with no fold, so the list of the changed has none of them.
 `storage_mend_refs` then dooms the first holders: `docs/intern/storage/storage_ref_mend.c.md`.
+A delete destroys the carriers of its type in a fold, as a barrier does.
 
 ## A dead holder
 

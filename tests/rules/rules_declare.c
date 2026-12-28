@@ -54,19 +54,6 @@ static bool run_trial(plan_world_t *w, const declare_trial_t *x,
     return (!t->why[0]);
 }
 
-static bool say_reach(const rules_try_t *t, const uint32_t *reached)
-{
-    bool all = true;
-
-    printf("declare: seed %llu: reached", (unsigned long long)t->seed);
-    for (uint32_t k = 0; k < DECLARE_FAULTS; k++) {
-        printf(" %s %u", DECLARE_FAULT_NAMES[k], reached[k]);
-        all = all && reached[k];
-    }
-    printf("\n");
-    return (all);
-}
-
 /*
 ** Each declaration with 1 fault of the table is refused with the text of the
 ** fault, and each valid one loads, laid out as C lays it out, with its
@@ -95,5 +82,6 @@ bool rules_declare(rules_try_t *t)
         reached[x.fault] += ok;
     }
     plan_close(&w);
-    return (say_reach(t, reached) && ok);
+    return (rules_reached(t, "declare", DECLARE_FAULT_NAMES, reached,
+        DECLARE_FAULTS) && ok);
 }

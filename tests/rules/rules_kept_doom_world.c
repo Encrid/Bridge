@@ -187,6 +187,42 @@ static bool spoil(const doom_t *s, rules_bytes_t b)
 }
 
 /*
+** Each entity takes the values that it has. No name changes, so no entry does,
+** and the delta states no run of entries and no page of their heads.
+*/
+bool doom_keep(const doom_t *s, rules_try_t *t)
+{
+    uint64_t values[DOOM_ENTITIES * DOOM_TYPES][2];
+    bridge_edit_t edits[DOOM_ENTITIES * DOOM_TYPES];
+    const int64_t since = bridge_read_tick(s->w.h.w);
+    const uint32_t *refs;
+    rules_bytes_t b;
+    uint64_t len;
+    uint32_t n = 0;
+    bool ok;
+
+    for (uint32_t i = 0; i < DOOM_ENTITIES * DOOM_TYPES; i++) {
+        const uint64_t id = s->ids[i / DOOM_TYPES];
+        const uint32_t type = s->types[i % DOOM_TYPES];
+
+        if (bridge_read_value(s->w.h.w, id, type, (bridge_buffer_t){
+            values[n], sizeof(values[n]) }) != 1)
+            continue;
+        edits[n] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, type, id, values[n] };
+        n++;
+    }
+    if (bridge_write(s->w.h.w, doom_module, edits, n))
+        return (kept_fail(t, "no value again: %s", plan_heard.error));
+    b = rules_take(s->w.h.w, since);
+    refs = b.len > 0 ? spoil_body(b, DOOM_SECTION, &len) : nullptr;
+    ok = refs && (refs[0] < 2 || (refs[3] == 1 && !refs[4] && !refs[5]));
+    ok = ok || kept_fail(t, "the names are the same, and the delta has %u "
+        "runs of entries", refs ? refs[4] : 0);
+    free(b.at);
+    return (ok);
+}
+
+/*
 ** A peer takes an image with entries of a type that their holder does not
 ** have. The barrier still ends, and the peer takes the good image again.
 */

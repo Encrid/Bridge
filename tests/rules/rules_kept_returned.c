@@ -6,6 +6,7 @@
 #include <stdlib.h>
 
 #include "rules_kept.h"
+#include "rules_kept_exact.h"
 
 /*
 ** The init of a module fails, so the world takes back the ids that it
@@ -17,6 +18,7 @@
 */
 constexpr uint32_t RETURNED_PAGE = 64;
 constexpr uint32_t RETURNED_UNDER = 32;
+constexpr uint32_t RETURNED_LOG = 16;
 constexpr uint32_t RETURNED_PAGES = 7;
 constexpr uint32_t RETURNED_TRIES = 5;
 
@@ -45,12 +47,12 @@ static uint64_t get_len(uint64_t entries)
     return ((12 * entries + 7) / 8 * 8 + (entries + 63) / 64 * 16);
 }
 
+/* The deltas with an index in pages, those with a whole one, and those with all pages but 1. */
+static uint32_t came[3];
+
 static bool judge_pages(const paged_t *s, rules_bytes_t delta,
     rules_try_t *t)
 {
-    static uint32_t parted;
-    static uint32_t whole;
-    static uint32_t close;
     const uint64_t most = get_len((s->pages - 1ull) * RETURNED_PAGE
         + s->last);
     rules_index_t x = {};
@@ -66,12 +68,9 @@ static bool judge_pages(const paged_t *s, rules_bytes_t delta,
         at += parts && at < x.count && x.pages[at] == p;
         n++;
     }
-    parted += len < most;
-    whole += len >= most;
-    close += len < most && n + 1 == s->pages;
-    rules_need("an index in pages", parted);
-    rules_need("an index that comes whole", whole);
-    rules_need("an index in all its pages but 1", close);
+    came[0] += len < most;
+    came[1] += len >= most;
+    came[2] += len < most && n + 1 == s->pages;
     return ((len < most ? parts && at == n && x.count == n && !x.rest
         : !parts && x.whole) || kept_fail(t, "%u pages, the last of %u "
         "entries, changed %x: %u pages come, %u as they must, whole %u",
@@ -133,6 +132,9 @@ static bool try_paged(rules_rng_t *r, rules_try_t *t)
             s.changed ^= 1u << rules_below(r, s.pages - 1);
         ok = try_pages(&s, r, t);
     }
+    rules_need("an index in pages", came[0]);
+    rules_need("an index that comes whole", came[1]);
+    rules_need("an index in all its pages but 1", came[2]);
     return (ok);
 }
 
@@ -146,6 +148,89 @@ static bool open_world(plan_world_t *w, uint32_t i, uint32_t spawns,
     *w = (plan_world_t){ .wide = true };
     return ((!plan_open(w) && !plan_load(w, &p, &m))
         || kept_fail(t, "no world: %s", plan_heard.error));
+}
+
+/*
+** The host spawns 1 entity of the module in each of some frames, so the module
+** gets 1 id in each. A log holds the last 16 of these: a delta since before all
+** of them gives the peer each id, also when there are more.
+*/
+static bool try_logged(plan_world_t *w, rules_try_t *t)
+{
+    const int64_t since = bridge_read_tick(w[0].h.w);
+    const uint32_t frames = RETURNED_LOG - 1 + (uint32_t)(t->seed % 8);
+    uint64_t id;
+    bool ok = true;
+
+    for (uint32_t i = 0; ok && i < frames; i++)
+        ok = !bridge_spawn(w[0].h.w, ME, &id, 1)
+            && !bridge_run_phase(w[0].h.w, "update");
+    ok = ok || kept_fail(t, "no spawn: %s", plan_heard.error);
+    return (ok && kept_carry(&w[0], &w[1], since, t));
+}
+
+/*
+** Frames in which the module destroys an entity that is gone already add no
+** byte to the delta since a spawn, but for a seed that moves its worlds: an
+** apply drops the marks.
+*/
+static bool try_idle(const plan_world_t *w, rules_try_t *t)
+{
+    const int64_t since = bridge_read_tick(w->h.w);
+    rules_bytes_t b[2] = {};
+    bridge_edit_t gone = { .kind = BRIDGE_EDIT_DESTROY };
+    uint64_t id;
+    bool ok = !bridge_spawn(w->h.w, ME, &gone.id, 1)
+        && !bridge_write(w->h.w, ME, &gone, 1)
+        && !bridge_spawn(w->h.w, ME, &id, 1);
+
+    for (uint32_t k = 0; ok && k < 2; k++) {
+        for (uint32_t i = 0; ok && i <= k * RETURNED_LOG; i++) {
+            (void)bridge_write(w->h.w, ME, &gone, 1);
+            ok = !bridge_run_phase(w->h.w, "update");
+        }
+        b[k] = rules_take(w->h.w, since);
+    }
+    ok = (ok && b[0].len > 0 && b[0].len == b[1].len) || kept_fail(t,
+        "a delta of %lld bytes has %lld after frames that change nothing",
+        (long long)b[0].len, (long long)b[1].len);
+    free(b[0].at);
+    free(b[1].at);
+    return (ok);
+}
+
+/*
+** An entity names an id that the module has and did not spawn. A reload with
+** fewer spawns gives that id back, so the field is 0 then.
+*/
+static bool try_given_back(rules_try_t *t)
+{
+    plan_module_t m = { .identity = ME, .file = "planned", .spawns = 64,
+        .guarded = true };
+    plan_world_t w = { .wide = true };
+    uint64_t id = 0;
+    uint64_t named = 0;
+    bridge_edit_t e = { .kind = BRIDGE_EDIT_ATTACH, .value = &named };
+    plan_t p = {};
+    bool ok;
+
+    plan_add(&p, "t 1 1 8 8 pa:Name { bridge_ref_clear_t a; }");
+    ok = !plan_open(&w) && !plan_load(&w, &p, &m)
+        && !bridge_spawn(w.h.w, ME, &id, 1);
+    named = id + 32;
+    e.id = id;
+    e.type = plan_find_type(w.h.w, "pa:Name");
+    ok = ok && !bridge_write(w.h.w, ME, &e, 1) && bridge_read_value(w.h.w, id,
+        e.type, (bridge_buffer_t){ &named, sizeof(named) }) == 1
+        && named == id + 32;
+    m.spawns = 4;
+    m.reload = true;
+    ok = ok && !plan_load(&w, &p, &m) && !bridge_run_phase(w.h.w, "update")
+        && bridge_read_value(w.h.w, id, e.type, (bridge_buffer_t){ &named,
+            sizeof(named) }) == 1 && !named;
+    plan_close(&w);
+    return (ok || kept_fail(t, "a field names %llx, an id that went back: %s",
+        (unsigned long long)named, plan_heard.error));
 }
 
 bool rules_returned(rules_try_t *t)
@@ -170,8 +255,10 @@ bool rules_returned(rules_try_t *t)
     if (ok && !plan_load(&w[0], &p, &m))
         ok = kept_fail(t, "an init that fails is a load");
     ok = ok && !bridge_run_phase(w[0].h.w, "update")
-        && kept_carry(&w[0], &w[1], since, t);
+        && kept_carry(&w[0], &w[1], since, t) && try_logged(w, t)
+        && (inputs_moves() || try_idle(w, t));
     for (uint32_t i = 0; i < 2; i++)
         plan_close(&w[i]);
-    return (ok && try_paged(&r, t));
+    return (ok && try_given_back(t) && try_paged(&r, t)
+        && kept_orphaned(&r, t));
 }

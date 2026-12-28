@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "rules_kept_exact.h"
 #include "rules_kept_handover.h"
 #include "rules_spoiled.h"
 
@@ -254,5 +255,5 @@ bool rules_forged(rules_try_t *t)
         ok = judge(&f, i % 4, &r, t);
     ok = ok && handover_retake(&f.s, "the good image", t);
     plan_close(&f.s.w);
-    return (ok && try_reader(t) && try_twice(t));
+    return (ok && try_reader(t) && try_twice(t) && kept_misstated(t));
 }

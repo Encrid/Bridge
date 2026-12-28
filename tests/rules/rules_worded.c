@@ -63,7 +63,8 @@ static void make(worded_t *w, rules_rng_t *r, uint32_t turn)
 
 /*
 ** Each seed takes each role of a word and each limit WORDED_TIMES times. The
-** place of the role in the text is another one each time.
+** place of the role in the text is another one each time. The first text has an
+** old name that a field has now, since a reader that goes on after it can end.
 */
 bool rules_worded(rules_try_t *t)
 {
@@ -76,7 +77,8 @@ bool rules_worded(rules_try_t *t)
     p = (plan_world_t){ .wide = true };
     ok = !plan_open(&p) || kept_fail(t, "no world: %s", plan_heard.error);
     for (uint32_t i = 0; ok && i < WORDED_TIMES * B_KINDS; i++) {
-        make(&w, &r, (uint32_t)t->seed * WORDED_TIMES * B_KINDS + i);
+        make(&w, &r, ((uint32_t)t->seed * WORDED_TIMES + i / B_KINDS)
+            * B_KINDS + (i + B_OLD_NOW) % B_KINDS);
         ok = try_text(&p, &w, deaf, t);
     }
     plan_close(&p);

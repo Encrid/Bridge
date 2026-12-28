@@ -36,9 +36,20 @@ uint32_t guard_taken(void);
 void guard_hold(int64_t len);
 int64_t guard_held(void);
 
+/* The bytes of all blocks that Bridge holds. */
+int64_t guard_heap(void);
+
 /* The events and the threads that Bridge holds. */
 void guard_lend(int32_t count);
 int32_t guard_lent(void);
+
+/*
+** From now on the heap refuses each block of more bytes than most, and asks the
+** system for none of them. 0 ends that. The bytes of the blocks that it refused
+** count from the last call on.
+*/
+void guard_limit(uint64_t most);
+uint64_t guard_refused(void);
 
 /* Pages, with 1 more after them that has no access. nullptr with no room. */
 uint8_t *guard_map(size_t len);

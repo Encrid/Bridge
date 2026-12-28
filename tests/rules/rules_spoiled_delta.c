@@ -441,6 +441,113 @@ static bool forge_share_past(forged_t *f)
     return (run != nullptr);
 }
 
+/* The bytes of a run of a range are to the end of its chunk, or of its use. */
+static uint32_t *pass_share_runs(uint32_t *at, uint32_t runs, uint32_t use)
+{
+    uint64_t end;
+
+    for (; runs; runs--) {
+        end = 64ull * ((uint64_t)at[0] + at[1]);
+        end = end < use ? end : use;
+        at += 2 + (end - 64ull * at[0]) / 4u;
+    }
+    return (at);
+}
+
+/* A range gets 1 more run, at its end or at the end of its use. */
+static bool add_share_run(forged_t *f, uint32_t *range, uint32_t use)
+{
+    uint64_t len;
+    uint32_t *body = spoil_body(*f->b, SPOIL_SPACE, &len);
+    uint32_t *at = pass_share_runs(range + 4, range[2], use);
+    const uint64_t rest = len - (uint64_t)((uint8_t *)at - (uint8_t *)body);
+
+    spoil_end(f->b, body, len, len / 4u + 2);
+    memmove(at + 2, at, (size_t)rest);
+    at[0] = use / 64u;
+    at[1] = 1;
+    range[2]++;
+    return (true);
+}
+
+/* A range that is used to the end of a chunk has a run that starts there. */
+static bool forge_share_end(forged_t *f)
+{
+    uint64_t len;
+    const uint32_t *end = spoil_body(*f->b, SPOIL_SPACE, &len) + len / 4u;
+    uint32_t *at = find_share(f);
+
+    while (at && at + 4 < end) {
+        const uint32_t *head = at;
+
+        at += 4;
+        for (uint32_t i = 0; i < head[0]; i++) {
+            const uint32_t use = i + 1 < head[1] ? at[1] : i + 1 == head[1]
+                ? head[2] - at[0] : 0;
+
+            if (use && use % 64u == 0)
+                return (add_share_run(f, at, use));
+            at = pass_share_runs(at + 4, at[2], use);
+        }
+    }
+    return (false);
+}
+
+/*
+** The cells of the first direct-indexed type: 1, and the count of their runs.
+** No type before it has a singleton or a list, so each has 2 words.
+*/
+static uint32_t *find_cells(const forged_t *f)
+{
+    uint64_t len;
+    uint32_t *at = spoil_body(*f->b, SPOIL_CELLS, &len);
+    uint32_t id = 0;
+
+    if (at[0] != 1)
+        return (nullptr);
+    at += 2;
+    while (id < SPOIL_IDS && f->k.kept[id] != BRIDGE_DIRECT_INDEXED) {
+        if (at[1] || f->k.kept[id] == BRIDGE_SINGLETON)
+            return (nullptr);
+        at += f->k.kept[id] ? 2 : 0;
+        id++;
+    }
+    return (id < SPOIL_IDS && f->k.size[id] == 4 && at[3] ? at + 2 : nullptr);
+}
+
+/*
+** The new holders of a type have no value, and the delta leaves them out. They
+** have none in the image before it, so the join is the same.
+*/
+static bool forge_cells_less(forged_t *f)
+{
+    uint64_t len;
+    const uint32_t was = spoil_body(f->base, 2, &len)[0];
+    uint32_t *body = spoil_body(*f->b, SPOIL_CELLS, &len);
+    uint32_t *cells = find_cells(f);
+    uint32_t *run = cells + 2;
+    uint32_t *next;
+    uint32_t keep;
+
+    for (uint32_t i = 1; cells && i < cells[1]; i++)
+        run = spoil_next_run(run, 4, true);
+    if (!cells || run[0] + run[1] <= was)
+        return (false);
+    next = spoil_next_run(run, 4, true);
+    keep = run[0] < was ? was - run[0] : 0;
+    for (uint32_t i = keep; i < run[1]; i++)
+        if (((uint8_t *)(run + 2))[i] || run[2 + (run[1] + 7u) / 8u * 2u + i])
+            return (false);
+    memmove(run + 2 + (keep + 7u) / 8u * 2u, run + 2 + (run[1] + 7u) / 8u * 2u,
+        (keep + 1u) / 2u * 8u);
+    run[1] = keep;
+    cells[1] -= !keep;
+    run = keep ? spoil_next_run(run, 4, true) : run;
+    memmove(run, next, (size_t)(len - 4u * (uint64_t)(next - body)));
+    spoil_end(f->b, body, len, len / 4u - (uint64_t)(next - run));
+    return (true);
+}
+
 /* The shares are in parts, and 1 more comes after those of the image. */
 static bool forge_share_more(forged_t *f)
 {
@@ -480,6 +587,8 @@ static const struct {
     { forge_share_none, "a run of a share of the delta is empty" },
     { forge_share_past, "a run of a share of the delta is empty" },
     { forge_share_more, "a share of the delta differs from its image" },
+    { forge_share_end, "a run of a share of the delta is empty" },
+    { forge_cells_less, SPOIL_TAKEN },
     { forge_kept, "a module of the delta keeps ids that its image does not" },
 };
 

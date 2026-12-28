@@ -45,7 +45,9 @@ extern const char doom_module[];
 bool doom_open(doom_t *s, rules_rng_t *r, rules_try_t *t);
 bool doom_spoil(doom_t *s, const bridge_edit_t *edits, uint32_t count,
     rules_try_t *t);
+bool doom_keep(const doom_t *s, rules_try_t *t);
 bool doom_reload(doom_t *s, uint32_t *late, rules_try_t *t);
 bool doom_judge(const doom_t *s, rules_try_t *t);
+bool doom_unload(rules_rng_t *r, uint32_t *doomed, rules_try_t *t);
 
 #endif

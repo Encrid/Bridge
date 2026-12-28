@@ -47,10 +47,11 @@ static bool is_short(rules_bytes_t delta, rules_bytes_t whole, rules_try_t *t)
 ** use, and not less than it was. The ones of the ids and of the tables are no
 ** more than the larger one of the two worlds.
 */
+static uint64_t with_messages;
+
 static bool judge_peaks(const bridge_budget_t *was, bridge_world_t *w,
     bridge_world_t *peer, rules_try_t *t)
 {
-    static uint64_t held;
     bridge_budget_t from;
     bridge_budget_t high;
     bridge_budget_t used;
@@ -67,8 +68,7 @@ static bool judge_peaks(const bridge_budget_t *was, bridge_world_t *w,
         || (most.tables > was->tables && most.tables > high.tables))
         return (kept_fail(t, "an apply makes a peak of ids or of tables that "
             "no world had"));
-    if (used.messages)
-        rules_need("messages in an image that a peer takes", ++held);
+    with_messages += used.messages != 0;
     return ((used.messages == from.messages && most.entities >= used.entities
         && most.columns >= used.columns && most.messages >= used.messages
         && most.tables >= used.tables && most.heap >= used.heap
@@ -76,6 +76,12 @@ static bool judge_peaks(const bridge_budget_t *was, bridge_world_t *w,
         "leaves a peak below the use: %llu messages, %llu used, %llu most",
         (unsigned long long)from.messages, (unsigned long long)used.messages,
         (unsigned long long)most.messages));
+}
+
+/* How many images or deltas with messages a peer took. */
+uint64_t kept_count_messages(void)
+{
+    return (with_messages);
 }
 
 /* The peer takes an image, or what changed since a tick, and is the same. */
@@ -153,6 +159,10 @@ bool kept_age(plan_world_t *w, rules_rng_t *r, rules_try_t *t)
     uint64_t at;
     bool ok;
 
+    late += next - now <= 0x1fffffffu && next > 1u << 31;
+    wrapped += next - now <= 0x1fffffffu && late && next < 1u << 30;
+    rules_need("a tick past 2^31", late);
+    rules_need("a tick that wrapped", wrapped);
     if (next - now > 0x1fffffffu)
         return (free(image.at), true);
     (void)rules_section(image, 1, &at);
@@ -161,10 +171,6 @@ bool kept_age(plan_world_t *w, rules_rng_t *r, rules_try_t *t)
     ok = !bridge_apply_image(w->h.w, image.at, (uint64_t)image.len)
         || kept_fail(t, "no jump: %s", plan_heard.error);
     free(image.at);
-    late += next > 1u << 31;
-    wrapped += late && next < 1u << 30;
-    rules_need("a tick past 2^31", late);
-    rules_need("a tick that wrapped", wrapped);
     return (ok);
 }
 

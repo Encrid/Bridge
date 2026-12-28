@@ -47,6 +47,21 @@ bool kept_fail(rules_try_t *t, const char *format, ...)
     return (false);
 }
 
+/* Tells how many times a seed reached each of n kinds. True if it did each. */
+bool rules_reached(const rules_try_t *t, const char *part,
+    const char *const *names, const uint32_t *reached, uint32_t n)
+{
+    bool all = true;
+
+    printf("%s: seed %llu: reached", part, (unsigned long long)t->seed);
+    for (uint32_t k = 0; k < n; k++) {
+        printf(" %s %u", names[k], reached[k]);
+        all = all && reached[k];
+    }
+    printf("\n");
+    return (all);
+}
+
 uint32_t rules_area_read(const rules_entry_t **rules)
 {
     *rules = KEPT;

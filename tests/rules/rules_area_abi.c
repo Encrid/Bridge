@@ -54,13 +54,13 @@ static bool run_fault(abi_world_t *x, const abi_fault_t *f, uint32_t k,
     return (ok);
 }
 
-/* Each fault is refused, and each twin loads. */
+/* Each fault is refused, and each twin loads. A flag asks for 1 of them. */
 static void say_reach(const abi_fault_t *f, uint32_t n, const char *flag)
 {
     for (uint32_t k = 0; k < n && k < ABI_KINDS; k++)
-        if (!flag || !strcmp(flag, f[k].name))
-            rules_need(f[k].name, abi_counts[k][0] < abi_counts[k][1]
-                ? abi_counts[k][0] : abi_counts[k][1]);
+        rules_need(f[k].name, flag && strcmp(flag, f[k].name) ? 1
+            : abi_counts[k][0] < abi_counts[k][1] ? abi_counts[k][0]
+            : abi_counts[k][1]);
 }
 
 /*

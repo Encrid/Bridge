@@ -14,8 +14,9 @@ static const char *const TESTS_MEMORIES[2] = {
     BRIDGE_PRIVATE
 };
 
-static const backend_import_t TESTS_STRAYS[3] = {
+static const backend_import_t TESTS_STRAYS[4] = {
     { "elsewhere", 9, "number", 6, BACKEND_IMPORT_OTHER, {} },
+    { "bridge", 6, "shared", 6, BACKEND_IMPORT_OTHER, {} },
     { "bridgf", 6, "shared", 6, BACKEND_IMPORT_MEMORY, {} },
     { "bridge", 6, "spare", 5, BACKEND_IMPORT_MEMORY, {} }
 };
@@ -98,7 +99,7 @@ static backend_import_t get_import(const backend_module_t *m, uint32_t i)
     const char *field;
 
     if (i < first)
-        return (TESTS_STRAYS[i % 3]);
+        return (TESTS_STRAYS[i % 4]);
     if (i >= first + 2)
         return (TESTS_STRAYS[0]);
     field = TESTS_MEMORIES[(i - first + (m->lone ? 0 : m->before)) % 2];

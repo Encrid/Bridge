@@ -4,12 +4,15 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "played.h"
 #include "rules_kept.h"
+#include "rules_kept_exact.h"
 
 constexpr uint32_t WORKERS_MADE = 6;
+constexpr uint32_t WORKERS_SECTION = 8;
 
 typedef struct {
     bridge_range_t ranges[2];
@@ -95,14 +98,13 @@ static bool judge(plan_world_t *w, const workers_t *k, rules_try_t *t)
     a.cfg.hot_reload = BRIDGE_TRUE;
     got = bridge_load(w->h.w, &a);
     (void)bridge_usage(w->h.w, &used, nullptr);
+    shut += got != 0;
+    whole += got && k->split == 1 && k->ranged;
+    rules_need("workers: a load with no room for its slices", shut);
+    rules_need("workers: a load with no room in its range", whole);
     if (want <= k->room ? !got && used.entities == want : got == 1
-        && !used.entities && strstr(plan_heard.error, where)) {
-        shut += got != 0;
-        whole += got && k->split == 1 && k->ranged;
-        rules_need("workers: a load with no room for its slices", shut);
-        rules_need("workers: a load with no room in its range", whole);
+        && !used.entities && strstr(plan_heard.error, where))
         return (got || judge_reload(w, &a, want, t));
-    }
     return (kept_fail(t, "%u slices of %u spawns in %u ids%s: the load gave "
         "%d with %llu ids: %s", k->split, k->spawns, k->room, k->ranged
         ? " of a range" : "", got, (unsigned long long)used.entities,
@@ -132,6 +134,38 @@ static bool judge_made(plan_world_t *w, uint32_t made, uint32_t held,
 }
 
 /*
+** A module with nothing to do is on no work list, and neither is a slice. Only a
+** module that has a system whose lead changes stays there, with the count of
+** these systems, and a slice has none of them. The image holds both:
+** docs/intern/storage/storage_image_modules.c.md. The module has no change and
+** no new id at that time.
+*/
+static bool judge_idle(plan_world_t *w, uint32_t split, uint32_t leads,
+    rules_try_t *t)
+{
+    rules_bytes_t b = rules_take(w->h.w, -1);
+    rules_read_t r = rules_open_section(b, WORKERS_SECTION);
+    uint32_t v[4][2] = {};
+    bool ok = true;
+
+    for (uint32_t i = 0; ok && i < split; i++) {
+        const uint32_t want = i ? 0 : leads;
+
+        (void)rules_read_words(&r, v[0]);
+        (void)rules_read(&r, 16);
+        (void)rules_read_words(&r, v[1]);
+        (void)rules_read(&r, 8ull * v[1][0]);
+        (void)rules_read_words(&r, v[2]);
+        ok = (!r.past && v[0][0] == (want != 0) && v[0][1] == want
+            && !v[1][1] && !v[2][0]) || kept_fail(t, "slice %u of %u with "
+            "nothing to do has the flags %u, %u systems with a lead and %u "
+            "ids to hand out", i, split, v[0][0], v[0][1], v[1][1]);
+    }
+    free(b.at);
+    return (ok);
+}
+
+/*
 ** The init of a module that splits spawns and attaches. That is of the
 ** module alone: each slice begins with all its spawns and with no change.
 */
@@ -142,10 +176,11 @@ static bool try_init(rules_rng_t *r, rules_try_t *t)
     const uint32_t spawns = WORKERS_MADE + rules_below(r, 8);
     plan_module_t m = { .identity = "pa:one@0.1.0", .file = "planned",
         .split = (uint8_t)split, .guarded = true, .spawns = spawns };
+    const uint32_t leads = rules_below(r, 2);
     uint32_t all = 0;
     bool ok;
 
-    w = (plan_world_t){};
+    w = (plan_world_t){ .wide = true };
     ok = !plan_open(&w);
     for (uint32_t i = 0; ok && i < 2; i++) {
         const uint32_t made = 1 + rules_below(r, WORKERS_MADE);
@@ -153,6 +188,12 @@ static bool try_init(rules_rng_t *r, rules_try_t *t)
 
         plan_add(&p, "t 1 1 4 4 pa:T0 { uint32_t v; }");
         plan_add(&p, "k update %u 0.1.1 - -", (uint32_t)BRIDGE_RUN_SPLIT);
+        for (uint32_t k = 1; k < 3; k++)
+            plan_add(&p, "t 1 %u 4 4 pa:T%u { uint32_t v; }",
+                (uint32_t)BRIDGE_SPARSE_SET, k);
+        if (leads)
+            plan_add(&p, "s update 1.1.%u,2.1.%u - -", (uint32_t)BRIDGE_AND,
+                (uint32_t)BRIDGE_AND);
         for (uint32_t k = 1; k <= made; k++)
             plan_add(&p, "c 6 1 %u,0,0,0,%u,%u,0,5", (uint32_t)PLAYED_SPAWN,
                 (uint32_t)PLAYED_ATTACH, k);
@@ -160,7 +201,9 @@ static bool try_init(rules_rng_t *r, rules_try_t *t)
         plan_forget();
         ok = !plan_load(&w, &p, &m) && !bridge_run_phase(w.h.w, "update");
         all += made;
-        ok = ok && judge_made(&w, made, all + split * spawns, t);
+        ok = ok && judge_made(&w, made, all + split * spawns, t)
+            && !bridge_run_phase(w.h.w, "update")
+            && judge_idle(&w, split, leads, t);
     }
     if (!ok)
         (void)kept_fail(t, "no split module: %s", plan_heard.error);
@@ -179,6 +222,7 @@ bool rules_workers(rules_try_t *t)
     plan_world_t w;
     workers_t k;
 
+    plan_room.leaves = true;
     for (uint32_t i = 0; i < 12 && !t->why[0]; i++) {
         w = (plan_world_t){};
         k = (workers_t){ .split = 1 + rules_below(&r, 4), .spawns = 2
@@ -189,5 +233,5 @@ bool rules_workers(rules_try_t *t)
             plan_heard.error)) && judge(&w, &k, t));
         plan_close(&w);
     }
-    return (!t->why[0] && try_init(&r, t));
+    return (!t->why[0] && try_init(&r, t) && kept_rounds(&r, t));
 }

@@ -245,5 +245,6 @@ bool rules_barred(rules_try_t *t)
         plan_heard.error);
     plan_close(&s.w);
     return (ok && destroy_all(s.slices, t) && settle_all(s.slices, &r, t)
-        && kept_answer_slices(s.slices, &r, t));
+        && kept_answer_slices(s.slices, &r, t)
+        && kept_count_slices(s.slices, &r, t));
 }

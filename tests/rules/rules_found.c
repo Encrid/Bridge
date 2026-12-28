@@ -181,7 +181,7 @@ static bool run_trial(const found_trial_t *x, rules_try_t *t)
 
 /*
 ** A system that found the type of the old instance makes the reload fail. With
-** none, the system uses the other type, and the reload is good.
+** none, the system uses the other type or no type, and the reload is good.
 */
 static bool try_used(rules_rng_t *r, bool none, rules_try_t *t)
 {
@@ -189,8 +189,8 @@ static bool try_used(rules_rng_t *r, bool none, rules_try_t *t)
     static const char *const USES[5] = { "q 0 1 1 1 0,1,1,0",
         "q 0 1 1 1 0,1,2,0", "b 0 sa update 0 0 1 - 0",
         "q 0 1 1 2 1,1,1,0,0,1,1,0", "b 0 sa update 0 1,0 2 - 0" };
-    static const char *const OTHER[2] = { "q 0 1 1 1 1,1,1,0",
-        "b 0 sa update 1 1 1 - 0" };
+    static const char *const OTHER[3] = { "q 0 1 1 1 1,1,1,0",
+        "b 0 sa update 1 1 1 - 0", "b 0 sa update 0 - 0 - 0" };
     const plan_module_t old = { .identity = FIRST, .file = "planned" };
     const plan_module_t new = { .identity = FIRST, .file = "planned",
         .reload = true };
@@ -203,7 +203,7 @@ static bool try_used(rules_rng_t *r, bool none, rules_try_t *t)
     p = (plan_t){};
     plan_add(&p, "f pa:T0");
     plan_add(&p, "t 1 1 4 4 pa:T1 { uint32_t v; }");
-    plan_add(&p, "%s", none ? OTHER[rules_below(r, 2)]
+    plan_add(&p, "%s", none ? OTHER[rules_below(r, 3)]
         : USES[rules_below(r, 5)]);
     plan_add(&p, "t 1 1 8 4 pa:T0 { uint32_t v; uint32_t w; }");
     ok = ok && !plan_load(&w, &p, &new) == none && (none || plan_said("type "

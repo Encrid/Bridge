@@ -3,6 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bridge_claim.h"
 #include "bridge_cut.h"
 #include "storage_change.h"
 #include "storage_forget.h"
@@ -45,6 +46,9 @@ void storage_mend_refs(storage_t *r)
         if (r->index[index].table == DEAD)
             storage_settle_target(r, index);
     storage_doom(r);
+    for (uint32_t e = 1; e < r->ref_high; e++)
+        BRIDGE_CLAIM(r->refs[e].type == REF_FREE
+            || is_alive(r, r->refs[e].target));
     count_all(r);
 }
 

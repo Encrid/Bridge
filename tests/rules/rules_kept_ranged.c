@@ -153,10 +153,11 @@ static bool judge_moved(rules_try_t *t)
 }
 
 /*
-** Bridge refuses an image by its last section, after it read the shares. So the
-** world still has each range of the share, also those that a reload gave.
+** Bridge refuses an image by its last section, after it read the shares, or by
+** the shares, where the first one has 2 ranges only. So the world still has each
+** range of the share, also those that a reload or an image gave.
 */
-static bool judge_refused(ranged_t *s, rules_try_t *t)
+static bool judge_refused(ranged_t *s, bool fewer, rules_try_t *t)
 {
     const rules_bytes_t was = rules_take(s->w.h.w, -1);
     const rules_bytes_t bad = rules_take(s->w.h.w, -1);
@@ -164,12 +165,14 @@ static bool judge_refused(ranged_t *s, rules_try_t *t)
     uint64_t len = 0;
     bool ok = was.at && bad.at;
 
+    if (ok && fewer)
+        memcpy(spoil_find_share(bad), (uint32_t[2]){ 2, 2 }, 8);
     if (ok)
         spoil_body(bad, SPOIL_MESSAGES, &len)[0] = UINT32_MAX - 7u;
     plan_forget();
     ok = ok && len && bridge_apply_image(s->w.h.w, bad.at,
-        (uint64_t)bad.len)
-        && plan_said("its messages are more than [budget] messages");
+        (uint64_t)bad.len) && (fewer
+        || plan_said("its messages are more than [budget] messages"));
     if (ok)
         now = rules_take(s->w.h.w, -1);
     else
@@ -179,6 +182,24 @@ static bool judge_refused(ranged_t *s, rules_try_t *t)
     free(now.at);
     free(bad.at);
     free(was.at);
+    return (ok);
+}
+
+/* A peer that never made its share larger takes all the ranges by an image. */
+static bool judge_peer(ranged_t *s, uint32_t count, rules_try_t *t)
+{
+    static ranged_t peer;
+    bool ok;
+
+    peer = (ranged_t){ .w = { .set = set_arena }, .share = 16, .fresh = 16 };
+    ok = !plan_open(&peer.w) && load(&peer, false);
+    for (uint32_t k = 1; ok && k < count; k++)
+        ok = load_next(&peer, k);
+    if (!ok)
+        (void)kept_fail(t, "no peer: %s", plan_heard.error);
+    ok = ok && kept_carry(&s->w, &peer.w, -1, t)
+        && judge_refused(&peer, true, t);
+    plan_close(&peer.w);
     return (ok);
 }
 
@@ -270,7 +291,7 @@ bool rules_ranged(rules_try_t *t)
     full += ok && count >= 8;
     if (!ok)
         (void)kept_fail(t, "no larger share: %s", plan_heard.error);
-    ok = ok && judge_refused(&s, t);
+    ok = ok && judge_refused(&s, false, t) && judge_peer(&s, count, t);
     plan_close(&s.w);
     ok = ok && judge_moved(t) && judge_bare(t);
     rules_need("a share of 8 ranges or more", full);

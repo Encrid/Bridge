@@ -21,15 +21,24 @@ uint32_t versions_get_owner(const versions_t *s, uint32_t k)
     return (k > s->below[0] + 1);
 }
 
-bool versions_is_known(const versions_t *s, uint32_t k)
-{
-    return (plan_find_type(s->w.h.w, VERSIONS_NAMES[k]) != UINT32_MAX);
-}
-
 bool versions_has_field(const versions_t *s, uint32_t k, bool now)
 {
     return (k && s->below[k] < k && !(now ? s->now[k].bare
         : s->next[k].bare));
+}
+
+bool versions_is_known(const versions_t *s, uint32_t k, bool now)
+{
+    bool known[VERSIONS_TYPES] = {};
+
+    for (uint32_t i = VERSIONS_TYPES; i-- > k;) {
+        const version_t *v = now ? &s->now[i] : &s->next[i];
+
+        known[i] |= v->stated || v->finders;
+        if (versions_has_field(s, i, now))
+            known[s->below[i]] |= known[i];
+    }
+    return (known[k]);
 }
 
 /* Whether no type has a field of k, and k has none. */
@@ -117,22 +126,29 @@ static bool change_orphan(versions_t *s, uint32_t k, bool bare, bool above,
 /*
 ** In a deep world the types that a field needs go, until one of them is an
 ** orphan with rows. Then the version is one that changes orphans, 2 of 3 times.
+** In a low world it is most often one that takes the field of an orphan away, and
+** no other module finds an orphan.
 */
 static enum versions_kind draw_kind(const versions_t *s, uint32_t module,
     rules_rng_t *r)
 {
     bool any = false;
     bool rows = false;
+    bool needed = false;
 
     for (uint32_t k = 0; k < VERSIONS_TYPES; k++) {
+        needed |= versions_get_owner(s, k) == module && s->now[k].stated
+            && is_needed(s, k);
         if (versions_get_owner(s, k) != module || !is_orphan(s, k))
             continue;
         any = true;
         rows |= s->has[k];
     }
+    if (s->low && (rows || needed) && rules_below(r, 4))
+        return (rows ? VERSIONS_BARE : VERSIONS_LEFT);
     if (rows && rules_below(r, 3))
         return (VERSIONS_CALM + rules_below(r, 2));
-    if (s->deep && rules_below(r, 3))
+    if (s->deep && needed && rules_below(r, 3))
         return (VERSIONS_LEFT);
     return (rules_below(r, any ? VERSIONS_KINDS : VERSIONS_CALM));
 }
@@ -159,9 +175,11 @@ static void draw(versions_t *s, uint32_t module, rules_rng_t *r)
                 versions_has_field(s, k, true) && above[s->below[k]], r);
         else if (own)
             v->stated = !v->storage || rules_below(r, 3);
+        v->stated &= !(own && s->low && is_orphan(s, k) && s->has[k]);
         if (own && v->stated && !kind)
             change(s, k, r);
-        if ((!own || !v->stated) && kind != VERSIONS_BARE)
+        if (own ? !v->stated && kind != VERSIONS_BARE : !s->low && kind
+            != VERSIONS_BARE)
             v->finders |= (uint32_t)(s->knew[k]
                 && rules_below(r, 4) < (own ? 3 : 1)) << module;
     }
@@ -182,7 +200,7 @@ static bool knows(const versions_t *s, uint32_t module)
 void versions_draw(versions_t *s, uint32_t module, rules_rng_t *r)
 {
     for (uint32_t k = 0; k < VERSIONS_TYPES; k++)
-        s->knew[k] = versions_is_known(s, k);
+        s->knew[k] = versions_is_known(s, k, true);
     do
         draw(s, module, r);
     while (!knows(s, module));

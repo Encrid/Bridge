@@ -343,7 +343,7 @@ bool rules_emptied(rules_try_t *t)
     static uint32_t kept;
     rules_rng_t r = { t->seed ^ 0x1f83d9abfb41bd6bull };
     const uint32_t tables = 2 + rules_below(&r, 5);
-    const uint32_t keeps = t->seed % 4 ? 1 + rules_below(&r, 4) : 100'000;
+    const uint32_t keeps = rules_turn(t->seed) % 4 != 3 ? 1 + rules_below(&r, 4) : 100'000;
     const uint32_t tags = 2 * rules_below(&r, EMPTIED_SETS / 2);
     bool ok = open_emptied(&s, tables, keeps, tags)
         && open_emptied(&mate, tables, keeps, tags);

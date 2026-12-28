@@ -10,9 +10,9 @@
 
 /*
 ** A delta holds only what changed since its tick: docs/extern/bridge.h.md,
-** *bridge_take_delta*. These functions read the references and the heap of a
-** delta, and compare them with the image from before it. The form of a section
-** is in docs/intern/storage/storage_image.h.md.
+** *bridge_take_delta*. These functions read the references, the heap and the
+** shares of a delta, and compare them with the image from before it. The form
+** of a section is in docs/intern/storage/storage_image.h.md.
 */
 enum { DELTA_WORLD = 1, DELTA_INDEX = 2, DELTA_REFS = 6, DELTA_SPACE = 7 };
 
@@ -20,6 +20,9 @@ typedef struct {
     const uint8_t *was;
     const uint8_t *is;
 } delta_pair_t;
+
+/* A share goes in chunks of this many bytes. */
+constexpr uint32_t DELTA_CHUNK = 64;
 
 static uint32_t read_u32(const uint8_t *at)
 {
@@ -178,16 +181,97 @@ static void judge_heap(rules_bytes_t was, rules_bytes_t delta)
     }
 }
 
-/* A section comes in parts only if that is shorter than the whole section. */
-static void judge_len(rules_bytes_t after, rules_bytes_t delta, uint32_t id,
-    uint32_t more)
+/* What comes in parts is shorter than the whole of it. */
+static void judge_len(uint64_t is, uint64_t whole, bool parted)
 {
-    const uint64_t is = get_len(delta, id);
-    const uint64_t most = get_len(after, id) + more;
+    if (is > whole || (parted && is == whole))
+        inputs_break("gives a delta with parts that are not shorter than "
+            "the whole", is, whole);
+}
 
-    if (is > most)
-        inputs_break("gives a delta with a section that is longer than whole",
-            is, most);
+/* The bytes of the entries, or those of the blocks of an image. */
+static uint64_t get_blocks_len(const uint8_t *at, uint32_t n, bool entries)
+{
+    uint64_t len = 0;
+
+    for (uint32_t i = 0; i < n; i++)
+        len += entries ? 32ull + (read_u32(at + len + 24)
+            ? read_u32(at + len + 8) : 0) : 24ull + read_u32(at + len + 4);
+    return (len);
+}
+
+/*
+** Each chunk in the runs of a range has other bytes than before. Gives the end
+** of the runs.
+*/
+static const uint8_t *judge_range(const uint8_t *was, uint32_t use,
+    const uint8_t *at)
+{
+    const uint32_t runs = read_u32(at);
+
+    at += 8;
+    for (uint32_t k = 0; k < runs; k++) {
+        const uint32_t from = read_u32(at) * DELTA_CHUNK;
+        const uint32_t to = from + read_u32(at + 4) * DELTA_CHUNK;
+
+        at += 8;
+        for (uint32_t c = from; c < to && c < use; c += DELTA_CHUNK) {
+            const uint32_t n = use - c < DELTA_CHUNK ? use - c : DELTA_CHUNK;
+
+            if (!memcmp(was + c, at, n))
+                inputs_break("gives a delta with a chunk of a share that "
+                    "stays, at", c, 0);
+            at += n;
+        }
+    }
+    return (at);
+}
+
+/* The shares follow the heap. Each one has a head, and then its ranges. */
+static void judge_shares(rules_bytes_t was, rules_bytes_t delta)
+{
+    const uint8_t *end = find_section(was, DELTA_SPACE)
+        + get_len(was, DELTA_SPACE);
+    const uint8_t *old = find_heap(was);
+    const uint8_t *at = find_heap(delta);
+    const bool parted = read_u32(at + 8) != 0;
+    const uint32_t n = read_u32(at + (parted ? 16 : 0));
+
+    old += 8 + get_blocks_len(old + 8, read_u32(old), false);
+    at += parted ? 24 : 16;
+    at += get_blocks_len(at, n, parted) + 8;
+    if (!read_u32(at - 8))
+        return;
+    while (old < end) {
+        const uint32_t head[3] = { read_u32(old), read_u32(old + 4),
+            read_u32(old + 8) };
+
+        old += 16;
+        at += 16;
+        for (uint32_t i = 0; i < head[0]; i++) {
+            const uint32_t use = i + 1 < head[1] ? read_u32(old + 4)
+                : i + 1 == head[1] ? head[2] - read_u32(old) : 0;
+
+            at = judge_range(old + 8, use, at + 8);
+            old += 8 + use;
+        }
+    }
+}
+
+static void judge_lens(rules_bytes_t after, rules_bytes_t delta)
+{
+    const uint8_t *index = find_section(delta, DELTA_INDEX);
+    const uint8_t *refs = find_section(delta, DELTA_REFS);
+    const uint8_t *heap = find_heap(delta);
+    const uint8_t *all = find_heap(after);
+
+    judge_len(get_len(delta, DELTA_INDEX), get_len(after, DELTA_INDEX) + 8,
+        !read_u32(index + 12));
+    judge_len(get_len(delta, DELTA_REFS), get_len(after, DELTA_REFS),
+        read_u32(refs + 12) != 0);
+    if (read_u32(heap + 8))
+        judge_len(8 + get_blocks_len(heap + 24, read_u32(heap + 16), true),
+            get_blocks_len(all + 8, read_u32(all), false), true);
 }
 
 /*
@@ -208,11 +292,11 @@ void inputs_judge_delta(rules_bytes_t before, rules_bytes_t after,
             && find_section(delta, READ[i]) && whole;
     if (!whole)
         return;
-    judge_len(after, delta, DELTA_INDEX, 8);
-    judge_len(after, delta, DELTA_REFS, 0);
+    judge_lens(after, delta);
     if (read_u32(find_section(after, DELTA_WORLD)) != 1
         + read_u32(find_section(before, DELTA_WORLD)))
         return;
     judge_refs(&refs, delta);
     judge_heap(before, delta);
+    judge_shares(before, delta);
 }

@@ -261,14 +261,18 @@ static void break_names(worded_t *w, rules_rng_t *r)
     snprintf(w->f[i].name, WORDED_WORD, "%s", w->f[k].name);
 }
 
-/* An old name is that of a field, or that of another old name. */
+/*
+** An old name is that of a field, or that of another old name. In 1 turn of 2 the
+** name of the field is the first one, so the words after it are a good rename.
+*/
 static void break_old(worded_t *w, rules_rng_t *r, bool now)
 {
     worded_field_t *f = &w->f[rules_below(r, w->fields)];
+    const uint32_t at = w->turn % 2;
 
     f->old_count = WORDED_OLDS;
-    snprintf(f->olds[0], WORDED_WORD, "ox");
-    snprintf(f->olds[1], WORDED_WORD, "%s", now
+    snprintf(f->olds[!at], WORDED_WORD, "ox");
+    snprintf(f->olds[at], WORDED_WORD, "%s", now
         ? w->f[rules_below(r, w->fields)].name : "ox");
 }
 

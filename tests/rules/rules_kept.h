@@ -61,6 +61,7 @@ bool written_end(written_t *s, rules_rng_t *r, rules_try_t *t);
 bool room_left(rules_try_t *t);
 bool kept_carry(plan_world_t *w, plan_world_t *peer, int64_t since,
     rules_try_t *t);
+uint64_t kept_count_messages(void);
 bool kept_give(const plan_world_t *from, const plan_world_t *to,
     rules_try_t *t);
 uint64_t kept_least(bool (*opens)(void *ud, uint64_t columns), void *ud,
@@ -94,6 +95,8 @@ bool rules_kept_reused(uint32_t draw, rules_try_t *t);
 bool rules_kept_spread(rules_rng_t *r, rules_try_t *t);
 bool rules_kept_laid(rules_rng_t *r, rules_try_t *t);
 bool rules_kept_deep(uint32_t turn, rules_rng_t *r, rules_try_t *t);
+bool rules_kept_undone(uint32_t turn, rules_rng_t *r, rules_try_t *t);
+bool rules_kept_twin(rules_rng_t *r, rules_try_t *t);
 
 /* The places of a field in a value, in the order of the fields above it. */
 constexpr uint32_t KEPT_PLACES = 32;
@@ -117,6 +120,12 @@ bool rules_staked(rules_try_t *t);
 bool rules_strips(rules_try_t *t);
 bool rules_shares(rules_try_t *t);
 bool rules_dropped(rules_try_t *t);
+bool rules_kept_parted(rules_rng_t *r, rules_try_t *t);
+bool rules_kept_topped(rules_rng_t *r, rules_try_t *t);
+bool rules_kept_edges(rules_rng_t *r, rules_try_t *t);
+bool rules_kept_wide(rules_rng_t *r, rules_try_t *t);
+bool rules_kept_deleted(uint32_t turn, rules_rng_t *r, uint32_t *left,
+    rules_try_t *t);
 bool rules_traces(rules_try_t *t);
 bool rules_strayed(rules_try_t *t);
 bool rules_clone(rules_try_t *t);
@@ -152,6 +161,7 @@ bool rules_unfit(rules_try_t *t);
 bool rules_grown(rules_try_t *t);
 bool rules_barred(rules_try_t *t);
 bool kept_answer_slices(uint32_t slices, rules_rng_t *r, rules_try_t *t);
+bool kept_count_slices(uint32_t slices, rules_rng_t *r, rules_try_t *t);
 bool rules_lives(rules_try_t *t);
 bool rules_swept(rules_try_t *t);
 bool rules_backed(rules_try_t *t);

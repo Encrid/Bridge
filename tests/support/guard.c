@@ -22,7 +22,10 @@ typedef struct {
 static bool is_closed;
 static _Atomic uint32_t taken;
 static _Atomic int64_t held;
+static _Atomic int64_t heap;
 static _Atomic int32_t lent;
+static uint64_t limit;
+static _Atomic uint64_t refused;
 
 void guard_close(bool closed)
 {
@@ -49,6 +52,11 @@ int64_t guard_held(void)
     return (held);
 }
 
+int64_t guard_heap(void)
+{
+    return (heap);
+}
+
 void guard_lend(int32_t count)
 {
     lent += count;
@@ -57,6 +65,17 @@ void guard_lend(int32_t count)
 int32_t guard_lent(void)
 {
     return (lent);
+}
+
+void guard_limit(uint64_t most)
+{
+    limit = most;
+    refused = 0;
+}
+
+uint64_t guard_refused(void)
+{
+    return (refused);
 }
 
 static size_t round_up(size_t len, size_t step)
@@ -74,18 +93,21 @@ static size_t round_up(size_t len, size_t step)
 static uint8_t *take(size_t len)
 {
     const size_t room = round_up(len, STEP);
-    const size_t pages = room < len ? 0 : round_up(room
+    const bool wide = limit && len > limit;
+    const size_t pages = wide || room < len ? 0 : round_up(room
         + sizeof(guard_head_t), guard_page());
     uint8_t *base = pages > room ? guard_map(pages) : nullptr;
     uint8_t *at;
 
     guard_note();
+    refused += wide ? len : 0;
     if (!base)
         return (nullptr);
     at = base + pages - room;
     memcpy(at - sizeof(guard_head_t), &(guard_head_t){ len, pages, MARK },
         sizeof(guard_head_t));
     memset(at + len, SLACK, room - len);
+    heap += (int64_t)len;
     return (at);
 }
 
@@ -138,6 +160,7 @@ void guard_free(void *at)
     if (!at)
         return;
     head = get_head(at);
+    heap -= (int64_t)head.len;
     guard_unmap((uint8_t *)at + round_up(head.len, STEP) - head.pages,
         head.pages);
 }

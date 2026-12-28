@@ -268,6 +268,49 @@ static bool ask_less(rules_rng_t *r, rules_try_t *t)
         "has room for %u", numbers, less, fits)));
 }
 
+/* The regions of the private memory end at the byte of ud: bridge_abi.h.md. */
+static void end_at(bridge_module_config_t *cfg, void *ud)
+{
+    const uint32_t ring = (152 + cfg->scratch + 7) & ~7u;
+
+    cfg->spans = *(const uint32_t *)ud - ((ring + cfg->log_ring + 7) & ~7u);
+}
+
+/*
+** The private memory is the least whole number of granules that holds its
+** regions: docs/extern/bridge_backend.h.md, *memory_adopt*. A load that does not
+** get it tells its bytes. The regions end with a granule, 1 byte before the end,
+** or 1 byte after it.
+*/
+static bool ask_granules(rules_rng_t *r, rules_try_t *t)
+{
+    const uint32_t granules = 2 + rules_below(r, 6);
+    bool ok = true;
+
+    for (uint32_t i = 0; ok && i < 3; i++) {
+        uint32_t end = granules * (uint32_t)HOST_TESTS_GRANULE + i - 1;
+        const plan_module_t m = { .identity = "pa:one@0.1.0",
+            .file = "planned", .guarded = true, .state = end_at,
+            .ud = &end };
+        plan_world_t w = {};
+        plan_t p = {};
+        char want[96];
+
+        snprintf(want, sizeof(want), "not give its private memory of %llu "
+            "bytes", (unsigned long long)(granules + (i > 1))
+            * HOST_TESTS_GRANULE);
+        ok = !plan_open(&w);
+        plan_forget();
+        sweep_refuse("os_reserve", 1);
+        ok = ok && plan_load(&w, &p, &m) && plan_said(want);
+        sweep_refuse("os_reserve", 0);
+        ok = ok || kept_fail(t, "regions that end at the byte %u: %s, and the "
+            "text is no \"%s\"", end, plan_heard.error, want);
+        plan_close(&w);
+    }
+    return (ok);
+}
+
 /*
 ** An image that Bridge has no memory for is refused with a reason that names
 ** the memory, and not a fault of the image. The rule refuses each call of an
@@ -315,7 +358,7 @@ bool rules_memory(rules_try_t *t)
         free(image[i].at);
     }
     if (!t->why[0])
-        (void)(find_later(t) && ask_less(&r, t));
+        (void)(find_later(t) && ask_less(&r, t) && ask_granules(&r, t));
     rules_need("a find in a phase with no memory", finds);
     rules_need("a type with no room that asks for no value", unasked);
     rules_need("a wrong image that a written world refuses", forged);

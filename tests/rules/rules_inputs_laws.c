@@ -113,13 +113,13 @@ uint8_t *inputs_take(bridge_world_t *w, int64_t *len)
 static void judge_image(bridge_world_t *w)
 {
     int64_t len[2];
-    uint8_t *was = inputs_take(w, &len[0]);
+    uint8_t *was = inputs_take_due(w, &len[0]);
     uint8_t *is = nullptr;
 
     if (was && bridge_apply_image(w, was, (uint64_t)len[0]))
         inputs_break("refuses its own image", 1, 0);
     else if (was)
-        is = inputs_take(w, &len[1]);
+        is = inputs_take_due(w, &len[1]);
     if (is && (len[0] != len[1] || memcmp(is, was, (size_t)len[0])))
         inputs_break("gives another image after it took its own",
             (uint64_t)len[1], (uint64_t)len[0]);
@@ -169,8 +169,11 @@ static void judge_empty(bridge_world_t *w)
             inputs_break(laws[i].name, laws[i].told, 0);
 }
 
+/* From a sink, a world refuses its end and each image, and it goes on. */
 int inputs_destroy(bridge_world_t *w)
 {
+    if (inputs_hears())
+        return (bridge_destroy(w));
     if (w && inputs_moves()) {
         judge_image(w);
         inputs_rerun(w);

@@ -255,11 +255,8 @@ static bool judge(const moved_t *s, const char *when, rules_try_t *t)
 */
 static bool judge_refused(moved_t *s, bool stops, rules_try_t *t)
 {
-    static uint32_t stayed;
-
     if (!stops)
         return (judge(s, "after a refused reload", t));
-    rules_need("a refused reload of a stopped module", ++stayed);
     if (!plan_is_stopped(s->w.h.w, ME))
         return (kept_fail(t, "a refused reload runs a stopped module"));
     if (!judge_values(s, "after a refused reload of a stopped module", t))
@@ -406,12 +403,8 @@ static bool judge_twin(const moved_t *s, const moved_type_t *to,
 */
 static bool stop(const moved_t *s, rules_try_t *t)
 {
-    static uint32_t stopped[2];
     char text[PLAN_LINE];
 
-    rules_need("a stopped module that a reload moves", ++stopped[0]);
-    stopped[1] += s->fatal;
-    rules_need("a stopped world that a reload runs again", stopped[1]);
     snprintf(text, sizeof(text), "module '%s' is stopped: its system 'sb' "
         "reached its max_system_failures of 1", ME);
     plan_forget();
@@ -421,7 +414,7 @@ static bool stop(const moved_t *s, rules_try_t *t)
         || kept_fail(t, "the module does not stop: %s", plan_heard.error));
 }
 
-static bool turn(moved_t *s, rules_rng_t *r, uint32_t seen[6], rules_try_t *t)
+static bool turn(moved_t *s, rules_rng_t *r, uint32_t seen[9], rules_try_t *t)
 {
     moved_type_t to[MOVED_TYPES];
     const char *losses[MOVED_TYPES];
@@ -451,6 +444,9 @@ static bool turn(moved_t *s, rules_rng_t *r, uint32_t seen[6], rules_try_t *t)
         seen[3] += !got && s->sent && s->type[k].storage == BRIDGE_MESSAGE
             && to[k].storage != BRIDGE_MESSAGE;
     seen[0] += got != 0;
+    seen[6] += got && stops;
+    seen[7] += !got && stops;
+    seen[8] += !got && stops && s->fatal;
     seen[1] += !got && count;
     same = same && (got || (says_losses(s, losses, count, t)
         && (!was.at || judge_twin(s, to, losses, count, was, t))));
@@ -499,7 +495,7 @@ static bool drop_target(moved_t *s, uint32_t *dropped, rules_try_t *t)
 ** worlds 1 to 3 have a type with a reference. In the last one, a type that no
 ** entity carries becomes a message first.
 */
-static bool try_world(moved_t *s, rules_rng_t *r, uint32_t i, uint32_t seen[6],
+static bool try_world(moved_t *s, rules_rng_t *r, uint32_t i, uint32_t seen[9],
     rules_try_t *t)
 {
     bool ok;
@@ -533,7 +529,7 @@ static bool try_world(moved_t *s, rules_rng_t *r, uint32_t i, uint32_t seen[6],
 bool rules_moved(rules_try_t *t)
 {
     static moved_t s;
-    static uint32_t seen[6];
+    static uint32_t seen[9];
     rules_rng_t r = { t->seed ^ 0xa54ff53a5f1d36f1ull };
     bool ok = true;
 
@@ -545,5 +541,8 @@ bool rules_moved(rules_try_t *t)
     rules_need("a toggle with rows off and a field more", seen[4]);
     rules_need("a singleton with a value and a field more", seen[2]);
     rules_need("a target that goes after a move of its reference", seen[5]);
+    rules_need("a refused reload of a stopped module", seen[6]);
+    rules_need("a stopped module that a reload moves", seen[7]);
+    rules_need("a stopped world that a reload runs again", seen[8]);
     return (ok);
 }
