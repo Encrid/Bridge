@@ -41,7 +41,9 @@ int reload_grow_share(reloading_t *r)
     const module_t *old = r->old;
     int64_t had = old->persistent > 0 ? old->persistent : 0;
     int64_t wants = r->a->cfg.persistent > 0 ? r->a->cfg.persistent : 0;
-    uint64_t extra = module_round_share(wants) - old->arena_share;
+    uint64_t share = module_round_share(wants);
+    uint64_t extra = share > old->arena_share || BRIDGE_CUT(share_brought)
+        ? share - old->arena_share : 0;
     bool same = BRIDGE_CUT(grow_share);
 
     if (wants < had)
