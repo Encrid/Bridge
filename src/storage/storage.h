@@ -232,6 +232,8 @@ bool storage_holds_rows(const storage_terms_t *s);
 
 bool storage_renews(const storage_terms_t *s);
 
+void storage_keep_lead(storage_terms_t *s, bool holds);
+
 void storage_count_written(storage_t *r, const bridge_system_t *s);
 
 void storage_mark_written(storage_t *r, const bridge_system_t *s);

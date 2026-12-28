@@ -1062,8 +1062,8 @@ The result is 0 if every new instance is in place. A stop at the last barrier do
 Else the result is 1, and nothing of the list changes. The free ids stay too.
 An id that a refused `reload` spawned names no entity, and the old instance can spawn the same id. Do not keep it.
 What a refused `reload` wrote over bytes that the old instance had allocated stays written, as the two share them.
+If the old instances stay, `bridge_checksum` is the same as before the call, but for those bytes.
 
-The next barrier publishes the spans of the old instances again, so `bridge_checksum` can differ until then.
 A refused rebuild records `no module of the group is reloaded: <reason>`. For a list of no module, the reason is `the group is empty`.
 From the sink, the result is 1, with no record.
 

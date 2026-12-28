@@ -136,6 +136,7 @@ typedef struct bridge_system {
     uint32_t at;
     uint64_t grouped;
     int parked;
+    bool led;
     bool off;
     int observer;
     bool skips_idle;
