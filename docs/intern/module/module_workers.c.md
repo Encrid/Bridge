@@ -13,7 +13,7 @@ If the backend cannot copy, the module does not start, and the line gives the re
 Each worker then takes its first spawn block, which holds `spawns` ids as the block of the module does. Last, it finds the function of each split system.
 
 A load whose block does not fill is refused, for a worker as for the module: `docs/intern/bridge/bridge_load.c.md`.
-At a reload, the workers of the old instance hold their ids until the new one takes over. So a short block does not refuse a reload, and the next barrier fills it.
+At a reload, the workers of the old instance hold their ids until the new one takes over. So a short block does not refuse a reload, and the barrier of the reload fills it: `docs/intern/block/block_work.c.md`, *A module that comes or goes*.
 
 ## Functions
 

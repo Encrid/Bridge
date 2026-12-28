@@ -25,6 +25,10 @@ A module that loads or reloads runs its lifecycle call before the world lists it
 Its changes wait for the barrier after it joins the modules, as each listed module sees it.
 So `block_join_work` gives a loaded module the next place, marks it `linked`, and notes it.
 `block_take_place` gives the new module of a reload the place of the old one, in both lists: `docs/intern/bridge/bridge_reload.c.md`.
+
+It notes each worker too. A worker of a reload can hold fewer ids than its `spawns`, and only a barrier that visits it tops them up: `docs/intern/module/module_workers.c.md`.
+A worker of a load has all its ids and no work.
+
 `block_drop_work` takes a module off the work list before `module_discard` frees it: `docs/intern/module/module_discard.c.md`.
 
 ## The list after a barrier
@@ -47,4 +51,4 @@ It takes each other module off the work list.
 | `block_keep_work` | Takes off the work list each module that has no work left. |
 | `block_drop_work` | Takes a module off the work list. |
 | `block_join_work` | Gives a loaded module the next place, marks it `linked`, and notes it. |
-| `block_take_place` | Gives the new module of a reload the place of the old one, links it, and notes it. |
+| `block_take_place` | Gives the new module of a reload the place of the old one, links it, and notes it and its workers. |
