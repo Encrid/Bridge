@@ -7,7 +7,7 @@ This file gives a module what it gets at a barrier: ids to hand out, and the hea
 At each barrier, a module gets a block of ids for the time until the next barrier, as many as its `spawns`.
 They are real entities with nothing on them, which no query matches, and they count against `[budget] entities`.
 `spawn` hands them out: `docs/intern/abi/abi_calls.c.md`, *spawn*.
-`block_hand_out` ends the hold on the ids that `spawn` handed out, in the first step of a barrier: `docs/intern/block/block_barrier.c.md`, *The steps of a barrier*.
+`block_hand_out` ends the hold on the ids that `spawn` handed out, in the first step of an apply: `docs/intern/block/block_apply.c.md`, *The steps of an apply*.
 
 `block_refill` keeps the ids that the module did not use, and moves them to the front of the block.
 Storage then gives fresh ids for the rest.
@@ -82,4 +82,3 @@ Then the load is refused, and nobody reads the header.
 | `block_write_header` | Writes the header at offset 0 of the private memory of a module: where its regions begin, and how many of each thing there are. Gives 1 when the entity index is outside the block. |
 | `write_caps` | Writes `abi` and `size`, and lays `kept`, the capability table and the arena bounds into the header. |
 | `write_owned` | Writes the owned ranges of the shared arena after the capability table. |
-| `block_hand_out` | Ends the hold on the ids that each module of the work list handed out. It also ends the hold on those that it took from its `lender`, from `lent` on. |

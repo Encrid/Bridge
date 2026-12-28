@@ -4,6 +4,44 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include "block.h"
+#include "bridge_cut.h"
+
+static void note_due(bridge_world_t *w, module_t *m)
+{
+    bool lacks = m->spawns > 0 && m->id_count < (uint64_t)m->spawns;
+
+    if (m->queue_len || m->id_next || lacks || m->ids_short || m->renewed
+        || m->changed_now)
+        block_note_work(w, m);
+}
+
+static void note_told(bridge_world_t *w)
+{
+    for (module_t *m = w->modules; m; m = m->next) {
+        note_due(w, m);
+        for (uint32_t i = 0; m->workers && i + 1u < m->split; i++)
+            note_due(w, m->workers[i]);
+    }
+    w->work_told = false;
+}
+
+void block_hand_out(bridge_world_t *w)
+{
+    module_t *m;
+    uint32_t from;
+
+    if (w->work_told)
+        note_told(w);
+    m = w->work;
+    while (m) {
+        storage_hand_out(w->storage, m->ids, m->id_next);
+        from = m->lent * !BRIDGE_CUT(lent_early);
+        if (m->lender)
+            storage_hand_out(w->storage, m->lender->ids + from,
+                m->lender->id_next - from);
+        m = m->next_work;
+    }
+}
 
 static void refill_all(bridge_world_t *w, bool hold)
 {

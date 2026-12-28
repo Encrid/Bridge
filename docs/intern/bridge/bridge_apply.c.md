@@ -9,6 +9,7 @@ This file puts an image into the world for the host: `bridge_apply_image` and `b
 
 Then this file rebuilds what the world derives from the state.
 It puts each module that has work on the work list again, and lays the jobs of the systems in their new order.
+The image tells which modules have work. `work_told` asks the next barrier to visit all of them: `docs/intern/block/block_apply.c.md`, *The first apply after an image*.
 Each system keeps its level, since an image holds neither `[order]` nor `before`.
 
 Then it publishes all of the shared memory again, as a phase does after a load.
