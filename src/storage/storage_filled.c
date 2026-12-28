@@ -31,3 +31,8 @@ bool storage_renews(const storage_terms_t *s)
 {
     return (s->picks || s->follows);
 }
+
+void storage_keep_lead(storage_terms_t *s, bool holds)
+{
+    s->lead_rows = holds && storage_renews(s);
+}

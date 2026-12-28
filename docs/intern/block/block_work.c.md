@@ -18,7 +18,6 @@ These callers note a module, each on the thread that calls the world:
 | `account_job` of `src/schedule/schedule_run.c` | A system or an observer of the module ran. It can have queued changes, spawned ids, written log lines or failed. |
 | `module_call` | A lifecycle call of the module ran, with the same results. |
 | `abi_hear` | Something triggered an observer of the module, so its lists must be published. |
-| `abi_unpark` | The queries of the module came back to storage, so its spans must be published. |
 
 ## A module that comes or goes
 

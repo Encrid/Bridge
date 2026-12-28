@@ -18,3 +18,4 @@ So the count changes only when a table fills or empties, never for a row more or
 | `storage_note_filled` | Notes whether table `t` holds a row, and when that turns, changes the count of each system that lists it. |
 | `storage_holds_rows` | Whether one table of a system held a row at the last barrier. With a lead to pick or ids to list, it reads `lead_rows` instead. |
 | `storage_renews` | Whether a system picks its lead, `docs/intern/storage/storage_spans.c.md`, or lists ids, `docs/intern/storage/storage_targets.c.md`. |
+| `storage_keep_lead` | Sets `lead_rows` of a system that `storage_renews` names, and leaves it false for another one. |

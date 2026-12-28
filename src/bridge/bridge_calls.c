@@ -36,11 +36,16 @@ int bridge_reload(bridge_world_t *w, const bridge_artifact_t *artifacts,
     uint32_t count)
 {
     int result;
+    uint32_t was[2];
 
     if (!bridge_own(w))
         return (1);
+    was[0] = w->turns;
+    was[1] = w->barriers;
     result = count == 1 ? bridge_reload_now(w, &artifacts[0])
         : bridge_reload_group_now(w, artifacts, count);
+    if (result)
+        bridge_give_turns(w, was[0], was[1]);
     bridge_leave(w, true);
     return (result);
 }
