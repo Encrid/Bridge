@@ -50,5 +50,5 @@ int abi_resize(void *ud, const uint64_t *a, [[maybe_unused]] uint64_t *r)
         return (1);
     asked[0] = z.field;
     asked[1] = z.room;
-    return (queue_change(m, &ch, asked));
+    return (queue_change(m, &ch, ch.size, asked));
 }

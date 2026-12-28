@@ -77,5 +77,5 @@ int abi_send(void *ud, const uint64_t *a, [[maybe_unused]] uint64_t *r)
     if (!value)
         return (abi_refuse(m, "send: the value lies outside the scratch "
             "arena"));
-    return (queue_change(m, &ch, value));
+    return (queue_change(m, &ch, ch.size, value));
 }

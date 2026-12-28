@@ -151,7 +151,7 @@ typedef struct bridge_system {
     uint32_t pending_count;
     uint32_t pending_room;
     uint8_t *removed;
-    uint32_t removed_size;
+    uint64_t removed_size;
     struct bridge_system *next_triggered;
     uint32_t place;
     uint32_t span_at;

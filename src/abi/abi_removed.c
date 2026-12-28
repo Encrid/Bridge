@@ -26,7 +26,7 @@ int abi_room_removed(subscribing_t *g)
     }
     s->pending_room = (uint32_t)(g->m->spans_len / (sizeof(bridge_trigger_t)
         + size));
-    s->removed_size = (uint32_t)size;
+    s->removed_size = size;
     s->removed = calloc(s->pending_room + 1, size);
     if (s->removed)
         return (0);
