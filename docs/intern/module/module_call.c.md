@@ -12,7 +12,7 @@ A reload makes a new instance with a new private memory, so a reload can state l
 1. Find where the regions sit, with `module_lay_private`. `module_check_fit` laid out the same config with the same granule, so it fits.
 2. Round the length up to the granule of the backend.
 3. Reserve the larger of that length and the reservation of the backend, plus its guard.
-4. Record the regions: the scratch arena at `MODULE_SCRATCH_AT`, and the log ring as a count of records.
+4. Record the regions: the scratch arena at `MODULE_SCRATCH_AT`, and the log ring as a count of records. The count is the largest power of 2 that `log_ring` has room for.
 5. Write the log level in the header, and `UINT32_MAX` as the system: no system runs. The block is new, so `access` is 0.
 6. Hand the block to the backend with `memory_adopt`.
 

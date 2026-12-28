@@ -9,7 +9,11 @@ A module writes a line as a record in one ring in its private memory.
 The systems of a module run one after another, so the ring has one writer, and no line needs an atomic.
 A line is no call: it costs stores.
 The record is a `bridge_log_record_t` of 32 bytes, and the ring is an array of them.
+
 The head and the tail are counters, and the number of lines dropped is a subtraction.
+A counter goes from 2^32 - 1 to 0, and a line has its place at the counter modulo `ring_len`.
+So `ring_len` is a power of 2: then 2^32 is a multiple of it, and no 2 lines in the ring get 1 place.
+Bridge never sets the head of a living instance: a module can keep a copy of it over a barrier.
 
 The text of a record is always an offset into the scratch arena of the module.
 An offset means nothing without a memory, and the scratch arena is the one memory that a module writes and the library can read.
