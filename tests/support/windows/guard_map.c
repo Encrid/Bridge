@@ -11,7 +11,8 @@
 /*
 ** The addresses that the heap gives out, 1 time each. A block takes the next
 ** ones, so 1 call of the system makes it and 1 call takes its pages away. No
-** later block gets the addresses of a freed one.
+** later block gets the addresses of a freed one. A block of GUARD_VAST bytes or
+** more has addresses of its own, and its free gives them back.
 */
 constexpr size_t ROOM = (size_t)1 << 44;
 
@@ -31,20 +32,30 @@ static BOOL CALLBACK open_room([[maybe_unused]] INIT_ONCE *o,
     return (TRUE);
 }
 
-uint8_t *guard_map(size_t len)
+uint8_t *guard_map(size_t len, size_t has)
 {
+    uint8_t *base = nullptr;
     size_t at;
 
+    if (len >= GUARD_VAST)
+        base = VirtualAlloc(nullptr, len + guard_page(), MEM_RESERVE,
+            PAGE_NOACCESS);
+    if (len >= GUARD_VAST)
+        return (base ? VirtualAlloc(base, has, MEM_COMMIT, PAGE_READWRITE)
+            : nullptr);
     InitOnceExecuteOnce(&once, open_room, nullptr, nullptr);
     if (!room || len > ROOM / 2)
         return (nullptr);
     at = atomic_fetch_add(&used, len + guard_page());
     if (at > ROOM / 2)
         return (nullptr);
-    return (VirtualAlloc(room + at, len, MEM_COMMIT, PAGE_READWRITE));
+    return (VirtualAlloc(room + at, has, MEM_COMMIT, PAGE_READWRITE));
 }
 
 void guard_unmap(uint8_t *base, size_t len)
 {
-    VirtualFree(base, len, MEM_DECOMMIT);
+    if (len >= GUARD_VAST)
+        VirtualFree(base, 0, MEM_RELEASE);
+    else
+        VirtualFree(base, len, MEM_DECOMMIT);
 }

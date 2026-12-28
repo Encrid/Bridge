@@ -145,7 +145,8 @@ static void pass_sizes(posed_t *p)
 static void pass_pad(posed_t *p, bool ring)
 {
     bridge_module_config_t *c = &p->a.cfg;
-    const uint32_t at = ring ? (152 + c->scratch + 7) & ~7u : 152;
+    const uint32_t at = ring ? (BRIDGE_HEADER_SPLIT + c->scratch + 7) & ~7u
+        : BRIDGE_HEADER_SPLIT;
 
     *(ring ? &c->log_ring : &c->scratch) = UINT32_MAX - at
         - rules_below(&p->r, 7);
@@ -166,13 +167,13 @@ static void pass_ring(posed_t *p)
 
 /*
 ** No record fits in the ring. The checks before are at their most in 1 trial of
-** 2: the private memory, whose scratch arena begins at byte 152, ends at the
-** last granule that 32 bits can reach, and the changes are UINT32_MAX bytes.
+** 2: the private memory, whose scratch arena begins after the header, ends at
+** the last granule that 32 bits can reach, and the changes are UINT32_MAX bytes.
 */
 static void shorten_ring(posed_t *p)
 {
     bridge_module_config_t *c = &p->a.cfg;
-    const uint32_t ring = (152 + c->scratch + 7) & ~7u;
+    const uint32_t ring = (BRIDGE_HEADER_SPLIT + c->scratch + 7) & ~7u;
 
     c->log_ring = 1 + rules_below(&p->r, 31);
     if (rules_below(&p->r, 2)) {

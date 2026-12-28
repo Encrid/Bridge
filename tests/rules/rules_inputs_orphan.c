@@ -78,23 +78,13 @@ static void hear(void *ud, const bridge_record_t *r)
 
 /*
 ** The type that a field needs is not in the world: nothing held it, so it ended.
-** The text names it without its namespace, which is that of the type with the
-** field.
 */
 static bool has_ended(const orphans_t *o)
 {
-    const char *of = strstr(heard, "type '");
-    const char *field = strstr(heard, "its descriptor says '");
-    char space[NAME];
-    char bare[NAME];
     char name[2 * NAME];
 
-    if (!of || !field || sscanf(of, "type '%127[^:']", space) != 1
-        || sscanf(field, "its descriptor says '%127[^']", bare) != 1)
-        return (false);
-    (void)snprintf(name, sizeof(name), "%s:%s", space, bare);
-    return (plan_find_type(o->w, strchr(bare, ':') ? bare : name)
-        == UINT32_MAX);
+    return (plan_read_missing(heard, name, sizeof(name))
+        && plan_find_type(o->w, name) == UINT32_MAX);
 }
 
 /*

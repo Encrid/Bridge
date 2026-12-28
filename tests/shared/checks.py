@@ -146,7 +146,7 @@ def cuts(files, _):
         falses = [case.get('false', []), *(row.get('false', []) for row in rows)]
         for one in [one for each in falses for one in (each if isinstance(each, list) else [each])]:
             text = ' '.join(one.get('run', [])) if isinstance(one, dict) else one
-            picks += re.findall(r' --cut (\w+)', text)
+            picks += re.findall(r' --cut (\w+)', text) + re.findall(r' (?:guarded|fenced|hedged|walled) .* (\w+)$', text)
     used = {name for path, text in files.items() if path.startswith('src/') and path != 'src/bridge/bridge_cut.h'
             for name in re.findall(r'\bBRIDGE_CUT\((\w+)\)', text)}
     faults = ['the cut %s is selected by no run' % name for name in listed if name not in picks]

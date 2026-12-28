@@ -86,7 +86,8 @@
 **   singleton, if it is in a block.
 ** - j <lines>: 5 numbers for each line: an observer or 0, a system, a level,
 **   the place of the text from the start of the scratch arena, and its length.
-**   The system sa writes them in the ring as they are:
+**   The system sa writes them in the ring as they are, and a level of 256
+**   sets the head of the ring to the place:
 **   tests/modules/planned_lines.c.
 ** - h <when> <entry> <words>: 1 late call of alloc or of find, in the system sa
 **   or in shutdown: tests/modules/planned_late.c.
@@ -95,8 +96,9 @@
 **   what a limit can bound: tests/modules/planned_use.c.
 ** A list is "-", or numbers that a comma parts. A term is
 ** <type>.<access>.<operator>, and a target term adds 16 times its field to its
-** operator. A type, a system and an observer are each named by their place in
-** the plan.
+** operator. A term adds 256 times a count to its access: it comes so many times
+** more. A type, a system and an observer are each named by their place in the
+** plan.
 */
 constexpr uint32_t PLAN_LINES = 32;
 constexpr uint32_t PLAN_LINE = 320;
@@ -241,6 +243,18 @@ int plan_open_seeded(plan_world_t *p);
 uint32_t plan_find_type(bridge_world_t *w, const char *name);
 bool plan_is_stopped(bridge_world_t *w, const char *identity);
 
+/*
+** 2 modules, pa and pb. The files of an instance and of the next one differ, so
+** each has its own library.
+*/
+extern const char *const plan_who[2];
+
+plan_module_t plan_pair(uint32_t i, bool next);
+int plan_reload(plan_world_t *p, const plan_t *plan, const plan_module_t *m,
+    uint32_t count);
+bool plan_open_one(plan_world_t *w, uint32_t i, const plan_t *p, uint64_t *ids,
+    uint32_t count);
+
 void plan_add(plan_t *p, const char *format, ...);
 void plan_hear(void *ud, const bridge_record_t *r);
 void plan_trace(void *ud, const bridge_trace_t *t);
@@ -248,5 +262,8 @@ void plan_forget(void);
 bool plan_said(const char *text);
 uint32_t plan_count_text(const char *text);
 uint32_t plan_count_said(const char *text, const char *identity);
+uint32_t plan_find_told(const plan_heard_t *h, const char *told, uint64_t id,
+    uint32_t *name);
+bool plan_read_missing(const char *text, char *name, size_t len);
 
 #endif

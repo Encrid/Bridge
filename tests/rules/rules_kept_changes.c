@@ -195,7 +195,8 @@ bool rules_changes(rules_try_t *t)
     for (uint32_t i = 0; ok && i < 96; i++)
         ok = (rules_below(&r, 6) || kept_age(&s.w, &r, t)) && step(&s, &r, t);
     ok = ok && copy(&s, t) && fill(t) && changes_open_late(&r, t)
-        && changes_move_nothing(t) && kept_exact(&r, t);
+        && changes_move_nothing(t) && kept_exact(&r, t)
+        && kept_vast(&r, t);
     if (ok && !s.emptied)
         ok = kept_fail(t, "no sparse set lost its last row");
     plan_close(&s.w);

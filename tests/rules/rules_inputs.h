@@ -53,6 +53,7 @@ void inputs_judge(bridge_world_t *w);
 void inputs_judge_tick(bridge_world_t *w);
 void inputs_break(const char *law, uint64_t is, uint64_t due);
 uint8_t *inputs_take(bridge_world_t *w, int64_t *len);
+void inputs_judge_empty(bridge_world_t *w);
 void inputs_track(const bridge_world_t *w, bool tracks);
 void inputs_note_apply(const bridge_world_t *w);
 void inputs_stay(void);

@@ -16,20 +16,23 @@
 ** Worlds that use a budget, or a list of the host, to its last place. The test
 ** build has no byte after a block, so a walk that goes 1 place too far ends the
 ** rule: docs/extern/bridge.h.md, *Budgets*. Each world here has the size that
-** puts the end of 1 array at the end of its block, which has steps of 8 bytes.
+** puts the end of 1 array at the end of its block: KEPT_STEP of rules_kept.h. The
+** world of 1 table has 4 places for its tables, of 4 bytes or a multiple of it.
 */
 constexpr uint32_t EXACT_PAIRS = 64;
 constexpr uint32_t EXACT_SYSTEMS = 64;
 constexpr uint32_t EXACT_OWN = 4;
-constexpr uint32_t EXACT_MOST = 64 * 8;
+constexpr uint32_t EXACT_IDS = 64;
+constexpr uint32_t EXACT_MOST = EXACT_IDS * 8;
 constexpr uint32_t EXACT_PAGE = 1 << 16;
-constexpr uint32_t EXACT_SCRATCH = 152;
 constexpr uint32_t EXACT_TYPES = 4;
 constexpr uint32_t EXACT_LAYOUT = 4;
 constexpr uint32_t EXACT_TEXTS = 64;
 constexpr uint32_t EXACT_HEARD = 32;
 constexpr uint32_t EXACT_MOST_PAIRS = (1u << 31) - 1;
 constexpr uint64_t EXACT_BLOCK = 1ull << 30;
+static_assert(EXACT_PAIRS % KEPT_STEP == 0 && EXACT_SYSTEMS % KEPT_STEP == 0
+    && EXACT_IDS % KEPT_STEP == 0 && EXACT_PAGE % HOST_TESTS_GRANULE == 0);
 
 static const char ME[] = "pa:one@0.1.0";
 
@@ -246,6 +249,7 @@ static bool try_tables(rules_try_t *t)
         && !bridge_run_phase(w.h.w, "update")
         && plan_count_text("ran") == 1
         && bridge_table_types(w.h.w, 4, types, 2) == -1
+        && bridge_table_types(w.h.w, 0, types, 2) == -1
         && match_guarded(w.h.w, e[1].type, ids[0]);
     plan_close(&w);
     return (ok || refuse(t, "a world with all of its tables in use"));
@@ -398,7 +402,7 @@ static bool try_ids(rules_rng_t *r, bool moves, rules_try_t *t)
     static exact_ids_t x;
     bool ok;
 
-    x.entities = 64 * (1 + rules_below(r, 8));
+    x.entities = EXACT_IDS * (1 + rules_below(r, 8));
     x.direct = 1 + moves;
     ok = open_ids(&x, moves ? 1 + rules_below(r, 3)
         : (uint32_t)BRIDGE_DELETE)
@@ -414,7 +418,7 @@ static void set_page(bridge_module_config_t *cfg, void *ud)
 
     cfg->log_ring = 1024;
     cfg->spans = need ? need : 8;
-    cfg->scratch = EXACT_PAGE - EXACT_SCRATCH - 1024 - cfg->spans;
+    cfg->scratch = EXACT_PAGE - BRIDGE_HEADER_SPLIT - 1024 - cfg->spans;
 }
 
 static int load_spans(uint32_t *need, rules_try_t *)
@@ -448,8 +452,9 @@ static bool try_spans(rules_try_t *t)
 {
     uint32_t need = 0;
 
-    if (load_spans(&need, t) != 1 || !need)
-        return (refuse(t, "no count of the bytes of the spans"));
+    if (load_spans(&need, t) != 1 || !need || need % 8)
+        return (refuse(t, "no count of the bytes of the spans, in steps of "
+            "8"));
     return (!load_spans(&need, t) || refuse(t, "spans with no byte to spare"));
 }
 

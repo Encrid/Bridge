@@ -156,8 +156,6 @@ static const cuts_entry_t CUTS[] = {
     { "reload_group_field", "swaps --seeds 1" },
     { "reload_holds_old", "swaps --seeds 1" },
     { "reload_left", "swaps --seeds 1" },
-    { "replaced_stays", "versions --seeds 4" },
-    { "replaced_rows", "versions --seeds 1 --from 2" },
     { "gaps_of_types", "swaps --seeds 1" },
     { "moved_names_moved", "swaps --seeds 1" },
     { "reload_config", "swaps --seeds 1" },

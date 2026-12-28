@@ -47,21 +47,17 @@ static int load_me(plan_world_t *w, uint32_t i, bool reload, bool acts)
 
 static int reload_both(plan_world_t *w)
 {
-    static plan_stated_t s[2];
-    bridge_artifact_t a[2];
-    plan_t p = {};
+    plan_module_t m[2];
+    plan_t p[2] = {};
 
-    plan_add(&p, "f pa:T 4");
-    plan_add(&p, "e 7 0 0 0 1 0 4 0 0 0 -");
     for (uint32_t i = 0; i < 2; i++) {
-        const plan_module_t m = { .identity = ME[i], .file = FILES[i],
+        plan_add(&p[i], "f pa:T 4");
+        plan_add(&p[i], "e 7 0 0 0 1 0 4 0 0 0 -");
+        m[i] = (plan_module_t){ .identity = ME[i], .file = FILES[i],
             .grants = TYPE, .grant_count = 1, .guarded = true,
             .reload = true };
-
-        plan_state(&s[i], w, &p, &m);
-        a[i] = s[i].a;
     }
-    return (bridge_reload(w->h.w, a, 2));
+    return (plan_reload(w, p, m, 2));
 }
 
 static bool open_world(plan_world_t *w, enum stops_call call)
@@ -109,23 +105,20 @@ static int make_call(plan_world_t *w, enum stops_call call)
 */
 static bool try_group(plan_world_t *w, uint32_t first, rules_try_t *t)
 {
-    static plan_stated_t s[2];
-    bridge_artifact_t a[2];
-    plan_t p = {};
+    plan_module_t m[2];
+    plan_t p[2] = {};
 
-    plan_add(&p, "f pa:T 4");
     for (uint32_t i = 0; i < 2; i++) {
         const bool bad = i == first;
-        const plan_module_t m = { .identity = bad ? BAD : ME[0],
+
+        plan_add(&p[i], "f pa:T 4");
+        m[i] = (plan_module_t){ .identity = bad ? BAD : ME[0],
             .file = bad ? "planned-four" : FILES[0], .grants = TYPE,
             .grant_count = !bad, .reads = TYPE, .read_count = bad,
             .failures = bad, .guarded = true, .fails = bad, .reload = true };
-
-        plan_state(&s[i], w, &p, &m);
-        a[i] = s[i].a;
     }
     plan_forget();
-    return ((bridge_reload(w->h.w, a, 2) == 1 && !strcmp(plan_heard.error,
+    return ((plan_reload(w, p, m, 2) == 1 && !strcmp(plan_heard.error,
         STOPPED)) || kept_fail(t, "a stopped world does not refuse a group: "
         "\"%s\"", plan_heard.error));
 }

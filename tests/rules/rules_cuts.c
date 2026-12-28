@@ -137,7 +137,8 @@ bool rules_cuts_third(rules_try_t *t)
 ** Seed n is part n of a range of the parts, with 1 of 4 of its seeds, and at
 ** least 2, or with those of its heap, or with all if each seed selects another
 ** fault. The rule memory needs a build whose calls of the system fail, so its
-** parts do not run here.
+** parts do not run here. A flag names a cut that ends the program in the part,
+** and then the seed fails.
 */
 static bool run_part(rules_try_t *t, uint32_t from, uint32_t count)
 {
@@ -155,7 +156,8 @@ static bool run_part(rules_try_t *t, uint32_t from, uint32_t count)
         p->each ? p->seeds : few);
     last += t->seed == count;
     rules_need("the last part of the range", last);
-    if (!strcmp(p->rule, "memory") || !run_whole(words, "none"))
+    if (!strcmp(p->rule, "memory") || !(t->flag ? run_cut(words, t->flag,
+        false) : run_whole(words, "none")))
         return (true);
     snprintf(t->why, sizeof(t->why), "%s fails in the heap with guard pages",
         words);

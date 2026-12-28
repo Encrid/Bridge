@@ -14,14 +14,22 @@ void planned_add_lines([[maybe_unused]] const test_api_t *api,
         planned.line_count], 5 * (PLANNED_LINES - planned.line_count)) / 5;
 }
 
-/* Puts line i in the ring, with a place that counts from the scratch arena. */
+/*
+** Puts line i in the ring, with a place that counts from the scratch arena. A
+** line of the level 256 is none: it sets the head of the ring to its place.
+*/
 static void put_line(const test_api_t *api, uint32_t i)
 {
     const uint32_t *w = planned.lines_raw[i];
     bridge_header_t *h = test_get_header(api);
-    bridge_log_record_t *r = (bridge_log_record_t *)(api->private_base
-        + h->ring) + h->ring_head++ % h->ring_len;
+    bridge_log_record_t *r;
 
+    if (w[2] == 256) {
+        h->ring_head = w[3];
+        return;
+    }
+    r = (bridge_log_record_t *)(api->private_base + h->ring) + h->ring_head++
+        % h->ring_len;
     *r = (bridge_log_record_t){ .barriers = i + 1000, .place = i + 2000,
         .system = w[1], .observer = (uint8_t)w[0], .level = (uint8_t)w[2],
         .text = h->scratch + w[3], .len = w[4], .arg = { i + 3000, w[3] } };

@@ -525,11 +525,9 @@ def unended(claims):
 
 def stopped(config, run):
     ends, _, mine = run
-    if mine[WROTE]:
-        return 'wrote into the build output %s' % ', '.join(mine[WROTE])
-    if any(end is None for end, _ in ends):
-        return UNENDED + '%d seconds' % config['test']['timeout']
-    return None
+    late = UNENDED + '%d seconds' % config['test']['timeout'] if any(end is None for end, _ in ends) else ''
+    wrote = 'wrote into the build output %s' % ', '.join(mine[WROTE]) if mine[WROTE] else ''
+    return ', and '.join(one for one in (late, wrote) if one) or None
 
 
 def answered(config, group, broken, run, rows, order):

@@ -271,7 +271,7 @@ static bool ask_less(rules_rng_t *r, rules_try_t *t)
 /* The regions of the private memory end at the byte of ud: bridge_abi.h.md. */
 static void end_at(bridge_module_config_t *cfg, void *ud)
 {
-    const uint32_t ring = (152 + cfg->scratch + 7) & ~7u;
+    const uint32_t ring = (BRIDGE_HEADER_SPLIT + cfg->scratch + 7) & ~7u;
 
     cfg->spans = *(const uint32_t *)ud - ((ring + cfg->log_ring + 7) & ~7u);
 }

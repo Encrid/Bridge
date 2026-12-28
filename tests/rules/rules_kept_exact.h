@@ -20,4 +20,7 @@ bool kept_misstated(rules_try_t *t);
 /* The world of tests/rules/rules_kept_rounds.c, for the part workers. */
 bool kept_rounds(rules_rng_t *r, rules_try_t *t);
 
+/* The world of tests/rules/rules_kept_vast.c, for the part changes. */
+bool kept_vast(rules_rng_t *r, rules_try_t *t);
+
 #endif

@@ -49,7 +49,7 @@ static void keep_tables(host_t *h, [[maybe_unused]] void *ud)
 }
 
 /*
-** The private memory begins with 152 bytes, and ends with the spans at the end
+** The private memory begins with the header, and ends with the spans at the end
 ** of a granule. So a write after them is no write into the module.
 */
 static void set_spans(bridge_module_config_t *cfg, void *ud)
@@ -57,8 +57,8 @@ static void set_spans(bridge_module_config_t *cfg, void *ud)
     const outgrown_t *s = ud;
 
     cfg->spans = s->spans;
-    cfg->scratch = 2 * (uint32_t)HOST_TESTS_GRANULE - 152 - cfg->log_ring
-        - ((s->spans + 7) & ~7u);
+    cfg->scratch = 2 * (uint32_t)HOST_TESTS_GRANULE
+        - BRIDGE_HEADER_SPLIT - cfg->log_ring - ((s->spans + 7) & ~7u);
 }
 
 /*

@@ -94,6 +94,7 @@ typedef struct {
     bool valued[PLANNED_WATCHERS];
     uint32_t watcher_count;
     uint32_t term_size;
+    uint32_t repeats;
     planned_call_t calls[PLANNED_CALLS];
     uint32_t call_count;
     uint32_t raw_count;

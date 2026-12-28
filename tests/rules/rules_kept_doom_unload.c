@@ -208,23 +208,6 @@ static void leave(gone_t *s)
     settle(s, false);
 }
 
-/* The record of the leave of a value, and how many there are. */
-static uint32_t find_told(const gone_t *s, uint32_t e, uint32_t k,
-    uint32_t *name)
-{
-    const plan_record_t *p = plan_heard.r;
-    const char told[] = { 't', 'o', 'l', 'd', ' ', (char)('a' + k), '\0' };
-    uint32_t n = 0;
-
-    for (uint32_t i = 0; i + 1 < plan_heard.count && i + 1 < PLAN_HEARD; i++) {
-        if (strcmp(p[i].text, told) || p[i].arg[1] != (uint32_t)s->ids[e])
-            continue;
-        n++;
-        *name = p[i + 1].arg[1];
-    }
-    return (n);
-}
-
 /* Each value that the step took is told as it was, and each other one stays. */
 static bool judge(const gone_t *s, const bool (*had)[2], rules_try_t *t)
 {
@@ -236,7 +219,9 @@ static bool judge(const gone_t *s, const bool (*had)[2], rules_try_t *t)
         const bool goes = had[e][k] && !s->has[e][k];
         uint64_t now[2] = {};
         uint32_t name = 0;
-        const uint32_t times = find_told(s, e, k, &name);
+        const char told[] = { 't', 'o', 'l', 'd', ' ', (char)('a' + k), 0 };
+        const uint32_t times = plan_find_told(&plan_heard, told, s->ids[e],
+            &name);
         const int got = bridge_read_value(s->w.h.w, s->ids[e], s->types[k],
             (bridge_buffer_t){ now, sizeof(now) });
 
