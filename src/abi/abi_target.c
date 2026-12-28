@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "abi_subscribe.h"
+#include "bridge_cut.h"
 
 static bool is_target(const subscribing_t *g, uint32_t i)
 {
@@ -43,7 +44,8 @@ static int check_one(subscribing_t *g, uint32_t i)
         return (abi_refuse(g->m, "term %u of system '%s': a target term "
             "follows the closest earlier term that is not one, and there is "
             "none", i, g->name));
-    g->s->term[i].follows = h - 1;
+    g->s->term[i].follows = (h - 1) & (BRIDGE_CUT(follows_narrow)
+        ? UINT16_MAX : UINT32_MAX);
     return (check_holder(g, i, h - 1));
 }
 

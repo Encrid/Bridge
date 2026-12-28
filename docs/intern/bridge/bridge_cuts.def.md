@@ -193,3 +193,7 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places.
 | `low_passes` | An apply takes an id range whose first place to look is after a free id. |
 | `work_told` | The first barrier after an apply visits only the modules that the image tells of. |
 | `declare_rival` | A refused reload does not find the holder of a type if only the module that reloads declares that holder. |
+| `ring_exact` | The log ring of a module has as many lines as its bytes hold, also if that is no power of 2. |
+| `follows_narrow` | The place of the term that a target term follows is kept in 16 bits. |
+| `owned_narrow` | The end of the owned ranges is counted in 32 bits, from the start of the private memory. |
+| `runs_narrow` | The modules and the workers are added in 32 bits, so the order of the queues can have no room. |

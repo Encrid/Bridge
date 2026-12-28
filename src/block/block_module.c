@@ -63,6 +63,7 @@ static void write_owned(bridge_header_t *h, const module_t *m)
         + 4ull * h->types * h->tables + 20ull * h->types + 4u + 8u * count;
     uint32_t i = 0;
 
+    end *= !(BRIDGE_CUT(owned_narrow) & (m->spans + end > UINT32_MAX));
     if (end > m->spans_len)
         return;
     owned[0] = count;

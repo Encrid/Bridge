@@ -310,6 +310,7 @@ The table ids are `tables`, plus `sparse_sets` when it is a count, plus 1. The h
 So the table ids are at most 2147483648 times `table_hash_fill`, divided by 100 and rounded down: 1073741824 at a fill of 50.
 `tables` is at most that number, less the sparse sets and 1. `bridge_create` refuses more, with a record.
 
+`types` is at most 1073741760, and `references` at most 4294967294.
 A type that two modules declare counts once. A reload does not need room for the systems of a module two times.
 While a reload moves the rows of a component to a new layout, the component counts two times against `types`.
 
@@ -2174,7 +2175,8 @@ Each record of Bridge has the level `BRIDGE_ERR`, unless its group tells another
 - `[ranges] ranges <index> and <index> share the id <index>`
 - `[budget] <key> is unset`
 - `[budget] <key> of <number> is more than an offset of 32 bits can reach`
-- `[budget] types of <number>, rounded up to a multiple of 64, is more than a count of 32 bits holds`
+- `[budget] types of <number>, rounded up to a multiple of 64, with four bytes for each, is more than a count of 32 bits holds`
+- `[budget] references of <number>, with the entry 0, is more than a count of 32 bits holds`
 - `[budget] tables, sparse_sets and 2 times types come to <number>, which is more than a count of 32 bits holds`
 - `[budget] tables and sparse_sets come to <count> table ids, and a table_hash_fill of <number> holds at most <count>`
 - `[budget] <key> is <number>, which is neither a count nor none`
