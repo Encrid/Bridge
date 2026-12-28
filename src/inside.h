@@ -408,6 +408,7 @@ struct bridge_world {
     module_t *work;
     const module_t *writer;
     bool work_mixed;
+    bool work_told;
     uint64_t places;
     uint32_t max_modules;
     bool profile;

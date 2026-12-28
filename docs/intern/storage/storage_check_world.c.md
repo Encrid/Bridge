@@ -22,7 +22,7 @@ A delta joins to a whole image first, so the same checks read it.
 | Fact | Check |
 | --- | --- |
 | The kinds, the ids and the sizes of the types, the modules, the systems | The same as in this world, in `docs/intern/storage/storage_restore_manifest.c.md`. |
-| `high`, the free list, the place of each entity | Each entry is walked: `docs/intern/storage/storage_check_index.c.md`. |
+| `high`, the free list, the place and the generation of each entity, `low` of each id range | Each entry is walked: `docs/intern/storage/storage_check_index.c.md`. |
 | The husks | Only a live entity is one: the same file. |
 | The free tables, the kept tables, the names, the matches of the systems | Each list is walked: `docs/intern/storage/storage_check_tables.c.md`. |
 | The rows and the set of a table | `docs/intern/storage/storage_restore_tables.c.md` and `docs/intern/storage/storage_restore_set.c.md`. |
@@ -37,7 +37,7 @@ A wrong value of these facts does no harm to the memory, so nothing counts them:
 - The stamps, the ticks, `emptied`, `turns` and the counts of failures. They only move the time of a filter, of a free or of a stop.
 - `lead_rows` of a system. The next publish of its module sets it again.
 - The spare bit of the entry 0. No id range holds the index 0, so nothing reads the bit.
-- `low` of an id range. A range takes only ids that are spare, and `low` stays inside the range.
+- `working` of a module. The first barrier after the apply finds the modules that have work: `docs/intern/block/block_apply.c.md`, *The first apply after an image*.
 - A held entry that no module holds. Its index is lost to the budget until the next image.
 
 ## Functions
