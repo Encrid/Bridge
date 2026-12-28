@@ -1677,6 +1677,8 @@ The result is -1 with a null `at`, if the call cannot write, or after the world 
 
 The world must have the modules of the image in the same order, with their types at the same storage ids.
 The systems can be in another order: the apply puts them in the order of the image.
+Each system must have the terms that it has in the world of the image. The image holds the tables that the system matches there.
+With other terms, Bridge can refuse the image.
 
 An image does not hold the config of a module. If a module of this world states more `spawns`, the next barrier gives it the ids that lack.
 If it states fewer, or a smaller `changes`, the image can have more ids or changes than the module has room for. Then Bridge refuses it.
@@ -2328,6 +2330,14 @@ The bytes of an image or of a joined delta can be damaged:
 - `a table breaks a rule of the tables`
 - `an id range takes from outside its range`
 - `its header holds other ticks than its world`
+
+Such a reason can also come from an image with no damage, if a reload changed the modules of this world. Examples are:
+
+- A module breaks a rule of the modules, if it now states fewer `spawns` or its systems have other terms.
+- A system does not list the tables it matches, if it now has other terms.
+- A system breaks a rule of the systems, if it now has no terms.
+- A queue is longer than its room, if its module now states a smaller `changes`.
+- A queued change breaks a rule of its op, if its module can no longer write the type.
 
 The host can be out of memory:
 
