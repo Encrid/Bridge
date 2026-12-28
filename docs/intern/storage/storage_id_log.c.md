@@ -12,6 +12,9 @@ The ids added at or after `since` are thus a tail of the block. The rest of the 
 
 `ids_log` holds the count of ids added since the load, the last restore, or the clone of a worker.
 It also holds a ring of the last 16 refills that added ids. Each entry holds the tick of the refill and the count before it.
+
+`count` of the ring has 64 bits. A count that comes back to 0 would hide the older entries, and the tail would be too short.
+No claim reaches 2^32 refills, and no setting of the test build moves this count.
 `tick` is the tick of the last change that a delta cannot send as a tail.
 These changes are a refill that returns ids, and a restore.
 

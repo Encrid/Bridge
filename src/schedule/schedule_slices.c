@@ -86,5 +86,6 @@ int schedule_room_slices(bridge_world_t *w)
     if (!handed || !callers || !slices || !pool_make_room(w->pool,
         (uint32_t)jobs))
         return (1);
-    return (storage_hold_runs(w->storage, w->max_modules + w->worker_count));
+    return (storage_hold_runs(w->storage, (size_t)w->max_modules
+        + w->worker_count));
 }

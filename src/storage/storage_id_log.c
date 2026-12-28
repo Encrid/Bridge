@@ -21,7 +21,7 @@ void storage_note_ids(module_t *m, uint32_t tick, uint32_t added)
 uint32_t storage_ids_tail(const module_t *m, uint32_t since)
 {
     const ids_log_t *l = &m->ids_log;
-    uint32_t n = l->count < IDS_LOG ? l->count : IDS_LOG;
+    uint32_t n = l->count < IDS_LOG ? (uint32_t)l->count : IDS_LOG;
     uint32_t from = l->added;
     uint32_t k = 0;
     uint32_t at;
@@ -29,7 +29,7 @@ uint32_t storage_ids_tail(const module_t *m, uint32_t since)
     if (is_since(l->tick, since))
         return (m->id_count);
     while (k < n) {
-        at = (l->count - 1u - k) % IDS_LOG;
+        at = (uint32_t)((l->count - 1u - k) % IDS_LOG);
         if (!is_since(l->ticks[at], since))
             break;
         from = l->from[at];
