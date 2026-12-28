@@ -3,6 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bridge_cut.h"
 #include "storage_delta.h"
 #include "storage_marks.h"
 
@@ -29,7 +30,7 @@ static uint64_t get_bit(bit_runs_t *b, const uint8_t *base, uint32_t was,
         read_bit_run(b);
     if (b->bits && i >= b->first && i < b->end)
         return (b->bits[i - b->first] & 1u);
-    if (i >= was)
+    if (i >= was + BRIDGE_CUT(bits_past))
         return (0);
     memcpy(&word, base + 8u * (i / 64u), 8);
     return (word >> (i % 64u) & 1u);

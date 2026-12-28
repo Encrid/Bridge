@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "abi_subscribe.h"
+#include "bridge_cut.h"
 
 static uint32_t get_mask_bytes(uint32_t terms)
 {
@@ -25,7 +26,7 @@ int abi_room_removed(subscribing_t *g)
         size += (s->term[i].size + 7ull) & ~7ull;
     }
     s->pending_room = (uint32_t)(g->m->spans_len / (sizeof(bridge_trigger_t)
-        + size));
+        + size * !BRIDGE_CUT(removed_room)));
     s->removed_size = size;
     s->removed = calloc(s->pending_room + 1, size);
     if (s->removed)

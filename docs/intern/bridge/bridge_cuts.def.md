@@ -174,3 +174,15 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places.
 | `restore_turned` | An apply takes the systems of a module in any order. |
 | `index_past` | The index past `high` keeps what the world held before an apply. |
 | `change_worker` | A change in the queue of a slice names a type by the old slots of that slice. |
+| `change_narrow` | The room for a change counts only the low 32 bits of its size, so a change of 4 GiB is taken. |
+| `removed_room` | The room for the removed values of an observer counts only the trigger of each, and not the bytes of its values. |
+| `cells_typed` | A take does not see that a type took another size or other lists, so its delta holds the changed cells only. |
+| `workers_stay` | The slices of a module that goes still count for the room of the jobs. |
+| `kept_twice` | An empty table that is a kept one enters the list of the kept tables again. |
+| `unborn_dead` | After an apply, the index shows an entry that no entity had as one whose entity is dead. |
+| `ids_idle` | A module that got no new id is told as one that got other ids, so the next delta holds all of them. |
+| `idle_works` | Each module and each slice of the work list stays there, also with nothing to do. |
+| `none_short` | A module that states no spawns is no longer marked as short of ids after its next refill. |
+| `given_names` | An id that a module gives back stays in the fields that name it. |
+| `worker_taken` | The check of an image skips the slices, so an image can name 1 id 2 times in the ids of a slice. |
+| `bits_past` | The join reads the toggle of the first new row from the base, past the rows of the base. |

@@ -3,6 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bridge_cut.h"
 #include "storage_image.h"
 #include "storage_page.h"
 
@@ -10,6 +11,8 @@ void storage_note_ids(module_t *m, uint32_t tick, uint32_t added)
 {
     ids_log_t *l = &m->ids_log;
 
+    if (!added && BRIDGE_CUT(ids_idle))
+        l->tick = tick;
     if (!added)
         return;
     l->ticks[l->count % IDS_LOG] = tick;

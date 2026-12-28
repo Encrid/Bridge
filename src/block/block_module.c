@@ -23,7 +23,7 @@ int block_refill(bridge_world_t *w, module_t *m)
         memmove(m->ids, m->ids + m->id_next, kept * sizeof(*m->ids));
     m->id_next = 0;
     m->id_count = kept;
-    if (!want)
+    if (!want && !BRIDGE_CUT(none_short))
         return (0);
     m->id_count += storage_reserve(w->storage, m->range,
         m->ids + kept, want - kept);

@@ -3,6 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bridge_cut.h"
 #include "storage.h"
 #include "storage_reach.h"
 #include "storage_read.h"
@@ -11,12 +12,13 @@ void storage_rebuild_index(storage_t *r)
 {
     const bridge_entity_t *p;
     bridge_entity_t *shown = r->w->index;
+    uint32_t born = 1u - BRIDGE_CUT(unborn_dead);
 
     memset(shown, 0, sizeof(*shown) * r->w->entities);
     for (uint32_t e = 1; e < r->high; e++) {
         p = &r->index[e];
         if (p->table == DEAD || (!p->table && p->row == HELD))
-            shown[e] = (bridge_entity_t){ 0, 0, p->generation > 1u ? DEAD
+            shown[e] = (bridge_entity_t){ 0, 0, p->generation > born ? DEAD
                 : 0 };
         else
             shown[e] = (bridge_entity_t){ p->table, p->row, p->generation };
