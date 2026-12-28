@@ -32,8 +32,9 @@ The texts are the name of the type and its descriptor. Then come the name of eac
 
 ## Limits
 
-The result of the entry has 32 bits. A description of more than 4 GiB would give a wrong size, and write nothing.
-A description has at most about 32 times the bytes of its descriptor. Thus that needs a descriptor, and a scratch arena, of more than 128 MiB.
+The result of the entry has 32 bits, and so has each place in a description. So `describe` gives 4294967295 for a longer one, which fits in no room.
+`bridge_describe` gives -1 for it.
+A description has at most about 32 times the bytes of its descriptor. Thus that needs a descriptor, and a scratch arena, of more than 128 MiB. No claim makes one: Bridge keeps more than 10,000,000 fields for it.
 
 ## Functions
 
