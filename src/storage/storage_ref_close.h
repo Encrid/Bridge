@@ -19,6 +19,13 @@ static inline bool is_living(const storage_t *r, uint32_t holder)
     return ((!holder) | (r->index[holder].table != DEAD));
 }
 
+static inline bool is_settled(const storage_t *r, uint32_t entry)
+{
+    const storage_ref_t *ref = &r->refs[entry];
+
+    return (ref->type == REF_FREE || is_alive(r, ref->target));
+}
+
 void storage_forget_held(storage_t *r);
 
 void storage_close_doom(storage_t *r);

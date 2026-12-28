@@ -18,6 +18,13 @@ side = "false"
 why = "If the pin fails, Bridge keeps the handle of the library open, so that the library stays: docs/intern/bridge/bridge_destroy.c.md, The libraries of the backends. A case that makes the pin fail keeps that handle, and test --leaks counts it as a leak."
 
 [[branches.exception]]
+path = "src/bridge/bridge_destroy.c"
+line = 86
+col = 9
+side = "false"
+why = "Only the cut pool_held makes it false: docs/intern/bridge/bridge_cuts.def.md. Its run keeps the pool, so it is a false case of tests/shared/cases/rules.toml, and test --branches runs no false case."
+
+[[branches.exception]]
 path = "src/config/config_field.c"
 line = 52
 col = 40
