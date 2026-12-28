@@ -624,7 +624,7 @@ The host states each field: zero is unset, and a load refuses it. A count of an 
 | `split` | How many slices a system of `BRIDGE_RUN_SPLIT` runs in, 1 to 255. 0 is unset, and means 1. |
 | `pad1` | 2 bytes of padding. |
 | `scratch` | The size of the scratch arena of the module, in bytes. |
-| `log_ring` | The size of the log ring of the module, in bytes: one record of 32 bytes at least. |
+| `log_ring` | The size of the log ring of the module, in bytes: one record of 32 bytes at least. The ring holds the largest power of 2 of records that this size has room for. |
 | `spans` | The size of the span region of the module, in bytes. Bridge rounds what the region must hold up to a multiple of 8. |
 | `spawns` | How many entity ids the module can take between two barriers, or `BRIDGE_NONE`. |
 | `persistent` | The share of the persistent arena of the module, in bytes, or `BRIDGE_NONE`. Bridge rounds the share up to a multiple of 8, and the rounded share must fit. |
