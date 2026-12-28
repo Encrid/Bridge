@@ -646,6 +646,14 @@ void spoil_note_work(rules_bytes_t b)
         set(&s, at, get(&s, at) | 1u);
 }
 
+void spoil_note_rest(rules_bytes_t b)
+{
+    spots_t s = { .at = (uint8_t *)spoil_body(b, SPOIL_CHANGES, &s.len) };
+
+    for (uint64_t at = 0; at + 40 <= s.len; at = pass_module(&s, at))
+        set(&s, at, get(&s, at) & ~1u);
+}
+
 void spoil_note_change(rules_bytes_t b, bool works)
 {
     spots_t s = { .at = (uint8_t *)spoil_body(b, SPOIL_CHANGES, &s.len) };

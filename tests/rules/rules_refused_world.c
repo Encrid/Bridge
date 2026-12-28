@@ -169,8 +169,10 @@ bool refused_open(refused_t *x, uint64_t seed, enum refused_world kind)
     }
     ok = !rules_open_with(&x->s, seed, RULES_SMALL, set) && refused_load(x)
         && grow_share(x);
+    if (!ok)
+        return (false);
     rules_find_types(&x->s);
-    ok = ok && refused_fill(x);
+    ok = refused_fill(x);
     rules_frame(&x->s);
     refused_forget(x);
     return (ok);

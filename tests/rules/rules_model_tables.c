@@ -87,6 +87,17 @@ static bool judge_column(const model_t *m, const bridge_table_row_t *row,
     return (true);
 }
 
+/* A table gives no column of a type that it does not hold. */
+static bool judge_none(const model_t *m, const bridge_table_row_t *row,
+    uint32_t k, rules_try_t *t)
+{
+    bridge_column_t c = {};
+
+    return (!bridge_read_column(m->w.h.w, row->table, m->types[k].type, &c)
+        || kept_fail(t, "table %u gives a column of type %u, which it does "
+            "not hold", row->table, k));
+}
+
 /* Each row is an entity that holds just the types of the table. */
 static bool judge_rows(const model_t *m, const bridge_table_row_t *row,
     uint32_t set, rules_try_t *t)
@@ -101,7 +112,8 @@ static bool judge_rows(const model_t *m, const bridge_table_row_t *row,
                 "%u", row->table, set, i, e));
     }
     for (uint32_t k = 0; ok && k < m->type_count; k++)
-        ok = !(set >> k & 1) || judge_column(m, row, k, t);
+        ok = set >> k & 1 ? judge_column(m, row, k, t)
+            : judge_none(m, row, k, t);
     return (ok);
 }
 

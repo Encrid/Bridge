@@ -517,16 +517,20 @@ bool rules_spoiled(rules_try_t *t)
     unsliced = t->seed % 4 != 2;
     /* It judges the marks of the rows, which an apply drops. */
     inputs_stay();
-    if (!ok)
+    if (!ok) {
         snprintf(t->why, sizeof(t->why), "no world: %.300s",
             rules_last_say());
-    for (uint32_t i = 0; ok && i < STEPS; i++)
+        refused_close(&x);
+        hold_libraries(false);
+        return (false);
+    }
+    for (uint32_t i = 0; i < STEPS; i++)
         advance(&x, i, false);
     if (unsliced)
         (void)bridge_unload(x.s.h.w, "sliced:sliced@0.1.0");
     b[0] = rules_take(x.s.h.w, -1);
     room = malloc(b[0].len > 0 ? (size_t)b[0].len : 1);
-    ok = ok && room;
+    ok = room != nullptr;
     x.s.since = (uint32_t)bridge_read_tick(x.s.h.w);
     ok = ok && spawn_bare(&x);
     for (uint32_t i = 0; ok && i < STEPS; i++)

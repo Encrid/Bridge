@@ -117,8 +117,8 @@ static bool walks(changes_t *s)
 
 /*
 ** A world with as many tables as it has room for, the last of them of a
-** sparse set. Only the table of T0 has rows that changed. An image of the
-** world with no table takes them all away, and the same edits give them again.
+** sparse set. Only the table of T0 has rows that changed. An image of the world
+** with no table takes them all away, and the same edits give the same again.
 */
 static bool fill(rules_try_t *t)
 {
@@ -138,17 +138,20 @@ static bool fill(rules_try_t *t)
     for (uint32_t i = 0; i < 3; i++)
         e[i] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, s.types[i ? 1 + i : 0],
             s.ids[i], &value };
-    ok = ok && none.at && !bridge_write(s.w.h.w, ME, e, 3)
-        && !bridge_apply_image(s.w.h.w, none.at, (uint64_t)none.len);
-    if (ok && !bridge_write(s.w.h.w, ME, e, 3))
-        n = bridge_read_changes(s.w.h.w, 0, list, CHANGES_SEEN);
-    for (int i = 0; i < n; i++)
-        rows += list[i].table && list[i].type == BRIDGE_CHANGED_ROWS;
+    for (uint32_t turn = 0; turn < 2; turn++) {
+        ok = ok && none.at && rows == turn && (!turn || !bridge_apply_image(
+            s.w.h.w, none.at, (uint64_t)none.len));
+        ok = ok && !bridge_write(s.w.h.w, ME, e, 3);
+        n = ok ? bridge_read_changes(s.w.h.w, 0, list, CHANGES_SEEN) : 0;
+        for (int i = 0; i < n; i++)
+            rows += list[i].table && list[i].type == BRIDGE_CHANGED_ROWS;
+    }
     ok = ok && rules_takes_own(s.w.h.w) && walks(&s);
     free(none.at);
     plan_close(&s.w);
-    return ((ok && rows == 1) || kept_fail(t, "a world with 1 table has %u "
-        "tables with rows that changed: %s", rows, plan_heard.error));
+    return ((ok && rows == 2) || kept_fail(t, "a world with 1 table has %u "
+        "tables with rows that changed, 1 in each of 2 turns: %s", rows,
+        plan_heard.error));
 }
 
 /* A second world that takes an image of the first lists the same. */

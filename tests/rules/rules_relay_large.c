@@ -250,6 +250,35 @@ static bool try_lost(plan_world_t *w, relay_trial_t *x, rules_try_t *t)
 }
 
 /*
+** An old enum counts up from a value below 0 to the most of int8_t, or 1 past
+** it, and only the first constant states its value.
+*/
+static bool try_count(plan_world_t *w, relay_trial_t *x, rules_try_t *t,
+    const uint32_t what[2])
+{
+    const uint32_t count = what[0] + INT8_MAX + 1 + what[1];
+    large_t l;
+    bool ok = take(&l, count);
+    char *at;
+
+    expect_tag(x);
+    if (ok) {
+        add_type(&l, "pl:T", "uint8_t");
+        at = begin(&l, "pl:X", 1, BRIDGE_ENUM);
+        at += snprintf(at, 32, "int8_t { c0 = -%u", what[0]);
+        for (uint32_t i = 1; i < count; i++)
+            at += snprintf(at, 32, ", c%u", i);
+        end(&l, at + snprintf(at, 32, " }"));
+    }
+    if (what[1])
+        snprintf(x->refusal, RELAY_TEXT, "type 'pl:X': its descriptor counts "
+            "up to a constant before '}' that the integer it is cannot hold");
+    ok = ok && call(w, x, &l, t);
+    drop(&l);
+    return (ok);
+}
+
+/*
 ** The losses of the first 11 fields take len bytes with no limit, and the ones
 ** of the other fields come after them. The text keeps the first 239 bytes.
 */
@@ -349,6 +378,8 @@ bool relay_try_large(plan_world_t *w, relay_trial_t *x, rules_try_t *t,
     ok = ok && try_empty(w, x, t, false) && try_empty(w, x, t, true);
     for (uint32_t i = 1; ok && i < 8; i++)
         ok = try_twice(w, x, t, i);
+    for (uint32_t i = 0; ok && i < 2; i++)
+        ok = try_count(w, x, t, (uint32_t[2]){ 1 + rules_below(r, 128), i });
     for (uint32_t i = 0; ok && i < 14; i++)
         ok = try_length(w, x, t, (uint32_t[2]){ 236 + i / 2, 11 + i % 2 });
     for (uint32_t i = 0; ok && i < 12; i++)

@@ -3,10 +3,12 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
 
 #include "rules_kept.h"
+#include "rules_spoiled.h"
 
 /*
 ** A system whose terms are sparse sets walks the smallest one, chosen again
@@ -289,6 +291,29 @@ static bool reload(leads_t *s, rules_rng_t *r, rules_try_t *t)
         plan_heard.error));
 }
 
+/*
+** The world takes its own image, in which no module tells of its work. A module
+** whose systems choose their lead at each barrier has work all the same, also
+** after a barrier that gives it nothing else to do.
+*/
+static bool rest(leads_t *s, rules_rng_t *r, rules_try_t *t)
+{
+    rules_bytes_t b = {};
+    bool ok;
+
+    if (s->writes % 2 == 0 || rules_below(r, 3))
+        return (true);
+    b = rules_take(s->w.h.w, -1);
+    ok = b.len > 0;
+    if (ok)
+        spoil_note_rest(b);
+    ok = (ok && !bridge_apply_image(s->w.h.w, b.at, (uint64_t)b.len)
+        && !bridge_run_phase(s->w.h.w, "present"))
+        || kept_fail(t, "no image without work: %s", plan_heard.error);
+    free(b.at);
+    return (ok);
+}
+
 bool rules_leads(rules_try_t *t)
 {
     static leads_t s;
@@ -317,7 +342,8 @@ bool rules_leads(rules_try_t *t)
         LEADS_IDS * 2)) || kept_fail(t, "no world: %s", plan_heard.error);
     ok = ok && judge_sets(&s, t);
     for (uint32_t f = 0; ok && f < LEADS_FRAMES; f++) {
-        ok = !f || f % LEADS_AGAIN || reload(&s, &r, t);
+        ok = (!f || f % LEADS_AGAIN || reload(&s, &r, t))
+            && rest(&s, &r, t);
         plan_forget();
         ok = ok && ((edit(&s, &r, 1 + rules_below(&r, 3))
             && !bridge_run_phase(s.w.h.w, "update")) || kept_fail(t,

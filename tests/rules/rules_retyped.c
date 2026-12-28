@@ -11,7 +11,18 @@
 #include "rules_spoiled.h"
 
 constexpr uint32_t TURNS = 7;
+constexpr uint32_t TYPES = 8;
 constexpr uint32_t SWAPS = 10;
+constexpr uint32_t HELD_TYPES = 6;
+constexpr uint32_t HELD = 5;
+
+/*
+** The sizes of the shapes, and the entities that the host keeps. There is a
+** table and a toggle type of 16 bytes, and one of each of 4 bytes. So a type
+** changes its kind and not its size if the turn moves by 2 or 4, or by 5 or 1.
+*/
+static const uint32_t SIZES[TYPES] = { 4, 16, 0, 16, 0, 4, 4, 8 };
+static uint64_t held[HELD_TYPES][HELD];
 
 static const char ME[] = "shape:shape@0.1.0";
 static const char *const FILES[TURNS] = { "shapes", "shapes-1", "shapes-2",
@@ -20,6 +31,43 @@ static const char *const FILES[TURNS] = { "shapes", "shapes-1", "shapes-2",
 static void set(host_t *h)
 {
     h->cfg.budget.direct_indexed = 8;
+}
+
+/* The shape that the module gives to a type: tests/modules/shapes.c. */
+static uint32_t shape_of(uint32_t i, uint32_t turn)
+{
+    return (i < HELD_TYPES ? (i + turn) % HELD_TYPES
+        : HELD_TYPES + (i + turn) % 2);
+}
+
+/*
+** Entities of the host have a type each, and they lose it before the module
+** goes. They get the type of the same name back at once, so a table has the
+** same rows and the same ids of types, and another shape: no take comes between.
+** Each 4th turn is the next one, so a type has another size and the same kind.
+*/
+static bool hold(rules_world_t *s, uint32_t turn, bool gives)
+{
+    static const uint32_t value[4] = { 1, 2, 3, 4 };
+    char name[] = "shape:T0";
+    bridge_edit_t e = { gives ? BRIDGE_EDIT_ATTACH : BRIDGE_EDIT_DETACH };
+    int got = 0;
+
+    for (uint32_t i = 0; i < HELD_TYPES * HELD && got != 1; i++) {
+        uint64_t *id = &held[i / HELD][i % HELD];
+
+        name[7] = (char)('0' + i / HELD);
+        e.type = plan_find_type(s->h.w, name);
+        e.id = *id;
+        e.value = gives && SIZES[shape_of(i / HELD, turn)] ? value : nullptr;
+        got = *id ? bridge_write(s->h.w, ME, &e, 1) : BRIDGE_WRITE_SKIPPED;
+        if (!gives || got != BRIDGE_WRITE_SKIPPED)
+            continue;
+        got = bridge_spawn(s->h.w, ME, id, 1);
+        e.id = *id;
+        got = got ? 1 : bridge_write(s->h.w, ME, &e, 1);
+    }
+    return (got != 1);
 }
 
 static bool load(rules_world_t *s, uint32_t turn)
@@ -32,14 +80,10 @@ static bool load(rules_world_t *s, uint32_t turn)
     if (bridge_load(s->h.w, &a))
         return (false);
     rules_find_types(s);
+    if (!hold(s, turn, true))
+        return (false);
     rules_frame(s);
     return (true);
-}
-
-/* The shape that the module gives to a type: tests/modules/shapes.c. */
-static uint32_t shape_of(uint32_t i, uint32_t turn)
-{
-    return (i < 5 ? (i + turn) % 5 : 5 + (i + turn) % 2);
 }
 
 /* Gives a type of the module that the table has, or any if it has none. */
@@ -50,8 +94,8 @@ static uint32_t pick_type(rules_world_t *s, uint32_t table, uint32_t from,
     bridge_column_t c;
     uint32_t type = 0;
 
-    for (uint32_t k = 0; k < TURNS; k++) {
-        *i = (from + k) % TURNS;
+    for (uint32_t k = 0; k < TYPES; k++) {
+        *i = (from + k) % TYPES;
         name[7] = (char)('0' + *i);
         type = plan_find_type(s->h.w, name);
         if (bridge_read_column(s->h.w, table, type, &c) == 1)
@@ -64,14 +108,13 @@ static uint32_t pick_type(rules_world_t *s, uint32_t table, uint32_t from,
 static void change_table(rules_world_t *s, rules_rng_t *r,
     const bridge_table_row_t *row, uint32_t turn)
 {
-    static const uint32_t SIZES[TURNS] = { 4, 8, 0, 4, 0, 4, 8 };
-    const uint64_t value = rules_next(r);
-    const uint32_t from = rules_below(r, TURNS);
+    const uint64_t value[2] = { rules_next(r), rules_next(r) };
+    const uint32_t from = rules_below(r, TYPES);
     const uint64_t id = row->ids[rules_below(r, row->rows)];
     uint32_t i;
     const uint32_t type = pick_type(s, row->table, from, &i);
     const bridge_edit_t e = { BRIDGE_EDIT_ATTACH, type, id,
-        SIZES[shape_of(i, turn)] ? &value : nullptr };
+        SIZES[shape_of(i, turn)] ? value : nullptr };
 
     (void)bridge_write(s->h.w, ME, &e, 1);
 }
@@ -92,6 +135,28 @@ static void drain(rules_world_t *s, const bridge_table_row_t *row)
 }
 
 /*
+** An entity of each table of the host goes, and another one comes in its place.
+** So the table has as many rows as at the take before, and other entities.
+*/
+static void replace(rules_world_t *s, uint32_t turn)
+{
+    static const uint32_t value[4] = { 5, 6, 7, 8 };
+    char name[] = "shape:T0";
+    bridge_edit_t e[2] = { { .kind = BRIDGE_EDIT_DESTROY },
+        { .kind = BRIDGE_EDIT_ATTACH } };
+
+    for (uint32_t i = 0; i < HELD_TYPES; i++) {
+        name[7] = (char)('0' + i);
+        e[0].id = held[i][0];
+        e[1].type = plan_find_type(s->h.w, name);
+        e[1].value = SIZES[shape_of(i, turn)] ? value : nullptr;
+        if (!bridge_spawn(s->h.w, ME, &e[1].id, 1)
+            && bridge_write(s->h.w, ME, e, 2) != 1)
+            held[i][0] = e[1].id;
+    }
+}
+
+/*
 ** Changes tables of the module, and entities of the world of the rules. The
 ** last change takes the rows of 2 tables away.
 */
@@ -107,6 +172,7 @@ static void change(rules_world_t *s, rules_rng_t *r, uint32_t turn)
         if (n > 0 && rows[at].rows)
             change_table(s, r, &rows[at], turn);
     }
+    replace(s, turn);
     rules_step(s, r, false);
     rules_frame(s);
     for (uint32_t k = 0; k < 2; k++) {
@@ -145,7 +211,7 @@ static bool reads_each(rules_world_t *s, uint32_t turn, rules_try_t *t)
     uint32_t k;
     bool ok = true;
 
-    for (uint32_t i = 0; ok && i < TURNS; i++) {
+    for (uint32_t i = 0; ok && i < TYPES; i++) {
         name[7] = (char)('0' + i);
         k = shape_of(i, turn);
         ok = reads(s, plan_find_type(s->h.w, name), k == 2 || k == 4, t);
@@ -184,7 +250,10 @@ bool rules_retyped(rules_try_t *t)
     static rules_world_t s;
     rules_rng_t r = { t->seed ^ 0x94d049bb133111ebull };
     uint32_t turn = (uint32_t)(t->seed % TURNS);
-    bool ok = !rules_open_with(&s, t->seed, 8, set) && load(&s, turn);
+    bool ok;
+
+    memset(held, 0, sizeof(held));
+    ok = !rules_open_with(&s, t->seed, 8, set) && load(&s, turn);
 
     if (!ok)
         snprintf(t->why, sizeof(t->why), "no world: %s", rules_last_say());
@@ -192,8 +261,10 @@ bool rules_retyped(rules_try_t *t)
         ok = follows(&s, &r, turn, t) && reads_each(&s, turn, t);
         if (!ok)
             break;
-        turn = (turn + 1u + rules_below(&r, TURNS - 1u)) % TURNS;
-        ok = !bridge_unload(s.h.w, ME) && load(&s, turn);
+        turn = (turn + 1u + (i % 4 == 1 ? 0 : rules_below(&r, TURNS - 1u)))
+            % TURNS;
+        ok = hold(&s, turn, false) && !bridge_unload(s.h.w, ME)
+            && load(&s, turn);
         if (!ok)
             snprintf(t->why, sizeof(t->why), "the shapes of turn %u did not "
                 "load: %.300s", turn, rules_last_say());

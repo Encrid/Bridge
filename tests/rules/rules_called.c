@@ -17,15 +17,19 @@
 ** docs/extern/bridge_abi.h.md. A row with no fault loads, and each call
 ** gives what the model says. Else the load is refused by a reason of the
 ** first call that has a fault, whatever the later calls do. A row that loads
-** runs again in a phase, where each call gives the same.
+** runs again in a phase, where each call gives the same. In some rows the
+** phase then finds a type that came after the init, and has its slot only
+** after the barrier: a call that names the slot before that is refused.
 */
 constexpr uint32_t CALLED_TRIES = 24;
 constexpr uint32_t CALLED_MOST = 8;
+constexpr uint32_t CALLED_LATER = 100;
 constexpr uint32_t CALLED_FAULTS = 8;
 constexpr uint32_t CALLED_TYPES = 7;
 constexpr uint32_t CALLED_NO_SLOT = 6;
 constexpr uint32_t CALLED_HEAP = 1 << 16;
 constexpr char CALLED_ME[] = "pa:one@0.1.0";
+constexpr char CALLED_LATE[] = "pc:three@0.1.0";
 
 /* The lists of tests/modules/planned_call_raw.c. */
 enum called_place : uint32_t { AT_GOOD, AT_ODD, AT_BELOW, AT_ACROSS, AT_FAR,
@@ -75,8 +79,9 @@ typedef struct {
 
 typedef struct {
     plan_world_t w;
-    called_t c[CALLED_MOST];
+    called_t c[CALLED_MOST + 2];
     uint32_t count;
+    bool late;
     bool references;
     uint32_t changes;
     uint32_t sizes[CALLED_TYPES];
@@ -463,6 +468,40 @@ static void state_changes(bridge_module_config_t *cfg, void *ud)
         cfg->changes = s->changes;
 }
 
+static void add_call(plan_t *p, const called_t *c, uint32_t later)
+{
+    plan_add(p, "e %u %u %u %u %u %u %u %u %u %u %s", c->entry + later,
+        c->delta, c->stated, c->slot, c->id, c->at[0], c->len[0], c->at[1],
+        c->len[1], c->extra, c->name);
+}
+
+static uint32_t lates;
+
+/*
+** The 2 calls that only the phase makes: a find of pc:Late, and a detach that
+** names the slot after the last one. A row that names types by their number has
+** no such calls, since pc:Late has the first number of no type.
+*/
+static void add_late(plan_t *p, called_world_t *s)
+{
+    called_t *c = &s->c[s->count];
+
+    s->late = s->count % 2;
+    for (uint32_t i = 0; i < s->count; i++)
+        s->late = s->late && !(s->c[i].entry <= C_FIND
+            && find_named(&s->c[i]) >= CALLED_TYPES);
+    if (!s->late)
+        return;
+    lates++;
+    c[0] = (called_t){ .entry = C_FIND, .name = "pc:Late",
+        .gives = BRIDGE_NO_SLOT };
+    c[1] = (called_t){ .entry = C_DETACH, .slot = CALLED_NO_SLOT, .id = 1,
+        .name = "-" };
+    judge_slot(&c[1]);
+    add_call(p, &c[0], CALLED_LATER);
+    add_call(p, &c[1], CALLED_LATER);
+}
+
 static void add_calls(plan_t *p, called_world_t *s, rules_rng_t *r)
 {
     uint32_t queued = 0;
@@ -485,10 +524,9 @@ static void add_calls(plan_t *p, called_world_t *s, rules_rng_t *r)
         judge(c, s, queued);
         if (c->entry >= C_CLONE)
             queued += BRIDGE_CHANGE_BYTES(c->bytes);
-        plan_add(p, "e %u %u %u %u %u %u %u %u %u %u %s", c->entry, c->delta,
-            c->stated, c->slot, c->id, c->at[0], c->len[0], c->at[1],
-            c->len[1], c->extra, c->name);
+        add_call(p, c, 0);
     }
+    add_late(p, s);
     draw_changes(s, r, queued);
     plan_add(p, "a 1 0,1,2,3,4");
 }
@@ -496,19 +534,31 @@ static void add_calls(plan_t *p, called_world_t *s, rules_rng_t *r)
 /* The calls gave what the model says in the init. Now a system makes them. */
 static bool repeat(called_world_t *s, rules_try_t *t)
 {
+    const plan_module_t other = { .identity = CALLED_LATE,
+        .file = "planned-two" };
+    plan_t p = {};
+
     if (!judge_gave(s, s->count, t))
         return (false);
+    plan_add(&p, "t 1 1 4 4 pc:Late { uint32_t v; }");
+    if (s->late && plan_load(&s->w, &p, &other))
+        return (kept_fail(t, "no late type: %s", plan_heard.error));
     plan_forget();
     if (bridge_run_phase(s->w.h.w, "update"))
         return (kept_fail(t, "no phase: %s", plan_heard.error));
-    return (judge_gave(s, s->count, t));
+    if (!s->late)
+        return (judge_gave(s, s->count, t));
+    s->count += 2;
+    return (judge_gave(s, s->count - 1, t) && (plan_said(s->c[s->count
+        - 1].says[0]) || kept_fail(t, "a slot before its barrier: \"%s\", and "
+        "the model says: %s", plan_heard.error, s->c[s->count - 1].says[0])));
 }
 
 static bool try_row(called_world_t *s, rules_rng_t *r, rules_try_t *t)
 {
-    static const char *const READS[1] = { "pb:Seen" };
+    static const char *const READS[2] = { "pb:Seen", "pc:Late" };
     const plan_module_t m = { .identity = CALLED_ME, .file = "planned",
-        .reads = READS, .read_count = 1, .state = state_changes, .ud = s };
+        .reads = READS, .read_count = 2, .state = state_changes, .ud = s };
     const called_t *c = s->c;
     plan_t p = {};
     uint32_t bad = 0;
@@ -524,8 +574,8 @@ static bool try_row(called_world_t *s, rules_rng_t *r, rules_try_t *t)
         if (refused)
             return (kept_fail(t, "%u calls with no fault: %s", s->count,
                 plan_heard.error));
-        said = repeat(s, t);
-        return (!bridge_unload(s->w.h.w, CALLED_ME) && said);
+        said = repeat(s, t) && !bridge_unload(s->w.h.w, CALLED_ME);
+        return (said && (!s->late || !bridge_unload(s->w.h.w, CALLED_LATE)));
     }
     for (uint32_t i = 0; i < c[bad].count; i++)
         said = said || plan_said(c[bad].says[i]);
@@ -572,5 +622,6 @@ bool rules_called(rules_try_t *t)
     plan_close(&s.w);
     printf("called: seed %llu: %u rows\n", (unsigned long long)t->seed,
         CALLED_TRIES);
+    rules_need("a row with a type that comes after its init", lates);
     return (ok);
 }

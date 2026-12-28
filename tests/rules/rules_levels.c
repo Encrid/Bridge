@@ -87,6 +87,28 @@ static bool try_pairs(plan_world_t *w, levels_state_t *s, rules_rng_t *r,
     return (false);
 }
 
+static uint32_t fewer;
+
+/*
+** The pairs of the world, less 1 that 2 systems need. They ran before it, so an
+** order must look at them again to refuse the set.
+*/
+static bool try_fewer(plan_world_t *w, const levels_state_t *s, uint32_t from,
+    rules_try_t *t)
+{
+    levels_state_t next = *s;
+    levels_refusal_t no = {};
+
+    if (!levels_drop_pair(&next.pairs, s, from))
+        return (true);
+    fewer++;
+    plan_forget();
+    if (judge_call(levels_judge(&next, &no), set_pairs(w, &next.pairs), &no, t))
+        return (true);
+    print_state(&next);
+    return (false);
+}
+
 /* The systems of a module leave the order. */
 static void leave(levels_state_t *s, uint32_t which)
 {
@@ -271,7 +293,8 @@ bool rules_levels(rules_try_t *t)
             ok = try_load(&w, &s, what % LEVELS_MODULES, &r, t);
         else
             unload(&w, &s, rules_below(&r, LEVELS_MODULES));
-        ok = ok && judge_levels(&w, &s, t) && run(&w, &s, t);
+        ok = ok && judge_levels(&w, &s, t) && run(&w, &s, t)
+            && try_fewer(&w, &s, (uint32_t)t->seed + i, t);
     }
     plan_close(&w);
     if (ok && t->seed % 3 == 1)
@@ -279,5 +302,6 @@ bool rules_levels(rules_try_t *t)
     printf("levels: seed %llu: %u taken, %u cycles, %u with no order\n",
         (unsigned long long)t->seed, reached[LEVELS_TOOK],
         reached[LEVELS_CYCLE], reached[LEVELS_LOOSE]);
+    rules_need("a set less 1 pair that 2 systems need", fewer);
     return (ok);
 }

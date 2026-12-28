@@ -4,6 +4,7 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include <stdio.h>
+#include <string.h>
 
 #include "rules_levels.h"
 
@@ -148,6 +149,27 @@ void levels_draw_pairs(levels_pairs_t *p, const levels_state_t *s,
         }
         last[phase] = rank[i];
     }
+}
+
+bool levels_drop_pair(levels_pairs_t *p, const levels_state_t *s,
+    uint32_t from)
+{
+    levels_state_t less = *s;
+    levels_refusal_t no;
+
+    for (uint32_t n = 0; n < s->pairs.count; n++) {
+        const uint32_t k = (from + n) % s->pairs.count;
+
+        less.pairs = s->pairs;
+        less.pairs.count--;
+        memmove(less.pairs.pair[k], less.pairs.pair[k + 1],
+            (less.pairs.count - k) * sizeof(less.pairs.pair[0]));
+        if (!levels_judge(&less, &no)) {
+            *p = less.pairs;
+            return (true);
+        }
+    }
+    return (false);
 }
 
 static int put_list(char *out, size_t room, uint32_t mask, uint32_t from)

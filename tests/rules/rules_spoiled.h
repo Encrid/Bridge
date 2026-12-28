@@ -88,6 +88,9 @@ uint32_t spoil_find_heads(rules_bytes_t b, rules_rng_t *r,
 */
 void spoil_note_work(rules_bytes_t b);
 
+/* The opposite: no module of an image, and no slice, tells of its work. */
+void spoil_note_rest(rules_bytes_t b);
+
 /*
 ** Each module and each slice of an image tells that an apply took changes of
 ** it, and that it has 2 failures. `works` is what the image tells of its work.

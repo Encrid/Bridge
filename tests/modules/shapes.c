@@ -6,7 +6,7 @@
 #include "test_module.h"
 
 /*
-** Declares 7 types, each of another shape. Each variant gives the shapes to
+** Declares 8 types, each of another shape. Each variant gives the shapes to
 ** the names in another order, so a type of one variant takes the id that a
 ** type of another shape had before it.
 */
@@ -14,8 +14,8 @@
     #define TURN 0
 #endif
 
-constexpr uint32_t SHAPES = 7;
-constexpr uint32_t TABLES = 5;
+constexpr uint32_t SHAPES = 8;
+constexpr uint32_t TABLES = 6;
 constexpr uint32_t EACH = 3;
 
 static const struct {
@@ -24,15 +24,16 @@ static const struct {
     enum bridge_storage storage;
 } SHAPE[SHAPES] = {
     { "{ int32_t x; }", 4, BRIDGE_TABLE },
-    { "{ int32_t x; int32_t y; }", 8, BRIDGE_TABLE },
+    { "{ int32_t x; int32_t y; int32_t z; int32_t w; }", 16, BRIDGE_TABLE },
     { "", 0, BRIDGE_TABLE },
-    { "{ int32_t x; }", 4, BRIDGE_TOGGLE },
+    { "{ int32_t x; int32_t y; int32_t z; int32_t w; }", 16, BRIDGE_TOGGLE },
     { "", 0, BRIDGE_TOGGLE },
+    { "{ int32_t x; }", 4, BRIDGE_TOGGLE },
     { "{ int32_t x; }", 4, BRIDGE_DIRECT_INDEXED },
     { "{ int32_t x; int32_t y; }", 8, BRIDGE_DIRECT_INDEXED }
 };
 
-/* The types with rows in a table stay the first 5, so each turn has as many. */
+/* The types with rows in a table stay the first 6, so each turn has as many. */
 static uint32_t shape_of(uint32_t i)
 {
     return (i < TABLES ? (i + TURN) % TABLES : TABLES + (i + TURN) % 2u);
@@ -56,7 +57,7 @@ static void attach(const test_api_t *api, const uint32_t *slot, uint64_t id,
     uint32_t i)
 {
     const uint32_t k = shape_of(i);
-    const uint32_t value[2] = { (uint32_t)id, i + 1u };
+    const uint32_t value[4] = { (uint32_t)id, i + 1u, (uint32_t)id, i + 1u };
 
     api->attach(api, id, slot[i], SHAPE[k].size ? test_lend(api, value,
         SHAPE[k].size) : BRIDGE_ZEROED);

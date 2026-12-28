@@ -36,6 +36,8 @@ typedef struct {
     uint32_t entities;
     uint32_t tables;
     bool reloaded;
+    bool full;
+    uint32_t last;
     uint64_t ids[SLICED_IDS];
     uint32_t types[SLICED_TYPES];
     uint32_t has[SLICED_IDS];
@@ -62,13 +64,17 @@ static void add_slice(sliced_t *s, plan_t *p, rules_rng_t *r,
     char line[PLAN_LINE] = "";
     size_t used = 0;
 
-    if (!rules_below(r, 3))
+    if (s->full ? !at[0] && rules_below(r, 2) : !rules_below(r, 3))
         return;
-    for (uint32_t i = 0; i < SLICED_CALLS; i++) {
-        const uint32_t e = rules_below(r, s->entities);
-        const uint32_t type = rules_below(r, SLICED_TYPES);
-        const bool gives = rules_below(r, 3) != 0;
+    for (uint32_t i = 0; i < (s->full ? 2 : SLICED_CALLS); i++) {
+        const uint32_t cell = i ? at[0] * s->slices + at[1] : s->last;
+        const uint32_t e = s->full ? cell % SLICED_IDS
+            : rules_below(r, s->entities);
+        const uint32_t type = s->full ? cell / SLICED_IDS
+            : rules_below(r, SLICED_TYPES);
+        const bool gives = s->full ? i : rules_below(r, 3) != 0;
 
+        s->last = cell;
         used += (size_t)snprintf(line + used, sizeof(line) - used,
             "%s%u,%u,%u,0", i ? "," : "", (uint32_t)(gives ? PLAYED_ATTACH
             : PLAYED_DETACH), 1 + e, type);
@@ -164,13 +170,24 @@ static bool judge(sliced_t *s, uint32_t frame, rules_try_t *t)
         records, told));
 }
 
-static bool try_world(sliced_t *s, rules_rng_t *r, rules_try_t *t)
+/*
+** In a full world each slice of the second system makes calls, and 1 of 2
+** slices of the first one. Each of them detaches what the one before it gave,
+** and gives a type of its own. So the state is another one if 2 of them change
+** their places.
+*/
+static bool try_world(sliced_t *s, bool full, rules_rng_t *r, rules_try_t *t)
 {
     bool ok;
 
     *s = (sliced_t){ .slices = 2 + rules_below(r, SLICED_MOST - 1),
         .entities = 2 + rules_below(r, SLICED_IDS - 1),
-        .tables = 1 + rules_below(r, 6), .reloaded = rules_below(r, 2) };
+        .tables = 1 + rules_below(r, 6), .reloaded = rules_below(r, 2),
+        .full = full };
+    if (full) {
+        s->slices = SLICED_MOST;
+        s->tables = 1u << (SLICED_TYPES - 1);
+    }
     s->frames = s->slices > 5 ? 1 : SLICED_FRAMES;
     ok = open_world(s, r, t);
     for (uint32_t i = 0; ok && i < s->frames; i++) {
@@ -189,7 +206,7 @@ bool rules_shares(rules_try_t *t)
     bool ok = true;
 
     for (uint32_t i = 0; ok && i < SLICED_WORLDS; i++)
-        ok = try_world(&s, &r, t);
+        ok = try_world(&s, i % 4 == 3, &r, t);
     rules_need("a change of a slice that is not applied", left);
     return (ok);
 }

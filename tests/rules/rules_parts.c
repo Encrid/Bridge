@@ -108,7 +108,7 @@ static const rules_part_t PARTS[] = {
     { "peers", "joined", 17, .reloads = RULES_RELOADS | RULES_ORPHANS },
     { "peers", "failing", 8,
         .reloads = RULES_RELOADS | RULES_ORPHANS | RULES_OLDER },
-    { "peers", "retyped", 4 },
+    { "peers", "retyped", 4, .heap = 4 },
     { "peers", "guest", 16 },
     { "peers", "remains", 16 },
     { "peers", "halted", 8, .reloads = RULES_RELOADS | RULES_ORPHANS },

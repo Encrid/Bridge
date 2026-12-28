@@ -129,10 +129,12 @@ static bool renew(aim_t *s, uint32_t e)
         && !bridge_spawn(s->w.h.w, ME, &s->ids[e], 1));
 }
 
-static bool edit(aim_t *s, rules_rng_t *r)
+/* The singleton is the last type, and no edit of the first round sets it. */
+static bool edit(aim_t *s, uint32_t round, rules_rng_t *r)
 {
     const uint32_t e = 1 + rules_below(r, AIM_IDS);
-    const uint32_t k = rules_below(r, 2) ? AIM_TO : rules_below(r, AIM_TYPES);
+    const uint32_t k = rules_below(r, 2) ? AIM_TO : rules_below(r, AIM_TYPES
+        - !round);
     const bool lone = k < AIM_TYPES && STORED[k] == BRIDGE_SINGLETON;
     uint64_t value[2] = {};
     bridge_edit_t x = { BRIDGE_EDIT_ATTACH, plan_find_type(s->w.h.w,
@@ -218,7 +220,7 @@ bool rules_match_aim(rules_rng_t *r, rules_try_t *t)
 
     for (uint32_t n = 0; ok && n < AIM_ROUNDS; n++) {
         for (uint32_t k = 0; ok && k < AIM_EDITS; k++)
-            ok = edit(&s, r) || fail(t, "no write", 0, 0);
+            ok = edit(&s, n, r) || fail(t, "no write", 0, 0);
         plan_forget();
         ok = ok && (!bridge_run_phase(s.w.h.w, "update")
             || fail(t, "no phase", 0, 0));

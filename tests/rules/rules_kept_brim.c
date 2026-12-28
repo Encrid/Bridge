@@ -18,12 +18,18 @@
 ** Each entity has a reference too. A delta after a change of all of them but 1,
 ** or of 1 text of 2, has parts of exactly the length of the whole.
 **
+** [budget] tables and sparse_sets are what the worlds take at most at once. So
+** an image has each table that they can hold, before the reload or after it. In
+** 1 of 4 seeds the worlds have room for more tables, and no entity has a
+** reference before the delta.
+**
 ** A world gives no delta with each page of its index, since the pages are
 ** longer than the whole. A peer takes such a delta all the same.
 */
 constexpr uint32_t BRIM_MOST = 24;
 constexpr uint32_t BRIM_BLOCK = 16;
 constexpr uint32_t BRIM_PAGE = 64;
+constexpr uint32_t BRIM_SETS = 3;
 
 static const char ME[] = "pa:one@0.1.0";
 static const char *const NAMES[2] = { "pa:Text", "pa:Other" };
@@ -33,6 +39,8 @@ typedef struct {
     uint32_t count;
     uint32_t policy;
     uint32_t storage;
+    uint32_t tables;
+    bool spare;
     uint64_t ids[BRIM_MOST];
     uint32_t len[BRIM_MOST];
     char text[BRIM_MOST][BRIM_BLOCK];
@@ -44,6 +52,11 @@ static void set_heap(host_t *h, void *ud)
 
     h->cfg.budget.heap = s->count * BRIM_BLOCK;
     h->cfg.budget.entities = BRIM_PAGE + 1;
+    if (s->spare)
+        return;
+    h->cfg.budget.tables = s->tables;
+    h->cfg.budget.sparse_sets = s->storage == BRIDGE_SPARSE_SET
+        ? BRIM_SETS : BRIDGE_NONE;
 }
 
 static bool load(brim_t *s, uint32_t i, bool again)
@@ -75,6 +88,19 @@ static bool give(brim_t *s, uint32_t k, uint32_t len)
     return (!bridge_write(s->w[0].h.w, ME, &e, 1));
 }
 
+/* Each entity that the step links names itself, or this target. */
+static bool link(const brim_t *s, uint32_t end, const uint64_t *target)
+{
+    bridge_world_t *w = s->w[0].h.w;
+    bridge_edit_t e[BRIM_MOST];
+
+    for (uint32_t k = 0; k < end; k++)
+        e[k] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH,
+            plan_find_type(w, "pa:Link"), s->ids[k],
+            target ? target : &s->ids[k] };
+    return (!end || !bridge_write(w, ME, e, end));
+}
+
 static bool open_worlds(brim_t *s, rules_rng_t *r, rules_try_t *t)
 {
     bridge_budget_t used = {};
@@ -91,6 +117,7 @@ static bool open_worlds(brim_t *s, rules_rng_t *r, rules_try_t *t)
             s->text[k][c] = (char)('a' + rules_below(r, 26));
         ok = give(s, k, s->len[k]);
     }
+    ok = ok && (s->spare || link(s, s->count, nullptr));
     if (!ok)
         return (kept_fail(t, "no world: %s", plan_heard.error));
     (void)bridge_usage(s->w[0].h.w, &used, nullptr);
@@ -127,19 +154,6 @@ static bool unload(const brim_t *s, rules_try_t *t)
                 "heap stay after the unload", s->policy, s->storage,
                 (long long)used.heap));
     return (true);
-}
-
-/* Each entity that the step links names itself, or this target. */
-static bool link(const brim_t *s, uint32_t end, const uint64_t *target)
-{
-    bridge_world_t *w = s->w[0].h.w;
-    bridge_edit_t e[BRIM_MOST];
-
-    for (uint32_t k = 0; k < end; k++)
-        e[k] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH,
-            plan_find_type(w, "pa:Link"), s->ids[k],
-            target ? target : &s->ids[k] };
-    return (!end || !bridge_write(w, ME, e, end));
 }
 
 static bool cut_text(const brim_t *s, uint32_t k)
@@ -229,7 +243,8 @@ static bool judge_parts(const brim_t *s, rules_try_t *t)
     bridge_world_t *w = s->w[0].h.w;
     const uint32_t more = BRIM_PAGE - s->count;
     uint64_t far[BRIM_PAGE];
-    bool ok = !bridge_spawn(w, ME, far, more) && link(s, s->count, nullptr);
+    bool ok = !bridge_spawn(w, ME, far, more)
+        && (!s->spare || link(s, s->count, nullptr));
     bool same = true;
 
     for (uint32_t i = 0; ok && same && i <= s->count + 1; i++) {
@@ -264,12 +279,17 @@ bool rules_brim(rules_try_t *t)
     static const uint32_t STORAGES[3] = { BRIDGE_TABLE, BRIDGE_SPARSE_SET,
         BRIDGE_DIRECT_INDEXED };
     static brim_t s;
+    static uint32_t seen[3][2];
+    const uint32_t which = (uint32_t)((t->seed + 2) % 3);
+    const bool one = (t->seed + 2) / 3 % 2 == 0;
     rules_rng_t r = { t->seed ^ 0x510e527fade682d1ull };
+    uint32_t least = UINT32_MAX;
     bool ok;
 
-    s = (brim_t){ .count = 1 + rules_below(&r, BRIM_MOST),
-        .policy = 1 + rules_below(&r, 3), .storage = STORAGES[
-        rules_below(&r, 3)] };
+    s = (brim_t){ .count = one ? 1 : 2 + rules_below(&r, BRIM_MOST - 1),
+        .policy = 1 + rules_below(&r, 3), .storage = STORAGES[which],
+        .spare = t->seed % 8 == 7 || t->seed % 8 == 0 };
+    s.tables = s.storage != BRIDGE_TABLE ? 1 : s.count > 1 ? 4 : 2;
     ok = open_worlds(&s, &r, t) && kept_carry(&s.w[0], &s.w[1], -1, t)
         && judge(&s, "after the image", t);
     for (uint32_t i = 0; ok && i < 2; i++)
@@ -280,5 +300,9 @@ bool rules_brim(rules_try_t *t)
         && judge_parts(&s, t) && unload(&s, t);
     for (uint32_t i = 0; i < 2; i++)
         plan_close(&s.w[i]);
+    seen[which][one]++;
+    for (uint32_t i = 0; i < 6; i++)
+        least = seen[i / 2][i % 2] < least ? seen[i / 2][i % 2] : least;
+    rules_need("each storage with 1 text, and with more", least);
     return (ok);
 }

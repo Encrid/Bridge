@@ -66,7 +66,8 @@ static uint32_t draw_count(uint32_t first, rules_rng_t *r)
 
 /*
 ** Ranges that touch or not, in any order. The last one that holds a list of
-** ids can name the module.
+** ids can name the module. If it does, and the last range ends where a word of
+** the bits begins, the world has no id after it.
 */
 static bool open_world(placed_t *s, uint32_t entities, rules_rng_t *r,
     rules_try_t *t)
@@ -97,6 +98,8 @@ static bool open_world(placed_t *s, uint32_t entities, rules_rng_t *r,
         }
         for (uint32_t n = 0; n < s->g[k].count; n++)
             s->range[next++] = k + 1;
+        if (i == PLACED_RANGES - 1 && next % 64 == 0 && s->home)
+            s->entities = next;
         next += rules_below(r, 2) * rules_below(r, 9);
     }
     return ((!plan_open(&s->w) && !plan_load(&s->w, &p, &m))
@@ -125,13 +128,9 @@ static bool answers(int got, const char *want, rules_try_t *t)
 }
 
 /* The lowest free indices, each with the generation that it has. */
-static bool try_in(placed_t *s, rules_rng_t *r, rules_try_t *t)
+static bool take_in(placed_t *s, uint32_t k, uint32_t count, rules_try_t *t)
 {
-    const uint32_t k = s->home ? (s->home + rules_below(r, PLACED_RANGES
-        - 1)) % PLACED_RANGES : rules_below(r, PLACED_RANGES);
     const uint32_t room = count_free(s, k + 1);
-    const uint32_t count = rules_below(r, 3) ? rules_below(r, PLACED_LIST)
-        : room + rules_below(r, 2);
     uint64_t ids[PLACED_MOST] = {};
     char want[PLAN_LINE] = "";
     uint32_t n = 0;
@@ -150,6 +149,16 @@ static bool try_in(placed_t *s, rules_rng_t *r, rules_try_t *t)
         s->alive[i] = true;
     }
     return (true);
+}
+
+static bool try_in(placed_t *s, rules_rng_t *r, rules_try_t *t)
+{
+    const uint32_t k = s->home ? (s->home + rules_below(r, PLACED_RANGES
+        - 1)) % PLACED_RANGES : rules_below(r, PLACED_RANGES);
+    const uint32_t count = rules_below(r, 3) ? rules_below(r, PLACED_LIST)
+        : count_free(s, k + 1) + rules_below(r, 2);
+
+    return (take_in(s, k, count, t));
 }
 
 /* Why the id i of a list names no place, or nothing. */
@@ -348,6 +357,33 @@ static bool try_destroy(placed_t *s, uint32_t of, rules_rng_t *r,
 }
 
 /*
+** The host takes each id of a range, then destroys the entity of the first one.
+** The range gives that index again, also if its last ids lie in another word of
+** the bits.
+*/
+static bool try_first(placed_t *s, rules_try_t *t)
+{
+    bool ok = true;
+
+    for (uint32_t k = 0; ok && k < PLACED_RANGES; k++) {
+        const uint32_t i = s->g[k].first;
+        bridge_edit_t e = { .kind = BRIDGE_EDIT_DESTROY };
+
+        if (k + 1 == s->home)
+            continue;
+        ok = take_in(s, k, count_free(s, k + 1), t);
+        e.id = (uint64_t)s->born[i] << 32 | i;
+        ok = ok && (!bridge_write(s->w.h.w, ME, &e, 1) || kept_fail(t, "no "
+            "destroy of the first id: %s", plan_heard.error));
+        s->alive[i] = false;
+        s->born[i] = get_next(s->born[i]);
+        s->turned[i] |= s->born[i] == 1;
+        ok = ok && take_in(s, k, 1, t);
+    }
+    return (ok);
+}
+
+/*
 ** The module finds each entity that is alive in the index, and no other id. It
 ** finds each entry that no entity had. One whose generation began again at 1 can
 ** look like that too. An entity that a module spawned shows there at the latest
@@ -466,7 +502,8 @@ static bool try_image(placed_t *s, rules_rng_t *r, rules_try_t *t)
 ** A module that runs and spawns nothing keeps its ids, so a delta holds none of
 ** them, and an image holds each of 8 bytes. The delta tells so in 8 bytes more.
 ** An applied image would make each id a new one, so no phase goes back. The
-** first phase can fill the ids that entities had before the destroy.
+** first phase can fill the ids that entities had before the destroy. A list of
+** no edit gives the module work at a barrier, and it still takes no id.
 */
 static bool try_quiet(placed_t *s, rules_try_t *t)
 {
@@ -481,7 +518,8 @@ static bool try_quiet(placed_t *s, rules_try_t *t)
     ok = !bridge_run_phase(s->w.h.w, "update")
         && !bridge_run_phase(s->w.h.w, "update");
     since = (uint32_t)bridge_read_tick(s->w.h.w);
-    ok = ok && !bridge_run_phase(s->w.h.w, "update");
+    ok = ok && !bridge_write(s->w.h.w, ME, nullptr, 0)
+        && !bridge_run_phase(s->w.h.w, "update");
     b[0] = rules_take(s->w.h.w, -1);
     b[1] = rules_take(s->w.h.w, since);
     ok = ok && b[0].len > 0 && b[1].len > 0;
@@ -716,8 +754,8 @@ bool rules_placed(rules_try_t *t)
             ok = ok && judge_usage(&s, t);
         }
         plan_forget();
-        ok = ok && try_destroy(&s, 1, &r, t) && (i < 3 || try_quiet(&s, t))
-            && try_back(&s, t);
+        ok = ok && try_destroy(&s, 1, &r, t) && try_first(&s, t)
+            && (i < 3 || try_quiet(&s, t)) && try_back(&s, t);
         plan_close(&s.w);
     }
     ok = ok && try_fews(&r, t);
