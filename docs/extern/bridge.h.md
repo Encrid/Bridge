@@ -1349,7 +1349,7 @@ Each offset in it counts from the first byte of the buffer, and not from the pri
 
 `bridge_describe` gives how many bytes the description takes, and writes it only if `len` of `out` holds it.
 So a host calls once with a `len` of 0 to learn that size, and again with the room.
-It gives 0 when no type matches, and -1 if the call cannot read: *Reading the world*.
+It gives 0 when no type matches, and -1 if the call cannot read: *Reading the world*. It also gives -1 for a description of more than 4294967295 bytes, as its places have 32 bits.
 
 ## bridge_count_types
 

@@ -73,9 +73,12 @@ static void write_owned(bridge_header_t *h, const module_t *m)
     uint32_t count = m->own_count < BRIDGE_OWNED_CAP ? m->own_count
         : BRIDGE_OWNED_CAP;
     uint32_t *owned = (uint32_t *)(m->priv + h->owned);
+    uint64_t end = (uint64_t)sizeof(bridge_query_t) * m->system_count
+        + (uint64_t)sizeof(bridge_list_t) * m->observer_count
+        + 4ull * h->types * h->tables + 20ull * h->types + 4u + 8u * count;
     uint32_t i = 0;
 
-    if (h->owned + 4u + 8u * count > m->spans + m->spans_len)
+    if (end > m->spans_len)
         return;
     owned[0] = count;
     while (i < count) {

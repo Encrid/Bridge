@@ -24,6 +24,8 @@ static int64_t describe_now(bridge_world_t *w, const char *name,
     if (!d.c)
         return (0);
     size = abi_measure_description(d.c);
+    if (size > UINT32_MAX)
+        return (-1);
     if (size > out.len)
         return ((int64_t)size);
     d.constants = (uint32_t)abi_get_constants_at(&d.c->s);

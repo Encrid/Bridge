@@ -67,7 +67,7 @@ int abi_describe(void *ud, const uint64_t *at, uint64_t *r)
     if (!d.c)
         return (0);
     size = abi_measure_description(d.c);
-    r[0] = size;
+    r[0] = size < UINT32_MAX ? size : UINT32_MAX;
     if (size > d.l.out_len)
         return (0);
     d.base = d.m->priv;

@@ -52,13 +52,11 @@ int storage_publish(storage_t *r, module_t *m, const char **list)
 {
     publish_t p = { .r = r, .m = m, .end = (uint64_t)m->spans + m->spans_len };
     uint32_t tables = r->table_room + 1;
-    uint32_t slots = (uint32_t)sizeof(bridge_query_t) * m->system_count
-        + (uint32_t)sizeof(bridge_list_t) * m->observer_count;
     uint32_t used = 0;
 
     p.all = r->w->layout_moved;
     p.again = p.all;
-    lay_private(&p, tables, slots);
+    lay_private(&p, tables);
     if ((p.at > p.end) & !BRIDGE_CUT(publish_end))
         return (1);
     storage_publish_cells(&p);
