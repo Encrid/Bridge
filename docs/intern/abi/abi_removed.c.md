@@ -11,7 +11,9 @@ A bit is set when storage found a value of the term at the start of the barrier.
 `abi_room_removed` sizes the record at `observe`. It sets `pending_room` to the count of triggers with records that the spans can hold.
 A record has at least the 8 bytes of its mask, so that room is never more than the room of bare triggers.
 So a list that outgrows the spans stops the module, as a list of ids does.
+
 `removed_size` has 64 bits: an optional type that no entity holds can have a size near 2^32, and then no spans hold a record.
+Then `pending_room` is 0, and `abi_hear` keeps no values. The module stops at the barrier, so nobody reads such a record.
 
 ## Functions
 

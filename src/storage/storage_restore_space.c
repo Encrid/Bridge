@@ -104,8 +104,10 @@ void storage_restore_space(storage_t *r, image_in_t *in)
     in->last = 0;
     for (module_t *m = w->modules; m && !in->why; m = m->next)
         storage_restore_share(w, in, m);
-    (void)image_check(in, in->last == ranges, "its shares of the arena "
-        "count other ranges");
+    if (image_check(in, in->last == ranges, "its shares of the arena "
+        "count other ranges"))
+        (void)image_check_room(in, region_make_room(&w->arena_space, ranges),
+            "there is no memory for the gaps of its free space");
     if (in->write && !BRIDGE_CUT(restore_ranges))
         w->arena_ranges = ranges;
 }
