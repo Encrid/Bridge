@@ -43,8 +43,7 @@ int abi_clone(void *ud, const uint64_t *a, uint64_t *r)
     memcpy(&c, at, sizeof(c));
     if (abi_check_clone(m, &c))
         return (1);
-    ch.size = 16u * c.count;
-    if (queue_change(m, &ch, nullptr))
+    if (queue_change(m, &ch, 16ull * c.count, nullptr))
         return (1);
     hand_out(m, &c, m->queue + m->queue_len - BRIDGE_CHANGE_BYTES(ch.size)
         + sizeof(ch));
