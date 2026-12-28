@@ -186,3 +186,9 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places.
 | `given_names` | An id that a module gives back stays in the fields that name it. |
 | `worker_taken` | The check of an image skips the slices, so an image can name 1 id 2 times in the ids of a slice. |
 | `bits_past` | The join reads the toggle of the first new row from the base, past the rows of the base. |
+| `share_brought` | A reload that states less than the share of an image asks for almost 2^64 bytes. |
+| `worker_short` | The barrier of a reload does not visit the slices of the new instance, so a slice can lack ids. |
+| `share_empty` | An apply takes a range of 0 bytes in the share of a module. |
+| `spare_unborn` | An apply takes a free entity with each generation, also with one that no id can have. |
+| `low_passes` | An apply takes an id range whose first place to look is after a free id. |
+| `work_told` | The first barrier after an apply visits only the modules that the image tells of. |

@@ -9,6 +9,9 @@ A reload that states less is refused: what the module allocated is in its share,
 A reload whose `persistent` rounds up to the same share changes nothing: the same `persistent`, or one more within the same 8 bytes.
 A reload that states more adds bytes, so that the share becomes the new `persistent` rounded up to a multiple of 8.
 
+An image can bring a larger share than the module states: `docs/intern/storage/storage_restore_share.c.md`.
+A reload adds nothing to it until its `persistent` rounds up to more than that share. It never makes the share smaller.
+
 The added bytes come from what is left of the arena:
 
 1. The last range grows where it is, if the module allocates from it and the bytes after it are free.

@@ -4,7 +4,9 @@ This file reads the share of one module in the persistent arena, for `docs/inter
 
 ## The checks
 
-Each range must be inside the arena. Its place, its length and the place of the next `alloc` must be at a step of 8 bytes. The range in use must hold the place and the rest of the module. A share with no range has no place and no rest.
+Each range must be inside the arena, and have a byte or more. A range of 0 bytes would leave a gap of 0 bytes at an unload. The world would then refuse its own next image.
+
+Its place, its length and the place of the next `alloc` must be at a step of 8 bytes. The range in use must hold the place and the rest of the module. A share with no range has no place and no rest.
 
 The bytes of a range come up to its use: all of a range before it, and none after it.
 The pass that checks grows the list of the ranges of the module when the image holds more: `docs/intern/storage/storage_read_room.c.md`.
@@ -12,7 +14,7 @@ The pass that checks grows the list of the ranges of the module when the image h
 So the apply of the copy of the world after a refusal finds its room, and asks for no memory.
 
 The image holds no `arena_share`. The write sets it to the sum of the ranges, as a load and a reload keep it.
-So a later reload grows the right share.
+This share can be larger or smaller than the `persistent` that the module states in this world. A later reload adds only what this share lacks: `docs/intern/reload/reload_share.c.md`.
 
 ## Functions
 
