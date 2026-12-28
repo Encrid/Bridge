@@ -109,9 +109,9 @@ Bridge writes it. The module writes only `scratch_used` and `ring_head`.
 | `scratch_len` | The size of the scratch arena, in bytes. |
 | `scratch_used` | How many bytes of the scratch arena are in use. The module adds to it, and each barrier sets it to 0. |
 | `ring` | Where the log ring begins. |
-| `ring_len` | How many records the log ring holds. |
-| `ring_head` | How many lines the module wrote since the instance started, the dropped lines included. |
-| `ring_tail` | How many records Bridge read since the instance started. |
+| `ring_len` | How many records the log ring holds: a power of 2. |
+| `ring_head` | How many lines the module wrote since the instance started, the dropped lines included. After 4294967295 it is 0. |
+| `ring_tail` | How many records Bridge read since the instance started. After 4294967295 it is 0. |
 | `queries` | Where the query slots begin: a `bridge_query_t` for each slot that `add_system` gave. |
 | `column_base` | Where `column_base` begins: a `uint32_t` for each table and each type that the module declared. |
 | `types` | How many types the module declared. |

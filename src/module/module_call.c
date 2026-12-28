@@ -7,6 +7,13 @@
 
 #include "module.h"
 
+static uint32_t count_lines(uint32_t log_ring)
+{
+    uint32_t room = log_ring / (uint32_t)sizeof(bridge_log_record_t);
+
+    return (1u << (31 - (uint32_t)__builtin_clz(room)));
+}
+
 static void place_regions(module_t *m, const bridge_module_config_t *cfg,
     const module_private_t *at)
 {
@@ -15,7 +22,7 @@ static void place_regions(module_t *m, const bridge_module_config_t *cfg,
     m->scratch = MODULE_SCRATCH_AT;
     m->scratch_len = cfg->scratch;
     m->ring = at->ring;
-    m->ring_len = cfg->log_ring / (uint32_t)sizeof(bridge_log_record_t);
+    m->ring_len = count_lines(cfg->log_ring);
     m->spans = at->spans;
     m->spans_len = cfg->spans;
     header->log_level = cfg->log_level;
