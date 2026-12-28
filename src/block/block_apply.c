@@ -6,25 +6,29 @@
 #include "block.h"
 #include "bridge_cut.h"
 
-static bool note_due(bridge_world_t *w, module_t *m)
+static void note_due(bridge_world_t *w, module_t *m)
 {
     bool lacks = m->spawns > 0 && m->id_count < (uint64_t)m->spawns;
 
     if (m->queue_len || m->id_next || lacks || m->ids_short || m->renewed
         || m->changed_now)
         block_note_work(w, m);
-    return (m->working);
 }
 
 static void note_told(bridge_world_t *w)
 {
+    module_t *k;
     bool due;
 
     for (module_t *m = w->modules; m; m = m->next) {
-        due = note_due(w, m);
-        for (uint32_t i = 0; m->workers && i + 1u < m->split; i++)
-            due |= note_due(w, m->workers[i]);
-        if (due)
+        note_due(w, m);
+        due = m->workers && BRIDGE_CUT(slice_takes);
+        for (uint32_t i = 0; m->workers && i + 1u < m->split; i++) {
+            k = m->workers[i];
+            note_due(w, k);
+            due |= k->queue_len || k->changed_now;
+        }
+        if (due && !BRIDGE_CUT(slice_alone))
             block_note_work(w, m);
     }
     w->work_told = false;

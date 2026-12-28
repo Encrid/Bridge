@@ -197,3 +197,5 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places.
 | `follows_narrow` | The place of the term that a target term follows is kept in 16 bits. |
 | `owned_narrow` | The end of the owned ranges is counted in 32 bits, from the start of the private memory. |
 | `runs_narrow` | The modules and the workers are added in 32 bits, so the order of the queues can have no room. |
+| `slice_alone` | After an image, a slice with work does not note its module. |
+| `slice_takes` | After an image, each module with slices counts as one with work. |
