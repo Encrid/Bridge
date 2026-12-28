@@ -30,9 +30,10 @@ So the first apply after an image looks at each module and each worker. It notes
 - `renewed`, so storage writes a lead or a list of its ids at each barrier: `docs/intern/storage/storage_spans.c.md`, *The smallest set*;
 - `changed_now`, so it changed an entity and no account settled it.
 
-It also notes the module of each worker on the list. The counts of a worker go to its module only if the module is on the list.
+It also notes the module of a worker that has changes in its queue or `changed_now`. The counts of these changes go to the module only if the module is on the list.
+A worker that is only short of ids stays on the list alone. With its module, the next barrier would do work that the world of the image does not do.
 
-In the image of a world whose modules state the same configs, each of them has work already. So this adds no visit there, and both worlds go on with the same bytes.
+In the image of a world whose modules state the same configs, each of these has work already. That is also so for the module of a worker with such changes. So this adds no visit there, and both worlds go on with the same bytes.
 The flag of the image itself stays until then, because the checksum of the world must equal that of the image.
 
 ## Functions
@@ -40,7 +41,7 @@ The flag of the image itself stays until then, because the checksum of the world
 | Function | Result |
 | --- | --- |
 | `refill_all` | Tops up the ids of each module on the work list, and first holds its asked types when `hold` is set. |
-| `note_due` | Notes a module or a worker that has work, whatever the image told of it. Gives whether it is on the work list. |
-| `note_told` | Runs `note_due` for each module and each worker, notes the module of each worker on the list, and clears `work_told`. |
+| `note_due` | Notes a module or a worker that has work, whatever the image told of it. |
+| `note_told` | Runs `note_due` for each module and each worker, notes the module of each worker with changes, and clears `work_told`. |
 | `block_hand_out` | Ends the hold on the ids that each module of the work list handed out. It also ends the hold on those that it took from its `lender`, from `lent` on. The first call after an image notes the modules that have work before. |
 | `block_apply` | Runs the steps of *The steps of an apply*. `hold` is true at a barrier and false in a call. |
