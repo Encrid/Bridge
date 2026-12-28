@@ -40,6 +40,7 @@ run = ["{out}/rules{exe}", "rule", "stated", "--docs", "{root}/docs/extern", "--
 seeds = [1001, 1002]
 claims = { status = 0, inputs = true, line = ["the rule stated holds"], lacks = ["FAIL"] }
 false = [
+    { name = "the cut change_narrow in the part unfit", run = ["{out}/rules-cut{exe}", "unfit", "--seeds", "1", "--cut", "change_narrow"], crash = true },
     { name = "the part deployed deaf", run = ["{out}/rules{exe}", "deployed", "--seeds", "239", "deaf"] },
     { name = "the part backed deaf", run = ["{out}/rules{exe}", "backed", "--seeds", "67", "deaf"] },
     { name = "the cut range_ties in the part ranges", run = ["{out}/rules-cut{exe}", "ranges", "--seeds", "4", "--cut", "range_ties"] },
@@ -106,6 +107,8 @@ false = [
     { name = "the cut storage_touch_kept in the part full", run = ["{out}/rules-cut{exe}", "full", "--seeds", "4", "--cut", "storage_touch_kept"] },
     { name = "the cut cells_message in the part cells", run = ["{out}/rules-cut{exe}", "cells", "--seeds", "12", "--cut", "cells_message"] },
     { name = "the cut changes_apart in the part changes", run = ["{out}/rules-cut{exe}", "changes", "--seeds", "4", "--cut", "changes_apart"] },
+    { name = "the cut change_narrow in the part changes", run = ["{out}/rules-cut{exe}", "changes", "--seeds", "1", "--cut", "change_narrow"], crash = true },
+    { name = "the cut removed_room in the part changes", run = ["{out}/rules-cut{exe}", "changes", "--seeds", "1", "--cut", "removed_room"], crash = true },
     { name = "the cut publish_end in the part tight", run = ["{out}/rules-cut{exe}", "tight", "--seeds", "4", "--cut", "publish_end"], crash = true },
     { name = "the cut systems_age in the part filtered", run = ["{out}/rules-cut{exe}", "filtered", "--seeds", "8", "--cut", "systems_age"] },
     { name = "the cut marks_drop in the part aging", run = ["{out}/rules-cut{exe}", "aging", "--seeds", "4", "--cut", "marks_drop"] },

@@ -192,3 +192,4 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places.
 | `spare_unborn` | An apply takes a free entity with each generation, also with one that no id can have. |
 | `low_passes` | An apply takes an id range whose first place to look is after a free id. |
 | `work_told` | The first barrier after an apply visits only the modules that the image tells of. |
+| `declare_rival` | A refused reload does not find the holder of a type if only the module that reloads declares that holder. |

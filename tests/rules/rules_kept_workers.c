@@ -14,6 +14,8 @@
 constexpr uint32_t WORKERS_MADE = 6;
 constexpr uint32_t WORKERS_SECTION = 8;
 
+static const char SLICED[] = "sliced:sliced@0.1.0";
+
 typedef struct {
     bridge_range_t ranges[2];
     uint32_t place;
@@ -47,7 +49,8 @@ static bool open_world(plan_world_t *w, workers_t *k)
 
 /*
 ** A reload does not refuse for want of ids, as the old slices hold theirs
-** until the new ones take over. The next barrier fills each slice.
+** until the new ones take over. Its own barrier fills each slice, before one
+** of them runs.
 */
 static bool judge_reload(plan_world_t *w, const bridge_artifact_t *a,
     uint32_t want, rules_try_t *t)
@@ -55,8 +58,6 @@ static bool judge_reload(plan_world_t *w, const bridge_artifact_t *a,
     bridge_budget_t used = {};
     const int got = bridge_reload(w->h.w, a, 1);
 
-    if (!got)
-        (void)bridge_run_phase(w->h.w, "update");
     (void)bridge_usage(w->h.w, &used, nullptr);
     if (!got && used.entities == want)
         return (true);
@@ -91,7 +92,7 @@ static bool judge(plan_world_t *w, const workers_t *k, rules_try_t *t)
     int got;
 
     say_where(k, where, sizeof(where));
-    host_state_guarded(&a, "sliced:sliced@0.1.0", "sliced-none");
+    host_state_guarded(&a, SLICED, "sliced-none");
     a.cfg.split = (uint8_t)k->split;
     a.cfg.spawns = k->spawns;
     a.cfg.reloadable = BRIDGE_TRUE;
@@ -109,6 +110,77 @@ static bool judge(plan_world_t *w, const workers_t *k, rules_try_t *t)
         "%d with %llu ids: %s", k->split, k->spawns, k->room, k->ranged
         ? " of a range" : "", got, (unsigned long long)used.entities,
         plan_heard.error));
+}
+
+static bool load_slices(plan_world_t *w, uint32_t split, uint32_t spawns)
+{
+    bridge_artifact_t a;
+
+    host_state_guarded(&a, SLICED, "sliced-none");
+    a.cfg.split = (uint8_t)split;
+    a.cfg.spawns = spawns;
+    return (!bridge_load(w->h.w, &a));
+}
+
+/*
+** The world takes its own image again, from before the barrier that filled its
+** slices, and the barrier fills them again in the same way.
+*/
+static bool judge_again(const plan_world_t *w, rules_try_t *t)
+{
+    rules_bytes_t b[3] = { rules_take(w->h.w, -1) };
+    bool ok = b[0].len > 0;
+
+    for (uint32_t i = 1; ok && i < 3; i++) {
+        ok = !bridge_write(w->h.w, SLICED, nullptr, 0);
+        b[i] = rules_take(w->h.w, -1);
+        ok = ok && !bridge_apply_image(w->h.w, b[0].at, (uint64_t)b[0].len);
+    }
+    ok = ok ? rules_same(b[1], b[2], t, "a barrier that fills the slices again")
+        : kept_fail(t, "no barrier: %s", plan_heard.error);
+    for (uint32_t i = 0; i < 3; i++)
+        free(b[i].at);
+    return (ok);
+}
+
+/*
+** The config of a module is not in its image. The image of a module with fewer
+** spawns brings fewer ids, and the next barrier fills each slice up to its own
+** spawns. The image of a module with more spawns has no room, and is refused.
+*/
+static bool judge_brought(rules_rng_t *r, rules_try_t *t)
+{
+    static const char REFUSED[] = "the image is refused: a module breaks a "
+        "rule of the modules";
+    workers_t k = { .split = 1 + rules_below(r, 4), .room = 200,
+        .spawns = 1 + rules_below(r, 20), .ranged = rules_below(r, 2) };
+    const uint32_t more = k.spawns + 1 + rules_below(r, 20);
+    plan_world_t w[2] = {};
+    bridge_budget_t used[2] = {};
+    rules_bytes_t image = {};
+    bool ok = open_world(&w[0], &k) && open_world(&w[1], &k)
+        && load_slices(&w[0], k.split, k.spawns)
+        && load_slices(&w[1], k.split, more);
+
+    if (!ok)
+        (void)kept_fail(t, "no slices: %s", plan_heard.error);
+    image = ok ? rules_take(w[1].h.w, -1) : image;
+    ok = ok && kept_give(&w[0], &w[1], t) && judge_again(&w[1], t);
+    (void)bridge_usage(w[1].h.w, &used[0], nullptr);
+    ok = ok && !bridge_write(w[1].h.w, SLICED, nullptr, 0);
+    (void)bridge_usage(w[1].h.w, &used[1], nullptr);
+    ok = ok && ((used[0].entities == k.split * k.spawns
+        && used[1].entities == k.split * more) || kept_fail(t, "an image "
+        "brings %llu ids to %u slices of %u spawns, and a barrier makes %llu "
+        "of them", (unsigned long long)used[0].entities, k.split, more,
+        (unsigned long long)used[1].entities));
+    ok = ok && ((bridge_apply_image(w[0].h.w, image.at, (uint64_t)image.len)
+        == 1 && plan_said(REFUSED)) || kept_fail(t, "an image with more ids "
+        "than %u spawns is not refused: %s", k.spawns, plan_heard.error));
+    free(image.at);
+    plan_close(&w[1]);
+    plan_close(&w[0]);
+    return (ok);
 }
 
 /* Each entity that init or reload made has the type that it got there. */
@@ -233,5 +305,6 @@ bool rules_workers(rules_try_t *t)
             plan_heard.error)) && judge(&w, &k, t));
         plan_close(&w);
     }
-    return (!t->why[0] && try_init(&r, t) && kept_rounds(&r, t));
+    return (!t->why[0] && try_init(&r, t)
+        && judge_brought(&r, t) && kept_rounds(&r, t));
 }

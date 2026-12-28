@@ -47,21 +47,49 @@ typedef struct {
 
 static char heard[1024];
 static char lost[1024];
-static uint32_t begun;
-static uint32_t judged;
+
+/*
+** The ways that began. Each one is judged, or Bridge refuses it for a reason
+** that its page states. Those with no rows are of a module that has no spawns.
+** A reload that began none is counted by its reason.
+*/
+enum way_none : uint32_t {
+    WAY_APART, WAY_NO_PLAN, WAY_NO_TYPE, WAY_SPARED, WAY_HELD, WAY_REASONS
+};
+
+static struct {
+    uint32_t begun;
+    uint32_t judged;
+    uint32_t refused;
+    uint32_t bare;
+    uint32_t none[WAY_REASONS];
+} ways;
 
 /* Each part counts its own worlds with orphans. */
 void inputs_open_orphans(void)
 {
-    begun = 0;
-    judged = 0;
+    ways = (typeof(ways)){};
 }
 
-/* Gives whether the part began a way with orphans, and how many ended. */
-bool inputs_tell_orphans(uint64_t *ended)
+/*
+** Tells what became of the ways with orphans of a part, and why its other
+** reloads began none. Gives whether one began, and how many were judged.
+*/
+bool inputs_tell_orphans(const char *name, uint64_t *ended)
 {
-    *ended = judged;
-    return (begun != 0);
+    static const char *const NONE[WAY_REASONS] = { "that meet no new world",
+        "of a module with no plan", "with no type that can go",
+        "whose inputs keep each type", "with a module that stopped" };
+
+    printf("%s: ways with orphans: %u began, %u judged, %u refused as the page "
+        "says, %u with no rows\n", name, ways.begun, ways.judged, ways.refused,
+        ways.bare);
+    printf("%s: reloads with no such way:", name);
+    for (uint32_t i = 0; i < WAY_REASONS; i++)
+        printf("%s %u %s", i ? "," : "", ways.none[i], NONE[i]);
+    printf("\n");
+    *ended = ways.judged;
+    return (ways.begun != 0);
 }
 
 static void hear(void *ud, const bridge_record_t *r)
@@ -131,23 +159,34 @@ static bool is_held(const bridge_setting_list_t *plan, const char *name)
 
 /*
 ** Lets 1 of 2 types go that a field needs, and 1 of 4 others, if an entity can
-** have them.
+** have them. Until the part began its first way, 1 type goes in any case. So a part
+** with a reload that can begin a way has one, whatever its inputs are. Gives how
+** many types can go.
 */
-static void draw(orphans_t *o, uint64_t digest)
+static uint32_t draw(orphans_t *o, uint64_t digest)
 {
     unsigned storage;
+    uint32_t able = 0;
+    uint32_t last = 0;
 
     for (uint32_t i = 0; i < o->plan->count; i++) {
         const char *line = o->plan->items[i].s;
 
         if (sscanf(line, "t %*u %u %u %*u %127s", &storage, &o->size[i],
-            o->name[i]) != 3)
+            o->name[i]) != 3 || storage > BRIDGE_DIRECT_INDEXED
+            || o->size[i] > BYTES)
             continue;
-        o->goes[i] = digest >> i & 1 && storage <= BRIDGE_DIRECT_INDEXED
-            && o->size[i] <= BYTES && (digest >> (i + LINES) & 1
+        able++;
+        last = i;
+        o->goes[i] = digest >> i & 1 && (digest >> (i + LINES) & 1
             || is_held(o->plan, o->name[i]));
         o->count += o->goes[i];
     }
+    if (able && !o->count && !ways.begun) {
+        o->goes[last] = true;
+        o->count = 1;
+    }
+    return (able);
 }
 
 /*
@@ -283,7 +322,7 @@ static void judge(const orphans_t *o)
         inputs_break("refuses its own image after a reload that takes types "
             "with no module", 1, 0);
     free(image);
-    judged++;
+    ways.judged++;
     inputs_meet_peer(o->w, true);
 }
 
@@ -329,18 +368,30 @@ void inputs_leave_orphans(bridge_world_t *w, const bridge_artifact_t *a,
     const uint64_t digest = inputs_get_digest();
     const uint64_t way = digest * 0x9e3779b97f4a7c15ull >> 32;
     orphans_t o = { .a = a, .modules = count, .leaves = way >> 8 & 3 };
+    enum way_none none = WAY_REASONS;
     bridge_config_t cfg;
     bool took = false;
 
-    if (!count || count > GROUP || !inputs_read_config(w, &cfg))
+    if (!count || count > GROUP || !inputs_read_config(w, &cfg)) {
+        ways.none[WAY_APART]++;
         return;
+    }
     o.was = inputs_find_load(w, a[(way >> 16) % count].cfg.identity, 1);
     o.plan = find_plan(o.was);
-    if (o.plan)
-        draw(&o, digest);
-    if (!o.count || !can_walk(w, &o))
+    if (!o.plan)
+        none = WAY_NO_PLAN;
+    else if (!draw(&o, digest))
+        none = WAY_NO_TYPE;
+    else if (!o.count)
+        none = WAY_SPARED;
+    else if (!can_walk(w, &o))
+        none = WAY_HELD;
+    if (none < WAY_REASONS) {
+        ways.none[none]++;
         return;
-    begun++;
+    }
+    ways.begun++;
+    ways.bare += o.was->cfg.spawns <= 0;
     cfg.table_keep = 1 + (way & 3);
     cfg.budget.references += cfg.budget.references > 0 ? REFERENCES : 0;
     l = (orphans_losses_t){};
@@ -355,4 +406,8 @@ void inputs_leave_orphans(bridge_world_t *w, const bridge_artifact_t *a,
         if (o.w)
             (void)bridge_destroy(o.w);
     } while (!took && lost[0] && read_losses(&o, &l));
+    ways.refused += !took && !lost[0];
+    if (!took && lost[0])
+        inputs_break("reloads, and one with orphans loses fields that its law "
+            "does not read", l.used, LOSSES);
 }

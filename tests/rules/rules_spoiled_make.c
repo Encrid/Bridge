@@ -18,7 +18,7 @@ constexpr uint32_t REST = 1u << 28;
 
 static const char *const NAMES[SPOIL_KINDS] = { "1 changed word",
     "2 changed words", "words taken out", "words put in",
-    "1 changed record" };
+    "1 changed record", "1 changed word of a head" };
 
 const char *spoil_name(const spoil_t *p)
 {
@@ -78,14 +78,20 @@ static uint32_t pick_section(rules_rng_t *r, const spoil_t *p)
     return (rules_below(r, RULES_SECTIONS + 1));
 }
 
-static void spoil_word(rules_bytes_t b, rules_rng_t *r, uint64_t at)
+static void spoil_word(rules_bytes_t b, rules_rng_t *r, uint64_t at,
+    enum spoil_value value)
 {
+    const uint64_t from = value == SPOIL_NEXT ? at + 4u : value == SPOIL_LAST
+        ? at - 4u : at;
     uint32_t x;
 
-    if (at + 4 > (uint64_t)b.len)
+    if (at + 4 > (uint64_t)b.len || from + 4 > (uint64_t)b.len)
         return;
-    memcpy(&x, b.at + at, 4);
-    x = change_word(x, r);
+    memcpy(&x, b.at + from, 4);
+    if (value == SPOIL_ANY)
+        x = change_word(x, r);
+    if (value == SPOIL_ZERO || value == SPOIL_MOST)
+        x = value == SPOIL_ZERO ? 0 : UINT32_MAX;
     memcpy(b.at + at, &x, 4);
 }
 
@@ -143,8 +149,12 @@ rules_bytes_t spoil_make(rules_bytes_t good, rules_rng_t *r, spoil_t *p)
     if (!b.at)
         return (b);
     memcpy(b.at, good.at, (size_t)good.len);
-    p->section = pick_section(r, p);
+    p->section = p->how == SPOIL_HEAD ? p->section : pick_section(r, p);
     len = rules_section(good, p->section, &head);
+    if (p->how == SPOIL_HEAD) {
+        spoil_word(b, r, head + 16u + 4ull * p->word, p->value);
+        return (b);
+    }
     p->word = pick_word(good.at + (head ? head + 16u : 0), r, head
         ? len : 56);
     if (head && p->how == SPOIL_RECORD
@@ -161,8 +171,9 @@ rules_bytes_t spoil_make(rules_bytes_t good, rules_rng_t *r, spoil_t *p)
         return (b);
     }
     head = head ? head + 16u : 0;
-    spoil_word(b, r, head + 4ull * p->word);
+    spoil_word(b, r, head + 4ull * p->word, p->value);
     if (p->how == SPOIL_TWO)
-        spoil_word(b, r, head + 4ull * (p->word + 1u + rules_below(r, 4)));
+        spoil_word(b, r, head + 4ull * (p->word + 1u + rules_below(r, 4)),
+            SPOIL_ANY);
     return (b);
 }

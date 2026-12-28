@@ -16,35 +16,6 @@ constexpr uint32_t NONE = UINT32_MAX;
 constexpr uint32_t STEP = 16;
 constexpr uint32_t DYING = 1u << 31;
 
-/* A held entity gets a generation that no id can have. */
-static bool spoil_generation(rules_bytes_t *b, uint32_t generation)
-{
-    uint64_t len;
-    uint32_t *index = spoil_body(*b, 2, &len);
-
-    for (uint32_t e = 1; e < index[0]; e++) {
-        uint32_t *p = index + 2 + 3ull * e;
-
-        if (!p[0] && p[1] == NONE) {
-            p[2] = generation;
-            return (true);
-        }
-    }
-    return (false);
-}
-
-static bool spoil_unborn(rules_bytes_t *b, const spoil_marks_t *m)
-{
-    (void)m;
-    return (spoil_generation(b, 0));
-}
-
-static bool spoil_spent(rules_bytes_t *b, const spoil_marks_t *m)
-{
-    (void)m;
-    return (spoil_generation(b, NONE));
-}
-
 /* The list of the free entities begins at an entity that is not free. */
 static bool spoil_free_head(rules_bytes_t *b, const spoil_marks_t *m)
 {
@@ -784,6 +755,33 @@ static bool spoil_share_none(rules_bytes_t *b, const spoil_marks_t *m)
     return (true);
 }
 
+/*
+** A share has a range of 0 bytes after its last one, where its first one ends.
+** So no place overlaps and no byte is lost, and the count of ranges is right.
+** No change of 1 word gives it, since the image gets longer.
+*/
+static bool spoil_share_empty(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    uint32_t *space = spoil_body(*b, SPOIL_SPACE, &len);
+    uint32_t *share = spoil_find_share(*b);
+    uint32_t *end;
+    uint64_t rest;
+
+    (void)m;
+    if (!share)
+        return (false);
+    end = skip_share(share);
+    rest = len - 4u * (uint64_t)(end - space);
+    spoil_end(b, space, len, len / 4u + 2);
+    memmove(end + 2, end, (size_t)rest);
+    end[0] = share[4] + share[5];
+    end[1] = 0;
+    share[0]++;
+    spoil_region(&space, 2)[-2]++;
+    return (true);
+}
+
 /* The first range of a share is before the arena. */
 static bool spoil_share_low(rules_bytes_t *b, const spoil_marks_t *m)
 {
@@ -1170,8 +1168,6 @@ static const spoil_fact_t FACTS[] = {
     { spoil_twice, "its types differ from the types of this world" },
     { spoil_dead_room, "a table breaks a rule of the tables" },
     { spoil_messages, "its messages are more than [budget] messages" },
-    { spoil_unborn, "an entity of the index is not where its table" },
-    { spoil_spent, "an entity of the index is not where its table" },
     { spoil_free_head, "the free entities do not form one list" },
     { spoil_free_out, "the free entities do not form one list" },
     { spoil_free_loop, "the free entities do not form one list" },
@@ -1222,6 +1218,7 @@ static const spoil_fact_t FACTS[] = {
     { spoil_rows_most, "a table of the rows differs from its table" },
     { spoil_rows_types, "a table of the rows differs from its table" },
     { spoil_share_low, "a share is outside the persistent arena" },
+    { spoil_share_empty, "a share is outside the persistent arena" },
     { spoil_share_step, "a share is outside the persistent arena" },
     { spoil_share_none, "the use of a share is outside the share" },
     { spoil_share_next, "the use of a share is outside the share" },

@@ -11,7 +11,7 @@ void module_drop_replaced(bridge_world_t *w)
     declared_type_t *c;
     uint32_t i = 0;
 
-    while (i < w->type_count && !BRIDGE_CUT(replaced_stays)) {
+    while (i < w->type_count * !BRIDGE_CUT(replaced_stays)) {
         c = w->types[i];
         i++;
         if (!c->superseded || c->declarers || c->users)

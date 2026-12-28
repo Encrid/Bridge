@@ -18,10 +18,26 @@ enum spoil_how : uint32_t {
     SPOIL_SHORT,
     SPOIL_LONG,
     SPOIL_RECORD,
+    SPOIL_HEAD,
     SPOIL_KINDS
 };
 
+/*
+** What a changed word gets: a value of the generator, 0, the largest one, or
+** the value of the word after it or before it.
+*/
+enum spoil_value : uint32_t {
+    SPOIL_ANY,
+    SPOIL_ZERO,
+    SPOIL_MOST,
+    SPOIL_NEXT,
+    SPOIL_LAST,
+    SPOIL_VALUES
+};
+
 /* The sections that the spoil by a layout knows, from 0. */
+constexpr uint32_t SPOIL_WORLD = 1;
+constexpr uint32_t SPOIL_INDEX = 2;
 constexpr uint32_t SPOIL_TABLES = 3;
 constexpr uint32_t SPOIL_CELLS = 5;
 constexpr uint32_t SPOIL_REFS = 6;
@@ -36,6 +52,7 @@ typedef struct {
     uint32_t section;
     uint32_t word;
     uint32_t turn;
+    enum spoil_value value;
     bool wrong;
 } spoil_t;
 
@@ -48,6 +65,24 @@ spoil_t spoil_pick(rules_rng_t *r, uint64_t trial);
 rules_bytes_t spoil_make(rules_bytes_t good, rules_rng_t *r, spoil_t *p);
 bool spoil_record(uint8_t *at, uint64_t len, spoil_t *p, rules_rng_t *r);
 const char *spoil_name(const spoil_t *p);
+
+/*
+** The words of an image that hold 1 value for all, as a flag, a count or the
+** first free place: each of the world, each of the head of a module and of its
+** queue, and those of 1 entity of each state in the index.
+*/
+constexpr uint32_t SPOIL_HEADS = 256;
+
+typedef struct {
+    uint32_t section;
+    uint32_t word;
+} spoil_place_t;
+
+uint32_t spoil_find_heads(rules_bytes_t b, rules_rng_t *r,
+    spoil_place_t *heads);
+
+/* Each module and each slice of an image tells that it has work. */
+void spoil_note_work(rules_bytes_t b);
 
 /*
 ** The records of a section in their order, and the words before the first:
@@ -175,6 +210,22 @@ void spoil_read_kinds(rules_bytes_t b, spoil_kinds_t *k);
 void spoil_end(rules_bytes_t *b, uint32_t *at, uint64_t len, uint64_t words);
 void spoil_mark(rules_bytes_t a, rules_bytes_t b, uint32_t e,
     spoil_marks_t *m);
+
+bool spoil_load_drift(rules_world_t *s, uint64_t seed);
+void spoil_write_one(rules_world_t *s, const char *name, uint32_t row,
+    enum bridge_edit_kind kind);
+
+/*
+** The world takes the image, and the next barrier finds the work of each
+** module.
+*/
+bool spoil_find_work(bridge_world_t *w, rules_bytes_t image, rules_try_t *t);
+
+/*
+** Works with a world that took a spoiled image, and unloads all its modules.
+** Then it has no module. The text tells the first thing that does not work.
+*/
+bool spoil_use_world(refused_t *x, rules_try_t *t);
 
 bool rules_spoiled(rules_try_t *t);
 

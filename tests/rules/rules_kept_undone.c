@@ -42,7 +42,7 @@ static void fail_plan(plan_t *p, const undone_t *s, char x)
     if (s->way == UNDONE_IDS_TAKEN)
         plan_add(p, "c 6 1 %u,0,0,0,%u,1,0,5", (uint32_t)PLAYED_SPAWN,
             (uint32_t)PLAYED_ATTACH);
-    for (uint32_t i = 0; s->way != UNDONE_TYPE && i < 2; i++)
+    if (s->way != UNDONE_TYPE)
         plan_add(p, "s update 0.2.%u - -", (uint32_t)BRIDGE_AND);
 }
 
@@ -136,6 +136,31 @@ static bool count_runs(undone_t *s, uint32_t ran[UNDONE])
     return (true);
 }
 
+/*
+** The reload is refused where its way says, and for that reason only: so the
+** systems of the old instances stood aside, and the new one declared types and
+** systems. An id is taken before the refusal only where the way says so.
+*/
+static bool try_reload(undone_t *s, const char *what, rules_try_t *t)
+{
+    char why[128];
+    uint32_t made;
+
+    (void)snprintf(why, sizeof(why), "'p%c:T0' %s", 'a' + (int)s->bad, s->way
+        == UNDONE_TYPE ? "has another component layout here" : "in phase "
+        "'update', one of them writing it, and their module states no order of "
+        "them");
+    plan_forget();
+    if (!reload(s))
+        return (kept_fail(t, "%s works", what));
+    if (!plan_said(why))
+        return (kept_fail(t, "%s has another reason than '%s': %s", what, why,
+            plan_heard.error));
+    made = plan_count_said("made", plan_who[s->bad]);
+    return (made == (s->way == UNDONE_IDS_TAKEN) || kept_fail(t, "%s made %u "
+        "ids", what, made));
+}
+
 static bool refuse(undone_t *s, rules_try_t *t)
 {
     uint32_t ran[2][UNDONE] = {};
@@ -149,7 +174,7 @@ static bool refuse(undone_t *s, rules_try_t *t)
         "%s a lead", s->count, (uint32_t)s->way, s->leads ? "with" : "without");
     if (ok)
         was = rules_take(s->w.h.w, -1);
-    ok = ok && (reload(s) || kept_fail(t, "%s works", what));
+    ok = ok && try_reload(s, what, t);
     if (ok)
         is = rules_take(s->w.h.w, -1);
     ok = ok && rules_same(was, is, t, what);

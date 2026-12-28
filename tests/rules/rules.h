@@ -123,6 +123,7 @@ void rules_hear(void *ud, const bridge_record_t *r);
 int rules_open(rules_world_t *s, uint64_t seed, uint32_t count);
 int rules_open_with(rules_world_t *s, uint64_t seed, uint32_t count,
     void (*set)(host_t *h));
+int rules_load_shown(rules_world_t *s);
 void rules_find_types(rules_world_t *s);
 void rules_close(rules_world_t *s, rules_try_t *t);
 bool rules_took_all(rules_try_t *t, bool ok, bool lists);

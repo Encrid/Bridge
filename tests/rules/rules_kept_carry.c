@@ -78,7 +78,10 @@ static bool judge_peaks(const bridge_budget_t *was, bridge_world_t *w,
         (unsigned long long)most.messages));
 }
 
-/* How many images or deltas with messages a peer took. */
+/*
+** How many images or deltas with messages a peer took, in all parts of this run.
+** A part counts its own ones: those that its seeds add.
+*/
 uint64_t kept_count_messages(void)
 {
     return (with_messages);
@@ -147,22 +150,22 @@ uint64_t kept_least(bool (*opens)(void *ud, uint64_t columns), void *ud,
 
 /*
 ** Nothing changes for almost 2^29 ticks: the world takes its own image, with
-** the tick just before a multiple of 2^29.
+** the tick just before a multiple of 2^29. In seen, the part keeps how often its
+** worlds passed 2^31, and how often their tick wrapped after that.
 */
-bool kept_age(plan_world_t *w, rules_rng_t *r, rules_try_t *t)
+bool kept_age(plan_world_t *w, rules_rng_t *r, uint32_t seen[2],
+    rules_try_t *t)
 {
-    static uint32_t late;
-    static uint32_t wrapped;
     const uint32_t now = (uint32_t)bridge_read_tick(w->h.w);
     const uint32_t next = (now | 0x1fffffffu) - rules_below(r, 4);
     rules_bytes_t image = rules_take(w->h.w, -1);
     uint64_t at;
     bool ok;
 
-    late += next - now <= 0x1fffffffu && next > 1u << 31;
-    wrapped += next - now <= 0x1fffffffu && late && next < 1u << 30;
-    rules_need("a tick past 2^31", late);
-    rules_need("a tick that wrapped", wrapped);
+    seen[0] += next - now <= 0x1fffffffu && next > 1u << 31;
+    seen[1] += next - now <= 0x1fffffffu && seen[0] && next < 1u << 30;
+    rules_need("a tick past 2^31", seen[0]);
+    rules_need("a tick that wrapped", seen[1]);
     if (next - now > 0x1fffffffu)
         return (free(image.at), true);
     (void)rules_section(image, 1, &at);

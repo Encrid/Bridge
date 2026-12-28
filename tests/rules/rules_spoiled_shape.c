@@ -508,3 +508,82 @@ bool spoil_record(uint8_t *at, uint64_t len, spoil_t *p, rules_rng_t *r)
         set(&s, s.spot[rules_below(r, s.count)], rules_below(r, TYPES));
     return (true);
 }
+
+/* The state of an entry of the index: free, held, empty or in a table. */
+static uint32_t find_state(const uint32_t *p)
+{
+    if (p[0] == UINT32_MAX)
+        return (0);
+    if (p[0])
+        return (3);
+    return (p[1] == UINT32_MAX ? 1 : 2);
+}
+
+/*
+** The first entity of each state from a random one on, and the first free one
+** from the end of the index on, which no range holds.
+*/
+static uint32_t find_entries_of(rules_bytes_t b, rules_rng_t *r,
+    spoil_place_t *heads)
+{
+    uint64_t len;
+    const uint32_t *index = spoil_body(b, SPOIL_INDEX, &len);
+    const uint32_t from = rules_below(r, index[0]);
+    uint32_t n = 0;
+    uint32_t e;
+    uint32_t i;
+
+    for (uint32_t state = 0; state < 5; state++) {
+        for (i = 0; i < index[0]; i++) {
+            e = state < 4 ? (from + i) % index[0] : index[0] - 1u - i;
+            if (e && find_state(index + 2 + 3ull * e) == state % 4)
+                break;
+        }
+        for (uint32_t k = 0; i < index[0] && k < 3; k++)
+            heads[n++] = (spoil_place_t){ SPOIL_INDEX, 2u + 3u * e + k };
+    }
+    heads[n++] = (spoil_place_t){ SPOIL_INDEX, 0 };
+    heads[n++] = (spoil_place_t){ SPOIL_INDEX, 1 };
+    return (n);
+}
+
+/* The next module of an image after its head, its ids and its queue. */
+static uint64_t pass_module(const spots_t *s, uint64_t at)
+{
+    const uint64_t queue = at + 32u + 8ull * get(s, at + 24);
+
+    return (queue + 8u + 16ull * get(s, queue + 4) + get(s, queue));
+}
+
+uint32_t spoil_find_heads(rules_bytes_t b, rules_rng_t *r,
+    spoil_place_t *heads)
+{
+    spots_t s = { .at = (uint8_t *)spoil_body(b, SPOIL_CHANGES, &s.len) };
+    uint32_t n = find_entries_of(b, r, heads);
+    uint64_t at = 0;
+    uint64_t queue;
+    uint64_t len;
+
+    (void)spoil_body(b, SPOIL_WORLD, &len);
+    for (uint32_t i = 0; i < len / 4u; i++)
+        heads[n++] = (spoil_place_t){ SPOIL_WORLD, i };
+    while (at + 40 <= s.len && n + 10 <= SPOIL_HEADS) {
+        for (uint32_t i = 0; i < 8; i++)
+            heads[n++] = (spoil_place_t){ SPOIL_CHANGES, (uint32_t)(at / 4u)
+                + i };
+        queue = at + 32u + 8ull * get(&s, at + 24);
+        heads[n++] = (spoil_place_t){ SPOIL_CHANGES, (uint32_t)(queue / 4u) };
+        heads[n++] = (spoil_place_t){ SPOIL_CHANGES, (uint32_t)(queue / 4u)
+            + 1u };
+        at = pass_module(&s, at);
+    }
+    return (n);
+}
+
+void spoil_note_work(rules_bytes_t b)
+{
+    spots_t s = { .at = (uint8_t *)spoil_body(b, SPOIL_CHANGES, &s.len) };
+
+    for (uint64_t at = 0; at + 40 <= s.len; at = pass_module(&s, at))
+        set(&s, at, get(&s, at) | 1u);
+}

@@ -129,6 +129,8 @@ static int run(int count, char **words)
     picked = p.cut ? cut_pick(count, words, p.cut) : -1;
     if (picked >= 0)
         return (picked);
+    if ((!p.cut || !strcmp(p.cut, "none")) && !rules_can_all())
+        return (2);
     if (p.docs && !texts_open(p.docs, p.half)) {
         printf("no messages in the documents of %s\n", p.docs);
         return (2);
