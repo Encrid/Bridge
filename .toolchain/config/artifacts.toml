@@ -119,7 +119,7 @@ test = true
 sources = ["src/**/*.c"]
 include = ["include", "{bridge_os}/include", "src", "src/abi", "src/backend", "src/block", "src/bridge", "src/config", "src/module", "src/pool", "src/region", "src/reload", "src/say", "src/schedule", "src/schema", "src/storage"]
 defines = ["BRIDGE_BUILDING", "BRIDGE_TEST_BUILD", "GUARD_HEAP"]
-flags = ["-include", "tests/support/guard.h", "{quiet}", "{hidden}", "{system_defines}", "{aligned}"]
+flags = ["-include", "tests/support/guard.h", "{quiet}", "{hidden}", "{system_defines}", "{aligned}", "{undefined}"]
 
 [[artifact]]
 name = "rules-cut"
