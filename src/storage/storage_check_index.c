@@ -17,7 +17,7 @@ static bool is_entry_fit(const storage_t *r, uint32_t e)
     const table_t *tab;
 
     if (!p->generation != !e || p->generation >= DEAD)
-        return (BRIDGE_CUT(spare_unborn) && p->table == DEAD);
+        return (BRIDGE_CUT(spare_unborn));
     if (!e)
         return (!p->table && !p->row && !set_has(r->husks, 0));
     if (p->table == DEAD)

@@ -43,8 +43,14 @@ static uint64_t ways[INPUTS_WAYS];
 /* The seeds of a part whose worlds go back, and those of them that stay. */
 static uint32_t backs;
 static uint32_t stays;
+
+/* The worlds of a part that ran again from before their reloads. */
+static uint64_t older;
+
 static const char *const WAYS[INPUTS_WAYS] = { "went back",
-    "went on by a delta", "waited", "ran again" };
+    "went on by a delta", "waited", "ran again",
+    "ran again from before their reloads", "refused that image",
+    "had other modules at their end" };
 
 /*
 ** A part tells here how often it reached what it must reach. A part whose
@@ -176,11 +182,42 @@ static void tell_ways(const char *name, const rules_part_t *part)
         n = inputs_take_ways(i);
         ways[i] += n;
         back += i == INPUTS_BACK ? n : 0;
+        older = i == INPUTS_OLDER ? n : older;
         printf("%s %s: %llu", i ? "," : "", WAYS[i], (unsigned long long)n);
     }
     printf("\n");
     if (part && !part->idle && (!backs || stays < backs))
         rules_need("a world that goes back", back);
+}
+
+/*
+** Tells what became of the reloads of a part, and of its ways with orphans. The
+** needs stand for what the part states, so they are there also when nothing of
+** it began. A part that does more than it states is told too: else the row would
+** be silent when that ends.
+*/
+static bool tell_reloads(const char *name, const rules_part_t *part)
+{
+    const uint32_t stated = part ? part->reloads : 0;
+    uint32_t found;
+    uint64_t same[2];
+    uint64_t ended;
+
+    found = inputs_tell_peers(name, same) ? RULES_RELOADS : 0;
+    found |= inputs_tell_orphans(name, &ended) ? RULES_ORPHANS : 0;
+    found |= older ? RULES_OLDER : 0;
+    if (stated & RULES_OLDER)
+        rules_need("a world that runs again from before its reloads", older);
+    if (stated & RULES_RELOADS)
+        rules_need("a reload after which a new world takes the image", same[0]);
+    if (stated & RULES_ORPHANS) {
+        rules_need("a reload of a world with orphans", ended);
+        rules_need("a new world after a reload with orphans", same[1]);
+    }
+    if (found & ~stated)
+        printf("the row of the part %s states %u of its reloads, and they do "
+            "%u\n", name, stated, found);
+    return (!(found & ~stated));
 }
 
 /*
@@ -194,7 +231,7 @@ bool rules_move_all(const char *rule)
     bool all = true;
 
     for (size_t i = 0; i < sizeof(MOVES) / sizeof(*MOVES); i++)
-        for (uint32_t k = 0; !strcmp(MOVES[i], rule) && k < INPUTS_WAYS; k++) {
+        for (uint32_t k = 0; !strcmp(MOVES[i], rule) && k < INPUTS_DUE; k++) {
             if (!ways[k])
                 printf("no seed reached, in the rule %s: a world that %s\n",
                     rule, WAYS[k]);
@@ -218,8 +255,7 @@ int rules_run_part(const char *name, rules_rule_fn_t run,
     rules_try_t t = { .first = p->from, .flag = p->flag, .sizes = p->sizes };
     const bool stops = p->first || p->cut || p->flag;
     uint64_t failed = 0;
-    uint64_t same[2];
-    uint64_t ended;
+    bool states;
 
     need_count = 0;
     begun = 0;
@@ -241,12 +277,7 @@ int rules_run_part(const char *name, rules_rule_fn_t run,
     plan_drop_libraries();
     failed += !texts_known(name);
     tell_ways(name, part);
-    if (inputs_tell_peers(name, same))
-        rules_need("a reload after which a new world takes the image", same[0]);
-    if (inputs_tell_orphans(&ended)) {
-        rules_need("a reload of a world with orphans", ended);
-        rules_need("a new world after a reload with orphans", same[1]);
-    }
+    states = tell_reloads(name, part);
     if (!host_is_alone()) {
         printf("%s: FAIL: a backend stays after its world\n", name);
         failed++;
@@ -273,7 +304,7 @@ int rules_run_part(const char *name, rules_rule_fn_t run,
             plan_room.wide);
     if (!inputs_differ())
         printf("no seed reached, in the part %s: other inputs\n", name);
-    else if (failed || !whole || reaches_all(name))
+    else if (failed || !whole || (reaches_all(name) && states))
         return (failed != 0);
     return (failed ? 1 : RULES_UNREACHED);
 }

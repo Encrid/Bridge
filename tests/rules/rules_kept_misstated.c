@@ -38,12 +38,14 @@ static bool name_twice(rules_bytes_t b)
     return (true);
 }
 
+/* A world that took the image takes the good one, so each id goes back 1 time. */
 static bool try_worker(rules_try_t *t)
 {
     static plan_world_t w;
     const plan_module_t one = { .identity = ONE, .file = "planned",
         .split = 2, .spawns = 4 };
     rules_bytes_t bad = {};
+    rules_bytes_t good = {};
     plan_t p = {};
     bool ok;
 
@@ -54,6 +56,7 @@ static bool try_worker(rules_try_t *t)
     ok = !plan_open(&w) && !plan_load(&w, &p, &one)
         && !bridge_run_phase(w.h.w, "update");
     bad = ok ? rules_take(w.h.w, -1) : bad;
+    good = ok ? rules_take(w.h.w, -1) : good;
     ok = (ok && name_twice(bad)) || kept_fail(t, "no worker with 2 ids: %s",
         plan_heard.error);
     plan_forget();
@@ -61,6 +64,9 @@ static bool try_worker(rules_try_t *t)
         && plan_said("a spawn block or a clone holds an id"))
         || kept_fail(t, "a worker holds an id 2 times: %s",
         plan_heard.error));
+    if (!ok && good.at)
+        (void)bridge_apply_image(w.h.w, good.at, (uint64_t)good.len);
+    free(good.at);
     free(bad.at);
     plan_close(&w);
     return (ok);

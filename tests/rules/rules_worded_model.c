@@ -41,11 +41,11 @@ static const char *const SAYS[W_ROLES] = {
 };
 
 constexpr uint32_t WRONGS = 29;
-constexpr uint32_t WRONG_HELD = 24;
+constexpr uint32_t WRONG_HELD = 23;
 constexpr uint32_t WRONG_LENGTH = 10;
 static const char *const WRONG[WRONGS] = { "", "%", "9x", "-q", "Zq", "7",
-    "0", "-1", ",", ";", "[", "]", "{", "}", "=", "(", "was", "struct",
-    "Flag", "int8_t", "int32_t", "int64_t", "uint64_t", "float",
+    "0", "-1", ",", ";", "[", "]", "{", "}", "=", "(", "was", "Flag",
+    "int8_t", "int32_t", "int64_t", "uint64_t", "float", "struct",
     "bridge_text_t", "bridge_ref_keep_t", "bridge_ref_clear_t", "head",
     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" };
 
@@ -175,7 +175,7 @@ static const char *draw_wrong(const worded_t *w, rules_rng_t *r)
     const bool own = rules_below(r, 2);
 
     if (own && w->breaks == W_ITEM)
-        return (WRONG[WRONG_HELD + rules_below(r, 3)]);
+        return (WRONG[WRONG_HELD + rules_below(r, 4)]);
     if (own && w->breaks == W_LIST_ENDS)
         return (WRONG[WRONG_LENGTH]);
     return (WRONG[rules_below(r, WRONGS)]);

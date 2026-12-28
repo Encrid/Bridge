@@ -144,6 +144,24 @@ static int reload(twin_t *s)
 }
 
 /*
+** The new instance states its systems, and then a type 2 ways. So the reload is
+** refused after the systems of the old ones stood aside, and for that only.
+*/
+static bool try_reload(twin_t *s, rules_try_t *t)
+{
+    char why[64];
+
+    (void)snprintf(why, sizeof(why), "type 'p%c:T0' has another component "
+        "layout here", 'a' + (int)s->bad);
+    plan_forget();
+    if (!reload(s))
+        return (kept_fail(t, "the reload of a type that is stated 2 ways "
+            "works"));
+    return (plan_said(why) || kept_fail(t, "the reload is not refused for a "
+        "type that is stated 2 ways: %s", plan_heard.error));
+}
+
+/*
 ** 1 entity gets a type, loses it, turns its toggle, or goes and a new one
 ** comes. So a table fills, empties, or grows.
 */
@@ -232,8 +250,7 @@ static bool live(const twin_t *drawn, bool refuses, twin_seen_t *seen,
     for (uint32_t i = 0; ok && i < TWIN_BEFORE; i++)
         ok = edit(&s) && (i % 4 || !bridge_run_phase(s.w.h.w, "update"));
     ok = ok || kept_fail(t, "no world: %s", plan_heard.error);
-    ok = ok && (!refuses || reload(&s) || kept_fail(t, "the reload of a type "
-        "that is stated 2 ways works"));
+    ok = ok && (!refuses || try_reload(&s, t));
     ok = ok && (follow(&s, seen) || kept_fail(t, "no step after the reload: "
         "%s", plan_heard.error));
     plan_close(&s.w);

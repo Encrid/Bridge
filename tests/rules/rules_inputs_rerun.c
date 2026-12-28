@@ -13,7 +13,6 @@
 constexpr uint32_t PHASE = 32;
 constexpr uint32_t RERUNS = 2;
 constexpr int MODULES = INPUTS_MODULES;
-constexpr uint32_t AT_SHAPE = 32;
 
 /*
 ** The first image of a world with its modules, a phase of it, and the image and
@@ -127,13 +126,14 @@ bool inputs_hear_again(const char *text)
 ** the world. They can also have other types then, and refuse the image.
 */
 static uint8_t *run_again(bridge_world_t *w, const first_t *f, int64_t *len,
-    int *result)
+    int *result, bool *refused)
 {
     uint8_t *is;
 
     if (bridge_apply_image(w, f->at, (uint64_t)f->len)) {
         if (f == &first)
             inputs_break("refuses its first image at its end", 1, 0);
+        *refused = true;
         return (nullptr);
     }
     is = inputs_take(w, len);
@@ -164,27 +164,32 @@ static void judge_answer(int is, int was)
 
 /*
 ** It does the same as in the run of the part, each time, and its modules see no
-** wrong place. The run from before a reload was that of other modules.
+** wrong place. The run from before a reload was that of other modules. A world
+** that stopped in its first phase has no image after it, and then the runs have
+** none either.
 */
 static void judge_runs(bridge_world_t *w, const first_t *f)
 {
     uint8_t *got[RERUNS] = {};
     int64_t len[RERUNS] = {};
     int result[RERUNS] = {};
+    bool refused = false;
 
     strange = false;
     for (uint32_t i = 0; i < RERUNS; i++)
-        got[i] = run_again(w, f, &len[i], &result[i]);
+        got[i] = run_again(w, f, &len[i], &result[i], &refused);
     if (strange)
         inputs_break("shows a wrong place after it went back", 1, 0);
-    if (f == &first && first.end) {
+    if (f == &first && !first.ran)
+        inputs_break("has a first image and no run of its phase", 1, 0);
+    if (f == &first) {
         judge_same(got[0], len[0], first.end, first.end_len);
         judge_answer(result[0], first.result);
     }
     judge_same(got[1], len[1], got[0], len[0]);
     judge_answer(result[1], result[0]);
-    if (got[0] && got[1])
-        inputs_count_way(INPUTS_AGAIN);
+    inputs_count_way(refused ? INPUTS_REFUSED : f == &first ? INPUTS_AGAIN
+        : INPUTS_OLDER);
     free(got[0]);
     free(got[1]);
 }
@@ -192,8 +197,15 @@ static void judge_runs(bridge_world_t *w, const first_t *f)
 /* The world has the modules of the image, with as many types. */
 static bool fits(bridge_world_t *w, const first_t *f, const uint8_t *end)
 {
-    return (f->w == w && f->at && f->modules == sum_modules(w)
-        && !memcmp(end + AT_SHAPE, f->at + AT_SHAPE, 8));
+    bool same;
+
+    if (f->w != w || !f->at)
+        return (false);
+    same = (f->modules == sum_modules(w)
+        && !memcmp(end + INPUTS_SHAPE, f->at + INPUTS_SHAPE, 8));
+    if (!same)
+        inputs_count_way(INPUTS_OTHER);
+    return (same);
 }
 
 /*

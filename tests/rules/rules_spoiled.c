@@ -16,12 +16,34 @@ constexpr uint32_t FILLED = 64;
 
 static const char DRIFT[] = "drift:drift@0.1.0";
 
+/* The libraries stay open, since each world that is used loads them again. */
+constexpr uint32_t HELD = 8;
+
+static const char *const HOLDS[HELD] = { "shown", "queued", "refuser-a",
+    "refuser-b", "sliced-keep", "drift-refs", "drift-lists-bag", "beats" };
+
+/* Holds each library, or lets each one go. */
+static void hold_libraries(bool hold)
+{
+    static void *held[HELD];
+    bridge_artifact_t a;
+
+    for (uint32_t i = 0; i < HELD; i++) {
+        host_drop_library(held[i]);
+        held[i] = nullptr;
+        if (!hold)
+            continue;
+        host_name_module(&a, HOLDS[i]);
+        held[i] = host_hold_library(a.bytes);
+    }
+}
+
 /*
 ** Loads 300 entities with references, or with lists and a singleton. A
 ** second module writes its share in each phase. The share of the first one is
 ** used to the end of a chunk.
 */
-static bool load_drift(rules_world_t *s, uint64_t seed)
+bool spoil_load_drift(rules_world_t *s, uint64_t seed)
 {
     static const uint8_t CHUNK[64];
     rules_rng_t r = { seed ^ 0xbf58476d1ce4e5b9ull };
@@ -44,7 +66,7 @@ static bool load_drift(rules_world_t *s, uint64_t seed)
 ** short. A block of a list that went is dying until the next barrier. The
 ** value of a Link is a reference to the last entity of the table.
 */
-static void write_one(rules_world_t *s, const char *name, uint32_t row,
+void spoil_write_one(rules_world_t *s, const char *name, uint32_t row,
     enum bridge_edit_kind kind)
 {
     uint64_t value[2] = {};
@@ -96,17 +118,18 @@ static void leave_empty(rules_world_t *s)
 
 /*
 ** The server does its valid work, then runs 1 phase of 2. A phase has 1
-** barrier, so the changes of an observer wait in the queues of its image. A quiet step
-** loads and allocates nothing, so each section of the delta comes in parts.
+** barrier, so the changes of an observer wait in the queues of its image. A
+** quiet step loads and allocates nothing, so each section of the delta comes
+** in parts.
 */
 static void advance(refused_t *x, uint32_t step, bool quiet)
 {
     if (!quiet)
         refused_step(x, 6 * step + 1);
-    write_one(&x->s, "drift:Link", step, BRIDGE_EDIT_ATTACH);
-    write_one(&x->s, "drift:Spot", step, BRIDGE_EDIT_ATTACH);
+    spoil_write_one(&x->s, "drift:Link", step, BRIDGE_EDIT_ATTACH);
+    spoil_write_one(&x->s, "drift:Spot", step, BRIDGE_EDIT_ATTACH);
     if (step == 2 * STEPS - 1)
-        write_one(&x->s, "drift:Link", 0, BRIDGE_EDIT_DETACH);
+        spoil_write_one(&x->s, "drift:Link", 0, BRIDGE_EDIT_DETACH);
     rules_frame(&x->s);
     leave_empty(&x->s);
     (void)bridge_run_phase(x->s.h.w, "update");
@@ -125,78 +148,29 @@ static spoil_seen_t seen;
 /* The room for the image that the world has after each trial. */
 static uint8_t *room;
 
+/* The base has no module with slices. */
+static bool unsliced;
+
 static bool fail(rules_try_t *t, const char *what, const spoil_t *p)
 {
     char was[256];
 
     snprintf(was, sizeof(was), "%s", t->why);
     snprintf(t->why, sizeof(t->why), "%s, by %s of the %s in section %u at "
-        "%u: %s", what, spoil_name(p), p->image ? "image" : "delta",
-        p->section + 1, p->word, was);
+        "%u, value %u: %s", what, spoil_name(p), p->image ? "image" : "delta",
+        p->section + 1, p->word, (uint32_t)p->value, was);
     return (false);
 }
 
 /*
-** Loads the modules again with the ids that their types had: the module that
-** went before them holds its own ids meanwhile.
+** Loads each module again, in the order of the base. So each type has the id
+** that it had.
 */
-static bool load_again(refused_t *x, uint64_t seed)
+static bool load_again(refused_t *x, uint64_t seed, bool gone)
 {
-    const bool gone = refused_load_split(x);
-    const bool ok = load_drift(&x->s, seed);
-
-    if (gone)
-        (void)bridge_unload(x->s.h.w, "sliced:sliced@0.1.0");
-    return (ok);
-}
-
-/*
-** Works with a world that took a spoiled image: it spawns, attaches, detaches,
-** destroys, saves and unloads. The module beats holds no reference, so its
-** unload counts the references again and gives the same count.
-*/
-static bool use_world(refused_t *x, rules_try_t *t)
-{
-    bridge_world_t *w = x->s.h.w;
-    static const uint32_t VALUE[4] = {};
-    const uint32_t *types = x->s.types;
-    bridge_budget_t used[2] = {};
-    uint64_t ids[4] = {};
-    rules_bytes_t own;
-    bool ok;
-
-    rules_find_types(&x->s);
-    if (!bridge_spawn(w, REFUSED_ME, ids, 4)) {
-        const bridge_edit_t e[6] = { { BRIDGE_EDIT_ATTACH, types[RULES_NEAR],
-            ids[0], VALUE }, { BRIDGE_EDIT_ATTACH, types[RULES_CELL],
-            ids[1], VALUE }, { BRIDGE_EDIT_ATTACH, types[RULES_MARK],
-            ids[2], nullptr }, { BRIDGE_EDIT_DETACH, types[RULES_NEAR],
-            ids[0], nullptr }, { BRIDGE_EDIT_DESTROY, 0, ids[1], nullptr },
-            { BRIDGE_EDIT_ATTACH, types[RULES_LIT], ids[3], VALUE } };
-
-        (void)bridge_write(w, REFUSED_ME, e, 3);
-        write_one(&x->s, "drift:Link", 1, BRIDGE_EDIT_ATTACH);
-        (void)bridge_write(w, REFUSED_ME, e + 3, 3);
-    }
-    rules_frame(&x->s);
-    (void)bridge_usage(w, &used[0], nullptr);
-    ok = !bridge_unload(w, "beats:beats@0.1.0");
-    (void)bridge_usage(w, &used[1], nullptr);
-    if (used[0].references != used[1].references)
-        ok = false;
-    ok = ok && !bridge_unload(w, DRIFT);
-    rules_frame(&x->s);
-    own = rules_take(w, -1);
-    ok = ok && !bridge_apply_image(w, own.at, (uint64_t)own.len);
-    free(own.at);
-    snprintf(t->why, sizeof(t->why), "references %lld, then %lld: %.200s",
-        (long long)used[0].references, (long long)used[1].references,
-        rules_last_say());
-    seen.used++;
-    ok = load_again(x, t->seed) && ok;
-    if (ok)
-        t->why[0] = '\0';
-    return (ok);
+    return (!rules_load_shown(&x->s) && refused_load(x)
+        && spoil_load_drift(&x->s, seed)
+        && (!gone || !bridge_unload(x->s.h.w, "sliced:sliced@0.1.0")));
 }
 
 /*
@@ -217,10 +191,16 @@ static bool judge_applied(refused_t *x, const rules_bytes_t *b,
     (p->image ? seen.images : seen.deltas)[1]++;
     if (!ok)
         return (fail(t, "the world that took it is not valid", p));
-    if (p->image)
-        rules_frame(&x->s);
-    if (p->image && (p->turn + p->word) % 8u == 0 && !use_world(x, t))
-        return (fail(t, "the world that took it does not work", p));
+    if (p->image) {
+        seen.used++;
+        ok = p->section != SPOIL_CHANGES || spoil_find_work(w, bad, t);
+        ok = spoil_use_world(x, t) && ok;
+        if (!load_again(x, t->seed, unsliced) && ok)
+            ok = kept_fail(t, "its modules do not load again: %.300s",
+                rules_last_say());
+        if (!ok)
+            return (fail(t, "the world that took it does not work", p));
+    }
     if (bridge_apply_image(w, b[0].at, (uint64_t)b[0].len)) {
         snprintf(t->why, sizeof(t->why), "%.300s", rules_last_say());
         return (fail(t, "the world that took it refuses the base", p));
@@ -426,34 +406,68 @@ static bool try_cuts(refused_t *x, const rules_bytes_t *b, rules_try_t *t)
     return (ok);
 }
 
+/* Judges 1 fault. A word can already have the value that it gets. */
+static bool try_fault(refused_t *x, const rules_bytes_t *b, rules_rng_t *r,
+    spoil_t p, rules_try_t *t)
+{
+    const rules_bytes_t good = b[p.image ? 2 : 1];
+    rules_bytes_t bad = spoil_make(good, r, &p);
+    rules_bytes_t guarded = rules_guard(bad.at, bad.len);
+    bool ok = guarded.at;
+
+    if (ok && (bad.len != good.len || memcmp(bad.at, good.at,
+        (size_t)good.len)))
+        ok = judge(x, &p, b, guarded, t);
+    free(bad.at);
+    rules_unguard(guarded);
+    return (ok);
+}
+
+/*
+** Changes each word of the heads. 2 seeds in a row give each value to each
+** word.
+*/
+static bool try_heads(refused_t *x, const rules_bytes_t *b, rules_rng_t *r,
+    rules_try_t *t)
+{
+    static spoil_place_t heads[SPOIL_HEADS];
+    const uint32_t n = spoil_find_heads(b[2], r, heads);
+    spoil_t p = { .image = true, .how = SPOIL_HEAD };
+    bool ok = true;
+
+    for (uint32_t i = 0; ok && i < 4 * n; i++) {
+        p.section = heads[i / 4].section;
+        p.word = heads[i / 4].word;
+        p.value = (enum spoil_value)(SPOIL_ZERO + i % 4);
+        if ((i / 4 + i + t->seed) % 2 == 0)
+            ok = try_fault(x, b, r, p, t);
+    }
+    return (ok);
+}
+
 /* Applies each spoiled delta or image to a world that holds the base. */
 static bool try_each(refused_t *x, const rules_bytes_t *b, rules_try_t *t)
 {
     spoil_marks_t m;
     rules_rng_t r = { t->seed ^ 0xc2b2ae3d27d4eb4full };
     const uint32_t first = rules_below(&r, 1 << 20);
-    rules_bytes_t bad;
-    rules_bytes_t guarded;
     spoil_t p;
     bool ok;
 
     mark(x, &m);
-    ok = !bridge_apply_image(x->s.h.w, b[0].at, (uint64_t)b[0].len);
-    if (!ok)
-        snprintf(t->why, sizeof(t->why), "the world refuses its own base: "
-            "%.300s", rules_last_say());
+    ok = spoil_find_work(x->s.h.w, b[2], t)
+        && spoil_find_work(x->s.h.w, b[0], t);
+    if (ok && bridge_apply_image(x->s.h.w, b[0].at, (uint64_t)b[0].len))
+        ok = kept_fail(t, "the world refuses its own base: %.300s",
+            rules_last_say());
     ok = ok && try_facts(x, b, t, &m, true)
         && try_facts(x, b, t, &m, false) && try_cuts(x, b, t)
         && (t->seed != t->first || try_types(x, b, t));
     for (uint32_t i = 0; ok && i < SPOIL_TRIALS; i++) {
         p = spoil_pick(&r, first + i);
-        bad = spoil_make(b[p.image ? 2 : 1], &r, &p);
-        guarded = rules_guard(bad.at, bad.len);
-        free(bad.at);
-        ok = guarded.at && judge(x, &p, b, guarded, t);
-        rules_unguard(guarded);
+        ok = try_fault(x, b, &r, p, t);
     }
-    return (ok);
+    return (ok && try_heads(x, b, &r, t));
 }
 
 /* As many new entities with no value as 2 words of the bits of a type hold. */
@@ -473,10 +487,13 @@ static bool spawn_bare(refused_t *x)
 bool rules_spoiled(rules_try_t *t)
 {
     static refused_t x;
-    bool quiet = t->seed % 4 != 2;
     rules_bytes_t b[4] = {};
-    bool ok = refused_open(&x, t->seed, REFUSED_WIDE) && load_drift(&x.s, t->seed);
+    bool ok;
 
+    hold_libraries(true);
+    ok = refused_open(&x, t->seed, REFUSED_WIDE)
+        && spoil_load_drift(&x.s, t->seed);
+    unsliced = t->seed % 4 != 2;
     /* It judges the marks of the rows, which an apply drops. */
     inputs_stay();
     if (!ok)
@@ -484,7 +501,7 @@ bool rules_spoiled(rules_try_t *t)
             rules_last_say());
     for (uint32_t i = 0; ok && i < STEPS; i++)
         advance(&x, i, false);
-    if (quiet)
+    if (unsliced)
         (void)bridge_unload(x.s.h.w, "sliced:sliced@0.1.0");
     b[0] = rules_take(x.s.h.w, -1);
     room = malloc(b[0].len > 0 ? (size_t)b[0].len : 1);
@@ -492,17 +509,18 @@ bool rules_spoiled(rules_try_t *t)
     x.s.since = (uint32_t)bridge_read_tick(x.s.h.w);
     ok = ok && spawn_bare(&x);
     for (uint32_t i = 0; ok && i < STEPS; i++)
-        advance(&x, STEPS + i, quiet);
+        advance(&x, STEPS + i, unsliced);
     if (ok && t->seed % 4 == 1 && !fill_page(&x))
         ok = kept_fail(t, "no full page of the index: %.300s",
             rules_last_say());
-    write_one(&x.s, "drift:Load", 0, BRIDGE_EDIT_DETACH);
+    spoil_write_one(&x.s, "drift:Load", 0, BRIDGE_EDIT_DETACH);
     b[1] = rules_take(x.s.h.w, x.s.since);
     b[2] = rules_take(x.s.h.w, -1);
     ok = ok && try_each(&x, b, t) && rules_join(&x.s, b[1], t);
     b[3] = rules_take(x.s.h.w, -1);
     ok = ok && rules_same(b[2], b[3], t, "after the good delta");
     refused_close(&x);
+    hold_libraries(false);
     free(room);
     for (uint32_t i = 0; i < 4; i++)
         free(b[i].at);

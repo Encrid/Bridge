@@ -14,8 +14,16 @@
 ** its generator can reach. The seeds of the file of test come after them. If
 ** each seed selects another fault or function, no run takes fewer seeds. A part
 ** that runs no phase is idle. The heap is the count of seeds that reach each
-** kind of block in the heap with guard pages, if that needs more than 1 of 4.
+** kind of block in the heap with guard pages, if that needs more than 1 of 4. A
+** part whose worlds reload says so, and also if one of them goes a way with
+** orphans: rules_inputs_orphan.c. A part whose world runs again from an image of
+** before its reloads says so too: rules_inputs_rerun.c. The reloads hold a bit for
+** each of these.
 */
+enum rules_reloads : uint32_t {
+    RULES_RELOADS = 1, RULES_ORPHANS = 2, RULES_OLDER = 4
+};
+
 typedef struct {
     const char *rule;
     const char *part;
@@ -23,6 +31,7 @@ typedef struct {
     bool each;
     bool idle;
     uint32_t heap;
+    uint32_t reloads;
 } rules_part_t;
 
 typedef struct {
@@ -50,5 +59,6 @@ rules_rule_fn_t rules_find(const char *name);
 int rules_run_part(const char *name, rules_rule_fn_t run,
     const rules_plan_t *p, const uint64_t *more, uint32_t count);
 bool rules_move_all(const char *rule);
+bool rules_can_all(void);
 
 #endif

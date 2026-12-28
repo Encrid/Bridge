@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "bridge_abi.h"
+#include "rules_inputs.h"
 #include "rules_kept.h"
 #include "rules_spoiled.h"
 
@@ -90,16 +91,24 @@ static bool judge(const ranged_t *s, uint32_t ranges, rules_try_t *t)
         "bytes", ranges, want, (long long)s->listed));
 }
 
-static bool put(plan_world_t *w, const char *identity, int64_t share,
-    bool again)
+/* The module takes the first bytes that it did not take before. */
+static bool put_taking(plan_world_t *w, const char *identity, int64_t share,
+    uint32_t takes, bool again)
 {
     ranged_t s = { .share = share };
     const plan_module_t m = { .identity = identity, .file = "planned-two",
         .reload = again, .state = state_share, .ud = &s };
     plan_t p = {};
 
-    plan_add(&p, "m %u 0", MOVED_SHARE);
+    if (takes)
+        plan_add(&p, "m %u 0", takes);
     return (!plan_load(w, &p, &m));
+}
+
+static bool put(plan_world_t *w, const char *identity, int64_t share,
+    bool again)
+{
+    return (put_taking(w, identity, share, MOVED_SHARE, again));
 }
 
 static void set_five(host_t *h, void *)
@@ -152,10 +161,119 @@ static bool judge_moved(rules_try_t *t)
     return (ok || kept_fail(t, "no share that moved: %s", plan_heard.error));
 }
 
+/* The bytes that the module holds, as its row of the usage states them. */
+static uint64_t get_share(const plan_world_t *w)
+{
+    bridge_module_usage_row_t rows[4] = {};
+    const int n = bridge_module_usage(w->h.w, rows, 4);
+    uint64_t share = UINT64_MAX;
+
+    for (int i = 0; i < n && i < 4; i++)
+        if (!strcmp(rows[i].identity, ME))
+            share = rows[i].persistent;
+    return (share);
+}
+
+/*
+** A share, the larger one that a reload made of it, and what the next reload
+** states. The first and the last one can be none.
+*/
+typedef struct {
+    int64_t had;
+    int64_t grown;
+    int64_t wants;
+} brought_t;
+
+/*
+** Each world states the smaller share. World 0 then states the larger one, and
+** its image brings it to world 1. World 2 had it too, and lost it by an unload.
+*/
+static bool bring(plan_world_t w[3], const brought_t *b, rules_try_t *t)
+{
+    const uint32_t first = b->had > 0 ? 8 : 0;
+    bool ok = true;
+
+    for (uint32_t i = 0; ok && i < 3; i++)
+        ok = !plan_open(&w[i]) && put_taking(&w[i], ME, b->had, first, false)
+            && (i == 1 || put_taking(&w[i], ME, b->grown, 8, true));
+    ok = (ok && !bridge_unload(w[2].h.w, ME) && put_taking(&w[2], ME, b->had,
+        first, false)) || kept_fail(t, "no larger share: %s",
+            plan_heard.error);
+    return (ok && kept_give(&w[0], &w[1], t) && kept_give(&w[0], &w[2], t));
+}
+
+/*
+** An image brings a larger share than the module of the world states. The next
+** reload can state each share that is not less than its own one. The module then
+** holds the larger one of the two, takes all the rest of it, and the image is
+** that of a world whose module stated the larger share: *bridge_reload* of
+** docs/extern/bridge.h.md. A new world gets the larger share from the image only,
+** and that is after its load. So it cannot load the version that takes the rest,
+** and meets the next one, which takes no bytes.
+*/
+static bool judge_brought(const brought_t *b, rules_try_t *t)
+{
+    plan_world_t w[3] = { { .set = set_five }, { .set = set_five },
+        { .set = set_five } };
+    const int64_t most = b->wants > b->grown ? b->wants : b->grown;
+    const uint64_t due = ((uint64_t)most + 7) / 8 * 8;
+    const uint32_t rest = b->wants > 0 ? (uint32_t)due - 8 - 8 * (b->had > 0)
+        : 0;
+    rules_bytes_t image = {};
+    rules_bytes_t own;
+    bool ok = bring(w, b, t);
+
+    for (uint32_t i = 0; ok && i < 3; i++) {
+        inputs_meet(!i || b->wants >= b->grown);
+        ok = put_taking(&w[i], ME, i ? b->wants : most, rest, true)
+            || kept_fail(t, "an image brings %lld bytes to world %u, and a "
+                "reload with %lld is refused: %s", (long long)b->grown, i,
+                (long long)b->wants, plan_heard.error);
+        ok = ok && (get_share(&w[i]) == due || kept_fail(t, "a share of %lld "
+            "bytes becomes %llu by a reload with %lld", (long long)b->grown,
+            (unsigned long long)get_share(&w[i]), (long long)b->wants));
+        own = rules_take(w[i].h.w, -1);
+        if (!i)
+            image = own;
+        inputs_meet(true);
+        ok = ok && rules_same(image, own, t, "a world with a share that an "
+            "image brought") && (put_taking(&w[i], ME, i ? b->wants : most,
+                0, true) || kept_fail(t, "no next reload: %s",
+                    plan_heard.error));
+        if (i)
+            free(own.at);
+    }
+    free(image.at);
+    for (uint32_t i = 3; i > 0; i--)
+        plan_close(&w[i - 1]);
+    return (ok);
+}
+
+/*
+** The next reload states what the module stated before, a share up to the one
+** of the image, or a larger one.
+*/
+static bool try_brought(rules_rng_t *r, rules_try_t *t)
+{
+    const bool none = !rules_below(r, 3);
+    const int64_t least = none ? 1 : 1 + rules_below(r, MOVED_SHARE);
+    brought_t b = { .had = none ? BRIDGE_NONE : least,
+        .grown = MOVED_SHARE + 1 + rules_below(r, MOVED_SHARE) };
+    bool ok;
+
+    b.wants = b.had;
+    ok = judge_brought(&b, t);
+    b.wants = least + rules_below(r, (uint32_t)(b.grown - least) + 1);
+    ok = ok && judge_brought(&b, t);
+    b.wants = b.grown + 1 + rules_below(r, MOVED_SHARE);
+    return (ok && judge_brought(&b, t));
+}
+
 /*
 ** Bridge refuses an image by its last section, after it read the shares, or by
-** the shares, where the first one has 2 ranges only. So the world still has each
-** range of the share, also those that a reload or an image gave.
+** the shares, where the first one has 2 ranges only: its next place is then not in
+** the second one. So the world still has each range of the share, also those that
+** a reload or an image gave.
 */
 static bool judge_refused(ranged_t *s, bool fewer, rules_try_t *t)
 {
@@ -171,8 +289,9 @@ static bool judge_refused(ranged_t *s, bool fewer, rules_try_t *t)
         spoil_body(bad, SPOIL_MESSAGES, &len)[0] = UINT32_MAX - 7u;
     plan_forget();
     ok = ok && len && bridge_apply_image(s->w.h.w, bad.at,
-        (uint64_t)bad.len) && (fewer
-        || plan_said("its messages are more than [budget] messages"));
+        (uint64_t)bad.len) && plan_said(fewer
+        ? "the use of a share is outside the share"
+        : "its messages are more than [budget] messages");
     if (ok)
         now = rules_take(s->w.h.w, -1);
     else
@@ -293,7 +412,7 @@ bool rules_ranged(rules_try_t *t)
         (void)kept_fail(t, "no larger share: %s", plan_heard.error);
     ok = ok && judge_refused(&s, false, t) && judge_peer(&s, count, t);
     plan_close(&s.w);
-    ok = ok && judge_moved(t) && judge_bare(t);
+    ok = ok && judge_moved(t) && judge_bare(t) && try_brought(&r, t);
     rules_need("a share of 8 ranges or more", full);
     return (ok);
 }

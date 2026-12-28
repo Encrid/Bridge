@@ -113,7 +113,7 @@ static bool try_checked(bridge_world_t *w, rules_rng_t *r, rules_try_t *t)
 
     plan_forget();
     for (uint32_t i = 0; ok && i < EDGES_RUNS; i++)
-        ok = !bridge_run_phase(w, "present") && !plan_said("wrote a column");
+        ok = !bridge_run_phase(w, "present") && !plan_heard.error[0];
     return (ok || kept_fail(t, "a system that only reads gives: %s",
         plan_heard.error));
 }
