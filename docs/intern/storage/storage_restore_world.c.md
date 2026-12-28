@@ -8,6 +8,7 @@ A flag must be 0 or 1, and the ticks must equal the ticks of the header.
 The count of the id ranges must equal the count of the world.
 Each `low` must be from the word of `first` up to the word after the last id of its range.
 A lower `low` lets `storage_take_ranged` take the spare ids of another range.
+The spare bits come in the next section. So `docs/intern/storage/storage_check_index.c.md` checks after the write that no free id is before `low`.
 
 The index must hold its entry 0, and at most `entities` entries, and its free head must be below `high`.
 It must hold each id of the ranges, or the common ids would take the rest of a range.

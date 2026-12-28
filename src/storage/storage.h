@@ -319,6 +319,7 @@ void storage_drop(storage_t *r, storage_type_t *type,
 void storage_release(storage_t *r, const uint64_t *ids, uint32_t count);
 uint32_t storage_count_free(const storage_t *r, uint32_t range,
     uint32_t most);
+bool storage_skips_free(const storage_t *r);
 void storage_mark_ids(const storage_t *r, module_t *m);
 void storage_give_ids(storage_t *r, module_t *m);
 void storage_note_ids(module_t *m, uint32_t tick, uint32_t added);
