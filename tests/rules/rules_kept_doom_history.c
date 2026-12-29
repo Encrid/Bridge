@@ -16,6 +16,7 @@
 ** A name can be of an id that no entity has yet. A cascade takes its holder
 ** then as for a dead one. A spawn can give that id while the holder waits, and
 ** a destroy can end it. The holder follows that end too, as each other holder.
+** The component that a husk keeps has such names too, and nothing follows them.
 */
 constexpr uint32_t PAST_STEPS = 24;
 constexpr uint32_t PAST_IDS = 32;
@@ -29,7 +30,7 @@ typedef struct {
     uint64_t ids[PAST_IDS];
     uint32_t count;
     uint64_t filler;
-    uint64_t values[2];
+    uint64_t values[4];
     /* The name of a holder that was of no entity as the holder took it. */
     uint64_t early[PAST_IDS];
     bool lived[PAST_IDS];
@@ -54,7 +55,8 @@ static bool open_past(past_t *s)
         plan_t p = {};
 
         s->w[i] = (plan_world_t){ .wide = true, .set = lay_two };
-        plan_add(&p, "t 9 %u 4 4 pa:K { uint32_t v; }", BRIDGE_TABLE);
+        plan_add(&p, "t 9 %u 16 8 pa:K { bridge_ref_clear_t a; "
+            "bridge_ref_cascade_t b; }", BRIDGE_TABLE);
         plan_add(&p, "t 1 %u 16 8 pa:R { bridge_ref_clear_t a; "
             "bridge_ref_cascade_t b; }", BRIDGE_TABLE);
         plan_add(&p, "t 1 %u 4 4 pa:L { uint32_t v; }", BRIDGE_TABLE);
@@ -110,18 +112,21 @@ static uint32_t turn_table(past_t *s, bridge_edit_t *e)
     return (1);
 }
 
-/* 1 of the first ids is a holder, or takes other names. */
+/*
+** 1 of the first ids is a holder, or takes other names. The component that stays
+** names less often, so most holders wait for 1 name.
+*/
 static uint32_t hold(past_t *s, bridge_edit_t *e)
 {
     const uint32_t i = rules_below(s->r, PAST_HOLDERS);
 
-    s->values[0] = name_one(s);
-    s->values[1] = name_one(s);
+    for (uint32_t k = 0; k < 4; k++)
+        s->values[k] = k < 2 || !rules_below(s->r, 4) ? name_one(s) : 0;
     s->early[i] = s->values[1] && !is_there(s, s->values[1])
         && (uint32_t)s->values[1] > s->count ? s->values[1] : 0;
     s->lived[i] = false;
     e[0] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, s->types[PAST_K], s->ids[i],
-        &SEVEN };
+        s->values + 2 };
     e[1] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, s->types[PAST_R], s->ids[i],
         s->values };
     return (2);

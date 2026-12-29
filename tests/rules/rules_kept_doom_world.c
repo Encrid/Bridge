@@ -17,7 +17,7 @@ static const enum bridge_storage KEPTS[3] = { BRIDGE_TABLE,
 
 static void lay_table(host_t *h, [[maybe_unused]] void *ud)
 {
-    h->cfg.budget.tables = 3;
+    h->cfg.budget.tables = 5;
     h->cfg.budget.sparse_sets = BRIDGE_NONE;
 }
 
@@ -69,7 +69,7 @@ static int load(plan_world_t *w, const uint32_t *kept, enum doom_plan plan)
     static const char MORE[] = "{ bridge_ref_clear_t a; "
         "bridge_ref_cascade_t b; uint64_t c; }";
     const plan_module_t m = { .identity = doom_module, .file = "planned",
-        .spawns = DOOM_ENTITIES + 2, .failures = 99,
+        .spawns = DOOM_ENTITIES + DOOM_FILLERS, .failures = 99,
         .reload = plan != DOOM_FIRST,
         .guarded = w->set != nullptr };
     plan_t p = {};
@@ -79,7 +79,7 @@ static int load(plan_world_t *w, const uint32_t *kept, enum doom_plan plan)
     plan_add(&p, "t 9 %u 16 8 pa:T1 %s", kept[1], DESC);
     plan_add(&p, "t 1 %u %u 8 pa:T2 %s", kept[2], plan == DOOM_FREES ? 24
         : 16, plan == DOOM_FREES ? MORE : DESC);
-    for (uint32_t i = plan == DOOM_FREES; i < 2; i++)
+    for (uint32_t i = plan == DOOM_FREES; i < DOOM_FILLERS - 1; i++)
         plan_add(&p, "t 1 %u 4 4 pa:Fill%u { uint32_t v; }", BRIDGE_TABLE, i);
     plan_add(&p, "o %u 0.1.1 - - -", (uint32_t)BRIDGE_ON_LEAVE);
     if (w->set)
@@ -94,46 +94,51 @@ static bool open_one(plan_world_t *w, const uint32_t *kept, rules_try_t *t)
         || kept_fail(t, "no world: %s", plan_heard.error));
 }
 
-/* In a world that lacks room, 2 entities of other types take 2 of 3 tables. */
+/*
+** In a world that lacks room, 3 entities of other types take 3 of 5 tables. One
+** more has type 0 alone and names nothing, so its table stays.
+*/
 static bool take_tables(doom_t *s)
 {
-    static const uint32_t value = 7;
+    static const char *const TYPES[DOOM_FILLERS] = { "pa:Fill0", "pa:Fill1",
+        "pa:Fill2", "pa:T0" };
+    static const uint64_t value[2] = {};
     bridge_world_t *w = s->w.h.w;
-    bridge_edit_t e[2];
+    bridge_edit_t e[DOOM_FILLERS];
 
     if (!s->lacks)
         return (true);
-    if (bridge_spawn(w, doom_module, s->fillers, 2))
+    if (bridge_spawn(w, doom_module, s->fillers, DOOM_FILLERS))
         return (false);
-    e[0] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, plan_find_type(w, "pa:Fill0"),
-        s->fillers[0], &value };
-    e[1] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, plan_find_type(w, "pa:Fill1"),
-        s->fillers[1], &value };
-    return (!bridge_write(w, doom_module, e, 2));
+    for (uint32_t i = 0; i < DOOM_FILLERS; i++)
+        e[i] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, plan_find_type(w,
+            TYPES[i]), s->fillers[i], value };
+    return (!bridge_write(w, doom_module, e, DOOM_FILLERS));
 }
 
 /*
 ** The old instance gives a value of zero of type 1 to each entity, so a dead
 ** name of that type goes. Then the reload frees a table. Each entity that still
 ** stays with a dead name becomes a husk before the reload ends. If type 0 grows
-** in place of that, the third table is free before it, and no entity stays.
+** in place of that, 2 more tables are free before it, and no entity stays.
 */
 bool doom_reload(doom_t *s, bool grows, uint32_t *late, rules_try_t *t)
 {
     static const uint32_t KEPT[DOOM_TYPES] = { BRIDGE_TABLE, BRIDGE_TABLE,
         BRIDGE_DIRECT_INDEXED };
-    const bridge_edit_t gone = { .kind = BRIDGE_EDIT_DESTROY,
-        .id = s->fillers[1] };
+    const bridge_edit_t gone[2] = { { .kind = BRIDGE_EDIT_DESTROY,
+        .id = s->fillers[1] }, { .kind = BRIDGE_EDIT_DESTROY,
+        .id = s->fillers[2] } };
     uint64_t now[2];
     bool dies;
 
-    if ((grows && bridge_write(s->w.h.w, doom_module, &gone, 1))
+    if ((grows && bridge_write(s->w.h.w, doom_module, gone, 2))
         || load(&s->w, KEPT, grows ? DOOM_GROWS : DOOM_FREES))
         return (kept_fail(t, "no reload: %s", plan_heard.error));
     s->types[0] = plan_find_type(s->w.h.w, "pa:T0");
     s->types[1] = plan_find_type(s->w.h.w, "pa:T1");
     for (uint32_t e = 0; e < DOOM_ENTITIES; e++) {
-        if (s->state[e] != DOOM_ALIVE || !s->has[e][0])
+        if (s->state[e] != DOOM_ALIVE || !s->has[e][0] || !s->has[e][1])
             continue;
         dies = is_late(s, e);
         *late += dies;
@@ -237,6 +242,33 @@ bool doom_keep(const doom_t *s, rules_try_t *t)
 }
 
 /*
+** A peer refuses an image in which the first entity is held and no module has
+** it, or is a husk with a component that no destroy keeps.
+*/
+static bool spoil_first(doom_t *s, rules_try_t *t)
+{
+    const bool goes = s->has[0][0] || s->has[0][2];
+    rules_bytes_t b = rules_take(s->w.h.w, -1);
+    uint64_t len;
+    bool taken = true;
+
+    if (b.len <= 0 || s->state[0] != DOOM_ALIVE || (!goes && s->has[0][1])) {
+        free(b.at);
+        return (b.len > 0 || kept_fail(t, "no image: %s", plan_heard.error));
+    }
+    if (goes)
+        (void)spoil_mark_husk(&b, 1);
+    else
+        spoil_body(b, 2, &len)[2 + 3 + 1] = UINT32_MAX;
+    taken = !bridge_apply_image(s->peer.h.w, b.at, (uint64_t)b.len);
+    free(b.at);
+    return ((!taken && strstr(plan_heard.error, goes ? "a husk carries no "
+        "component that a destroy keeps" : "an id is held, and no module "
+        "holds it")) || kept_fail(t, "an image with a wrong first entity: %s",
+        taken ? "taken" : plan_heard.error));
+}
+
+/*
 ** A peer refuses an image with entries of a type that their holder does not
 ** have, and takes the good image after it.
 */
@@ -253,5 +285,5 @@ bool doom_spoil(doom_t *s, rules_try_t *t)
         "the references do not form their lists")))
         return (kept_fail(t, "an image with an entry of another type: %s",
             taken ? "taken" : plan_heard.error));
-    return (!spoilt || kept_carry(&s->w, &s->peer, -1, t));
+    return (spoil_first(s, t) && kept_carry(&s->w, &s->peer, -1, t));
 }
