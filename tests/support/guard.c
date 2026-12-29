@@ -8,6 +8,7 @@
 #include "guard.h"
 
 constexpr size_t STEP = 8;
+constexpr size_t HALF = 4;
 constexpr int UNSET = 0xa5;
 constexpr uint8_t SLACK = 0xb7;
 constexpr uint64_t MARK = 0x5afe'5afe'5afe'5afe;
@@ -15,6 +16,7 @@ constexpr uint64_t MARK = 0x5afe'5afe'5afe'5afe;
 /* What lies before a block. */
 typedef struct {
     size_t len;
+    size_t room;
     size_t pages;
     uint64_t mark;
 } guard_head_t;
@@ -101,9 +103,10 @@ static size_t round_up(size_t len, size_t step)
     abort();
 }
 
-static uint8_t *take(size_t len)
+/* The end of a block is the next multiple of step, and then a page follows. */
+static uint8_t *take(size_t len, size_t step)
 {
-    const size_t room = round_up(len, STEP);
+    const size_t room = round_up(len, step);
     const bool wide = limit && len > limit;
     const size_t pages = wide || room < len ? 0 : round_up(room
         + sizeof(guard_head_t), guard_page());
@@ -117,8 +120,8 @@ static uint8_t *take(size_t len)
     if (!base)
         return (nullptr);
     at = base + pages - room;
-    memcpy(at - sizeof(guard_head_t), &(guard_head_t){ len, pages, MARK },
-        sizeof(guard_head_t));
+    memcpy(at - sizeof(guard_head_t), &(guard_head_t){ len, room,
+        pages, MARK }, sizeof(guard_head_t));
     if (len < GUARD_VAST)
         memset(at + len, SLACK, room - len);
     heap += (int64_t)len;
@@ -133,7 +136,7 @@ static guard_head_t get_head(const uint8_t *at)
     if (head.mark != MARK)
         stop("a write before a block, or the free of no block,", 0);
     for (size_t i = head.len; head.len < GUARD_VAST
-        && i < round_up(head.len, STEP); i++)
+        && i < head.room; i++)
         if (at[i] != SLACK)
             stop("a write past a block", head.len);
     return (head);
@@ -141,7 +144,7 @@ static guard_head_t get_head(const uint8_t *at)
 
 void *guard_malloc(size_t len)
 {
-    uint8_t *at = take(len);
+    uint8_t *at = take(len, STEP);
 
     if (at)
         memset(at, UNSET, len < GUARD_VAST ? len : 0);
@@ -152,7 +155,7 @@ void *guard_calloc(size_t count, size_t each)
 {
     if (each && count > SIZE_MAX / each)
         return (nullptr);
-    return (take(count * each));
+    return (take(count * each, each == HALF ? HALF : STEP));
 }
 
 void *guard_realloc(void *at, size_t len)
@@ -177,6 +180,5 @@ void guard_free(void *at)
         return;
     head = get_head(at);
     heap -= (int64_t)head.len;
-    guard_unmap((uint8_t *)at + round_up(head.len, STEP) - head.pages,
-        head.pages);
+    guard_unmap((uint8_t *)at + head.room - head.pages, head.pages);
 }
