@@ -35,6 +35,8 @@ TREES = {
     'silent': (("    finally:\n        phases.done('the report')\n", "    finally:\n        pass\n"),),
     'passed': (("    finally:\n        phases.done('the report')\n",
                 "    except ValueError:\n        pass\n    phases.done('the report')\n"),),
+    'unclaimed': (('if UNCLAIMED in line', 'if False'),),
+    'claimed twice': (('for line in dict.fromkeys(line for', 'for line in list(line for'),),
     'late branches': (("    whole('--branches', late)\n", ''),),
     'late leaks': (("    whole('--leaks', late)\n", ''),),
     'late text': (('how.startswith(UNENDED)', "how.startswith('ends')"),),
@@ -92,6 +94,13 @@ def late_told(test, tell, late, wrote):
     return named[1]
 
 
+def unclaimed_told(test, tell):
+    # A case that passes has 2 equal lines and 1 other line for a claim that it cannot make. The log has each line 1 time.
+    said = 'one: not claimed: a\ntwo\none: not claimed: a\nthree: not claimed: b\n'
+    got = tell(lambda: test.told([('a case', True, 'as written')], [(0, said)], False), [])
+    return got, ['a case: as written', '  one: not claimed: a', '  three: not claimed: b']
+
+
 def branches_told(test, tell, folder, late):
     args = argparse.Namespace(broken=False, toolchain=False, copies=None, rounds=None, part=None, group=None, workers=1)
     values = {'out': str(folder), 'build': str(folder / 'build'), 'system': 'here'}
@@ -123,6 +132,8 @@ def trees(test, tell, folder, given, reach):
         name in one for case in cases for one in (case, case['false']) for name in FAILS)
     faults = [] if made == want and said == (', and the trees ' + ', '.join(want) if want else '') else [
         '--build makes %s and says %s, and the model has %s' % (made, said, want)]
+    told, claims = unclaimed_told(test, tell)
+    faults += [] if told == claims else ['a claim that is not made gives the log %s' % told]
     faults += [] if late == want_late else ['the cases that a limit ended are %s, and not %s' % (late, want_late)]
     got = pass_told(test, tell, folder, stop, late)
     ended = PHASES[:5] if ends else PHASES[:PHASES.index(stop)] if stop not in (None, PHASES[5]) else PHASES

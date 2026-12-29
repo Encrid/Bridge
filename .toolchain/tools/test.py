@@ -43,6 +43,7 @@ UNSTARTED_ENDS = (126, 127, 0xC000007B, 0xC0000135, 0xC0000139)
 UNSTARTED = re.compile(r"error while loading shared libraries:|Library not loaded:|can't open file .+: \[Errno ")
 NONE = 'has no result'
 UNENDED = 'did not end in '
+UNCLAIMED = ': not claimed: '
 RUN = time.strftime('%Y%m%d-%H%M%S') + '-%d-%s' % (os.getpid(), os.urandom(4).hex())
 
 
@@ -949,6 +950,9 @@ def told(named, ends, broken):
         for whose, (code, said) in zip(('', 'the helper '), ends):
             print('  %sended with %s, and printed:\n%s' % (whose, 'no status' if code is None else status(code),
                                                           said.rstrip()))
+        return
+    for line in dict.fromkeys(line for _, said in ends for line in said.splitlines() if UNCLAIMED in line):
+        print('  ' + line)
 
 
 def rowed(case, path):

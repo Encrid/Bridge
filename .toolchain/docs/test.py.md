@@ -385,6 +385,8 @@ The case passes only if each copy passes. If copies fail, the verdict of the fir
 
 `test` writes `<case>: <verdict>` for each case. With `--break`, it writes `<case>, made false: <verdict>`.
 For a case that fails, it writes the status and the output of each command.
+For a case that passes, it writes only the lines of the output with `: not claimed: `, each one 1 time.
+A program writes such a line for a claim that this target or this build cannot make, so the log shows it.
 After each group, it writes the number of its cases and the number of the cases that passed.
 
 In a run with no `--break`, `--toolchain`, `-k`, `--part` or `--group`, `test` then writes `<out>/said.txt`.
