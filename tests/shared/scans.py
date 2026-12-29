@@ -183,7 +183,7 @@ def plant_cuts(files, said, at, kind, one, two):
     cut = of(re.findall(r'X\((\w+)\)', files[listed])[at::3], one)
     had = re.search(r'(?m)^    \{ "%s",.*\n' % cut, files[table])
     files[table] = re.sub(r'(?m)^    \{ "%s",.*\n' % cut, '', files[table])
-    lost = had and not re.search(r'--cut",? "?%s"' % cut, files[path])
+    lost = had and not re.search(r'(?:--cut|"--build", "[^"]*)",? "?%s"' % cut, files[path])
     return ['the cut %s is selected by no run' % cut] * bool(lost), said
 
 

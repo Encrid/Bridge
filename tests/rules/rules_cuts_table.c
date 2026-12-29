@@ -367,7 +367,8 @@ static const cuts_entry_t CUTS[] = {
 };
 
 static_assert(sizeof(CUTS) / sizeof(*CUTS) == CUTS_COUNT);
-static_assert(CUTS_FIRST + CUTS_SECOND + CUTS_THIRD == CUTS_COUNT);
+static_assert(CUTS_FIRST + CUTS_SECOND + CUTS_THIRD + CUTS_FOURTH + CUTS_FIFTH
+    + CUTS_SIXTH == CUTS_COUNT);
 
 uint32_t cuts_list(const cuts_entry_t **cuts)
 {
