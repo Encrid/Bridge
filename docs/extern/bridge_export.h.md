@@ -10,13 +10,12 @@
 | Build | `BRIDGE_API` |
 | --- | --- |
 | The library, on Windows | `[[gnu::dllexport]]` |
-| The library, on Linux and macOS | `[[gnu::visibility("default")]]` |
+| The library, on Linux | `[[gnu::visibility("default")]]` |
 | A host, a backend or a test | Nothing |
 
 Each other name of the library is hidden, and so is each function of `os.a` of mosl.
 A case reads the built shared library, and claims that its exports are the functions that the headers mark.
 
-A Mach-O image binds each of its own calls inside the image, but it still exports each external name. So mosl hides its functions on macOS too.
 Thus no binary of a process binds to the copy of mosl or of Bridge in another binary.
 
 | Not used | Why | The condition that brings it back |

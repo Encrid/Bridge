@@ -82,7 +82,7 @@ size_t guard_page(void);
 ** the headers of Linux say so to the compiler. Here each target says it, so
 ** the test build stops at such a call on each of them. The calls that read a
 ** string to its end need no such line: a null pointer ends the run there.
-** The headers of Linux and macOS have macros of some of these names, and no
+** The headers of Linux have macros of some of these names, and no
 ** call may take those.
 */
         #undef memcpy

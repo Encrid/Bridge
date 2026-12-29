@@ -11,50 +11,6 @@
 
 static uint32_t reached[BACKED_KINDS];
 
-/* The libraries that the part claims to be gone, and whether each one stays. */
-static const char *const GOES[BACKED_LIBRARIES] = { BRIDGE_PLAIN_OTHER_PATH,
-    BRIDGE_HOLLOW_PATH, "undefined", BRIDGE_TESTS_ALL_PATH,
-    BRIDGE_COPYLESS_PATH, BRIDGE_TESTS_PATH };
-static bool stays[BACKED_LIBRARIES];
-
-/* The path of the library. The module undefined has its path from host.h. */
-static const char *name_library(uint32_t k)
-{
-    static bridge_artifact_t a;
-
-    if (k != BACKED_MODULE)
-        return (GOES[k]);
-    host_name_module(&a, GOES[k]);
-    return (a.bytes);
-}
-
-/*
-** Opens and closes each of these libraries before the first world of the
-** program. One that stays then is kept by its build, as --leaks does on macOS,
-** and no claim that it goes can hold. The part says so. A library that a world
-** left open is no such one, since no world ran yet.
-*/
-void rules_start_backed(void)
-{
-    for (uint32_t k = 0; k < BACKED_LIBRARIES; k++) {
-        host_drop_library(host_hold_library(name_library(k)));
-        stays[k] = host_is_library_loaded(name_library(k));
-        if (stays[k])
-            printf("backed: not claimed: this build keeps the library %s "
-                "open\n", name_library(k));
-    }
-}
-
-/* Whether the library is as the claim says: gone, unless its build keeps it. */
-static bool is_gone(const char *path)
-{
-    bool kept = false;
-
-    for (uint32_t k = 0; k < BACKED_LIBRARIES; k++)
-        kept = kept || (stays[k] && !strcmp(path, name_library(k)));
-    return (kept || !host_is_library_loaded(path));
-}
-
 static bool check_said(rules_try_t *t, const char *what, const char *text)
 {
     return (!strcmp(plan_heard.error, text) || kept_fail(t, "%s says \"%s\", "
@@ -111,8 +67,8 @@ static bool try_library(backed_t *b, rules_try_t *t)
         (void)host_hold_library(path);
     if (!try_refused(b, t))
         return (false);
-    return (!kind || was || is_gone(path) || kept_fail(t, "the library of a refused "
-        "backend stays open: %s", path));
+    return (!kind || was || !host_is_library_loaded(path) || kept_fail(t,
+        "the library of a refused backend stays open: %s", path));
 }
 
 /* A backend that repeats its settings, as it got them, in its refusal. */
