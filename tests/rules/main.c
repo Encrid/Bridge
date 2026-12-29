@@ -38,6 +38,8 @@ static void read_words(int count, char **words, rules_plan_t *p)
             p->sizes = RULES_SIZES;
         else if (!strcmp(words[i], "--half"))
             p->half = true;
+        else if (!strcmp(words[i], "--more"))
+            p->more = true;
         else if (!strcmp(words[i], "--first"))
             p->first = true;
         else
@@ -85,7 +87,10 @@ static int end(const char *rule, const rules_plan_t *p, int status)
     return (status);
 }
 
-/* Runs each part of the rule with its fixed seeds, then those of the file. */
+/*
+** Runs each part of the rule with its fixed seeds, then those of the file. With
+** --more the seeds of the file are all, so a rule can have 2 cases.
+*/
 static int run_whole(const char *rule, rules_plan_t *p)
 {
     static uint64_t more[RULES_FILE];
@@ -93,16 +98,16 @@ static int run_whole(const char *rule, rules_plan_t *p)
     const uint32_t count = rules_list_parts(&parts);
     const uint32_t seeds = p->file ? rules_read_seeds(p->file, more) : 0;
     uint32_t ran = 0;
-    int status = p->file && !seeds;
+    int status = (p->file || p->more) && !seeds;
     int got;
 
     if (status)
-        printf("no seed in the file %s\n", p->file);
+        printf("no seed in the file %s\n", p->file ? p->file : "");
     for (uint32_t i = 0; i < count; i++) {
         if (strcmp(parts[i].rule, rule))
             continue;
         ran++;
-        p->seeds = parts[i].seeds;
+        p->seeds = p->more ? 0 : parts[i].seeds;
         got = rules_run_part(parts[i].part, rules_find(parts[i].part), p,
             more, seeds);
         status = got == 1 || !status ? got : status;

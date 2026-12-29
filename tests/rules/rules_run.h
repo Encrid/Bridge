@@ -9,15 +9,16 @@
     #include "rules.h"
 
 /*
-** A rule is 1 case, and has 1 part or more: docs/contributing/tests.md. A
+** A rule is 1 case or 2, and has 1 part or more: docs/tests/rules.md. A
 ** part has fixed seeds, 1 to its count, so each run reaches each branch that
-** its generator can reach. The seeds of the file of test come after them. If
-** each seed selects another fault or function, no run takes fewer seeds. A part
-** that runs no phase is idle. The heap is the count of seeds that reach each
-** kind of block in the heap with guard pages, if that needs more than 1 of 4. A
-** part whose worlds reload says so, and also if one of them goes a way with
-** orphans: rules_inputs_orphan.c. A part whose world runs again from an image of
-** before its reloads says so too: rules_inputs_rerun.c. So does one with
+** its generator can reach. The seeds of the file of test come after them. With
+** --more, a run has only those of the file: another case of the rule has the
+** fixed ones. If each seed selects another fault or function, no run takes fewer
+** seeds. A part that runs no phase is idle. The heap is the count of seeds that
+** reach each kind of block in the heap with guard pages, if that needs more than
+** 1 of 4. A part whose worlds reload says so, and also if one of them goes a way
+** with orphans: rules_inputs_orphan.c. A part whose world runs again from an
+** image of before its reloads says so too: rules_inputs_rerun.c. So does one with
 ** ways where a number of a singleton that goes is compared after the reload. The
 ** reloads hold a bit for each of these.
 */
@@ -46,6 +47,7 @@ typedef struct {
     uint32_t sizes;
     bool first;
     bool half;
+    bool more;
 } rules_plan_t;
 
 constexpr uint32_t RULES_FILE = 100000;

@@ -5,9 +5,13 @@ This document gives the rules that `tests/rules` checks, and the cases of `tests
 
 ## A run of a rule
 
-A rule is 1 case, and it has 1 part or more. Each part has a generator of its own.
+A rule is 1 case, or 2 if one would be too long, and it has 1 part or more. Each part has a generator of its own.
 A part runs its fixed seeds first: 1 to its count in `tests/rules/rules_parts.c`. Then it runs each seed that the case or `test --seeds` gives.
 The last line of a run tells that the rule holds. A failed seed goes into the list `seeds` of its case, and stays there.
+
+A case runs on 1 processor, so a long one gets no help from more of them. A case takes at most half of `[test] timeout` on the slowest target.
+A case that takes more is divided: its parts go to 2 rules, or its seeds to 2 cases. With `--more`, a run has only the seeds of its file, and another case has the fixed ones.
+Such a run need not reach each branch, but each of its seeds must tell each count.
 
 A part tells how often it reached each branch that its claim needs. A part whose fixed seeds never reach one of them fails.
 So a run reaches each branch every time, and not by chance.
@@ -25,23 +29,31 @@ Each fault of the list `false` runs 1 part, with a cut of the test build or with
 
 | Rule | The claim | The parts |
 | --- | --- | --- |
-| `refused` | A refused call of the host or of a module changes nothing. So does each wrong word of an image that is refused. | `refused`, `entered`, `turned` |
+| `refused` | A refused call of the host or of a module changes nothing. | `refused`, `entered` |
+| `turned` | Each wrong word of an image or of a delta is refused, or a new world takes it too. | `turned` |
 | `memory` | A call of the system that fails at any place is told, and the world stays as it was. | `swept`, `memory` |
 | `stated` | A config of the host is taken, or its first fault is told and there is no world. | `deployed`, `backed`, `ranges`, `budget`, `posed`, `unfit` |
 | `descriptor` | The descriptor of a type gives the layout that C gives, or it is refused. | `declare`, `worded` |
 | `statements` | A wrong word of a call of a module is refused, and its twin with no fault is taken. | `abi-fault`, `word`, `named`, `stated`, `terms`, `found` |
-| `retype` | A type that changes keeps each value that fits its new layout. | `reload`, `relay`, `relisted`, `moved`, `swaps`, `versions` |
-| `world` | After each barrier, the world, its lists and its records are those of a model of the calls. Only a write in place with no write term is told, with its system. | `world`, `called`, `stray`, `strayed`, `doom`, `clone`, `match`, `alloc`, `room`, `full`, `cells`, `changes`, `filtered`, `aging`, `late`, `grown`. Of an unload and of the room: `leaves`, `written`, `heir`, `posts`, `leads`, `given`, `gaps`, `placed`, `emptied`, `tight`, `outgrown`, `orphans`, `strips`, `staked`, `counted`, `unload-held`, `unload-policy` |
+| `retype` | A type that changes keeps each value that fits its new layout. | `reload`, `relay`, `relisted`, `moved`, `versions` |
+| `swaps` | A reload of a module or of a list is taken or refused as the model states. Each value that fits its new layout stays. | `swaps` |
+| `world` | After each barrier, the world, its lists and its records are those of a model of the calls. Only a write in place with no write term is told, with its system. | `world`, `called`, `stray`, `strayed`, `clone`, `alloc`, `cells`, `late`, `gaps` |
+| `filtered` | A system walks the rows that its terms select. What it and the host read as changed is what changed. | `filtered`, `leads`, `match`, `aging`, `written`, `changes`, `counted` |
+| `room` | A change that finds no room, or that the module may not make, leaves its entity as it was. Each index, table and byte is free, held or in use as the docs state. | `room`, `full`, `grown`, `placed`, `emptied`, `tight`, `outgrown`, `staked` |
+| `unload` | An unload does with each type of its module what the policy states. The values, lists and references that stay are those of before. | `given`, `heir`, `leaves`, `posts`, `orphans`, `strips`, `unload-held`, `unload-policy` |
+| `doom` | A barrier ends whatever the entities name. After it, no field of clear names a dead entity. A field of cascade names one only in a husk, or in an entity whose husk found no table. | `doom` |
 | `modules` | A module that loads, reloads, fails or goes leaves the modules, the ids and the memory of the model. | `load`, `lives`, `refail`, `reclone`, `churn`, `share`, `ranged`, `workers`, `usage`, `listed` |
 | `phase` | A phase runs each system 1 time, in the order of the pairs, of the accesses and of the registration. The answers give the records and the counts of the model. | `levels`, `answers`, `turns`, `slices`, `gone`, `chain`, `log`, `ring`, `mapped`, `barred` |
 | `settings` | A setting gives the bytes of the model, or 1 refusal. | `settings`, `filled` |
 | `peers` | A world that takes the images and the deltas of another is equal to it. | `delta`, `size`, `determinism`, `joined`, `failing`, `retyped`, `guest`, `remains`, `halted`, `brim`, `returned`, `shares`, `dropped`, `traces`, `sought` |
 | `spoiled` | An image or a delta with a wrong part, or of a world of another shape, is refused. Any other gives a valid world. | `spoiled`, `forged`, `crowded`, `older`, `systems`, `shape` |
-| `cuts-first`, `cuts-second`, `cuts-third` | Each cut of `src/bridge/bridge_cuts.def` breaks the run of its rule. Row n of the table of the cuts is in 1 of the 3 rules, by n modulo 3, so no case is long. | The rule is its part. |
-| `guarded` | The test build with no cut holds the first 6 parts, up to `deployed`. It reads or writes no byte past a block of its heap, and no phase takes memory. | `guarded` |
-| `fenced` | The same claim, for the parts from `backed` to `versions`. | `fenced` |
-| `hedged` | The same claim, for the parts from `relisted` to `usage`. | `hedged` |
-| `walled` | The same claim, for the parts from `listed` to `strayed`. | `walled` |
+| `cuts-first` to `cuts-sixth` | Each cut of `src/bridge/bridge_cuts.def` breaks the run of its rule. Row n of the table of the cuts is in 1 of the 6 rules, by n modulo 6, so no case is long. | The rule is its part. |
+| `guarded` | The test build with no cut holds the parts of `refused`. It reads or writes no byte past a block of its heap, and no phase takes memory. | `guarded` |
+| `fenced` | The same claim, for the parts of `turned` and `stated`. Those of `memory` need calls of the system that fail, so they do not run there. | `fenced` |
+| `hedged` | The same claim, for the parts from `declare` to `swaps`. | `hedged` |
+| `walled` | The same claim, for the parts from `world` to `doom`. | `walled` |
+| `moated` | The same claim, for the parts of `modules`, `phase` and `settings`. | `moated` |
+| `gated` | The same claim, for the parts of `peers` and `spoiled`. | `gated` |
 
 The programs `region` and `pool` hold the rules of the free space and of the pool: `tests/shared/cases/region.toml` and `tests/shared/cases/pool.toml`.
 `tests/shared/drawn.py` runs the rules of the parts in Python. They hold the tools of `tools`, the artifacts of the package, the trees and the caches of the toolchain, and the texts of the tree.
@@ -62,10 +74,10 @@ A run prints the first record of each text after `says: `. So the check of the m
 
 The part `relay` also gives old descriptions that no Bridge wrote: many types, many old names, and types that hold one another too deep.
 It compares the steps of the relay with the bytes of the set, and it measures no time. `docs/intern/bridge/bridge_work.c.md` tells what a step is.
-Only the test build counts steps, so the program `rules` always reads 0. The rule `fenced` runs `relay` in the test build with no cut, and holds this claim there.
+Only the test build counts steps, so the program `rules` always reads 0. The rule `hedged` runs `relay` in the test build with no cut, and holds this claim there.
 
 The part `aging` needs a world that is older than 2^31 ticks. The test build moves the tick by 2^26 at each step: `docs/intern/bridge/bridge_ticks.c.md`.
-In the program `rules`, the tick passes one multiple of 2^29. The rule `hedged` runs `aging` in the test build with all its seeds, and holds this claim there.
+In the program `rules`, the tick passes one multiple of 2^29. The rule `walled` runs `aging` in the test build with all its seeds, and holds this claim there.
 
 The part `barred` needs a module whose count of publishes passes the end of its 32 bits. The test build moves that count by an odd step: `docs/intern/bridge/bridge_ticks.c.md`.
 In the program `rules`, the count stays far below its end.
@@ -105,7 +117,7 @@ A reservation of 1 GiB or more has memory only at its 2 ends, while a part asks 
 The part `workers` loads and unloads a split module 4 times. From the second time on, the blocks of the world have the same bytes after each unload.
 
 While a phase runs, that build counts each call of Bridge that takes a block, pages or a thread. A seed with such a call fails.
-So `guarded`, `fenced`, `hedged` and `walled` hold this claim for each part: a phase and its barriers take no memory. The program `rules` cannot count these calls.
+So `guarded` and the 5 rules after it hold this claim for each part: a phase and its barriers take no memory. The program `rules` cannot count these calls.
 
 Each part also holds the claims of the world. `tests/rules/rules_inputs_laws.c` and `tests/rules/rules_inputs_back.c` judge them in 1 place:
 
@@ -179,7 +191,7 @@ A part that does more than its row states fails too. Only the seeds of the row d
 Each part prints what became of its new worlds. They take the image, have a stopped module, cannot load a module so early, or lack a type. The worlds with orphans have a line of their own. Another line tells how many of these ways began, were judged, were refused as the page says, and had no rows. Then a line tells in how many of them a number of a singleton was compared, with no module or with a finder only. The next one gives the reason of each reload that began none.
 
 Any other part that runs a phase must have a world that goes back, or it fails. It needs none only if each of its seeds that can go back calls `inputs_stay` before its first phase. Each part prints how often its worlds went back, went on by a delta, waited and ran again.
-The rules `world`, `modules`, `phase` and `peers` fail if the worlds of all their parts together never did 1 of these 4.
+The rules `world`, `filtered`, `room`, `unload`, `modules`, `phase` and `peers` fail if the worlds of all their parts together never did 1 of these 4.
 
 A world counts as one that ran again only if its answer was compared with that of its real run. Its bytes are compared too. A world that stopped in its first phase has no image after it. Then the second run must have none either.
 
