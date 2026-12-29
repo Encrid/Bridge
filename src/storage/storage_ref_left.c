@@ -40,7 +40,14 @@ static void clear_holder(storage_t *r, uint32_t holder)
 
 void storage_clear_left(storage_t *r)
 {
-    for (uint32_t i = 0; i < r->changed_count; i++)
-        if (r->folded[r->changed[i]] & DROPPED)
-            clear_holder(r, r->changed[i]);
+    uint32_t index;
+
+    for (uint32_t i = 0; i < r->changed_count; i++) {
+        index = r->changed[i];
+        if (!(r->folded[index] & DROPPED) || bits_has(r->doom_bits, index))
+            continue;
+        clear_holder(r, index);
+        bits_set(r->left_bits, index);
+        r->left = true;
+    }
 }

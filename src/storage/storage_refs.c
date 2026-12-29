@@ -24,10 +24,11 @@ bool storage_make_refs(storage_t *r)
     r->by_holder = calloc(entities, sizeof(*r->by_holder));
     r->doom_bits = calloc(r->bit_words, 8);
     r->doomed = calloc(entities, sizeof(*r->doomed));
+    r->left_bits = calloc(r->bit_words, 8);
     r->ref_high = 1;
     if (!r->ref_types || !r->refs || !r->by_target || !r->by_holder)
         return (false);
-    return (r->doom_bits && r->doomed);
+    return (r->doom_bits && r->doomed && r->left_bits);
 }
 
 void storage_drop_refs(storage_t *r)
@@ -43,6 +44,7 @@ void storage_drop_refs(storage_t *r)
     free(r->by_holder);
     free(r->doom_bits);
     free(r->doomed);
+    free(r->left_bits);
 }
 
 void storage_room_refs(storage_t *r, bool moves)

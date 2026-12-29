@@ -1,6 +1,6 @@
 # src/storage/storage_ref_close.h
 
-This header declares the steps around the doom of a barrier: `docs/intern/storage/storage_ref_close.c.md` and `docs/intern/storage/storage_ref_left.c.md`.
+This header declares the steps around the doom of a barrier: `docs/intern/storage/storage_ref_close.c.md`, `docs/intern/storage/storage_ref_left.c.md` and `docs/intern/storage/storage_ref_again.c.md`.
 
 ## Functions
 
