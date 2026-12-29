@@ -164,15 +164,18 @@ static bool spoil_seat(rules_bytes_t *b, const spoil_marks_t *m)
     return (false);
 }
 
-/* An entity of the index is a husk, and it cannot be one. */
-static bool mark_husk(rules_bytes_t *b, uint32_t e)
+/*
+** An entity of the index is a spare id of a range, or with husk it is a husk,
+** and it cannot be one.
+*/
+static bool mark_entity(rules_bytes_t *b, uint32_t e, bool husk)
 {
     uint64_t len;
     uint32_t *index = spoil_body(*b, 2, &len);
     const uint64_t spare = 2 + (3ull * index[0] + 1u) / 2u * 2u;
     const uint64_t husks = spare + (index[0] + 63ull) / 64u * 2u;
 
-    index[husks + e / 32u] |= 1u << e % 32u;
+    index[(husk ? husks : spare) + e / 32u] |= 1u << e % 32u;
     return (true);
 }
 
@@ -182,13 +185,19 @@ static bool spoil_husk(rules_bytes_t *b, const spoil_marks_t *m)
     const uint32_t held = find_entity(spoil_body(*b, 2, &len), true);
 
     (void)m;
-    return (held && mark_husk(b, held));
+    return (held && mark_entity(b, held, true));
 }
 
 static bool spoil_husk_zero(rules_bytes_t *b, const spoil_marks_t *m)
 {
     (void)m;
-    return (mark_husk(b, 0));
+    return (mark_entity(b, 0, true));
+}
+
+static bool spoil_spare_zero(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    (void)m;
+    return (mark_entity(b, 0, false));
 }
 
 static bool give(rules_bytes_t *b, const spoil_marks_t *m, uint32_t e)
@@ -507,6 +516,7 @@ static const spoil_fact_t FACTS[] = {
     { spoil_seat, "an entity of the index is not where its table" },
     { spoil_husk, "an entity of the index is not where its table" },
     { spoil_husk_zero, "an entity of the index is not where its table" },
+    { spoil_spare_zero, "an entity of the index is not where its table" },
     { spoil_given_zero, "a direct-indexed cell is given to no live" },
     { spoil_given_dead, "a direct-indexed cell is given to no live" },
     { spoil_given_held, "a direct-indexed cell is given to no live" },

@@ -4,7 +4,7 @@ This file checks the entity index, for `docs/intern/storage/storage_check_world.
 
 ## The checks
 
-The entry 0 is zero and no husk: no entity has it, and the singletons are on it. A dead entry is not a husk, and is spare only when it is in a range.
+The entry 0 is zero, not spare and no husk: no entity has it, and the singletons are on it. A dead entry is not a husk, and is spare only when it is in a range.
 
 Each other entry has a generation from 1 to 4294967294, also a dead one, because the next spawn hands out the id with that generation. Bridge gives an entry the generation 1 when it is first used.
 
