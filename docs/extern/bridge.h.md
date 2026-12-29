@@ -1683,6 +1683,9 @@ The systems can be in another order: the apply puts them in the order of the ima
 The image holds the tables that each system matches in its world. For equal checksums, each system must have the terms that it has there.
 With other terms, for example after a reload: *Other terms*.
 
+A module of this world must declare each type that a husk of the image carries, with `BRIDGE_ON_DESTROY_KEEP`.
+Else Bridge refuses the image, for example after a reload or a load of other code under the same identity.
+
 An image does not hold the config of a module. If a module of this world states more `spawns`, the next barrier gives it the ids that lack.
 If it states fewer, or a smaller `changes`, the image can have more ids or changes than the module has room for. Then Bridge refuses it.
 
@@ -2248,6 +2251,7 @@ The world of the host can differ from the world of the image:
 - `its entity index ends before the last id range`
 - `a type of the image is past [budget] types`
 - `it holds more types than [budget] types`
+- `a husk carries no component that a destroy keeps, or another one`
 
 The bytes of a delta can be damaged:
 
