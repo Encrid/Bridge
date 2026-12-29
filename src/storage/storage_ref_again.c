@@ -7,40 +7,6 @@
 
 #include "storage_ref_close.h"
 
-static bool has_dead(const storage_t *r, uint32_t holder,
-    const storage_type_t *type)
-{
-    uint32_t to = get_value(r, holder, type);
-    uint64_t named;
-    bool dead = false;
-
-    for (uint32_t k = 0; k < type->ref_count; k++) {
-        named = *ref_field(r, to, type->ref_at[k]);
-        dead |= (type->ref_at[k] & REF_CASCADE) && named
-            && !is_alive(r, named);
-    }
-    return (dead);
-}
-
-static bool names_dead(storage_t *r, uint32_t holder)
-{
-    walk_t walk;
-    uint32_t id;
-    bool dead = false;
-
-    if (!holder || holder >= r->high || r->index[holder].table == DEAD)
-        return (false);
-    get_carried(r, holder, r->scratch);
-    set_mask(r, r->scratch, r->scratch, r->ref_types);
-    walk = walk_set(r->scratch);
-    id = walk_next(r, &walk);
-    while (id < r->type_room) {
-        dead |= has_dead(r, holder, r->types[id]);
-        id = walk_next(r, &walk);
-    }
-    return (dead);
-}
-
 static void doom_word(storage_t *r, uint32_t w)
 {
     uint64_t bits = r->left_bits[w];
@@ -49,8 +15,9 @@ static void doom_word(storage_t *r, uint32_t w)
     r->left_bits[w] = 0;
     while (bits) {
         index = w * 64 + (uint32_t)__builtin_ctzll(bits);
-        if (names_dead(r, index))
-            doom_holder(r, index);
+        if (index && index < r->high && is_living(r, index)
+            && !is_husk(r, index))
+            storage_settle_holder(r, index);
         bits &= bits - 1;
     }
 }

@@ -48,6 +48,7 @@ typedef struct {
     uint32_t spoilt;
     uint32_t told;
     uint32_t taken;
+    uint32_t ended;
     bool lacks;
     bool lags;
 } doom_t;
@@ -60,6 +61,7 @@ bool doom_spoil(doom_t *s, const bridge_edit_t *edits, uint32_t count,
 bool doom_keep(const doom_t *s, rules_try_t *t);
 bool doom_reload(doom_t *s, bool grows, uint32_t *late, rules_try_t *t);
 bool doom_judge(const doom_t *s, rules_try_t *t);
+bool doom_past(rules_rng_t *r, uint32_t *early, rules_try_t *t);
 bool doom_unload(rules_rng_t *r, uint32_t *doomed, rules_try_t *t);
 
 #endif

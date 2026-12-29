@@ -67,29 +67,66 @@ static bool follow(doom_t *s)
 }
 
 /*
+** The entities that a barrier destroys as a table goes free: living ones of
+** type 2 or of no type, which need no room. Holders that waited name some.
+*/
+static uint32_t end_plain(doom_t *s, rules_rng_t *r, bridge_edit_t *edits)
+{
+    uint32_t n = 0;
+
+    for (uint32_t e = 0; e < DOOM_ENTITIES; e++) {
+        if (s->has[e][1] || !rules_below(r, 4) || !end(s, e))
+            continue;
+        edits[n++] = (bridge_edit_t){ BRIDGE_EDIT_DESTROY, 0, s->ids[e],
+            nullptr };
+    }
+    return (n);
+}
+
+/* The entities that are told with a name that died in the same barrier. */
+static uint32_t count_ended(const doom_t *s)
+{
+    uint32_t n = 0;
+
+    for (uint32_t e = 0; e < DOOM_ENTITIES; e++) {
+        const uint32_t name = s->names[e][0][0];
+
+        n += s->has[e][0] && s->before[e] == DOOM_ALIVE
+            && s->state[e] == DOOM_HUSK && name
+            && s->state[name - 1] == DOOM_DEAD
+            && s->before[name - 1] == DOOM_ALIVE;
+    }
+    return (n);
+}
+
+/*
 ** A table goes free. Then each entity that stayed with a dead name becomes a
 ** husk at that barrier: docs/extern/bridge_abi.h.md, *References*. An observer
-** hears of it once. The peer has an image of the world from before. It gets the
+** hears of it once, with the names that die in that barrier. The peer has an image of the world from before. It gets the
 ** same edit then, and is the same.
 */
-static bool give_table(doom_t *s, uint32_t *left, rules_try_t *t)
+static bool give_table(doom_t *s, rules_rng_t *r, uint32_t *left,
+    rules_try_t *t)
 {
-    const bridge_edit_t gone = { .kind = BRIDGE_EDIT_DESTROY,
-        .id = s->fillers[0] };
+    bridge_edit_t gone[1 + DOOM_ENTITIES] = { { .kind = BRIDGE_EDIT_DESTROY,
+        .id = s->fillers[0] } };
     const uint32_t husks = s->husks;
     rules_bytes_t b[2];
+    uint32_t n;
     bool ok;
 
-    if (!kept_carry(&s->w, &s->peer, -1, t) || bridge_write(s->peer.h.w,
-        doom_module, &gone, 1))
-        return (kept_fail(t, "no table goes free: %s", plan_heard.error));
     memcpy(s->before, s->state, sizeof(s->before));
     s->fillers[0] = 0;
+    n = 1 + end_plain(s, r, gone + 1);
+    if (!kept_carry(&s->w, &s->peer, -1, t) || bridge_write(s->peer.h.w,
+        doom_module, gone, n))
+        return (kept_fail(t, "no table goes free: %s", plan_heard.error));
     while (follow(s))
         continue;
     *left += s->husks - husks;
+    s->ended = count_ended(s);
     plan_forget();
-    if (bridge_write(s->w.h.w, doom_module, &gone, 1))
+    if (bridge_write(s->w.h.w, doom_module, gone, n))
         return (kept_fail(t, "no table goes free: %s", plan_heard.error));
     b[0] = rules_take(s->w.h.w, -1);
     b[1] = rules_take(s->peer.h.w, -1);
@@ -263,7 +300,8 @@ bool rules_doom(rules_try_t *t)
     static uint32_t late;
     static uint32_t left;
     static uint32_t doomed;
-    static uint32_t told[2];
+    static uint32_t told[3];
+    static uint32_t early;
     uint32_t husks = 0;
     uint32_t spoilt = 0;
     bool ok = true;
@@ -271,23 +309,30 @@ bool rules_doom(rules_try_t *t)
     for (uint32_t i = 0; ok && i < 32; i++) {
         s = (doom_t){ .lacks = i % 4 == 1, .lags = i % 8 < 2 };
         ok = try_world(&s, &r, t) && (!s.lacks || ((!s.lags
-            || give_table(&s, &left, t))
+            || give_table(&s, &r, &left, t))
             && doom_reload(&s, s.lags, &late, t)));
         husks += s.husks;
         spoilt += s.spoilt;
         told[0] += s.told;
         told[1] += s.taken;
+        told[2] += s.ended;
         plan_close(&s.w);
         plan_close(&s.peer);
     }
     for (uint32_t i = 0; ok && i < 32; i++)
         ok = doom_unload(&r, &doomed, t);
+    for (uint32_t i = 0; ok && i < 24; i++)
+        ok = doom_past(&r, &early, t);
     rules_need("an entity that a reload makes a husk", late);
     rules_need("an entity that stays until a table goes free", left);
     rules_need("a changed entity that a cascade tells with a name that dies",
         told[0]);
     rules_need("a component that goes off a living entity as its name dies",
         told[1]);
+    rules_need("a name that dies as its holder finds a table at last",
+        told[2]);
+    rules_need("an id that a holder names before a spawn gives it, and that "
+        "ends while the holder waits", early);
     rules_need("an entity that goes by the unload of another module", doomed);
     if (ok && !spoilt)
         return (kept_fail(t, "no peer took a spoiled image"));

@@ -44,7 +44,7 @@ static void add_type(storage_t *r, uint32_t holder,
     }
 }
 
-static void settle_holder(storage_t *r, uint32_t holder)
+void storage_settle_holder(storage_t *r, uint32_t holder)
 {
     uint64_t *carried = r->scratch;
     uint64_t bits;
@@ -67,7 +67,7 @@ static void count_used(storage_t *r)
         r->ref_peak = r->ref_used;
 }
 
-void storage_settle_refs(storage_t *r)
+void storage_settle_refs(storage_t *r, bool left)
 {
     uint32_t index;
 
@@ -79,9 +79,9 @@ void storage_settle_refs(storage_t *r)
         index = r->changed[i];
         if (!(r->folded[index] & DROPPED) && !r->by_holder[index]
             && (!index || r->index[index].table != DEAD))
-            settle_holder(r, index);
+            storage_settle_holder(r, index);
     }
-    storage_close_doom(r);
+    storage_close_doom(r, left);
     if (r->unclear)
         storage_clear_changed(r);
     for (uint32_t i = 0; i < r->changed_count; i++)

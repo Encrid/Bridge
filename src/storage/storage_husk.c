@@ -32,7 +32,7 @@ uint32_t storage_delete_carriers(storage_t *r, storage_type_t *type)
     if (r->list_types * !BRIDGE_CUT(storage_delete_lists))
         storage_doom_changed(r);
     place_all(r);
-    storage_settle_refs(r);
+    storage_settle_refs(r, false);
     forget_all(r);
     storage_doom(r);
     return (storage_count_carriers(r, type));

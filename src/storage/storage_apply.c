@@ -58,8 +58,7 @@ void storage_apply(storage_t *r)
     storage_doom_changed(r);
     place_all(r);
     write_all(r);
-    storage_settle_refs(r);
+    storage_settle_refs(r, true);
     settle_all(r);
-    storage_doom_left(r);
     storage_doom(r);
 }

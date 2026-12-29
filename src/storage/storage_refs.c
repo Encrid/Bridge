@@ -96,7 +96,7 @@ void storage_doom(storage_t *r)
         tell_all(r);
         storage_doom_changed(r);
         place_all(r);
-        storage_settle_refs(r);
+        storage_settle_refs(r, false);
         storage_clear_left(r);
         forget_all(r);
     }

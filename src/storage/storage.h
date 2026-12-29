@@ -161,7 +161,7 @@ void storage_set_refs(storage_t *r, storage_type_t *type,
 
 void storage_room_refs(storage_t *r, bool moves);
 
-void storage_settle_refs(storage_t *r);
+void storage_settle_refs(storage_t *r, bool left);
 
 void storage_doom(storage_t *r);
 
