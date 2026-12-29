@@ -93,7 +93,7 @@ false = [
 name = "rule: after each barrier the world, its lists and its records are those of a model of the calls, and only a stray write is told"
 process = "command"
 run = ["{out}/rules{exe}", "rule", "world", "--docs", "{root}/docs/extern", "--file", "{seeds}"]
-seeds = [1001, 1002, 30023]
+seeds = [1001, 1002, 30023, 200118]
 claims = { status = 0, inputs = true, line = ["the rule world holds"], lacks = ["FAIL"] }
 false = [
     { name = "the cut doom_husk in the part world", run = ["{out}/rules-cut{exe}", "world", "--seeds", "2", "--cut", "doom_husk"] },
