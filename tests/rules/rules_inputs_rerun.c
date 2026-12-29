@@ -235,10 +235,11 @@ bool inputs_hear_again(const char *text)
 ** - The image has the count of the systems of a module that take a new lead or
 **   list ids at each barrier. Their terms say so too.
 ** Each other text fails the part, and so does one of these if no module states
-** such another thing. The page has 3 more examples: a smaller queue, a grant that
-** is gone, and a system with no term now. The image is of before a first phase,
-** where no queue holds a change of a type that a reload takes away, and no part
-** reloads a module with 1 of these 3. So each of their texts is a fault here.
+** such another thing. The page has 4 more examples: a smaller queue, a grant that
+** is gone, a system with no term now, and a type that a husk carries and that no
+** module keeps now. The image is of before a first phase, where no queue holds a
+** change of a type that a reload takes away and no entity is a husk, and no part
+** reloads a module with 1 of the first 3. So each of their texts is a fault here.
 */
 static void judge_refusal(const stated_t *then)
 {
