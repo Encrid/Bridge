@@ -147,9 +147,36 @@ static uint32_t hold_past(turned_t *x)
     return (ok ? (uint32_t)id + 1u : 0);
 }
 
+/* Makes a held id the first free one. False if the image holds no such id. */
+static bool free_held(rules_bytes_t b, uint32_t e)
+{
+    uint64_t len;
+    uint32_t *index = spoil_body(b, INDEX - 1, &len);
+    uint32_t *one = index + 2 + 3ull * e;
+
+    if (!e || e >= index[0] || one[0] || one[1] != UINT32_MAX)
+        return (false);
+    one[0] = UINT32_MAX;
+    one[1] = index[1];
+    index[1] = e;
+    return (true);
+}
+
+/* The same bytes, but the id that the module lost is free, so it is no fault. */
+static bool try_freed(turned_t *x, rules_bytes_t bad, int64_t i, uint32_t was,
+    rules_try_t *t)
+{
+    rules_bytes_t b = rules_guard(bad.at, bad.len);
+    const bool ok = b.at && (!free_held(b, was) || try_noted(x, b.at, 1, i, t));
+
+    rules_unguard(b);
+    return (ok);
+}
+
 /*
 ** Each word of the modules in turn is an index past the end of the entity
-** index. The world held an id there before, and the image has none.
+** index. The world held an id there before, and the image has none. The bytes
+** with no lost id come first, since a refusal can leave a mark on the id.
 */
 static bool try_past(turned_t *x, rules_try_t *t)
 {
@@ -164,7 +191,8 @@ static bool try_past(turned_t *x, rules_try_t *t)
     for (uint64_t i = at + 16; ok && i + 4 <= at + 16 + len; i += 4) {
         memcpy(&was, bad.at + i, 4);
         memcpy(bad.at + i, &past, 4);
-        ok = try_noted(x, bad.at, 1, (int64_t)i, t);
+        ok = try_freed(x, bad, (int64_t)i, was, t)
+            && try_noted(x, bad.at, 1, (int64_t)i, t);
         memcpy(bad.at + i, &was, 4);
     }
     rules_unguard(bad);

@@ -97,6 +97,31 @@ bool spoil_name_gone(rules_bytes_t *b, const spoil_marks_t *m)
 }
 
 /*
+** A field and its entry name the same entity by a generation that it never had.
+** So the 2 agree, and only the name is dead.
+*/
+bool spoil_name_old(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    uint32_t *refs = spoil_body(*b, SPOIL_REFS, &len);
+    uint32_t *entry = refs + 4;
+    uint32_t holder = 0;
+    uint64_t *field = find_field(*b, true, &holder);
+    uint64_t *name;
+
+    (void)m;
+    for (uint32_t e = 1; field && e < refs[0]; e++, entry += 8) {
+        name = (uint64_t *)(void *)entry;
+        if (entry[3] == NONE || entry[2] != holder || *name != *field)
+            continue;
+        *field = (uint64_t)(NONE - 1u) << 32 | (uint32_t)*field;
+        *name = *field;
+        return (true);
+    }
+    return (false);
+}
+
+/*
 ** A dead entity takes over the 1 entry of a holder, whose field names nothing.
 ** So nothing but the entry itself is wrong.
 */

@@ -176,6 +176,7 @@ typedef struct {
 /* The facts of tests/rules/rules_spoiled_names.c. */
 bool spoil_name_new(rules_bytes_t *b, const spoil_marks_t *m);
 bool spoil_name_dead(rules_bytes_t *b, const spoil_marks_t *m);
+bool spoil_name_old(rules_bytes_t *b, const spoil_marks_t *m);
 bool spoil_name_gone(rules_bytes_t *b, const spoil_marks_t *m);
 bool spoil_name_left(rules_bytes_t *b, const spoil_marks_t *m);
 

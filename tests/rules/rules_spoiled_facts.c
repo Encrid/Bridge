@@ -519,6 +519,7 @@ static const spoil_fact_t FACTS[] = {
     { spoil_spare_zero, "an entity of the index is not where its table" },
     { spoil_name_new, "the references do not form their lists" },
     { spoil_name_dead, "the references do not form their lists" },
+    { spoil_name_old, "the references do not form their lists" },
     { spoil_name_gone, "the references do not form their lists" },
     { spoil_name_left, "the references do not form their lists" },
     { spoil_husk_bare, "a husk carries no component that a destroy keeps" },
