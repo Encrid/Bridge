@@ -49,7 +49,7 @@ flowchart TB
   wbk --> wmod
 
   subgraph modg["modules (external; test ones in tests/modules)"]
-    nmod["native module (.so / .dylib / .dll)<br/>exports bridge_* + init/reload/shutdown + systems<br/>.bridge manifest; shared + private memory"]
+    nmod["native module (.so / .dll)<br/>exports bridge_* + init/reload/shutdown + systems<br/>.bridge manifest; shared + private memory"]
     wmod["wasm module (core wasm + acc)<br/>exports init/reload/shutdown + systems<br/>.bridge manifest; shared + private memory"]
   end
 

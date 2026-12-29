@@ -145,6 +145,11 @@ void storage_restore_who(const storage_t *r, image_in_t *in,
 
 bool storage_check_sets(const storage_t *r, image_in_t *in);
 
+bool storage_check_husks(const storage_t *r, image_in_t *in);
+
+bool storage_check_names(const storage_t *r, uint32_t holder,
+    uint64_t entries);
+
 bool storage_check_refs(const storage_t *r, image_in_t *in);
 
 bool storage_check_lists(storage_t *r, image_in_t *in);

@@ -32,9 +32,11 @@ typedef struct {
     bool bare;
 } staked_t;
 
+/* The first module asks the destroys of judge, and no failed one stops it. */
 static bool load_owner(staked_t *s)
 {
-    const plan_module_t m = { .identity = FIRST, .file = "planned" };
+    const plan_module_t m = { .identity = FIRST, .file = "planned",
+        .failures = BRIDGE_NO_LIMIT };
     plan_t p = {};
 
     for (uint32_t k = 0; k < STAKED_READ; k++)

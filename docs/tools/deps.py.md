@@ -9,7 +9,7 @@ python tools/deps.py <folder or library> [--check]
 
 The folder or the library is the first argument that is not `--check`: the output of a build, for example
 `build/x86_64-windows-gnu`.
-`deps.py` reads the first of the files `bridge.dll`, `bridge.so` and `bridge.dylib` of that folder, by name.
+`deps.py` reads the first of the files `bridge.dll` and `bridge.so` of that folder, by name.
 If the argument names a file, `deps.py` reads that library, and its folder is the folder of the build.
 
 ## The imports of a library
@@ -19,8 +19,7 @@ If the argument names a file, `deps.py` reads that library, and its folder is th
 | Format | First bytes | The imports |
 | --- | --- | --- |
 | PE, of Windows | `MZ` | Each function that the import directory names, with its library in lower case. A function that has only a number is left out. |
-| ELF, of Linux | `0x7f`, then `ELF` | Each name of the dynamic symbol table whose section is 0: no section of the library defines it. |
-| Mach-O, of macOS | Each other value | Each undefined name of the symbol table, with its first `_` taken away. |
+| ELF, of Linux | Each other value | Each name of the dynamic symbol table whose section is 0: no section of the library defines it. |
 
 The header of each format gives the type of the processor. `PROCESSORS` maps its number to `x86_64` or `aarch64`.
 `deps.py` refuses a library of a different processor.
@@ -28,14 +27,14 @@ The header of each format gives the type of the processor. `PROCESSORS` maps its
 ## Without --check
 
 `deps.py` writes a line for each import: `bridge`, the library of the import, and the function.
-An ELF or a Mach-O library names no library for an import, so that column is empty.
+An ELF library names no library for an import, so that column is empty.
 The lines come in the order of the libraries, then of the functions.
 
 ## With --check
 
 1. `listed` reads the block `text` of `docs/extern/bridge.h.md`, *The imports*.
 2. It keeps each row whose first word is a word of the system of the library, as `SYSTEMS` gives them.
-3. The words are `windows` and `every`; `linux`, `posix` and `every`; or `macos`, `posix` and `every`.
+3. The words are `windows` and `every`, or `linux` and `every`.
 4. The name of the system and of the processor also counts, for example `windows_aarch64`.
 5. The second word of a row is the function: a pattern of `fnmatch.fnmatchcase`. For example, `*` matches any text.
 6. `compare` writes each import that no row matches, and each row that no import matches.
@@ -75,7 +74,6 @@ No case runs an address outside each section of a PE file. Only a broken library
 | `text(data, at)` | Gives the text that starts at `at` and ends at the first byte 0. |
 | `pe(data)` | Gives the imports of a PE file: pairs of a library and a function. |
 | `elf(data)` | Gives the imports of an ELF file, each with an empty library. |
-| `macho(data)` | Gives the imports of a Mach-O file, each with an empty library. |
 | `imports(path)` | Gives the system, the processor and the imports of a library. |
 | `listed(kinds)` | Gives the functions of the rows of the list whose first word is in `kinds`. |
 | `compare(asked, known, what)` | Writes each difference of the imports and the list, and gives their count. |

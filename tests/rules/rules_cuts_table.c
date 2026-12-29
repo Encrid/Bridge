@@ -273,7 +273,7 @@ static const cuts_entry_t CUTS[] = {
     { "handed_freed", "emptied --seeds 8" },
     { "image_asked", "sought --seeds 1" },
     { "usage_most_ids", "sought --seeds 1" },
-    { "usage_most_tables", "doom --seeds 8" },
+    { "usage_most_tables", "world --seeds 1" },
     { "image_say_first", "shape --seeds 8" },
     { "publish_worker", "slices --seeds 40" },
     { "backend_stays", "slices --seeds 1" },
@@ -367,7 +367,8 @@ static const cuts_entry_t CUTS[] = {
 };
 
 static_assert(sizeof(CUTS) / sizeof(*CUTS) == CUTS_COUNT);
-static_assert(CUTS_FIRST + CUTS_SECOND + CUTS_THIRD == CUTS_COUNT);
+static_assert(CUTS_FIRST + CUTS_SECOND + CUTS_THIRD + CUTS_FOURTH + CUTS_FIFTH
+    + CUTS_SIXTH == CUTS_COUNT);
 
 uint32_t cuts_list(const cuts_entry_t **cuts)
 {

@@ -322,24 +322,23 @@ static bool stays(versions_t *s, rules_bytes_t was, rules_try_t *t)
     return (ok);
 }
 
-static bool step(versions_t *s, rules_rng_t *r, uint32_t *refused,
+static bool take_version(versions_t *s, uint32_t module, uint32_t *refused,
     rules_try_t *t)
 {
-    const uint32_t module = !rules_below(r, 4);
     uint32_t seen[VERSIONS_WAYS];
     rules_bytes_t was;
     bool fails;
     bool ok;
 
-    versions_draw(s, module, r);
     was = rules_take(s->w.h.w, -1);
     memcpy(seen, s->seen, sizeof(seen));
     note(s);
     plan_forget();
     fails = load(s, module, true) != 0;
+    if (fails)
+        memcpy(s->seen, seen, sizeof(seen));
     ok = versions_judge(s, module, fails, t);
     if (fails) {
-        memcpy(s->seen, seen, sizeof(seen));
         ++*refused;
         ok = ok && stays(s, was, t) && judge(s, t);
     } else {
@@ -350,6 +349,22 @@ static bool step(versions_t *s, rules_rng_t *r, uint32_t *refused,
     }
     free(was.at);
     return (ok);
+}
+
+/*
+** A version that is always refused comes before the drawn one, 1 time in a world
+** that can have it. The world stays, so the drawn ones are as without it.
+*/
+static bool step(versions_t *s, rules_rng_t *r, uint32_t *refused,
+    rules_try_t *t)
+{
+    const uint32_t module = !rules_below(r, 4);
+
+    if (!s->seen[VERSIONS_THROUGH] && versions_draw_through(s)
+        && !take_version(s, 0, refused, t))
+        return (false);
+    versions_draw(s, module, r);
+    return (take_version(s, module, refused, t));
 }
 
 static bool leave(const versions_t *s, rules_try_t *t)
@@ -420,7 +435,8 @@ bool rules_versions(rules_try_t *t)
         "a version that gives a type that no module declares",
         "a version that changes a type that no module had, with its rows",
         "a type that no module had, whose empty table stays",
-        "a type with references that ends below one that no module had" };
+        "a type with references that ends below one that no module had",
+        "a version that changes a type below one that only an old type has" };
     static uint32_t seen[VERSIONS_WAYS];
     static uint32_t refused;
     static versions_t s;

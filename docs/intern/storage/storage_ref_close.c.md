@@ -11,6 +11,7 @@ So a doomed holder must keep its fields until the round that destroys it.
 ## The walk
 
 `storage_close_doom` takes each entity that the fold destroyed, and dooms the holders whose field of cascade names it.
+With `left`, it dooms each holder that stayed at an earlier barrier: `docs/intern/storage/storage_ref_again.c.md`.
 Then it goes over the list of the doomed, which grows on the way, and does the same for each.
 A doomed holder that keeps a component becomes a husk. Its id stays good, so nothing that names it goes.
 The walk ends, since `doom_holder` puts each holder in the list once.
@@ -32,8 +33,7 @@ The test build claims it at each entry that `storage_doom_holders` and `storage_
 
 ## An entry with another type
 
-An image can give an entry a type that its holder does not carry, and Bridge takes it. A barrier that destroys its target dooms nothing and clears nothing for that entry, and frees it.
-The type of a singleton is the exception: its field becomes 0 if it names the same target, as its own entry would do.
+No entry has a type that its holder does not carry. An image with such an entry is refused: `docs/intern/storage/storage_check_names.c.md`.
 
 ## Functions
 
@@ -43,4 +43,4 @@ The type of a singleton is the exception: its field becomes 0 if it names the sa
 | `is_cascade` | True when a field of cascade of the holder names the target of the entry. |
 | `storage_doom_holders` | Dooms each holder that names the entity in a field of cascade. |
 | `leaves_husk` | True when the entity carries a component that a destroy keeps. |
-| `storage_close_doom` | Dooms each holder that the cascades reach. |
+| `storage_close_doom` | Dooms each holder that the cascades reach, and with `left` those of an earlier barrier. |

@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [x86_64-linux-gnu, aarch64-linux-gnu, aarch64-macos, x86_64-windows-gnu, aarch64-windows-gnu]
+        target: [x86_64-linux-gnu, aarch64-linux-gnu, x86_64-windows-gnu, aarch64-windows-gnu]
         gates: ${{ fromJSON(github.base_ref == 'main' && '["test", "break", "branches", "leaks"]' || '["test"]') }}
         include:
           - target: x86_64-linux-gnu
@@ -26,9 +26,6 @@ jobs:
             architecture: x64
           - target: aarch64-linux-gnu
             runner: ubuntu-24.04-arm
-            architecture: arm64
-          - target: aarch64-macos
-            runner: macos-latest
             architecture: arm64
           - target: x86_64-windows-gnu
             runner: windows-latest
@@ -157,9 +154,6 @@ jobs:
             architecture: x64
           - target: aarch64-linux-gnu
             runner: ubuntu-24.04-arm
-            architecture: arm64
-          - target: aarch64-macos
-            runner: macos-latest
             architecture: arm64
           - target: x86_64-windows-gnu
             runner: windows-latest

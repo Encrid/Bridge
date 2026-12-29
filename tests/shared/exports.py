@@ -54,30 +54,12 @@ def pe_names(data):
         [0])) for i in range(count)]
 
 
-def macho_names(data):
-    count, = struct.unpack_from('<I', data, 16)
-    at = 32
-    names = []
-    for _ in range(count):
-        command, size = struct.unpack_from('<II', data, at)
-        if command == 2:
-            symbols, total, strings = struct.unpack_from('<III', data, at + 8)
-            for k in range(total):
-                name, kind = struct.unpack_from('<IB', data, symbols + 16 * k)
-                if kind & 0xF0 == 0 and kind & 0x0F == 0x0F:
-                    names.append(text_at(data, strings + name)[1:])
-        at += size
-    return names
-
-
 def exported(path):
     data = open(path, 'rb').read()
     if data[:4] == b'\x7fELF':
         names = elf_names(data)
-    elif data[:2] == b'MZ':
-        names = pe_names(data)
     else:
-        names = macho_names(data)
+        names = pe_names(data)
     return sorted(set(n for n in names if n[:1] != '_'))
 
 

@@ -7,6 +7,7 @@
 #include "storage_change.h"
 #include "storage_forget.h"
 #include "storage_list.h"
+#include "storage_ref_close.h"
 #include "storage_runs.h"
 #include "storage_settle.h"
 #include "storage_write.h"
@@ -57,7 +58,7 @@ void storage_apply(storage_t *r)
     storage_doom_changed(r);
     place_all(r);
     write_all(r);
-    storage_settle_refs(r);
+    storage_settle_refs(r, true);
     settle_all(r);
     storage_doom(r);
 }

@@ -95,6 +95,17 @@ void inputs_drop_first(const bridge_world_t *w);
 bool inputs_hear_again(const char *text);
 void inputs_rerun(bridge_world_t *w);
 void inputs_run_once(bool once);
+
+/*
+** What a part knows of the systems of a world that goes back over a reload with
+** other terms, in the order of the image: 1 if the smallest set of the terms of
+** now had a row in the image, 0 if not, and UINT32_MAX for a system that chooses
+** no lead. Without this call, the image must come back as it was. The take gives
+** the count of the ways back where such a system held the other answer.
+*/
+void inputs_tell_leads(const bridge_world_t *w, const uint32_t *rows,
+    uint32_t count);
+uint32_t inputs_take_led(void);
 void inputs_note_reload(const bridge_world_t *w);
 void inputs_drop(const bridge_world_t *w);
 void inputs_start_story(const bridge_world_t *w, const bridge_config_t *cfg);

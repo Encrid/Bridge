@@ -23,6 +23,7 @@ constexpr uint32_t LEADS_SYSTEMS = 3;
 constexpr uint32_t LEADS_IDS = 6;
 constexpr uint32_t LEADS_FRAMES = 40;
 constexpr uint32_t LEADS_AGAIN = 10;
+constexpr uint32_t LEADS_WORLDS = 2;
 
 static const char ME[] = "pa:one@0.1.0";
 static const char PEER[] = "pb:two@0.1.0";
@@ -38,6 +39,9 @@ typedef struct {
     uint32_t skipped;
     uint64_t ids[LEADS_IDS];
     uint32_t has[LEADS_IDS];
+    uint32_t had[LEADS_IDS];
+    bool sets;
+    bool ran;
     uint32_t ties;
     uint32_t tables;
     uint32_t empties;
@@ -75,7 +79,12 @@ static int put_extra(leads_t *s, uint32_t i, char *text, size_t room,
     return (snprintf(text, room, "%u.1.%u,", k, OPERS[rules_below(r, 2)]));
 }
 
-/* The terms of a system are 2 or more types, in any order. */
+/*
+** The terms of a system are 2 or more types, in any order. In a world of sets
+** none is a type of a table, so each system chooses its lead. There a reload
+** keeps the first term of each system, so that the world can take an image from
+** before it.
+*/
 static void draw(leads_t *s, plan_t *p, rules_rng_t *r)
 {
     char text[40];
@@ -86,13 +95,14 @@ static void draw(leads_t *s, plan_t *p, rules_rng_t *r)
     plan_add(p, "t 1 %u 4 4 pa:By { uint32_t v; }", BRIDGE_DIRECT_INDEXED);
     plan_add(p, "l 1");
     for (uint32_t i = 0; i < LEADS_SYSTEMS; i++) {
-        const uint32_t from = rules_below(r, LEADS_TYPES);
-        const uint32_t step = 1 + 2 * rules_below(r, 2);
+        const uint32_t from = s->sets && s->ran ? s->term[i][0]
+            : rules_below(r, LEADS_TYPES - s->sets);
+        const uint32_t step = 1 + (2u - s->sets) * rules_below(r, 2);
         int at = 0;
 
-        s->terms[i] = 2 + rules_below(r, 2);
+        s->terms[i] = 2 + (!s->sets && rules_below(r, 2));
         for (uint32_t n = 0; n < s->terms[i]; n++)
-            s->term[i][n] = (from + n * step) % LEADS_TYPES;
+            s->term[i][n] = (from + n * step) % (LEADS_TYPES - s->sets);
         if (rules_below(r, 4))
             at = put_extra(s, i, text, sizeof(text), r);
         for (uint32_t n = 0; n < s->terms[i]; n++)
@@ -107,11 +117,13 @@ static void draw(leads_t *s, plan_t *p, rules_rng_t *r)
 /*
 ** Gives a type to an entity, or takes it. Each fourth call takes 1 type from
 ** all of them, so the set that leads goes. Each second call writes as another
-** module, so the one that walks has no work of its own at that barrier.
+** module, so the one that walks has no work of its own at that barrier. In a
+** world of sets the second call takes 1 set from all.
 */
 static bool edit(leads_t *s, rules_rng_t *r, uint32_t count)
 {
-    const uint32_t gone = rules_below(r, 4 * LEADS_TYPES);
+    const uint32_t gone = rules_below(r, s->sets && s->writes == 1
+        ? LEADS_TABLE : 4 * LEADS_TYPES);
     static const uint32_t zero;
     bridge_edit_t e[LEADS_IDS * LEADS_TYPES];
     uint32_t n = 0;
@@ -310,10 +322,76 @@ static bool rest(leads_t *s, rules_rng_t *r, rules_try_t *t)
     ok = (ok && !bridge_apply_image(s->w.h.w, b.at, (uint64_t)b.len)
         && !bridge_run_phase(s->w.h.w, "present"))
         || kept_fail(t, "no image without work: %s", plan_heard.error);
+    s->ran = true;
     free(b.at);
     return (ok);
 }
 
+/*
+** The world goes back to its image from before its first reload with the terms
+** of now. A system that chooses its lead then holds whether the smallest set of
+** these terms had a row in that image. Each other byte is as in the image:
+** docs/extern/bridge.h.md, *bridge_apply_image*.
+*/
+static void tell_words(leads_t *s)
+{
+    uint32_t rows[LEADS_SYSTEMS];
+    uint32_t has[LEADS_IDS];
+    uint32_t lead;
+
+    memcpy(has, s->has, sizeof(has));
+    memcpy(s->has, s->had, sizeof(has));
+    for (uint32_t i = 0; i < LEADS_SYSTEMS; i++) {
+        lead = find_lead(s, i);
+        rows[i] = lead == LEADS_TABLE ? UINT32_MAX : count_type(s, lead);
+    }
+    memcpy(s->has, has, sizeof(has));
+    inputs_tell_leads(s->w.h.w, rows, LEADS_SYSTEMS);
+}
+
+static bool open_leads(leads_t *s, rules_rng_t *r, rules_try_t *t)
+{
+    const plan_module_t m = { .identity = ME, .file = "planned" };
+    const plan_module_t peer = { .identity = PEER, .file = "planned-two",
+        .grants = NAMES, .grant_count = LEADS_TYPES };
+    plan_t p = {};
+    plan_t finds = {};
+
+    for (uint32_t k = 0; k < LEADS_TYPES; k++)
+        plan_add(&finds, "f %s 4", NAMES[k]);
+    draw(s, &p, r);
+    return ((!plan_open(&s->w) && !plan_load(&s->w, &p, &m)
+        && !plan_load(&s->w, &finds, &peer)
+        && !bridge_spawn(s->w.h.w, ME, s->ids, LEADS_IDS) && edit(s, r,
+        LEADS_IDS * 2)) || kept_fail(t, "no world: %s", plan_heard.error));
+}
+
+static bool try_leads(leads_t *s, uint32_t frames, rules_rng_t *r,
+    rules_try_t *t)
+{
+    bool ok = open_leads(s, r, t) && judge_sets(s, t);
+
+    memcpy(s->had, s->has, sizeof(s->had));
+    for (uint32_t f = 0; ok && f < frames; f++) {
+        ok = (!f || f % LEADS_AGAIN || reload(s, r, t)) && rest(s, r, t);
+        plan_forget();
+        ok = ok && (edit(s, r, 1 + rules_below(r, 3)) || kept_fail(t,
+            "no write: %s", plan_heard.error));
+        if (!s->ran)
+            memcpy(s->had, s->has, sizeof(s->had));
+        s->ran = true;
+        ok = ok && (!bridge_run_phase(s->w.h.w, "update") || kept_fail(t,
+            "no phase: %s", plan_heard.error));
+        for (uint32_t i = 0; ok && i < LEADS_SYSTEMS; i++)
+            ok = judge(s, i, t) && match(s, i, t) && walk(s, i, t);
+    }
+    if (ok)
+        tell_words(s);
+    plan_close(&s->w);
+    return (ok);
+}
+
+/* The world of sets has 1 reload, and gives systems other sets there. */
 bool rules_leads(rules_try_t *t)
 {
     static leads_t s;
@@ -323,41 +401,29 @@ bool rules_leads(rules_try_t *t)
     static uint32_t empties;
     static uint32_t extras;
     static uint32_t shared;
-    const plan_module_t m = { .identity = ME, .file = "planned" };
-    const plan_module_t peer = { .identity = PEER, .file = "planned-two",
-        .grants = NAMES, .grant_count = LEADS_TYPES };
-    rules_rng_t r = { t->seed ^ 0x510e527fade682d1ull };
-    plan_t p = {};
-    plan_t finds = {};
-    bool ok;
+    static uint32_t led;
+    rules_rng_t r[LEADS_WORLDS] = { { t->seed ^ 0x510e527fade682d1ull },
+        { t->seed ^ 0x9b05688c2b3e6c1full } };
+    bool ok = true;
 
-    for (uint32_t k = 0; k < LEADS_TYPES; k++)
-        plan_add(&finds, "f %s 4", NAMES[k]);
-    s = (leads_t){ .w = { .set = set_leads, .ud = &s, .wide = true },
-        .keeps = 1 + rules_below(&r, 2) };
-    draw(&s, &p, &r);
-    ok = (!plan_open(&s.w) && !plan_load(&s.w, &p, &m)
-        && !plan_load(&s.w, &finds, &peer)
-        && !bridge_spawn(s.w.h.w, ME, s.ids, LEADS_IDS) && edit(&s, &r,
-        LEADS_IDS * 2)) || kept_fail(t, "no world: %s", plan_heard.error);
-    ok = ok && judge_sets(&s, t);
-    for (uint32_t f = 0; ok && f < LEADS_FRAMES; f++) {
-        ok = (!f || f % LEADS_AGAIN || reload(&s, &r, t))
-            && rest(&s, &r, t);
-        plan_forget();
-        ok = ok && ((edit(&s, &r, 1 + rules_below(&r, 3))
-            && !bridge_run_phase(s.w.h.w, "update")) || kept_fail(t,
-                "no phase: %s", plan_heard.error));
-        for (uint32_t i = 0; ok && i < LEADS_SYSTEMS; i++)
-            ok = judge(&s, i, t) && match(&s, i, t) && walk(&s, i, t);
+    for (uint32_t i = 0; ok && i < LEADS_WORLDS; i++) {
+        s = (leads_t){ .w = { .set = set_leads, .ud = &s, .wide = true },
+            .keeps = 1 + rules_below(&r[i], 2), .sets = i };
+        ok = try_leads(&s, i ? LEADS_AGAIN + 1 : LEADS_FRAMES, &r[i], t);
+        ties += s.ties;
+        tables += s.tables;
+        skipped += s.skipped;
+        empties += s.empties;
+        extras += s.extras;
+        shared += s.shared;
+        led += inputs_take_led();
     }
-    plan_close(&s.w);
-    rules_need("a tie of 2 sets with rows", ties += s.ties);
-    rules_need("a system with no row is skipped", skipped += s.skipped);
-    rules_need("a walk of tables beside a set", tables += s.tables);
-    rules_need("a first term that selects nothing", extras += s.extras);
-    rules_need("a match of 2 entities in the order of a set",
-        shared += s.shared);
-    rules_need("a match with a set of no entity", empties += s.empties);
+    rules_need("a tie of 2 sets with rows", ties);
+    rules_need("a system with no row is skipped", skipped);
+    rules_need("a walk of tables beside a set", tables);
+    rules_need("a first term that selects nothing", extras);
+    rules_need("a match of 2 entities in the order of a set", shared);
+    rules_need("a match with a set of no entity", empties);
+    rules_need("an old image whose lead has rows with other terms only", led);
     return (ok);
 }

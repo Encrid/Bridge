@@ -49,7 +49,7 @@ typedef struct {
 } version_t;
 
 enum versions_way { VERSIONS_TAKEN, VERSIONS_AGAIN, VERSIONS_GIVEN,
-    VERSIONS_MOVED, VERSIONS_EMPTIED, VERSIONS_ENDED, VERSIONS_WAYS };
+    VERSIONS_MOVED, VERSIONS_EMPTIED, VERSIONS_ENDED, VERSIONS_THROUGH, VERSIONS_WAYS };
 
 /*
 ** The type below each one that it has a field of, or its own number. Each entity
@@ -92,10 +92,17 @@ bool versions_has_field(const versions_t *s, uint32_t k, bool now);
 void versions_draw(versions_t *s, uint32_t module, rules_rng_t *r);
 
 /*
+** A version of the first module that finds its last type and declares the one
+** below it with no field, and changes the first one. The type between them is
+** in the old layouts only. False if the world has no such 4 types.
+*/
+bool versions_draw_through(versions_t *s);
+
+/*
 ** Whether the last reload gave what docs/extern/bridge_abi.h.md states for the
 ** version: no refusal, or the text of its first fault.
 */
-bool versions_judge(const versions_t *s, uint32_t module, bool refused,
+bool versions_judge(versions_t *s, uint32_t module, bool refused,
     rules_try_t *t);
 
 #endif

@@ -54,15 +54,15 @@ static bool walk_free(const storage_t *r, uint64_t *seen)
 static bool walk_entity(const storage_t *r, uint32_t e, uint64_t *n)
 {
     const uint64_t was = n[0];
-    uint32_t fields = 0;
+    bool lives = !e || r->index[e].table != DEAD;
 
-    if (!e || r->index[e].table != DEAD) {
-        get_carried(r, e, r->scratch);
-        fields = count_refs(r, r->scratch);
-    }
-    n[2] += fields;
-    return (walk_holder(r, e, &n[0]) && ((n[0] - was <= fields)
-        | BRIDGE_CUT(storage_ref_counts)) && walk_target(r, e, &n[1]));
+    if (!walk_holder(r, e, &n[0]) || !walk_target(r, e, &n[1]))
+        return (false);
+    if (!lives)
+        return (n[0] == was);
+    get_carried(r, e, r->scratch);
+    n[2] += count_refs(r, r->scratch);
+    return (storage_check_names(r, e, n[0] - was));
 }
 
 bool storage_check_refs(const storage_t *r, image_in_t *in)

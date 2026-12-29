@@ -205,3 +205,26 @@ void versions_draw(versions_t *s, uint32_t module, rules_rng_t *r)
         draw(s, module, r);
     while (!knows(s, module));
 }
+
+bool versions_draw_through(versions_t *s)
+{
+    constexpr uint32_t LAST = VERSIONS_TYPES - 1;
+
+    for (uint32_t k = 0; k < VERSIONS_TYPES; k++) {
+        s->knew[k] = versions_is_known(s, k, true);
+        if (versions_get_owner(s, k) || !s->knew[k]
+            || (k && (s->below[k] != k - 1 || !versions_has_field(s, k, true))))
+            return (false);
+    }
+    memcpy(s->next, s->now, sizeof(s->next));
+    for (uint32_t k = 0; k < VERSIONS_TYPES; k++) {
+        s->next[k].stated = k == 0 || k == LAST - 1;
+        s->next[k].finders &= ~1u;
+    }
+    s->next[LAST].finders |= 1;
+    s->next[0].more++;
+    s->next[0].words = count_words(s, 0);
+    s->next[LAST - 1].bare = true;
+    s->next[LAST - 1].words = count_words(s, LAST - 1);
+    return (true);
+}

@@ -65,6 +65,15 @@ static bool once;
 /* What the modules state at the end of the world. */
 static stated_t last;
 
+/* What the part told of the leads of a world: inputs_tell_leads. */
+constexpr uint32_t LEADS = 8;
+static struct {
+    const void *w;
+    uint32_t rows[LEADS];
+    uint32_t count;
+    uint32_t led;
+} leads;
+
 /* Why Bridge refused the last image that this file gave back. */
 static char refusal[160];
 
@@ -88,8 +97,26 @@ static void drop(first_t *f, const bridge_world_t *w)
     *f = (first_t){};
 }
 
+void inputs_tell_leads(const bridge_world_t *w, const uint32_t *rows,
+    uint32_t count)
+{
+    leads.w = count <= LEADS ? w : nullptr;
+    leads.count = count;
+    if (leads.w)
+        memcpy(leads.rows, rows, count * sizeof(*rows));
+}
+
+uint32_t inputs_take_led(void)
+{
+    const uint32_t led = leads.led;
+
+    leads.led = 0;
+    return (led);
+}
+
 void inputs_drop_first(const bridge_world_t *w)
 {
+    leads.w = leads.w == w ? nullptr : leads.w;
     drop(&first, w);
     drop(&oldest, w);
 }
@@ -208,10 +235,11 @@ bool inputs_hear_again(const char *text)
 ** - The image has the count of the systems of a module that take a new lead or
 **   list ids at each barrier. Their terms say so too.
 ** Each other text fails the part, and so does one of these if no module states
-** such another thing. The page has 3 more examples: a smaller queue, a grant that
-** is gone, and a system with no term now. The image is of before a first phase,
-** where no queue holds a change of a type that a reload takes away, and no part
-** reloads a module with 1 of these 3. So each of their texts is a fault here.
+** such another thing. The page has 4 more examples: a smaller queue, a grant that
+** is gone, a system with no term now, and a type that a husk carries and that no
+** module keeps now. The image is of before a first phase, where no queue holds a
+** change of a type that a reload takes away and no entity is a husk, and no part
+** reloads a module with 1 of the first 3. So each of their texts is a fault here.
 */
 static void judge_refusal(const stated_t *then)
 {
@@ -229,6 +257,58 @@ static void judge_refusal(const stated_t *then)
         : "no fewer", refusal);
     inputs_break("refuses its image from before its reloads for no reason of "
         "its modules", 1, 0);
+}
+
+/*
+** With other terms, the image comes back with the leads of the terms of now, as
+** the part computes them, and each other byte as it was: docs/extern/bridge.h.md,
+** *bridge_apply_image*. A system has its flags, 3 numbers, the count of its
+** tables, the flags of its match with the lead in bit 1, and its tables:
+** docs/intern/storage/storage_image_systems.c.md.
+*/
+static bool set_leads(uint8_t *image, int64_t len)
+{
+    rules_read_t s = rules_open_section((rules_bytes_t){ image, len }, 9);
+    uint32_t match[2];
+    uint8_t *at;
+    bool other = false;
+
+    for (uint32_t i = 0; i < leads.count; i++) {
+        (void)rules_read(&s, 16);
+        at = rules_read(&s, 8);
+        if (!at)
+            return (false);
+        memcpy(match, at, 8);
+        (void)rules_read(&s, 4ull * match[0]);
+        if (leads.rows[i] == UINT32_MAX)
+            continue;
+        other |= match[1] != (uint32_t)(leads.rows[i] > 0) << 1;
+        match[1] = (uint32_t)(leads.rows[i] > 0) << 1;
+        memcpy(at, match, 8);
+    }
+    return (other);
+}
+
+/* Whether the world holds the image that it went back to. */
+static bool holds(const bridge_world_t *w, const first_t *f,
+    const uint8_t *is, int64_t len)
+{
+    const bool other = f == &oldest && leads.w == w
+        && f->modules.terms != last.terms;
+    uint8_t *due = other ? malloc((size_t)f->len) : nullptr;
+    bool same;
+
+    if (len != f->len)
+        same = false;
+    else if (!due)
+        same = !other && !memcmp(is, f->at, (size_t)len);
+    else {
+        memcpy(due, f->at, (size_t)len);
+        leads.led += set_leads(due, len);
+        same = !memcmp(is, due, (size_t)len);
+    }
+    free(due);
+    return (same);
 }
 
 /*
@@ -251,7 +331,7 @@ static uint8_t *run_again(bridge_world_t *w, const first_t *f, int64_t *len,
         return (nullptr);
     }
     is = inputs_take(w, len);
-    if (is && (*len != f->len || memcmp(is, f->at, (size_t)*len)))
+    if (is && !holds(w, f, is, *len))
         inputs_break("gives another image after it went back to its first",
             (uint64_t)*len, (uint64_t)f->len);
     free(is);

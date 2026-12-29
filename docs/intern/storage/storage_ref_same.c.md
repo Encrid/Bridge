@@ -20,7 +20,7 @@ Count the targets that the fields of each type name, without the fields that are
 That count must equal the count of the entries.
 
 A destroyed holder never matches. `storage_settle_refs` asks only for a holder that has an entry.
-An image can hold 2 entries with one type and one target. Such a holder does not match either, so the next barrier that settles it mends them.
+No holder has 2 entries with one type and one target. An image with 2 is refused: `docs/intern/storage/storage_check_names.c.md`. The test for exactly 1 entry repeats that check. It guards no read and no write.
 
 ## No check of life
 
@@ -41,7 +41,6 @@ The parts `world` and `turned` write fields that name dead entities, and destroy
 | Function | Result |
 | --- | --- |
 | `count_fields` | Counts the fields of a type of the holder that name a target. |
-| `count_entries` | Counts the entries of the holder with a type and a target. |
 | `count_type` | Counts the targets that the fields of a type name, without 0, each target once. |
 | `count_wanted` | Sums `count_type` over each carried type that holds references. |
 | `storage_refs_same` | Tells if the entries of the holder match its fields. |

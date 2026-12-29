@@ -19,8 +19,6 @@
 ** refused backend, and ended_open that of a world that ended.
 */
 constexpr uint32_t BACKED_KINDS = 4;
-constexpr uint32_t BACKED_LIBRARIES = 6;
-constexpr uint32_t BACKED_MODULE = 2;
 constexpr uint32_t BACKED_TRIES = 24;
 constexpr uint32_t BACKED_SETTINGS = 5;
 constexpr uint32_t BACKED_ITEMS = 4;

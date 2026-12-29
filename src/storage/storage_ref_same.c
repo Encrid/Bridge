@@ -3,7 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
-#include "storage_ref.h"
+#include "storage_ref_close.h"
 
 static uint32_t count_fields(const storage_t *r, uint32_t holder,
     const storage_type_t *type, uint64_t target)
@@ -13,19 +13,6 @@ static uint32_t count_fields(const storage_t *r, uint32_t holder,
 
     for (uint32_t k = 0; to && k < type->ref_count; k++)
         count += *ref_field(r, to, type->ref_at[k]) == target;
-    return (count);
-}
-
-static uint32_t count_entries(const storage_t *r, uint32_t holder,
-    uint32_t type, uint64_t target)
-{
-    uint32_t e = r->by_holder[holder];
-    uint32_t count = 0;
-
-    while (e) {
-        count += r->refs[e].type == type && r->refs[e].target == target;
-        e = r->refs[e].h_next;
-    }
     return (count);
 }
 

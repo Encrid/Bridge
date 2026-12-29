@@ -56,7 +56,8 @@ static const char *const WAYS[INPUTS_WAYS] = { "went back",
 ** A part tells here how often it reached what it must reach. A part whose
 ** fixed seeds reach it 0 times fails: such a part checks less than it says. So
 ** does one with a seed that does not tell it, since a need that stands inside
-** the branch that it asks for is silent when no seed reaches the branch.
+** the branch that it asks for is silent when no seed reaches the branch. A run
+** with only the seeds of its file need not reach each of them.
 */
 void rules_need(const char *what, uint64_t count)
 {
@@ -82,21 +83,21 @@ uint32_t rules_turn(uint64_t seed)
     return ((uint32_t)(seed ^ seed >> 2));
 }
 
-static bool reaches_all(const char *name)
+static bool reaches_all(const char *name, bool fixed)
 {
     bool all = true;
 
     for (uint32_t i = 0; i < need_count; i++) {
         printf("%s: %s: %llu\n", name, needs[i].what,
             (unsigned long long)needs[i].count);
-        if (!needs[i].count)
+        if (fixed && !needs[i].count)
             printf("no seed reached, in the part %s: %s\n", name,
                 needs[i].what);
         if (needs[i].told && needs[i].told != begun)
             printf("a need of the part %s that only %llu of %llu seeds tell: %s\n", name,
                 (unsigned long long)needs[i].told, (unsigned long long)begun,
                 needs[i].what);
-        all = all && needs[i].count && (!needs[i].told
+        all = all && (needs[i].count || !fixed) && (!needs[i].told
             || needs[i].told == begun);
     }
     return (all);
@@ -245,8 +246,8 @@ static bool tell_reloads(const char *name, const rules_part_t *part,
 */
 bool rules_move_all(const char *rule)
 {
-    static const char *const MOVES[] = { "world", "modules", "phase",
-        "peers" };
+    static const char *const MOVES[] = { "world", "filtered", "room",
+        "unload", "modules", "phase", "peers" };
     bool all = true;
 
     for (size_t i = 0; i < sizeof(MOVES) / sizeof(*MOVES); i++)
@@ -328,7 +329,8 @@ int rules_run_part(const char *name, rules_rule_fn_t run,
             plan_room.wide);
     if (!inputs_differ())
         printf("no seed reached, in the part %s: other inputs\n", name);
-    else if (failed || !whole || (reaches_all(name) && states))
+    else if (failed || !(whole || p->more)
+        || (reaches_all(name, whole) && states))
         return (failed != 0);
     return (failed ? 1 : RULES_UNREACHED);
 }

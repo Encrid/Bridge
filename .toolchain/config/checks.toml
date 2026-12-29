@@ -81,6 +81,13 @@ side = "false"
 why = "The id is 0 only if take_table_id has none left, which no world reaches: the exception for line 37 of this file. The check guards the table with the id 0."
 
 [[branches.exception]]
+path = "src/storage/storage_ref_same.c"
+line = 70
+col = 16
+side = "true"
+why = "No holder has 2 entries with one type and one target: storage_add_ref adds no second one, and an image with 2 is refused: docs/intern/storage/storage_check_names.c.md. The check repeats those 2, and guards no read and no write."
+
+[[branches.exception]]
 path = "src/storage/storage_seeded.c"
 line = 14
 col = 9

@@ -41,7 +41,7 @@ void storage_mend_refs(storage_t *r)
     for (uint32_t index = 1; index < end; index++)
         if (r->index[index].table == DEAD)
             storage_doom_holders(r, index);
-    storage_close_doom(r);
+    storage_close_doom(r, false);
     for (uint32_t index = 1; index < r->high; index++)
         if (r->index[index].table == DEAD)
             storage_settle_target(r, index);
@@ -57,6 +57,6 @@ void storage_settle_single(storage_t *r, uint32_t added)
         return;
     r->ref_free_after = r->w->references - r->ref_used - added;
     begin_entity(r, 0);
-    storage_settle_refs(r);
+    storage_settle_refs(r, false);
     forget_changed(r);
 }

@@ -14,6 +14,13 @@
 
 constexpr int CUTS_WORDS = 15;
 
+/* The first part of each range but the first one. */
+constexpr uint32_t FENCED_FROM = GUARDED_PARTS;
+constexpr uint32_t HEDGED_FROM = FENCED_FROM + FENCED_PARTS;
+constexpr uint32_t WALLED_FROM = HEDGED_FROM + HEDGED_PARTS;
+constexpr uint32_t MOATED_FROM = WALLED_FROM + WALLED_PARTS;
+constexpr uint32_t GATED_FROM = MOATED_FROM + MOATED_PARTS;
+
 /*
 ** Runs the words with the cut in the test build of Bridge: 1 is a fault, and
 ** CUT_CRASHED a crash. The run reads the documents if this one does.
@@ -86,7 +93,7 @@ static bool has_ends(rules_try_t *t, const char *words)
 /*
 ** Seed n is row n of the share, and a seed past the last starts again at the
 ** first. The rule of the run finds a fault with the cut. That it finds none in
-** the same build with no cut is the claim of guarded, fenced, hedged and walled.
+** the same build with no cut is the claim of guarded and the 5 rules after it.
 ** A crash is no fault that a rule found: it makes the seed fail with the name of
 ** the cut, and the next seeds run. A run that passes its limit ends as a crash does, and
 ** seed 1 of the first share makes 1 run pass it. With the flag none, no run has a cut. With patient
@@ -131,6 +138,21 @@ bool rules_cuts_second(rules_try_t *t)
 bool rules_cuts_third(rules_try_t *t)
 {
     return (run_share(t, 2));
+}
+
+bool rules_cuts_fourth(rules_try_t *t)
+{
+    return (run_share(t, 3));
+}
+
+bool rules_cuts_fifth(rules_try_t *t)
+{
+    return (run_share(t, 4));
+}
+
+bool rules_cuts_sixth(rules_try_t *t)
+{
+    return (run_share(t, 5));
 }
 
 /*
@@ -182,18 +204,29 @@ bool rules_guarded(rules_try_t *t)
 /* The same claim for the next parts. */
 bool rules_fenced(rules_try_t *t)
 {
-    return (run_part(t, GUARDED_PARTS, FENCED_PARTS));
+    return (run_part(t, FENCED_FROM, FENCED_PARTS));
 }
 
 /* The same claim for the parts after those. */
 bool rules_hedged(rules_try_t *t)
 {
-    return (run_part(t, GUARDED_PARTS + FENCED_PARTS, HEDGED_PARTS));
+    return (run_part(t, HEDGED_FROM, HEDGED_PARTS));
+}
+
+/* The same claim for the rules of the world. */
+bool rules_walled(rules_try_t *t)
+{
+    return (run_part(t, WALLED_FROM, WALLED_PARTS));
+}
+
+/* The same claim for the parts from the modules to the settings. */
+bool rules_moated(rules_try_t *t)
+{
+    return (run_part(t, MOATED_FROM, MOATED_PARTS));
 }
 
 /* The same claim for the last parts, but not for those that run parts. */
-bool rules_walled(rules_try_t *t)
+bool rules_gated(rules_try_t *t)
 {
-    return (run_part(t, GUARDED_PARTS + FENCED_PARTS + HEDGED_PARTS,
-        WALLED_PARTS));
+    return (run_part(t, GATED_FROM, GATED_PARTS));
 }

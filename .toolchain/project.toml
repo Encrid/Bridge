@@ -1,6 +1,6 @@
 [project]
 name = "Bridge"
-targets = ["x86_64-windows-gnu", "x86_64-linux-gnu", "aarch64-macos", "aarch64-linux-gnu", "aarch64-windows-gnu"]
+targets = ["x86_64-windows-gnu", "x86_64-linux-gnu", "aarch64-linux-gnu", "aarch64-windows-gnu"]
 
 [build]
 job_memory = 1073741824

@@ -29,26 +29,22 @@ static void add_type(storage_t *r, uint32_t holder,
     const storage_type_t *type)
 {
     uint32_t to = get_value(r, holder, type);
-    uint64_t *field;
-    bool cleared = false;
+    uint64_t named;
 
     for (uint32_t k = 0; k < type->ref_count; k++) {
-        field = ref_field(r, to, type->ref_at[k]);
-        if (!*field)
+        named = *ref_field(r, to, type->ref_at[k]);
+        if (!named)
             continue;
-        if (is_alive(r, *field))
-            storage_add_ref(r, holder, type->id, *field);
+        if (is_alive(r, named))
+            storage_add_ref(r, holder, type->id, named);
         else if (type->ref_at[k] & REF_CASCADE)
             doom_holder(r, holder);
         else
-            *field = 0;
-        cleared |= !*field;
+            r->unclear = true;
     }
-    if (cleared & !BRIDGE_CUT(clear_unmarked))
-        stamp_type(r, r->index[holder].table, type, r->w->ticks);
 }
 
-static void settle_holder(storage_t *r, uint32_t holder)
+void storage_settle_holder(storage_t *r, uint32_t holder)
 {
     uint64_t *carried = r->scratch;
     uint64_t bits;
@@ -71,7 +67,7 @@ static void count_used(storage_t *r)
         r->ref_peak = r->ref_used;
 }
 
-void storage_settle_refs(storage_t *r)
+void storage_settle_refs(storage_t *r, bool left)
 {
     uint32_t index;
 
@@ -83,9 +79,11 @@ void storage_settle_refs(storage_t *r)
         index = r->changed[i];
         if (!(r->folded[index] & DROPPED) && !r->by_holder[index]
             && (!index || r->index[index].table != DEAD))
-            settle_holder(r, index);
+            storage_settle_holder(r, index);
     }
-    storage_close_doom(r);
+    storage_close_doom(r, left);
+    if (r->unclear)
+        storage_clear_changed(r);
     for (uint32_t i = 0; i < r->changed_count; i++)
         if (is_gone(r, r->changed[i]))
             storage_settle_target(r, r->changed[i]);

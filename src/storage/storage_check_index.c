@@ -19,7 +19,7 @@ static bool is_entry_fit(const storage_t *r, uint32_t e)
     if (!p->generation != !e || p->generation >= DEAD)
         return (BRIDGE_CUT(spare_unborn));
     if (!e)
-        return (!p->table && !p->row && !set_has(r->husks, 0));
+        return (!p->table && !p->row && !spare && !set_has(r->husks, 0));
     if (p->table == DEAD)
         return (!set_has(r->husks, e) && spare == (r->ranged
             && bits_has(r->ranged, e)));

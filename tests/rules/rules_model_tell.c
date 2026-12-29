@@ -69,49 +69,6 @@ bool model_names(const model_t *m, const model_entity_t *x, uint32_t k,
     return (found);
 }
 
-/* Each reference of a is one of b too. */
-static bool is_within(const model_t *m, const model_entity_t *a,
-    const model_entity_t *b)
-{
-    const played_layout_t *l;
-    uint64_t id;
-    bool ok = true;
-
-    for (uint32_t i = 0; i < 3 * m->type_count; i++) {
-        l = m->types[i / 3].l;
-        memcpy(&id, a->v[i / 3].bytes + l->ref_at[i % 3], sizeof(id));
-        if (id && l->ref[i % 3] >= PLAYED_CLEAR)
-            ok = ok && (model_names(m, b, i / 3, id)
-                || !model_names(m, a, i / 3, id));
-    }
-    return (ok);
-}
-
-/*
-** The first field of the first value clears, and names a dead entity. The
-** barrier writes 0 to it before the cascades of an entity whose references
-** it changed.
-*/
-static bool is_blank(const model_t *m, const model_watcher_t *k, uint32_t e)
-{
-    const played_layout_t *l;
-    uint32_t i = 0;
-    uint64_t id;
-
-    while (i < k->terms && (k->oper[i] != BRIDGE_AND
-        || !m->types[k->type[i]].l->size))
-        i++;
-    if (i == k->terms || (is_within(m, &m->was[e], &m->mid[e])
-        && is_within(m, &m->mid[e], &m->was[e])))
-        return (false);
-    l = m->types[k->type[i]].l;
-    memcpy(&id, m->mid[e].v[k->type[i]].bytes, sizeof(id));
-    for (uint32_t n = 0; n < m->count; n++)
-        if (m->made[n] == id && m->mid[n].state != MODEL_DEAD)
-            return (false);
-    return (l->ref[0] == PLAYED_CLEAR && !l->ref_at[0]);
-}
-
 /*
 ** Tells the entity at place n of the barrier. The cascades come after the
 ** changes: with late, the trigger is of what a cascade made of the entity,
@@ -131,8 +88,6 @@ static void tell_one(model_t *m, model_watcher_t *k, uint32_t n, bool late)
         late ? 0 : m->attached[e]);
     if (one.events & BRIDGE_ON_LEAVE)
         one.value = get_removed(m, k, was, &one.held);
-    if (one.held && late && is_blank(m, k, e))
-        one.value = 0;
     if (!one.events)
         return;
     if (last && last->e == e && !late && !last->loose) {

@@ -14,7 +14,9 @@
 /*
 ** The heap of the test build of Bridge. Each source of src includes this
 ** header first, by a flag. A block ends at a page with no access, so a read
-** or a write past it ends the program. A block that is freed loses its pages.
+** or a write past it ends the program. Up to 7 bytes can lie between the two,
+** and none after an array that calloc gives. A write there also ends the
+** program. A block that is freed loses its pages.
 ** The bytes of malloc hold a pattern, so a read of a byte that nobody wrote
 ** gives a wrong value and not a 0. A reservation has 1 page more, which no
 ** write commits.
@@ -82,7 +84,7 @@ size_t guard_page(void);
 ** the headers of Linux say so to the compiler. Here each target says it, so
 ** the test build stops at such a call on each of them. The calls that read a
 ** string to its end need no such line: a null pointer ends the run there.
-** The headers of Linux and macOS have macros of some of these names, and no
+** The headers of Linux have macros of some of these names, and no
 ** call may take those.
 */
         #undef memcpy
