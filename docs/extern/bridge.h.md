@@ -360,7 +360,7 @@ Bridge places as many entities as fit, in the order of their first change.
 Bridge never gives a row memory from outside `columns`.
 
 No module asks a cascade, so no module fails for a holder that stays with a dead name: `docs/extern/bridge_abi.h.md`, *References*.
-A host sees the full budget in `bridge_usage`. While such holders stay, each barrier tries each of them again, at about 0.1 microseconds for each.
+A host sees the full budget in `bridge_usage`. While such holders stay, each barrier and each change of an exclusive system tries each of them again, at about 0.08 microseconds for each.
 
 ## bridge_order_t
 
