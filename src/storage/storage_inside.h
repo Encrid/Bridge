@@ -124,6 +124,7 @@ struct storage {
     uint32_t doomed_count;
     uint64_t *left_bits;
     bool left;
+    bool unclear;
     table_t *tables;
     uint32_t table_room;
     uint32_t table_free;

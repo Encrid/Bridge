@@ -224,6 +224,7 @@ The budget sizes it when the world is made: `docs/intern/block/block_budget.c.md
 | `ref_types` | The set of the types with a field of clear or cascade. |
 | `doom_bits`, `doomed`, `doomed_count` | The holders that a cascade dooms: `docs/intern/storage/storage_refs.c.md`, *The doom*. |
 | `left_bits`, `left` | The holders that stayed for want of room, and if there can be any: `docs/intern/storage/storage_ref_again.c.md`, *The list*. |
+| `unclear` | True from the first dead name that the settle meets in a clear field, until it has cleared all of them. |
 | `tables`, `table_room` | The tables, by id, and how many ids there may be beside 0: `[budget] tables` plus `[budget] sparse_sets`. |
 | `table_free`, `table_next` | The free list of table ids. |
 | `table_high` | The table ids from `table_high` on are clear: `docs/intern/storage/storage_clear.h.md`. |

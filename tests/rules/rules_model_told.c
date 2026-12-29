@@ -37,12 +37,11 @@ static model_trigger_t read_trigger(const model_t *m, const plan_record_t *k,
     return (one);
 }
 
-/* Tells if the trigger said is the one that the model has. A name can fade. */
+/* Tells if the trigger said is the one that the model has. */
 static bool is_same(const model_trigger_t *has, const model_trigger_t *said)
 {
     return (has->e == said->e && has->events == said->events
-        && has->held == said->held && (has->value == said->value
-        || (has->fades && !said->value)));
+        && has->held == said->held && has->value == said->value);
 }
 
 /* Puts the loose trigger that is one at the place n, if there is one. */
@@ -102,7 +101,6 @@ static void join_next(const model_t *m, model_watcher_t *k, uint32_t n,
     to->events = one->events;
     to->held = k->told[i].held ? k->told[i].held : to->held;
     to->value = k->told[i].held ? k->told[i].value : to->value;
-    to->fades = k->told[i].held ? k->told[i].fades : to->fades;
     k->told_count--;
     memmove(&k->told[i], &k->told[i + 1], (k->told_count - i)
         * sizeof(*k->told));
