@@ -11,6 +11,7 @@ So a doomed holder must keep its fields until the round that destroys it.
 ## The walk
 
 `storage_close_doom` takes each entity that the fold destroyed, and dooms the holders whose field of cascade names it.
+With `left`, it dooms each holder that stayed at an earlier barrier: `docs/intern/storage/storage_ref_again.c.md`.
 Then it goes over the list of the doomed, which grows on the way, and does the same for each.
 A doomed holder that keeps a component becomes a husk. Its id stays good, so nothing that names it goes.
 The walk ends, since `doom_holder` puts each holder in the list once.
@@ -43,4 +44,4 @@ The type of a singleton is the exception: its field becomes 0 if it names the sa
 | `is_cascade` | True when a field of cascade of the holder names the target of the entry. |
 | `storage_doom_holders` | Dooms each holder that names the entity in a field of cascade. |
 | `leaves_husk` | True when the entity carries a component that a destroy keeps. |
-| `storage_close_doom` | Dooms each holder that the cascades reach. |
+| `storage_close_doom` | Dooms each holder that the cascades reach, and with `left` those of an earlier barrier. |

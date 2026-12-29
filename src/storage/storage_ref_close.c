@@ -55,11 +55,13 @@ static bool leaves_husk(storage_t *r, uint32_t index)
     return (kept != 0);
 }
 
-void storage_close_doom(storage_t *r)
+void storage_close_doom(storage_t *r, bool left)
 {
     for (uint32_t i = 0; i < r->changed_count; i++)
         if (is_gone(r, r->changed[i]))
             storage_doom_holders(r, r->changed[i]);
+    if (left)
+        storage_doom_left(r);
     for (uint32_t i = 0; i < r->doomed_count; i++)
         if (!leaves_husk(r, r->doomed[i]))
             storage_doom_holders(r, r->doomed[i]);

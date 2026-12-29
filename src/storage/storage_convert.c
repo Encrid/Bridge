@@ -84,7 +84,7 @@ static void convert_all(const convert_t *c)
     }
     for (uint32_t k = 0; k < c->count; k++)
         heap_rekey(&r->w->heap, c->moves[k].from->id, c->moves[k].to->id);
-    storage_settle_refs(r);
+    storage_settle_refs(r, false);
     forget_all(r);
     storage_doom(r);
 }

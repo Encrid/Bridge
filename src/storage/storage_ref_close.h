@@ -28,7 +28,9 @@ static inline bool is_settled(const storage_t *r, uint32_t entry)
 
 void storage_forget_held(storage_t *r);
 
-void storage_close_doom(storage_t *r);
+void storage_close_doom(storage_t *r, bool left);
+
+void storage_settle_holder(storage_t *r, uint32_t holder);
 
 void storage_doom_holders(storage_t *r, uint32_t target);
 
