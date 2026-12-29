@@ -71,6 +71,42 @@ static bool judge(const plan_world_t *w, uint32_t *named, rules_try_t *t)
         heard, plan_heard.error));
 }
 
+static void lay_few(host_t *h, void *ud)
+{
+    h->cfg.budget.entities = *(const uint32_t *)ud;
+}
+
+/*
+** A world with room for 0 to 3 entities has none. The host gives the singleton
+** names of dead entities, and each becomes 0.
+*/
+static bool try_few(uint32_t draw, rules_try_t *t)
+{
+    const plan_module_t m = { .identity = ME, .file = "planned",
+        .spawns = BRIDGE_NONE };
+    uint32_t entities = 1 + draw % 4;
+    plan_world_t w = { .wide = true, .set = lay_few, .ud = &entities };
+    uint64_t value[3] = { draw, draw % 3 ? 1ull << 32 | draw % 5 : 0,
+        1ull << 32 | 1 };
+    bridge_edit_t gives = { .kind = BRIDGE_EDIT_ATTACH, .value = value };
+    plan_t p = {};
+    bool ok;
+
+    plan_add(&p, "t 1 %u 24 8 pa:T0 { uint32_t a; bridge_ref_clear_t b[2]; }",
+        BRIDGE_SINGLETON);
+    ok = !plan_open(&w) && !plan_load(&w, &p, &m);
+    gives.type = ok ? plan_find_type(w.h.w, "pa:T0") : 0;
+    ok = ok && !bridge_write(w.h.w, ME, &gives, 1) && bridge_read_value(w.h.w,
+        0, gives.type, (bridge_buffer_t){ value, sizeof(value) }) == 1;
+    if (!ok)
+        (void)kept_fail(t, "no world for %u entities: %s", entities - 1,
+            plan_heard.error);
+    plan_close(&w);
+    return (ok && ((!value[1] && !value[2]) || kept_fail(t, "a singleton "
+        "names %llx and %llx, and no entity lives",
+        (unsigned long long)value[1], (unsigned long long)value[2])));
+}
+
 bool rules_kept_alone(uint32_t draw, rules_try_t *t)
 {
     static uint32_t named;
@@ -87,5 +123,5 @@ bool rules_kept_alone(uint32_t draw, rules_try_t *t)
         && judge(&w, &named, t);
     plan_close(&w);
     rules_need("an entity that a singleton holds", named);
-    return (ok);
+    return (ok && try_few(draw, t));
 }
