@@ -12,7 +12,7 @@ const char doom_module[] = "pa:one@0.1.0";
 
 /*
 ** Attaches values that name random entities, and some that name none. In a
-** world that lacks room, an entity has both types 0 and 1, or none of them.
+** world that lacks room, an entity with type 1 has type 0 too.
 */
 static bool fill(doom_t *s, rules_rng_t *r)
 {
@@ -27,7 +27,7 @@ static bool fill(doom_t *s, rules_rng_t *r)
         e = i / DOOM_TYPES;
         k = i % DOOM_TYPES;
         s->has[e][k] = k == 1 && s->lacks ? s->has[e][0]
-            : rules_below(r, 3) >= 1 + (k != 0);
+            && rules_below(r, 4) : rules_below(r, 3) >= 1 + (k != 0);
         if (!s->has[e][k])
             continue;
         for (uint32_t f = 0; f < 2; f++) {
@@ -116,6 +116,7 @@ static bool give_table(doom_t *s, rules_rng_t *r, uint32_t *left,
     bool ok;
 
     memcpy(s->before, s->state, sizeof(s->before));
+    memset(s->change, 0, sizeof(s->change));
     s->fillers[0] = 0;
     n = 1 + end_plain(s, r, gone + 1);
     if (!kept_carry(&s->w, &s->peer, -1, t) || bridge_write(s->peer.h.w,
@@ -158,7 +159,8 @@ static bool judge_left(const doom_t *s, const bridge_edit_t *edits,
             e++;
         while (edits[k].id != edits[i].id)
             k++;
-        want += k == i && s->has[e][1];
+        want += k == i && s->has[e][1]
+            && edits[i].kind == BRIDGE_EDIT_DESTROY;
     }
     for (uint32_t i = 0; i < plan_heard.count && i < PLAN_HEARD; i++) {
         at = strstr(plan_heard.r[i].text, START);
@@ -189,24 +191,30 @@ static bridge_edit_t give(doom_t *s, rules_rng_t *r, uint32_t e, uint32_t k,
 ** In a world with room, half of the barriers change living entities beside the
 ** destroys. Type 0 can get a value or go, and type 2 can get a value. A cascade
 ** of the same barrier can take such an entity.
+** In a world that lacks room, a barrier can take type 1 of an entity. So a holder
+** that waits needs no room any more, and goes with what depends on it.
 */
 static uint32_t change(doom_t *s, rules_rng_t *r, bridge_edit_t *edits,
     uint32_t count)
 {
-    const bool changes = !s->lacks && rules_below(r, 2);
+    const bool changes = rules_below(r, 2);
     uint32_t n = count;
 
     for (uint32_t e = 0; e < DOOM_ENTITIES; e++) {
         enum doom_change how = changes && !rules_below(r, 3)
-            ? (enum doom_change)rules_below(r, 5) : DOOM_NONE;
+            ? s->lacks ? DOOM_LOOSENS : (enum doom_change)rules_below(r, 6)
+            : DOOM_NONE;
 
         for (uint32_t i = 0; i < count; i++)
             how = edits[i].id == s->ids[e] ? DOOM_NONE : how;
-        if (s->state[e] != DOOM_ALIVE || (how >= DOOM_TAKES && !s->has[e][0]))
+        if (s->state[e] != DOOM_ALIVE || (how >= DOOM_TAKES && !s->has[e][0])
+            || (how == DOOM_LOOSENS && !(s->has[e][0] && s->has[e][1])))
             how = DOOM_NONE;
         s->change[e] = how;
         if (how == DOOM_GIVES || how >= DOOM_TAKES)
             edits[n++] = give(s, r, e, 0, how >= DOOM_TAKES);
+        if (how == DOOM_LOOSENS)
+            edits[n++] = give(s, r, e, 1, true);
         if (how == DOOM_GIVES_OTHER || how == DOOM_SWAPS)
             edits[n++] = give(s, r, e, 2, false);
     }
@@ -222,6 +230,7 @@ static void count_told(doom_t *s)
             && s->state[name - 1] == DOOM_DEAD
             && s->before[name - 1] != DOOM_DEAD;
 
+        s->loose += s->change[e] == DOOM_LOOSENS && s->state[e] == DOOM_DEAD;
         s->told += dies && s->has[e][0] && s->state[e] != DOOM_ALIVE;
         s->taken += dies && s->change[e] >= DOOM_TAKES
             && s->state[e] == DOOM_ALIVE;
@@ -300,7 +309,7 @@ bool rules_doom(rules_try_t *t)
     static uint32_t late;
     static uint32_t left;
     static uint32_t doomed;
-    static uint32_t told[3];
+    static uint32_t told[4];
     static uint32_t early;
     uint32_t husks = 0;
     uint32_t spoilt = 0;
@@ -316,12 +325,13 @@ bool rules_doom(rules_try_t *t)
         told[0] += s.told;
         told[1] += s.taken;
         told[2] += s.ended;
+        told[3] += s.loose;
         plan_close(&s.w);
         plan_close(&s.peer);
     }
     for (uint32_t i = 0; ok && i < 32; i++)
         ok = doom_unload(&r, &doomed, t);
-    for (uint32_t i = 0; ok && i < 24; i++)
+    for (uint32_t i = 0; ok && i < 48; i++)
         ok = doom_past(&r, &early, t);
     rules_need("an entity that a reload makes a husk", late);
     rules_need("an entity that stays until a table goes free", left);
@@ -331,6 +341,8 @@ bool rules_doom(rules_try_t *t)
         told[1]);
     rules_need("a name that dies as its holder finds a table at last",
         told[2]);
+    rules_need("a holder that goes as it loses the component that it keeps",
+        told[3]);
     rules_need("an id that a holder names before a spawn gives it, and that "
         "ends while the holder waits", early);
     rules_need("an entity that goes by the unload of another module", doomed);

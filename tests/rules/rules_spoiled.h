@@ -177,6 +177,10 @@ typedef struct {
 bool spoil_name_new(rules_bytes_t *b, const spoil_marks_t *m);
 bool spoil_name_dead(rules_bytes_t *b, const spoil_marks_t *m);
 bool spoil_name_gone(rules_bytes_t *b, const spoil_marks_t *m);
+bool spoil_name_left(rules_bytes_t *b, const spoil_marks_t *m);
+
+/* Tells in the image that an entity is a husk. False for the entity 0. */
+bool spoil_mark_husk(rules_bytes_t *b, uint32_t e);
 bool spoil_husk_bare(rules_bytes_t *b, const spoil_marks_t *m);
 bool spoil_husk_full(rules_bytes_t *b, const spoil_marks_t *m);
 bool spoil_held_lost(rules_bytes_t *b, const spoil_marks_t *m);

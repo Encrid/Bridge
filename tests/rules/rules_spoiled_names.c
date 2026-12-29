@@ -96,6 +96,33 @@ bool spoil_name_gone(rules_bytes_t *b, const spoil_marks_t *m)
     return (field != nullptr);
 }
 
+/*
+** A dead entity takes over the 1 entry of a holder, whose field names nothing.
+** So nothing but the entry itself is wrong.
+*/
+bool spoil_name_left(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    const uint32_t *index = spoil_body(*b, 2, &len);
+    uint32_t *entry = spoil_body(*b, SPOIL_REFS, &len);
+    uint32_t *holders = entry + 4 + 8ull * (entry[0] - 1u) + index[0];
+    uint32_t holder = 0;
+    uint32_t dead = 1;
+    uint64_t *field = find_field(*b, true, &holder);
+
+    (void)m;
+    entry += 4 - 8;
+    while (dead < index[0] && index[2 + 3ull * dead] != NONE)
+        dead++;
+    if (!field || dead == index[0] || entry[8ull * holders[holder] + 6])
+        return (false);
+    *field = 0;
+    entry[8ull * holders[holder] + 2] = dead;
+    holders[dead] = holders[holder];
+    holders[holder] = 0;
+    return (true);
+}
+
 /* Whether a table or a sparse set has a row of an entity. */
 static bool has_row(rules_bytes_t b, uint32_t e)
 {
@@ -132,7 +159,7 @@ static uint32_t find_bare(rules_bytes_t b, const spoil_marks_t *m)
     return (e < index[0] ? e : 0);
 }
 
-static bool mark_husk(rules_bytes_t *b, uint32_t e)
+bool spoil_mark_husk(rules_bytes_t *b, uint32_t e)
 {
     uint64_t len;
     uint32_t *index = spoil_body(*b, 2, &len);
@@ -146,7 +173,7 @@ static bool mark_husk(rules_bytes_t *b, uint32_t e)
 /* A husk that carries nothing. */
 bool spoil_husk_bare(rules_bytes_t *b, const spoil_marks_t *m)
 {
-    return (mark_husk(b, find_bare(*b, m)));
+    return (spoil_mark_husk(b, find_bare(*b, m)));
 }
 
 /* A husk with a component that no destroy keeps. */
@@ -155,7 +182,7 @@ bool spoil_husk_full(rules_bytes_t *b, const spoil_marks_t *m)
     uint32_t holder = 0;
 
     (void)m;
-    return (find_field(*b, true, &holder) && mark_husk(b, holder));
+    return (find_field(*b, true, &holder) && spoil_mark_husk(b, holder));
 }
 
 /* An id is held for a spawn, and no module has it. */
