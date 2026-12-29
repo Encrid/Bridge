@@ -89,7 +89,7 @@ static bool give(brim_t *s, uint32_t k, uint32_t len)
 }
 
 /* Each entity that the step links names itself, or this target. */
-static bool link(const brim_t *s, uint32_t end, const uint64_t *target)
+static bool link_each(const brim_t *s, uint32_t end, const uint64_t *target)
 {
     bridge_world_t *w = s->w[0].h.w;
     bridge_edit_t e[BRIM_MOST];
@@ -117,7 +117,7 @@ static bool open_worlds(brim_t *s, rules_rng_t *r, rules_try_t *t)
             s->text[k][c] = (char)('a' + rules_below(r, 26));
         ok = give(s, k, s->len[k]);
     }
-    ok = ok && (s->spare || link(s, s->count, nullptr));
+    ok = ok && (s->spare || link_each(s, s->count, nullptr));
     if (!ok)
         return (kept_fail(t, "no world: %s", plan_heard.error));
     (void)bridge_usage(s->w[0].h.w, &used, nullptr);
@@ -244,7 +244,7 @@ static bool judge_parts(const brim_t *s, rules_try_t *t)
     const uint32_t more = BRIM_PAGE - s->count;
     uint64_t far[BRIM_PAGE];
     bool ok = !bridge_spawn(w, ME, far, more)
-        && (!s->spare || link(s, s->count, nullptr));
+        && (!s->spare || link_each(s, s->count, nullptr));
     bool same = true;
 
     for (uint32_t i = 0; ok && same && i <= s->count + 1; i++) {
@@ -254,7 +254,7 @@ static bool judge_parts(const brim_t *s, rules_try_t *t)
         uint64_t at;
 
         ok = i > 1 && i <= s->count ? cut_text(s, s->count + 1 - i)
-            : link(s, i ? s->count - 1 : 1, &far[more - 1]);
+            : link_each(s, i ? s->count - 1 : 1, &far[more - 1]);
         b[0] = rules_take(w, -1);
         b[1] = rules_take(w, since);
         ok = ok && was.at && b[0].at && b[1].at;
