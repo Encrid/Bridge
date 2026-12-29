@@ -14,8 +14,13 @@
 ** the host cannot use refuses the world, and a demand that the backend
 ** cannot keep refuses the module. Each refusal has 1 text, by *A backend*
 ** and *bridge_module_config_t* of docs/extern/bridge.h.md.
+**
+** 2 flags hold the library as a world with a fault would: refused_open that of a
+** refused backend, and ended_open that of a world that ended.
 */
 constexpr uint32_t BACKED_KINDS = 4;
+constexpr uint32_t BACKED_LIBRARIES = 6;
+constexpr uint32_t BACKED_MODULE = 2;
 constexpr uint32_t BACKED_TRIES = 24;
 constexpr uint32_t BACKED_SETTINGS = 5;
 constexpr uint32_t BACKED_ITEMS = 4;
@@ -37,6 +42,8 @@ typedef struct {
     char says[512];
     uint32_t count;
     bool deaf;
+    bool holds;
+    bool leaves;
 } backed_t;
 
 void backed_draw_path(backed_t *b);
