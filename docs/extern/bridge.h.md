@@ -1671,14 +1671,14 @@ It checks each count, offset and length against the image and against `[budget]`
 It checks the order of the sections, the place of each part, and the hash of the shape.
 After the write, it checks that the tables, the index and the shared memory agree.
 
-The result is 0 when the world holds the state of the image. Then its checksum equals the checksum of the image.
+The result is 0 when the world holds the state of the image. Then its checksum equals the checksum of the image, if each system has the terms of the image: *Other terms*.
 The result is 1 when Bridge refuses the image, with an error line that tells the reason. Then the world keeps its state.
 The result is -1 with a null `at`, if the call cannot write, or after the world stopped.
 
 The world must have the modules of the image in the same order, with their types at the same storage ids.
 The systems can be in another order: the apply puts them in the order of the image.
-Each system must have the terms that it has in the world of the image. The image holds the tables that the system matches there.
-With other terms, Bridge can refuse the image.
+The image holds the tables that each system matches in its world. For equal checksums, each system must have the terms that it has there.
+With other terms, for example after a reload: *Other terms*.
 
 An image does not hold the config of a module. If a module of this world states more `spawns`, the next barrier gives it the ids that lack.
 If it states fewer, or a smaller `changes`, the image can have more ids or changes than the module has room for. Then Bridge refuses it.
@@ -1728,6 +1728,13 @@ For a delta, the reason can also be one of these:
 - `there is no memory for the image of the delta`
 
 *An image refused* gives each other reason.
+
+### Other terms
+
+A system can have other terms than in the world of the image, for example when a host goes back over a reload.
+Then Bridge refuses the image, or takes it. If it takes it, the result is 0, and the world holds the state for its own terms.
+The checksum of the world can then differ from the checksum of the image, so a host must not compare the two.
+After a delta that such a world took, it can refuse the next one. Then apply a full image.
 
 ## bridge_seed_image
 
