@@ -73,6 +73,7 @@ static void write_all(storage_t *r, image_in_t *in, const uint8_t *was,
         storage_rebuild(r);
         (void)storage_check_world(r, in);
     }
+    storage_seek_left(r);
     if (!in->why)
         return;
     (void)read_all(r, &back, true);

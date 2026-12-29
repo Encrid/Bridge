@@ -8,6 +8,7 @@ This header gives what a fold does with a husk, at a barrier and at a delete of 
 The fold takes an entity for a husk from the destroy that makes it one.
 `is_husk` gives true for an entity whose bit in `husks` is set, and for an entity that the fold marked `HUSKED` at this barrier.
 Thus a change that follows the destroy in the same barrier finds a husk.
+An entity that is `DROPPED` too stays as it was, so it is no husk. Only the settle of the references asks this so late in a barrier: `docs/intern/storage/storage_ref.h.md`, *The doom*.
 
 - `fold_destroy` calls `fold_husk` for a destroy that the module may make: `docs/intern/storage/storage_stake.h.md`, *What a module may destroy*.
 - `fold_husk` keeps in the fold of the entity only the types of `husk_types`. If no type stays, the entity is `DESTROYED`, else `HUSKED`.
@@ -39,6 +40,6 @@ While `husk_types` is empty, the mask leaves nothing, and the entity is destroye
 | Function | Result |
 | --- | --- |
 | `get_uncopied` | Gives the second set of `husk_types`: the types that a clone leaves out. |
-| `is_husk` | Gives whether the entity at `index` is a husk: its bit in `husks` is set, or the fold marked it `HUSKED`. |
+| `is_husk` | True when the entity is a husk: its bit in `husks` is set, or it is `HUSKED` and not `DROPPED`. |
 | `fold_husk` | Keeps in the fold of the entity at `index` only the types of `husk_types`, with `set_mask`. Then marks the entity `HUSKED` if a type stays, and `DESTROYED` if none does. |
 | `end_husk` | Marks the entity at `index` `DESTROYED` if it is a husk and its fold holds no type. |

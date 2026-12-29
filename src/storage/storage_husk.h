@@ -15,7 +15,8 @@ static inline uint64_t *get_uncopied(const storage_t *r)
 
 static inline bool is_husk(const storage_t *r, uint32_t index)
 {
-    return (set_has(r->husks, index) || r->folded[index] & HUSKED);
+    return (set_has(r->husks, index)
+        || (r->folded[index] & (HUSKED | DROPPED)) == HUSKED);
 }
 
 static inline void fold_husk(storage_t *r, uint32_t index)

@@ -1447,6 +1447,7 @@ The `write` cell of such a type is 0.
 
 An attach whose id is already dead clears its field at the barrier, or destroys its holder before the barrier ends.
 A cascade asks no grant, as its declarer chose it. A component of `BRIDGE_ON_DESTROY_KEEP` turns the holder into a husk: *A husk*.
+A holder that keeps a component needs room for its husk: without it, the holder stays, and goes at the first barrier that has room.
 No observer hears a clear. With `track_changes`, the column counts as changed.
 
 A husk stays when what it names goes. Its field of `bridge_ref_cascade_t` then keeps the id, which names nothing.

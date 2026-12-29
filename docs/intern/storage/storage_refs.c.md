@@ -26,6 +26,7 @@ Each round folds the doomed as destroys, then reserves, tells the observers, mar
 A round takes each holder that the cascades reach: `docs/intern/storage/storage_ref_close.c.md`.
 
 The chain ends: a holder of a round goes, becomes a husk, which nothing dooms, or stays for want of room for its husk. That last one is doomed again only when another entity of the round went.
+The next barrier dooms it once more, before its first round: `docs/intern/storage/storage_ref_again.c.md`.
 So the rounds are at most as many as the entities.
 As at any destroy, a kept component leaves a husk.
 

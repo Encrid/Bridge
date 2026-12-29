@@ -12,6 +12,7 @@ The hash of the shape must equal the hash of the world. This comes just after th
 Before the second pass, the apply takes an image of the world into a copy.
 The second pass reads the sections again and writes them. It also checks what one section tells about another.
 Then `storage_rebuild` builds what storage derives from the state, and `storage_check_world` checks the result.
+At last, `storage_seek_left` lets the next barrier look for the holders that a shortage left: `docs/intern/storage/storage_ref_again.c.md`, *After an image*.
 
 ## A refusal
 

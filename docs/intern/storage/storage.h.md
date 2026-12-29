@@ -269,6 +269,7 @@ How `storage_convert` ended.
 | `storage_place_clones` | Places the copies of each clone change: `docs/intern/storage/storage_clone_fold.c.md`, *Functions*. |
 | `storage_settle_refs` | Brings the index up to date after a fold: `docs/intern/storage/storage_ref_settle.c.md`, *Functions*. |
 | `storage_doom` | Destroys the holders that a cascade dooms: `docs/intern/storage/storage_refs.c.md`, *Functions*. |
+| `storage_seek_left` | Lets the next barrier look at each entity: `docs/intern/storage/storage_ref_again.c.md`, *Functions*. |
 | `storage_has_type` | Whether the entity of an id lives and carries a type: `docs/intern/storage/storage_holders.c.md`, *Functions*. |
 | `storage_holds_refs` | The count of references that clear or cascade in a type: `docs/intern/storage/storage_holders.c.md`, *Functions*. |
 | `storage_add_ref` | Adds an entry of the index: `docs/intern/storage/storage_ref_index.c.md`, *Functions*. |

@@ -44,7 +44,7 @@ static bool fill(doom_t *s, rules_rng_t *r)
 /* Whether an entity goes. It is a husk then if it has the type that stays. */
 static bool end(doom_t *s, uint32_t e)
 {
-    if (s->state[e] != DOOM_ALIVE || (s->lacks && s->has[e][1]))
+    if (s->state[e] != DOOM_ALIVE || (s->fillers[0] && s->has[e][1]))
         return (false);
     s->state[e] = s->has[e][1] ? DOOM_HUSK : DOOM_DEAD;
     s->husks += s->has[e][1];
@@ -64,6 +64,40 @@ static bool follow(doom_t *s)
         more |= name && s->state[name - 1] == DOOM_DEAD && end(s, e);
     }
     return (more);
+}
+
+/*
+** A table goes free. Then each entity that stayed with a dead name becomes a
+** husk at that barrier: docs/extern/bridge_abi.h.md, *References*. An observer
+** hears of it once. The peer has an image of the world from before. It gets the
+** same edit then, and is the same.
+*/
+static bool give_table(doom_t *s, uint32_t *left, rules_try_t *t)
+{
+    const bridge_edit_t gone = { .kind = BRIDGE_EDIT_DESTROY,
+        .id = s->fillers[0] };
+    const uint32_t husks = s->husks;
+    rules_bytes_t b[2];
+    bool ok;
+
+    if (!kept_carry(&s->w, &s->peer, -1, t) || bridge_write(s->peer.h.w,
+        doom_module, &gone, 1))
+        return (kept_fail(t, "no table goes free: %s", plan_heard.error));
+    memcpy(s->before, s->state, sizeof(s->before));
+    s->fillers[0] = 0;
+    while (follow(s))
+        continue;
+    *left += s->husks - husks;
+    plan_forget();
+    if (bridge_write(s->w.h.w, doom_module, &gone, 1))
+        return (kept_fail(t, "no table goes free: %s", plan_heard.error));
+    b[0] = rules_take(s->w.h.w, -1);
+    b[1] = rules_take(s->peer.h.w, -1);
+    ok = doom_judge(s, t) && rules_same(b[0], b[1], t, "a peer that took an "
+        "image with an entity that stays");
+    free(b[0].at);
+    free(b[1].at);
+    return (ok);
 }
 
 /*
@@ -158,14 +192,15 @@ static bool try_world(doom_t *s, rules_rng_t *r, rules_try_t *t)
 ** *Removed values*. A peer that takes the delta of the barrier is the same, as
 ** is one that takes the delta in which each reference is new. A world whose
 ** tables are all in use gives an image that its peer takes too.
-** An entity whose husk finds no table stays, with its fields of clear at 0. A
-** reload that finds a table makes the husk.
+** An entity whose husk finds no table stays, with its fields of clear at 0. It
+** goes at the barrier that frees a table, or in the reload that frees one.
 */
 bool rules_doom(rules_try_t *t)
 {
     static doom_t s;
     rules_rng_t r = { t->seed ^ 0xe7037ed1a0b428dbull };
     static uint32_t late;
+    static uint32_t left;
     static uint32_t doomed;
     uint32_t husks = 0;
     uint32_t spoilt = 0;
@@ -173,8 +208,9 @@ bool rules_doom(rules_try_t *t)
 
     for (uint32_t i = 0; ok && i < 32; i++) {
         s = (doom_t){ .lacks = i % 4 == 1, .lags = i % 8 < 2 };
-        ok = try_world(&s, &r, t) && (!s.lacks || doom_reload(&s, &late,
-            t));
+        ok = try_world(&s, &r, t) && (!s.lacks || ((!s.lags
+            || give_table(&s, &left, t))
+            && doom_reload(&s, s.lags, &late, t)));
         husks += s.husks;
         spoilt += s.spoilt;
         plan_close(&s.w);
@@ -183,6 +219,7 @@ bool rules_doom(rules_try_t *t)
     for (uint32_t i = 0; ok && i < 32; i++)
         ok = doom_unload(&r, &doomed, t);
     rules_need("an entity that a reload makes a husk", late);
+    rules_need("an entity that stays until a table goes free", left);
     rules_need("an entity that goes by the unload of another module", doomed);
     if (ok && !spoilt)
         return (kept_fail(t, "no peer took a spoiled image"));

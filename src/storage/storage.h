@@ -165,6 +165,8 @@ void storage_settle_refs(storage_t *r);
 
 void storage_doom(storage_t *r);
 
+void storage_seek_left(storage_t *r);
+
 [[nodiscard]] uint32_t storage_holds_refs(const storage_type_t *type);
 
 [[nodiscard]] bool storage_take_list_cells(storage_t *r,

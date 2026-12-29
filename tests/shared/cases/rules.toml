@@ -178,7 +178,8 @@ false = [
 name = "rule: a world that takes the images and the deltas of another is equal to it, and its deltas do not grow with the world"
 process = "command"
 run = ["{out}/rules{exe}", "rule", "peers", "--docs", "{root}/docs/extern", "--file", "{seeds}"]
-seeds = [292, 293, 1001, 1002, 30002, 30113, 30485, 50980, 51346, 55794, 70206, 88434]
+seeds = [292, 293, 1001, 1002, 30002, 30113, 30485, 50980, 51346, 55794, 70206, 88434,
+    400752]
 claims = { status = 0, inputs = true, line = ["the rule peers holds"], lacks = ["FAIL"] }
 false = [
     { name = "the part delta skip", run = ["{out}/rules{exe}", "delta", "--seeds", "8", "skip"] },
