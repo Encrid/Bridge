@@ -176,7 +176,8 @@ static bool try_freed(turned_t *x, rules_bytes_t bad, int64_t i, uint32_t was,
 /*
 ** Each word of the modules in turn is an index past the end of the entity
 ** index. The world held an id there before, and the image has none. The bytes
-** with no lost id come first, since a refusal can leave a mark on the id.
+** with no lost id come first: with the cut index_past, a refusal leaves a mark
+** on the id.
 */
 static bool try_past(turned_t *x, rules_try_t *t)
 {

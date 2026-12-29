@@ -92,8 +92,8 @@ static bool try_settings(backed_t *b, rules_try_t *t)
 
 /*
 ** A backend that can do a part of what enum backend_capability lists. Its
-** library leaves the process with its last world exactly when it can. A try
-** before this one with a backend that cannot can have left it open for good.
+** library leaves the process with its last world exactly when it can. A backend
+** that cannot do so may have left it open for good in an earlier try.
 */
 static bool try_kept(backed_t *b, rules_try_t *t)
 {
