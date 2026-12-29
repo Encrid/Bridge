@@ -333,7 +333,7 @@ static bool rest(leads_t *s, rules_rng_t *r, rules_try_t *t)
 ** these terms had a row in that image. Each other byte is as in the image:
 ** docs/extern/bridge.h.md, *bridge_apply_image*.
 */
-static void tell(leads_t *s)
+static void tell_words(leads_t *s)
 {
     uint32_t rows[LEADS_SYSTEMS];
     uint32_t has[LEADS_IDS];
@@ -386,7 +386,7 @@ static bool try_leads(leads_t *s, uint32_t frames, rules_rng_t *r,
             ok = judge(s, i, t) && match(s, i, t) && walk(s, i, t);
     }
     if (ok)
-        tell(s);
+        tell_words(s);
     plan_close(&s->w);
     return (ok);
 }
