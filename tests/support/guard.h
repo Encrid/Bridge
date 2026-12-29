@@ -15,8 +15,8 @@
 ** The heap of the test build of Bridge. Each source of src includes this
 ** header first, by a flag. A block ends at a page with no access, so a read
 ** or a write past it ends the program. Up to 7 bytes can lie between the two,
-** and none for an array of 4 bytes each that calloc gives. A write there also
-** ends the program. A block that is freed loses its pages.
+** and none after an array that calloc gives. A write there also ends the
+** program. A block that is freed loses its pages.
 ** The bytes of malloc hold a pattern, so a read of a byte that nobody wrote
 ** gives a wrong value and not a 0. A reservation has 1 page more, which no
 ** write commits.

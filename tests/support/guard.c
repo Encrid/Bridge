@@ -8,7 +8,7 @@
 #include "guard.h"
 
 constexpr size_t STEP = 8;
-constexpr size_t HALF = 4;
+constexpr size_t ITEM = 16;
 constexpr int UNSET = 0xa5;
 constexpr uint8_t SLACK = 0xb7;
 constexpr uint64_t MARK = 0x5afe'5afe'5afe'5afe;
@@ -103,6 +103,16 @@ static size_t round_up(size_t len, size_t step)
     abort();
 }
 
+/*
+** The largest power of 2, up to 8, that divides the size of an item. An item
+** needs no higher alignment than that. A block of 1 item of more than ITEM bytes
+** can hold several arrays, so it takes 8.
+*/
+static size_t get_step(size_t each)
+{
+    return (each % STEP ? each & (0 - each) : STEP);
+}
+
 /* The end of a block is the next multiple of step, and then a page follows. */
 static uint8_t *take(size_t len, size_t step)
 {
@@ -155,7 +165,8 @@ void *guard_calloc(size_t count, size_t each)
 {
     if (each && count > SIZE_MAX / each)
         return (nullptr);
-    return (take(count * each, each == HALF ? HALF : STEP));
+    return (take(count * each, count == 1 && each > ITEM ? STEP
+        : get_step(each)));
 }
 
 void *guard_realloc(void *at, size_t len)
