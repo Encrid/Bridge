@@ -17,6 +17,15 @@ enum doom_state {
     DOOM_DEAD
 };
 
+/* What a barrier does with type 0 or 2 of an entity, beside its destroys. */
+enum doom_change {
+    DOOM_NONE,
+    DOOM_GIVES,
+    DOOM_GIVES_OTHER,
+    DOOM_TAKES,
+    DOOM_SWAPS
+};
+
 /*
 ** A value of doom_t names 2 entities: field 0 clears and field 1 cascades.
 ** A name is the place of an entity plus 1, and 0 for none. A destroy removes
@@ -32,10 +41,13 @@ typedef struct {
     uint32_t types[DOOM_TYPES];
     bool has[DOOM_ENTITIES][DOOM_TYPES];
     uint32_t names[DOOM_ENTITIES][DOOM_TYPES][2];
+    enum doom_change change[DOOM_ENTITIES];
     enum doom_state state[DOOM_ENTITIES];
     enum doom_state before[DOOM_ENTITIES];
     uint32_t husks;
     uint32_t spoilt;
+    uint32_t told;
+    uint32_t taken;
     bool lacks;
     bool lags;
 } doom_t;

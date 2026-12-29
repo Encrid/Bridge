@@ -14,15 +14,17 @@ static uint32_t get_index(const doom_t *s, uint32_t name)
 
 /*
 ** Each entity that lost T0 in this barrier is told once, with the value of
-** before: a name that went in an earlier barrier is 0 in it.
+** before: a name that went in an earlier barrier is 0 in it. A value that this
+** barrier gave has each name as given.
 */
 static bool judge_told(const doom_t *s, uint32_t e, rules_try_t *t)
 {
     const plan_record_t *k = plan_heard.r;
-    const uint32_t want = s->has[e][0] && s->state[e] != DOOM_ALIVE
-        && s->before[e] == DOOM_ALIVE;
+    const uint32_t want = s->change[e] >= DOOM_TAKES || (s->has[e][0]
+        && s->state[e] != DOOM_ALIVE && s->before[e] == DOOM_ALIVE);
     const uint32_t to = s->names[e][0][0];
-    const uint32_t name = to && s->before[to - 1] != DOOM_DEAD
+    const uint32_t name = to && (s->change[e] == DOOM_GIVES
+        || s->before[to - 1] != DOOM_DEAD)
         ? get_index(s, to) : 0;
     uint32_t times = 0;
     uint32_t was = 0;

@@ -132,14 +132,73 @@ static bool judge_left(const doom_t *s, const bridge_edit_t *edits,
         "it left, and the rule of %u: %s", told, want, plan_heard.error));
 }
 
+/* Gives a type of an entity a value with 2 names, or takes the type away. */
+static bridge_edit_t give(doom_t *s, rules_rng_t *r, uint32_t e, uint32_t k,
+    bool takes)
+{
+    static uint64_t values[DOOM_ENTITIES][DOOM_TYPES][2];
+    uint64_t *value = values[e][k];
+
+    s->has[e][k] = !takes;
+    for (uint32_t f = 0; !takes && f < 2; f++) {
+        s->names[e][k][f] = rules_below(r, DOOM_ENTITIES + 1);
+        value[f] = s->names[e][k][f] ? s->ids[s->names[e][k][f] - 1] : 0;
+    }
+    return ((bridge_edit_t){ takes ? BRIDGE_EDIT_DETACH : BRIDGE_EDIT_ATTACH,
+        s->types[k], s->ids[e], takes ? nullptr : value });
+}
+
+/*
+** In a world with room, half of the barriers change living entities beside the
+** destroys. Type 0 can get a value or go, and type 2 can get a value. A cascade
+** of the same barrier can take such an entity.
+*/
+static uint32_t change(doom_t *s, rules_rng_t *r, bridge_edit_t *edits,
+    uint32_t count)
+{
+    const bool changes = !s->lacks && rules_below(r, 2);
+    uint32_t n = count;
+
+    for (uint32_t e = 0; e < DOOM_ENTITIES; e++) {
+        enum doom_change how = changes && !rules_below(r, 3)
+            ? (enum doom_change)rules_below(r, 5) : DOOM_NONE;
+
+        for (uint32_t i = 0; i < count; i++)
+            how = edits[i].id == s->ids[e] ? DOOM_NONE : how;
+        if (s->state[e] != DOOM_ALIVE || (how >= DOOM_TAKES && !s->has[e][0]))
+            how = DOOM_NONE;
+        s->change[e] = how;
+        if (how == DOOM_GIVES || how >= DOOM_TAKES)
+            edits[n++] = give(s, r, e, 0, how >= DOOM_TAKES);
+        if (how == DOOM_GIVES_OTHER || how == DOOM_SWAPS)
+            edits[n++] = give(s, r, e, 2, false);
+    }
+    return (n);
+}
+
+/* The changed entities that the barrier tells with a name that dies in it. */
+static void count_told(doom_t *s)
+{
+    for (uint32_t e = 0; e < DOOM_ENTITIES; e++) {
+        const uint32_t name = s->names[e][0][0];
+        const bool dies = s->change[e] != DOOM_NONE && name
+            && s->state[name - 1] == DOOM_DEAD
+            && s->before[name - 1] != DOOM_DEAD;
+
+        s->told += dies && s->has[e][0] && s->state[e] != DOOM_ALIVE;
+        s->taken += dies && s->change[e] >= DOOM_TAKES
+            && s->state[e] == DOOM_ALIVE;
+    }
+}
+
 /*
 ** The world destroys 1 to 3 entities in 1 barrier. The peer follows then, or
 ** after more of these barriers: a holder that went is then no holder in them.
 */
 static bool destroy(doom_t *s, rules_rng_t *r, rules_try_t *t)
 {
-    bridge_edit_t edits[3];
-    const uint32_t count = 1 + rules_below(r, 3);
+    bridge_edit_t edits[3 + 2 * DOOM_ENTITIES];
+    uint32_t count = 1 + rules_below(r, 3);
     const int64_t since = bridge_read_tick(s->w.h.w);
     uint32_t e;
 
@@ -150,8 +209,10 @@ static bool destroy(doom_t *s, rules_rng_t *r, rules_try_t *t)
             nullptr };
         (void)end(s, e);
     }
+    count = change(s, r, edits, count);
     while (follow(s))
         continue;
+    count_told(s);
     if (!s->lags && !doom_spoil(s, edits, count, t))
         return (false);
     plan_forget();
@@ -202,6 +263,7 @@ bool rules_doom(rules_try_t *t)
     static uint32_t late;
     static uint32_t left;
     static uint32_t doomed;
+    static uint32_t told[2];
     uint32_t husks = 0;
     uint32_t spoilt = 0;
     bool ok = true;
@@ -213,6 +275,8 @@ bool rules_doom(rules_try_t *t)
             && doom_reload(&s, s.lags, &late, t)));
         husks += s.husks;
         spoilt += s.spoilt;
+        told[0] += s.told;
+        told[1] += s.taken;
         plan_close(&s.w);
         plan_close(&s.peer);
     }
@@ -220,6 +284,10 @@ bool rules_doom(rules_try_t *t)
         ok = doom_unload(&r, &doomed, t);
     rules_need("an entity that a reload makes a husk", late);
     rules_need("an entity that stays until a table goes free", left);
+    rules_need("a changed entity that a cascade tells with a name that dies",
+        told[0]);
+    rules_need("a component that goes off a living entity as its name dies",
+        told[1]);
     rules_need("an entity that goes by the unload of another module", doomed);
     if (ok && !spoilt)
         return (kept_fail(t, "no peer took a spoiled image"));

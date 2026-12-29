@@ -72,7 +72,6 @@ typedef struct {
     uint32_t held;
     uint32_t value;
     bool loose;
-    bool fades;
 } model_trigger_t;
 
 typedef struct {

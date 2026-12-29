@@ -20,7 +20,7 @@ static void clear_type(storage_t *r, uint32_t holder,
         *field = 0;
         cleared = true;
     }
-    if (cleared)
+    if (cleared & !BRIDGE_CUT(clear_unmarked))
         stamp_type(r, r->index[holder].table, type, r->w->ticks);
 }
 
@@ -35,6 +35,19 @@ static void clear_holder(storage_t *r, uint32_t holder)
     while (id < r->type_room) {
         clear_type(r, holder, r->types[id]);
         id = walk_next(r, &walk);
+    }
+}
+
+void storage_clear_changed(storage_t *r)
+{
+    uint32_t index;
+
+    r->unclear = false;
+    for (uint32_t i = 0; i < r->changed_count; i++) {
+        index = r->changed[i];
+        if (!(r->folded[index] & DROPPED) && is_living(r, index)
+            && !bits_has(r->doom_bits, index))
+            clear_holder(r, index);
     }
 }
 

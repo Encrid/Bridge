@@ -34,6 +34,8 @@ void storage_doom_holders(storage_t *r, uint32_t target);
 
 void storage_settle_target(storage_t *r, uint32_t index);
 
+void storage_clear_changed(storage_t *r);
+
 void storage_clear_left(storage_t *r);
 
 void storage_doom_left(storage_t *r);
