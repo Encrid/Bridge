@@ -94,6 +94,7 @@ That build also counts the bytes of its blocks, the bytes of its reservations, a
 
 The test build stops at each step of Bridge that C does not define, for example a shift past the width of a type.
 The variable `undefined` of `.toolchain/config/variables.toml` gives the options.
+A copy or a comparison with a null pointer is such a step, also for 0 bytes. Only the headers of Linux say that, so `tests/support/guard.h` says it for each target.
 
 A part can let that heap refuse each block of more bytes than a number: `cut_limit` of `tests/support/cut/cut.h`. So the part `changes` asks for an order of 2^31 - 1 pairs, and the system gives no memory for it.
 
