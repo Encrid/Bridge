@@ -23,11 +23,11 @@ A delta joins to a whole image first, so the same checks read it.
 | --- | --- |
 | The kinds, the ids and the sizes of the types, the modules, the systems | The same as in this world, in `docs/intern/storage/storage_restore_manifest.c.md`. |
 | `high`, the free list, the place and the generation of each entity, `low` of each id range | Each entry is walked: `docs/intern/storage/storage_check_index.c.md`. |
-| The husks | Only a live entity is one: the same file. |
+| The husks | Only a live entity is one: the same file. What it carries: `docs/intern/storage/storage_check_husks.c.md`. |
 | The free tables, the kept tables, the names, the matches of the systems | Each list is walked: `docs/intern/storage/storage_check_tables.c.md`. |
 | The rows and the set of a table | `docs/intern/storage/storage_restore_tables.c.md` and `docs/intern/storage/storage_restore_set.c.md`. |
 | The rows of a sparse set, the bits of a direct-indexed type | Each names a live entity: `docs/intern/storage/storage_check_sets.c.md`. |
-| `ref_used`, the entries and the lists of the references | Counted from the entities: `docs/intern/storage/storage_check_refs.c.md`. |
+| `ref_used`, the entries and the lists of the references | Counted from the entities, and each entry against its field: `docs/intern/storage/storage_check_refs.c.md`. |
 | The cells of the lists, the blocks of the heap, the count of dying blocks | One block for each cell, one cell for each block: `docs/intern/storage/storage_check_lists.c.md`. |
 | The gaps and `used` of the columns, the heap and the arena, the ranges of the shares | No overlap, all below `used`, and no byte without a holder: this file. |
 | The spawn blocks, the changes and the marks of the queues, the messages | `docs/intern/storage/storage_check_queue.c.md` and `docs/intern/storage/storage_restore_change.c.md`. |
@@ -37,7 +37,8 @@ A wrong value of these facts does no harm to the memory, so nothing counts them:
 - The stamps, the ticks, `emptied`, `turns` and the counts of failures. They only move the time of a filter, of a free or of a stop.
 - `lead_rows` of a system. The publish of the apply sets it again if the system chooses a lead or lists ids. So with other terms the world can have another checksum than the image: `docs/extern/bridge.h.md`, *Other terms*.
 - `working` of a module. The first barrier after the apply finds the modules that have work: `docs/intern/block/block_apply.c.md`, *The first apply after an image*.
-- A held entry that no module holds. Its index is lost to the budget until the next image.
+- A live table with no type, or one with no name while no other table has its set. An entity that joins finds or makes another table, and the empty one goes free.
+- The `row` of a free id of an id range. A spawn writes it new.
 
 ## Functions
 

@@ -51,11 +51,22 @@ static bool walk_modules(storage_t *r, uint32_t what)
     return (fit);
 }
 
+static bool has_lost(const storage_t *r)
+{
+    uint32_t e = 1;
+
+    while (e < r->high && (r->index[e].table || r->index[e].row != HELD))
+        e++;
+    return (e < r->high);
+}
+
 bool storage_check_queues(storage_t *r, image_in_t *in)
 {
     if (!walk_modules(r, 0) || !walk_modules(r, 1))
         return (image_refuse(in, "a spawn block or a clone holds an id "
             "that its module does not hold"));
+    if (has_lost(r))
+        return (image_refuse(in, "an id is held, and no module holds it"));
     (void)walk_modules(r, 2);
     (void)walk_modules(r, 3);
     return (true);

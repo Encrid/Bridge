@@ -8,4 +8,5 @@ This header declares the steps around the doom of a barrier: `docs/intern/storag
 | --- | --- |
 | `is_gone` | True when the fold destroyed the entity at `index`. |
 | `is_living` | True when the holder lives, or is 0, which holds the singletons. |
+| `count_entries` | Counts the entries of a holder with a type and a target. |
 | `is_settled` | True when the entry is free, or its target lives. |

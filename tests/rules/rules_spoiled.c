@@ -12,6 +12,7 @@
 #include "rules_spoiled.h"
 
 constexpr uint32_t STEPS = 3;
+constexpr uint32_t UNNAMED = 2;
 constexpr uint32_t FILLED = 64;
 
 /* The place of the module with slices: refused_open loads 3 before it. */
@@ -67,7 +68,8 @@ bool spoil_load_drift(rules_world_t *s, uint64_t seed)
 /*
 ** Writes or takes a type of 1 entity of the module, so that its part is
 ** short. A block of a list that went is dying until the next barrier. The
-** value of a Link is a reference to the last entity of the table.
+** value of a Link is a reference to the last entity of the table, but for 1 row
+** whose Link names nothing.
 */
 void spoil_write_one(rules_world_t *s, const char *name, uint32_t row,
     enum bridge_edit_kind kind)
@@ -82,7 +84,7 @@ void spoil_write_one(rules_world_t *s, const char *name, uint32_t row,
         if (rows[i].rows > row && bridge_read_value(s->h.w, rows[i].ids[row],
             type, (bridge_buffer_t){}) == 1) {
             e.id = rows[i].ids[row];
-            if (!strcmp(name, "drift:Link"))
+            if (!strcmp(name, "drift:Link") && row != UNNAMED)
                 value[0] = rows[i].ids[rows[i].rows - 1];
             (void)bridge_write(s->h.w, DRIFT, &e, 1);
             return;

@@ -33,8 +33,7 @@ The test build claims it at each entry that `storage_doom_holders` and `storage_
 
 ## An entry with another type
 
-An image can give an entry a type that its holder does not carry, and Bridge takes it. A barrier that destroys its target dooms nothing and clears nothing for that entry, and frees it.
-The type of a singleton is the exception: its field becomes 0 if it names the same target, as its own entry would do.
+No entry has a type that its holder does not carry. An image with such an entry is refused: `docs/intern/storage/storage_check_names.c.md`.
 
 ## Functions
 

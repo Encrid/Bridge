@@ -2289,10 +2289,12 @@ The bytes of an image or of a joined delta can be damaged:
 - `a list of a value names no block of its own in the heap`
 - `a block of the heap belongs to no list`
 - `a spawn block or a clone holds an id that its module does not hold`
+- `an id is held, and no module holds it`
 - `the references do not form their lists`
 - `its count of references differs from the fields of its entities`
 - `a row of a sparse set holds no live entity, or two rows hold one entity`
 - `a direct-indexed cell is given to no live entity`
+- `a husk carries no component that a destroy keeps, or another one`
 - `a row holds an id outside the entity index`
 - `its tables are more than [budget] tables`
 - `the free or kept tables do not form one list`

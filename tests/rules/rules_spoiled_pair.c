@@ -11,9 +11,8 @@
 
 /*
 ** An entity has 2 fields of clear, and each names another entity. An image has
-** 2 entries for the first of them and none for the second, as no check of the
-** bytes looks at the fields. The first barrier that changes the holder must
-** mend the entries. So when the second entity goes, its field becomes 0.
+** 2 entries for the first of them and none for the second. The world refuses it
+** and goes on: when the second entity goes, its field becomes 0.
 */
 constexpr uint32_t PAIR_ENTITIES = 3;
 constexpr uint32_t PAIR_WORDS = 8;
@@ -76,7 +75,7 @@ static bool join_entries(rules_bytes_t b, const uint64_t ids[PAIR_ENTITIES])
     return (entry[PAIR_WORDS * from + PAIR_HOLDER] == (uint32_t)ids[0]);
 }
 
-bool spoil_mend_pair(rules_try_t *t)
+bool spoil_refuse_pair(rules_try_t *t)
 {
     static const uint32_t OTHER = 1;
     plan_world_t w = { .set = set_room };
@@ -87,7 +86,8 @@ bool spoil_mend_pair(rules_try_t *t)
     bridge_edit_t gone = { .kind = BRIDGE_EDIT_DESTROY, .id = ids[2] };
 
     ok = ok && b.len > 0 && join_entries(b, ids)
-        && !bridge_apply_image(w.h.w, b.at, (uint64_t)b.len)
+        && bridge_apply_image(w.h.w, b.at, (uint64_t)b.len)
+        && strstr(plan_heard.error, "the references do not form their lists")
         && set_value(w.h.w, "pa:Other", ids[0], &OTHER)
         && !bridge_write(w.h.w, ME, &gone, 1)
         && !bridge_run_phase(w.h.w, "update")
@@ -95,10 +95,10 @@ bool spoil_mend_pair(rules_try_t *t)
             (bridge_buffer_t){ got, sizeof(got) }) == 1;
     free(b.at);
     if (!ok)
-        (void)kept_fail(t, "no world with 2 entries for 1 target: %s",
+        (void)kept_fail(t, "an image with 2 entries for 1 target: %s",
             plan_heard.error);
     plan_close(&w);
-    return (ok && ((got[0] == ids[1] && !got[1]) || kept_fail(t, "2 entries "
-        "for 1 target stay, and the field of an entity that went is %llx",
+    return (ok && ((got[0] == ids[1] && !got[1]) || kept_fail(t, "after "
+        "a refused image, the field of an entity that went is %llx",
         (unsigned long long)got[1])));
 }

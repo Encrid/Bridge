@@ -26,6 +26,19 @@ static inline bool is_settled(const storage_t *r, uint32_t entry)
     return ((ref->type == REF_FREE) | is_alive(r, ref->target));
 }
 
+static inline uint32_t count_entries(const storage_t *r, uint32_t holder,
+    uint32_t type, uint64_t target)
+{
+    uint32_t e = r->by_holder[holder];
+    uint32_t count = 0;
+
+    while (e) {
+        count += r->refs[e].type == type && r->refs[e].target == target;
+        e = r->refs[e].h_next;
+    }
+    return (count);
+}
+
 void storage_forget_held(storage_t *r);
 
 void storage_close_doom(storage_t *r, bool left);

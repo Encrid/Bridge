@@ -4,6 +4,7 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include <stdlib.h>
+#include <string.h>
 
 #include "played.h"
 #include "rules_kept_doom.h"
@@ -236,18 +237,21 @@ bool doom_keep(const doom_t *s, rules_try_t *t)
 }
 
 /*
-** A peer takes an image with entries of a type that their holder does not
-** have. The barrier still ends, and the peer takes the good image again.
+** A peer refuses an image with entries of a type that their holder does not
+** have, and takes the good image after it.
 */
-bool doom_spoil(doom_t *s, const bridge_edit_t *edits, uint32_t count,
-    rules_try_t *t)
+bool doom_spoil(doom_t *s, rules_try_t *t)
 {
     rules_bytes_t b = rules_take(s->w.h.w, -1);
     const bool spoilt = b.len > 0 && spoil(s, b);
+    const bool taken = spoilt && !bridge_apply_image(s->peer.h.w, b.at,
+        (uint64_t)b.len);
 
-    if (spoilt && !bridge_apply_image(s->peer.h.w, b.at, (uint64_t)b.len))
-        s->spoilt += bridge_write(s->peer.h.w, doom_module, edits, count)
-            != 1;
+    s->spoilt += spoilt;
     free(b.at);
+    if (taken || (spoilt && !strstr(plan_heard.error,
+        "the references do not form their lists")))
+        return (kept_fail(t, "an image with an entry of another type: %s",
+            taken ? "taken" : plan_heard.error));
     return (!spoilt || kept_carry(&s->w, &s->peer, -1, t));
 }
