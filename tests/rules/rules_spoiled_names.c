@@ -97,8 +97,8 @@ bool spoil_name_gone(rules_bytes_t *b, const spoil_marks_t *m)
 }
 
 /*
-** A field and its entry name the same entity by a generation that it never had.
-** So the 2 agree, and only the name is dead.
+** A field and its entry, of the same type, name an entity by a generation that
+** it never had. So the 2 agree, and only the name is dead.
 */
 bool spoil_name_old(rules_bytes_t *b, const spoil_marks_t *m)
 {
@@ -107,12 +107,15 @@ bool spoil_name_old(rules_bytes_t *b, const spoil_marks_t *m)
     uint32_t *entry = refs + 4;
     uint32_t holder = 0;
     uint64_t *field = find_field(*b, true, &holder);
+    static spoil_kinds_t k;
     uint64_t *name;
 
     (void)m;
+    spoil_read_kinds(*b, &k);
     for (uint32_t e = 1; field && e < refs[0]; e++, entry += 8) {
         name = (uint64_t *)(void *)entry;
-        if (entry[3] == NONE || entry[2] != holder || *name != *field)
+        if (entry[3] != find_link(*b, &k) || entry[2] != holder
+            || *name != *field)
             continue;
         *field = (uint64_t)(NONE - 1u) << 32 | (uint32_t)*field;
         *name = *field;
