@@ -204,7 +204,7 @@ false = [
 name = "rule: an image or a delta with a wrong part, or of a world of another shape, is refused, and any other gives a valid world"
 process = "command"
 run = ["{out}/rules{exe}", "rule", "spoiled", "--docs", "{root}/docs/extern", "--file", "{seeds}"]
-seeds = [797, 1001, 1002]
+seeds = [797, 1001, 1002, 900479]
 claims = { status = 0, inputs = true, line = ["the rule spoiled holds"], lacks = ["FAIL"] }
 false = [
     { name = "the part spoiled tick", run = ["{out}/rules{exe}", "spoiled", "--seeds", "1", "tick"] },

@@ -36,7 +36,6 @@ A wrong value of these facts does no harm to the memory, so nothing counts them:
 
 - The stamps, the ticks, `emptied`, `turns` and the counts of failures. They only move the time of a filter, of a free or of a stop.
 - `lead_rows` of a system. The publish of the apply sets it again if the system chooses a lead or lists ids. So with other terms the world can have another checksum than the image: `docs/extern/bridge.h.md`, *Other terms*.
-- The spare bit of the entry 0. No id range holds the index 0, so nothing reads the bit.
 - `working` of a module. The first barrier after the apply finds the modules that have work: `docs/intern/block/block_apply.c.md`, *The first apply after an image*.
 - A held entry that no module holds. Its index is lost to the budget until the next image.
 
