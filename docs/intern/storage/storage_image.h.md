@@ -10,6 +10,8 @@ With `at`, it copies each byte there. With `hashing`, it folds each byte into `h
 A take first counts the whole image with no `at`, so the copy runs only when the buffer of the host holds it all.
 The checksum hashes the sections and copies nothing. So one walk of the state serves the size, the take and the checksum.
 
+An empty part comes as a null pointer with 0 bytes. C23 defines no copy from a null pointer, so `image_put` copies nothing then.
+
 `image_put_zero` puts zero bytes, 8 at a time: to pad a part, or for rows and heads that a base does not hold.
 `image_put_text` puts the length of a name, its bytes, and zeros up to 4 bytes.
 
