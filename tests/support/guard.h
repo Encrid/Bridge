@@ -77,6 +77,64 @@ size_t guard_page(void);
     #ifdef GUARD_HEAP
         #include "os.h"
 
+/*
+** C23 defines none of these calls with a null pointer, also for 0 bytes. Only
+** the headers of Linux say so to the compiler. Here each target says it, so
+** the test build stops at such a call on each of them. The calls that read a
+** string to its end need no such line: a null pointer ends the run there.
+** The headers of Linux and macOS have macros of some of these names, and no
+** call may take those.
+*/
+        #undef memcpy
+        #undef memmove
+        #undef memset
+        #undef memcmp
+        #undef strncmp
+        #undef memchr
+        #undef qsort
+
+[[gnu::nonnull(1, 2)]] static inline void *guard_copy(void *to,
+    const void *from, size_t len)
+{
+    return (memcpy(to, from, len));
+}
+
+[[gnu::nonnull(1, 2)]] static inline void *guard_move(void *to,
+    const void *from, size_t len)
+{
+    return (memmove(to, from, len));
+}
+
+[[gnu::nonnull(1)]] static inline void *guard_set(void *to, int value,
+    size_t len)
+{
+    return (memset(to, value, len));
+}
+
+[[gnu::nonnull(1, 2)]] static inline int guard_compare(const void *a,
+    const void *b, size_t len)
+{
+    return (memcmp(a, b, len));
+}
+
+[[gnu::nonnull(1, 2)]] static inline int guard_compare_text(const char *a,
+    const char *b, size_t most)
+{
+    return (strncmp(a, b, most));
+}
+
+[[gnu::nonnull(1)]] static inline const void *guard_find(const void *at,
+    int value, size_t len)
+{
+    return (memchr(at, value, len));
+}
+
+[[gnu::nonnull(1, 4)]] static inline void guard_sort(void *at, size_t count,
+    size_t each, int (*order)(const void *, const void *))
+{
+    qsort(at, count, each, order);
+}
+
 static inline void *guard_reserve(size_t room, size_t len)
 {
     const bool hollow = guard_is_hollow(len);
@@ -129,6 +187,13 @@ static inline void guard_thread_join(os_thread_t *t)
     os_thread_join(t);
 }
 
+        #define memcpy guard_copy
+        #define memmove guard_move
+        #define memset guard_set
+        #define memcmp guard_compare
+        #define strncmp guard_compare_text
+        #define memchr guard_find
+        #define qsort guard_sort
         #define malloc guard_malloc
         #define calloc guard_calloc
         #define realloc guard_realloc
