@@ -316,7 +316,7 @@ While a reload moves the rows of a component to a new layout, the component coun
 
 ### References
 
-`references` sizes the index of references: 32 bytes for each field it counts, and 8 bytes for each entity.
+`references` sizes the index of references: 32 bytes for each field it counts, and 12 bytes and 2 bits for each entity.
 A barrier counts the fields from the sets of the entities, before it moves a row. A field of 0 counts too.
 With `BRIDGE_NONE`, there is no index: `declare` refuses a type with such a field, and `holders` refuses each call.
 `bridge_usage` reports the count now, and its high-water after each barrier.
@@ -367,6 +367,9 @@ This table tells what happens when a budget runs out:
 An entity whose changes Bridge does not apply keeps its components and its values, and no observer hears of it.
 Bridge places as many entities as fit, in the order of their first change.
 Bridge never gives a row memory from outside `columns`.
+
+No module asks a cascade, so no module fails for a holder that stays with a dead name: `docs/extern/bridge_abi.h.md`, *References*.
+A host sees the full budget in `bridge_usage`. While such holders stay, each barrier tries each of them again, at about 0.1 microseconds for each.
 
 ## bridge_order_t
 
