@@ -730,6 +730,7 @@ A list or a string in a value keeps its count, with `at` 0. The cells of the ent
 The values are a copy. A write to them changes nothing in the world.
 
 If a cascade destroys an entity that the same barrier changed, the record holds the values that the change left.
+A holder that stayed for want of room holds 0 for each name of a field of clear that went at an earlier barrier.
 
 An unload takes its components away one after another, and then the ids that Bridge held ready for the module.
 Each of these steps counts as a barrier here: a record holds the value from the start of the step that took it.
@@ -1448,6 +1449,9 @@ The `write` cell of such a type is 0.
 An attach whose id is already dead clears its field at the barrier, or destroys its holder before the barrier ends.
 A cascade asks no grant, as its declarer chose it. A component of `BRIDGE_ON_DESTROY_KEEP` turns the holder into a husk: *A husk*.
 A holder that keeps a component needs room for its husk: without it, the holder stays, and goes at the first barrier that has room.
+
+A holder that gets a live name or loses the component before that barrier does not go. The same is true if a spawn gives the id that it names.
+
 No observer hears a clear. With `track_changes`, the column counts as changed.
 
 A husk stays when what it names goes. Its field of `bridge_ref_cascade_t` then keeps the id, which names nothing.
