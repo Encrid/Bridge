@@ -79,7 +79,7 @@ false = [
 name = "rule: a type that changes keeps each value that fits its new layout, and the reload is refused where one would be lost"
 process = "command"
 run = ["{out}/rules{exe}", "rule", "retype", "--docs", "{root}/docs/extern", "--file", "{seeds}"]
-seeds = [1001, 1002]
+seeds = [1001, 1002, 200416]
 claims = { status = 0, inputs = true, line = ["the rule retype holds"], lacks = ["FAIL"] }
 false = [
     { name = "the cut reload_holder in the part reload", run = ["{out}/rules-cut{exe}", "reload", "--seeds", "3", "--cut", "reload_holder"] },

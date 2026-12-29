@@ -108,26 +108,32 @@ static bool judge_type(const versions_t *s, uint32_t module, uint32_t k,
 
 /*
 ** A type that the version only finds, or only has in a field, keeps the old
-** layout of a type below it.
+** layout of a type below it. A type that the version declares again can keep it
+** too: a type above that is not declared again has the old one of its layouts.
 */
-static bool judge_left(const versions_t *s, uint32_t module,
+static bool judge_left(versions_t *s, uint32_t module,
     const versions_change_t *c, bool *said)
 {
     bool held[VERSIONS_TYPES] = {};
+    bool old[VERSIONS_TYPES] = {};
     bool left = false;
 
     for (uint32_t k = VERSIONS_TYPES; k--;) {
         const bool own = versions_get_owner(s, k) == module
             && s->next[k].stated;
+        const bool plain = !own && (held[k]
+            || (s->next[k].finders >> module & 1));
         const uint32_t of = s->below[k];
 
-        held[k] |= own || (s->next[k].finders >> module & 1);
-        if (!held[k] || !versions_has_field(s, k, !own))
+        old[k] |= plain;
+        held[of] |= (own || plain) && versions_has_field(s, k, plain);
+        if (!old[k] || !versions_has_field(s, k, true))
             continue;
-        held[of] = true;
+        old[of] = true;
         if (own || !c->relaid[of])
             continue;
         left = true;
+        s->seen[VERSIONS_THROUGH] += !plain;
         *said |= is_said("type '%s' has a field of '%s', which has another "
             "component layout here, and no module of the reload declares "
             "'%s' again", VERSIONS_NAMES[k], VERSIONS_NAMES[of],
@@ -136,7 +142,7 @@ static bool judge_left(const versions_t *s, uint32_t module,
     return (left);
 }
 
-bool versions_judge(const versions_t *s, uint32_t module, bool refused,
+bool versions_judge(versions_t *s, uint32_t module, bool refused,
     rules_try_t *t)
 {
     versions_change_t c;
