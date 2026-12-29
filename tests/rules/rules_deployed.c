@@ -152,8 +152,8 @@ static bool try_sinkless(rules_try_t *t)
 }
 
 /*
-** The libraries of the backends stay open, so no world of the part loads them
-** again.
+** The libraries of the backends stay open, so no world of the part takes the
+** time to load them again.
 */
 bool rules_deployed(rules_try_t *t)
 {
