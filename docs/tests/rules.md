@@ -82,9 +82,6 @@ The program `rules` leaves out these claims, as only the test build can hold the
 | `changes` | Rooms, removed values and private memories near 2^32 bytes. | Such a block or reservation has memory only for a small part. |
 | `workers` | The blocks of a world have the same bytes after each unload. | It counts the bytes. |
 
-On macOS, the build of `--leaks` keeps each library that it counts open: `.toolchain/docs/rewrite.py.md`.
-There the part `backed` cannot claim that a library goes with its world, and it writes a line with `not claimed` for each one.
-
 Each run of the test build with no cut first shows that it can do each of these: `tests/rules/rules_can.c`. If 1 stops working, the run fails.
 
 The count of the steps of a `relay` is not among them: `tests/rules/rules_relay_large.c` fails itself if it counts none.

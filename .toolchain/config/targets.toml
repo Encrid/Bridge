@@ -12,13 +12,6 @@ host_resources = []
 bridge_os_sha256 = "97a237d7841e6011776e7f2637fc573395fe68bd2e9587a23d2b26835cefdb35"
 aligned = ["-falign-functions=64", "-falign-loops=64"]
 
-[targets.aarch64-macos]
-system_defines = ["-D_DARWIN_C_SOURCE"]
-system_libraries = []
-host_resources = []
-bridge_os_sha256 = "cbd8362d7ea55e90f37cce33a14345f7e50695d4e453b153e35f8fd38dda1567"
-aligned = ["-falign-functions=64", "-falign-loops=64"]
-
 [targets.aarch64-linux-gnu]
 system_defines = []
 system_libraries = ["-lm", "-lpthread", "-ldl"]

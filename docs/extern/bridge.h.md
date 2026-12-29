@@ -38,7 +38,7 @@ A call that overlaps `bridge_destroy`, or comes after it, is not defined, since 
 ## The imports
 
 The library imports only these functions from the system.
-The first word is where the import is: `every` system, `posix` (Linux and macOS), one system, or one system and one processor, for example `macos_aarch64`.
+The first word is where the import is: `every` system, one system, or one system and one processor, for example `windows_aarch64`.
 `tools/deps.py --check` compares this list with the imports of the built library.
 
 ```text
@@ -55,18 +55,14 @@ every            memchr
 every            strtoll
 every            strtoull
 every            qsort
-posix            strlen
-posix            memcpy
-posix            memmove
-posix            snprintf
-posix            vsnprintf
+linux            strlen
+linux            memcpy
+linux            memmove
+linux            snprintf
+linux            vsnprintf
 linux            memset
 linux            bcmp
-macos            memcmp
-macos_aarch64    bzero
-macos            __memcpy_chk
 linux            __errno_location
-macos            __error
 windows          _errno
 windows          __stdio_common_vsprintf
 windows          VirtualAlloc
@@ -90,30 +86,29 @@ windows          CreateEventA
 windows          SetEvent
 windows_x86_64   RtlMoveMemory
 windows_x86_64   RtlFillMemory
-posix            mmap
-posix            mprotect
-posix            munmap
-posix            dlopen
-posix            dlsym
-posix            dlclose
-posix            pthread_create
-posix            pthread_attr_init
-posix            pthread_attr_setstacksize
-posix            pthread_attr_destroy
-posix            sysconf
-posix            pthread_join
-posix            pthread_self
-posix            clock_gettime
-posix            pthread_mutex_init
-posix            pthread_mutex_lock
-posix            pthread_mutex_unlock
-posix            pthread_mutex_destroy
-posix            pthread_cond_init
-posix            pthread_cond_signal
-posix            pthread_cond_wait
+linux            mmap
+linux            mprotect
+linux            munmap
+linux            dlopen
+linux            dlsym
+linux            dlclose
+linux            pthread_create
+linux            pthread_attr_init
+linux            pthread_attr_setstacksize
+linux            pthread_attr_destroy
+linux            sysconf
+linux            pthread_join
+linux            pthread_self
+linux            clock_gettime
+linux            pthread_mutex_init
+linux            pthread_mutex_lock
+linux            pthread_mutex_unlock
+linux            pthread_mutex_destroy
+linux            pthread_cond_init
+linux            pthread_cond_signal
+linux            pthread_cond_wait
 linux            pthread_cond_timedwait
-macos            pthread_cond_timedwait_relative_np
-posix            pthread_cond_destroy
+linux            pthread_cond_destroy
 linux            pthread_condattr_init
 linux            pthread_condattr_setclock
 linux            pthread_condattr_destroy
@@ -137,7 +132,6 @@ windows          EnterCriticalSection
 windows          LeaveCriticalSection
 windows          DeleteCriticalSection
 windows_aarch64  _fpreset
-macos            dyld_stub_binder
 ```
 
 ## Why the library imports them
@@ -159,21 +153,19 @@ They are in the list because they are imports all the same: a new one is a depen
 | `strcmp`, `strncmp`, `strchr`, `strpbrk`, `memchr` | The library compares names of modules, phases, components and settings, and a name up to its namespace. `strchr` finds where a namespace or a version ends. `strpbrk` finds an `@` or a `:` in the name of a system. `memchr` finds a zero byte in a name. |
 | `strtoll`, `strtoull` | The schema reads the constants of a descriptor with them. |
 | `strcspn` | The schema measures each word of the form of a field, to name the field of a refusal. |
-| `__errno_location`, `__error`, `_errno` | They give `errno` on Linux, macOS and Windows. `strtoll` and `strtoull` set it. |
+| `__errno_location`, `_errno` | They give `errno` on Linux and Windows. `strtoll` and `strtoull` set it. |
 | `strlen`, `memcpy`, `memmove` | The library measures names, copies values and names, and closes up a run of a table. The compiler makes them inline on Windows. |
 | `snprintf`, `vsnprintf`, `__stdio_common_vsprintf` | The library writes the text of a record. On Windows, the C runtime gives both functions as `__stdio_common_vsprintf`. |
-| `memset` | The library makes a block zero on Linux. The compiler makes it inline on macOS and Windows. |
-| `bcmp`, `memcmp` | The compiler makes them of a compare of bytes for equality: `bcmp` on Linux, and `memcmp` on macOS. |
-| `bzero`, `__bzero` | The compiler makes them of a block made zero on macOS: `bzero` on aarch64, and `__bzero` on x86_64. |
-| `__memcpy_chk` | The headers of macOS make it of `memcpy`. |
+| `memset` | The library makes a block zero on Linux. The compiler makes it inline on Windows. |
+| `bcmp` | The compiler makes it of a compare of bytes for equality on Linux. |
 | `VirtualAlloc`, `VirtualFree`, `mmap`, `mprotect`, `munmap` | The os layer reserves, commits and releases memory. |
 | `LoadLibraryW`, `LoadLibraryExW`, `GetFullPathNameW`, `MultiByteToWideChar`, `wcschr`, `wcscpy`, `GetModuleHandleExW`, `GetProcAddress`, `FreeLibrary`, `dlopen`, `dlsym`, `dlclose` | The os layer opens the library of a backend or of a native module, finds a symbol in it, pins it, and closes it. On Windows it makes the path a wide string and finds a folder in it. |
 | `CreateThread`, `WaitForSingleObject`, `CloseHandle`, `pthread_create`, `pthread_join` | The os layer starts and joins a worker thread. On Windows, `WaitForSingleObject` also waits for an event, and `CloseHandle` also closes one. |
-| `pthread_attr_init`, `pthread_attr_setstacksize`, `pthread_attr_destroy`, `sysconf` | The os layer gives a worker thread its stack on Linux and macOS, in whole pages. |
+| `pthread_attr_init`, `pthread_attr_setstacksize`, `pthread_attr_destroy`, `sysconf` | The os layer gives a worker thread its stack on Linux, in whole pages. |
 | `GetCurrentThreadId`, `pthread_self` | The os layer gives the thread that runs, for a pinned module. |
 | `QueryPerformanceCounter`, `QueryPerformanceFrequency`, `clock_gettime` | The os layer reads the clock that keeps a deadline, and its unit. |
-| `pthread_mutex_init`, `pthread_mutex_lock`, `pthread_mutex_unlock`, `pthread_mutex_destroy` | The os layer makes, locks, unlocks and frees the mutex of an event on Linux and macOS. |
-| `CreateEventA`, `SetEvent`, `pthread_cond_init`, `pthread_cond_signal`, `pthread_cond_wait`, `pthread_cond_timedwait`, `pthread_cond_timedwait_relative_np`, `pthread_cond_destroy` | The os layer makes, sets, waits for and frees an event. `pthread_cond_timedwait` waits until a deadline, and `pthread_cond_timedwait_relative_np` waits for a time on macOS. |
+| `pthread_mutex_init`, `pthread_mutex_lock`, `pthread_mutex_unlock`, `pthread_mutex_destroy` | The os layer makes, locks, unlocks and frees the mutex of an event on Linux. |
+| `CreateEventA`, `SetEvent`, `pthread_cond_init`, `pthread_cond_signal`, `pthread_cond_wait`, `pthread_cond_timedwait`, `pthread_cond_destroy` | The os layer makes, sets, waits for and frees an event. `pthread_cond_timedwait` waits until a deadline. |
 | `pthread_condattr_init`, `pthread_condattr_setclock`, `pthread_condattr_destroy` | On Linux, the event waits on a clock that only rises. |
 | `_initterm`, `_initterm_e`, `_initialize_onexit_table`, `_register_onexit_function`, `_execute_onexit_table` | The startup code runs the initializers of the library, and keeps the table of what runs at exit. |
 | `_exit`, `abort`, `__acrt_iob_func`, `__stdio_common_vfprintf`, `fwrite` | The startup code ends the process if the start fails, and writes what went wrong. |
@@ -181,7 +173,6 @@ They are in the list because they are imports all the same: a new one is a depen
 | `TlsGetValue`, `Sleep` | The startup code reads its thread-local storage, and waits for its start. |
 | `InitializeCriticalSection`, `EnterCriticalSection`, `LeaveCriticalSection`, `DeleteCriticalSection` | The startup code guards its list of the functions that free thread-local storage. |
 | `_fpreset` | The startup code sets the floating-point state on Windows for arm64. |
-| `dyld_stub_binder` | The loader of macOS binds an import with it at the first call. |
 
 ## The layouts
 

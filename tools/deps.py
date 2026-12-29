@@ -10,10 +10,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 LIST = ROOT / 'docs' / 'extern' / 'bridge.h.md'
 PROBED = ('leaks', 'branches')
-SYSTEMS = {'windows': ('windows', 'every'), 'linux': ('linux', 'posix', 'every'),
-           'macos': ('macos', 'posix', 'every')}
-PROCESSORS = {0x8664: 'x86_64', 0xaa64: 'aarch64', 62: 'x86_64', 183: 'aarch64',
-              0x01000007: 'x86_64', 0x0100000c: 'aarch64'}
+SYSTEMS = {'windows': ('windows', 'every'), 'linux': ('linux', 'every')}
+PROCESSORS = {0x8664: 'x86_64', 0xaa64: 'aarch64', 62: 'x86_64', 183: 'aarch64'}
 
 
 def text(data, at):
@@ -67,32 +65,14 @@ def elf(data):
     return found
 
 
-def macho(data):
-    commands, = struct.unpack_from('<I', data, 16)
-    found, at = set(), 32
-    for _ in range(commands):
-        kind, size = struct.unpack_from('<II', data, at)
-        if kind == 2:
-            symbols, count, names = struct.unpack_from('<III', data, at + 8)
-            for entry in range(symbols, symbols + 16 * count, 16):
-                name, flags = struct.unpack_from('<IB', data, entry)
-                if flags & 0x0f == 1:
-                    found.add(('', text(data, names + name).removeprefix('_')))
-        at += size
-    return found
-
-
 def imports(path):
     data = path.read_bytes()
     if data[:2] == b'MZ':
         system, read = 'windows', pe
         machine, = struct.unpack_from('<H', data, struct.unpack_from('<I', data, 0x3c)[0] + 4)
-    elif data[:4] == b'\x7fELF':
+    else:
         system, read = 'linux', elf
         machine, = struct.unpack_from('<H', data, 18)
-    else:
-        system, read = 'macos', macho
-        machine, = struct.unpack_from('<I', data, 4)
     if machine not in PROCESSORS:
         sys.exit('deps.py: %s is for a processor that PROCESSORS does not map: 0x%x' % (path.as_posix(), machine))
     return system, PROCESSORS[machine], read(data)
@@ -129,7 +109,7 @@ def main():
     check = '--check' in sys.argv[1:]
     if built.name.endswith('-debug') and check:
         return print('a debug build is not what ships: its imports are not held to the list')
-    found = [named] if alone else [p for p in sorted(built.glob('bridge.*')) if p.suffix in ('.dll', '.so', '.dylib')]
+    found = [named] if alone else [p for p in sorted(built.glob('bridge.*')) if p.suffix in ('.dll', '.so')]
     if not found:
         sys.exit('deps.py: no library bridge in %s' % built.as_posix())
     system, processor, imported = imports(found[0])

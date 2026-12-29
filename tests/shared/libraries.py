@@ -3,14 +3,13 @@
 # Under the GNU Affero General Public License, version 3 only: see license.
 import struct
 
-# The rule of tools/deps.py: docs/tools/deps.py.md. Each seed draws a library of Windows, Linux or macOS, with imports
+# The rule of tools/deps.py: docs/tools/deps.py.md. Each seed draws a library of Windows or Linux, with imports
 # and with names that are none, and writes its bytes. It draws the list of the document too, and the arguments. The
 # model gives each line and the status, from what it drew.
-SYSTEMS = {'windows': ('dll', {'x86_64': 0x8664, 'aarch64': 0xaa64}), 'linux': ('so', {'x86_64': 62, 'aarch64': 183}),
-           'macos': ('dylib', {'x86_64': 0x01000007, 'aarch64': 0x0100000c})}
+SYSTEMS = {'windows': ('dll', {'x86_64': 0x8664, 'aarch64': 0xaa64}), 'linux': ('so', {'x86_64': 62, 'aarch64': 183})}
 SUFFIXES = tuple(end for end, _ in SYSTEMS.values())
-WORDS = {'windows': ('windows', 'every'), 'linux': ('linux', 'posix', 'every'), 'macos': ('macos', 'posix', 'every')}
-ROWS = ('every', 'posix', *SYSTEMS, *(system + '_' + one for system in SYSTEMS for one in ('x86_64', 'aarch64')))
+WORDS = {'windows': ('windows', 'every'), 'linux': ('linux', 'every')}
+ROWS = ('every', *SYSTEMS, *(system + '_' + one for system in SYSTEMS for one in ('x86_64', 'aarch64')))
 HEAD = '## The imports'
 CUTS = {
     'lower': ((').lower()', ')'),),
@@ -18,8 +17,6 @@ CUTS = {
     'lookup': (('offset(lookup or first)', 'offset(lookup)'),),
     'defined': (('if name and not section:', 'if name:'),),
     'dynamic': (('if head[1] != 11:', 'if head[1] not in (2, 11):'),),
-    'flags': (('if flags & 0x0f == 1:', 'if flags & 0x01:'),),
-    'prefix': ((".removeprefix('_')", ".lstrip('_')"),),
     'processor': (('if machine not in PROCESSORS:', 'if False:'),),
     'words': ((' if row[0] in kinds}', '}'),),
     'one': (('SYSTEMS[system] + (one,)', 'SYSTEMS[system]'),),
@@ -120,22 +117,6 @@ def elf(one):
     return bytes(head) + body + b''.join(struct.pack('<IIQQQQIIQQ', *row) for row in heads)
 
 
-def macho(one):
-    names, odd = ['_' + name for _, name in one['found']], one['odd']
-    text, places = named(names + ['_' + name for _, name in odd] + ['_in no table of symbols'])
-    rows = [(at, 0x01, 0, 0, 0) for at in places[:len(names)]]
-    # The kinds of a name that is no import: a local one, one that a section defines, a private one and one of debug.
-    rows += [(at, (0x0e, 0x0f, 0x1f, 0x24)[kind], 1, 0, 8) for (kind, _), at in zip(odd, places[len(names):])]
-    start = 32 + 24 * (1 + one['late'])
-    ends = start + 16 * len(rows)
-    other = struct.pack('<IIIIII', 0x0b, 24, ends + len(text), 1, ends, 0) if one['late'] else b''
-    head = struct.pack('<IIIIIIII', 0xfeedfacf, SYSTEMS['macos'][1].get(one['processor'], 12), 0, 6,
-                       1 + bool(other), len(other) + 24, 0, 0)
-    table = struct.pack('<IIIIII', 2, 24, start, len(rows), ends, len(text))
-    return head + other + table + b''.join(struct.pack('<IBBHQ', *row) for row in rows) + text \
-        + struct.pack('<IBBHQ', places[-1], 0x01, 0, 0, 0)
-
-
 def document(one):
     rows = ''.join('%s %s\n' % row for row in one['rows'])
     block = '```text\n%s\n```\n' % rows
@@ -156,7 +137,7 @@ def told(one, folder, library, reach):
     if one['args'] == 'empty':
         return ['status 1: deps.py: no library bridge in ' + folder]
     if not one['processor']:
-        number = {'windows': 0x1c0, 'linux': 3, 'macos': 12}[one['system']]
+        number = {'windows': 0x1c0, 'linux': 3}[one['system']]
         return ['status 1: deps.py: %s is for a processor that PROCESSORS does not map: 0x%x' % (library, number)]
     reach['a library of ' + one['system']] += 1
     names = {name for _, name in one['found']}
@@ -187,7 +168,7 @@ def judged(deps, tell, folder, one, reach):
     end = SYSTEMS[one['system']][0]
     library = build / ('bridge.' + end)
     if one['args'] != 'empty':
-        library.write_bytes({'windows': pe, 'linux': elf, 'macos': macho}[one['system']](one))
+        library.write_bytes({'windows': pe, 'linux': elf}[one['system']](one))
         if one['more'] and end == 'dll':
             (build / 'bridge.so').write_bytes(b'the second')
     (build / 'bridge.a').write_bytes(b'no library')
@@ -203,5 +184,5 @@ def judged(deps, tell, folder, one, reach):
 
 
 RULES = {'libraries': ('tools/deps.py', drawn, judged, 120, (
-    'a library of windows', 'a library of linux', 'a library of macos', 'an import with no row', 'a row with no import',
+    'a library of windows', 'a library of linux', 'an import with no row', 'a row with no import',
     'a build with probes', 'equal'), CUTS)}
