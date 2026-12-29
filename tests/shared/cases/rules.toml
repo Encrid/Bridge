@@ -43,6 +43,8 @@ false = [
     { name = "the cut change_narrow in the part unfit", run = ["{out}/rules-cut{exe}", "unfit", "--seeds", "1", "--cut", "change_narrow"], crash = true },
     { name = "the part deployed deaf", run = ["{out}/rules{exe}", "deployed", "--seeds", "239", "deaf"] },
     { name = "the part backed deaf", run = ["{out}/rules{exe}", "backed", "--seeds", "67", "deaf"] },
+    { name = "the part backed refused_open", run = ["{out}/rules{exe}", "backed", "--seeds", "2", "refused_open"] },
+    { name = "the part backed ended_open", run = ["{out}/rules{exe}", "backed", "--seeds", "2", "ended_open"] },
     { name = "the cut range_ties in the part ranges", run = ["{out}/rules-cut{exe}", "ranges", "--seeds", "4", "--cut", "range_ties"] },
     { name = "the cut bound_none in the part posed", run = ["{out}/rules-cut{exe}", "posed", "--seeds", "4", "--cut", "bound_none"] },
     { name = "the cut budget_terms in the part budget", run = ["{out}/rules-cut{exe}", "budget", "--seeds", "1", "--cut", "budget_terms"] },

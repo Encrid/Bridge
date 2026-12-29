@@ -174,6 +174,7 @@ bool kept_answer_slices(uint32_t slices, rules_rng_t *r, rules_try_t *t);
 bool kept_count_slices(uint32_t slices, rules_rng_t *r, rules_try_t *t);
 bool rules_lives(rules_try_t *t);
 bool rules_swept(rules_try_t *t);
+void rules_start_backed(void);
 bool rules_backed(rules_try_t *t);
 bool rules_mapped(rules_try_t *t);
 bool rules_listed(rules_try_t *t);

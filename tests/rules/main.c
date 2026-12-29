@@ -9,6 +9,7 @@
 
 #include "rows.h"
 #include "cut.h"
+#include "rules_kept.h"
 #include "rules_run.h"
 #include "rules_texts.h"
 
@@ -121,6 +122,7 @@ static int run(int count, char **words)
 {
     const char *name = count > 1 ? words[1] : "";
     const rules_part_t *part = rules_find_part(name);
+    const char *rule = part ? part->rule : count > 2 ? words[2] : nullptr;
     rules_rule_fn_t fn;
     rules_plan_t p;
     int picked;
@@ -129,6 +131,8 @@ static int run(int count, char **words)
     picked = p.cut ? cut_pick(count, words, p.cut) : -1;
     if (picked >= 0)
         return (picked);
+    if (rule && !strcmp(rule, rules_find_part("backed")->rule))
+        rules_start_backed();
     if ((!p.cut || !strcmp(p.cut, "none")) && !rules_can_all())
         return (2);
     if (p.docs && !texts_open(p.docs, p.half)) {

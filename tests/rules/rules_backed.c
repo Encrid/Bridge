@@ -11,6 +11,50 @@
 
 static uint32_t reached[BACKED_KINDS];
 
+/* The libraries that the part claims to be gone, and whether each one stays. */
+static const char *const GOES[BACKED_LIBRARIES] = { BRIDGE_PLAIN_OTHER_PATH,
+    BRIDGE_HOLLOW_PATH, "undefined", BRIDGE_TESTS_ALL_PATH,
+    BRIDGE_COPYLESS_PATH, BRIDGE_TESTS_PATH };
+static bool stays[BACKED_LIBRARIES];
+
+/* The path of the library. The module undefined has its path from host.h. */
+static const char *name_library(uint32_t k)
+{
+    static bridge_artifact_t a;
+
+    if (k != BACKED_MODULE)
+        return (GOES[k]);
+    host_name_module(&a, GOES[k]);
+    return (a.bytes);
+}
+
+/*
+** Opens and closes each of these libraries before the first world of the
+** program. One that stays then is kept by its build, as --leaks does on macOS,
+** and no claim that it goes can hold. The part says so. A library that a world
+** left open is no such one, since no world ran yet.
+*/
+void rules_start_backed(void)
+{
+    for (uint32_t k = 0; k < BACKED_LIBRARIES; k++) {
+        host_drop_library(host_hold_library(name_library(k)));
+        stays[k] = host_is_library_loaded(name_library(k));
+        if (stays[k])
+            printf("backed: not claimed: this build keeps the library %s "
+                "open\n", name_library(k));
+    }
+}
+
+/* Whether the library is as the claim says: gone, unless its build keeps it. */
+static bool is_gone(const char *path)
+{
+    bool kept = false;
+
+    for (uint32_t k = 0; k < BACKED_LIBRARIES; k++)
+        kept = kept || (stays[k] && !strcmp(path, name_library(k)));
+    return (kept || !host_is_library_loaded(path));
+}
+
 static bool check_said(rules_try_t *t, const char *what, const char *text)
 {
     return (!strcmp(plan_heard.error, text) || kept_fail(t, "%s says \"%s\", "
@@ -40,12 +84,16 @@ static const char *pick_library(backed_t *b, uint32_t kind)
         BRIDGE_HOLLOW_PATH, a.bytes }[kind]);
 }
 
+/*
+** Only the module can be open before: the modules of a world hold it. No other
+** part opens the 2 backends that are refused.
+*/
 static bool try_library(backed_t *b, rules_try_t *t)
 {
     bridge_backend_t *at = &b->h.backends[rules_below(&b->r, 2)];
     const uint32_t kind = rules_below(&b->r, 4);
     const char *path = pick_library(b, kind);
-    const bool was = kind && host_is_library_loaded(path);
+    const bool was = kind == 3 && host_is_library_loaded(path);
     char text[256];
 
     at->library = path;
@@ -59,10 +107,12 @@ static bool try_library(backed_t *b, rules_try_t *t)
         snprintf(text, sizeof(text), "backend library '%s' has no entry "
             "'%s'", path, kind == 2 ? "backend_create" : "backend_get_abi");
     snprintf(b->says, sizeof(b->says), "backend '%s': %s", at->name, text);
+    if (b->holds)
+        (void)host_hold_library(path);
     if (!try_refused(b, t))
         return (false);
-    return (!kind || was || !host_is_library_loaded(path) || kept_fail(t,
-        "the library of a refused backend stays open: %s", path));
+    return (!kind || was || is_gone(path) || kept_fail(t, "the library of a refused "
+        "backend stays open: %s", path));
 }
 
 /* A backend that repeats its settings, as it got them, in its refusal. */
@@ -86,7 +136,8 @@ static bool try_settings(backed_t *b, rules_try_t *t)
 
 /*
 ** A backend that can do a part of what enum backend_capability lists. Its
-** library leaves the process with its last world exactly when it can.
+** library leaves the process with its last world exactly when it can. One that
+** a build keeps open was there before this world.
 */
 static bool try_kept(backed_t *b, rules_try_t *t)
 {
@@ -105,6 +156,8 @@ static bool try_kept(backed_t *b, rules_try_t *t)
     b->h.cfg.backends = &b->h.backends[1];
     snprintf(b->says, sizeof(b->says), "backend 'plain' states BACKEND_COPY, "
         "and its library has no entry 'instance_copy'");
+    if (b->leaves)
+        (void)host_hold_library(path);
     b->h.w = bridge_create(&b->h.cfg, plan_hear, nullptr);
     if (!b->h.w)
         ok = whole ? kept_fail(t, "no world: %s", plan_heard.error)
@@ -204,6 +257,8 @@ bool rules_backed(rules_try_t *t)
         b.r.state = t->seed * 0x9e3779b97f4a7c15ull + i;
         (void)rules_next(&b.r);
         b.deaf = t->flag && !strcmp(t->flag, "deaf");
+        b.holds = t->flag && !strcmp(t->flag, "refused_open");
+        b.leaves = t->flag && !strcmp(t->flag, "ended_open");
         host_init(&b.h);
         plan_forget();
         ok = TRIES[kind](&b, t);
