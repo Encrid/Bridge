@@ -239,6 +239,8 @@ static bool destroy(doom_t *s, rules_rng_t *r, rules_try_t *t)
     const int64_t since = bridge_read_tick(s->w.h.w);
     uint32_t e;
 
+    if (!s->lags && !doom_spoil(s, t))
+        return (false);
     memcpy(s->before, s->state, sizeof(s->before));
     for (uint32_t i = 0; i < count; i++) {
         e = rules_below(r, DOOM_ENTITIES);
@@ -250,8 +252,6 @@ static bool destroy(doom_t *s, rules_rng_t *r, rules_try_t *t)
     while (follow(s))
         continue;
     count_told(s);
-    if (!s->lags && !doom_spoil(s, edits, count, t))
-        return (false);
     plan_forget();
     if (bridge_write(s->w.h.w, doom_module, edits, count) == 1)
         return (kept_fail(t, "no destroy: %s", plan_heard.error));
@@ -335,6 +335,6 @@ bool rules_doom(rules_try_t *t)
         "ends while the holder waits", early);
     rules_need("an entity that goes by the unload of another module", doomed);
     if (ok && !spoilt)
-        return (kept_fail(t, "no peer took a spoiled image"));
+        return (kept_fail(t, "no image was spoiled"));
     return (ok && (husks || kept_fail(t, "no entity became a husk")));
 }

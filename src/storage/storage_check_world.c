@@ -76,6 +76,7 @@ bool storage_check_world(storage_t *r, image_in_t *in)
     return (image_check(in, lost != SPACE_OVERLAPS, "two places of the "
         "shared memory overlap") && storage_check_index(r, in)
         && storage_check_tables(r, in) && storage_check_sets(r, in)
+        && storage_check_husks(r, in)
         && storage_check_refs(r, in) && storage_check_lists(r, in)
         && storage_check_queues(r, in) && image_check(in, !lost
             || BRIDGE_CUT(space_lost), "a part of the shared memory is no "

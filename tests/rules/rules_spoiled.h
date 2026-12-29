@@ -173,6 +173,14 @@ typedef struct {
     const char *text;
 } spoil_fact_t;
 
+/* The facts of tests/rules/rules_spoiled_names.c. */
+bool spoil_name_new(rules_bytes_t *b, const spoil_marks_t *m);
+bool spoil_name_dead(rules_bytes_t *b, const spoil_marks_t *m);
+bool spoil_name_gone(rules_bytes_t *b, const spoil_marks_t *m);
+bool spoil_husk_bare(rules_bytes_t *b, const spoil_marks_t *m);
+bool spoil_husk_full(rules_bytes_t *b, const spoil_marks_t *m);
+bool spoil_held_lost(rules_bytes_t *b, const spoil_marks_t *m);
+
 /* The facts of tests/rules/rules_spoiled_image.c. */
 uint32_t spoil_image_facts(const spoil_fact_t **facts);
 
@@ -263,8 +271,8 @@ bool spoil_find_change(bridge_world_t *w, rules_bytes_t image, rules_try_t *t);
 bool spoil_find_slice(bridge_world_t *w, rules_bytes_t image, uint32_t main,
     rules_try_t *t);
 
-/* A barrier mends 2 entries of an image that are for 1 target of a holder. */
-bool spoil_mend_pair(rules_try_t *t);
+/* A world refuses 2 entries of an image that are for 1 target of a holder. */
+bool spoil_refuse_pair(rules_try_t *t);
 
 /*
 ** Works with a world that took a spoiled image, and unloads all its modules.

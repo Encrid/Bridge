@@ -548,7 +548,7 @@ bool rules_turned(rules_try_t *t)
         && try_words(&x, 1, false, t) && try_past(&x, t)
         && (x.ranges || try_spare(&x, t))
         && (!x.bare || try_words(&x, 0, true, t)) && try_seeds(&x, t)
-        && judge_new(&x, from, t) && spoil_mend_pair(t);
+        && judge_new(&x, from, t) && spoil_refuse_pair(t);
     reached[0] += x.got[0];
     reached[1] += x.got[1];
     places |= 1u << t->seed % THIN;
