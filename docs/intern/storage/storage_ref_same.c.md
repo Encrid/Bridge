@@ -20,7 +20,7 @@ Count the targets that the fields of each type name, without the fields that are
 That count must equal the count of the entries.
 
 A destroyed holder never matches. `storage_settle_refs` asks only for a holder that has an entry.
-No holder has 2 entries with one type and one target. An image with 2 is refused: `docs/intern/storage/storage_check_names.c.md`. The test for exactly 1 entry stays as a guard.
+No holder has 2 entries with one type and one target. An image with 2 is refused: `docs/intern/storage/storage_check_names.c.md`. The test for exactly 1 entry repeats that check. It guards no read and no write.
 
 ## No check of life
 
