@@ -28,6 +28,8 @@ So the checksum does not depend on the length of a buffer or on the tick. It nee
 After a delta, the checksum is the one that the delta stated, which the join matched. After a full image, it hashes the world.
 A delta applies only while the world still has that checksum: `docs/intern/storage/storage_delta.c.md`.
 
+If a system has terms that the sender of the delta does not have, the publish of the apply can set another `lead_rows`. Then the world has another checksum than the stated one, and refuses the next delta.
+
 It stamps each page with the tick before the world now.
 So a delta since the apply leaves out each page, and a delta since an earlier tick holds each page.
 
