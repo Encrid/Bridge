@@ -5,7 +5,6 @@
 */
 #include <dlfcn.h>
 #include <pthread.h>
-#include <stdlib.h>
 #include <unistd.h>
 
 #include "host.h"
@@ -64,18 +63,18 @@ static void *run_thread(void *arg)
     return (nullptr);
 }
 
+/* The handle is the thread itself, so a thread that nobody joins keeps no memory. */
+static_assert(sizeof(pthread_t) == sizeof(void *));
+
 void host_thread_start(host_thread_t *t)
 {
-    pthread_t *thread = malloc(sizeof(*thread));
+    pthread_t thread;
 
-    t->handle = thread;
-    pthread_create(thread, nullptr, run_thread, t);
+    pthread_create(&thread, nullptr, run_thread, t);
+    t->handle = (void *)thread;
 }
 
 void host_thread_join(host_thread_t *t)
 {
-    pthread_t *thread = t->handle;
-
-    pthread_join(*thread, nullptr);
-    free(thread);
+    pthread_join((pthread_t)t->handle, nullptr);
 }
