@@ -51,7 +51,7 @@ static bool fill(host_t *h, int with, rules_try_t *t)
     if (bridge_load(h->w, &a)
         || bridge_alloc(h->w, USER, bytes, ALLOC_ARENA) < 0
         || bridge_unload(h->w, USER))
-        return (ral_why(t, "the arena was not filled: %s", ral_last_error()));
+        return (kept_fail(t, "the arena was not filled: %s", ral_last_error()));
     return (true);
 }
 
@@ -64,7 +64,7 @@ static bool split_share(host_t *h, const ral_alloc_t *p, rules_try_t *t)
 
     state_user(&a, p->first);
     if (bridge_load(h->w, &a))
-        return (ral_why(t, "no load: %s", ral_last_error()));
+        return (kept_fail(t, "no load: %s", ral_last_error()));
     for (uint32_t i = 0; i < 2; i++) {
         ral_state(&n, NEXT[i][0], NEXT[i][1]);
         n.cfg.spawns = 8;
@@ -72,7 +72,7 @@ static bool split_share(host_t *h, const ral_alloc_t *p, rules_try_t *t)
         a.cfg.persistent += grows[i];
         if (bridge_load(h->w, &n) || bridge_reload(h->w, &a, 1)
             || ral_frame(h->w))
-            return (ral_why(t, "no larger share: %s", ral_last_error()));
+            return (kept_fail(t, "no larger share: %s", ral_last_error()));
     }
     return (true);
 }
@@ -105,7 +105,7 @@ static bool fill_range(host_t *h, const ral_alloc_t *p, const uint8_t *bytes,
     const int64_t a = bridge_alloc(h->w, USER, bytes, p->first - 8);
     const int64_t b = bridge_alloc(h->w, USER, bytes, 8);
 
-    return (b == a + p->first - 8 || ral_why(t, "the last 8 bytes of a range "
+    return (b == a + p->first - 8 || kept_fail(t, "the last 8 bytes of a range "
         "of %u are at %lld, and the range is at %lld", p->first,
         (long long)b, (long long)a));
 }
@@ -118,7 +118,7 @@ static bool use(host_t *h, const ral_alloc_t *p, rules_try_t *t)
 
     mark(bytes);
     if (bridge_alloc(h->w, USER, bytes, p->more + 8) >= 0)
-        (void)ral_why(t, "%u bytes fit in a range of %u", p->more + 8,
+        (void)kept_fail(t, "%u bytes fit in a range of %u", p->more + 8,
             p->more);
     now = rules_take(h->w, -1);
     (void)rules_same(was, now, t, "after a refused bridge_alloc");
@@ -129,7 +129,7 @@ static bool use(host_t *h, const ral_alloc_t *p, rules_try_t *t)
     if (!t->why[0] && (bridge_alloc(h->w, USER, bytes, p->odd) < 0
         || bridge_alloc(h->w, USER, bytes, p->more - 3) < 0
         || ral_frame(h->w)))
-        (void)ral_why(t, "no alloc: %s", ral_last_error());
+        (void)kept_fail(t, "no alloc: %s", ral_last_error());
     return (!t->why[0]);
 }
 
@@ -152,7 +152,7 @@ bool rules_alloc(rules_try_t *t)
         if (ok)
             image[i] = rules_take(h.w, -1);
         ral_close(&h);
-        ok = ok && (holds_copy(&image[i], p.more - 3) || ral_why(t,
+        ok = ok && (holds_copy(&image[i], p.more - 3) || kept_fail(t,
             "the image lacks the %u bytes of a copy", p.more - 3));
     }
     if (ok)

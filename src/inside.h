@@ -23,9 +23,9 @@ typedef struct system_use system_use_t;
 constexpr uint32_t IDS_LOG = 16;
 
 typedef struct {
+    uint64_t count;
     uint32_t tick;
     uint32_t added;
-    uint32_t count;
     uint32_t ticks[IDS_LOG];
     uint32_t from[IDS_LOG];
 } ids_log_t;
@@ -78,7 +78,7 @@ struct declared_type {
     uint32_t list_count;
     declared_type_t *replaces;
     bool superseded;
-    uint32_t listed;
+    uint32_t level;
     storage_run_t *runs;
     uint32_t run_count;
     system_use_t *uses;
@@ -94,9 +94,9 @@ typedef struct {
     bool writes;
     bool filters;
     enum bridge_oper stated;
-    uint16_t follows;
-    uint16_t field;
+    uint32_t follows;
     uint32_t size;
+    uint16_t field;
 } system_term_t;
 
 struct system_use {
@@ -136,6 +136,7 @@ typedef struct bridge_system {
     uint32_t at;
     uint64_t grouped;
     int parked;
+    bool led;
     bool off;
     int observer;
     bool skips_idle;
@@ -150,7 +151,7 @@ typedef struct bridge_system {
     uint32_t pending_count;
     uint32_t pending_room;
     uint8_t *removed;
-    uint32_t removed_size;
+    uint64_t removed_size;
     struct bridge_system *next_triggered;
     uint32_t place;
     uint32_t span_at;
@@ -187,7 +188,6 @@ struct module {
     module_t **workers;
     module_t *main;
     uint32_t published;
-    size_t priv_len;
     size_t priv_reserve;
     uint32_t scratch;
     uint32_t scratch_len;
@@ -206,7 +206,6 @@ struct module {
     uint32_t declared_count;
     uint32_t asked_count;
     uint32_t found_count;
-    uint32_t slot_room;
     bridge_system_t **systems;
     uint32_t system_count;
     bridge_system_t **observers;
@@ -409,6 +408,7 @@ struct bridge_world {
     module_t *work;
     const module_t *writer;
     bool work_mixed;
+    bool work_told;
     uint64_t places;
     uint32_t max_modules;
     bool profile;

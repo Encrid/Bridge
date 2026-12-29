@@ -22,8 +22,6 @@ static void put_column(const storage_t *r, uint32_t t, uint32_t id,
     if (type->kept == BRIDGE_TOGGLE)
         storage_image_bits(o, (const uint64_t *)(const void *)(shared
             + get_bits(column, tab->room)), 0, tab->rows);
-    if (!type->size)
-        return;
     image_put(o, shared + column, (uint64_t)type->size * tab->rows);
     image_put_zero(o, (8u - (uint64_t)type->size * tab->rows % 8u) % 8u);
 }

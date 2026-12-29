@@ -6,6 +6,7 @@
 #ifndef BRIDGE_SRC_STORAGE_RESERVE_H
     #define BRIDGE_SRC_STORAGE_RESERVE_H
 
+    #include "bridge_cut.h"
     #include "storage_fold.h"
     #include "storage_make.h"
 
@@ -71,7 +72,7 @@ static inline void count_joins(storage_t *r, uint32_t index)
 {
     if (r->folded[index] & DESTROYED)
         return;
-    if (pick_table(r, index) && r->apart)
+    if ((pick_table(r, index) || BRIDGE_CUT(reserve_left)) && r->apart)
         count_joins(r, index);
 }
 

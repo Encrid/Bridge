@@ -78,25 +78,35 @@ static bool edit(const plan_world_t *w, const traces_t *s, rules_rng_t *r,
     return (!bridge_write(w->h.w, ME, &e, 1));
 }
 
+/* The last entity lacks a cell if no other place of a value is free. */
 static bool open_worlds(traces_t *s, rules_rng_t *r, rules_try_t *t)
 {
     const uint64_t draw = rules_next(r);
+    uint32_t all = 11;
     bool ok = true;
 
-    for (uint32_t k = 0; k < TRACES_IDS; k++)
+    for (uint32_t k = 0; k < TRACES_IDS; k++) {
         s->has[k] = rules_below(r, 16) & (k ? 11u : 15u);
+        all &= s->has[k];
+    }
+    if ((all & 10) == 10 && s->has[0] & 4)
+        s->has[TRACES_IDS - 1] &= ~2u;
     for (uint32_t i = 0; ok && i < 2; i++) {
-        const plan_module_t m = { .identity = ME, .file = i ? "planned-two"
-            : "planned" };
         rules_rng_t same = { draw };
         plan_t p = {};
 
         s->w[i] = (plan_world_t){ .wide = true };
-        for (uint32_t k = 0; k < TRACES_TYPES; k++)
-            plan_add(&p, k == 3 ? "t 1 %u 8 4 %s { bridge_text_t s; }"
-                : "t 1 %u 16 4 %s { uint32_t v[4]; }", KINDS[k], NAMES[k]);
-        ok = !plan_open(&s->w[i]) && !plan_load(&s->w[i], &p, &m)
-            && !bridge_spawn(s->w[i].h.w, ME, s->ids, TRACES_IDS);
+        for (uint32_t k = 0; k < TRACES_TYPES; k++) {
+            const uint32_t words = 1u << (draw >> 2 * k & 3) % 3;
+
+            if (k == 3)
+                plan_add(&p, "t 1 %u 8 4 %s { bridge_text_t s; }", KINDS[k],
+                    NAMES[k]);
+            else
+                plan_add(&p, "t 1 %u %u 4 %s { uint32_t v[%u]; }", KINDS[k],
+                    4 * words, NAMES[k], words);
+        }
+        ok = plan_open_one(&s->w[i], i, &p, s->ids, TRACES_IDS);
         for (uint32_t n = 0; ok && n < TRACES_IDS * TRACES_TYPES; n++)
             ok = !(s->has[n / TRACES_TYPES] >> n % TRACES_TYPES & 1)
                 || edit(&s->w[i], s, &same, (uint32_t[]){ n / TRACES_TYPES,
@@ -108,9 +118,14 @@ static bool open_worlds(traces_t *s, rules_rng_t *r, rules_try_t *t)
 /* A place of a value that no entity has, or false if there is none. */
 static bool draw_place(const traces_t *s, rules_rng_t *r, uint32_t at[2])
 {
-    for (uint32_t i = 0; i < 64; i++) {
-        at[1] = 1 + rules_below(r, TRACES_TYPES - 1);
-        at[0] = at[1] == 2 ? 0 : rules_below(r, TRACES_IDS);
+    constexpr uint32_t PLACES = TRACES_IDS * (TRACES_TYPES - 1);
+    const uint32_t first = rules_below(r, PLACES);
+
+    for (uint32_t i = 0; i < PLACES; i++) {
+        const uint32_t k = (first + i) % PLACES;
+
+        at[1] = 1 + k % (TRACES_TYPES - 1);
+        at[0] = at[1] == 2 ? 0 : k / (TRACES_TYPES - 1);
         if (!(s->has[at[0]] >> at[1] & 1))
             return (true);
     }

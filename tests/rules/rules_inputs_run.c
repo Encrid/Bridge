@@ -4,31 +4,42 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #define INPUTS_OWN
+#include "cut.h"
 #include "rules_kept.h"
 #include "rules_inputs_copy.h"
 
-inputs_still_t inputs_still;
+static uint32_t phases;
 
-/* With the flag lies, a call that allocates counts as 1 of the phase. */
-static int run_still(bridge_world_t *w, const char *phase)
+/*
+** Bridge takes no memory and no thread in a phase or at its barriers:
+** docs/extern/bridge.h.md, *Out of memory*. The test build counts the calls.
+*/
+int inputs_run_phase(bridge_world_t *w, const char *phase)
 {
     int got;
 
-    kept_refuse_all();
-    if (inputs_still.lies)
-        (void)bridge_set_order(w, nullptr, 0);
+    inputs_note_text(phase);
+    phases++;
+    inputs_keep_first(w, phase);
+    inputs_keep(w);
+    cut_close(true);
     got = bridge_run_phase(w, phase);
-    inputs_still.taken += kept_is_refused();
-    kept_refuse("malloc", 0);
-    inputs_still.phases++;
+    cut_close(false);
+    inputs_keep_end(w, got);
+    inputs_judge(w);
+    if (!got)
+        inputs_judge_tick(w);
+    inputs_go_back(w, !got);
     return (got);
 }
 
-int inputs_run_phase(bridge_world_t *w, const char *phase)
+/* The phases that ran since the last call. */
+uint32_t inputs_take_phases(void)
 {
-    inputs_note_text(phase);
-    return (inputs_still.on ? run_still(w, phase)
-        : bridge_run_phase(w, phase));
+    const uint32_t ran = phases;
+
+    phases = 0;
+    return (ran);
 }
 
 void inputs_run_frames(bridge_world_t *w, int count)
@@ -52,6 +63,8 @@ int inputs_order(bridge_world_t *w, const bridge_order_t *pairs,
     }
     got = bridge_set_order(w, inputs_copy_order(&copies, pairs, count),
         count);
+    if (!got)
+        inputs_tell_order(w, pairs, count);
     inputs_spoil(&copies);
     return (got);
 }

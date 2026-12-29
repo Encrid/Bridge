@@ -5,7 +5,7 @@ This file checks the target terms of a system: `docs/extern/bridge_abi.h.md`, *T
 ## The checks
 
 A target term reads a reference of the last plain term ahead of it. `abi_check_targets` runs once all the terms are read.
-It keeps in `follows` of the term the index of the term it follows, for the list that storage writes.
+It keeps in `follows` of the term the index of the term it follows, for the list that storage writes. That index has 32 bits, as the count of the terms.
 
 Each of these refuses the system, naming the term:
 

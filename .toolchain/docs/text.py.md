@@ -13,6 +13,7 @@ It reads the line ends of Windows and of Linux.
 | `again(tree)` | Gives a fault for each function or class that a body of `tree` defines again. |
 | `python(text, notice)` | Gives the faults of a Python file: its notice, its comments, its string statements, and the faults of `again`. |
 | `faults(path, data, notice, unicode)` | Gives the faults of one file. `unicode` is true if the file can hold characters that are not ASCII. |
+| `words_of(root, settings)` | Gives the retired words of the project and those of the machine: *Retired words*. |
 | `retired(text, words)` | Gives a fault for each retired word of `words` in `text`. |
 | `refused(args, settings)` | Gives each name of the files of `[check] refuse`, with the file as the configuration writes it. |
 | `called(text, names)` | Gives a fault for each call of a refused name in `text`. |
@@ -99,6 +100,16 @@ The messages are:
 
 - `<path>:<line>: '<word>' is retired: write '<new>'`
 - `<path>:<line>: '<word>' is retired`, when the table gives no new word
+
+A word that must not get into the project, such as a private name, cannot be in a file that git tracks.
+Such a word goes into the table `[words]` of the file `words.local.toml` in the folder `.toolchain`, in the form of `[check.retired]`.
+Git ignores that file, so no clone and no zip has the word. The check refuses the word on the machine that has the file.
+On a different machine, and in CI, the file is not there, and the check reads only the words of the project.
+
+A file that is wrong stops the check:
+
+- `<file> cannot be read: <error>`
+- `<file> holds only the table [words]`
 
 ## Refused calls
 

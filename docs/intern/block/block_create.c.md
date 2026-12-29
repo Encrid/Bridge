@@ -37,10 +37,13 @@ A backend that refuses to adopt the block refuses the world, with a record that 
 
 ## The lists of gaps
 
-The list of the column region has room for `[budget] tables`, plus `[budget] sparse_sets`, plus `[budget] types`, plus 1 gaps.
-A gap lies between two blocks of the region.
-A table has one block, a sparse set has one, and each type that is direct-indexed or a singleton has one.
-There are no more such types than types, so there are never more gaps than these blocks, plus one.
+The column region has at most `[budget] tables`, plus `[budget] sparse_sets`, plus 2 times `[budget] types` blocks.
+A table has one block, and a sparse set has one.
+A type that is direct-indexed or a singleton has one for its values, and one for the cells of its lists if it has lists.
+There are no more such types than types.
+The list of the gaps gets its room for so many blocks: `docs/intern/region/region.c.md`, *The room of the list*.
+
+A full list keeps a gap out, and then the world would refuse its own image: `docs/intern/storage/storage_check_space.c.md`.
 The list of the persistent arena starts empty, and it grows when a module takes a range: `docs/intern/region/region.c.md`, *The room of the list*.
 The heap keeps its own record: `docs/intern/region/heap.c.md`.
 

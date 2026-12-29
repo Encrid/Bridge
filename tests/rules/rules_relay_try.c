@@ -59,6 +59,7 @@ void relay_describe_olds(const relay_trial_t *x, relay_olds_t *o)
 {
     char text[PLAN_LINE];
 
+    memset(o->room, 0, sizeof(o->room));
     o->count = 0;
     o->size = 4;
     o->align = 4;
@@ -149,7 +150,8 @@ bool relay_call(plan_world_t *w, relay_trial_t *x, bridge_relay_t *q,
 
 /*
 ** Relays the value of trial x, and judges the result by the rule. The save has
-** a tag too, whose description has no descriptor.
+** a tag too, whose description has no descriptor. A relay reads the first
+** words of a head only, so a head that ends after them gives the same.
 */
 bool relay_try(plan_world_t *w, relay_trial_t *x, rules_try_t *t)
 {
@@ -162,5 +164,10 @@ bool relay_try(plan_world_t *w, relay_trial_t *x, rules_try_t *t)
     describe(&o, "pl:G", BRIDGE_TAG, "");
     q = (bridge_relay_t){ o.was, o.count, o.len, x->in, { x->out,
         RELAY_ROOM }, {} };
+    if (!relay_call(w, x, &q, t))
+        return (false);
+    for (uint32_t i = 0; i < o.count; i++)
+        ((bridge_declared_t *)(void *)o.room[i])->struct_size
+            = offsetof(bridge_declared_t, on_unload);
     return (relay_call(w, x, &q, t));
 }

@@ -53,6 +53,7 @@ void refuser_add_system(const test_api_t *api, const refuser_t *p,
         BRIDGE_IDLE_RUN, BRIDGE_RUN_SHARED));
 }
 
+/* It takes 64 bytes, as start does, so the use of its share ends at a chunk. */
 static void work(const test_api_t *api, refuser_t *p)
 {
     static const uint32_t items[4] = { 3, 4, 5, 6 };
@@ -60,9 +61,9 @@ static void work(const test_api_t *api, refuser_t *p)
     only_t only = { 11 };
     one_t one = { .n = 11 };
     bag_t bag = { .items = { .head = { 0, 4 } }, .name = { 0, 2 } };
-    uint32_t at = api->alloc(api, 16);
+    uint32_t at = api->alloc(api, 64);
 
-    memset(api->shared_base + at, 0x5A, 16);
+    memset(api->shared_base + at, 0x5A, 64);
     p->id = api->spawn(api);
     TEST_ATTACH(api, p->id, p->slot[REFUSER_ROW], row);
     TEST_ATTACH(api, p->id, p->slot[REFUSER_NEAR], only);

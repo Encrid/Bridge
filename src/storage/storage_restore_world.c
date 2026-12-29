@@ -53,7 +53,9 @@ static void clear_past(storage_t *r, uint32_t high)
     uint32_t words = (high + 63u) / 64u;
     size_t rest = 8u * (size_t)(r->bit_words - words);
 
-    memset(r->index + high, 0, sizeof(*r->index) * (r->w->entities - high));
+    if (!BRIDGE_CUT(index_past))
+        memset(r->index + high, 0, sizeof(*r->index)
+            * (r->w->entities - high));
     if (r->spare)
         memset(r->spare + words, 0, rest);
     memset(r->husks + words, 0, rest);

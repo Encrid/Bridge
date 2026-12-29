@@ -18,7 +18,11 @@ These callers note a module, each on the thread that calls the world:
 | `account_job` of `src/schedule/schedule_run.c` | A system or an observer of the module ran. It can have queued changes, spawned ids, written log lines or failed. |
 | `module_call` | A lifecycle call of the module ran, with the same results. |
 | `abi_hear` | Something triggered an observer of the module, so its lists must be published. |
-| `abi_park`, `abi_unpark` | The queries of the module left storage or came back, so its spans must be published. |
+| `abi_apply_now` | An exclusive system of the module changed the world, and the apply in the call must take its queue. |
+| `queue_all` of `src/bridge/bridge_write.c` | The host queued changes for the module. |
+| `refill_short` of `src/bridge/bridge_spawn.c` | The host took ids of the module, so its ids must be topped up. |
+| `note_work` of `src/bridge/bridge_apply.c` | An image tells that the module has work. |
+| `note_due`, `note_told` of `src/block/block_apply.c` | The module has work that the image did not tell of: `docs/intern/block/block_apply.c.md`, *The first apply after an image*. |
 
 ## A module that comes or goes
 
@@ -26,6 +30,10 @@ A module that loads or reloads runs its lifecycle call before the world lists it
 Its changes wait for the barrier after it joins the modules, as each listed module sees it.
 So `block_join_work` gives a loaded module the next place, marks it `linked`, and notes it.
 `block_take_place` gives the new module of a reload the place of the old one, in both lists: `docs/intern/bridge/bridge_reload.c.md`.
+
+It notes each worker too. A worker of a reload can hold fewer ids than its `spawns`, and only a barrier that visits it tops them up: `docs/intern/module/module_workers.c.md`.
+A worker of a load has all its ids and no work.
+
 `block_drop_work` takes a module off the work list before `module_discard` frees it: `docs/intern/module/module_discard.c.md`.
 
 ## The list after a barrier
@@ -48,4 +56,4 @@ It takes each other module off the work list.
 | `block_keep_work` | Takes off the work list each module that has no work left. |
 | `block_drop_work` | Takes a module off the work list. |
 | `block_join_work` | Gives a loaded module the next place, marks it `linked`, and notes it. |
-| `block_take_place` | Gives the new module of a reload the place of the old one, links it, and notes it. |
+| `block_take_place` | Gives the new module of a reload the place of the old one, links it, and notes it and its workers. |

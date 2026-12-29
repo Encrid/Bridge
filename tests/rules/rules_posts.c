@@ -14,7 +14,8 @@
 ** The batch of the messages of 1 call of the host has few bytes. A module
 ** sends messages of its types and of a type that it found, at each run and
 ** as it goes. The batch holds each message that fits, in the order of the
-** sends: docs/extern/bridge.h.md, *The messages*.
+** sends: docs/extern/bridge.h.md, *The messages*. An observer of each type
+** hears each of its messages at the barrier, with its value.
 */
 constexpr uint32_t POSTS_TYPES = 4;
 constexpr uint32_t POSTS_STAYS = 1;
@@ -57,8 +58,17 @@ static void set_batch(host_t *h, void *ud)
     h->cfg.budget.messages = s->room;
 }
 
-/* The found type has no layout in the plan, so its messages hold zeros. */
-static void draw(posts_t *s, rules_rng_t *r)
+/* A message takes 8 bytes and its value, rounded up to 8. */
+static uint32_t count_bytes(const posts_t *s, uint32_t type)
+{
+    return (8 + (PLAYED[s->layout[type]].size + 7u) / 8 * 8);
+}
+
+/*
+** The found type has no layout in the plan, so its messages hold zeros. In
+** half of the seeds, a message of the first frame ends at the last byte.
+*/
+static void draw(posts_t *s, rules_rng_t *r, bool ends)
 {
     s->w = (plan_world_t){ .set = set_batch, .ud = s, .wide = true };
     s->room = 8 + rules_below(r, POSTS_SENDS * 16);
@@ -70,6 +80,11 @@ static void draw(posts_t *s, rules_rng_t *r)
             s->sends[f][i] = (posts_send_t){ rules_below(r, POSTS_TYPES),
                 rules_below(r, 1000) };
     }
+    if (!ends)
+        return;
+    s->room = 0;
+    for (uint32_t i = rules_below(r, s->count[0]) + 1; i; i--)
+        s->room += count_bytes(s, s->sends[0][i - 1].type);
 }
 
 static void plan_type(plan_t *p, const posts_t *s, uint32_t k)
@@ -104,21 +119,20 @@ static bool load_both(posts_t *s)
     plan_t q = {};
 
     plan_type(&q, s, 0);
-    plan_add(&p, "f %s %u", NAMES[0], PLAYED[s->layout[0]].size + 1);
+    plan_add(&p, "f %s %u", NAMES[0], PLAYED[s->layout[0]].size
+        + !PLAYED[s->layout[0]].size);
     for (uint32_t k = POSTS_STAYS; k < POSTS_TYPES; k++)
         plan_type(&p, s, k);
     plan_add(&p, "a 1 0,1,2,3");
-    plan_add(&p, "o 8 0.1.1 - - 0");
+    for (uint32_t k = 0; k < POSTS_TYPES; k++)
+        plan_add(&p, "o %u %u.1.1 - - %u", (uint32_t)BRIDGE_ON_MESSAGE, k, k);
     for (uint32_t f = 0; f <= POSTS_FRAMES; f++)
         plan_sends(&p, s, f);
     return (!plan_open(&s->w) && !plan_load(&s->w, &q, &stays)
         && !plan_load(&s->w, &p, &goes));
 }
 
-/*
-** A message takes 8 bytes and its value, rounded up to 8. One that does not
-** fit is lost, and a smaller one after it can still fit.
-*/
+/* One that does not fit is lost, and a smaller one after it can still fit. */
 static void send_all(const posts_t *s, uint32_t f, posts_batch_t *b)
 {
     const uint64_t none = 0;
@@ -127,7 +141,7 @@ static void send_all(const posts_t *s, uint32_t f, posts_batch_t *b)
     for (uint32_t i = 0; i < s->count[f]; i++) {
         const posts_send_t *one = &s->sends[f][i];
         const played_layout_t *l = &PLAYED[s->layout[one->type]];
-        const uint32_t size = 8 + (l->size + 7u) / 8 * 8;
+        const uint32_t size = count_bytes(s, one->type);
 
         if ((int64_t)b->used + size > s->room) {
             b->lost++;
@@ -163,6 +177,40 @@ static bool judge_batch(const posts_t *s, const posts_batch_t *b,
     (void)bridge_usage(s->w.h.w, &used, nullptr);
     return (used.messages == b->used || kept_fail(t, "the batch uses %lld "
         "bytes, and the model says %u", (long long)used.messages, b->used));
+}
+
+/*
+** Each observer hears the messages of its type, in the order of the sends. A
+** found tag has 1 byte in the plan, so its observer says no value of a message.
+** If the found type pb:N is a tag, only the count and the order of its messages
+** are compared here.
+*/
+static bool judge_heard(const posts_t *s, const posts_batch_t *b,
+    rules_try_t *t)
+{
+    uint32_t n[POSTS_TYPES] = {};
+    bool ok = true;
+
+    for (uint32_t i = 0; ok && i < plan_heard.count && i < PLAN_HEARD; i++) {
+        const plan_record_t *r = &plan_heard.r[i];
+        const uint32_t k = (uint32_t)(r->text[6] - 'a');
+        uint32_t size;
+        uint32_t value = 0;
+
+        if (strncmp(r->text, "heard ", 6) || k >= POSTS_TYPES)
+            continue;
+        size = PLAYED[s->layout[k]].size;
+        ok = n[k] < b->count[k] && r->arg[0] == n[k];
+        if (ok)
+            memcpy(&value, b->values[k] + (size_t)size * n[k]++, size < 4
+                ? size : 4);
+        if (!ok || (size && r->arg[1] != value))
+            return (kept_fail(t, "the observer of '%s' hears the value %u at "
+                "%u, and the model says %u of %u messages", NAMES[k],
+                r->arg[1], r->arg[0], value, b->count[k]));
+    }
+    return (!memcmp(n, b->count, sizeof(n)) || kept_fail(t, "the observers "
+        "hear %u, %u, %u and %u messages", n[0], n[1], n[2], n[3]));
 }
 
 /* A send with no room makes its module fail 1 time, with the count. */
@@ -204,32 +252,38 @@ static bool run_frames(posts_t *s, uint32_t *lost, rules_try_t *t)
             "phase: %s", plan_heard.error);
         send_all(s, f, &b);
         ok = ok && judge_batch(s, &b, POSTS_TYPES, t)
-            && judge_lost(s, &b, t) && retake(s, t)
+            && judge_heard(s, &b, t) && judge_lost(s, &b, t) && retake(s, t)
             && judge_batch(s, &b, POSTS_TYPES, t);
         *lost += b.lost;
     }
     return (ok);
 }
 
-/* The host sends a message whose hearer went. */
-static bool send_alone(const posts_t *s, rules_try_t *t)
+/* The host sends a message of type k, with a value, as the module of it. */
+static bool send_alone(const posts_t *s, uint32_t k, uint32_t types,
+    rules_try_t *t)
 {
-    static const uint8_t VALUE[PLAYED_SIZE];
-    const uint32_t size = PLAYED[s->layout[0]].size;
-    const uint32_t used = 8 + (size + 7u) / 8 * 8;
+    alignas(8) uint8_t value[PLAYED_SIZE] = {};
+    const played_layout_t *l = &PLAYED[s->layout[k]];
+    const uint64_t none = 0;
     const bridge_edit_t e = { BRIDGE_EDIT_SEND, plan_find_type(s->w.h.w,
-        NAMES[0]), 0, size ? VALUE : nullptr };
-    const posts_batch_t b = { .count = { 1 }, .used = used };
+        NAMES[k]), 0, l->size ? value : nullptr };
+    posts_batch_t b = { .used = count_bytes(s, k) };
 
-    if (used > s->room)
+    if (b.used > s->room)
         return (true);
-    return ((!bridge_write(s->w.h.w, STAYS, &e, 1) || kept_fail(t, "no "
-        "send: %s", plan_heard.error)) && judge_batch(s, &b, POSTS_STAYS, t));
+    if (l->size)
+        played_fill(value, l, (uint32_t)t->seed + k + 1, &none, 1);
+    memcpy(b.values[k], value, l->size);
+    b.count[k] = 1;
+    return ((!bridge_write(s->w.h.w, k ? GOES : STAYS, &e, 1) || kept_fail(t,
+        "no send: %s", plan_heard.error)) && judge_batch(s, &b, types, t));
 }
 
 /*
 ** The messages of a type that goes keep their bytes, and no type has them. A
-** module that hears a type goes too, and the type still gets messages.
+** module that hears a type goes too, and the type still gets messages. The
+** host sends messages too, and each of them has its value.
 */
 bool rules_posts(rules_try_t *t)
 {
@@ -240,16 +294,18 @@ bool rules_posts(rules_try_t *t)
     posts_batch_t b;
     bool ok;
 
-    draw(&s, &r);
+    draw(&s, &r, rules_below(&r, 2));
     ok = load_both(&s) || kept_fail(t, "no world: %s", plan_heard.error);
     ok = ok && run_frames(&s, &lost, t);
+    for (uint32_t k = 0; ok && k < POSTS_TYPES; k++)
+        ok = send_alone(&s, k, POSTS_TYPES, t);
     plan_forget();
     ok = ok && (!bridge_unload(s.w.h.w, GOES) || kept_fail(t,
         "no unload: %s", plan_heard.error));
     send_all(&s, POSTS_FRAMES, &b);
     ok = ok && judge_batch(&s, &b, POSTS_STAYS, t) && retake(&s, t)
         && judge_batch(&s, &b, POSTS_STAYS, t);
-    ok = ok && send_alone(&s, t);
+    ok = ok && send_alone(&s, 0, POSTS_STAYS, t);
     left += ok && b.count[0] && b.used > b.count[0] * 8;
     plan_close(&s.w);
     rules_need("a message with no room", lost);

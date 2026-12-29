@@ -109,9 +109,9 @@ Bridge writes it. The module writes only `scratch_used` and `ring_head`.
 | `scratch_len` | The size of the scratch arena, in bytes. |
 | `scratch_used` | How many bytes of the scratch arena are in use. The module adds to it, and each barrier sets it to 0. |
 | `ring` | Where the log ring begins. |
-| `ring_len` | How many records the log ring holds. |
-| `ring_head` | How many lines the module wrote since the instance started, the dropped lines included. |
-| `ring_tail` | How many records Bridge read since the instance started. |
+| `ring_len` | How many records the log ring holds: a power of 2. |
+| `ring_head` | How many lines the module wrote since the instance started, the dropped lines included. After 4294967295 it is 0. |
+| `ring_tail` | How many records Bridge read since the instance started. After 4294967295 it is 0. |
 | `queries` | Where the query slots begin: a `bridge_query_t` for each slot that `add_system` gave. |
 | `column_base` | Where `column_base` begins: a `uint32_t` for each table and each type that the module declared. |
 | `types` | How many types the module declared. |
@@ -145,7 +145,8 @@ Bridge writes it. The module writes only `scratch_used` and `ring_head`.
 Bridge writes `barriers`, `place`, `system`, `observer` and `access` before each dispatch.
 `system` is `0xFFFFFFFF`, and `observer` and `access` are 0, while no system runs, for example in `init`.
 
-Bridge writes `changes_left` when the instance starts, after each change that the module queues, and at the barrier that applies the changes.
+Bridge writes `changes_left` when the instance starts and after each change that the module queues.
+It also writes it at the barrier that applies the changes, and when an image gives the module a queue.
 A module can read it before an `attach`, a `detach` or a `destroy`.
 Thus the module can wait for the next barrier to make a change that does not fit, and its invocation does not fail.
 
@@ -730,6 +731,11 @@ The values are a copy. A write to them changes nothing in the world.
 
 If a cascade destroys an entity that the same barrier changed, the record holds the values that the change left.
 
+An unload takes its components away one after another, and then the ids that Bridge held ready for the module.
+Each of these steps counts as a barrier here: a record holds the value from the start of the step that took it.
+An entity that has no room to become a husk loses the component of a delete in a second step, after the others are destroyed.
+So the record of that entity holds 0 in each field of `bridge_ref_clear_t` that named one of the others.
+
 ## bridge_term_t
 
 A term is one component that a query asks for: a `bridge_term_t`.
@@ -802,7 +808,7 @@ Each column of each table holds the tick of its last change.
 A tick counts the levels of systems, the barriers and the toggles that the host turns.
 
 - A system that ran gives the number to each column that a term of `BRIDGE_WRITE` names, in each table of its spans. It does so also when it wrote no value.
-- A write term of `BRIDGE_TARGET_AND`, or of a table in a walk of a sparse set, writes tables that are in no span. The system gives the number to its column in each table.
+- A write term of `BRIDGE_TARGET_AND`, or of a table in a walk of a sparse set, writes tables that are in no span. The system gives the number to its column in each table. When its terms match no table, it gives none.
 - A change of an exclusive system can move a row that it wrote to a table off its walk. After such a change, each write term gives the number to its column in each table.
 - An attach marks the column that receives its value. A detach and a destroy give no number.
 - A row that moves gives the column where it arrives the larger of the two numbers.
@@ -1255,6 +1261,7 @@ A type that two modules declare is one item of the list. A reload takes the type
 
 The result is 0 if no type has that name or that index. A name with a zero byte is the name of no type.
 Else the result is the size of the description. A result above `out_len` writes nothing.
+A description of more than 4294967295 bytes gives that number, and no room holds it.
 
 Then the module calls again, with that much room. Thus a call with an `out_len` of 0 asks only for the size.
 To walk each type, a module calls with the index 0, 1 and on, until a result of 0.
@@ -1544,7 +1551,7 @@ At a reload, the new instance can declare a type with another layout or with ano
 If another loaded module declares the type, the reload fails, and the record names the other modules.
 To change such a type, reload every module that declares it as one list, or unload the others first.
 A declarer left out of the list blocks the change, and the record names it.
-If this module alone declares the type, Bridge moves its rows to the new layout: all of them, or none.
+If this module alone declares the type, or no module does, Bridge moves its rows to the new layout: all of them, or none.
 Bridge matches the fields by their names, and by the old names that the descriptor states: `docs/extern/bridge_schema.h.md`, *Renamed fields*.
 
 | Change | Result |
@@ -1562,9 +1569,16 @@ Bridge matches the fields by their names, and by the old names that the descript
 | A constant of an enum or a bitmask gone, or with another value | The reload fails. A constant added is nothing. |
 | An enum or a bitmask of another integer | The reload fails. |
 | A type of another kind | The reload fails. |
-| A type that a component of another module has a field of | The reload fails. |
+| A type that a component of another module has a field of, at any depth | The reload fails. |
+| A type that a component has a field of, when no new instance declares that component | The reload fails, unless no module holds the component any more. |
 
-Bridge also lays out again a component with a field of a type that changed.
+Bridge also lays out again a component with a field of a type that changed, when a new instance declares the component.
+
+A type stays after its last declarer goes, while another type has a field of it, or a module that found it holds it.
+If a field below such a type changes, a new instance must declare the type again, with the type of its field declared first. Else the reload fails, and the record names the type.
+The reason is that a description names the type of a field by its name, and that name gives the new layout. So a tool would read each value of a type that kept the old one wrong.
+A type that only the old instance found goes with it, and needs no declaration.
+
 The bytes that the compiler leaves between two fields are no value. A move to a new layout keeps them or clears them.
 A loss needs its name in `losses` of the config: `docs/extern/bridge.h.md`, *The losses*.
 Else the reload fails, and the record names each loss and how many rows hold it.
@@ -1647,7 +1661,6 @@ When a singleton or a direct-indexed type holds lists, its reason ends with `, a
 - `type '<type>' is a message, and holds a list, a string or a reference that clears or cascades`
 - `type '<type>' states on_destroy <item> here, and it was declared with <item>`
 - `type '<type>' states on_clone <item> here, and it was declared with <item>`
-- `out of memory: there was none for what it declares`
 - `out of memory: there was none for type '<type>'`
 - `out of memory: there was none for the descriptor of '<type>'`
 - `type '<type>' holds a reference that clears or cascades, and [budget] references is none`
@@ -1679,7 +1692,6 @@ When other modules declare the type, the reason of a layout ends with `. It is a
 
 - `queued: its room lies outside the scratch arena`
 - `queued: its room is not at a multiple of 8`
-An ask can also fail for want of memory, with the reason that `declare` writes for its slots.
 
 ### At a reload
 

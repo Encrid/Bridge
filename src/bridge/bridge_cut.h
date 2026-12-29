@@ -6,16 +6,12 @@
 #ifndef BRIDGE_CUT_H
     #define BRIDGE_CUT_H
 
-    #include <stdint.h>
-
     #ifdef BRIDGE_TEST_BUILD
-        #include "bridge_cuts.def"
-
-uint32_t bridge_cut_now(void);
+bool bridge_cut_is(const char *name);
 int bridge_cut_select(const char *name);
 const char *bridge_cut_name(void);
 
-        #define BRIDGE_CUT(n) (bridge_cut_now() == BRIDGE_CUT_ID_##n)
+        #define BRIDGE_CUT(n) bridge_cut_is(#n)
     #else
         #define BRIDGE_CUT(n) false
     #endif

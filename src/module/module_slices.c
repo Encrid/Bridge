@@ -5,22 +5,16 @@
 */
 #include <stdlib.h>
 
-#include "abi.h"
-#include "bridge_cut.h"
 #include "module.h"
 #include "schedule.h"
 
 static bool make_room(module_t *m)
 {
-    uint32_t most = m->w->max_types * !BRIDGE_CUT(slices_slots);
-
     m->workers = calloc(m->split - 1u, sizeof(*m->workers));
     if (!m->workers)
         return (false);
     m->w->worker_count += m->split - 1u;
-    return (abi_grow_slots(m, most + 1u)
-        && storage_make_writable(m->w->storage, m)
-        && !schedule_room_slices(m->w));
+    return (!schedule_room_slices(m->w));
 }
 
 int module_take_slices(module_t *m)

@@ -22,10 +22,17 @@
 ** phase after the image, and after a reload of the module. In a late world
 ** an observer finds, so the image holds a type that waits for a barrier. The
 ** peer then does not know the types, or asks for them too, or has their slots.
+** In 1 of 3 worlds the finds come after the image, and a delta takes them.
+** The module can have a grant to write the types. It asks to destroy an entity
+** of 1 type in each round: it goes only if the module may write that type and
+** has found it. A model of the finds tells which of them go, in each world.
 */
 constexpr uint32_t SOUGHT_TYPES = 4;
 constexpr uint32_t SOUGHT_ROUNDS = 4;
 constexpr uint32_t SOUGHT_WORLDS = 8;
+
+/* So often a module spawns the 64 ids that it holds. */
+constexpr uint32_t SOUGHT_CROWDS = 8;
 
 static const char FIRST[] = "pa:one@0.1.0";
 static const char SECOND[] = "pb:two@0.1.0";
@@ -45,6 +52,10 @@ typedef struct {
     bool near;
     bool late;
     uint32_t peer;
+    bool delta;
+    bool writes;
+    bool knows;
+    uint64_t doomed[SOUGHT_ROUNDS];
     bridge_edit_t e;
     uint32_t value;
 } sought_t;
@@ -97,7 +108,9 @@ static bool load_second(sought_t *s, uint32_t i, bool reload)
 {
     const plan_module_t b = { .identity = SECOND, .file = i ? "planned-four"
         : "planned-two", .reads = GRANTS, .read_count = SOUGHT_TYPES,
+        .grants = GRANTS, .grant_count = s->writes ? SOUGHT_TYPES : 0,
         .split = (uint8_t)s->split, .guarded = true, .state = state,
+        .failures = BRIDGE_NO_LIMIT,
         .reload = reload };
     plan_t p = {};
 
@@ -179,6 +192,36 @@ static bool judge_kept(const sought_t *s, uint32_t round, rules_try_t *t)
     return (true);
 }
 
+/*
+** The module asks to destroy the entity of the round, in one world. The barrier
+** of a phase with no find decides it, so only the finds before it count. An
+** entity that lost its only type with the module pa carries nothing, so it
+** goes too: docs/extern/bridge_abi.h.md, *destroy*.
+*/
+static bool ask_end(const sought_t *s, uint32_t i, uint32_t round,
+    rules_try_t *t)
+{
+    static uint32_t seen[2];
+    const bridge_edit_t e = { .kind = BRIDGE_EDIT_DESTROY,
+        .id = s->doomed[round] };
+    bridge_world_t *w = s->w[i].h.w;
+    const bool found = s->knows || s->early >> round % s->types & 1;
+    const bool goes = round > s->goes || (s->writes && found);
+    int is;
+
+    if (bridge_write(w, SECOND, &e, 1) == 1
+        || bridge_run_phase(w, "present"))
+        return (false);
+    is = bridge_read_value(w, e.id, plan_find_type(w, "pb:N"),
+        (bridge_buffer_t){});
+    seen[goes]++;
+    rules_need("a destroy of what the module may not write", seen[0]);
+    rules_need("a destroy that a find allows", seen[1]);
+    return ((is == BRIDGE_READ_DEAD) == goes || kept_fail(t, "world %u, round "
+        "%u: the destroyed entity reads %d, and the module %s destroy it", i,
+        round, is, goes ? "may" : "may not"));
+}
+
 static bool judge_round(sought_t *s, uint32_t round, rules_try_t *t)
 {
     uint32_t gave[2];
@@ -186,7 +229,8 @@ static bool judge_round(sought_t *s, uint32_t round, rules_try_t *t)
     bool ok = true;
 
     for (uint32_t i = 0; ok && i < 2; i++)
-        ok = (round != s->renews || load_second(s, i, true))
+        ok = ask_end(s, i, round, t)
+            && (round != s->renews || load_second(s, i, true))
             && (round != s->goes || !bridge_unload(s->w[i].h.w, FIRST))
             && run(s, i, &gave[i]) && !bridge_checksum(s->w[i].h.w, &sums[i])
             && judge_kept(s, round, t);
@@ -201,6 +245,7 @@ static bool judge_round(sought_t *s, uint32_t round, rules_try_t *t)
         return (kept_fail(t, "%u and %u phases before the image, round %u: "
             "the finds give %u slots, and %u in the peer", s->runs[0],
             s->runs[1], round, gave[0], gave[1]));
+    s->knows = true;
     return (sums[0] == sums[1] || kept_fail(t, "%u and %u phases before the "
         "image: the sums differ after the round %u", s->runs[0], s->runs[1],
         round));
@@ -228,11 +273,91 @@ static bool fill(sought_t *s, rules_try_t *t)
     return (ok || kept_fail(t, "no row: %s", plan_heard.error));
 }
 
+/* Gives each round an entity of 1 type, for the destroy of that round. */
+static bool fill_doomed(sought_t *s, rules_try_t *t)
+{
+    char name[] = "pa:T0";
+    bridge_world_t *w = s->w[0].h.w;
+    bridge_edit_t e = { .kind = BRIDGE_EDIT_ATTACH };
+    bool ok = !bridge_spawn(w, FIRST, s->doomed, SOUGHT_ROUNDS);
+
+    for (uint32_t i = 0; ok && i < SOUGHT_ROUNDS; i++) {
+        const uint32_t value = 1 + i % s->types;
+
+        name[4] = (char)('0' + i % s->types);
+        e.type = plan_find_type(w, name);
+        e.id = s->doomed[i];
+        e.value = &value;
+        ok = !bridge_write(w, FIRST, &e, 1);
+    }
+    return (ok || kept_fail(t, "no entity to destroy: %s",
+        plan_heard.error));
+}
+
+/*
+** The peer spawns more entities than the first world ever has, so the image
+** that it takes has fewer than its most.
+*/
+static bool crowd(const sought_t *s, rules_try_t *t)
+{
+    uint64_t ids[64];
+
+    for (uint32_t i = 0; i < SOUGHT_CROWDS; i++)
+        if (bridge_spawn(s->w[1].h.w, FIRST, ids, 64))
+            return (kept_fail(t, "no crowd: %s", plan_heard.error));
+    return (true);
+}
+
+/* The deltas with finds, and those of them over a reload. */
+static uint32_t deltas[2];
+
+/*
+** The module takes new ids, and then its first world reloads it. The delta
+** after that still holds the ids that came before the reload.
+*/
+static bool renew_first(sought_t *s, rules_rng_t *r, rules_try_t *t)
+{
+    uint64_t ids[8];
+    uint32_t gave;
+
+    if (s->kept || !rules_below(r, 3))
+        return (true);
+    s->knows = false;
+    deltas[1]++;
+    return ((!bridge_spawn(s->w[0].h.w, SECOND, ids, 1 + rules_below(r, 8))
+        && run(s, 0, &gave) && load_second(s, 0, true)) || kept_fail(t, "no reload for a delta: "
+        "%s", plan_heard.error));
+}
+
+/* The peer takes an image, and in a delta world the finds after it too. */
+static bool carry(sought_t *s, rules_rng_t *r, rules_try_t *t)
+{
+    const uint32_t runs = 1 + rules_below(r, 2);
+    uint32_t gave;
+    int64_t since;
+
+    if (!crowd(s, t) || !kept_carry(&s->w[0], &s->w[1], -1, t))
+        return (false);
+    if (!s->delta)
+        return (true);
+    since = bridge_read_tick(s->w[0].h.w);
+    for (uint32_t i = 0; i < runs; i++)
+        if (!run(s, 0, &gave))
+            return (kept_fail(t, "no phase for a delta: %s",
+                plan_heard.error));
+    s->knows = true;
+    deltas[0]++;
+    return (renew_first(s, r, t) && kept_carry(&s->w[0], &s->w[1], since, t));
+}
+
 /*
 ** The first world of each seed has a find that makes the lists longer in the
-** level of the slices.
+** level of the slices. In the second one, only the peer found types before the
+** image, so its module may not destroy what it could before. In the third one,
+** the observer finds a type in the last call before the image, and it had no
+** slot of it.
 */
-static bool try_world(sought_t *s, bool first, rules_rng_t *r, rules_try_t *t)
+static bool try_world(sought_t *s, uint32_t world, rules_rng_t *r, rules_try_t *t)
 {
     bool ok = true;
 
@@ -245,19 +370,37 @@ static bool try_world(sought_t *s, bool first, rules_rng_t *r, rules_try_t *t)
     s->kept = s->kept && !s->late;
     s->split = s->kept || s->late ? 0 : rules_below(r, 4);
     s->near = rules_below(r, 2);
-    if (first) {
+    if (!world) {
         s->kept = s->late = false;
         s->near = true;
         s->split = 2 + rules_below(r, 2);
         s->early &= ~1u;
     }
+    s->delta = !rules_below(r, 3);
+    s->writes = rules_below(r, 2);
     s->goes = rules_below(r, 2 * SOUGHT_ROUNDS);
     s->renews = s->kept ? UINT32_MAX : rules_below(r, 2 * SOUGHT_ROUNDS);
     for (uint32_t i = 0; i < 2; i++)
         s->runs[i] = rules_below(r, 3);
+    if (world == 1) {
+        s->early = 0;
+        s->late = s->delta = false;
+        s->writes = true;
+        s->runs[0] = 0;
+        s->runs[1] = 1 + rules_below(r, 2);
+    }
+    if (world == 2) {
+        s->early &= ~1u;
+        s->kept = s->delta = false;
+        s->late = true;
+        s->split = s->runs[0] = 0;
+        s->goes = 1 + s->goes % SOUGHT_ROUNDS;
+        s->renews = 1 + s->renews % SOUGHT_ROUNDS;
+    }
     for (uint32_t i = 0; ok && i < 2; i++)
         ok = open_world(s, i, t);
-    ok = ok && fill(s, t) && kept_carry(&s->w[0], &s->w[1], -1, t);
+    s->knows = s->runs[0] && !s->late;
+    ok = ok && fill_doomed(s, t) && fill(s, t) && carry(s, r, t);
     for (uint32_t k = 0; ok && k < SOUGHT_ROUNDS; k++)
         ok = judge_round(s, k, t);
     for (uint32_t i = 0; i < 2; i++)
@@ -273,8 +416,11 @@ bool rules_sought(rules_try_t *t)
 
     for (uint32_t i = 0; ok && i < SOUGHT_WORLDS; i++) {
         s = (sought_t){};
-        ok = try_world(&s, !i, &r, t) && rules_kept_orphan(i, t)
-            && rules_kept_alone((uint32_t)t->seed * SOUGHT_WORLDS + i, t);
+        ok = try_world(&s, i, &r, t) && rules_kept_orphan(i, t)
+            && rules_kept_alone((uint32_t)t->seed * SOUGHT_WORLDS + i, t)
+            && rules_kept_synced((uint32_t)t->seed * SOUGHT_WORLDS + i, t);
     }
+    rules_need("finds in a delta", deltas[0]);
+    rules_need("a delta over a reload", deltas[1]);
     return (ok);
 }

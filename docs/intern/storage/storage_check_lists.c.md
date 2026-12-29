@@ -9,7 +9,8 @@ A cell with `at` 0 keeps its items in the row, so its room must be the room of t
 A cell with another `at` must name the start of a block of the heap.
 The block must belong to the type and to the holder, and must hold `room` items.
 
-No two cells may name one block. The check marks each block that a cell names in `pad`, then sets each `pad` back to 0.
+No two cells may name one block. The check marks each block that a cell names in `pad`.
+The read of the next image sets each `pad` to 0 again, and no image holds it.
 Each block that no cell names must be a dying one. Else no barrier can free it.
 Without these checks, a barrier can read past the shared memory, or free the block of another value.
 

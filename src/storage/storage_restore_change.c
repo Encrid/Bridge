@@ -3,12 +3,16 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bridge_cut.h"
 #include "storage.h"
 #include "storage_read.h"
 
-static declared_type_t *find_declared(const module_t *m, uint32_t id,
+static declared_type_t *find_declared(const module_t *k, uint32_t id,
     bool *may)
 {
+    const bool cut = BRIDGE_CUT(change_worker);
+    const module_t *m = ((k->main != nullptr) & !cut) ? k->main : k;
+
     for (uint32_t i = 0; i < m->declared_count - m->found_count; i++) {
         if (m->declared[i]->type->id == id) {
             *may = m->may_write[i];
@@ -49,7 +53,6 @@ static void put_change(uint8_t *to, const change_t *ch,
         return;
     memcpy(to, ch, sizeof(*ch));
     memcpy(to + sizeof(*ch), payload, ch->size);
-    memset(to + sizeof(*ch) + ch->size, 0, (8u - ch->size % 8u) % 8u);
 }
 
 uint32_t storage_restore_change(const storage_t *r, module_t *m,

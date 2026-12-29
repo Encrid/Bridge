@@ -72,11 +72,7 @@ static void merge_entry(delta_merge_t *m)
     m->cur = v[1];
     pass_base(m, v[0] + 1u, true);
     pass_base(m, v[1], false);
-    if (v[1] == HEAP_TAIL)
-        pass_base(m, HEAP_TAIL, false);
-    if (v[1] == HEAP_TAIL)
-        m->left = 0;
-    else
+    if (v[1] != HEAP_TAIL)
         put_block(m, v);
 }
 

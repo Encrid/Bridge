@@ -11,7 +11,7 @@
 static uint64_t put_trigger(publish_t *p, const bridge_system_t *sys,
     uint32_t k, uint64_t rec)
 {
-    uint32_t size = sys->removed_size;
+    uint64_t size = sys->removed_size;
     bool other = BRIDGE_CUT(trigger_fields);
     bridge_trigger_t t = { sys->pending[k - (other & (k != 0))].id,
         sys->pending[k].events, 0 };

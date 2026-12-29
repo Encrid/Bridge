@@ -4,19 +4,9 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include "storage.h"
+#include "storage_clear.h"
 #include "storage_read.h"
 #include "storage_row_stamp.h"
-
-static void clear_table(storage_t *r, uint32_t t)
-{
-    r->tables[t] = (table_t){};
-    r->table_next[t] = 0;
-    memset(r->sets + (size_t)t * r->words, 0, 8u * r->words);
-    memset(r->columns + (size_t)t * r->type_room, 0, 4u * r->type_room);
-    forget_marks(r, t);
-    if (r->row_stamps)
-        r->row_stamps[t] = get_old_stamp(r);
-}
 
 static bool is_table_fit(const table_t *tab, uint32_t flags, uint32_t next,
     uint32_t high)
@@ -24,6 +14,9 @@ static bool is_table_fit(const table_t *tab, uint32_t flags, uint32_t next,
     if (flags > 7u || tab->keep_prev >= high || tab->keep_next >= high)
         return (false);
     if (tab->kept && (!tab->live || !tab->named || tab->room))
+        return (false);
+    if (!tab->kept && (tab->emptied | tab->keep_prev | tab->keep_next)
+        && !BRIDGE_CUT(table_links))
         return (false);
     if (tab->live)
         return (tab->rows <= tab->room && !next && (tab->rows || tab->kept));
@@ -88,12 +81,13 @@ void storage_restore_tables(storage_t *r, image_in_t *in)
         && v[1] < v[0] && v[2] < v[0] && v[3] < v[0],
         "its tables are more than [budget] tables"))
         return;
+    if (in->write && r->table_high < v[0])
+        r->table_high = v[0];
     for (uint32_t t = 1; t < v[0] && !in->why; t++)
         read_table(r, in, t, v[0]);
     if (!in->write)
         return;
-    for (uint32_t t = v[0]; t <= r->table_room; t++)
-        clear_table(r, t);
+    clear_rest(r, v[0], r->table_high);
     r->table_high = v[0];
     r->table_free = v[1];
     r->keep_head = v[2];

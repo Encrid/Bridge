@@ -167,6 +167,24 @@ static void make_phase(const levels_at_t *all, uint32_t n, uint32_t phase,
     close_matrix(x);
 }
 
+/*
+** A cycle names its first system in the order of the systems of the world:
+** docs/intern/schedule/schedule_check.c.md.
+*/
+static bool find_first(const levels_at_t *all, uint32_t n,
+    const levels_matrix_t *x, levels_refusal_t *no)
+{
+    uint32_t i = 0;
+
+    if (!find_cycle(x, no))
+        return (false);
+    while (i < n && !no->in[all[i].s->name])
+        i++;
+    memset(no->in, 0, sizeof(no->in));
+    no->in[all[i].s->name] = true;
+    return (true);
+}
+
 /* Tells if the pairs alone are good. If not, no has each name of a cycle. */
 bool levels_judge_pairs(const levels_pairs_t *p, levels_refusal_t *no)
 {
@@ -194,7 +212,7 @@ bool levels_judge(const levels_state_t *s, levels_refusal_t *no)
         snprintf(no->text, sizeof(no->text), "would run before itself %s: "
             "the [order] pairs and the orders that the modules state make a "
             "cycle", WHERE[phase]);
-        if (find_cycle(&x, no)
+        if (find_first(all, n, &x, no)
             || find_unordered(all, n, phase, by, no))
             return (false);
     }
@@ -203,14 +221,15 @@ bool levels_judge(const levels_state_t *s, levels_refusal_t *no)
 
 /*
 ** The names of the systems of a phase as they run on 1 thread: by the
-** longest chain before each, then by the list of the systems.
+** longest chain before each, then by the list of the systems. The tick moves 1
+** time at each level, and at each of the 2 barriers around an exclusive system.
+** The levels are those of all names.
 */
 uint32_t levels_sort(const levels_state_t *s, uint32_t phase,
-    uint32_t *names)
+    uint32_t *names, uint32_t *ticks, uint32_t *level)
 {
     levels_at_t all[LEVELS_NAMES];
     const uint32_t n = list(s, all);
-    uint32_t level[LEVELS_NAMES] = {};
     levels_matrix_t by[2] = {};
     levels_matrix_t x;
     uint32_t count = 0;
@@ -218,14 +237,22 @@ uint32_t levels_sort(const levels_state_t *s, uint32_t phase,
     add_pairs(&by[0], &s->pairs);
     add_before(&by[1], s);
     make_phase(all, n, phase, by, &x);
+    memset(level, 0, LEVELS_NAMES * sizeof(*level));
     for (uint32_t round = 0; round < LEVELS_NAMES; round++)
         for (uint32_t a = 0; a < LEVELS_NAMES; a++)
             for (uint32_t b = 0; b < LEVELS_NAMES; b++)
                 if (x.reach[a][b] && level[b] <= level[a])
                     level[b] = level[a] + 1;
-    for (uint32_t at = 0; at < LEVELS_NAMES; at++)
+    *ticks = 0;
+    for (uint32_t at = 0; at < LEVELS_NAMES; at++) {
+        const uint32_t before = count;
+
         for (uint32_t i = 0; i < n; i++)
-            if (all[i].s->phase == phase && level[all[i].s->name] == at)
+            if (all[i].s->phase == phase && level[all[i].s->name] == at) {
                 names[count++] = all[i].s->name;
+                *ticks += 2 * all[i].s->alone;
+            }
+        *ticks += count > before;
+    }
     return (count);
 }

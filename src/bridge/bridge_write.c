@@ -50,19 +50,16 @@ static int queue_all(module_t *m, const bridge_edit_t *edits, uint32_t count)
     uint64_t turn = m->turn;
     uint32_t i = 0;
 
-    m->refused = 0;
-    m->skipped = 0;
-    m->list_from = was[0];
     m->turn = TURN_LIFECYCLE | m->w->turns++;
     while (i < count && !queue_edit(m, edits ? &edits[i] : nullptr))
         i++;
     if (i == count) {
+        m->list_from = was[0];
         block_note_work(m->w, m);
         return (0);
     }
     m->queue_len = was[0];
     m->mark_count = was[1];
-    m->list_from = 0;
     m->turn = turn;
     block_write_room(m);
     return (1);
@@ -96,18 +93,16 @@ static int write_now(bridge_world_t *w, const char *identity,
 int bridge_write(bridge_world_t *w, const char *identity,
     const bridge_edit_t *edits, uint32_t count)
 {
-    bool owner;
-    int result = 1;
+    int result;
     uint32_t was[2];
 
-    if (!bridge_enter(w, &owner))
+    if (!bridge_own(w))
         return (1);
     was[0] = w->turns;
     was[1] = w->barriers;
-    if (owner)
-        result = write_now(w, identity, edits, count);
-    if (owner && result)
+    result = write_now(w, identity, edits, count);
+    if (result)
         bridge_give_turns(w, was[0], was[1]);
-    bridge_leave(w, owner);
+    bridge_leave(w, true);
     return (result);
 }

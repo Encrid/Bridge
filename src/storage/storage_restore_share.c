@@ -5,6 +5,7 @@
 */
 #include <stdlib.h>
 
+#include "bridge_cut.h"
 #include "storage.h"
 #include "storage_read.h"
 
@@ -31,8 +32,9 @@ static void read_range(bridge_world_t *w, image_in_t *in, module_t *m,
     uint32_t used;
 
     range.len = image_u32(in);
-    if (!image_check(in, range.at >= w->arena && (uint64_t)range.at
-        + range.len <= (uint64_t)w->arena + w->arena_len
+    if (!image_check(in, (range.len || BRIDGE_CUT(share_empty))
+        && range.at >= w->arena && (uint64_t)range.at + range.len
+        <= (uint64_t)w->arena + w->arena_len
         && ((range.at - w->arena) | range.len) % 8 == 0, "a share is outside "
         "the persistent arena"))
         return;
@@ -42,7 +44,6 @@ static void read_range(bridge_world_t *w, image_in_t *in, module_t *m,
         "of a share is outside the share"))
         used = v[2] - range.at;
     image_get(in, w->shared + range.at, used);
-    image_pad(in, (8u - used % 8u) % 8u);
     if (in->write)
         m->owned[i] = range;
 }

@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "abi_subscribe.h"
+#include "bridge_cut.h"
 
 static uint32_t get_mask_bytes(uint32_t terms)
 {
@@ -25,8 +26,8 @@ int abi_room_removed(subscribing_t *g)
         size += (s->term[i].size + 7ull) & ~7ull;
     }
     s->pending_room = (uint32_t)(g->m->spans_len / (sizeof(bridge_trigger_t)
-        + size));
-    s->removed_size = (uint32_t)size;
+        + size * !BRIDGE_CUT(removed_room)));
+    s->removed_size = size;
     s->removed = calloc(s->pending_room + 1, size);
     if (s->removed)
         return (0);
@@ -37,7 +38,7 @@ int abi_room_removed(subscribing_t *g)
 static void write_olds(const bridge_system_t *s, uint8_t *at,
     const uint32_t *olds)
 {
-    uint32_t put = get_mask_bytes(s->terms);
+    uint64_t put = get_mask_bytes(s->terms);
     uint32_t size;
 
     for (uint32_t i = 0; i < s->terms; i++) {
@@ -45,7 +46,7 @@ static void write_olds(const bridge_system_t *s, uint8_t *at,
         if (olds[i])
             memcpy(at + put, s->m->w->shared + olds[i], size);
         at[i / 8] |= (uint8_t)((olds[i] != 0) << (i % 8));
-        put += (size + 7u) & ~7u;
+        put += (size + 7ull) & ~7ull;
     }
 }
 

@@ -10,7 +10,6 @@
 int abi_apply_now(module_t *m, int refused)
 {
     const bridge_system_t *run = m->running;
-    bridge_header_t *h = (bridge_header_t *)m->priv;
 
     if (refused || !run || !run->exclusive)
         return (refused);
@@ -21,7 +20,6 @@ int abi_apply_now(module_t *m, int refused)
     block_apply(m->w, false);
     if (run->filters)
         storage_filter_spans(m->w->storage, run);
-    h->access = m->access_at + run->slot * m->declared_count;
     return (0);
 }
 

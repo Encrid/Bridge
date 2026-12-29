@@ -24,7 +24,7 @@ void plan_hear([[maybe_unused]] void *ud, const bridge_record_t *r)
     if (plan_heard.count >= PLAN_HEARD)
         return;
     *k = (plan_record_t){ .arg = { r->arg[0], r->arg[1] }, .place = r->place,
-        .barriers = r->barriers, .len = (uint32_t)r->len,
+        .barriers = r->barriers, .ended = plan_ended, .len = (uint32_t)r->len,
         .level = r->level };
     snprintf(k->text, sizeof(k->text), "%.*s", (int)r->len, r->text);
     snprintf(k->system, sizeof(k->system), "%s", r->system ? r->system
@@ -51,6 +51,16 @@ bool plan_said(const char *text)
     return (found);
 }
 
+/* The records whose text holds this one. */
+uint32_t plan_count_text(const char *text)
+{
+    uint32_t n = 0;
+
+    for (uint32_t i = 0; i < plan_heard.count && i < PLAN_HEARD; i++)
+        n += strstr(plan_heard.r[i].text, text) != nullptr;
+    return (n);
+}
+
 /* Counts the records of text, of a module whose identity starts so. */
 uint32_t plan_count_said(const char *text, const char *identity)
 {
@@ -60,6 +70,42 @@ uint32_t plan_count_said(const char *text, const char *identity)
         n += !strcmp(plan_heard.r[i].text, text) && !strncmp(
             plan_heard.r[i].identity, identity, strlen(identity));
     return (n);
+}
+
+/* How often an observer tells the leave of an entity, and the last name. */
+uint32_t plan_find_told(const plan_heard_t *h, const char *told, uint64_t id,
+    uint32_t *name)
+{
+    uint32_t n = 0;
+
+    for (uint32_t i = 0; i + 1 < h->count && i + 1 < PLAN_HEARD; i++) {
+        if (strcmp(h->r[i].text, told) || h->r[i].arg[1] != (uint32_t)id)
+            continue;
+        *name = h->r[i + 1].arg[1];
+        n++;
+    }
+    return (n);
+}
+
+/*
+** Reads the type that a field needs from the text of a refusal. The text names
+** it without its namespace, if that is the one of the type with the field.
+*/
+bool plan_read_missing(const char *text, char *name, size_t len)
+{
+    const char *of = strstr(text, "type '");
+    const char *field = strstr(text, "its descriptor says '");
+    char space[128];
+    char bare[128];
+
+    if (!of || !field || sscanf(of, "type '%127[^':]", space) != 1
+        || sscanf(field, "its descriptor says '%127[^']", bare) != 1)
+        return (false);
+    if (strchr(bare, ':'))
+        (void)snprintf(name, len, "%s", bare);
+    else
+        (void)snprintf(name, len, "%s:%s", space, bare);
+    return (true);
 }
 
 void plan_add(plan_t *p, const char *format, ...)

@@ -46,19 +46,32 @@ typedef struct {
     uint32_t run;
 } planned_turns_t;
 
+/* The barriers of the header that the module saw. They never go back. */
+typedef struct {
+    uint32_t queued;
+    uint32_t drained;
+    uint32_t told[PLANNED_WATCHERS];
+} planned_noted_t;
+
 typedef struct {
     uint32_t types[PLANNED_MOST];
     uint32_t sizes[PLANNED_MOST];
     uint32_t aligns[PLANNED_MOST];
-    uint32_t counted[2];
+    uint32_t counted[3];
     uint32_t layouts[PLANNED_MOST];
+    const uint8_t *home;
+    uint32_t kinds[PLANNED_MOST];
+    bool refs[PLANNED_MOST];
+    bool nested[PLANNED_MOST];
     bool sparse[PLANNED_MOST];
     bool plain[PLANNED_MOST];
     bool sliced[PLANNED_MOST];
+    bool alone[PLANNED_MOST];
     uint32_t type_count;
     uint32_t systems[PLANNED_MOST];
     uint32_t drops[PLANNED_MOST];
     uint32_t adds[PLANNED_MOST];
+    bool copies[PLANNED_MOST];
     uint32_t answers[PLANNED_MOST];
     uint32_t system_count;
     uint32_t policy;
@@ -73,18 +86,20 @@ typedef struct {
     bool follows;
     bool lists[PLANNED_MOST];
     bridge_term_t stated[8];
-    bridge_term_t asked[PLANNED_MOST][8];
-    uint32_t asked_count[PLANNED_MOST];
+    bridge_term_t asked[PLANNED_MOST + PLANNED_WATCHERS][8];
+    uint32_t asked_count[PLANNED_MOST + PLANNED_WATCHERS];
     uint32_t watchers[PLANNED_WATCHERS];
     uint32_t attach[PLANNED_WATCHERS];
     uint32_t hears[PLANNED_WATCHERS];
     bool valued[PLANNED_WATCHERS];
     uint32_t watcher_count;
     uint32_t term_size;
+    uint32_t repeats;
     planned_call_t calls[PLANNED_CALLS];
     uint32_t call_count;
     uint32_t raw_count;
     uint32_t actor_count;
+    uint32_t actors[PLANNED_WATCHES];
     uint32_t runs[PLANNED_ACTORS];
     uint64_t made[PLAYED_MADE];
     uint32_t made_count;
@@ -95,7 +110,7 @@ typedef struct {
     uint64_t doomed;
     uint64_t target;
     uint32_t room;
-    uint32_t queued;
+    planned_noted_t noted;
     uint32_t lines_raw[PLANNED_LINES][5];
     uint32_t line_count;
     uint32_t line_run;
@@ -122,6 +137,7 @@ void planned_find(const test_api_t *api, planned_line_t *l);
 void planned_set_seek(const test_api_t *api, planned_line_t *l);
 void planned_seek(const test_api_t *api);
 void planned_say_head(const test_api_t *api, bool words);
+void planned_say_owned(const test_api_t *api);
 void planned_add_lines(const test_api_t *api, planned_line_t *l);
 void planned_put_lines(const test_api_t *api);
 void planned_set_late(const test_api_t *api, planned_line_t *l);
@@ -151,7 +167,15 @@ void planned_tell(const test_api_t *api, uint32_t watcher);
 void planned_write_share(const test_api_t *api);
 void planned_queue(const test_api_t *api);
 bool planned_see(const test_api_t *api, uint32_t k);
+bool planned_see_access(const test_api_t *api, uint32_t k);
+bool planned_see_table(const test_api_t *api);
+bool planned_see_room(const test_api_t *api);
+void planned_flip_item(const test_api_t *api, uint8_t *list);
+bool planned_see_share(const test_api_t *api, uint32_t at, uint32_t len);
+bool planned_see_scratch(const test_api_t *api, uint32_t k);
 uint32_t planned_count_carriers(const test_api_t *api);
+void planned_say_living(const test_api_t *api);
+void planned_say_seen(const test_api_t *api, uint32_t k);
 void planned_say(const test_api_t *api, const char *text, uint32_t a0,
     uint32_t a1);
 

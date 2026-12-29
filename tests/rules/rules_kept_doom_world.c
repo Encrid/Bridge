@@ -5,7 +5,9 @@
 */
 #include <stdlib.h>
 
+#include "played.h"
 #include "rules_kept_doom.h"
+#include "rules_spoiled.h"
 
 constexpr uint32_t DOOM_SECTION = 6;
 
@@ -14,81 +16,210 @@ static const enum bridge_storage KEPTS[3] = { BRIDGE_TABLE,
 
 static void lay_table(host_t *h, [[maybe_unused]] void *ud)
 {
-    h->cfg.budget.tables = 1;
+    h->cfg.budget.tables = 2;
     h->cfg.budget.sparse_sets = BRIDGE_NONE;
+}
+
+/* The actor of a plan that makes its calls in shutdown. */
+constexpr uint32_t DOOM_ENDS = 7;
+
+/* An entity that lives and names a dead one in a field of cascade. */
+static bool is_late(const doom_t *s, uint32_t e)
+{
+    bool late = false;
+
+    for (uint32_t k = 0; k < DOOM_TYPES; k++)
+        late = late || (s->has[e][k] && s->names[e][k][1]
+            && s->state[s->names[e][k][1] - 1] == DOOM_DEAD);
+    return (late && s->state[e] == DOOM_ALIVE);
+}
+
+/*
+** The end of an instance gives a value of zero of type 1 to each entity. The 2
+** instances share their memory, so both plans state it.
+*/
+static void add_calls(plan_t *p)
+{
+    for (uint32_t e = 0; e < DOOM_ENTITIES; e++) {
+        plan_add(p, "i 1,%u", e + 1);
+        plan_add(p, "c %u 1 %u,%u,1,0", DOOM_ENDS, (uint32_t)PLAYED_ATTACH,
+            e + 1);
+    }
+}
+
+/* The module, or its reload in the world s, whose type 0 has a field more. */
+static int load(plan_world_t *w, const uint32_t *kept, const doom_t *s)
+{
+    static const char DESC[] = "{ bridge_ref_clear_t a; "
+        "bridge_ref_cascade_t b; }";
+    static const char MORE[] = "{ bridge_ref_clear_t a; "
+        "bridge_ref_cascade_t b; uint64_t c; }";
+    const plan_module_t m = { .identity = doom_module, .file = "planned",
+        .spawns = DOOM_ENTITIES + 1, .failures = 99, .reload = s != nullptr,
+        .guarded = w->set != nullptr };
+    plan_t p = {};
+
+    plan_add(&p, "t 1 %u %u 8 pa:T0 %s", kept[0], s ? 24 : 16, s
+        ? MORE : DESC);
+    plan_add(&p, "t 9 %u 16 8 pa:T1 %s", kept[1], DESC);
+    plan_add(&p, "t 1 %u 16 8 pa:T2 %s", kept[2], DESC);
+    plan_add(&p, "t 1 %u 4 4 pa:Fill { uint32_t v; }", BRIDGE_TABLE);
+    plan_add(&p, "o %u 0.1.1 - - -", (uint32_t)BRIDGE_ON_LEAVE);
+    if (w->set)
+        add_calls(&p);
+    return (plan_load(w, &p, &m));
 }
 
 static bool open_one(plan_world_t *w, const uint32_t *kept, rules_try_t *t)
 {
-    static const char DESC[] = "{ bridge_ref_clear_t a; "
-        "bridge_ref_cascade_t b; }";
-    const plan_module_t m = { .identity = doom_module, .file = "planned",
-        .spawns = DOOM_ENTITIES };
-    plan_t p = {};
-
-    plan_add(&p, "t 1 %u 16 8 pa:T0 %s", kept[0], DESC);
-    plan_add(&p, "t 9 %u 16 8 pa:T1 %s", kept[1], DESC);
-    plan_add(&p, "o %u 0.1.1 - - -", (uint32_t)BRIDGE_ON_LEAVE);
     w->wide = true;
-    return ((!plan_open(w) && !plan_load(w, &p, &m))
+    return ((!plan_open(w) && !load(w, kept, nullptr))
         || kept_fail(t, "no world: %s", plan_heard.error));
 }
 
-/* Opens a world and its peer, with random storage layouts of both types. */
+/* An entity of another type takes the second table of a world that lacks room. */
+static bool take_table(doom_t *s)
+{
+    static const uint32_t value = 7;
+    bridge_edit_t e = { BRIDGE_EDIT_ATTACH, plan_find_type(s->w.h.w,
+        "pa:Fill"), 0, &value };
+
+    if (!s->lacks)
+        return (true);
+    if (bridge_spawn(s->w.h.w, doom_module, &s->filler, 1))
+        return (false);
+    e.id = s->filler;
+    return (!bridge_write(s->w.h.w, doom_module, &e, 1));
+}
+
+/*
+** The second table is free again, and the type 0 gets a field more. Then each
+** entity that stayed with a dead name in a field of cascade becomes a husk, as
+** the reload takes up its references again. The backend keeps the old instance
+** to the end of the reload. The entity is a husk before the changes of the
+** old instance apply, so its value of type 1 stays. Each other entity takes the
+** value of zero that the old instance gives.
+*/
+bool doom_reload(doom_t *s, uint32_t *late, rules_try_t *t)
+{
+    static const uint32_t KEPT[DOOM_TYPES] = { BRIDGE_TABLE, BRIDGE_TABLE,
+        BRIDGE_DIRECT_INDEXED };
+    const bridge_edit_t gone = { .kind = BRIDGE_EDIT_DESTROY,
+        .id = s->filler };
+    uint64_t was[DOOM_ENTITIES][2] = {};
+    uint64_t now[2];
+    bool dies;
+
+    for (uint32_t e = 0; e < DOOM_ENTITIES; e++)
+        (void)bridge_read_value(s->w.h.w, s->ids[e], s->types[1],
+            (bridge_buffer_t){ was[e], sizeof(was[e]) });
+    if (bridge_write(s->w.h.w, doom_module, &gone, 1)
+        || load(&s->w, KEPT, s))
+        return (kept_fail(t, "no reload: %s", plan_heard.error));
+    s->types[0] = plan_find_type(s->w.h.w, "pa:T0");
+    s->types[1] = plan_find_type(s->w.h.w, "pa:T1");
+    for (uint32_t e = 0; e < DOOM_ENTITIES; e++) {
+        if (s->state[e] != DOOM_ALIVE || !s->has[e][0])
+            continue;
+        dies = is_late(s, e);
+        *late += dies;
+        if (bridge_read_value(s->w.h.w, s->ids[e], s->types[0],
+            (bridge_buffer_t){}) != !dies || bridge_read_value(s->w.h.w,
+            s->ids[e], s->types[1], (bridge_buffer_t){ now, sizeof(now) })
+            != 1 || now[1] != (dies ? was[e][1] : 0))
+            return (kept_fail(t, "after a reload, entity %u is %s husk, or "
+                "names %llx after %llx", e, dies ? "no" : "a",
+                (unsigned long long)now[1], (unsigned long long)was[e][1]));
+    }
+    return (true);
+}
+
+/* Opens a world and its peer, with random storage layouts of the types. */
 bool doom_open(doom_t *s, rules_rng_t *r, rules_try_t *t)
 {
-    const uint32_t kept[2] = { KEPTS[s->lacks ? 0 : rules_below(r, 3)],
-        KEPTS[s->lacks ? 0 : rules_below(r, 3)] };
+    const uint32_t kept[DOOM_TYPES] = {
+        KEPTS[s->lacks ? 0 : rules_below(r, 3)],
+        KEPTS[s->lacks ? 0 : rules_below(r, 3)],
+        KEPTS[s->lacks ? 2 : rules_below(r, 3)] };
 
     s->w.set = s->lacks ? lay_table : nullptr;
     s->peer.set = s->w.set;
     if (!open_one(&s->peer, kept, t) || !open_one(&s->w, kept, t))
         return (false);
-    if (bridge_spawn(s->w.h.w, doom_module, s->ids, DOOM_ENTITIES))
+    if (bridge_spawn(s->w.h.w, doom_module, s->ids, DOOM_ENTITIES)
+        || !take_table(s) || s->ids[0] != (1ull << 32 | 1))
         return (kept_fail(t, "no entities: %s", plan_heard.error));
     s->types[0] = plan_find_type(s->w.h.w, "pa:T0");
     s->types[1] = plan_find_type(s->w.h.w, "pa:T1");
+    s->types[2] = plan_find_type(s->w.h.w, "pa:T2");
     return (true);
 }
 
-/* The entries of an image: their count, then 32 bytes for each, from 1. */
-static uint32_t *find_entries(rules_bytes_t b)
-{
-    uint64_t at = 0;
-
-    (void)rules_section(b, DOOM_SECTION, &at);
-    return ((uint32_t *)(void *)(b.at + at + 16));
-}
-
 /*
-** Gives the entry of a holder of 1 type the id of the other type. The ids of
-** both types are in the entries.
+** Gives the entry of a holder of type 0 or 1 alone the id of the other type.
+** The ids of both types are in the entries of the holders without type 2.
 */
 static bool spoil(const doom_t *s, rules_bytes_t b)
 {
-    uint32_t *refs = find_entries(b);
-    uint32_t *p;
-    uint32_t low = UINT32_MAX;
-    uint32_t high = 0;
+    uint64_t len;
+    /* The count of the entries, then 32 bytes for each, from 1. */
+    uint32_t *refs = spoil_body(b, DOOM_SECTION, &len);
+    uint32_t ids[2] = { UINT32_MAX, 0 };
     bool done = false;
 
-    for (uint32_t e = 1; e < refs[0]; e++) {
-        p = refs + 4 + 8ull * (e - 1);
-        if (p[3] == UINT32_MAX)
-            continue;
-        low = p[3] < low ? p[3] : low;
-        high = p[3] > high ? p[3] : high;
-    }
-    for (uint32_t i = 0; low < high && i < DOOM_ENTITIES; i++)
-        for (uint32_t e = 1; e < refs[0]; e++) {
-            p = refs + 4 + 8ull * (e - 1);
-            if (p[3] == UINT32_MAX || p[2] != (uint32_t)s->ids[i]
-                || s->has[i][0] == s->has[i][1])
+    for (uint32_t i = 0; i < 2 * DOOM_ENTITIES; i++) {
+        const uint32_t k = i % DOOM_ENTITIES;
+        const bool swaps = i >= DOOM_ENTITIES && ids[0] < ids[1]
+            && s->has[k][0] != s->has[k][1];
+
+        for (uint32_t e = 1; !s->has[k][2] && e < refs[0]; e++) {
+            uint32_t *p = refs + 4 + 8ull * (e - 1);
+
+            if (p[3] == UINT32_MAX || p[2] != (uint32_t)s->ids[k])
                 continue;
-            p[3] = low + high - p[3];
-            done = true;
+            ids[0] = p[3] < ids[0] ? p[3] : ids[0];
+            ids[1] = p[3] > ids[1] ? p[3] : ids[1];
+            p[3] = swaps ? ids[0] + ids[1] - p[3] : p[3];
+            done |= swaps;
         }
+    }
     return (done);
+}
+
+/*
+** Each entity takes the values that it has. No name changes, so no entry does,
+** and the delta states no run of entries and no page of their heads.
+*/
+bool doom_keep(const doom_t *s, rules_try_t *t)
+{
+    uint64_t values[DOOM_ENTITIES * DOOM_TYPES][2];
+    bridge_edit_t edits[DOOM_ENTITIES * DOOM_TYPES];
+    const int64_t since = bridge_read_tick(s->w.h.w);
+    const uint32_t *refs;
+    rules_bytes_t b;
+    uint64_t len;
+    uint32_t n = 0;
+    bool ok;
+
+    for (uint32_t i = 0; i < DOOM_ENTITIES * DOOM_TYPES; i++) {
+        const uint64_t id = s->ids[i / DOOM_TYPES];
+        const uint32_t type = s->types[i % DOOM_TYPES];
+
+        if (bridge_read_value(s->w.h.w, id, type, (bridge_buffer_t){
+            values[n], sizeof(values[n]) }) != 1)
+            continue;
+        edits[n] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, type, id, values[n] };
+        n++;
+    }
+    if (bridge_write(s->w.h.w, doom_module, edits, n))
+        return (kept_fail(t, "no value again: %s", plan_heard.error));
+    b = rules_take(s->w.h.w, since);
+    refs = b.len > 0 ? spoil_body(b, DOOM_SECTION, &len) : nullptr;
+    ok = refs && (refs[0] < 2 || (refs[3] == 1 && !refs[4] && !refs[5]));
+    ok = ok || kept_fail(t, "the names are the same, and the delta has %u "
+        "runs of entries", refs ? refs[4] : 0);
+    free(b.at);
+    return (ok);
 }
 
 /*

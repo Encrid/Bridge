@@ -192,16 +192,24 @@ bool rules_swaps(rules_try_t *t)
     static swaps_t s;
     static uint32_t seen[2];
     rules_rng_t r = { t->seed ^ 0x510e527fade682d1ull };
+    rules_rng_t back = { t->seed ^ 0x9b05688c2b3e6c1full };
     bool ok = true;
 
+    plan_room.leaves = true;
     for (uint32_t i = 0; ok && i < SWAPS_WORLDS; i++) {
         s = (swaps_t){};
         draw(&s, &r);
         ok = try_world(&s, i % 4 == 0, seen, t);
     }
+    for (uint32_t i = 0; ok && i < 6; i++)
+        ok = rules_kept_reused(6 * (uint32_t)t->seed + i, t)
+            && rules_kept_undone(6 * (uint32_t)t->seed + i, &back, t)
+            && (i || rules_kept_twin(&back, t));
     for (uint32_t i = 0; ok && i < SWAPS_GROUPS; i++)
-        ok = rules_kept_group(&r, t) && rules_kept_held(&r, t)
-            && rules_kept_laid(&r, t);
+        ok = rules_kept_group(i, &r, t) && rules_kept_held(&r, t)
+            && (i || (rules_kept_grouped(&r, t)
+                && rules_kept_spread(&r, t)))
+            && rules_kept_laid(&r, t) && (i % 2 || rules_kept_deep(i / 2, &r, t));
     rules_need("a reload with too few references", seen[0]);
     rules_need("a reload that uses each reference", seen[1]);
     return (ok);

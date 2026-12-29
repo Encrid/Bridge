@@ -123,11 +123,13 @@ def main():
     folders = [argument for argument in sys.argv[1:] if argument != '--check']
     if not folders:
         sys.exit('deps.py: name the folder of a build')
-    built = Path(folders[0])
+    named = Path(folders[0])
+    alone = named.is_file()
+    built = named.parent if alone else named
     check = '--check' in sys.argv[1:]
     if built.name.endswith('-debug') and check:
         return print('a debug build is not what ships: its imports are not held to the list')
-    found = [p for p in sorted(built.glob('bridge.*')) if p.suffix in ('.dll', '.so', '.dylib')]
+    found = [named] if alone else [p for p in sorted(built.glob('bridge.*')) if p.suffix in ('.dll', '.so', '.dylib')]
     if not found:
         sys.exit('deps.py: no library bridge in %s' % built.as_posix())
     system, processor, imported = imports(found[0])

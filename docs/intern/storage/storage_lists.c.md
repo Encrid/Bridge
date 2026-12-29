@@ -25,5 +25,5 @@ A value that goes sets its cells to zero. So a cell of a holder with no value is
 | `storage_take_list_cells` | Takes the block of the cells of a type with lists. False when `[budget] columns` has no room: the block is longer than the region, or no gap fits it. |
 | `storage_set_lists` | Gives the list of the fields to a type, and writes its record and its fields into its block. |
 | `storage_find_list` | The list field whose head is at `at`. Each caller gives an offset of a list: `resize` checks it, and a reload keeps each list. |
-| `storage_forget_fields` | Frees the lists of fields of a type that goes, marks each of its blocks, and frees the block of its cells. |
+| `storage_forget_fields` | Frees the lists of fields of a type that goes, marks each of its blocks, and frees the block of its cells. A type that is not made has that block before it has its lists. |
 | `storage_doom_lists` | Marks the block of each list of an entity whose cell has an `at` that is not 0, and sets each cell to zero. Stamps the list cells of the type. Each caller gives an entity that holds the type: the barrier marks before it moves the rows. |

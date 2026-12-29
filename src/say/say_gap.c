@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "bridge_cut.h"
 #include "say.h"
 
 constexpr size_t SAY_GAP_LINE = 512;
@@ -37,7 +38,7 @@ static void put_held(char *text, size_t room, const say_gap_t *g, bool last)
     if (g->sum && last)
         snprintf(text + len, room - len, ": %llu in %u records held back "
             "since the last of these lines", sum, g->held);
-    else if (g->sum)
+    else if (g->sum && !BRIDGE_CUT(gap_sum))
         snprintf(text + len, room - len, ", and %llu more in %u records "
             "held back", sum, g->held);
     else

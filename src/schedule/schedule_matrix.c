@@ -6,6 +6,7 @@
 #include <stdlib.h>
 
 #include "bits.h"
+#include "bridge_cut.h"
 #include "schedule.h"
 
 bool schedule_init_matrix(schedule_matrix_t *m, uint32_t n)
@@ -32,8 +33,9 @@ void schedule_add_edge(schedule_matrix_t *m, uint32_t i, uint32_t j)
 void schedule_join_through(schedule_matrix_t *m, uint32_t k)
 {
     const uint64_t *via = &m->bits[(size_t)k * m->words];
+    const uint32_t words = BRIDGE_CUT(matrix_word) ? 1 : m->words;
 
     for (uint32_t i = 0; i < m->n; i++)
         if (schedule_reaches(m, i, k))
-            bits_or(&m->bits[(size_t)i * m->words], via, m->words);
+            bits_or(&m->bits[(size_t)i * m->words], via, words);
 }

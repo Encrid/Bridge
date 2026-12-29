@@ -3,7 +3,6 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
-#include <stdarg.h>
 #include <stdio.h>
 
 #include "rules_area_world.h"
@@ -26,27 +25,19 @@ static const rules_entry_t WORLD_RULES[] = {
     { "listed", rules_listed },
     { "stated", rules_stated },
     { "slices", rules_slices },
-    { "cuts", rules_cuts },
+    { "cuts-first", rules_cuts_first },
+    { "cuts-second", rules_cuts_second },
+    { "cuts-third", rules_cuts_third },
     { "guarded", rules_guarded },
-    { "fenced", rules_fenced }
+    { "fenced", rules_fenced },
+    { "hedged", rules_hedged },
+    { "walled", rules_walled }
 };
 
 uint32_t rules_area_world(const rules_entry_t **rules)
 {
     *rules = WORLD_RULES;
     return ((uint32_t)(sizeof(WORLD_RULES) / sizeof(*WORLD_RULES)));
-}
-
-bool world_fail(rules_try_t *t, const char *format, ...)
-{
-    va_list args;
-
-    if (t->why[0])
-        return (false);
-    va_start(args, format);
-    vsnprintf(t->why, sizeof(t->why), format, args);
-    va_end(args);
-    return (false);
 }
 
 void world_set_host(host_t *h)
@@ -67,7 +58,7 @@ bool world_alone(world_run_t *a, world_table_t *t, uint32_t kind,
     world_set_host(&h);
     h.cfg.budget.heap = heap;
     a->h.w = bridge_create(&h.cfg, h.sink, nullptr);
-    ok = a->h.w ? world_try(a, t, kind) : world_fail(a->t, "%s: no world: "
+    ok = a->h.w ? world_try(a, t, kind) : kept_fail(a->t, "%s: no world: "
         "%s", WORLD_KIND[kind], world_heard());
     if (a->h.w)
         (void)bridge_destroy(a->h.w);

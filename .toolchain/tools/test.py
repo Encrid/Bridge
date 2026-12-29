@@ -39,7 +39,11 @@ SHELL_CRASHES = tuple(128 + signal for signal in (4, 5, 6, 7, 8, 10, 11, 31))
 FATAL_EXIT = 0x40000015
 PANIC_EXIT = 3
 PANIC = re.compile(r'thread \d+ panic: ')
+UNSTARTED_ENDS = (126, 127, 0xC000007B, 0xC0000135, 0xC0000139)
+UNSTARTED = re.compile(r"error while loading shared libraries:|Library not loaded:|can't open file .+: \[Errno ")
 NONE = 'has no result'
+UNENDED = 'did not end in '
+UNCLAIMED = ': not claimed: '
 RUN = time.strftime('%Y%m%d-%H%M%S') + '-%d-%s' % (os.getpid(), os.urandom(4).hex())
 
 
@@ -198,6 +202,10 @@ def abnormal(code):
 
 def killed_by(code):
     return code in KILLED or 128 - code in KILLED
+
+
+def unstarted(code, said):
+    return code in UNSTARTED_ENDS or code != 0 and bool(UNSTARTED.search(said))
 
 
 def crashed(code, said):
@@ -497,6 +505,8 @@ def judged(config, group, broken, run):
     code = ends[0][0]
     if killed_by(code) and not end_claimed(claims[0], code):
         return False, '%s: the command ended with %s' % (NONE, status(code)), ends
+    if broken and any(unstarted(end, said) for end, said in ends):
+        return False, ABSENT % ', '.join(status(end) for end, said in ends if unstarted(end, said)), ends
     crash = crash_of(run)
     if crash:
         return False, crash, ends
@@ -505,6 +515,8 @@ def judged(config, group, broken, run):
     refused = unclaimed(config, '\n'.join(said for _, said in ends), named_of(claims, mine) + mine[MEANT])
     if refused and not (broken and held):
         return False, (ONLY if broken else UNNAMED) % refused[0], ends
+    if broken and not held and code and not mine[CRASHES] and not any(said.strip() for _, said in ends):
+        return False, SILENT % status(code), ends
     return varied(held, broken, claims[:1], ends[0][1], mine.get('seeds')) + (ends,)
 
 
@@ -514,11 +526,9 @@ def unended(claims):
 
 def stopped(config, run):
     ends, _, mine = run
-    if mine[WROTE]:
-        return 'wrote into the build output %s' % ', '.join(mine[WROTE])
-    if any(end is None for end, _ in ends):
-        return 'did not end in %d seconds' % config['test']['timeout']
-    return None
+    late = UNENDED + '%d seconds' % config['test']['timeout'] if any(end is None for end, _ in ends) else ''
+    wrote = 'wrote into the build output %s' % ', '.join(mine[WROTE]) if mine[WROTE] else ''
+    return ', and '.join(one for one in (late, wrote) if one) or None
 
 
 def answered(config, group, broken, run, rows, order):
@@ -632,19 +642,42 @@ def copies_of(case, copies):
     return 1 if case.get('alone') else copies
 
 
+def twins_of(rows, flipped):
+    first = {}
+    return [at if at in flipped else first.setdefault(repr((row['in'], row['claims'])), at)
+            for at, row in enumerate(rows)]
+
+
+def spared_of(rows, flipped, met):
+    trues = {at: repr((row['in'], row['claims'])) for at, row in enumerate(rows) if at not in flipped}
+    needed = {given for given in trues.values() if any((one, given) not in met for one in flipped)}
+    met.update((one, given) for one in flipped for given in needed)
+    return frozenset(at for at, given in trues.items() if given not in needed)
+
+
+def folded(run, rows, flipped, spared=frozenset()):
+    twins = twins_of(rows, flipped)
+    taken = sorted(flipped) + sorted(set(twins) - flipped - spared)
+    found, ends, tail = run([rows[at] for at in taken], frozenset(taken.index(at) for at in flipped))
+    return [(True, 'ran in another world') if at in spared else found[taken.index(at)] for at in twins], ends, [(line, frozenset(taken[at] for at in named))
+                                                            for line, named in tail]
+
+
 def masked(config, values, outputs, group, where, case, copies, counted, failing):
-    rows, forward, kept = case['rows'], list(range(len(case['rows']))), {}
+    rows, kept, met = case['rows'], {}, set()
     count = copies_of(case, copies)
 
-    def world(flipped):
-        if flipped not in kept:
-            kept[flipped] = raced(config, values, outputs, group, '%s/world_%d' % (where, len(kept)), case, flipped,
-                                  count, counted, failing, forward)
-        return kept[flipped]
+    def world(flipped, spared=frozenset()):
+        if (flipped, spared) not in kept:
+            place = '%s/world_%d' % (where, len(kept))
+            kept[flipped, spared] = folded(lambda mine, false: raced(
+                config, values, outputs, group, place, dict(case, rows=mine), false, count, counted, failing,
+                list(range(len(mine)))), rows, flipped, spared)
+        return kept[flipped, spared]
 
     found, shown = [(True, 'fails, as it must')] * len(rows), None
     for flipped in worlds_of(len(rows), masks_of(config)):
-        verdicts, ends, tail = world(flipped)
+        verdicts, ends, tail = world(flipped, spared_of(rows, flipped, met))
         lost = [at for at, (ok, how) in enumerate(verdicts) if not ok and at not in flipped and how.startswith(LOST)]
         guilty = culprit(world, losing(lost[0]), flipped) if lost else None
         for at, (ok, how) in enumerate(verdicts):
@@ -705,6 +738,8 @@ MEANT = 'the refusals that the false inputs of a run cause'
 RAN = 'the programs of a run'
 CRASHES = 'if the false variant of a run states a crash'
 ONLY = 'fails only by a refusal, not by its claim: %s'
+ABSENT = 'proves no claim: a command did not start, and ended with %s'
+SILENT = 'proves no claim: the command ended with %s and wrote nothing'
 UNNAMED = 'refused, and no claim names it: %s'
 USE = re.compile(r'[A-Za-z0-9_-]+')
 GIVEN = {'masks': None, 'seeds': None, 'broken': False}
@@ -800,7 +835,7 @@ def uses_of(config, values, running):
 
 
 def test(config, values, outputs, groups, broken, said, copies, counted=False, failing=None, workers=1):
-    wrong, texts, uses = [], [], uses_of(config, values, {group for group, _ in groups})
+    wrong, late, texts, uses = [], [], [], uses_of(config, values, {group for group, _ in groups})
     jobs = [[(group, index, case, concurrent.futures.Future()) for index, case in enumerate(cases)]
             for group, cases in groups]
     lanes, stop, room = lanes_of(jobs, uses), threading.Event(), shared.Room(shared.floor_of(config))
@@ -839,6 +874,7 @@ def test(config, values, outputs, groups, broken, said, copies, counted=False, f
                     right += sum(ok for _, ok, _ in named)
                     count += len(named)
                     wrong += [name for name, ok, _ in named if not ok]
+                    late += [name for name, ok, how in named if not ok and how.startswith(UNENDED)]
                 print('%s: %d claims made false: %d cases failed' % (group, count, right) if broken else
                       '%s: %d cases: %d as written' % (group, count, right))
                 print('%s: its cases took %.1f s' % (group, spent), flush=True)
@@ -848,7 +884,13 @@ def test(config, values, outputs, groups, broken, said, copies, counted=False, f
     timed(slow, took, time.monotonic() - begun)
     if said:
         (Path(values['out']) / 'said.txt').write_text('\n'.join(texts), encoding='utf-8', newline='\n')
-    return wrong
+    return wrong, late
+
+
+def whole(flag, late):
+    if late:
+        die('%s: no report, because a case that its time limit ends runs only a part of the code: %s' % (
+            flag, ', '.join(late)))
 
 
 def start_of(config):
@@ -908,6 +950,9 @@ def told(named, ends, broken):
         for whose, (code, said) in zip(('', 'the helper '), ends):
             print('  %sended with %s, and printed:\n%s' % (whose, 'no status' if code is None else status(code),
                                                           said.rstrip()))
+        return
+    for line in dict.fromkeys(line for _, said in ends for line in said.splitlines() if UNCLAIMED in line):
+        print('  ' + line)
 
 
 def rowed(case, path):
@@ -1063,8 +1108,8 @@ def needed_only(config, values, uses, shipped=False):
         mine, output = build.output_of(config, values, artifact)
         for name in dict.fromkeys([stem(output.name), mine['name']]):
             named.setdefault(name, []).append(artifact)
-        program = config['kinds'][artifact['kind']].get('output', '').endswith('{exe}')
-        order.append((artifact, program and (artifact.get('test') or not shipped)))
+        linked = config['kinds'][artifact['kind']].get('output', '').endswith(('{exe}', '.a'))
+        order.append((artifact, linked and (artifact.get('test') or not shipped)))
     kept, seen, waiting = set(), set(), [stem(text) for text in strings(uses)]
     todo = [artifact for artifact, droppable in order if not droppable]
     while todo or waiting:
@@ -1095,9 +1140,12 @@ def changed(args, run, write, prepared=None, uses=None, phases=None):
     scope = build.kept(config, set(args.part)) if args.part else config
     written = write(dict(scope, dumped=needed_only(scope, values, uses)) if uses else scope, values)
     rewrite.settled(values, run)
+    start = time.monotonic()
     made = build.made(needed_only(config, values, uses) if uses else config, values, rewrite.tree(values, run))
     if phases:
         phases.done('the build of the counted tree')
+    else:
+        print('the build of the %s tree took %.1f s' % (run, time.monotonic() - start))
     unlinked = [name for name, paths in made if not paths]
     if unlinked:
         die('the cases need what is linked: ' + ' '.join(unlinked))
@@ -1120,7 +1168,9 @@ def measured(args):
     hits = Path(values['out']) / 'hits.bin'
     hits.write_bytes(bytes(branches.parts(probes)[1]))
     os.environ['C23_BRANCHES'] = str(hits)
-    swept(values, test(config, values, outputs, groups, False, False, 1, workers=workers_of(args, config)))
+    wrong, late = test(config, values, outputs, groups, False, False, 1, workers=workers_of(args, config))
+    swept(values, wrong)
+    whole('--branches', late)
     excepted = scoped(args, config.get('branches', {}).get('exception', []), 'path',
                       [*probes, *gaps])
     if args.group:
@@ -1137,9 +1187,15 @@ def counted_tree(args, phases=None):
     return changed(args, 'leaks', lambda config, values: leaks.counted(config, values, phases), phases=phases)
 
 
+def untold(case):
+    return dict({key: value for key, value in case.items() if key != 'false'},
+                **{'rows': [{key: value for key, value in row.items() if key != 'false'} for row in case['rows']]}
+                if 'rows' in case else {})
+
+
 def failing_of(args, config, values, groups, both=False):
     uses = [use for _, cases in groups for case in cases
-            for use in ((case, made_false(case)) if both else (made_false(case) if args.broken else case,))
+            for use in ((case, made_false(case)) if both or args.broken else (untold(case),))
             if use.get('fail') or use.get('sweep') or use.get('hold')]
     if not uses:
         return None
@@ -1177,11 +1233,13 @@ def tallied(args):
     config, values, (files, kinds), outputs, groups = counted_tree(args, phases)
     folder = Path(values['out']) / 'cases'
     cleared(folder)
-    swept(values, test(config, values, outputs, groups, False, False, 1, True, workers=workers_of(args, config)))
+    wrong, late = test(config, values, outputs, groups, False, False, 1, True, workers=workers_of(args, config))
+    swept(values, wrong)
     cases = [(case['name'], folder / group / ('%d.leaks' % index)) for group, listed in groups
              for index, case in enumerate(listed)]
     excepted = scoped(args, config.get('leaks', {}).get('exception', []), 'case', [name for name, _ in cases])
     phases.done('the cases')
+    whole('--leaks', late)
     try:
         leaks.reported(files, kinds, cases, excepted, values['system'])
     finally:
@@ -1239,14 +1297,15 @@ def main():
         return print('no case: %s holds no case' % folder)
     groups = seeds_added(chosen_groups(config, groups, args), args.seeds)
     copies = args.copies or config['test'].get('copies') or die('.toolchain/project.toml: write [test] copies')
+    copies = args.copies or 1 if args.broken else copies
     own = not (args.broken or args.toolchain or args.k or args.part or args.group)
     rounds = args.rounds or 1
     failing = failing_of(args, config, values, groups)
     for done in range(rounds):
         if rounds > 1:
             print('round %d of %d' % (done + 1, rounds))
-        wrong = test(config, values, {name: paths[0] for name, paths in made}, groups, args.broken, own, copies,
-                     failing=failing, workers=workers_of(args, config))
+        wrong, _ = test(config, values, {name: paths[0] for name, paths in made}, groups, args.broken, own, copies,
+                        failing=failing, workers=workers_of(args, config))
         if wrong:
             die(('still as written with their claims made false: ' if args.broken else 'not as written: ')
                 + ', '.join(wrong))

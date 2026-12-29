@@ -21,7 +21,6 @@ static bridge_world_t *make_bridge(bridge_sink_fn_t sink, void *ud)
         sink(ud, &r);
         return (nullptr);
     }
-    w->granule = 1;
     w->sink = sink;
     w->ud = ud;
     return (w);

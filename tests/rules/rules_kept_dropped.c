@@ -41,8 +41,6 @@ static bool open_worlds(dropped_t *s, rules_try_t *t)
     bool ok = true;
 
     for (uint32_t i = 0; ok && i < 2; i++) {
-        const plan_module_t m = { .identity = ME, .file = i ? "planned-two"
-            : "planned" };
         plan_t p = {};
 
         s->w[i] = (plan_world_t){ .wide = true, .set = set_tables,
@@ -50,8 +48,7 @@ static bool open_worlds(dropped_t *s, rules_try_t *t)
         for (uint32_t k = 0; k < DROPPED_TYPES; k++)
             plan_add(&p, "t 1 %u 4 4 pa:T%u { uint32_t v; }",
                 k < DROPPED_TABLES ? 1 : 2, k);
-        ok = !plan_open(&s->w[i]) && !plan_load(&s->w[i], &p, &m)
-            && !bridge_spawn(s->w[i].h.w, ME, s->ids, DROPPED_IDS);
+        ok = plan_open_one(&s->w[i], i, &p, s->ids, DROPPED_IDS);
     }
     for (uint32_t k = 0; ok && k < DROPPED_TYPES; k++) {
         const char name[] = { 'p', 'a', ':', 'T', (char)('0' + k), 0 };
@@ -102,11 +99,13 @@ bool rules_dropped(rules_try_t *t)
 {
     static dropped_t s;
     static uint32_t dropped;
+    static uint32_t kept[2];
     rules_rng_t r = { t->seed ^ 0x1f83d9abfb41bd6bull };
     rules_bytes_t b[2] = {};
     uint32_t left[2] = {};
     bool ok;
 
+    plan_room.leaves = true;
     s = (dropped_t){ .tables = 1 + rules_below(&r, 6) };
     for (uint32_t k = 0; k < DROPPED_IDS; k++)
         s.wants[k] = rules_below(&r, 1u << DROPPED_TYPES);
@@ -124,6 +123,10 @@ bool rules_dropped(rules_try_t *t)
         plan_close(&s.w[i]);
     }
     dropped += left[0];
+    for (uint32_t i = 0; ok && i < 16; i++)
+        ok = rules_kept_deleted(i, &r, kept, t);
     rules_need("an entity that is left for want of a table", dropped);
+    rules_need("a carrier that an unload leaves for want of a table", kept[0]);
+    rules_need("such a carrier whose name goes before its strip", kept[1]);
     return (ok);
 }

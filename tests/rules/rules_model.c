@@ -54,13 +54,13 @@ bool model_open(model_t *m, rules_rng_t *r, rules_try_t *t)
 }
 
 /* Takes the ids that the module says it made in the frame. */
-static void take_ids(model_t *m)
+void model_hear_ids(uint64_t made[PLAYED_MADE], uint32_t *count)
 {
     const plan_record_t *k = plan_heard.r;
 
     for (uint32_t i = 0; i < plan_heard.count && i < PLAN_HEARD; i++)
-        if (!strcmp(k[i].text, "made") && m->named < PLAYED_MADE)
-            m->made[m->named++] = (uint64_t)k[i].arg[0] << 32 | k[i].arg[1];
+        if (!strcmp(k[i].text, "made") && *count < PLAYED_MADE)
+            made[(*count)++] = (uint64_t)k[i].arg[0] << 32 | k[i].arg[1];
 }
 
 static void next_barrier(model_t *m, bool observed)
@@ -161,13 +161,17 @@ static bool try_step(model_t *m, bool writes, rules_rng_t *r, rules_try_t *t)
     if (!kept_carry(&m->w, &m->peer, -1, t))
         return (false);
     forget(m);
+    if (!model_switch(m, r, t))
+        return (false);
     if (writes && !model_write(m, ME, r, t))
         return (false);
     if (!writes) {
         if (bridge_run_phase(m->w.h.w, "update"))
             return (kept_fail(t, "the phase failed: %s", plan_heard.error));
-        take_ids(m);
+        model_hear_ids(m->made, &m->named);
+        m->names_dead = false;
         follow_frame(m, m->frame);
+        inputs_settle_doubt(m->names_dead);
         if (!model_judge_sent(m, false, t)
             || !kept_usage(&m->w.h, &m->most, t))
             return (false);
@@ -259,6 +263,7 @@ static bool go_back(model_t *m, rules_rng_t *r, rules_try_t *t)
         later = *m;
         was.past = m->past;
         was.again = m->again;
+        was.lost = m->lost;
         last[i] = rules_take(m->w.h.w, -1);
     }
     ok = ok && rules_same(last[0], last[1], t, "the same writes again");
@@ -306,9 +311,11 @@ bool rules_model(rules_try_t *t)
     static uint32_t dark;
     static uint32_t past;
     static uint32_t again;
+    static uint32_t lost;
     uint32_t early = 0;
     bool ok = true;
 
+    inputs_name_dead();
     for (uint32_t i = 0; ok && i < 8; i++) {
         ok = model_open(&m, &r, t);
         for (m.frame = 0; ok && m.frame < MODEL_FRAMES; m.frame++)
@@ -320,6 +327,7 @@ bool rules_model(rules_try_t *t)
         dark += m.dark;
         past += m.past;
         again += m.again;
+        lost += m.lost;
         plan_close(&m.w);
         plan_close(&m.peer);
     }
@@ -327,6 +335,7 @@ bool rules_model(rules_try_t *t)
         (unsigned long long)t->seed, early);
     rules_need("a clone of a toggle that is off", dark);
     rules_need("an entity past the index of an image", past);
+    rules_need("an event that an observer which is off does not hear", lost);
     rules_need("a toggle that is off and comes back in 1 barrier", again);
     return (ok);
 }

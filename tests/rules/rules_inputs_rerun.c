@@ -1,0 +1,356 @@
+/*
+** Copyright (C) 2026 Enkrid
+**
+** Under the GNU Affero General Public License, version 3 only: see license.
+*/
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define INPUTS_OWN
+#include "rules_plan.h"
+
+constexpr uint32_t PHASE = 32;
+constexpr uint32_t RERUNS = 2;
+constexpr int MODULES = INPUTS_MODULES;
+
+/*
+** The words with the terms, in each line of a plan that states a system or an
+** observer with terms: rules_plan.h. No other word gives a reason to refuse an
+** image. A term names a type by its place in the plan: no part whose worlds run
+** again from before a reload gives its types another order there.
+*/
+static const struct {
+    char letter;
+    uint8_t at;
+    uint8_t words;
+} TERMS[] = { { 's', 2, 1 }, { 'o', 2, 1 }, { 'x', 2, 1 }, { 'v', 2, 1 },
+    { 'k', 3, 1 }, { 'q', 4, 2 }, { 'b', 4, 1 } };
+constexpr char REFUSED[] = "the image is refused: ";
+
+/*
+** What the modules of a world state: their names, the terms that the systems and
+** the observers of their plans have, and the spawns of each one.
+*/
+typedef struct {
+    uint32_t names;
+    uint32_t terms;
+    int64_t spawns[MODULES];
+} stated_t;
+
+/*
+** The first image of a world with its modules, a phase of it, and the image and
+** the answer after that phase.
+*/
+typedef struct {
+    const void *w;
+    uint8_t *at;
+    int64_t len;
+    uint8_t *end;
+    int64_t end_len;
+    int result;
+    char phase[PHASE];
+    stated_t modules;
+    bool ran;
+} first_t;
+
+/* The one since the last reload, and the one from before the first reload. */
+static first_t first;
+static first_t oldest;
+
+static bool runs;
+static bool strange;
+static bool once;
+
+/* What the modules state at the end of the world. */
+static stated_t last;
+
+/* Why Bridge refused the last image that this file gave back. */
+static char refusal[160];
+
+/*
+** A module of the part counts its runs in its own memory, which no image has,
+** and acts by that count. So a second run is another one. A module of a plan
+** does so too, but it goes back with its world: plan_turn_libraries.
+*/
+void inputs_run_once(bool is_once)
+{
+    once = is_once;
+    inputs_meet(!once);
+}
+
+static void drop(first_t *f, const bridge_world_t *w)
+{
+    if (f->w != w)
+        return;
+    free(f->at);
+    free(f->end);
+    *f = (first_t){};
+}
+
+void inputs_drop_first(const bridge_world_t *w)
+{
+    drop(&first, w);
+    drop(&oldest, w);
+}
+
+static uint32_t add_text(uint32_t sum, const char *at)
+{
+    while (*at)
+        sum = sum * 31 + (uint8_t)*at++;
+    return (sum * 31);
+}
+
+static uint32_t add_line(uint32_t sum, const char *line)
+{
+    uint32_t i = 0;
+    uint32_t word = 0;
+
+    while (i < sizeof(TERMS) / sizeof(*TERMS) && TERMS[i].letter != line[0])
+        i++;
+    if (i == sizeof(TERMS) / sizeof(*TERMS))
+        return (sum);
+    sum = sum * 31 + (uint8_t)line[0];
+    for (const char *c = line; *c; c++) {
+        word += *c == ' ';
+        if (word >= TERMS[i].at && word < TERMS[i].at + TERMS[i].words)
+            sum = sum * 31 + (uint8_t)*c;
+    }
+    return (sum);
+}
+
+static uint32_t add_terms(uint32_t sum, const bridge_module_config_t *cfg)
+{
+    const bridge_setting_list_t *l;
+
+    for (uint32_t i = 0; cfg->settings && i < cfg->setting_count; i++) {
+        l = cfg->settings[i].kind == BRIDGE_LIST
+            && !strcmp(cfg->settings[i].key, "plan") ? cfg->settings[i].v.l
+            : nullptr;
+        for (uint32_t k = 0; l && l->item == BRIDGE_STRING && k < l->count;
+            k++)
+            sum = add_line(sum, l->items[k].s);
+    }
+    return (sum);
+}
+
+/* A policy of the host can unload a module in a phase. */
+static void read_modules(bridge_world_t *w, stated_t *s)
+{
+    static bridge_module_info_t list[MODULES];
+    const int n = bridge_list_modules(w, list, MODULES);
+    const bridge_artifact_t *a;
+
+    *s = (stated_t){};
+    for (int i = 0; i < n && i < MODULES; i++) {
+        s->names = add_text(s->names, list[i].identity);
+        a = inputs_find_load(w, list[i].identity, 0);
+        s->spawns[i] = a ? a->cfg.spawns : 0;
+        s->terms = a ? add_terms(s->terms, &a->cfg) : s->terms;
+    }
+}
+
+/* The next phase is the first one of the modules after the reload. */
+void inputs_note_reload(const bridge_world_t *w)
+{
+    if (first.w == w && !oldest.at) {
+        oldest = first;
+        first = (first_t){};
+    }
+    drop(&first, w);
+}
+
+/* Keeps the image of a world before its first phase with these modules. */
+void inputs_keep_first(bridge_world_t *w, const char *phase)
+{
+    if (first.at || !phase || strlen(phase) >= PHASE || !inputs_moves()
+        || once || inputs_stopped())
+        return;
+    plan_turn_libraries(PLAN_FIRST, false);
+    first.at = inputs_take(w, &first.len);
+    first.w = w;
+    read_modules(w, &first.modules);
+    (void)snprintf(first.phase, PHASE, "%s", phase);
+}
+
+/* Keeps what the first phase gave, right after it. */
+void inputs_keep_end(bridge_world_t *w, int result)
+{
+    if (first.w != w || first.ran)
+        return;
+    first.ran = true;
+    first.end = inputs_stopped() ? nullptr : inputs_take(w, &first.end_len);
+    first.result = result;
+}
+
+/*
+** Whether a record comes from a run that the part does not know. A module of
+** a plan can tell there that it sees a wrong place, and Bridge why it refuses
+** an image.
+*/
+bool inputs_hear_again(const char *text)
+{
+    if (runs && !strncmp(text, REFUSED, sizeof(REFUSED) - 1))
+        (void)snprintf(refusal, sizeof(refusal), "%s", text
+            + sizeof(REFUSED) - 1);
+    strange |= runs && !strncmp(text, "strange memory", 14);
+    return (runs);
+}
+
+/*
+** Why a world can refuse its image from before a reload: docs/extern/bridge.h.md,
+** *bridge_apply_image*. The world has the shape of the image: fits. So it has
+** the same modules, types, systems and budget, and these can differ:
+** - The image can have more ids for the spawns of a module than the module has
+**   room for now: one that states fewer spawns.
+** - The image has the tables that each system matches. With other terms, a
+**   system matches other ones.
+** - The image has the count of the systems of a module that take a new lead or
+**   list ids at each barrier. Their terms say so too.
+** Each other text fails the part, and so does one of these if no module states
+** such another thing. The page has 3 more examples: a smaller queue, a grant that
+** is gone, and a system with no term now. The image is of before a first phase,
+** where no queue holds a change of a type that a reload takes away, and no part
+** reloads a module with 1 of these 3. So each of their texts is a fault here.
+*/
+static void judge_refusal(const stated_t *then)
+{
+    const bool terms = last.terms != then->terms;
+    bool fewer = false;
+
+    for (int i = 0; i < MODULES; i++)
+        fewer |= last.spawns[i] < then->spawns[i];
+    if ((terms && !strcmp(refusal, "two tables hold one set, or a system does "
+        "not list the tables it matches")) || ((terms || fewer)
+        && !strcmp(refusal, "a module breaks a rule of the modules")))
+        return;
+    printf("with %s terms and %s spawns, an image from before the reloads is "
+        "refused: %s\n", terms ? "other" : "the same", fewer ? "fewer"
+        : "no fewer", refusal);
+    inputs_break("refuses its image from before its reloads for no reason of "
+        "its modules", 1, 0);
+}
+
+/*
+** The world goes back to a first image, and runs its phase again. For the one
+** from before a reload, the modules have the plan that they have at the end of
+** the world. They can state other things then, and refuse the image.
+*/
+static uint8_t *run_again(bridge_world_t *w, const first_t *f, int64_t *len,
+    int *result, bool *refused)
+{
+    uint8_t *is;
+
+    refusal[0] = '\0';
+    if (bridge_apply_image(w, f->at, (uint64_t)f->len)) {
+        if (f == &first)
+            inputs_break("refuses its first image at its end", 1, 0);
+        else
+            judge_refusal(&f->modules);
+        *refused = true;
+        return (nullptr);
+    }
+    is = inputs_take(w, len);
+    if (is && (*len != f->len || memcmp(is, f->at, (size_t)*len)))
+        inputs_break("gives another image after it went back to its first",
+            (uint64_t)*len, (uint64_t)f->len);
+    free(is);
+    plan_turn_libraries(f == &first ? PLAN_FIRST : PLAN_LAST, true);
+    *result = bridge_run_phase(w, f->phase);
+    return (inputs_take(w, len));
+}
+
+static void judge_same(const uint8_t *is, int64_t len, const uint8_t *was,
+    int64_t was_len)
+{
+    if (!is != !was || (is && (len != was_len || memcmp(is, was,
+        (size_t)len))))
+        inputs_break("does not run again as it ran", (uint64_t)len,
+            (uint64_t)was_len);
+}
+
+static void judge_answer(int is, int was)
+{
+    if (is != was)
+        inputs_break("gives another answer when it runs again", (uint64_t)is,
+            (uint64_t)was);
+}
+
+/*
+** It does the same as in the run of the part, each time, and its modules see no
+** wrong place. The run from before a reload was that of other modules. A world
+** that stopped in its first phase has no image after it, and then the runs have
+** none either.
+*/
+static void judge_runs(bridge_world_t *w, const first_t *f)
+{
+    uint8_t *got[RERUNS] = {};
+    int64_t len[RERUNS] = {};
+    int result[RERUNS] = {};
+    bool refused = false;
+
+    strange = false;
+    for (uint32_t i = 0; i < RERUNS; i++)
+        got[i] = run_again(w, f, &len[i], &result[i], &refused);
+    if (strange)
+        inputs_break("shows a wrong place after it went back", 1, 0);
+    if (f == &first && !first.ran)
+        inputs_break("has a first image and no run of its phase", 1, 0);
+    if (f == &first) {
+        judge_same(got[0], len[0], first.end, first.end_len);
+        judge_answer(result[0], first.result);
+    }
+    judge_same(got[1], len[1], got[0], len[0]);
+    judge_answer(result[1], result[0]);
+    inputs_count_way(refused ? INPUTS_REFUSED : f == &first ? INPUTS_AGAIN
+        : INPUTS_OLDER);
+    free(got[0]);
+    free(got[1]);
+}
+
+/* The world has the modules of the image, with as many types. */
+static bool fits(const bridge_world_t *w, const first_t *f,
+    const uint8_t *end)
+{
+    bool same;
+
+    if (f->w != w || !f->at)
+        return (false);
+    same = (f->modules.names == last.names
+        && !memcmp(end + INPUTS_SHAPE, f->at + INPUTS_SHAPE, 8));
+    if (!same)
+        inputs_count_way(INPUTS_OTHER);
+    return (same);
+}
+
+/*
+** Before its end, a world goes back to its first image and runs from there,
+** 2 times: nothing of its later past stays. It does so from its first image
+** after the last reload, and from the one before all reloads. Then it goes on
+** to its end.
+*/
+void inputs_rerun(bridge_world_t *w)
+{
+    const bool due = (first.w == w || oldest.w == w) && inputs_moves()
+        && !inputs_stopped();
+    int64_t len = 0;
+    uint8_t *end = due ? inputs_take_due(w, &len) : nullptr;
+
+    runs = end != nullptr;
+    if (end) {
+        read_modules(w, &last);
+        plan_turn_libraries(PLAN_LAST, false);
+    }
+    if (end && fits(w, &first, end))
+        judge_runs(w, &first);
+    if (end && fits(w, &oldest, end))
+        judge_runs(w, &oldest);
+    if (end) {
+        plan_turn_libraries(PLAN_LAST, true);
+        if (bridge_apply_image(w, end, (uint64_t)len))
+            inputs_break("refuses its last image", 1, 0);
+    }
+    runs = false;
+    free(end);
+    inputs_drop_first(w);
+}

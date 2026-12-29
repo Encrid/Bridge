@@ -40,12 +40,18 @@ static const char *const SAYS[W_ROLES] = {
     [W_AFTER] = "goes on after its closing brace, with '$w'"
 };
 
-constexpr uint32_t WRONGS = 28;
+constexpr uint32_t WRONGS = 29;
+constexpr uint32_t WRONG_HELD = 23;
+constexpr uint32_t WRONG_LENGTH = 10;
 static const char *const WRONG[WRONGS] = { "", "%", "9x", "-q", "Zq", "7",
-    "0", "-1", ",", ";", "[", "]", "{", "}", "=", "(", "was", "struct",
-    "Flag", "int8_t", "int32_t", "int64_t", "uint64_t", "float",
-    "bridge_text_t", "bridge_ref_clear_t", "head",
+    "0", "-1", ",", ";", "[", "]", "{", "}", "=", "(", "was", "Flag",
+    "int8_t", "int32_t", "int64_t", "uint64_t", "float", "struct",
+    "bridge_text_t", "bridge_ref_keep_t", "bridge_ref_clear_t", "head",
     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" };
+
+/* A number of 64 digits: a word has 63 at the most. */
+static const char LONG[] =
+    "0000000000000000000000000000000000000000000000000000000000000007";
 
 bool worded_is_name(const char *word)
 {
@@ -168,10 +174,28 @@ static bool spoil_end(worded_token_t *k, const char *word, rules_rng_t *r)
     return (true);
 }
 
-/* Puts a wrong word in a place of the role of the trial, if it has one. */
+static const char *draw_wrong(const worded_t *w, rules_rng_t *r)
+{
+    const bool own = rules_below(r, 2);
+
+    if (own && w->breaks == W_ITEM)
+        return (WRONG[WRONG_HELD + rules_below(r, 4)]);
+    if (own && w->breaks == W_LIST_ENDS)
+        return (WRONG[WRONG_LENGTH]);
+    if (own && w->breaks == W_VALUE)
+        return (LONG);
+    return (WRONG[rules_below(r, WRONGS)]);
+}
+
+/*
+** Puts a wrong word in a place of the role of the trial, if it has one. In 1 of
+** 2 trials it is a type that no list holds, for the items of a list, and the
+** start of a length, for its end. For the value of a constant it is a number that
+** is too long.
+*/
 bool worded_spoil(worded_t *w, rules_rng_t *r)
 {
-    const char *word = WRONG[rules_below(r, WRONGS)];
+    const char *word = draw_wrong(w, r);
     worded_token_t *k = nullptr;
     uint32_t count = 0;
     char format[200];

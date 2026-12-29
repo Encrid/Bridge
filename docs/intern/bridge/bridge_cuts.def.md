@@ -1,7 +1,7 @@
 # src/bridge/bridge_cuts.def
 
-This file names each cut of the rules, as `X(name)` in the list of its area, and gives the id `BRIDGE_CUT_ID_<name>` of each one.
-Each area has its own list, so the rules of 2 areas add their cuts in 2 places. The id 0 is `none`, and `BRIDGE_CUT_IDS` counts the ids.
+This file names each cut of the rules, as `X(name)` in the list of its area. Only `src/bridge/bridge_cut.c` reads it, so a new cut compiles no other source again.
+Each area has its own list, so the rules of 2 areas add their cuts in 2 places.
 `docs/intern/bridge/bridge_cut.c.md` tells how a test build selects a cut.
 
 ## The cuts of the relay and of the storage
@@ -17,6 +17,7 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `relay_old_renames` | The renames of an old description are read. |
 | `schema_name_twice` | A type can have 2 fields or 2 constants of one name. |
 | `clock_flush` | `bridge_flush_clock` takes no count of `clock_back`, so the end of a world does not tell it. |
+| `clock_at` | The record of a clock that went back reads the clock once more. |
 | `storage_clone_stray` | The barrier reads the state of the source of a clone, also when its index is past the entity index. |
 | `storage_delete_lists` | A delete at an unload does not free the lists of the other types of each carrier. |
 | `storage_delta_modules` | `apply_delta` does not check the modules before the join of the sections. |
@@ -24,6 +25,7 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `storage_aim_led` | A target query that a set leads does not test its terms of tables. |
 | `storage_toggle_again` | A toggle that a barrier takes and gives again keeps its bit. |
 | `restore_range_end` | An image whose index ends inside an id range is taken. |
+| `restore_ranges` | An apply leaves the count of the ranges of the arena as it was. |
 | `storage_merge_most` | The join gets memory for tables that no budget has room for. |
 | `stop_no_fault` | A count that an image put at the limit stops the module with no fault, and the record has no reason. |
 | `storage_delta_target` | A join that differs from the state that its delta states is taken. |
@@ -46,6 +48,7 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `storage_unkeep_early` | An empty table that gets no block for a row does not go back to the kept tables. |
 | `abi_clone_in_turn` | `clone` reads each source after it wrote the new id of the source before it. So a source that shares its bytes with `out` can be a new id. |
 | `storage_memory_told` | An image that gets no memory for its room is refused with the text `a queue is longer than its room`. |
+| `abi_unmade_stays` | Storage keeps a type whose zero value got no memory, and the declaration is refused: `docs/intern/abi/abi_make.c.md`. |
 | `storage_match_told` | An image with a wrong flag of the matches of a system is refused with the text about `[budget] tables`. |
 | `range_ties` | The sort of the ranges puts 2 ranges with 1 first index in the order against their places in the list. |
 | `range_budget_late` | `bridge_create` holds the ranges against a `[budget]` that its check refused. |
@@ -63,6 +66,7 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `publish_end` | A barrier writes the cells of a module past its spans, when the types that it found need more. |
 | `publish_packed` | A module stops when its lists do not fit after a place that its spans left. |
 | `tables_over` | An image with more tables than `[budget] tables` is taken. |
+| `table_links` | An image is taken in which a table that is not kept has a link of the kept ones. |
 | `stopped_work` | A stopped module that had triggers has work at each barrier, and a peer that took its image does not know it. |
 | `held_work` | A module that has ids to give back, and no other work, leaves the work list. |
 | `stamp_of_set` | A new type keeps the stamp that its id had, so the images of 2 equal worlds differ. |
@@ -78,10 +82,13 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `image_shape` | An apply takes an image whose shape is not the one of the world. |
 | `doom_husk` | A cascade dooms a husk too, and destroys it. |
 | `clear_early` | A field of clear of a holder that a cascade dooms becomes 0 before the observers get its value. |
+| `mend_early` | The same, when an unload or a release destroys the target. |
 | `clear_unmarked` | Marks no column when an attach gives a reference that a barrier clears. |
 | `changes_taken` | Lists no rows of a table whose id a sparse set took. |
 | `put_rows` | Keeps the stamps of the rows that a refused move wrote. |
 | `written_gone` | Marks no table when a system leaves its walk empty by its own changes, after a write through a target term. |
+| `written_idle` | A write through a target term marks its column in each table also when the terms of the system match no table. |
+| `marks_stamped` | A take holds each row of a column with a stamp as changed, also when its cell has the same bytes. |
 | `forget_held` | A barrier keeps the entries of each entity that it changed, also of one that it destroyed. |
 | `refail_unpublished` | A reload that fails after the `shutdown` of the old instance leaves the blocks of ids and the spans as they were. |
 | `lent_early` | The `shutdown` of an old instance hands out the ids that the new one took too. |
@@ -99,16 +106,96 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places. 
 | `reload_group_finder` | A module of a group that found a type can start before the one that declared it. |
 | `reload_group_field` | A field of a type states no order in a group: the module that declared the type of the field can start last. |
 | `reload_holds_old` | After a move to another storage layout, a type of another module still has a field of the old type. |
-| `reload_holds_relaid` | The holder of a type gets the new type also when its layout changed. |
 | `moved_names_moved` | A type counts as changed when a field type only moved to another storage layout. |
 | `reload_config` | A reload forgets the settings component of the module. |
 | `declare_twice` | A new instance can state a type 2 ways. |
 | `publish_worker` | A barrier counts a worker as published, so its slice can keep old spans. |
 | `backend_stays` | The end of a world leaves its backends as they are. |
-| `slices_slots` | A module with slices gets no room for the slots of later finds, so a find moves the lists that its slices read. |
+| `find_takes` | A find of a new type takes memory, also in a phase. |
+| `holder_near` | A reload looks for a holder of a type only among the types that have it as a field. |
+| `reload_group_near` | A member of a group waits only for the types of its own fields. |
+| `group_moves_twice` | A type that 2 members declare counts as 2 moves. |
+| `reload_orphan` | A reload cannot change a type that no module declares. |
+| `gaps_of_types` | The list of what is free in the columns has room for 1 block of each type, and not for 2. |
+| `off_hears` | An observer that is off gets each event in its list. |
+| `replaced_stays` | A type that no module declared stays after a reload replaced it. |
+| `replaced_rows` | Such a type goes, and its empty tables and the rows of a type below it stay. |
+| `stake_worker` | A slice other than the first cannot destroy what its module may write. |
+| `reload_left` | A reload takes a type that would keep the old layout of a field. |
+| `space_lost` | An image can state bytes that no gap and no owner holds. |
+| `tables_left` | An apply leaves the first table past the ones of the image as it was. |
+| `claim_turned` | A claim of the source ends the program if it holds. |
 | `slices_jobs` | The pool has room for the jobs of the systems only, and not for those of the slices. |
 | `trace_name_moves` | The end of a run gives the name of its system at another address than the begin. |
 | `image_asked` | An image leaves out the types that wait for a barrier. |
 | `usage_most_ids` | The most entities are those of the last image. |
 | `usage_most_tables` | The most tables are those of the last image. |
 | `image_say_first` | The reason of a refused image names the type where the walk stopped, also when the world has it as it is. |
+| `slice_find` | A system that splits can call `find`, so the slices ask in no fixed order. |
+| `unmade_direct` | The refusal of a direct-indexed type that has no room speaks of lists. |
+| `enum_counts_up` | A constant with no value is taken when the count is past its integer. |
+| `systems_slices` | The row of a system that splits says 1 slice more than it has. |
+| `apart_name` | The record of the rows that stay apart names the first type of the world. |
+| `drop_cells` | An unload strips each entity of a direct-indexed type, also with the policy sweep. |
+| `filled_again` | A table counts as filled again at each note, also when nothing changed. |
+| `declare_zero` | The cells of a new type keep the bytes that the block had before. |
+| `found_twice` | An image can say that a module found the same type 2 times. |
+| `grow_exact` | A table that grows asks for the rows that it needs and no more, with each table_growth. |
+| `message_fits` | A message that ends at the last byte of the batch is refused. |
+| `given_before` | A singleton that takes its settings hides each type from its observers but its own. |
+| `list_count_most` | The count of a list is that of its head, also when it is past the room. |
+| `stake_bare` | A destroy leaves an entity that carries nothing. |
+| `owned_room` | The rows of access start in the last range of the list of the owned ranges. |
+| `page_returned` | A delta counts the page after the last id too, if ids were there that a failed init gave back. |
+| `reserve_left` | An entity that finds no table still asks for its rows in the sparse sets. |
+| `holder_single` | The holder of an entity that a singleton holds has the id 1, and not 0. |
+| `type_texts` | The blocks of a type that goes stay in the heap. |
+| `switch_stopped` | A world that has stopped refuses to turn a system on or off. |
+| `others_none` | The refusal of another storage layout names no other module that declares the type. |
+| `heap_full` | An image whose heap holds as many blocks as it has room for is refused. |
+| `phase_from_twice` | A config can map 1 name of a phase 2 times, and the first map holds. |
+| `validate_any` | A system with a write term can change each column with no warning. |
+| `convert_cells` | A reload leaves the cells of the lists of a value empty. |
+| `gap_sum` | The next line of a fault that a gap held back gives the count of the records and not of the changes. |
+| `phase_takes` | A phase asks for a block and frees it. |
+| `barrier_takes` | A barrier asks for a block and frees it. |
+| `batch_unticked` | The tick does not grow after the runs of a level, nor at a barrier. |
+| `barrier_unticked` | A barrier that triggers no observer leaves the tick as it is. |
+| `clone_chained` | A clone whose source is a clone of the same barrier copies the values that its source has by then. |
+| `slices_settled` | The changes of a slice do not count as changes of its module when a barrier settles the failures. |
+| `settle_unsorted` | A barrier writes its records in the order in which the modules came to the work list. |
+| `target_dead` | A restore takes an image in which a reference names an entity that is dead. |
+| `apply_uncounted` | An apply of an image or a delta leaves the count of each toggle in its column as it was. |
+| `share_moved` | The mark of the shares does not see that an early range of a share has another place. |
+| `triggered_word` | A barrier runs the observers of the first 64 jobs alone. |
+| `matrix_word` | The order between 2 systems goes through a third one in its first word alone. |
+| `shared_held` | The end of a world keeps the reservation of the shared block. |
+| `pool_held` | The end of a world keeps its pool, with the event and the thread of each worker. |
+| `restore_turned` | An apply takes the systems of a module in any order. |
+| `index_past` | The index past `high` keeps what the world held before an apply. |
+| `change_worker` | A change in the queue of a slice names a type by the old slots of that slice. |
+| `change_narrow` | The room for a change counts only the low 32 bits of its size, so a change of 4 GiB is taken. |
+| `removed_room` | The room for the removed values of an observer counts only the trigger of each, and not the bytes of its values. |
+| `cells_typed` | A take does not see that a type took another size or other lists, so its delta holds the changed cells only. |
+| `workers_stay` | The slices of a module that goes still count for the room of the jobs. |
+| `kept_twice` | An empty table that is a kept one enters the list of the kept tables again. |
+| `unborn_dead` | After an apply, the index shows an entry that no entity had as one whose entity is dead. |
+| `ids_idle` | A module that got no new id is told as one that got other ids, so the next delta holds all of them. |
+| `idle_works` | Each module and each slice of the work list stays there, also with nothing to do. |
+| `none_short` | A module that states no spawns is no longer marked as short of ids after its next refill. |
+| `given_names` | An id that a module gives back stays in the fields that name it. |
+| `worker_taken` | The check of an image skips the slices, so an image can name 1 id 2 times in the ids of a slice. |
+| `bits_past` | The join reads the toggle of the first new row from the base, past the rows of the base. |
+| `share_brought` | A reload that states less than the share of an image asks for almost 2^64 bytes. |
+| `worker_short` | The barrier of a reload does not visit the slices of the new instance, so a slice can lack ids. |
+| `share_empty` | An apply takes a range of 0 bytes in the share of a module. |
+| `spare_unborn` | An apply takes a free entity with each generation, also with one that no id can have. |
+| `low_passes` | An apply takes an id range whose first place to look is after a free id. |
+| `work_told` | The first barrier after an apply visits only the modules that the image tells of. |
+| `declare_rival` | A refused reload does not find the holder of a type if only the module that reloads declares that holder. |
+| `ring_exact` | The log ring of a module has as many lines as its bytes hold, also if that is no power of 2. |
+| `follows_narrow` | The place of the term that a target term follows is kept in 16 bits. |
+| `owned_narrow` | The end of the owned ranges is counted in 32 bits, from the start of the private memory. |
+| `runs_narrow` | The modules and the workers are added in 32 bits, so the order of the queues can have no room. |
+| `slice_alone` | After an image, a slice with changes does not note its module. |
+| `slice_takes` | After an image, each module with slices counts as one with work. |

@@ -17,7 +17,7 @@ bool schedule_is_neighbor(const bridge_world_t *w, const bridge_system_t *s,
         || schedule_orders(&w->order, t, s));
 }
 
-void schedule_mark_neighbors(bridge_world_t *w, const bridge_system_t *s)
+static void mark_neighbors(bridge_world_t *w, const bridge_system_t *s)
 {
     for (uint32_t i = 0; i < w->system_count; i++)
         if (schedule_is_neighbor(w, s, w->systems[i]))
@@ -28,7 +28,7 @@ void schedule_leave_module(bridge_world_t *w, const module_t *m)
 {
     for (uint32_t i = 0; i < w->system_count; i++) {
         if (w->systems[i]->m == m) {
-            schedule_mark_neighbors(w, w->systems[i]);
+            mark_neighbors(w, w->systems[i]);
             schedule_unindex_system(w->systems[i]);
         }
     }

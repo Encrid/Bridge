@@ -25,6 +25,11 @@ PRECOMPILED = ('-include-pch', '-include-pth')
 FOLDERS = ('-isystem', '-iquote', '-idirafter')
 VALUED = ('-I', '-D', '-U') + FORCED + FORCED_LONG + FOLDERS + ('--embed-dir',)
 SYSTEM_READ = ('NDEBUG',)
+SPLICED = re.compile(rb'\\[ \t]*\r?\n')
+TOKEN = re.compile(rb'[A-Za-z0-9_]+')
+BODY = re.compile(rb'(?:#|%:)(?:[ \t]|/\*.*?\*/)*define(?:[ \t]|/\*.*?\*/)+([A-Za-z_]\w*)((?:/\*.*?\*/|[^\n/]+|/)*)', re.S)
+PASTED = (b'##', b'%:%:')
+SYSTEMS = {'macos': ('macos', 'darwin')}
 OWN = hashlib.sha256(Path(__file__).read_bytes()).digest()
 NAMES = {}
 NAMED = threading.Lock()
@@ -98,6 +103,15 @@ def reached(source, dirs, memo, embeds=()):
     return memo[known]
 
 
+def included(path, memo):
+    known = ('included', path)
+    if known not in memo:
+        text = SPLICE.sub(b'', facts(path, memo)[0])
+        memo[known] = text, [(hit, 'read', 1) for hit in INCLUDE.finditer(text)] + \
+            [(hit, 'embed', 1) for hit in EMBED.finditer(text)] + [(hit, 'probe', 2) for hit in PROBED.finditer(text)]
+    return memo[known]
+
+
 def scanned(source, dirs, memo, embeds=()):
     seen, todo, looked, embedded, macros = set(), [source], set(), set(), {}
     dirs_key = (source, tuple(dirs), tuple(embeds))
@@ -106,10 +120,8 @@ def scanned(source, dirs, memo, embeds=()):
         if one in seen:
             continue
         seen.add(one)
-        text = SPLICE.sub(b'', facts(one, memo)[0])
-        found = [(hit, 'read', 1) for hit in INCLUDE.finditer(text)] + \
-            [(hit, 'embed', 1) for hit in EMBED.finditer(text)]
-        for match, how, at in found + [(hit, 'probe', 2) for hit in PROBED.finditer(text)]:
+        text, found = included(one, memo)
+        for match, how, at in found:
             spelled = [match.group(at, at + 1)] if match.group(at) else macro_files(one, text, match, how, macros, memo)
             if spelled is None:
                 return None
@@ -220,6 +232,83 @@ def system_names(zig):
         if lib not in NAMES:
             NAMES[lib] = names_kept(lib)
     return NAMES[lib]
+
+
+def bodies_of(texts):
+    found = {}
+    for text in texts:
+        for match in BODY.finditer(SPLICED.sub(b'', text)):
+            found.setdefault(match.group(1), []).append(match.group(2))
+    return found
+
+
+def system_folders(lib, target):
+    system = (target.split('-') + [''])[1].split('.')[0]
+    named = SYSTEMS.get(system, (system,))
+    every = sorted(path for path in (lib / 'libc' / 'include').glob('*') if path.is_dir())
+    of = {path: (path.name.split('-') + [''])[1] for path in every}
+    if not any(of[path] in named for path in every):
+        return [lib / 'include'] + every
+    return [lib / 'include'] + [path for path in every if of[path] in named or path.name.startswith('generic-')]
+
+
+def system_bodies(zig, target):
+    lib = Path(zig).parent / 'lib' if zig and Path(zig).stem == 'zig' else None
+    if lib is None or not (lib / 'include').is_dir():
+        return None
+    with NAMED:
+        if ('bodies', lib, target) not in NAMES:
+            NAMES['bodies', lib, target] = bodies_of(path.read_bytes() for top in system_folders(lib, target)
+                                                     for path in top.rglob('*') if path.is_file())
+    return NAMES['bodies', lib, target]
+
+
+def system_paths(zig):
+    lib = Path(zig).parent / 'lib'
+    with NAMED:
+        if ('paths', lib) not in NAMES:
+            tops = [lib / 'include', *(lib / 'libc' / 'include').glob('*')]
+            NAMES['paths', lib] = {path.relative_to(top).as_posix() for top in tops for path in top.rglob('*.h')}
+    return NAMES['paths', lib]
+
+
+def foreign(files, zig, memo):
+    ends = ['/' + path.as_posix() for path in files]
+    names = {hit.group(at + 1).decode('utf-8', 'replace') for path in files for hit, how, at in included(path, memo)[1]
+             if how == 'read' and hit.group(at)}
+    return {name for name in names - system_paths(zig) if not any(end.endswith('/' + name) for end in ends)}
+
+
+def joins(name, tokens):
+    ends = {0}
+    for end in range(1, len(name) + 1):
+        if any(name[start:end] in tokens for start in ends):
+            ends.add(end)
+    return len(name) in ends
+
+
+def tokens_of(source, files, flags, zig, target, memo):
+    system = system_bodies(zig, target)
+    if system is None or foreign(files, zig, memo):
+        return None
+    for path in files:
+        if ('bodies', path) not in memo:
+            memo['bodies', path] = bodies_of([facts(path, memo)[0]])
+    given = bodies_of(b'#define ' + flag[2:].replace('=', ' ', 1).encode() for flag in flags if flag.startswith('-D'))
+    tables = [given, system] + [memo['bodies', path] for path in files]
+    text = SPLICED.sub(b'', facts(source, memo)[0])
+    todo, seen, pasted = set(TOKEN.findall(text)), set(), any(mark in text for mark in PASTED)
+    while todo:
+        one = todo.pop()
+        seen.add(one)
+        for body in (body for table in tables for body in table.get(one, ())):
+            todo |= set(TOKEN.findall(body)) - seen
+            pasted = pasted or any(mark in body for mark in PASTED)
+    return seen, pasted
+
+
+def can_name(names, found):
+    return found is None or not found[0].isdisjoint(names) or found[1] and any(joins(name, found[0]) for name in names)
 
 
 def names_kept(lib):

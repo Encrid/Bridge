@@ -3,12 +3,13 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bridge_cut.h"
 #include "bridge_inside.h"
 #include "say.h"
 
 static int set_now(bridge_world_t *w, uint32_t system, bool on)
 {
-    if (bridge_check_entry(w))
+    if (bridge_check_entry(w) || (BRIDGE_CUT(switch_stopped) && w->stopped_by))
         return (1);
     if (system >= w->system_count) {
         say_error(w, "no system is at place %u: the world lists %u", system,
@@ -21,25 +22,23 @@ static int set_now(bridge_world_t *w, uint32_t system, bool on)
 
 int bridge_set_system(bridge_world_t *w, uint32_t system, bool on)
 {
-    bool owner;
     int result;
 
-    if (!w || !bridge_enter(w, &owner) || !owner)
+    if (!w || !bridge_own(w))
         return (1);
     result = set_now(w, system, on);
-    bridge_leave(w, owner);
+    bridge_leave(w, true);
     return (result);
 }
 
 int bridge_system_on(bridge_world_t *w, uint32_t system)
 {
-    bool owner;
     int result = -1;
 
-    if (!w || !bridge_enter(w, &owner))
+    if (!w || !bridge_own(w))
         return (-1);
-    if (owner && system < w->system_count)
+    if (system < w->system_count)
         result = !w->systems[system]->off;
-    bridge_leave(w, owner);
+    bridge_leave(w, true);
     return (result);
 }

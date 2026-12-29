@@ -3,6 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bridge_cut.h"
 #include "storage_image.h"
 #include "storage_stamp.h"
 
@@ -19,7 +20,7 @@ static bool is_index_parted(const storage_t *r, uint32_t since,
         + 16ull * ((r->high + 63u) / 64u);
     uint32_t n;
 
-    for (uint32_t p = 0; p < pages; p++) {
+    for (uint32_t p = 0; p < pages + BRIDGE_CUT(page_returned); p++) {
         if (!is_page_since(r, p, since))
             continue;
         n = r->high - p * STAMP_PAGE;

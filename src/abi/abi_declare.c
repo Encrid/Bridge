@@ -33,15 +33,6 @@ static int read_stated(declaring_t *g, uint64_t at)
     return (0);
 }
 
-int abi_make_slots(module_t *m)
-{
-    if (abi_grow_slots(m, (size_t)m->declared_count + m->asked_count + 1u)
-        && storage_make_writable(m->w->storage, m))
-        return (0);
-    return (abi_refuse(m, "out of memory: there was none for what it "
-        "declares"));
-}
-
 bool abi_may_hold(const module_t *m, const declared_type_t *c, bool write)
 {
     return (!abi_is_foreign(m, c->name)
@@ -77,7 +68,7 @@ int abi_declare(void *ud, const uint64_t *at, uint64_t *r)
 {
     declaring_t g = { .m = ud };
 
-    if (read_stated(&g, at[0]) || abi_make_slots(g.m) || abi_check_stated(&g))
+    if (read_stated(&g, at[0]) || abi_check_stated(&g))
         return (1);
     if (abi_replace_type(&g))
         return (1);

@@ -8,6 +8,7 @@
 
 #include "rules_schedule.h"
 
+constexpr uint32_t GONE_ENTITIES = 8;
 constexpr uint32_t GONE_KINDS = 5;
 
 static const char *const KINDS[GONE_KINDS] = { "clean", "failed", "ended",
@@ -23,13 +24,13 @@ static bool open_trial(plan_world_t *w, const gone_trial_t *x)
 {
     plan_t p = {};
     plan_module_t m = { .identity = "pa:one@0.1.0", .file = "planned" };
-    uint64_t ids[TELL_ENTITIES];
+    uint64_t ids[GONE_ENTITIES];
 
     *w = (plan_world_t){};
     schedule_add_types(&p, "pa", 1);
     plan_add(&p, "x update 0 %u %u", x->drops, x->answer);
     return (!plan_open(w) && !plan_load(w, &p, &m)
-        && !bridge_spawn(w->h.w, m.identity, ids, TELL_ENTITIES)
+        && !bridge_spawn(w->h.w, m.identity, ids, GONE_ENTITIES)
         && (!x->rows || schedule_attach(w, ids, x->rows, 0)));
 }
 
@@ -88,7 +89,7 @@ bool rules_gone(rules_try_t *t)
     bool all = true;
 
     for (uint32_t i = 0; ok && i < 16; i++) {
-        x = (gone_trial_t){ 1 + rules_below(&r, TELL_ENTITIES), i / 4 % 2,
+        x = (gone_trial_t){ 1 + rules_below(&r, GONE_ENTITIES), i / 4 % 2,
             i % 4 };
         if (i >= 8)
             x = (gone_trial_t){ 0, i / 4 % 2, i % 4 };

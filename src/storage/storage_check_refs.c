@@ -28,6 +28,7 @@ static bool walk_target(const storage_t *r, uint32_t e, uint64_t *seen)
 
     while (at && *seen < r->ref_high) {
         if (r->refs[at].type == REF_FREE || (uint32_t)r->refs[at].target != e
+            || !(is_alive(r, r->refs[at].target) + BRIDGE_CUT(target_dead))
             || (last && r->refs[at].t_prev != last))
             return (false);
         last = at;

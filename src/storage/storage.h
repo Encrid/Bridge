@@ -18,6 +18,7 @@ typedef struct bridge_system bridge_system_t;
 typedef struct storage storage_t;
 typedef struct storage_type storage_type_t;
 typedef struct storage_terms storage_terms_t;
+typedef struct declared_type declared_type_t;
 
 typedef struct {
     uint32_t *at;
@@ -91,6 +92,7 @@ typedef struct {
     enum bridge_storage kept;
     uint32_t lists;
     const char *name;
+    declared_type_t *declared;
 } storage_shape_t;
 
 [[nodiscard]] storage_type_t *storage_declare(storage_t *r,
@@ -215,7 +217,7 @@ void storage_unclaim(storage_t *r, uint64_t id);
 
 uint64_t storage_id_of(const storage_t *r, uint32_t index);
 
-[[nodiscard]] int storage_hold_runs(storage_t *r, uint32_t modules);
+[[nodiscard]] int storage_hold_runs(storage_t *r, size_t modules);
 
 [[nodiscard]] int storage_publish(storage_t *r, module_t *m,
     const char **list);
@@ -229,6 +231,8 @@ void storage_note_filled(storage_t *r, uint32_t t);
 bool storage_holds_rows(const storage_terms_t *s);
 
 bool storage_renews(const storage_terms_t *s);
+
+void storage_keep_lead(storage_terms_t *s, bool holds);
 
 void storage_count_written(storage_t *r, const bridge_system_t *s);
 
@@ -315,6 +319,7 @@ void storage_drop(storage_t *r, storage_type_t *type,
 void storage_release(storage_t *r, const uint64_t *ids, uint32_t count);
 uint32_t storage_count_free(const storage_t *r, uint32_t range,
     uint32_t most);
+bool storage_skips_free(const storage_t *r);
 void storage_mark_ids(const storage_t *r, module_t *m);
 void storage_give_ids(storage_t *r, module_t *m);
 void storage_note_ids(module_t *m, uint32_t tick, uint32_t added);

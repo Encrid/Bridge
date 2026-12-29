@@ -30,6 +30,9 @@ static uint32_t walk_q;
 static uint32_t tell_q;
 static uint32_t frame;
 
+/* The entities are born in the first frame. */
+TEST_TURN(frame);
+
 #if defined(SLICED_COPY_FAILS)
 TEST_EXPORT void test_copy_fails(void)
 {

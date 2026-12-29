@@ -18,6 +18,7 @@ typedef struct {
 
 static inputs_sink_t sinks[WORLDS];
 static uint32_t worlds;
+static uint32_t heard;
 
 /* Holds the text of each record against the docs, and hands it on. */
 static void hear_text(void *ud, const bridge_record_t *r)
@@ -25,7 +26,18 @@ static void hear_text(void *ud, const bridge_record_t *r)
     const inputs_sink_t *s = ud;
 
     texts_hear(r);
+    inputs_hear_stop(r->text);
+    if (inputs_hear_again(r->text))
+        return;
+    heard++;
     s->sink(s->ud, r);
+    heard--;
+}
+
+/* Whether a sink of the part runs. A world refuses each call from there. */
+bool inputs_hears(void)
+{
+    return (heard != 0);
 }
 
 /* The numbers of a config, and the names of its phases. */
@@ -53,11 +65,14 @@ bridge_world_t *inputs_create(const bridge_config_t *cfg,
     w = bridge_create(inputs_copy_config(&copies, cfg), s ? hear_text
         : nullptr, s);
     inputs_spoil(&copies);
+    inputs_start_story(w, cfg);
+    inputs_track(w, cfg && cfg->track_changes == BRIDGE_TRUE);
     return (w);
 }
 
 int inputs_apply(bridge_world_t *w, const void *at, uint64_t len)
 {
+    inputs_note_apply(w);
     inputs_note(at, len);
     return (bridge_apply_image(w, at, len));
 }

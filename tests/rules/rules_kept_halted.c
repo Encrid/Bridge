@@ -3,7 +3,6 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
-#include <stdlib.h>
 #include <string.h>
 
 #include "rules_kept.h"
@@ -16,6 +15,8 @@
 ** same sums after each: docs/extern/bridge.h.md, *bridge_checksum*. A reload
 ** of the other module in both gives 1 more sparse set, and some worlds are
 ** 2^29 ticks old or more at the image.
+** In 1 of 2 worlds, a system walks the smaller of 2 sets, and an image tells if
+** it had a row at the stop. Its module then has work at each barrier.
 ** The observer spawns and attaches nothing. The next frame shows each of these
 ** entities, also when the module is stopped, and an edit then destroys it.
 */
@@ -23,10 +24,12 @@ constexpr uint32_t HALTED_ROUNDS = 8;
 constexpr uint32_t HALTED_IDS = 6;
 constexpr uint32_t HALTED_WORLDS = 6;
 constexpr uint32_t HALTED_MADE = 16;
+constexpr uint32_t HALTED_TYPES = 3;
 
 static const char FIRST[] = "pa:one@0.1.0";
 static const char SECOND[] = "pb:two@0.1.0";
-static const char *const GRANTS[2] = { "pa:T0", "pa:T1" };
+static const char *const GRANTS[HALTED_TYPES] = { "pa:T0", "pa:T1",
+    "pa:T2" };
 
 typedef struct {
     plan_world_t w[2];
@@ -36,6 +39,7 @@ typedef struct {
     uint32_t heard;
     uint32_t ran;
     int64_t failures;
+    bool leads;
 } halted_t;
 
 /* The answers of a run list: 1 failure at the run k, and none before it. */
@@ -53,12 +57,13 @@ static void add_answers(plan_t *p, uint32_t kind, uint32_t k)
 static bool load_second(halted_t *s, uint32_t i, bool again)
 {
     const plan_module_t m = { .identity = SECOND, .file = i ? "planned-four"
-        : "planned-two", .grants = GRANTS, .grant_count = 2,
+        : "planned-two", .grants = GRANTS, .grant_count = HALTED_TYPES,
         .reload = again };
     plan_t p = {};
 
     plan_add(&p, "t 1 1 4 4 pa:T0 { uint32_t v; }");
     plan_add(&p, "t 1 2 4 4 pa:T1 { uint32_t v; }");
+    plan_add(&p, "t 1 2 4 4 pa:T2 { uint32_t v; }");
     if (again)
         plan_add(&p, "t 1 2 4 4 pb:N { uint32_t v; }");
     return (!plan_load(&s->w[i], &p, &m));
@@ -73,7 +78,10 @@ static bool open_world(halted_t *s, uint32_t i, rules_try_t *t)
     s->w[i] = (plan_world_t){ .wide = true };
     plan_add(&p, "t 1 1 4 4 pa:T0 { uint32_t v; }");
     plan_add(&p, "t 1 2 4 4 pa:T1 { uint32_t v; }");
+    plan_add(&p, "t 1 2 4 4 pa:T2 { uint32_t v; }");
     plan_add(&p, "s update 0.1.1 - -");
+    if (s->leads)
+        plan_add(&p, "s update 1.1.1,2.1.1 - -");
     plan_add(&p, "o %u 0.1.1 - - -", (uint32_t)(BRIDGE_ON_ATTACH
         | BRIDGE_ON_LEAVE));
     add_answers(&p, 0, s->ran);
@@ -149,7 +157,7 @@ static bool play(halted_t *s, rules_rng_t *r, uint32_t worlds)
         value[k] = rules_below(r, 1000);
         e[k] = (bridge_edit_t){ rules_below(r, 3) ? BRIDGE_EDIT_ATTACH
             : BRIDGE_EDIT_DETACH, plan_find_type(s->w[0].h.w,
-            GRANTS[rules_below(r, 2)]), s->ids[0][rules_below(r,
+            GRANTS[rules_below(r, HALTED_TYPES)]), s->ids[0][rules_below(r,
             HALTED_IDS)], nullptr };
         if (e[k].kind == BRIDGE_EDIT_ATTACH)
             e[k].value = &value[k];
@@ -160,20 +168,9 @@ static bool play(halted_t *s, rules_rng_t *r, uint32_t worlds)
     return (ok);
 }
 
-static bool join(halted_t *s, rules_try_t *t)
-{
-    rules_bytes_t b = rules_take(s->w[0].h.w, -1);
-    const bool ok = !bridge_apply_image(s->w[1].h.w, b.at, (uint64_t)b.len);
-
-    free(b.at);
-    return (ok || kept_fail(t, "no image: %s", plan_heard.error));
-}
-
 static bool can_join(const halted_t *s, uint32_t *stopped)
 {
-    bridge_module_info_t at[2] = {};
-    const bool is = bridge_list_modules(s->w[0].h.w, at, 2) == 2
-        && at[0].state == BRIDGE_STOPPED;
+    const bool is = plan_is_stopped(s->w[0].h.w, FIRST);
 
     *stopped += is;
     return (is || (s->heard >= HALTED_ROUNDS && s->ran >= HALTED_ROUNDS));
@@ -204,7 +201,7 @@ static bool try_round(halted_t *s, rules_rng_t *r, const uint32_t at[2],
     ok = ok && destroy_made(s, 1 + joined, t);
     hear_made(s);
     if (ok && !joined && round >= at[0] && can_join(s, &stopped)) {
-        ok = join(s, t);
+        ok = kept_give(&s->w[0], &s->w[1], t);
         joined = true;
     }
     if (ok && joined && round >= at[1])
@@ -240,7 +237,7 @@ bool rules_halted(rules_try_t *t)
         s = (halted_t){ .heard = i ? rules_below(&r, 5) : HALTED_ROUNDS,
             .ran = !i || rules_below(&r, 2) ? HALTED_ROUNDS
                 : rules_below(&r, 5),
-            .failures = 1 + rules_below(&r, 2) };
+            .failures = 1 + rules_below(&r, 2), .leads = i % 2 };
         ok = try_world(&s, &r, t);
     }
     return (ok);

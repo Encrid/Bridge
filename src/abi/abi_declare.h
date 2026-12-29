@@ -149,6 +149,5 @@ int abi_make_type(declaring_t *g);
 
 int abi_say_unmade(declaring_t *g, declared_type_t *c);
 
-int abi_make_slots(module_t *m);
 
 #endif

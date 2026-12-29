@@ -39,7 +39,11 @@ static bool run_fault(abi_world_t *x, const abi_fault_t *f, uint32_t k,
         p = (abi_plan_t){ .persistent = BRIDGE_NONE, .spawns = BRIDGE_NONE };
         abi_base(&p, &r);
         f->make(&p, &r, i / 2, i % 2 == 0);
+        if (p.where == ABI_AT_LOAD)
+            abi_go_on(&p);
         ok = abi_try(x, &p, t);
+        if (ok && p.where == ABI_AT_LOAD && abi_said(x, "went on"))
+            ok = abi_say_fault(t, x, "a call after the refused one acted");
         abi_counts[k][i % 2] += ok;
         if (ok)
             continue;
@@ -50,18 +54,18 @@ static bool run_fault(abi_world_t *x, const abi_fault_t *f, uint32_t k,
     return (ok);
 }
 
-/* Each fault is refused, and each twin loads. */
+/* Each fault is refused, and each twin loads. A flag asks for 1 of them. */
 static void say_reach(const abi_fault_t *f, uint32_t n, const char *flag)
 {
     for (uint32_t k = 0; k < n && k < ABI_KINDS; k++)
-        if (!flag || !strcmp(flag, f[k].name))
-            rules_need(f[k].name, abi_counts[k][0] < abi_counts[k][1]
-                ? abi_counts[k][0] : abi_counts[k][1]);
+        rules_need(f[k].name, flag && strcmp(flag, f[k].name) ? 1
+            : abi_counts[k][0] < abi_counts[k][1] ? abi_counts[k][0]
+            : abi_counts[k][1]);
 }
 
 /*
 ** Each call with exactly 1 fault of the table is refused with the text of
-** that fault, and the world keeps its state; its twin, the same call with
+** that fault, the module makes no call after it, and the world keeps its state; its twin, the same call with
 ** that field valid, loads and works. The flag names 1 fault.
 */
 bool rules_abi_fault(rules_try_t *t)

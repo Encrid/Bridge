@@ -17,15 +17,14 @@ static bool mark_rows(bridge_world_t *w)
 
 int64_t bridge_take_image(bridge_world_t *w, bridge_buffer_t out)
 {
-    bool owner;
     int64_t result = -1;
 
-    if (!bridge_enter(w, &owner))
+    if (!bridge_own(w))
         return (-1);
-    if (owner && !bridge_check_call(w, nullptr) && mark_rows(w))
+    if (!bridge_check_call(w, nullptr) && mark_rows(w))
         result = (int64_t)storage_take_image(w->storage, out.at,
             out.at ? out.len : 0);
-    bridge_leave(w, owner);
+    bridge_leave(w, true);
     return (result);
 }
 
@@ -45,28 +44,26 @@ static int64_t take_delta(bridge_world_t *w, uint32_t since,
 int64_t bridge_take_delta(bridge_world_t *w, uint32_t since,
     bridge_buffer_t out)
 {
-    bool owner;
     int64_t result = -1;
 
-    if (!bridge_enter(w, &owner))
+    if (!bridge_own(w))
         return (-1);
-    if (owner && !bridge_check_call(w, nullptr))
+    if (!bridge_check_call(w, nullptr))
         result = take_delta(w, since, out);
-    bridge_leave(w, owner);
+    bridge_leave(w, true);
     return (result);
 }
 
 int bridge_checksum(bridge_world_t *w, uint64_t *out)
 {
-    bool owner;
     int result = -1;
 
-    if (!out || !bridge_enter(w, &owner))
+    if (!out || !bridge_own(w))
         return (-1);
-    if (owner && !bridge_check_call(w, nullptr)) {
+    if (!bridge_check_call(w, nullptr)) {
         *out = storage_sum_image(w->storage);
         result = 0;
     }
-    bridge_leave(w, owner);
+    bridge_leave(w, true);
     return (result);
 }

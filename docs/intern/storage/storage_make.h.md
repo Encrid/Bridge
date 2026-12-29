@@ -16,7 +16,7 @@ At `[budget] tables`, `make_table` first frees the oldest empty table of an arch
 `make_table` gives 0 for a table of an archetype past `[budget] tables` when no empty table waits.
 
 Live tables stay below `table_room`, `[budget] tables` and one for each sparse set. `take_table_id` guards it: a table id past `table_room` is refused, and `make_table` leaves the table closed.
-A new table is live, with no row and no column yet.
+A new table is live, with no row and no column yet. A table that is not live has the column 0 for each type.
 Storage puts it in `dirty`, in the hash, and in the lists of the systems: `docs/intern/storage/storage_named.h.md` and `docs/intern/storage/storage_listed.h.md`.
 
 ## A table given back

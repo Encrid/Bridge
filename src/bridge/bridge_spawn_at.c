@@ -54,30 +54,28 @@ static int take_now(bridge_world_t *w, uint32_t g, uint64_t *ids,
 
 int bridge_spawn_at(bridge_world_t *w, const uint64_t *ids, uint32_t count)
 {
-    bool owner;
     int result = 1;
 
-    if (!bridge_enter(w, &owner))
+    if (!bridge_own(w))
         return (1);
-    if (owner && !bridge_check_call(w, nullptr)) {
+    if (!bridge_check_call(w, nullptr)) {
         if (count && !ids)
             say_error(w, "the host spawns nothing: it gives no list");
         else
             result = place_now(w, ids, count);
     }
-    bridge_leave(w, owner);
+    bridge_leave(w, true);
     return (result);
 }
 
 int bridge_spawn_in(bridge_world_t *w, uint32_t range, uint64_t *ids,
     uint32_t count)
 {
-    bool owner;
     int result = 1;
 
-    if (!bridge_enter(w, &owner))
+    if (!bridge_own(w))
         return (1);
-    if (owner && !bridge_check_call(w, nullptr)) {
+    if (!bridge_check_call(w, nullptr)) {
         if (count && !ids)
             say_error(w, "the host spawns nothing: it gives no list");
         else if (range >= w->range_count)
@@ -86,7 +84,7 @@ int bridge_spawn_in(bridge_world_t *w, uint32_t range, uint64_t *ids,
         else
             result = take_now(w, w->range_place[range], ids, count);
     }
-    bridge_leave(w, owner);
+    bridge_leave(w, true);
     return (result);
 }
 

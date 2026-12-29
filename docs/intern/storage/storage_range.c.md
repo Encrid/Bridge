@@ -32,4 +32,4 @@ It takes the lowest free index, so two peers that spawn in the same order get th
 | `storage_free_ranged` | Gives an index back to its range. |
 | `storage_drop_ranges` | Frees the bit arrays. |
 
-A take and a free of a ranged index stamp its page: `docs/intern/storage/storage_page.h.md`.
+A take and a free of a ranged index stamp nothing. The caller writes the entry of that index in the same call, and stamps its page.

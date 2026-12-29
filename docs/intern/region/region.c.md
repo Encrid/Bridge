@@ -5,12 +5,22 @@ This file keeps the list of gaps of a region, and gives a piece back to the regi
 
 ## The room of the list
 
-Each range handed out can leave one gap after it, and the first range can leave one gap before it.
-So a list of gaps for `ranges` ranges has room for `ranges + 1` gaps.
-The caller makes this room when it takes a range, so a later give never asks for memory.
-`docs/intern/block/block_create.c.md`, *The lists of gaps*, gives the room of the list of the column region.
-The list of the persistent arena has room for each range that the modules hold, plus one.
-So the list always has room for a freed piece, and `add_gap` guards against a full list writing past the room.
+Each gap ends where a range begins, as a gap at the top is no gap. So `ranges` ranges have at most `ranges` gaps.
+A range that gives back its end makes one more gap, for the time until that gap joins the next one.
+So a list of gaps for `ranges` ranges has room for `ranges + 1` gaps, and only `region_make_room` adds that 1.
+
+The caller makes this room before it holds the ranges, so a later give never asks for memory.
+It hands over the most ranges that the region can then hold:
+
+| Region | When | Ranges |
+| --- | --- | --- |
+| The columns | The create of the world | Each block that the budget allows: `docs/intern/block/block_create.c.md`, *The lists of gaps*. |
+| The heap | The create of the world | Each block of `HEAP_STEP` bytes: `docs/intern/region/heap.c.md`, *The room*. |
+| The persistent arena | A load, or a reload that takes a range | The ranges that the modules hold, and the new one. |
+| The persistent arena | An image | The ranges that the image brings: `docs/intern/storage/storage_restore_space.c.md`, *The ranges of the arena*. |
+
+So the list always has room for a freed piece. `add_gap` claims it, and guards against a full list writing past the room.
+A piece that a full list keeps out is lost for the rest of the world.
 
 ## A piece given back
 

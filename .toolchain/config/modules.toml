@@ -142,9 +142,9 @@ defines = ["SEED=1u", "SPACE=\"s1\""]
 variants = [{ name = "stress2", defines = ["SEED=2u", "SPACE=\"s2\""] }, { name = "stress3", defines = ["SEED=3u", "SPACE=\"s3\""] }, { name = "stress4", defines = ["SEED=4u", "SPACE=\"s4\""] }]
 
 [[modules]]
-name = "mover"
+name = "mover-lone"
 sources = ["tests/modules/mover.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
-variants = [{ name = "mover-lone", defines = ["MARKER=test_import_shared_only"] }]
+defines = ["MARKER=test_import_shared_only"]
 
 [[modules]]
 name = "reader"
@@ -246,12 +246,6 @@ defines = ["KEPT=BRIDGE_SINGLETON"]
 variants = [{ name = "settings-table", defines = ["KEPT=BRIDGE_TABLE"] }]
 
 [[modules]]
-name = "flaky-always"
-sources = ["tests/modules/flaky.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
-defines = ["OF=1", "FAILS=1"]
-variants = [{ name = "flaky-third", defines = ["OF=3", "FAILS=1"] }, { name = "flaky-twothirds", defines = ["OF=3", "FAILS=2"] }, { name = "flaky-calm", defines = ["OF=1", "FAILS=1", "CALM"] }]
-
-[[modules]]
 name = "keeper-strip"
 sources = ["tests/modules/keeper.c", "tests/binding/offsets_*.c"]
 defines = ["PRIVATE_POLICY=BRIDGE_STRIP"]
@@ -270,7 +264,7 @@ sources = ["tests/modules/retype.c", "tests/modules/offsets_idle.c", "tests/bind
 name = "ticker"
 sources = ["tests/modules/ticker.c", "tests/binding/offsets_*.c"]
 defines = ["STEP=1"]
-variants = [{ name = "ticker-ten", defines = ["STEP=10"] }, { name = "ticker-trip", defines = ["STEP=1", "TRIP"] }, { name = "ticker-alloc", defines = ["STEP=10", "ALLOC"] }]
+variants = [{ name = "ticker-ten", defines = ["STEP=10"] }, { name = "ticker-alloc", defines = ["STEP=10", "ALLOC"] }]
 
 [[modules]]
 name = "kinds"
@@ -366,6 +360,10 @@ variants = [{ name = "heir-owner", defines = ["OWNER"] }]
 
 [[modules]]
 name = "strayed"
+
+[[modules]]
+name = "filler"
+sources = ["tests/modules/filler.c", "tests/binding/offsets_*.c"]
 
 [[modules]]
 name = "finds_row"

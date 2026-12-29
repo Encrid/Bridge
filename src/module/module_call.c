@@ -5,7 +5,17 @@
 */
 #include <stdio.h>
 
+#include "bridge_cut.h"
 #include "module.h"
+
+static uint32_t count_lines(uint32_t log_ring)
+{
+    uint32_t room = log_ring / (uint32_t)sizeof(bridge_log_record_t);
+
+    if (BRIDGE_CUT(ring_exact))
+        return (room);
+    return (1u << (31 - (uint32_t)__builtin_clz(room)));
+}
 
 static void place_regions(module_t *m, const bridge_module_config_t *cfg,
     const module_private_t *at)
@@ -15,13 +25,12 @@ static void place_regions(module_t *m, const bridge_module_config_t *cfg,
     m->scratch = MODULE_SCRATCH_AT;
     m->scratch_len = cfg->scratch;
     m->ring = at->ring;
-    m->ring_len = cfg->log_ring / (uint32_t)sizeof(bridge_log_record_t);
+    m->ring_len = count_lines(cfg->log_ring);
     m->spans = at->spans;
     m->spans_len = cfg->spans;
     header->log_level = cfg->log_level;
     m->split = cfg->split > 1 ? cfg->split : 1;
     header->system = UINT32_MAX;
-    header->access = 0;
 }
 
 int module_take_private(module_t *m, const bridge_module_config_t *cfg,
@@ -39,7 +48,6 @@ int module_take_private(module_t *m, const bridge_module_config_t *cfg,
     if (!m->priv)
         return (module_fail(err, "the operating system would not give its "
             "private memory of %llu bytes", (unsigned long long)len));
-    m->priv_len = (size_t)len;
     m->priv_reserve = (size_t)reserve;
     place_regions(m, cfg, &at);
     m->memory = o->api.memory_adopt(o->be, m->priv, len, err);

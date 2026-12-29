@@ -33,7 +33,7 @@ int abi_destroy(void *ud, const uint64_t *a, [[maybe_unused]] uint64_t *r)
 
     if (!a[0])
         return (abi_refuse(ud, "destroy: the id 0 is no entity"));
-    return (queue_change(ud, &ch, nullptr));
+    return (queue_change(ud, &ch, ch.size, nullptr));
 }
 
 declared_type_t *abi_check_written(module_t *m, uint64_t slot,
@@ -72,7 +72,7 @@ int abi_attach(void *ud, const uint64_t *a, [[maybe_unused]] uint64_t *r)
         return (1);
     if (c->list_count)
         return (abi_queue_lists(m, &ch, value));
-    return (queue_change(m, &ch, value));
+    return (queue_change(m, &ch, ch.size, value));
 }
 
 int abi_detach(void *ud, const uint64_t *a, [[maybe_unused]] uint64_t *r)
@@ -83,5 +83,5 @@ int abi_detach(void *ud, const uint64_t *a, [[maybe_unused]] uint64_t *r)
 
     if (!c || check_owner(m, "detach", a[0], c))
         return (1);
-    return (queue_change(m, &ch, nullptr));
+    return (queue_change(m, &ch, ch.size, nullptr));
 }

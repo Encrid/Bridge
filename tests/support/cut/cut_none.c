@@ -10,22 +10,70 @@
 #include "bridge_cut_test.h"
 #include "cut.h"
 
-#define CUT_NAME(program) #program
-#define CUT_TEXT(program) CUT_NAME(program)
-
-/* The path of this program, kept by main, as a row gives no path. */
-const char *cut_self(const char *set)
+/* Keeps the path of the program that links the test build, or gives it. */
+const char *cut_build(const char *set)
 {
-    static const char *self;
+    static const char *path = "";
 
     if (set)
-        self = set;
-    return (self);
+        path = set;
+    return (path);
+}
+
+void cut_begin(void)
+{
 }
 
 uint64_t cut_work(void)
 {
     return (0);
+}
+
+void cut_close(bool closed)
+{
+    (void)closed;
+}
+
+uint32_t cut_taken(void)
+{
+    return (0);
+}
+
+int64_t cut_held(void)
+{
+    return (0);
+}
+
+int64_t cut_heap(void)
+{
+    return (0);
+}
+
+int32_t cut_lent(void)
+{
+    return (0);
+}
+
+bool cut_limit(uint64_t most)
+{
+    (void)most;
+    return (false);
+}
+
+uint64_t cut_refused(void)
+{
+    return (0);
+}
+
+bool cut_hollow(bool hollow)
+{
+    (void)hollow;
+    return (false);
+}
+
+bool cut_can(void)
+{
+    return (false);
 }
 
 /* Sets how far a barrier moves the tick. Gives whether this build can. */
@@ -35,13 +83,20 @@ bool cut_ticks(uint32_t step)
     return (false);
 }
 
+/* Sets how far a publish moves the count of a module, as cut_ticks. */
+bool cut_publishes(uint32_t step)
+{
+    (void)step;
+    return (false);
+}
+
 /*
 ** Runs the line, and gives 1 if the program found a fault. system gives the
 ** exit code itself on Windows, and 256 times it on POSIX. Each other status
-** is a crash, or a run of no rule, and gives CUT_CRASHED. It says a line that
-** [test] refusal of project.toml names, so that no false row can fail by it.
+** is a crash, a run of no rule or a run that reached less than it says, and
+** gives CUT_CRASHED. A run with --late must end by its limit: CUT_LATE.
 */
-static int run_line(const char *line, const char *cut)
+static int run_line(const char *line, const char *cut, bool late)
 {
     int status;
 
@@ -51,34 +106,34 @@ static int run_line(const char *line, const char *cut)
         return (0);
     if (status == 1 || status == 256)
         return (1);
-    printf("Assertion failed: the program of the cut %s ended with %d\n",
-        cut, status);
+    if (late && (status == CUT_LATE || status == 256 * CUT_LATE))
+        return (CUT_LATE);
+    printf("the program of the cut %s ended with %d\n", cut, status);
     return (CUT_CRASHED);
 }
 
 /*
 ** The build that ships holds no cut. So a run with a cut runs the same words
-** in the program TEST_CUT_PROGRAM of the folder of this one, which links the
-** test build of Bridge, and gives its status. Its artifact names the program
-** in a define, so test.py builds both programs for a case of this one.
+** in the program of --build, which links the test build of Bridge, and gives
+** its status. The shell of Windows gives 1 for a program that is not there, as
+** a run that finds a fault does. So it looks for the program first.
 */
 int cut_pick(int count, char **words, const char *cut)
 {
+    const char *path = cut_build(nullptr);
     char line[4096];
-    const char *self = cut_self(nullptr);
-    size_t folder = strlen(self);
-    int at;
+    FILE *f = fopen(path, "rb");
+    int at = snprintf(line, sizeof(line), "\"%s\"", path);
 
-    while (folder && !strchr("/\\", self[folder - 1]))
-        folder--;
-    at = snprintf(line, sizeof(line), "\"%.*s%s\"", (int)folder, self,
-        &CUT_TEXT(TEST_CUT_PROGRAM)[1]);
-
+    if (!f) {
+        printf("Assertion failed: there is no program '%s'\n", path);
+        return (CUT_CRASHED);
+    }
+    (void)fclose(f);
     for (int i = 1; i < count && at < (int)sizeof(line); i++)
         at += snprintf(line + at, sizeof(line) - (size_t)at, " %s", words[i]);
-    if (at >= (int)sizeof(line)) {
-        printf("cut: the words of the run are too long\n");
-        return (1);
-    }
-    return (run_line(line, cut));
+    if (at < (int)sizeof(line))
+        return (run_line(line, cut, !strcmp(words[count - 1], "--late")));
+    printf("cut: the words of the run are too long\n");
+    return (CUT_CRASHED);
 }

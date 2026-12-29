@@ -22,7 +22,7 @@ Last, each block of the heap that an old type owned passes to its new type, with
 The value of a singleton is on index 0.
 At the end, storage settles the index of references, and forgets the fold with `forget_all`: `docs/intern/storage/storage_forget.h.md`.
 Then it destroys the holders that a cascade doomed: `docs/intern/storage/storage_refs.c.md`, *The doom*.
-Then it frees each empty table, since the old types of a move leave with the reload.
+The release or the delete of each old type then frees each empty table: `docs/intern/module/module_types.c.md` and `docs/intern/module/module_replaced.c.md`.
 
 ## The room of a conversion
 
@@ -37,5 +37,5 @@ So a conversion that has no memory changes nothing, and any number of moves fits
 | `take_values` | Copies the value of each moved type that the entity at `index` has, one after the other. Writes into `had` `HAD_ON`, `HAD_OFF` for a toggle whose row is off, or 0 for a type it does not have. |
 | `write_runs` | Writes the value of one moved type as its new type. It copies the runs of bytes of the old value `was` into the new value at `to`. |
 | `write_values` | Writes each value that the placed entity had of a moved type, as the type it became. |
-| `convert_all` | Places each changed entity once, with its values carried across. Then gives the blocks of each old type to its new type, settles the references, forgets the fold and frees the empty tables. |
+| `convert_all` | Places each changed entity once, with its values carried across. Then gives the blocks of each old type to its new type, settles the references and forgets the fold. |
 | `storage_convert` | Writes the rows of components again as other types, all of them or none. Gives an `enum storage_moved`. |

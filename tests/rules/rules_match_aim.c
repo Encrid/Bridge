@@ -58,11 +58,14 @@ static bool fail(rules_try_t *t, const char *what, uint32_t i, uint32_t want)
 }
 
 /*
-** Walked terms, the reference, and 1 to 3 terms of what it names. The first
+** Walked terms, the reference, and 1 to 3 terms of what it names. An optional
+** term keeps no entity out, in whichever storage layout its type is. The first
 ** system leaves out the entities of a table.
 */
 static void draw_terms(aim_t *s, uint32_t i, rules_rng_t *r)
 {
+    static const uint32_t OPERS[4] = { BRIDGE_AND, BRIDGE_AND, BRIDGE_NOT,
+        BRIDGE_OPTIONAL };
     const uint32_t first = i ? rules_below(r, AIM_WALKED) : 0;
     const uint32_t walked = i ? rules_below(r, 3) : 1;
     const uint32_t aimed = 1 + rules_below(r, 3);
@@ -70,8 +73,8 @@ static void draw_terms(aim_t *s, uint32_t i, rules_rng_t *r)
     aim_term_t *at = s->term[i];
 
     for (uint32_t k = 0; k < walked; k++)
-        *at++ = (aim_term_t){ (first + k) % AIM_WALKED, i && rules_below(r, 2)
-            ? BRIDGE_AND : BRIDGE_NOT, 0 };
+        *at++ = (aim_term_t){ (first + k) % AIM_WALKED,
+            i ? OPERS[rules_below(r, 4)] : BRIDGE_NOT, 0 };
     *at++ = (aim_term_t){ AIM_TO, BRIDGE_AND, 0 };
     for (uint32_t k = 0; k < aimed; k++) {
         const uint32_t both = (shift + 5 * k) % (2 * AIM_TYPES);
@@ -126,10 +129,12 @@ static bool renew(aim_t *s, uint32_t e)
         && !bridge_spawn(s->w.h.w, ME, &s->ids[e], 1));
 }
 
-static bool edit(aim_t *s, rules_rng_t *r)
+/* The singleton is the last type, and no edit of the first round sets it. */
+static bool edit(aim_t *s, uint32_t round, rules_rng_t *r)
 {
     const uint32_t e = 1 + rules_below(r, AIM_IDS);
-    const uint32_t k = rules_below(r, 2) ? AIM_TO : rules_below(r, AIM_TYPES);
+    const uint32_t k = rules_below(r, 2) ? AIM_TO : rules_below(r, AIM_TYPES
+        - !round);
     const bool lone = k < AIM_TYPES && STORED[k] == BRIDGE_SINGLETON;
     uint64_t value[2] = {};
     bridge_edit_t x = { BRIDGE_EDIT_ATTACH, plan_find_type(s->w.h.w,
@@ -160,7 +165,7 @@ static bool passes(const aim_t *s, uint32_t i, uint32_t e)
         const bool aimed = x->oper >= BRIDGE_TARGET_AND;
         const uint32_t on = aimed ? s->to[e][x->field] : e;
 
-        if (s->has[on][x->type] != (x->oper == BRIDGE_AND
+        if (x->oper != BRIDGE_OPTIONAL && s->has[on][x->type] != (x->oper == BRIDGE_AND
             || x->oper == BRIDGE_TARGET_AND))
             return (false);
     }
@@ -215,7 +220,7 @@ bool rules_match_aim(rules_rng_t *r, rules_try_t *t)
 
     for (uint32_t n = 0; ok && n < AIM_ROUNDS; n++) {
         for (uint32_t k = 0; ok && k < AIM_EDITS; k++)
-            ok = edit(&s, r) || fail(t, "no write", 0, 0);
+            ok = edit(&s, n, r) || fail(t, "no write", 0, 0);
         plan_forget();
         ok = ok && (!bridge_run_phase(s.w.h.w, "update")
             || fail(t, "no phase", 0, 0));

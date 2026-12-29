@@ -19,11 +19,12 @@ The general rule is in `docs/intern/say/say.h.md`, *Out of memory*.
 | The losses | The `losses` of the config itself, and a count of rows for each loss. |
 | The ids | Room for `spawns` ids. |
 | The queue | Room for `changes` bytes of changes. |
+| The slots | Room for as many slots as `[budget] types`, and 1 more: `docs/intern/abi/abi_find.c.md`, *The room of the slots*. |
 | The phase names | Each name that the module uses, and the index of the phase of the deployment that it stands for. |
 | The grants | Copies of `read` and `write`. |
 
-The room for the ids and for the queue is had now, at the load, as long as the config states.
-So no phase asks for memory to spawn or to queue: `docs/intern/inside.h.md`, *Nothing is allocated in a phase*.
+The room for the ids and for the queue is had now, at the load, as long as the config states. The room for the slots is as long as `[budget] types`.
+So no phase asks for memory to spawn, to queue or to find a type: `docs/intern/inside.h.md`, *Nothing is allocated in a phase*.
 A `loss_count` of `BRIDGE_NONE` is 0 in the record.
 The record keeps a pointer to the `losses` of the config, which the load or the reload reads while it runs.
 The checks found the phase of each name already, so the search for its index always ends.

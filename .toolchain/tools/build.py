@@ -21,6 +21,10 @@ CACHES = {'ZIG_GLOBAL_CACHE_DIR': 'global', 'ZIG_LOCAL_CACHE_DIR': 'local'}
 RUNNERS = ('mpbt', 'zig')
 MARKS = {'source': '\x01source\x01', 'object': '\x01object\x01', 'deps': '\x01deps\x01'}
 INPUT = '\x01input\x01'
+MADE = '\x01made\x01'
+READ = '\x01read\x01'
+WHOLE = ('{sources}', '{probed}', '{manifest}')
+LINKED = ('.a', '.o', '.lib', '.so', '.dylib', '.dll')
 
 
 def tools(config, values):
@@ -165,19 +169,16 @@ def runner(config):
     return chosen
 
 
-def specified(config, values, artifact, tree=None):
-    kind, mine = planned(config, values, artifact, tree)
+def specified(artifact, kind, mine):
     spec = Path(mine['work'] + '.json')
     spec.parent.mkdir(parents=True, exist_ok=True)
-    Path(mine['output']).parent.mkdir(parents=True, exist_ok=True)
     stated = {name: value for name, value in mine.items() if name != 'jobs'}
     text = json.dumps({'kind': kind, 'kind_name': artifact['kind'], 'values': stated, 'unset': shared.UNSET,
                        'unstamped': artifact.get('unstamped', False), 'inputs': len(read(artifact, mine))},
                       sort_keys=True)
     if not spec.is_file() or spec.read_text(encoding='utf-8') != text:
         spec.write_text(text, encoding='utf-8')
-    Path(mine['work'] + '.said').unlink(missing_ok=True)
-    return kind, mine, spec
+    return spec
 
 
 def arg(kind, value, prefix=''):
@@ -205,17 +206,50 @@ def reach(root, source, flags, memo):
 
 
 def shaped(mine, number, memo):
-    root, source, plain = scan.full(mine['root']), mine['sources'][number], mine['plain'][number]
-    include = mine['include']
-    reached = None if mine['inputs'] else reach(root, source, include + mine['flags'] + mine['defines'], memo)
-    if (source, include) != (plain, mine['plain_include']) and reached is not None:
+    sources, include, defines, files = fitted(mine, [mine['sources'][number]], [mine['plain'][number]], memo)
+    return sources[0], include, defines, files
+
+
+def reach_of(root, sources, flags, memo):
+    sets = [reach(root, source, flags, memo) for source in sources]
+    return None if None in sets else tuple(sorted({path for one in sets for path in one}))
+
+
+def files_of(root, sources, flags, memo):
+    dirs, _, headers, embeds = scan.split(root, flags)
+    own = {scan.full(root / source) for source in sources}
+    looked = [memo.get(('looked', one, tuple(dirs), tuple(embeds)), ()) for one in [*own, *headers]]
+    found = {path for names in looked for _, files in names for path in files}.union(reach_of(root, sources, flags, memo) or ())
+    return sorted(path.as_posix() for path in found - own)
+
+
+def fitted(mine, sources, plain, memo):
+    root, include, told = scan.full(mine['root']), mine['include'], mine['flags'] + mine['defines']
+    reached = None if mine['inputs'] else reach_of(root, sources, include + told, memo)
+    if (sources, include) != (plain, mine['plain_include']) and reached is not None:
         changed = changed_in(root, scan.full(root / mine['tree']), memo)
         if not changed.intersection(reached):
-            source, include = plain, mine['plain_include']
-            reached = reach(root, source, include + mine['flags'] + mine['defines'], memo)
+            sources, include = plain, mine['plain_include']
+            reached = reach_of(root, sources, include + told, memo)
     defines = [one for one in mine['defines']
                if reached is None or scan.system_read(one, mine.get('zig')) or scan.macro_used(one, reached, memo)]
-    return source, include, defines
+    return sources, include, defines, files_of(root, sources, include + told, memo)
+
+
+def lone(kind):
+    steps = kind['steps']
+    return steps[0]['run'] if len(steps) == 1 and set(steps[0]) == {'run'} and not set(WHOLE) & set(steps[0]['run']) else None
+
+
+def linked(mine, command, objects, links, inputs, memo):
+    runtime = expanded(mine.get('runtime', []), mine) if '{runtime}' in command else []
+    foreign = [file for file in mine['link'] + mine['archives'] if not file.endswith(LINKED)]
+    _, include, defines, besides = fitted(dict(mine, inputs=mine['inputs'] or foreign), runtime, runtime, memo)
+    count = len(mine['link'])
+    argv = expanded(command, dict(mine, include=include, defines=defines, inputs=['--embed-dir=' + INPUT + one for one in inputs],
+                                  objects=[MADE + one for one in objects], link=links[:count], archives=links[count:],
+                                  runtime=[READ + file for file in runtime], output=MARKS['object']))
+    return argv, besides
 
 
 def object_names(sources):
@@ -224,8 +258,11 @@ def object_names(sources):
 
 
 def marked(item, source, name):
-    for mark, kind, value in (('source', 'file', source), ('object', 'output', name + '.o'), ('deps', 'deps', name + '.d')):
+    if item.startswith((MADE, READ)):
+        return arg('made' if item.startswith(MADE) else 'file', item[len(MADE):])
+    for mark, kind in (('source', 'file'), ('object', 'output'), ('deps', 'deps')):
         if item.endswith(MARKS[mark]):
+            value = {'source': source, 'object': name}.get(mark) or Path(name).with_suffix('.d').name
             return arg(kind, value, item[:-len(MARKS[mark])])
     if INPUT in item:
         return arg('folder', item.split(INPUT)[1], item.split(INPUT)[0])
@@ -246,11 +283,13 @@ def graphed(config, values, chosen, tree=None):
     if not chosen:
         return []
     root, out = Path(values['root']).resolve(), Path(values['out']).resolve()
-    plans = [(artifact,) + specified(config, values, artifact, tree) for artifact in chosen]
-    makers = {Path(mine['output']).resolve(): 'a%d' % index for index, (_, _, mine, _) in enumerate(plans)}
+    plans = [(artifact,) + planned(config, values, artifact, tree) for artifact in chosen]
+    makers = {Path(mine['output']).resolve(): 'a%d' % index for index, (_, _, mine) in enumerate(plans)}
     steps, done, memo = [], [], {}
-    for index, (artifact, kind, mine, spec) in enumerate(plans):
+    for index, (artifact, kind, mine) in enumerate(plans):
         name = mine['name']
+        Path(mine['output']).parent.mkdir(parents=True, exist_ok=True)
+        Path(mine['work'] + '.said').unlink(missing_ok=True)
         links = [Path(file).resolve() for file in mine['link'] + mine['archives']]
         missing = [file for file, path in zip(mine['link'] + mine['archives'], links)
                    if path not in makers and not path.is_file()]
@@ -262,16 +301,28 @@ def graphed(config, values, chosen, tree=None):
         marks = dict(mine, inputs=['--embed-dir=' + INPUT + maker for maker in inputs], **MARKS)
         names = object_names(mine['plain'])
         for number in range(len(mine['sources']) if 'each' in kind else 0):
-            source, include, defines = shaped(mine, number, memo)
+            source, include, defines, besides = shaped(mine, number, memo)
             argv = expanded(kind['each']['run'], dict(marks, include=include, defines=defines))
             steps.append({'name': 'c%d_%d' % (index, number), 'program': argv[0], 'cwd': root.as_posix(),
-                          'args': [marked(item, source, names[number]) for item in argv[1:]]})
-            objects.append(arg('made', 'c%d_%d' % (index, number)))
+                          'args': [marked(item, source, names[number] + '.o') for item in argv[1:]]
+                          + [arg('input', path) for path in besides]})
+            objects.append('c%d_%d' % (index, number))
+        if lone(kind) and not missing:
+            links = [MADE + makers[path] if path in makers else READ + path.as_posix() for path in links]
+            argv, besides = linked(mine, lone(kind), objects, links, inputs, memo)
+            step = {'name': 'a%d' % index, 'program': argv[0], 'cwd': root.as_posix(),
+                    'args': [marked(item, None, Path(mine['output']).name) for item in argv[1:]]
+                    + [arg('input', path) for path in besides]}
+            steps.append(dict(step, install=Path(mine['output']).resolve().relative_to(out).as_posix()))
+            done.append((artifact, mine, missing))
+            continue
+        spec = specified(artifact, kind, mine)
         args = [arg('text', Path(__file__).resolve().as_posix()), arg('text', '--one'), arg('file', spec.resolve().as_posix())]
-        args += objects
+        args += [arg('made', one) for one in objects]
         args += [arg('made', makers[path]) if path in makers else arg('file', path.as_posix()) for path in ([] if missing else links)]
         args += [arg('folder', maker) for maker in inputs]
         inputs = [(root / source).as_posix() for source in mine['sources']] + expanded(mine.get('runtime', []), mine)
+        inputs += files_of(root, inputs, mine['include'] + mine['flags'] + mine['defines'], memo)
         args += [arg('input', Path(root / item).as_posix()) for item in inputs]
         args += [arg('text', 'unlinked' if missing else 'steps'), arg('output', Path(mine['output']).name)]
         step = {'name': 'a%d' % index, 'program': Path(sys.executable).as_posix(), 'cwd': root.as_posix(), 'args': args}
@@ -286,7 +337,7 @@ def graphed(config, values, chosen, tree=None):
         graph.write_text(text, encoding='utf-8')
     caches = {name: str(root / os.environ[name]) for name in CACHES}
     run([values['zig'], 'build', '-j%d' % values['jobs'], '--build-file', (shared.HERE / '.toolchain' / 'graph.zig').as_posix(),
-         '--prefix', out.as_posix(), '-Dgraph=' + graph.as_posix()], values['root'], dict(os.environ, **caches))
+         '--prefix', out.as_posix(), '-Dgraph=' + graph.as_posix()], values['root'], shared.zig_env(**caches))
     found = []
     for artifact, mine, missing in done:
         said = Path(mine['work'] + '.said')
@@ -304,6 +355,7 @@ def graphed(config, values, chosen, tree=None):
 
 
 def one(spec, files):
+    os.environ['PATH'] = os.environ.pop(shared.WHOLE_PATH, os.environ.get('PATH', ''))
     held = json.loads(Path(spec).read_text(encoding='utf-8'))
     kind, mine = held['kind'], held['values']
     shared.UNSET.update(held['unset'])

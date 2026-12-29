@@ -31,7 +31,7 @@ enum shape_part {
     PART_RANGE, PART_RANGE_NAME, PART_PAIR, PART_PAIR_TURNED, PART_ORDER,
     PART_VERSION, PART_COUNT, PART_SPLIT, PART_SIZE, PART_STORAGE,
     PART_NAME, PART_MOVED, PART_ONE_MORE, PART_ONE_SYSTEM,
-    PART_OTHER_SYSTEM, PARTS
+    PART_OTHER_SYSTEM, PART_RANGE_FIRST, PART_PAIR_FROM, PARTS
 };
 constexpr uint32_t SAMES = PART_RELOAD + 1;
 
@@ -58,7 +58,7 @@ static bool has(const shape_t *s, enum shape_part part)
 
 static void set_budget(shape_t *s, bridge_budget_t *b)
 {
-    b->sparse_sets = 4 + 4 * has(s, PART_SETS);
+    b->sparse_sets = SHAPE_TYPES + 1 + 4 * has(s, PART_SETS);
     b->direct_indexed = 4 + 4 * has(s, PART_DIRECT);
     b->references = 64 + 64 * has(s, PART_REFERENCES);
     b->entities *= 1 + has(s, PART_ENTITIES);
@@ -96,8 +96,9 @@ static void set_config(host_t *h, void *ud)
     s->phases[2] = "late";
     c->phases = s->phases;
     c->phase_count = 2 + has(s, PART_PHASE_MORE);
-    s->ranges[0] = (bridge_range_t){ .first = 1000, .count = 100
-        + has(s, PART_RANGE) };
+    s->ranges[0] = (bridge_range_t){ .first = 1000
+        + has(s, PART_RANGE_FIRST), .count = 100 + has(s, PART_RANGE)
+        - has(s, PART_RANGE_FIRST) };
     s->ranges[1] = (bridge_range_t){ .module = has(s, PART_RANGE_NAME)
         ? "pb:two" : "pa:one", .first = 2000, .count = 100 };
     c->ranges = s->ranges;
@@ -105,8 +106,8 @@ static void set_config(host_t *h, void *ud)
     s->pairs[0] = (bridge_order_t){ "pa:one:sa", "pb:two:sa" };
     if (has(s, PART_PAIR_TURNED))
         s->pairs[0] = (bridge_order_t){ "pb:two:sa", "pa:one:sa" };
-    s->pairs[1] = (bridge_order_t){ "pd:none:sa", has(s, PART_PAIR)
-        ? "pd:none:sb" : "pd:none:sc" };
+    s->pairs[1] = (bridge_order_t){ has(s, PART_PAIR_FROM) ? "pb:two:sa"
+        : "pa:one:sa", has(s, PART_PAIR) ? "pd:none:sb" : "pd:none:sc" };
     c->order = s->pairs;
     c->order_count = 2;
 }
@@ -146,6 +147,8 @@ static bool load(shape_t *s, uint32_t module, bool reload)
     plan_t p = {};
 
     plan_types(s, &p, module);
+    if (module)
+        plan_add(&p, "o %u 0.1.1 - - -", (uint32_t)BRIDGE_ON_LEAVE);
     for (uint32_t i = 0; i < systems; i++)
         plan_add(&p, "s update 0.1.1 - -");
     return (plan_load(&s->w, &p, &m) == 0);
@@ -209,7 +212,7 @@ static const char *say_what(const shape_t *s)
             "image");
     if (s->part == PART_NAME)
         return ("type 'pa:T1' of the image is not in this world");
-    if (s->part < PART_ORDER)
+    if (s->part < PART_ORDER || s->part >= PART_RANGE_FIRST)
         return ("its budget, its knobs or its phases differ from this world");
     return ("type 'pa:T2' is at id ");
 }
@@ -251,6 +254,24 @@ static bool apply(shape_t *a, shape_t *b, rules_bytes_t image, bool want,
         return (kept_fail(t, "part %u: the worlds differ after an apply",
             b->part));
     return (true);
+}
+
+/*
+** An image tells the hash of the shape of its world after its length, and only
+** worlds of 1 shape give the same: docs/extern/bridge.h.md, *bridge_take_image*.
+*/
+static bool judge_hash(const shape_t *a, const shape_t *b, rules_try_t *t)
+{
+    const rules_bytes_t x = rules_take(a->w.h.w, -1);
+    const rules_bytes_t y = rules_take(b->w.h.w, -1);
+    const bool ok = x.at && y.at
+        && !memcmp(x.at + INPUTS_SHAPE, y.at + INPUTS_SHAPE, 8)
+            == (b->part < SAMES);
+
+    free(x.at);
+    free(y.at);
+    return (ok || kept_fail(t, "part %u: the 2 images must have %s hash of "
+        "the shape", b->part, b->part < SAMES ? "1" : "another"));
 }
 
 /* The image of the first world, then a delta that follows it. */
@@ -295,7 +316,8 @@ bool rules_shape(rules_try_t *t)
     s[1].second = true;
     ok = open_world(&s[0], t) && open_world(&s[1], t);
     ok = ok && (play(&s[0], &r) || kept_fail(t, "no frame: %s",
-        plan_heard.error)) && carry(&s[0], &s[1], &r, t);
+        plan_heard.error)) && judge_hash(&s[0], &s[1], t)
+        && carry(&s[0], &s[1], &r, t);
     plan_close(&s[1].w);
     plan_close(&s[0].w);
     printf("shape: seed %llu: part %u, %u taken, %u refused\n",

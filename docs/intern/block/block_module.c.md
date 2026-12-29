@@ -7,7 +7,7 @@ This file gives a module what it gets at a barrier: ids to hand out, and the hea
 At each barrier, a module gets a block of ids for the time until the next barrier, as many as its `spawns`.
 They are real entities with nothing on them, which no query matches, and they count against `[budget] entities`.
 `spawn` hands them out: `docs/intern/abi/abi_calls.c.md`, *spawn*.
-`block_hand_out` ends the hold on the ids that `spawn` handed out, in the first step of a barrier: `docs/intern/block/block_barrier.c.md`, *The steps of a barrier*.
+`block_hand_out` ends the hold on the ids that `spawn` handed out, in the first step of an apply: `docs/intern/block/block_apply.c.md`, *The steps of an apply*.
 
 `block_refill` keeps the ids that the module did not use, and moves them to the front of the block.
 Storage then gives fresh ids for the rest.
@@ -22,6 +22,9 @@ A module that states no `spawns` gets no ids, and gives back the ids that it hel
 The entity index is twelve bytes for each id up to the highest, and the budget states that size.
 So a refill can come up short, and then `ids_short` is set: the next `spawn` past the ids names `[budget] entities`.
 
+An image can bring `ids_short` to a module that states no `spawns`. The refill keeps it, since the image and the checksum hold it.
+So this world stays equal to the one of the image, whose module is still short. The cost is 1 visit of the module at each barrier.
+
 ## The header
 
 The header is the `bridge_header_t` at offset 0 of the private memory: `docs/extern/bridge_abi.h.md`, *bridge_header_t*.
@@ -31,7 +34,7 @@ The header is the `bridge_header_t` at offset 0 of the private memory: `docs/ext
 | --- | --- |
 | `abi` | `BRIDGE_ABI`: the number of the module seam. |
 | `scratch`, `scratch_len` | Where the scratch arena begins, and its length in bytes. |
-| `ring`, `ring_len`, `ring_tail` | Where the log ring begins, its length in records, and the count of records drained. |
+| `ring`, `ring_len` | Where the log ring begins, and its length in records. `ring_tail` begins at 0, and `block_drain` writes it: `docs/intern/block/block_log.c.md`. |
 | `queries` | The start of the span region. |
 | `observers` | After the queries. |
 | `column_base` | After the lists. |
@@ -69,6 +72,11 @@ It writes `entities` too, the value of `[budget] entities`.
 It writes the count first, then a pair of an offset and a length for each range.
 It writes nothing if the ranges do not fit in the span region.
 
+It counts the end of the ranges in 64 bits. The header of a worker is written before `check_spans`, so its arrays can end past the private memory, and past 32 bits.
+Then the load is refused, and nobody reads the header.
+
+`write_caps` keeps its sums in 32 bits. They only go in the fields of the header, and no write uses them as a place. If `check_spans` passes, each is below the end of the spans, so it fits.
+
 ## Functions
 
 | Function | Result |
@@ -77,4 +85,3 @@ It writes nothing if the ranges do not fit in the span region.
 | `block_write_header` | Writes the header at offset 0 of the private memory of a module: where its regions begin, and how many of each thing there are. Gives 1 when the entity index is outside the block. |
 | `write_caps` | Writes `abi` and `size`, and lays `kept`, the capability table and the arena bounds into the header. |
 | `write_owned` | Writes the owned ranges of the shared arena after the capability table. |
-| `block_hand_out` | Ends the hold on the ids that each module of the work list handed out. It also ends the hold on those that it took from its `lender`, from `lent` on. |

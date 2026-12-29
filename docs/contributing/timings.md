@@ -31,5 +31,4 @@ The shipped library and archive do not use them, so their code does not change.
 On `aarch64-windows-gnu`, `aligned` holds only the flag for the functions.
 The compiler stops with an error when it aligns a loop for that target: https://github.com/llvm/llvm-project/issues/47432.
 Thus on that target, a change of other code can move a loop inside its cache line.
-A case of `tests/shared/cases/aligned.toml` fails when the compiler aligns such a loop.
-Then that target gets the flag for loops too.
+At a new version of zig, try the flag for loops on that target. If the compiler takes it, the target gets the flag too.

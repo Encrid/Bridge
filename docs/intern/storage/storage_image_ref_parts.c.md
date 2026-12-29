@@ -22,4 +22,4 @@ A world with no pool, or with no stamps, also puts the whole form.
 | `count_pages` | Counts the stamped pages of the heads, and gives their bytes. |
 | `put_runs` | Puts each run, with its entries. |
 | `put_pages` | Puts each stamped page, with its heads. |
-| `storage_delta_refs` | Puts the section 7 in parts. Gives false, with nothing put, when the whole form is smaller or the world has no stamps. |
+| `storage_delta_refs` | Puts the section 7 in parts. Gives false, with nothing put, when the parts are not smaller than the whole form or the world has no stamps. |

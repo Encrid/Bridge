@@ -26,7 +26,7 @@ A module that found nothing costs 8 bytes in each delta.
 | Function | Result |
 | --- | --- |
 | `put_modules` | Puts each module with its identity and its slices. |
-| `put_id` | Puts the type of `listed` at one storage id, if there is one. |
+| `put_type` | Puts one type. |
 | `put_systems` | Puts the full name of each system. |
 | `storage_image_kinds` | Puts the modules and each type of `listed`, in the order of the storage ids. The shape hashes them too. |
 | `storage_image_manifest` | Puts the four parts. `storage_image_found` puts the last one: `docs/intern/storage/storage_image_modules.c.md`. |

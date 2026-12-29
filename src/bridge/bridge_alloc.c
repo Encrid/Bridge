@@ -34,13 +34,11 @@ static int64_t alloc_now(bridge_world_t *w, const char *identity,
 int64_t bridge_alloc(bridge_world_t *w, const char *identity,
     const void *bytes, uint32_t len)
 {
-    bool owner;
-    int64_t result = -1;
+    int64_t result;
 
-    if (!bridge_enter(w, &owner))
+    if (!bridge_own(w))
         return (-1);
-    if (owner)
-        result = alloc_now(w, identity, bytes, len);
-    bridge_leave(w, owner);
+    result = alloc_now(w, identity, bytes, len);
+    bridge_leave(w, true);
     return (result);
 }

@@ -45,8 +45,16 @@ At a reload, the systems of a module count one time against `[budget] systems`: 
 `src/bridge/bridge_reload.c` parks each system of the old instance: storage forgets its terms, and the world counts it in `parked`.
 A parked system counts for nothing against `[budget] systems`, so the systems of the new instance take the places that the old ones had.
 If the reload fails, `src/reload/reload_fail.c` puts each parked system back, as it was.
-A parked system is out of the schedule too, so `abi_park` first marks each of its neighbors dirty: `docs/intern/schedule/schedule_marks.c.md`.
+A parked system is out of the schedule too: `docs/intern/schedule/schedule_marks.c.md`, *Neighbors*.
 `abi_unpark` marks the system dirty, so the next build gives its group its levels again.
+
+`abi_unpark` leaves the work list alone, as the next barrier has nothing to do for these systems.
+If the refused instance declared or found a type, `layout_moved` is set, and that barrier writes all spans of each module again.
+Else no table changed, and the spans that the module has are right.
+The work list is in the image, so a refused reload leaves it as it was: `docs/extern/bridge.h.md`, *bridge_reload*.
+
+New terms do not know `lead_rows`, which only a barrier sets. `abi_park` keeps it in `led` of the system, and `abi_unpark` puts it back.
+Else the phase after a refused reload skips such a system, if it states `BRIDGE_IDLE_SKIP`, with rows to walk.
 
 Each reload ends with `swap` or with `src/reload/reload_fail.c`, and neither leaves a system parked.
 So no system is parked when `abi_park` parks it, and `abi_park` does not test it.
@@ -59,5 +67,5 @@ The places it had are free again, since whatever took them was dropped.
 | `abi_refuse` | Refuses the call in progress, with why, written as `printf` writes. Keeps only the first refusal of a call. Gives 1. |
 | `abi_alloc` | `alloc(len) -> offset`: `len` bytes, rounded up to eight, from the share of the module, or of its `lender`, in the persistent arena. |
 | `abi_marks` | Makes room for the marks of the queue of a module. False if there is no memory. |
-| `abi_park` | Marks the neighbors of a system dirty, puts its module on the work list, and takes the system out of storage, for a reload. |
-| `abi_unpark` | Puts a parked system back in storage: an observer with its listener, a system with its terms. A system with no term stays out of storage. Marks the system dirty, and notes its module: `docs/intern/block/block_work.c.md`. |
+| `abi_park` | Takes a system out of storage and out of the schedule, for a reload. |
+| `abi_unpark` | Puts a parked system back in storage: an observer with its listener, a system with its terms. A system with no term stays out of storage. Puts `lead_rows` back, and marks the system dirty. |

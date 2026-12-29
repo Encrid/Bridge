@@ -12,16 +12,13 @@
 #include "rules_run.h"
 #include "rules_texts.h"
 
-constexpr int CUTS_WORDS = 14;
-
-/* The parts of the rule guarded. The rule fenced has those after them. */
-constexpr uint32_t GUARDED_PARTS = 26;
+constexpr int CUTS_WORDS = 15;
 
 /*
 ** Runs the words with the cut in the test build of Bridge: 1 is a fault, and
 ** CUT_CRASHED a crash. The run reads the documents if this one does.
 */
-static int run_cut(const char *words, const char *cut)
+static int run_cut(const char *words, const char *cut, bool is_late)
 {
     char text[128];
     char first[] = "--first";
@@ -29,12 +26,13 @@ static int run_cut(const char *words, const char *cut)
     char name[64];
     char docs[] = "--docs";
     char folder[1024];
+    char late[] = "--late";
     char *list[CUTS_WORDS] = { nullptr };
     int count = 1;
 
     snprintf(text, sizeof(text), "%s", words);
     snprintf(name, sizeof(name), "%s", cut);
-    for (char *w = strtok(text, " "); w && count < CUTS_WORDS - 5;
+    for (char *w = strtok(text, " "); w && count < CUTS_WORDS - 6;
         w = strtok(nullptr, " "))
         list[count++] = w;
     list[count++] = first;
@@ -45,53 +43,125 @@ static int run_cut(const char *words, const char *cut)
     list[count] = docs;
     list[count + 1] = folder;
     count += folder[0] ? 2 : 0;
+    if (is_late)
+        list[count++] = late;
     return (cut_pick(count, list, cut));
 }
 
 /*
-** Seed n is cut n of the table, and a seed past the last starts again at the
-** first. The rule of the run finds a fault with the cut. That it finds none in
-** the same build with no cut is the claim of guarded and fenced. A crash is no
-** fault that a rule found: it makes the seed fail with the name of the cut, and
-** the next seeds run. With the flag none, no run has a cut.
+** As run_cut. A crash says a line that [test] refusal of project.toml names, so
+** that no false row can fail by it.
 */
-bool rules_cuts(rules_try_t *t)
+static int run_whole(const char *words, const char *cut)
+{
+    const int got = run_cut(words, cut, false);
+
+    if (got > 1)
+        printf("Assertion failed: the run with the cut %s has no verdict\n",
+            cut);
+    return (got);
+}
+
+/*
+** A run past its limit ends, a name that is no cut starts no run, and a run
+** that fails only because it reached less than it says found no fault.
+*/
+static bool has_ends(rules_try_t *t, const char *words)
+{
+    const char *const flag = t->flag ? t->flag : "";
+    const char *few = strcmp(flag, "reached") ? "delta --seeds 8 nolist"
+        : "delta --seeds 8";
+
+    if (run_cut(words, "none", strcmp(flag, "patient") != 0) != CUT_LATE)
+        snprintf(t->why, sizeof(t->why), "a run past its limit goes on");
+    else if (run_cut(words, strcmp(flag, "known") ? "gone" : "none", false)
+        != CUT_CRASHED)
+        snprintf(t->why, sizeof(t->why), "a name that is no cut runs");
+    else if (run_cut(few, "none", false) != CUT_CRASHED)
+        snprintf(t->why, sizeof(t->why), "a run that reached too little gives "
+            "a verdict");
+    return (!t->why[0]);
+}
+
+/*
+** Seed n is row n of the share, and a seed past the last starts again at the
+** first. The rule of the run finds a fault with the cut. That it finds none in
+** the same build with no cut is the claim of guarded, fenced, hedged and walled.
+** A crash is no fault that a rule found: it makes the seed fail with the name of
+** the cut, and the next seeds run. A run that passes its limit ends as a crash does, and
+** seed 1 of the first share makes 1 run pass it. With the flag none, no run has a cut. With patient
+** that run has its whole limit, with known each name is a cut, and with reached
+** each run reaches what it says.
+*/
+static bool run_share(rules_try_t *t, uint32_t share)
 {
     static uint32_t last;
     const cuts_entry_t *cuts;
-    const uint32_t count = cuts_list(&cuts);
-    const cuts_entry_t *c = &cuts[t->seed ? (t->seed - 1) % count : 0];
+    const uint32_t count = (cuts_list(&cuts) + CUTS_SHARES - 1 - share)
+        / CUTS_SHARES;
+    const cuts_entry_t *c = &cuts[share + CUTS_SHARES
+        * (t->seed ? (t->seed - 1) % count : 0)];
     const bool none = t->flag && !strcmp(t->flag, "none");
     int got;
 
     inputs_note_text(c->cut);
     last += t->seed == count;
-    rules_need("the last cut of the table", last);
-    got = run_cut(c->words, none ? "none" : c->cut);
+    rules_need("the last cut of the share", last);
+    if (t->seed == 1 && !share && !has_ends(t, c->words))
+        return (false);
+    got = run_whole(c->words, none ? "none" : c->cut);
     if (got == 1)
         return (true);
     snprintf(t->why, sizeof(t->why), "%s %s the cut %s", c->words, got
-        ? "crashes with" : "does not notice", c->cut);
+        ? "crashes, is late or only reaches less with" : "does not notice",
+        c->cut);
     return (false);
+}
+
+bool rules_cuts_first(rules_try_t *t)
+{
+    return (run_share(t, 0));
+}
+
+bool rules_cuts_second(rules_try_t *t)
+{
+    return (run_share(t, 1));
+}
+
+bool rules_cuts_third(rules_try_t *t)
+{
+    return (run_share(t, 2));
 }
 
 /*
 ** Seed n is part n of a range of the parts, with 1 of 4 of its seeds, and at
-** least 1, or with all if each seed selects another fault. The rule memory
-** needs a build whose calls of the system fail, so its parts do not run here.
+** least 2, or with those of its heap, or with all if each seed selects another
+** fault. The rule memory needs a build whose calls of the system fail, so its
+** parts do not run here. A flag names a cut that ends the program in the part,
+** and then the seed fails.
 */
-static bool run_part(rules_try_t *t, const rules_part_t *parts, uint32_t count,
-    uint32_t *last)
+static bool run_part(rules_try_t *t, uint32_t from, uint32_t count)
 {
-    const rules_part_t *p = &parts[(t->seed - 1) % count];
+    static uint32_t last;
+    const rules_part_t *p;
+    uint32_t few;
     char words[64];
 
+    (void)rules_list_parts(&p);
+    p += from + (t->seed - 1) % count;
+    few = p->heap ? p->heap : p->seeds < 8 ? 1 + (p->seeds > 1)
+        : 1 + (p->seeds - 1) / 4;
     inputs_note_text(p->part);
     snprintf(words, sizeof(words), "%s --seeds %u", p->part,
-        p->each ? p->seeds : 1 + (p->seeds - 1) / 4);
-    *last += t->seed == count;
-    rules_need("the last part of the range", *last);
-    if (!strcmp(p->rule, "memory") || !run_cut(words, "none"))
+        p->each ? p->seeds : few);
+    last += t->seed == count;
+    rules_need("the last part of the range", last);
+    if (!strcmp(p->rule, "memory")) {
+        printf("%s: not run here: it needs calls of the system that fail\n",
+            p->part);
+        return (true);
+    }
+    if (!(t->flag ? run_cut(words, t->flag, false) : run_whole(words, "none")))
         return (true);
     snprintf(t->why, sizeof(t->why), "%s fails in the heap with guard pages",
         words);
@@ -106,19 +176,24 @@ static bool run_part(rules_try_t *t, const rules_part_t *parts, uint32_t count,
 */
 bool rules_guarded(rules_try_t *t)
 {
-    static uint32_t last;
-    const rules_part_t *parts;
-
-    (void)rules_list_parts(&parts);
-    return (run_part(t, parts, GUARDED_PARTS, &last));
+    return (run_part(t, 0, GUARDED_PARTS));
 }
 
-/* The same claim for the other parts, but not for the 3 that run parts. */
+/* The same claim for the next parts. */
 bool rules_fenced(rules_try_t *t)
 {
-    static uint32_t last;
-    const rules_part_t *parts;
-    const uint32_t count = rules_list_parts(&parts) - 3 - GUARDED_PARTS;
+    return (run_part(t, GUARDED_PARTS, FENCED_PARTS));
+}
 
-    return (run_part(t, parts + GUARDED_PARTS, count, &last));
+/* The same claim for the parts after those. */
+bool rules_hedged(rules_try_t *t)
+{
+    return (run_part(t, GUARDED_PARTS + FENCED_PARTS, HEDGED_PARTS));
+}
+
+/* The same claim for the last parts, but not for those that run parts. */
+bool rules_walled(rules_try_t *t)
+{
+    return (run_part(t, GUARDED_PARTS + FENCED_PARTS + HEDGED_PARTS,
+        WALLED_PARTS));
 }

@@ -41,6 +41,7 @@ static uint32_t uncloned;
 static uint32_t unlinked;
 static uint32_t unsized;
 static uint32_t unheaped;
+static uint32_t kept;
 
 static void set_refs(host_t *h, void *ud)
 {
@@ -101,21 +102,25 @@ static void state_lists(plan_t *p)
     }
 }
 
-/* How many changes a record says that the barrier did not apply. */
+/* How many changes the records say that the barrier did not apply. */
 static uint32_t read_unapplied(void)
 {
     static const char KEY[] = "Not applied, of the changes it asked: ";
-    const char *at = nullptr;
-    uint32_t n = 0;
+    const char *at;
+    uint32_t sum = 0;
+    uint32_t n;
 
-    for (uint32_t k = 0; !at && k < plan_heard.count && k < PLAN_HEARD; k++)
+    for (uint32_t k = 0; k < plan_heard.count && k < PLAN_HEARD; k++) {
         at = strstr(plan_heard.r[k].text, KEY);
-    return (at && sscanf(at + sizeof(KEY) - 1, "%u", &n) == 1 ? n : 0);
+        sum += at && sscanf(at + sizeof(KEY) - 1, "%u", &n) == 1 ? n : 0;
+    }
+    return (sum);
 }
 
 /* A world of 1 table type and 2 sparse sets, with that much of columns. */
-static bool open_with(room_world_t *s, uint64_t columns)
+static bool open_with(void *ud, uint64_t columns)
 {
+    room_world_t *s = ud;
     plan_t p = {};
     plan_module_t m = { .identity = ME, .file = "planned",
         .failures = BRIDGE_NO_LIMIT };
@@ -134,25 +139,6 @@ static bool open_with(room_world_t *s, uint64_t columns)
         return (true);
     plan_close(&s->w);
     return (false);
-}
-
-/* The least columns with which the world opens, near enough. */
-static uint64_t find_least(room_world_t *s)
-{
-    uint64_t low = 0;
-    uint64_t high = 1 << 20;
-    uint64_t mid;
-
-    while (high - low > 64) {
-        mid = low + (high - low) / 2u;
-        if (open_with(s, mid)) {
-            plan_close(&s->w);
-            high = mid;
-        } else {
-            low = mid;
-        }
-    }
-    return (high);
 }
 
 /* Attaches to entity i each type that it wants, in the edits from e. */
@@ -229,6 +215,42 @@ static bool renew(room_world_t *s, bridge_edit_t *e)
     return (taken);
 }
 
+/*
+** Each entity gets a new value of what it has, and a type more, in 1 write. One
+** that has no room for that type stays as it was, with its old values.
+*/
+static bool judge_values(const room_world_t *s, rules_try_t *t)
+{
+    static const uint32_t ones[16] = { 1 };
+    static bridge_edit_t e[ROOM_IDS * ROOM_TYPES];
+    uint32_t had[ROOM_IDS];
+    uint32_t n = 0;
+    uint32_t v[16];
+
+    for (uint32_t i = 0; i < ROOM_IDS; i++) {
+        had[i] = read_carried(s, i);
+        for (uint32_t k = 0; had[i] && k < ROOM_TYPES; k++)
+            e[n++] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, s->types[k],
+                s->ids[i], ones };
+    }
+    (void)bridge_write(s->w.h.w, ME, e, n);
+    for (uint32_t i = 0; i < ROOM_IDS * ROOM_TYPES; i++) {
+        const uint32_t was = had[i / ROOM_TYPES];
+        const uint32_t is = read_carried(s, i / ROOM_TYPES);
+        const uint32_t k = i % ROOM_TYPES;
+
+        if (!(is >> k & 1))
+            continue;
+        (void)bridge_read_value(s->w.h.w, s->ids[i / ROOM_TYPES], s->types[k],
+            (bridge_buffer_t){ v, sizeof(v) });
+        kept += is == was && was != 7;
+        if (v[0] != (is != was || was == 7))
+            return (kept_fail(t, "entity %u had the types %x and has %x, and "
+                "its value is %u", i / ROOM_TYPES, was, is, v[0]));
+    }
+    return (true);
+}
+
 static bool run_trial(room_world_t *s, rules_rng_t *r, rules_try_t *t)
 {
     static bridge_edit_t e[ROOM_IDS * ROOM_TYPES + ROOM_OLD];
@@ -255,6 +277,7 @@ static bool run_trial(room_world_t *s, rules_rng_t *r, rules_try_t *t)
             "than those of the entities that the write left", (int)told);
         ok = false;
     }
+    ok = ok && judge_values(s, t);
     if (ok && bridge_spawn(s->w.h.w, ME, s->ids, 1)) {
         snprintf(t->why, sizeof(t->why), "the module does not run: %s",
             plan_heard.error);
@@ -276,7 +299,10 @@ static bool has_none(const room_world_t *s, rules_try_t *t)
         "row of their type fits right after"));
 }
 
-/* The clones of a frame are there, or the record counts them. */
+/*
+** The clones of a frame are there, or the record counts them. The first entity
+** has room for its row in each world.
+*/
 static bool run_clones(room_world_t *s, rules_rng_t *r, rules_try_t *t)
 {
     static const char TEXT[] = "[budget] references of";
@@ -284,8 +310,8 @@ static bool run_clones(room_world_t *s, rules_rng_t *r, rules_try_t *t)
     uint32_t want = 1;
 
     s->clones = true;
-    if (!open_with(s, s->refs ? 1 << 20 : find_least(s) + 24
-        * rules_below(r, 60)))
+    if (!open_with(s, s->refs ? 1 << 20 : kept_least(open_with, s, &s->w)
+        + 24 * (1 + rules_below(r, 60))))
         return (s->clones = false, s->refs == 0);
     for (uint32_t i = 1; !t->why[0] && i <= ROOM_FRAMES; i++) {
         uint32_t has = 0;
@@ -322,7 +348,8 @@ static bool run_lists(room_world_t *s, rules_rng_t *r, rules_try_t *t)
     uint32_t has;
 
     s->lists = true;
-    if (!open_with(s, find_least(s) + 16 * rules_below(r, 24)))
+    if (!open_with(s, kept_least(open_with, s, &s->w)
+        + 16 * rules_below(r, 24)))
         return (s->lists = false, true);
     for (uint32_t i = 1; !t->why[0] && i <= ROOM_FRAMES; i++) {
         plan_forget();
@@ -419,7 +446,7 @@ bool rules_room(rules_try_t *t)
             s.words[k] = 1 + rules_below(&r, 16);
             bytes += 4 * s.words[k] + 8;
         }
-        least = i ? least : find_least(&s);
+        least = i ? least : kept_least(open_with, &s, &s.w);
         if (!open_with(&s, least + rules_below(&r, bytes * ROOM_IDS / 2)))
             continue;
         ok = run_trial(&s, &r, t);
@@ -430,12 +457,14 @@ bool rules_room(rules_try_t *t)
     s.refs = 2 + rules_below(&r, ROOM_REFS - 1);
     ok = ok && run_clones(&s, &r, t);
     s.refs = 0;
-    ok = ok && run_lists(&s, &r, t) && run_heap(&s, &r, t);
+    ok = ok && run_lists(&s, &r, t) && run_heap(&s, &r, t)
+        && room_left(t);
     rules_need("a list that the heap has no block for", unheaped);
     rules_need("a list that is left for want of room", unsized);
     rules_need("a clone that is left for want of a reference", unlinked);
     rules_need("a clone that is left for want of room", uncloned);
     rules_need("an entity that is placed", placed);
+    rules_need("an entity that keeps its old value for want of room", kept);
     rules_need("an entity that is left for want of room", left);
     return (ok);
 }

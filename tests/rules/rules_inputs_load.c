@@ -4,7 +4,7 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #define INPUTS_OWN
-#include "rules_inputs.h"
+#include "rules_plan.h"
 #include "rules_inputs_copy.h"
 
 /* The most items of a list that is read: a rule can state a false count. */
@@ -55,7 +55,11 @@ int inputs_load(bridge_world_t *w, const bridge_artifact_t *a)
 
     if (a)
         note_artifact(a);
+    inputs_drop(w);
+    inputs_drop_first(w);
     got = bridge_load(w, inputs_copy_artifacts(&copies, a, 1));
+    if (!got)
+        inputs_tell_story(w, a, 1, false);
     inputs_spoil(&copies);
     return (got);
 }
@@ -64,11 +68,22 @@ int inputs_reload(bridge_world_t *w, const bridge_artifact_t *a,
     uint32_t count)
 {
     inputs_block_t *copies = nullptr;
+    const uint32_t dropped = inputs_find_dropped(w, a, count);
     int got;
 
     for (uint32_t i = 0; a && i < count && i < MOST; i++)
         note_artifact(&a[i]);
+    inputs_drop(w);
+    inputs_note_reload(w);
     got = bridge_reload(w, inputs_copy_artifacts(&copies, a, count), count);
+    if (!got) {
+        inputs_tell_story(w, a, count, true);
+        plan_turn_libraries(PLAN_BESIDE, false);
+        inputs_leave_orphans(w, a, count, dropped);
+        plan_turn_libraries(PLAN_BESIDE, true);
+        inputs_meet_peer(w, false);
+        plan_turn_libraries(PLAN_BESIDE, true);
+    }
     inputs_spoil(&copies);
     return (got);
 }

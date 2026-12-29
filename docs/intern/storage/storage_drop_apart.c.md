@@ -10,9 +10,11 @@ For each entity that has the component, it writes into `before` what the entity 
 It writes into `scratch` the same set without the component.
 If `is_swept` gives true for the entity left with `scratch`, storage destroys it, and its observers hear a leave.
 Otherwise storage tells the observers what the entity loses, and takes the component from it.
-At the end, storage gives back the table of each sparse set that nothing is left in.
+An entity that goes here carries nothing else, so no table loses a row with it.
 
 A sparse set loses its entities from its last row, until it has no table or no row.
+Then storage gives back the table of each sparse set that has no row.
+An entity that goes can be the last one of another set too.
 A singleton is on no entity, so the three policies say one thing: it has no value.
 Its observers hear that index 0 loses it. The blocks of its lists are marked before its bytes become 0.
 

@@ -11,6 +11,34 @@ plugin = "module"
 plugins = "modules"
 
 [[branches.exception]]
+path = "src/abi/abi_describe.c"
+line = 70
+col = 12
+side = "false"
+why = "A description of more than 4 GiB needs a descriptor of more than 128 MiB, for which Bridge keeps more than 10,000,000 fields: docs/intern/abi/abi_describe.c.md. The check guards the length, which has 32 bits."
+
+[[branches.exception]]
+path = "src/abi/abi_make.c"
+line = 37
+col = 9
+side = "false"
+why = "Only the cut abi_unmade_stays makes it false: docs/intern/bridge/bridge_cuts.def.md. Its run keeps memory, so it is a false case of tests/shared/cases/rules.toml, and test --branches runs no false case."
+
+[[branches.exception]]
+path = "src/block/block_destroy.c"
+line = 20
+col = 22
+side = "false"
+why = "Only the cut shared_held makes it false: docs/intern/bridge/bridge_cuts.def.md. Its run keeps memory, so it is a false case of tests/shared/cases/rules.toml, and test --branches runs no false case."
+
+[[branches.exception]]
+path = "src/bridge/bridge_describe.c"
+line = 27
+col = 9
+side = "true"
+why = "A description of more than 4 GiB needs a descriptor of more than 128 MiB, for which Bridge keeps more than 10,000,000 fields: docs/intern/abi/abi_describe.c.md. The check guards the length, which has 32 bits."
+
+[[branches.exception]]
 path = "src/bridge/bridge_destroy.c"
 line = 63
 col = 16
@@ -18,18 +46,18 @@ side = "false"
 why = "If the pin fails, Bridge keeps the handle of the library open, so that the library stays: docs/intern/bridge/bridge_destroy.c.md, The libraries of the backends. A case that makes the pin fail keeps that handle, and test --leaks counts it as a leak."
 
 [[branches.exception]]
+path = "src/bridge/bridge_destroy.c"
+line = 86
+col = 9
+side = "false"
+why = "Only the cut pool_held makes it false: docs/intern/bridge/bridge_cuts.def.md. Its run keeps the pool, so it is a false case of tests/shared/cases/rules.toml, and test --branches runs no false case."
+
+[[branches.exception]]
 path = "src/config/config_field.c"
 line = 52
 col = 40
 side = "true"
 why = "Each kind of a field has its seeder in the table, and schema_set_type refuses each other kind: docs/intern/config/config_field.c.md. The check guards a call through a null pointer."
-
-[[branches.exception]]
-path = "src/module/module_slices.c"
-line = 22
-col = 12
-side = "false"
-why = "The first declare or find of a module makes the set, and no case gives slices to a module that names no type and has no memory left. The check guards the writes of storage_let_use, which has no test of its own."
 
 [[branches.exception]]
 path = "src/schedule/schedule_names.c"
@@ -40,17 +68,17 @@ why = "Bridge registers no system that has no full name: src/abi/abi_subscriber_
 
 [[branches.exception]]
 path = "src/storage/storage_make.h"
-line = 36
+line = 37
 col = 9
 side = "true"
 why = "A table needs an id only below [budget] tables, and the room of the ids is that budget and the sparse sets, so an id is always left. The check guards the arrays of the tables."
 
 [[branches.exception]]
 path = "src/storage/storage_make.h"
-line = 101
+line = 103
 col = 9
 side = "false"
-why = "The id is 0 only if take_table_id has none left, which no world reaches: the exception for line 36 of this file. The check guards the table with the id 0."
+why = "The id is 0 only if take_table_id has none left, which no world reaches: the exception for line 37 of this file. The check guards the table with the id 0."
 
 [[branches.exception]]
 path = "src/storage/storage_seeded.c"
@@ -75,7 +103,7 @@ why = "Each type that Bridge declares has a name. The check guards the compariso
 
 [[branches.exception]]
 path = "src/storage/storage_spans.c"
-line = 104
+line = 102
 col = 21
 side = "true"
 why = "The first publish of a module comes with its load, which moves the layout, and that publish writes each span and sets the end. The check guards the place where a later publish begins."

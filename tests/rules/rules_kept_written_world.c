@@ -80,36 +80,79 @@ bool written_judge(written_t *s, uint32_t since, rules_try_t *t)
     return (true);
 }
 
-/* A write term marks no column of a sparse set with no row. */
-static bool judge_near(written_t *s, rules_try_t *t)
+/*
+** Detaches a type from each entity, and gives what a run of the systems
+** changes. The first run moves the tick past the changes of the detach.
+*/
+static int run_without(written_t *s, uint32_t type, bridge_changed_t list[64],
+    rules_try_t *t)
 {
     bridge_edit_t e[LINKED];
-    bridge_changed_t list[64];
     uint32_t since;
-    int n;
 
     for (uint32_t i = 0; i < LINKED; i++)
-        e[i] = (bridge_edit_t){ BRIDGE_EDIT_DETACH, s->types[2], s->ids[i],
+        e[i] = (bridge_edit_t){ BRIDGE_EDIT_DETACH, type, s->ids[i],
             nullptr };
-    if (bridge_write(s->w.h.w, ME, e, LINKED))
-        return (kept_fail(t, "no detach: %s", plan_heard.error));
-    since = (uint32_t)bridge_read_tick(s->w.h.w);
-    if (bridge_run_phase(s->w.h.w, "update"))
-        return (kept_fail(t, "no phase: %s", plan_heard.error));
-    n = bridge_read_changes(s->w.h.w, since, list, 64);
+    if (bridge_write(s->w.h.w, ME, e, LINKED)) {
+        (void)kept_fail(t, "no detach: %s", plan_heard.error);
+        return (-1);
+    }
+    if (!bridge_run_phase(s->w.h.w, "update")) {
+        since = (uint32_t)bridge_read_tick(s->w.h.w);
+        if (!bridge_run_phase(s->w.h.w, "update"))
+            return (bridge_read_changes(s->w.h.w, since, list, 64));
+    }
+    (void)kept_fail(t, "no phase: %s", plan_heard.error);
+    return (-1);
+}
+
+/*
+** A write term marks no column of a sparse set with no row. With no link too,
+** the terms of no system match a table, so none of them marks a column.
+*/
+static bool judge_near(written_t *s, rules_try_t *t)
+{
+    static uint32_t idle;
+    bridge_changed_t list[64];
+    int n = run_without(s, s->types[2], list, t);
+
     for (int i = 0; i < n; i++)
         if (!list[i].table && list[i].type == s->types[2])
             return (kept_fail(t, "the changes list a sparse set with no "
                 "row"));
-    return (true);
+    if (n < 0)
+        return (false);
+    n = run_without(s, s->types[0], list, t);
+    for (int i = 0; i < n; i++)
+        if (list[i].type == s->types[1] || list[i].type == s->types[3])
+            return (kept_fail(t, "the changes list type %u in table %u, and "
+                "no system matched a table", list[i].type, list[i].table));
+    idle += bridge_read_changes(s->w.h.w, 0, list, 64) > 0;
+    rules_need("a run of systems that match no table", idle);
+    return (n >= 0);
+}
+
+/*
+** Gives new entities in the place of the first ones. The system end leaves
+** one with a target that has no toggle, and this destroys it. The
+** write skips the dead ones.
+*/
+static bool renew(written_t *s, uint32_t count)
+{
+    bridge_edit_t e[LINKED];
+
+    for (uint32_t i = 0; i < count; i++)
+        e[i] = (bridge_edit_t){ BRIDGE_EDIT_DESTROY, 0, s->ids[i], nullptr };
+    return (bridge_write(s->w.h.w, ME, e, count) != 1
+        && !bridge_spawn(s->w.h.w, ME, s->ids, count));
 }
 
 /*
 ** The first 1 to 3 entities alone keep a link, each to one of the others, and
 ** each of the others has the toggle.
 ** 2 of the others have a pad: the system move writes 1 of them, and detaches
-** its toggle. The system end then writes each target, and destroys its whole
-** walk.
+** its toggle. The system end then writes each target with a toggle, and
+** destroys the entities of its walk.
 */
 bool written_end(written_t *s, rules_rng_t *r, rules_try_t *t)
 {
@@ -143,6 +186,6 @@ bool written_end(written_t *s, rules_rng_t *r, rules_try_t *t)
     ok = written_judge(s, since, t);
     rules_need("a pad that leaves the walk after its write", moves);
     return (ok && kept_carry(&s->w, &s->peer, base, t)
-        && (!bridge_spawn(s->w.h.w, ME, s->ids, count) || kept_fail(t,
-        "no entities: %s", plan_heard.error)));
+        && (renew(s, count) || kept_fail(t, "no entities: %s",
+        plan_heard.error)));
 }

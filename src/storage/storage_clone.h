@@ -39,6 +39,12 @@ static inline void copy_bit(storage_t *r, uint32_t from, uint32_t to,
     turn_row(r, get_bits(into, r->tables[u].room), r->index[to].row, on);
 }
 
+static inline bool is_chained(const storage_t *r, uint64_t from)
+{
+    return ((r->folded[(uint32_t)from] & CLONED)
+        && !BRIDGE_CUT(clone_chained));
+}
+
 void storage_place_group(storage_t *r, clone_group_t *g);
 
 #endif

@@ -288,7 +288,7 @@ A record names a key as a TOML file does: `[budget] entities` is `entities` of `
 | --- | --- |
 | `entities` | The size of the entity index. Index 0 is no entity, thus the world holds `entities` minus 1 entities. |
 | `tables` | The tables at one time. A table holds the entities that carry one set of components: an archetype. |
-| `types` | The declared types at one time: the components, and the structs, enums and bitmasks that their fields name. |
+| `types` | The declared types at one time: the components, and the structs, enums and bitmasks that their fields name. Each loaded module takes about 13 bytes of the memory of the host for each of them. |
 | `systems` | The systems and the observers at one time. |
 | `terms` | The most terms that one system or one observer can have. |
 | `modules` | The modules that are loaded at one time. |
@@ -310,6 +310,7 @@ The table ids are `tables`, plus `sparse_sets` when it is a count, plus 1. The h
 So the table ids are at most 2147483648 times `table_hash_fill`, divided by 100 and rounded down: 1073741824 at a fill of 50.
 `tables` is at most that number, less the sparse sets and 1. `bridge_create` refuses more, with a record.
 
+`types` is at most 1073741760, and `references` at most 4294967294.
 A type that two modules declare counts once. A reload does not need room for the systems of a module two times.
 While a reload moves the rows of a component to a new layout, the component counts two times against `types`.
 
@@ -624,7 +625,7 @@ The host states each field: zero is unset, and a load refuses it. A count of an 
 | `split` | How many slices a system of `BRIDGE_RUN_SPLIT` runs in, 1 to 255. 0 is unset, and means 1. |
 | `pad1` | 2 bytes of padding. |
 | `scratch` | The size of the scratch arena of the module, in bytes. |
-| `log_ring` | The size of the log ring of the module, in bytes: one record of 32 bytes at least. |
+| `log_ring` | The size of the log ring of the module, in bytes: one record of 32 bytes at least. The ring holds the largest power of 2 of records that this size has room for. |
 | `spans` | The size of the span region of the module, in bytes. Bridge rounds what the region must hold up to a multiple of 8. |
 | `spawns` | How many entity ids the module can take between two barriers, or `BRIDGE_NONE`. |
 | `persistent` | The share of the persistent arena of the module, in bytes, or `BRIDGE_NONE`. Bridge rounds the share up to a multiple of 8, and the rounded share must fit. |
@@ -903,12 +904,12 @@ Each number of the budget is the module's own. `persistent` of the rows sums to 
 | Field | Content |
 | --- | --- |
 | `identity` | The identity of the module. |
-| `persistent` | The bytes of the persistent arena that the module reserved at its load. |
+| `persistent` | The bytes of the persistent arena that the module holds now. A reload that states more adds to them, and an image brings its own number. |
 | `systems` | The systems that the module registered. |
 | `observers` | The observers that the module registered. |
 | `entities` | The entity ids that the module holds for its next spawns, in each of its slices. |
 | `spans` | The size of the span region of the module, in bytes: *The private memory*. |
-| `spans_peak` | The most bytes of the span region that one barrier wrote for the module, since its load or its reload. 0 before its first barrier. |
+| `spans_peak` | The most bytes of the span region that one barrier wrote for the module, since its load or its reload. It counts the places that moved spans left too, so `spans` of that size is enough for the barrier. 0 before the first one. |
 | `pad` | 4 bytes of padding. |
 
 ## bridge_create
@@ -1030,7 +1031,7 @@ From the sink, the result is 1, with no record.
 | `count` | How many modules the list holds. A reload of one module is a list of one. |
 
 1. Bridge checks each config as a load does. Each module must allow `hot_reload`, and stay on its backend.
-2. The share of the arena of each module grows to the new `persistent`.
+2. The share of the arena of each module grows to the new `persistent`, if it is smaller. An image can bring a share that is larger, and that share stays.
 3. The systems of each old instance stand aside.
 4. The backend makes a new image, a new instance and a new private memory for each.
 5. Bridge calls `reload` of each new instance under `reload_timeout`. It declares and registers as `init` did.
@@ -1041,7 +1042,7 @@ A type that only modules of the list declare may change, and its rows move once.
 A type that another loaded module declares may not change, and the record names that module.
 
 The new instances start in the order in which the modules were loaded, whatever the order of the list. So the order of the list changes nothing.
-But a module that only found a type starts after the modules of the list that declared it. So does a module whose type has a field of a type that it does not declare.
+But a module that only found a type starts after the modules of the list that declared it. So does a module whose type has a field, at any depth, of a type that it does not declare.
 If each module that is left waits, the first one of them that was loaded starts.
 
 A type cannot change if a new instance that started before holds it with the old layout. The record names that module.
@@ -1062,8 +1063,8 @@ The result is 0 if every new instance is in place. A stop at the last barrier do
 Else the result is 1, and nothing of the list changes. The free ids stay too.
 An id that a refused `reload` spawned names no entity, and the old instance can spawn the same id. Do not keep it.
 What a refused `reload` wrote over bytes that the old instance had allocated stays written, as the two share them.
+If the old instances stay, `bridge_checksum` is the same as before the call, but for those bytes.
 
-The next barrier publishes the spans of the old instances again, so `bridge_checksum` can differ until then.
 A refused rebuild records `no module of the group is reloaded: <reason>`. For a list of no module, the reason is `the group is empty`.
 From the sink, the result is 1, with no record.
 
@@ -1148,6 +1149,10 @@ The name `barrier` stays good for the life of the library. It has no colon, so n
 Bridge calls `fn` twice for each run: a begin, then an end, on the thread that runs it.
 Systems run on each worker of the pool at once, so `fn` must bear calls from several threads at once.
 A host maps the two steps to its profiler, for example a span of Unreal Insights or of Tracy.
+
+`fn` calls no function of the world, and no function that only reads, such as `bridge_profile`.
+The call that runs `fn` has not returned, and other threads can write the counters: *The library*.
+Bridge does not refuse such a call on each thread, so its result means nothing.
 
 Bridge calls `fn` twice for each barrier too, on the thread that called the world.
 Each barrier shows: the one after a phase, the two around an exclusive system, and the one of `bridge_write`, load, unload or reload.
@@ -1345,7 +1350,7 @@ Each offset in it counts from the first byte of the buffer, and not from the pri
 
 `bridge_describe` gives how many bytes the description takes, and writes it only if `len` of `out` holds it.
 So a host calls once with a `len` of 0 to learn that size, and again with the room.
-It gives 0 when no type matches, and -1 if the call cannot read: *Reading the world*.
+It gives 0 when no type matches, and -1 if the call cannot read: *Reading the world*. It also gives -1 for a description of more than 4294967295 bytes, as its places have 32 bits.
 
 ## bridge_count_types
 
@@ -1555,6 +1560,8 @@ A table that lost its last row since is listed with its rows, so a tool knows th
 The ticks compare as the change ticks do, so the list holds across the wrap of 32 bits.
 It can name more than what changed if `since` is more than 1073741824 ticks old.
 
+If `since` is more than 2147483648 ticks old, the list can lack a change, since a tick is a count of 32 bits. Then a host reads each table.
+
 The result is how many items there are, and Bridge writes as many as fit in `max`. So a host with too small a room calls again.
 The result is -1 while `track_changes` is off, or if the call cannot read.
 
@@ -1670,6 +1677,12 @@ The result is -1 with a null `at`, if the call cannot write, or after the world 
 
 The world must have the modules of the image in the same order, with their types at the same storage ids.
 The systems can be in another order: the apply puts them in the order of the image.
+Each system must have the terms that it has in the world of the image. The image holds the tables that the system matches there.
+With other terms, Bridge can refuse the image.
+
+An image does not hold the config of a module. If a module of this world states more `spawns`, the next barrier gives it the ids that lack.
+If it states fewer, or a smaller `changes`, the image can have more ids or changes than the module has room for. Then Bridge refuses it.
+
 A peer that joins a world gets the same storage ids with *bridge_seed_image*.
 An apply never maps the ids of an image to other ids. The layout of a block and the fold walk the types in id order, so other ids give other runs.
 
@@ -2164,8 +2177,9 @@ Each record of Bridge has the level `BRIDGE_ERR`, unless its group tells another
 - `[ranges] ranges <index> and <index> share the id <index>`
 - `[budget] <key> is unset`
 - `[budget] <key> of <number> is more than an offset of 32 bits can reach`
-- `[budget] types of <number>, rounded up to a multiple of 64, is more than a count of 32 bits holds`
-- `[budget] tables, sparse_sets and types come to <number>, which is more than a count of 32 bits holds`
+- `[budget] types of <number>, rounded up to a multiple of 64, with four bytes for each, is more than a count of 32 bits holds`
+- `[budget] references of <number>, with the entry 0, is more than a count of 32 bits holds`
+- `[budget] tables, sparse_sets and 2 times types come to <number>, which is more than a count of 32 bits holds`
 - `[budget] tables and sparse_sets come to <count> table ids, and a table_hash_fill of <number> holds at most <count>`
 - `[budget] <key> is <number>, which is neither a count nor none`
 - `[budget] heap is <number>, which is less than a block of 16 bytes`
@@ -2213,7 +2227,7 @@ The world of the host can differ from the world of the image:
 - `a module found a type that it cannot find here`
 - `it holds another count of systems`
 - `it leaves out a system of this world`
-- `the systems of a module do not follow each other`
+- `the systems of a module do not follow each other in their order`
 - `its references are more than [budget] references`
 - `a table block is outside [budget] columns`
 - `a system matches more tables than [budget] tables`
@@ -2263,6 +2277,7 @@ The bytes of a delta can be damaged:
 The bytes of an image or of a joined delta can be damaged:
 
 - `an entity of the index is not where its table holds it`
+- `an id range passes over a free id of its own`
 - `the free entities do not form one list, or a row of a table has no entity`
 - `a list of a value names no block of its own in the heap`
 - `a block of the heap belongs to no list`
@@ -2276,6 +2291,7 @@ The bytes of an image or of a joined delta can be damaged:
 - `the free or kept tables do not form one list`
 - `two tables hold one set, or a system does not list the tables it matches`
 - `two places of the shared memory overlap`
+- `a part of the shared memory is no gap, and nothing holds it`
 - `a bit is set past its count`
 - `a section is out of its order`
 - `a section reaches past the end of the image`
@@ -2315,12 +2331,19 @@ The bytes of an image or of a joined delta can be damaged:
 - `an id range takes from outside its range`
 - `its header holds other ticks than its world`
 
+Such a reason can also come from an image with no damage, if a reload changed the modules of this world. Examples are:
+
+- A module breaks a rule of the modules, if it now states fewer `spawns` or its systems have other terms.
+- A system does not list the tables it matches, if it now has other terms.
+- A system breaks a rule of the systems, if it now has no terms.
+- A queue is longer than its room, if its module now states a smaller `changes`.
+- A queued change breaks a rule of its op, if its module can no longer write the type.
+
 The host can be out of memory:
 
 - `there is no memory for the check of the world`
 - `there is no memory for a copy of the world`
 - `there is no memory for the marks of a queue`
-- `there is no memory for the types that a module found`
 - `there is no memory for the ranges of a share`
 - `there is no memory for the gaps of its free space`
 - `there is no memory for the seed`
@@ -2539,6 +2562,7 @@ The reason is one of these:
 
 The reason is a reason of `did not load`, or one of these:
 
+- `type '<type>' has a field of '<field type>', which has another component layout here, and no module of the reload declares '<type>' again`
 - `what it keeps another way, <count> of its components, could not be moved: [budget] tables of <count>, [budget] columns of <bytes> bytes or [budget] references of <count> has no room for the rows where they are to go, while they are still where they were`
 - `out of memory: there was none to carry across the values of what it keeps another way, <count> of its components`
 

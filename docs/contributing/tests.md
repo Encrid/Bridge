@@ -359,6 +359,7 @@ A false row can also name a refusal outside each answer that its false input cau
 
 With `--break`, a false variant that fails only by a refusal fails: `fails only by a refusal, not by its claim: <line>`.
 The claim did not decide that verdict, so the false variant proves nothing.
+It also proves nothing if its command wrote nothing and ended with a status other than 0. A program that does not start ends in this way. A false variant with `crash = true` states such an end itself.
 
 A text of `refused` is never empty: an empty text names each line, so `test` stops at the load of the case.
 
@@ -588,7 +589,7 @@ Put the hold before the lock of the thread that waits. Else the other thread can
 | `python project.py test --rounds <number>` | Runs all the cases this number of times, one round after the other. |
 
 The copies of a case compete for the processors and the memory. Thus they find a fault that shows only under load.
-A case that fails in some copies writes the number of these copies, for example `differs in 2 of 6 copies`.
+A case that fails in some copies writes the number of these copies, for example `differs in 1 of 2 copies`.
 
 ## The full gate
 
@@ -605,7 +606,7 @@ Thus the pull request of a release finds no new fault. `workflows.py` checks tha
 | `python project.py test --leaks` | On each target, only on a pull request into `main`. |
 | `python project.py pack --target <target>` | On each target, after `test`. |
 | `python project.py test --build --target <target>` | On each target, in `warm.yml`. |
-| `python project.py test --build --branches --leaks --target <target>` | The trees of the gates `--branches` and `--leaks` on each target. |
+| `python project.py test --build --branches --leaks --target <target>` | On each target, in `warm.yml`. It makes the results of the trees for the gates `--branches` and `--leaks`. |
 | `python project.py test --toolchain` | Only in `mc23t`, on each target of the toolchain. |
 | `python project.py test --toolchain --break --masks all` | Only in `mc23t`, on a pull request into `main`. |
 

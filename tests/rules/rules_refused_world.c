@@ -21,9 +21,20 @@ static const char KIND_ID[] = "kind:kind@0.1.0";
 static const char HOLDER_ID[] = "holder:holder@0.1.0";
 static const char *const GRANT[3] = { "t:Row", "kind:body_t",
     "kind:vec2_t" };
-static const bridge_range_t RANGES[4] = { { "few:few", 3000, 6 },
-    { nullptr, 3100, 200 }, { "sliced:sliced", 1500, 900 },
-    { "sliced:other", 2500, 300 } };
+static const bridge_range_t RANGES[4] = { { "few:few", REFUSED_FEW, 6 },
+    { nullptr, REFUSED_HOST, 200 }, { "sliced:sliced", 1100, 120 },
+    { "sliced:other", 1250, 120 } };
+
+/*
+** A wide world has fewer entities, so its ranges lie lower. Those of the slices
+** start as far inside of 64 ids as in RANGES. The one of the host ends at 64.
+*/
+static const bridge_range_t WIDE_RANGES[4] = { { "few:few", 480, 6 },
+    { nullptr, 490, REFUSED_END - 490 }, { "sliced:sliced",
+    REFUSED_SLICED, 120 }, { "sliced:other", 354, 120 } };
+
+static const char *const PASSES[REFUSED_HELD] = { "refuser", "kinds",
+    "finds_row" };
 
 static refused_t *hears;
 
@@ -71,6 +82,7 @@ static void set(host_t *h)
         h->cfg.validate = BRIDGE_TRUE;
     }
     if (hears->kind == REFUSED_WIDE) {
+        h->cfg.ranges = WIDE_RANGES;
         h->cfg.budget.references = 4096;
         h->cfg.budget.heap = 1 << 18;
         h->cfg.budget.persistent = 1 << 17;
@@ -117,28 +129,50 @@ bool refused_load_split(refused_t *x)
 }
 
 /*
-** Opens a world of 5 modules: 2 of the rule of the images, 2 that reload as
-** 1 group, the first one with a share of 2 ranges, and 1 with 3 slices, which
-** starts before the second one of them.
+** Loads 2 modules that reload as 1 group, and 1 with 3 slices, which starts
+** before the second one of them.
 */
-bool refused_open(refused_t *x, uint64_t seed, enum refused_world kind)
+bool refused_load(refused_t *x)
 {
     const refused_given_t none = {};
     bridge_artifact_t a;
     bridge_artifact_t b;
+
+    refused_state(&a, A_ID, "refuser-a", &none);
+    refused_state(&b, B_ID, "refuser-b", &none);
+    return (!bridge_load(x->s.h.w, &a) && refused_load_split(x)
+        && !bridge_load(x->s.h.w, &b));
+}
+
+/* The first one of them gets a share of 2 ranges. */
+static bool grow_share(refused_t *x)
+{
+    const refused_given_t none = {};
+    bridge_artifact_t a;
+
+    refused_state(&a, A_ID, "refuser-a", &none);
+    a.cfg.persistent = 8192;
+    return (!bridge_reload(x->s.h.w, &a, 1));
+}
+
+/* Opens a world of 5 modules: 2 of the rule of the images, and those 3. */
+bool refused_open(refused_t *x, uint64_t seed, enum refused_world kind)
+{
+    bridge_artifact_t a;
     bool ok;
 
     *x = (refused_t){ .r = { seed ^ 0x5bd1e995ull }, .kind = kind };
     hears = x;
-    refused_state(&a, A_ID, "refuser-a", &none);
-    refused_state(&b, B_ID, "refuser-b", &none);
-    ok = !rules_open_with(&x->s, seed, RULES_SMALL, set)
-        && !bridge_load(x->s.h.w, &a) && refused_load_split(x)
-        && !bridge_load(x->s.h.w, &b);
-    a.cfg.persistent = 8192;
-    ok = ok && !bridge_reload(x->s.h.w, &a, 1);
+    for (uint32_t i = 0; i < REFUSED_HELD; i++) {
+        host_name_module(&a, PASSES[i]);
+        x->libraries[i] = host_hold_library(a.bytes);
+    }
+    ok = !rules_open_with(&x->s, seed, RULES_SMALL, set) && refused_load(x)
+        && grow_share(x);
+    if (!ok)
+        return (false);
     rules_find_types(&x->s);
-    ok = ok && refused_fill(x);
+    ok = refused_fill(x);
     rules_frame(&x->s);
     refused_forget(x);
     return (ok);
@@ -152,6 +186,10 @@ void refused_close(refused_t *x)
     x->side = (rules_bytes_t){};
     if (x->s.h.w)
         rules_close(&x->s, &t);
+    for (uint32_t i = 0; i < REFUSED_HELD; i++) {
+        host_drop_library(x->libraries[i]);
+        x->libraries[i] = nullptr;
+    }
 }
 
 /* Keeps what the world said, if the holder did not do its steps so far. */
@@ -204,10 +242,10 @@ void refused_pass(refused_t *x)
     bridge_artifact_t a;
     bridge_artifact_t b;
 
-    refused_state(&a, T_ID, "refuser", &none);
-    host_state_guarded(&b, KIND_ID, "kinds");
+    refused_state(&a, T_ID, PASSES[0], &none);
+    host_state_guarded(&b, KIND_ID, PASSES[1]);
     if (!bridge_load(x->s.h.w, &a) && !bridge_load(x->s.h.w, &b)) {
-        host_state_guarded(&b, HOLDER_ID, "finds_row");
+        host_state_guarded(&b, HOLDER_ID, PASSES[2]);
         b.cfg.write = GRANT;
         b.cfg.write_count = 3;
         x->held += !bridge_load(x->s.h.w, &b);

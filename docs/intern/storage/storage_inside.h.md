@@ -157,6 +157,7 @@ A declared type, `struct storage_type`.
 | `slot` | Which sparse set it is, or which direct-indexed component it is. |
 | `cells`, `cells_len` | Direct-indexed: its block, which is 16 bytes and then a cell for each entity. A singleton: its block, which is its one value. |
 | `cell_hash` | Direct-indexed or a singleton: the hash of its block at the last check of `validate`. |
+| `declared` | The record of the type in the world: a storage id gives it with no walk of the types. |
 | `set` | A singleton: it has a value. |
 | `ref_at`, `ref_count` | Its fields of clear and cascade: `docs/intern/storage/storage_ref.h.md`, *A place of a reference*. |
 | `keep_count` | Its fields that keep, listed in `ref_at` after the others. |
@@ -224,7 +225,7 @@ The budget sizes it when the world is made: `docs/intern/block/block_budget.c.md
 | `doom_bits`, `doomed`, `doomed_count` | The holders that a cascade dooms: `docs/intern/storage/storage_refs.c.md`, *The doom*. |
 | `tables`, `table_room` | The tables, by id, and how many ids there may be beside 0: `[budget] tables` plus `[budget] sparse_sets`. |
 | `table_free`, `table_next` | The free list of table ids. |
-| `table_high` | The table ids from `table_high` on were never used. |
+| `table_high` | The table ids from `table_high` on are clear: `docs/intern/storage/storage_clear.h.md`. |
 | `table_most` | The highest `table_high` before an apply. |
 | `hash`, `hash_room` | A set to its table, by open addressing. `hash_room` is a power of two: `docs/intern/storage/storage_made.c.md`, *The hash of tables*. |
 | `sets` | For each table, which types its entities carry: `words` words each. |

@@ -24,7 +24,8 @@ Two systems are neighbors when they are in one phase, and an edge joins them in 
 
 A parked system is no neighbor, since it is out of the schedule while its module reloads.
 A system that goes can lower the levels of its neighbors.
-So `abi_park` and `schedule_leave_module` mark each neighbor of such a system dirty.
+So `schedule_leave_module` marks each neighbor of such a system dirty.
+A park marks none: the parked system comes back dirty, or it goes with its module.
 
 ## The whole schedule
 
@@ -37,6 +38,6 @@ So that build checks each pair of systems of each phase, and gives each system i
 | Function | Result |
 | --- | --- |
 | `schedule_is_neighbor` | Gives whether `t` is a neighbor of `s`: in the phase of `s`, not parked, not `s`, and an edge joins them. |
-| `schedule_mark_neighbors` | Marks each neighbor of `s` dirty. |
+| `mark_neighbors` | Marks each neighbor of `s` dirty. |
 | `schedule_leave_module` | Marks the neighbors of each system of a module dirty, and takes each one out of the index of the components. |
 | `schedule_mark_all` | Finds the index of each system among the names of `[order]` again, and marks each system fresh and dirty. |

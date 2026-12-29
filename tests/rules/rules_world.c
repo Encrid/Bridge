@@ -37,12 +37,13 @@ void rules_find_types(rules_world_t *s)
         s->types[i] = plan_find_type(s->h.w, NAMES[i]);
 }
 
-static int load(rules_world_t *s)
+/* Loads the 2 modules of the generator. */
+int rules_load_shown(rules_world_t *s)
 {
     bridge_artifact_t a;
 
     host_state_guarded(&a, ME, "shown");
-    a.cfg.spawns = (s->base < RULES_SMALL ? RULES_SMALL : s->base) + 512;
+    a.cfg.spawns = (s->base < RULES_SMALL ? RULES_SMALL : s->base) + 128;
     a.cfg.persistent = 256;
     a.cfg.spans = 1 << 16;
     a.cfg.changes = 4096;
@@ -85,7 +86,7 @@ int rules_open_with(rules_world_t *s, uint64_t seed, uint32_t count,
     if (set)
         set(&s->h);
     s->h.w = bridge_create(&s->h.cfg, s->h.sink, nullptr);
-    if (!s->h.w || load(s))
+    if (!s->h.w || rules_load_shown(s))
         return (1);
     holder = s;
     for (uint32_t i = 0; i < count; i++)

@@ -18,6 +18,7 @@ Each thing that they use got its room when the world was made or when a module l
 | What a schedule is made in | At create | `[budget] systems` squared, in bits. |
 | The block of ids of a module | At load | `spawns` long. |
 | The queue of changes of a module | At load | `changes` bytes. |
+| The slots of a module, for the types that it declares or finds | At load | `[budget] types` and 1 more: `docs/intern/abi/abi_find.c.md`. |
 | The list of who triggered an observer | At load | As many records as the `spans` of the module can publish. |
 | The marks that order the queues | When a module gets a system, and before a lifecycle call | One for each system of the module. |
 | The heap that orders the runs of a barrier | At create | `[budget] modules` long. |
@@ -81,7 +82,7 @@ Storage holds the rows of a component, and this record is what a load checks.
 | `zero` | `size` bytes of zero: what an attach with no value copies. |
 | `replaces` | At a reload, the type of this name whose rows become the rows of this type when the reload holds. |
 | `superseded` | That another type of this name will take the place of this type. |
-| `listed` | Where the type is in the list of `describe`, set each time the list is made: `docs/intern/abi/abi_listed.c.md`. |
+| `level` | How many fields are between this type and the one of a look through the fields: `docs/intern/abi/abi_moved.c.md` and `docs/intern/reload/reload_lead.c.md`. |
 | `runs`, `run_count` | On the type that is superseded, which bytes of its value are which bytes of the value of its successor. |
 | `uses` | The first use of it by a system, or `nullptr`: `docs/intern/schedule/schedule_uses.c.md`, *The index*. |
 | `lists`, `list_count` | Its list fields and strings, as storage keeps them: `docs/intern/storage/storage_lists.c.md`. |
@@ -111,6 +112,7 @@ A system and an observer are a query and a function either way, so one record se
 | `at` | Its place in `systems` of the world at the last build. |
 | `grouped` | The stamp of the last group that held it: `docs/intern/schedule/schedule_group.c.md`, *The steps*. |
 | `parked` | Whether a reload parked it: `docs/intern/abi/abi_alloc.c.md`, *A parked system*. |
+| `led` | `storage_holds_rows` of the system at the time that a reload parked it. |
 | `off` | Whether a host turned it off: `docs/intern/bridge/bridge_switch.c.md`. |
 | `observer` | Whether it is an observer. |
 | `skips_idle` | Whether the system stated `BRIDGE_IDLE_SKIP`: it runs only when its tables hold a row. |
@@ -147,7 +149,7 @@ A system and an observer are a query and a function either way, so one record se
 | `identity`, `ns`, `stem` | Its identity, its namespace, and its identity without the version. |
 | `on`, `image`, `instance` | Its backend, its loaded image and its instance. |
 | `memory` | Its private block, as its backend sees it. |
-| `priv`, `priv_len`, `priv_reserve` | The private block, its length, and the address space reserved for it. |
+| `priv`, `priv_reserve` | The private block, and the address space reserved for it. |
 | `scratch`, `scratch_len` | Where the scratch arena is, and its length. |
 | `ring`, `ring_len`, `ring_tail` | The start of the log ring, how many records it holds, and how many records were drained. |
 | `spans`, `spans_len` | The span region: the query slots, the lists of the observers, `column_base` and the spans. |
@@ -157,7 +159,6 @@ A system and an observer are a query and a function either way, so one record se
 | `declared`, `policy`, `may_write`, `declared_count` | By slot: the component, what the module stated for unload, and whether its grants let it write the component. |
 | `asked_count` | How many types `find` asked for in a phase, after the slots, until the next barrier holds them: `docs/intern/abi/abi_find.c.md`. |
 | `found_count` | How many of the last slots a barrier made of such types. The slots before them come from `init` or `reload`. |
-| `slot_room` | How many slots the 3 lists by slot have room for: `docs/intern/abi/abi_find.c.md`, *The room of the slots*. |
 | `systems`, `system_count`, `observers`, `observer_count` | Its systems and its observers, by slot. |
 | `work_limit` | The work limit set before each dispatch. |
 | `ids`, `id_count`, `id_next`, `id_room` | The ids that it may hand out, taken from storage at a barrier: the block, how many, the next, and the room. |
@@ -294,6 +295,7 @@ A `schedule_pairs_t` holds the pairs of `[order]`: `docs/intern/schedule/schedul
 | `systems`, `system_count` | The systems of every module, in the order of registration: `docs/intern/abi/abi_subscribe.c.md`, *The slot*. |
 | `modules`, `module_count`, `max_modules` | The loaded modules, how many, and `[budget] modules`. |
 | `work`, `work_mixed` | The head of the work list, and whether the list needs a sort: `docs/intern/block/block_work.c.md`. |
+| `work_told` | Whether the work list comes from an image, and no barrier checked it yet: `docs/intern/block/block_apply.c.md`, *The first apply after an image*. |
 | `writer` | The module of the `bridge_write` that runs its barrier now, else null. The barrier does not tell its skipped edits: `docs/intern/storage/storage_settle_say.h.md`. |
 | `places` | The place that the next loaded module gets. |
 | `profile` | Whether a phase times each system and observer: true when `profile` of the config is `BRIDGE_TRUE`. `docs/intern/schedule/schedule_dispatch.c.md`, *The time*. |

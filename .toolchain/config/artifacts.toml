@@ -89,7 +89,7 @@ name = "region"
 kind = "program"
 test = true
 sources = ["tests/region/*.c", "src/region/*.c"]
-include = ["src/region", "{toolchain}/runtime"]
+include = ["src/region", "src/bridge", "{toolchain}/runtime"]
 flags = ["{quiet}", "{system_defines}", "{system_libraries}", "{aligned}"]
 
 [[artifact]]
@@ -108,7 +108,7 @@ kind = "program"
 test = true
 sources = ["tests/rules/*.c", "tests/rules/{system}/*.c", "tests/support/host*.c", "tests/support/{system}/host*.c", "tests/support/cut/cut_none.c"]
 include = ["include", "tests/support", "tests/support/cut", "tests/rules", "tests/modules", "{toolchain}/runtime"]
-defines = ["{paths}", "TEST_CUT_PROGRAM=/rules-cut{exe}"]
+defines = ["{paths}"]
 flags = ["{quiet}", "{system_defines}", "{system_libraries}", "{aligned}"]
 link = ["{out}/bridge{library}", "{host_resources}"]
 
@@ -119,7 +119,7 @@ test = true
 sources = ["src/**/*.c"]
 include = ["include", "{bridge_os}/include", "src", "src/abi", "src/backend", "src/block", "src/bridge", "src/config", "src/module", "src/pool", "src/region", "src/reload", "src/say", "src/schedule", "src/schema", "src/storage"]
 defines = ["BRIDGE_BUILDING", "BRIDGE_TEST_BUILD", "GUARD_HEAP"]
-flags = ["-include", "tests/support/guard.h", "{quiet}", "{hidden}", "{system_defines}", "{aligned}"]
+flags = ["-include", "tests/support/guard.h", "{quiet}", "{hidden}", "{system_defines}", "{aligned}", "{undefined}"]
 
 [[artifact]]
 name = "rules-cut"

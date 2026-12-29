@@ -3,6 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bridge_cut.h"
 #include "storage_inside.h"
 
 void storage_note_filled(storage_t *r, uint32_t t)
@@ -11,7 +12,7 @@ void storage_note_filled(storage_t *r, uint32_t t)
     bool filled = tab->live && tab->rows > 0;
     storage_terms_t *s;
 
-    if (filled == tab->filled)
+    if (filled == tab->filled && !BRIDGE_CUT(filled_again))
         return;
     tab->filled = filled;
     for (uint32_t i = 0; i < r->system_count; i++) {
@@ -29,4 +30,9 @@ bool storage_holds_rows(const storage_terms_t *s)
 bool storage_renews(const storage_terms_t *s)
 {
     return (s->picks || s->follows);
+}
+
+void storage_keep_lead(storage_terms_t *s, bool holds)
+{
+    s->lead_rows = holds && storage_renews(s);
 }

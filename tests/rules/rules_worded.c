@@ -12,8 +12,8 @@ constexpr uint32_t WORDED_TIMES = 4;
 
 /*
 ** The types that a field can name, and then the text of the trial. The first
-** number of a load is the length of an array, also after a text whose number
-** is past 64 bits.
+** number of a load is the length of an array or the value of a constant, also
+** after a text whose number is past 64 bits.
 */
 static bool try_text(plan_world_t *p, const worded_t *w, bool deaf,
     rules_try_t *t)
@@ -22,13 +22,20 @@ static bool try_text(plan_world_t *p, const worded_t *w, bool deaf,
         .file = "planned" };
     plan_t plan = {};
     const char *want = deaf ? "" : w->want;
+    const char *const bits = "t %u 1 2 2 pl:Bi uint16_t { A = 1 }";
+    const bool early = w->text[1] % 2 != 0;
     int got;
 
+    if (early)
+        plan_add(&plan, bits, BRIDGE_BITMASK);
     plan_add(&plan, "t %u 1 1 1 pl:En uint8_t { A, B }", BRIDGE_ENUM);
     plan_add(&plan, "t %u 1 8 4 pl:Ne { int32_t a; int8_t b; }",
         BRIDGE_STRUCT);
     plan_add(&plan, "t %u 1 256 8 pl:Big { double a[32]; }", BRIDGE_STRUCT);
-    plan_add(&plan, "t %u 1 2 2 pl:Bi uint16_t { A = 1 }", BRIDGE_BITMASK);
+    plan_add(&plan, "t %u 1 18046081 1 pl:Odd { uint8_t a[18046081]; }",
+        BRIDGE_STRUCT);
+    if (!early)
+        plan_add(&plan, bits, BRIDGE_BITMASK);
     plan_add(&plan, "t %u 1 0 1 pl:Flag ", BRIDGE_TAG);
     plan_add(&plan, "t %u 1 3 8 pl:C %s", w->kind, w->text);
     plan_forget();
@@ -45,8 +52,7 @@ static void make(worded_t *w, rules_rng_t *r, uint32_t turn)
     bool made = false;
 
     while (!made) {
-        worded_draw(w, r, breaks);
-        w->turn = turn / B_KINDS;
+        worded_draw(w, r, turn);
         worded_write(w, r);
         made = worded_judge(w);
         made = breaks >= W_ROLES || (made && worded_spoil(w, r));
@@ -57,7 +63,8 @@ static void make(worded_t *w, rules_rng_t *r, uint32_t turn)
 
 /*
 ** Each seed takes each role of a word and each limit WORDED_TIMES times. The
-** place of the role in the text is another one each time.
+** place of the role in the text is another one each time. The first text has an
+** old name that a field has now, since a reader that goes on after it can end.
 */
 bool rules_worded(rules_try_t *t)
 {
@@ -70,7 +77,8 @@ bool rules_worded(rules_try_t *t)
     p = (plan_world_t){ .wide = true };
     ok = !plan_open(&p) || kept_fail(t, "no world: %s", plan_heard.error);
     for (uint32_t i = 0; ok && i < WORDED_TIMES * B_KINDS; i++) {
-        make(&w, &r, (uint32_t)t->seed * WORDED_TIMES * B_KINDS + i);
+        make(&w, &r, ((uint32_t)t->seed * WORDED_TIMES + i / B_KINDS)
+            * B_KINDS + (i + B_OLD_NOW) % B_KINDS);
         ok = try_text(&p, &w, deaf, t);
     }
     plan_close(&p);

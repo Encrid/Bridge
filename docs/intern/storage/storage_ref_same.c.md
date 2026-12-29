@@ -26,15 +26,15 @@ An image can hold 2 entries with one type and one target. Such a holder does not
 
 The match does not check that each field names a live entity. The count check covers it:
 
-- At the barrier of a death, `settle_target` removes each entry that names the dead entity, whatever the holder.
+- At the barrier of a death, `storage_settle_target` removes each entry that names the dead entity, whatever the holder.
   It also clears the field or dooms the holder. So no entry names a dead entity when a later barrier settles a holder.
 - A target that dies in the same barrier is in the list of changed entities too. So is each entity that a cascade dooms in a later loop of that barrier.
-  When the first pass keeps a holder before it reaches the dead target, `settle_target` still removes the kept entry later.
+  When the first pass keeps a holder before it reaches the dead target, `storage_settle_target` still removes the kept entry later.
 - `refill_all` runs after `storage_settle_refs`. So an index of a dead entity comes back with a new generation only after the settle.
   A field of an old generation thus never matches an entry of the new one.
 - So a field that names a dead entity has no entry. Its target counts in the fields but not in the entries, and the match fails. The second pass then clears the field or dooms the holder.
 
-The rule case `storage_refs_same-keeps-the-entries-of-a-full-rebuild-by-rule` writes fields that name dead entities, and destroys targets of holders that no edit touches. It passes its 200 seeds with and without a check of life.
+The parts `world` and `turned` write fields that name dead entities, and destroy targets of holders that no edit touches.
 
 ## Functions
 

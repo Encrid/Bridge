@@ -125,17 +125,19 @@ static uint32_t find_tables(spots_t *s)
     return (0);
 }
 
-uint32_t spoil_tables(uint8_t *at, uint64_t len, uint64_t *spots,
-    uint32_t *count)
+const spoil_list_t *spoil_list_tables(rules_bytes_t b)
 {
     static spots_t s;
-    uint32_t words;
+    static spoil_list_t x;
 
-    s = (spots_t){ .at = at, .len = len };
-    words = find_tables(&s);
-    memcpy(spots, s.spot, sizeof(s.spot));
-    *count = s.count;
-    return (words);
+    s = (spots_t){};
+    s.at = (uint8_t *)spoil_body(b, SPOIL_TABLES, &s.len);
+    (void)find_tables(&s);
+    x.count = s.count;
+    for (uint32_t i = 0; i < x.count; i++)
+        x.at[i] = (uint32_t *)(void *)(s.at + s.spot[i]);
+    x.head = x.count ? x.at[0] - 4 : (uint32_t *)(void *)s.at;
+    return (&x);
 }
 
 /* Finds the head of the heap of a delta and of each entry of it. */
@@ -247,7 +249,6 @@ static bool spoil_head(const spots_t *s, spoil_t *p, rules_rng_t *r)
     return (k < 7);
 }
 
-/* Changes 1 field of a queued change, or makes its queue and it longer. */
 /* The next change of an operation from a random one, or that random one. */
 static uint32_t pick_change(const spots_t *s, rules_rng_t *r, uint32_t op)
 {
@@ -321,18 +322,28 @@ bool spoil_queued_items(uint8_t *at, uint64_t len, bridge_items_t items)
     return (false);
 }
 
-bool spoil_queued_mark(uint8_t *at, uint64_t len)
+uint32_t *spoil_queued(uint8_t *at, uint64_t len, uint32_t op)
 {
     static spots_t s;
     uint32_t k = 0;
 
     s = (spots_t){ .at = at, .len = len };
     find_changes(&s);
-    while (k < s.count && get(&s, s.owner[k] + 4) < 2)
+    while (k < s.count && get(&s, s.spot[k] + 20) != op)
         k++;
-    if (k < s.count)
-        set(&s, s.owner[k] + 32, get(&s, s.owner[k] + 32) + 8u);
-    return (k < s.count);
+    return (k < s.count ? (uint32_t *)(void *)(at + s.spot[k]) : nullptr);
+}
+
+uint32_t *spoil_queue(uint8_t *at, uint64_t len, uint32_t marks)
+{
+    static spots_t s;
+    uint32_t k = 0;
+
+    s = (spots_t){ .at = at, .len = len };
+    find_changes(&s);
+    while (k < s.count && get(&s, s.owner[k] + 4) < marks)
+        k++;
+    return (k < s.count ? (uint32_t *)(void *)(at + s.owner[k]) : nullptr);
 }
 
 /* A clone that waits makes an id past the entity index. */
@@ -396,6 +407,7 @@ static void spoil_value(const spots_t *s, uint64_t at, uint32_t turn)
         set(s, at + 24 + 4ull * (turn % words), VALUES[turn / 2 % 4]);
 }
 
+/* Changes 1 field of a queued change, or makes its queue and it longer. */
 static void spoil_change(const spots_t *s, rules_rng_t *r, uint32_t turn)
 {
     static const uint32_t HOWS[15] = { 0, 4, 1, 0, 4, 1, 2, 4, 1, 0, 4, 1, 3,
@@ -495,4 +507,170 @@ bool spoil_record(uint8_t *at, uint64_t len, spoil_t *p, rules_rng_t *r)
     else
         set(&s, s.spot[rules_below(r, s.count)], rules_below(r, TYPES));
     return (true);
+}
+
+/* The state of an entry of the index: free, held, empty or in a table. */
+static uint32_t find_state(const uint32_t *p)
+{
+    if (p[0] == UINT32_MAX)
+        return (0);
+    if (p[0])
+        return (3);
+    return (p[1] == UINT32_MAX ? 1 : 2);
+}
+
+/*
+** The first entity of each state from a random one on, and the first free one
+** from the end of the index on, which no range holds.
+*/
+static uint32_t find_entries_of(rules_bytes_t b, rules_rng_t *r,
+    spoil_place_t *heads)
+{
+    uint64_t len;
+    const uint32_t *index = spoil_body(b, SPOIL_INDEX, &len);
+    const uint32_t from = rules_below(r, index[0]);
+    uint32_t n = 0;
+    uint32_t e;
+    uint32_t i;
+
+    for (uint32_t state = 0; state < 5; state++) {
+        for (i = 0; i < index[0]; i++) {
+            e = state < 4 ? (from + i) % index[0] : index[0] - 1u - i;
+            if (e && find_state(index + 2 + 3ull * e) == state % 4)
+                break;
+        }
+        for (uint32_t k = 0; i < index[0] && k < 3; k++)
+            heads[n++] = (spoil_place_t){ SPOIL_INDEX, 2u + 3u * e + k };
+    }
+    heads[n++] = (spoil_place_t){ SPOIL_INDEX, 0 };
+    heads[n++] = (spoil_place_t){ SPOIL_INDEX, 1 };
+    return (n);
+}
+
+/* The next module of an image after its head, its ids and its queue. */
+static uint64_t pass_module(const spots_t *s, uint64_t at)
+{
+    const uint64_t queue = at + 32u + 8ull * get(s, at + 24);
+
+    return (queue + 8u + 16ull * get(s, queue + 4) + get(s, queue));
+}
+
+uint32_t spoil_find_heads(rules_bytes_t b, rules_rng_t *r,
+    spoil_place_t *heads)
+{
+    spots_t s = { .at = (uint8_t *)spoil_body(b, SPOIL_CHANGES, &s.len) };
+    uint32_t n = find_entries_of(b, r, heads);
+    uint64_t at = 0;
+    uint64_t queue;
+    uint64_t len;
+
+    (void)spoil_body(b, SPOIL_WORLD, &len);
+    for (uint32_t i = 0; i < len / 4u; i++)
+        heads[n++] = (spoil_place_t){ SPOIL_WORLD, i };
+    while (at + 40 <= s.len && n + 10 <= SPOIL_HEADS) {
+        for (uint32_t i = 0; i < 8; i++)
+            heads[n++] = (spoil_place_t){ SPOIL_CHANGES, (uint32_t)(at / 4u)
+                + i };
+        queue = at + 32u + 8ull * get(&s, at + 24);
+        heads[n++] = (spoil_place_t){ SPOIL_CHANGES, (uint32_t)(queue / 4u) };
+        heads[n++] = (spoil_place_t){ SPOIL_CHANGES, (uint32_t)(queue / 4u)
+            + 1u };
+        at = pass_module(&s, at);
+    }
+    return (n);
+}
+
+static uint64_t find_module(const spots_t *s, uint32_t place)
+{
+    uint64_t at = 0;
+
+    for (uint32_t i = 0; i < place; i++)
+        at = pass_module(s, at);
+    return (at);
+}
+
+/* The first entity in a table, from this one on. */
+static uint32_t find_placed(const uint32_t *index, uint32_t e)
+{
+    while (e < index[0] && find_state(index + 2 + 3ull * e) != 3)
+        e++;
+    return (e);
+}
+
+bool spoil_queue_slice(rules_bytes_t *b, uint32_t main)
+{
+    spots_t s = { .at = (uint8_t *)spoil_body(*b, SPOIL_CHANGES, &s.len) };
+    uint64_t len;
+    const uint32_t *index = spoil_body(*b, SPOIL_INDEX, &len);
+    const uint32_t e = find_placed(index, REFUSED_SLICED);
+    const uint64_t slice = find_module(&s, main + 1);
+    const uint64_t queue = slice + 32u + 8ull * get(&s, slice + 24);
+    const uint32_t queued[12] = { BRIDGE_CHANGE_HEAD, 1, 0, 0, 0, 0, e,
+        index[2 + 3ull * e + 2], UINT32_MAX, 0, 0, BRIDGE_CHANGE_DESTROY };
+
+    if (e >= index[0] || queue + 8 > s.len || get(&s, queue))
+        return (false);
+    set(&s, find_module(&s, main) + 16, 2);
+    set(&s, find_module(&s, main) + 20, 0);
+    len = s.len;
+    spoil_end(b, (uint32_t *)(void *)s.at, len, (len + SPOIL_QUEUED) / 4u);
+    memmove(s.at + queue + sizeof(queued), s.at + queue + 8, (size_t)(len
+        - queue - 8));
+    memcpy(s.at + queue, queued, sizeof(queued));
+    return (true);
+}
+
+void spoil_note_slice(rules_bytes_t b, uint32_t main, uint32_t works)
+{
+    spots_t s = { .at = (uint8_t *)spoil_body(b, SPOIL_CHANGES, &s.len) };
+
+    for (uint32_t i = 0; i < 2; i++) {
+        const uint64_t at = find_module(&s, main + i);
+
+        set(&s, at, (get(&s, at) & ~17u) | (works >> i & 1u));
+    }
+}
+
+uint32_t spoil_get_failures(rules_bytes_t b, uint32_t main)
+{
+    spots_t s = { .at = (uint8_t *)spoil_body(b, SPOIL_CHANGES, &s.len) };
+
+    return (get(&s, find_module(&s, main) + 16));
+}
+
+void spoil_note_work(rules_bytes_t b)
+{
+    spots_t s = { .at = (uint8_t *)spoil_body(b, SPOIL_CHANGES, &s.len) };
+
+    for (uint64_t at = 0; at + 40 <= s.len; at = pass_module(&s, at))
+        set(&s, at, get(&s, at) | 1u);
+}
+
+void spoil_note_rest(rules_bytes_t b)
+{
+    spots_t s = { .at = (uint8_t *)spoil_body(b, SPOIL_CHANGES, &s.len) };
+
+    for (uint64_t at = 0; at + 40 <= s.len; at = pass_module(&s, at))
+        set(&s, at, get(&s, at) & ~1u);
+}
+
+void spoil_note_change(rules_bytes_t b, bool works)
+{
+    spots_t s = { .at = (uint8_t *)spoil_body(b, SPOIL_CHANGES, &s.len) };
+
+    for (uint64_t at = 0; at + 40 <= s.len; at = pass_module(&s, at)) {
+        set(&s, at, (get(&s, at) & ~1u) | 16u | works);
+        set(&s, at + 16, 2);
+        set(&s, at + 20, 0);
+    }
+}
+
+bool spoil_has_failures(rules_bytes_t b, uint32_t due)
+{
+    spots_t s = { .at = (uint8_t *)spoil_body(b, SPOIL_CHANGES, &s.len) };
+    uint64_t at = 0;
+
+    while (at + 40 <= s.len && get(&s, at + 16) == due)
+        at = pass_module(&s, at);
+    return (at && at + 40 > s.len);
 }

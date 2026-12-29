@@ -14,6 +14,9 @@ constexpr uint32_t LARGE_STEPS = 8;
 constexpr uint32_t LARGE_LEVELS = 64;
 constexpr uint32_t LARGE_LOST = 240;
 
+/* The read of so many levels needs more than a stack of 16 MB. */
+constexpr uint32_t LARGE_DEEP = 65'536;
+
 /* The descriptions of a crafted save, in the memory of 1 block. */
 typedef struct {
     uint8_t *room;
@@ -76,7 +79,7 @@ static void add_type(large_t *l, const char *name, const char *held)
 {
     char *at = begin(l, name, 1, BRIDGE_STRUCT);
 
-    end(l, at + snprintf(at, 32, "{ %s v; }", held));
+    end(l, at + snprintf(at, 64, "{ %s v; }", held));
 }
 
 /* n types of 1 field, and all of them hold the last one. */
@@ -112,10 +115,21 @@ static void add_constants(large_t *l, uint32_t n)
     end(l, at + snprintf(at, 32, " }"));
 }
 
+/* The rule carries no field of the old pl:C. */
+static void expect_zeros(relay_trial_t *x)
+{
+    relay_laid_t now;
+
+    relay_lay(&x->now, &x->now.c, &now);
+    x->tag = false;
+    x->size = now.size;
+    x->refusal[0] = '\0';
+    memset(x->want, 0, sizeof(x->want));
+}
+
 /* The old pl:C has n fields, and none of them is there now. */
 static void add_fields(large_t *l, uint32_t n, relay_trial_t *x)
 {
-    relay_laid_t now;
     char *at = begin(l, "pl:C", n, BRIDGE_STRUCT);
     size_t lost = 0;
 
@@ -127,11 +141,7 @@ static void add_fields(large_t *l, uint32_t n, relay_trial_t *x)
                 "%s'pl:C.zz%u'", i ? ", " : "", i);
     }
     end(l, at + snprintf(at, 32, "}"));
-    relay_lay(&x->now, &x->now.c, &now);
-    x->tag = false;
-    x->size = now.size;
-    x->refusal[0] = '\0';
-    memset(x->want, 0, sizeof(x->want));
+    expect_zeros(x);
 }
 
 /*
@@ -240,16 +250,138 @@ static bool try_lost(plan_world_t *w, relay_trial_t *x, rules_try_t *t)
 }
 
 /*
+** An old enum counts up from a value below 0 to the most of int8_t, or 1 past
+** it, and only the first constant states its value.
+*/
+static bool try_count(plan_world_t *w, relay_trial_t *x, rules_try_t *t,
+    const uint32_t what[2])
+{
+    const uint32_t count = what[0] + INT8_MAX + 1 + what[1];
+    large_t l;
+    bool ok = take(&l, count);
+    char *at;
+
+    expect_tag(x);
+    if (ok) {
+        add_type(&l, "pl:T", "uint8_t");
+        at = begin(&l, "pl:X", 1, BRIDGE_ENUM);
+        at += snprintf(at, 32, "int8_t { c0 = -%u", what[0]);
+        for (uint32_t i = 1; i < count; i++)
+            at += snprintf(at, 32, ", c%u", i);
+        end(&l, at + snprintf(at, 32, " }"));
+    }
+    if (what[1])
+        snprintf(x->refusal, RELAY_TEXT, "type 'pl:X': its descriptor counts "
+            "up to a constant before '}' that the integer it is cannot hold");
+    ok = ok && call(w, x, &l, t);
+    drop(&l);
+    return (ok);
+}
+
+/*
+** The losses of the first 11 fields take len bytes with no limit, and the ones
+** of the other fields come after them. The text keeps the first 239 bytes.
+*/
+static bool try_length(plan_world_t *w, relay_trial_t *x, rules_try_t *t,
+    const uint32_t what[2])
+{
+    char text[2 * LARGE_LOST];
+    size_t len = 0;
+    large_t l;
+    const bool ok = take(&l, 8);
+    char *at = ok ? begin(&l, "pl:C", what[1], BRIDGE_STRUCT) : nullptr;
+
+    expect_tag(x);
+    at += ok ? snprintf(at, 32, "{ ") : 0;
+    for (uint32_t i = 0; ok && i < what[1]; i++) {
+        const int digits = i == 10 ? (int)what[0] - 228 : 12;
+
+        at += snprintf(at, 64, "uint8_t z%0*u; ", digits, i);
+        len += (size_t)snprintf(text + len, sizeof(text) - len,
+            "%s'pl:C.z%0*u'", i ? ", " : "", digits, i);
+    }
+    if (ok) {
+        end(&l, at + snprintf(at, 32, "}"));
+        snprintf(x->lost, LARGE_LOST, "%s", text);
+        x->lost_room = LARGE_LOST;
+        expect_zeros(x);
+    }
+    len = ok && call(w, x, &l, t);
+    drop(&l);
+    return (len);
+}
+
+/* A type holds a tag, or a list of tags, which have no bytes. */
+static bool try_empty(plan_world_t *w, relay_trial_t *x, rules_try_t *t,
+    bool list)
+{
+    large_t l;
+    bool ok = take(&l, 3);
+
+    expect_tag(x);
+    if (ok) {
+        add_type(&l, "pl:T", "uint8_t");
+        end(&l, begin(&l, "pl:Y", 0, BRIDGE_TAG));
+        add_type(&l, "pl:X", list ? "struct { bridge_items_t head; Y items[4]; }"
+            : "Y");
+    }
+    snprintf(x->refusal, RELAY_TEXT, "type 'pl:X': its descriptor says 'Y', "
+        "a type of 0 bytes, at field 'v'");
+    ok = ok && call(w, x, &l, t);
+    drop(&l);
+    return (ok);
+}
+
+/*
+** A type holds one that has more than 1 description, and the first one counts.
+** The others give 2 bytes, which are not in the size of the holder:
+** docs/intern/abi/abi_relay_names.c.md.
+*/
+static bool try_twice(plan_world_t *w, relay_trial_t *x, rules_try_t *t,
+    uint32_t more)
+{
+    large_t l;
+    bool ok = take(&l, more + 3);
+
+    expect_tag(x);
+    if (ok) {
+        add_type(&l, "pl:T", "uint8_t");
+        add_type(&l, "pl:X", "Y");
+        add_type(&l, "pl:Y", "uint8_t");
+    }
+    for (uint32_t i = 0; ok && i < more; i++) {
+        char *at = begin(&l, "pl:Y", 2, BRIDGE_STRUCT);
+
+        end(&l, at + snprintf(at, 32, "{ uint8_t v; uint8_t w; }"));
+    }
+    ok = ok && call(w, x, &l, t);
+    drop(&l);
+    return (ok);
+}
+
+/*
 ** The old descriptions of a save that nobody checked: many types, old names,
 ** constants or fields, and types that hold one another too deep.
 */
 bool relay_try_large(plan_world_t *w, relay_trial_t *x, rules_try_t *t,
     rules_rng_t *r)
 {
+    static uint32_t deep;
+    const bool deepest = t->seed % 8 == 1;
     const uint32_t depths[4] = { LARGE_LEVELS, LARGE_LEVELS + 1,
         LARGE_LEVELS + 2 + rules_below(r, 90), 4096 + rules_below(r, 3000) };
-    bool ok = try_lost(w, x, t);
+    bool ok = try_lost(w, x, t) && (!deepest || try_deep(w, x, t,
+        (uint32_t[3]){ LARGE_DEEP }));
 
+    deep += deepest;
+    rules_need("types of the most levels", deep);
+    ok = ok && try_empty(w, x, t, false) && try_empty(w, x, t, true);
+    for (uint32_t i = 1; ok && i < 8; i++)
+        ok = try_twice(w, x, t, i);
+    for (uint32_t i = 0; ok && i < 2; i++)
+        ok = try_count(w, x, t, (uint32_t[2]){ 1 + rules_below(r, 128), i });
+    for (uint32_t i = 0; ok && i < 14; i++)
+        ok = try_length(w, x, t, (uint32_t[2]){ 236 + i / 2, 11 + i % 2 });
     for (uint32_t i = 0; ok && i < 12; i++)
         ok = try_deep(w, x, t, (uint32_t[3]){ depths[i / 3], i % 3,
             rules_below(r, 64) });

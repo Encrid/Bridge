@@ -10,6 +10,9 @@
 
 #include "rules_entered.h"
 
+/* The part gives each call of its own, so its last one is the plain call. */
+#undef bridge_destroy
+
 /* The places of the types in the list of the world, in order of the names. */
 constexpr uint32_t ENTERED_SPARSE = 1;
 constexpr uint32_t ENTERED_MESSAGE = 2;
@@ -170,9 +173,10 @@ static int64_t list_tables(bridge_world_t *w, uint8_t *room,
     return (bridge_list_tables(w, (void *)room, 4));
 }
 
+/* Inside a call the list is refused too, so the place is a table then. */
 static int64_t table_types(bridge_world_t *w, uint8_t *room, uint32_t at)
 {
-    bridge_table_row_t first = {};
+    bridge_table_row_t first = { .table = 1 };
 
     (void)bridge_list_tables(w, &first, 1);
     return (bridge_table_types(w, at ? at : first.table, (void *)room, 4));
@@ -180,7 +184,7 @@ static int64_t table_types(bridge_world_t *w, uint8_t *room, uint32_t at)
 
 static int64_t read_column(bridge_world_t *w, uint8_t *room, uint32_t at)
 {
-    bridge_table_row_t first = {};
+    bridge_table_row_t first = { .table = 1 };
 
     (void)bridge_list_tables(w, &first, 1);
     return (bridge_read_column(w, at ? at : first.table, 0, (void *)room));

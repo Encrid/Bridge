@@ -189,7 +189,7 @@ It must still name a branch of the code: `this exemption names no branch`. A `ma
 | `Probing.called(path, at)` | Gives the end of the call of a macro whose name ends at `at`, or `at` if no parenthesis follows. |
 | `Probing.add(path, key, edit)` | Keeps one probe of a file. |
 | `Probing.skip(loc, kind)` | Keeps a branch that cannot get a probe. |
-| `walked(root, path, tree)` | Gives the probes of the syntax tree of one file and of its headers. |
+| `walked(root, path, tree)` | Gives the probes, the gaps and the decided conditions of the syntax tree of one file and of its headers, as `rewrite.each` keeps them. |
 | `rewritten(text, path, edits, prefix, part, outer)` | Gives a file with its probes and its layer `outer`, and the line and column of each probe. `part` gives the first byte and the number of bytes of the file in the file of the hits. The chunk of a wasm module holds them too. |
 | `gathered(found, probings, only)` | Adds the probes, the gaps and the decided conditions of syntax trees to `found`. With `only`, it adds those of these files. |
 | `headers_probed(config, values, found)` | Adds the probes of the headers that only test sources read. It gives the rows of the files that have none: *A file with no probe*. |

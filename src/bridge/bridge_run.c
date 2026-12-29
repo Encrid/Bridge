@@ -3,6 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include <stdlib.h>
 #include <string.h>
 
 #include "bridge_cut.h"
@@ -36,6 +37,8 @@ int bridge_run_phase_now(bridge_world_t *w, const char *name)
             name ? name : "");
         return (1);
     }
+    if (BRIDGE_CUT(phase_takes))
+        free(malloc(1));
     schedule_run(w, phase);
     block_barrier(w);
     return (take_end(w));

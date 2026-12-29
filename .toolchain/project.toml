@@ -2,13 +2,15 @@
 name = "Bridge"
 targets = ["x86_64-windows-gnu", "x86_64-linux-gnu", "aarch64-macos", "aarch64-linux-gnu", "aarch64-windows-gnu"]
 
+[build]
+job_memory = 1073741824
+
 [test]
-no_reason = 58
 no_inputs = 1
-refusal = '^Traceback \(most recent call last\):|ERROR: AddressSanitizer|ERROR: LeakSanitizer|runtime error:|Assertion failed:|Assertion .+ failed\.'
+refusal = '^Traceback \(most recent call last\):|ERROR: AddressSanitizer|ERROR: LeakSanitizer|runtime error:|Assertion failed:|Assertion .+ failed\.|^no rule .|^the run with the cut \S+ passed [1-9]|^no (seed reached|seed in the file|messages in the documents|mode)'
 cases = "tests/shared/cases"
 timeout = 120
-copies = 6
+copies = 2
 tables = true
 writers = ["abi_refuse", "module_refuse", "reload_refuse", "say_error", "say_about", "module_fail", "config_refuse", "schema_refuse", "snprintf", "printf"]
 

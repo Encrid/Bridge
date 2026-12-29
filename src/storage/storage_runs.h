@@ -6,6 +6,7 @@
 #ifndef BRIDGE_SRC_STORAGE_RUNS_H
     #define BRIDGE_SRC_STORAGE_RUNS_H
 
+    #include "bridge_claim.h"
     #include "bridge_cut.h"
     #include "storage_inside.h"
 
@@ -43,7 +44,7 @@ static inline void reset_marks(storage_t *r)
 {
     module_t *m = r->w->work;
 
-    r->heap_count = 0;
+    BRIDGE_CLAIM(!r->heap_count);
     while (m) {
         m->mark_at = 0;
         if (m->mark_count) {

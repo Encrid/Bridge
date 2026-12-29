@@ -20,10 +20,11 @@ constexpr uint32_t WORDED_WORD = 72;
 constexpr uint32_t WORDED_FIELDS = 3;
 constexpr uint32_t WORDED_CONSTS = 4;
 constexpr uint32_t WORDED_OLDS = 2;
-constexpr uint32_t WORDED_TYPES = 20;
+constexpr uint32_t WORDED_TYPES = 21;
 constexpr uint32_t WORDED_PLAIN = 12;
-constexpr uint32_t WORDED_ITEMS = 16;
+constexpr uint32_t WORDED_ITEMS = 17;
 constexpr uint32_t WORDED_BIG = 15;
+constexpr uint32_t WORDED_ODD = 16;
 constexpr uint32_t WORDED_NAME_MOST = 63;
 constexpr uint64_t WORDED_MOST = 4294967287;
 
@@ -126,7 +127,7 @@ typedef struct {
 
 extern const worded_type_t WORDED_TYPE[WORDED_TYPES];
 
-void worded_draw(worded_t *w, rules_rng_t *r, uint32_t breaks);
+void worded_draw(worded_t *w, rules_rng_t *r, uint32_t turn);
 void worded_write(worded_t *w, rules_rng_t *r);
 bool worded_spoil(worded_t *w, rules_rng_t *r);
 void worded_join(worded_t *w, rules_rng_t *r);

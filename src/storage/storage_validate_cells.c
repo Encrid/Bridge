@@ -18,7 +18,7 @@ void storage_validate_cells(storage_t *r, storage_changed_fn_t fn,
         if (!type || (type->kept != BRIDGE_DIRECT_INDEXED
             && type->kept != BRIDGE_SINGLETON))
             continue;
-        h = hash_fnv1a(r->w->shared + type->cells, type->cells_len);
+        h = hash_words(r->w->shared + type->cells, type->cells_len);
         if (h != type->cell_hash && fn)
             fn(ctx, type);
         type->cell_hash = h;

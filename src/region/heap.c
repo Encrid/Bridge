@@ -19,10 +19,7 @@ bool heap_make(heap_t *h, uint32_t base, uint32_t len)
     if (!len)
         return (true);
     h->blocks = malloc((size_t)most * sizeof(*h->blocks));
-    if (h->blocks && region_make_room(&h->space, most + 1))
-        return (true);
-    heap_free(h);
-    return (false);
+    return (h->blocks && region_make_room(&h->space, most));
 }
 
 void heap_free(heap_t *h)
@@ -74,5 +71,4 @@ void heap_give_back(heap_t *h, uint32_t at)
     h->count--;
     memmove(&h->blocks[i], &h->blocks[i + 1],
         (h->count - i) * sizeof(*h->blocks));
-    h->edits++;
 }

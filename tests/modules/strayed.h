@@ -29,12 +29,13 @@ enum strayed_access : uint32_t {
 
 constexpr uint32_t STRAYED_SYSTEMS = 3;
 constexpr uint32_t STRAYED_ENTITIES = 6;
-constexpr uint32_t STRAYED_BYTES = 12;
+constexpr uint32_t STRAYED_BYTES = 20;
 constexpr uint32_t STRAYED_TEXT = 16;
 
 typedef struct {
     bool made;
     bool flips;
+    bool twice;
     uint32_t entity;
     uint32_t byte;
     uint8_t mask;
@@ -54,18 +55,31 @@ static inline uint32_t strayed_access(uint32_t seed, uint32_t system,
     return (strayed_draw(seed, system, 200 + type) % 3);
 }
 
-/* The change of a type by a run, from 1: of the first or the last byte. */
+/*
+** The change of a type by a run, from 1: of the first or the last byte. Or it
+** is of the first bit of 2 words in a row, as a system that turns the sign of 2
+** numbers does.
+*/
 static inline strayed_poke_t strayed_poke(uint32_t seed, uint32_t run,
     uint32_t system, uint32_t type)
 {
     const uint32_t x = strayed_draw(seed, run * STRAYED_SYSTEMS + system,
         type);
+    const bool twice = x >> 13 & 1;
 
     return ((strayed_poke_t){ .made = x % 3 == 0,
-        .flips = type == STRAYED_BIT && x >> 4 & 1,
+        .flips = type == STRAYED_BIT && x >> 4 & 1, .twice = twice,
         .entity = (x >> 5) % STRAYED_ENTITIES,
-        .byte = x >> 12 & 1 ? STRAYED_BYTES - 1 : 0,
-        .mask = (uint8_t)(1u + (x >> 16) % 255) });
+        .byte = twice ? 3 + (x >> 12 & 1) * 4 : x >> 12 & 1 ? STRAYED_BYTES
+            - 1 : 0,
+        .mask = twice ? 0x80 : (uint8_t)(1u + (x >> 16) % 255) });
+}
+
+static inline void strayed_change(uint8_t *value, const strayed_poke_t *p)
+{
+    value[p->byte] ^= p->mask;
+    if (p->twice)
+        value[p->byte + 8] ^= p->mask;
 }
 
 /* The change of a text by a run of the first system: a byte of the heap. */

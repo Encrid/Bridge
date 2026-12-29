@@ -39,6 +39,20 @@ constexpr uint32_t REFUSED_ENTITIES = 8192;
 constexpr uint32_t REFUSED_TABLES = 256;
 constexpr uint32_t REFUSED_FULL = 512;
 
+/* Where 2 ranges start. An image grows with the highest id, so all lie low. */
+constexpr uint32_t REFUSED_FEW = 1400;
+constexpr uint32_t REFUSED_HOST = 1450;
+
+/* The modules of a pass. A world holds their libraries open. */
+constexpr uint32_t REFUSED_HELD = 3;
+
+/* The range of a wide world that ends at a whole count of 64 ids. */
+constexpr uint32_t REFUSED_WHOLE = 1;
+constexpr uint32_t REFUSED_END = 576;
+
+/* The first id of the module with slices in a wide world. */
+constexpr uint32_t REFUSED_SLICED = 204;
+
 typedef struct refused refused_t;
 
 typedef struct {
@@ -67,6 +81,7 @@ struct refused {
     char unheld[240];
     char heard[REFUSED_HEARD];
     uint32_t heard_len;
+    void *libraries[REFUSED_HELD];
 };
 
 extern const char REFUSED_ME[];
@@ -97,6 +112,7 @@ void refused_pass(refused_t *x);
 void refused_step(refused_t *x, uint32_t step);
 uint32_t refused_from_sink(refused_t *x);
 void refused_forget(refused_t *x);
+bool refused_load(refused_t *x);
 bool refused_load_split(refused_t *x);
 
 bool rules_refused(rules_try_t *t);

@@ -83,20 +83,6 @@ static bool run_trials(plan_world_t *w, relay_trial_t *x, rules_try_t *t,
     return (ok);
 }
 
-/* Prints the trials of each kind that passed, and fails at a kind of none. */
-static bool say_reach(const rules_try_t *t, const uint32_t *reached)
-{
-    bool all = true;
-
-    printf("relay: seed %llu: reached", (unsigned long long)t->seed);
-    for (uint32_t k = 0; k < RELAY_KINDS; k++) {
-        printf(" %s %u", RELAY_KIND_NAMES[k], reached[k]);
-        all = all && reached[k];
-    }
-    printf("\n");
-    return (all);
-}
-
 /*
 ** bridge_relay carries each value of an old layout by the rule of
 ** docs/extern/bridge.h.md, bridge_relay, and docs/extern/bridge_schema.h.md:
@@ -111,10 +97,11 @@ bool rules_relay(rules_try_t *t)
     uint32_t reached[RELAY_KINDS] = {};
     bool ok = open_world(&w, &x, t, &r) && run_trials(&w, &x, t, reached)
         && relay_try_large(&w, &x, t, &r)
-        && relay_try_frozen(t->seed % 2, t);
+        && relay_try_frozen(rules_turn(t->seed) % 2, t);
 
     plan_close(&w);
-    if (!say_reach(t, reached) && ok)
+    if (!rules_reached(t, "relay", RELAY_KIND_NAMES, reached, RELAY_KINDS)
+        && ok)
         snprintf(t->why, sizeof(t->why), "a kind of trial was not reached");
     return (ok && !t->why[0]);
 }

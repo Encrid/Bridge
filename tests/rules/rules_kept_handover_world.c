@@ -44,7 +44,7 @@ int handover_load(handover_t *s, bool reload)
     if (reload)
         return (bridge_reload(s->w.h.w, a, 1 + s->paired));
     return (bridge_load(s->w.h.w, &a[0]) || (s->paired
-        && bridge_load(s->w.h.w, &a[1])));
+        && bridge_load(s->w.h.w, &a[1])) || plan_leave(&s->w));
 }
 
 /*

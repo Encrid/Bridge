@@ -6,5 +6,5 @@ run = ["{python}", "{root}/tests/shared/picks.py", "{root}", "{seeds}", "{case}"
 seeds = [1, 2, 3, 4]
 claims = { status = 0 }
 rows = [
-    { name = "picks: a run with picked cases takes the cases that a -k names, and dumps and builds only what they need", in = "kept", claims = { inputs = true, matches = ["the rules of the picks: [0-9]+ seeds, 0 fail"] }, false = ["whole", "parts", "made", "every", "unshipped", "stem", "twin", "first", "stored", "wide", "quiet"] },
+    { name = "picks: a run with picked cases takes the cases that a -k names, and dumps and builds only what they need", in = "kept", claims = { inputs = true, matches = ["the rules of the picks: [0-9]+ seeds, 0 fail"] }, false = ["whole", "parts", "made", "every", "unshipped", "stem", "twin", "archive", "told", "first", "stored", "wide", "quiet"] },
 ]

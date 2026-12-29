@@ -16,5 +16,6 @@ The caller claims each id of the list first, and gives each claim back when one 
 | `storage_unclaim` | Gives a claimed index back to its range. |
 | `storage_place` | Makes the id an empty entity that exists, in both indices. |
 
-Each function that writes an entry or a spare bit stamps its page: `docs/intern/storage/storage_page.h.md`.
+`storage_place` stamps the page of the index: `docs/intern/storage/storage_page.h.md`.
+`storage_claim` and `storage_unclaim` stamp nothing. In the same call, the host places each claimed id, or gives it back.
 | `storage_id_of` | The id of an index, at its current generation. |

@@ -47,5 +47,5 @@ Only loaded modules are on the work list, and no load goes past that number: `do
 | --- | --- |
 | `is_before` | Gives whether the next run of one module comes before the next run of another. Its turn is lower, or the turns are the same and its module has the lower `place`. |
 | `sink_run` | Moves an entry of the heap down, past each entry below it that comes first. |
-| `reset_marks` | Starts each module of the work list again at its first mark, and makes a heap of the modules that have marks. |
+| `reset_marks` | Starts each module of the work list again at its first mark, and makes a heap of the modules that have marks. The heap is empty before: each walk goes to the end of the last run. |
 | `take_next_run` | Takes the next run of changes: one module, one turn. Gives the module, or `nullptr` when storage took each queue whole. Writes where the run begins and ends in its queue. |

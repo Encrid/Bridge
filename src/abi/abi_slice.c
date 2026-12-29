@@ -4,6 +4,7 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include "abi.h"
+#include "bridge_cut.h"
 
 static int refuse_slice(module_t *m, const char *entry)
 {
@@ -29,7 +30,7 @@ int abi_find_whole(void *ud, const uint64_t *a, uint64_t *r)
     module_t *m = ud;
     const bridge_system_t *s = m->running;
 
-    if (s && s->slices)
+    if (s && s->slices && !BRIDGE_CUT(slice_find))
         return (refuse_slice(m, "find"));
     return (abi_find(ud, a, r));
 }

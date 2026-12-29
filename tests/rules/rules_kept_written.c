@@ -25,6 +25,48 @@ static bool edit(written_t *s, rules_rng_t *r)
 }
 
 /*
+** A system runs alone, writes a type, and destroys the entities of its walk. In
+** the next run its walk is empty, so it changes no table. One that its terms
+** pass by has the type too.
+*/
+static bool judge_idle(rules_rng_t *r, rules_try_t *t)
+{
+    static const uint32_t zero;
+    static const plan_module_t m = { .identity = "pa:one@0.1.0",
+        .file = "planned" };
+    const uint32_t count = 1 + rules_below(r, 4);
+    plan_world_t w = { .wide = true };
+    bridge_changed_t list[8];
+    bridge_edit_t e[2] = { { .kind = BRIDGE_EDIT_ATTACH, .value = &zero },
+        { .kind = BRIDGE_EDIT_ATTACH, .value = &zero } };
+    plan_t p = {};
+    uint32_t since;
+    bool ok;
+
+    plan_add(&p, "n 2");
+    plan_add(&p, "t 1 1 4 4 pa:T0 { uint32_t v; }");
+    plan_add(&p, "t 1 1 4 4 pa:T1 { uint32_t v; }");
+    plan_add(&p, "k update %u 0.2.1,1.1.%u - -", BRIDGE_RUN_EXCLUSIVE,
+        BRIDGE_NOT);
+    ok = !plan_open(&w) && !plan_load(&w, &p, &m);
+    for (uint32_t i = 0; ok && i <= count; i++) {
+        e[0].type = plan_find_type(w.h.w, "pa:T0");
+        e[1].type = plan_find_type(w.h.w, "pa:T1");
+        ok = !bridge_spawn(w.h.w, m.identity, &e[0].id, 1);
+        e[1].id = e[0].id;
+        ok = ok && !bridge_write(w.h.w, m.identity, e, 1 + (i == count));
+    }
+    ok = ok && !bridge_run_phase(w.h.w, "update");
+    since = (uint32_t)bridge_read_tick(w.h.w);
+    ok = ok && bridge_read_value(w.h.w, e[0].id, e[0].type,
+        (bridge_buffer_t){}) == 1 && !bridge_run_phase(w.h.w, "update")
+        && !bridge_read_changes(w.h.w, since, list, 8);
+    plan_close(&w);
+    return (ok || kept_fail(t, "a system that walks nothing changes a table: "
+        "%s", plan_heard.error));
+}
+
+/*
 ** A write through a target term, or in a walk of a sparse set, marks the
 ** column and its count of toggles as a write of a span does:
 ** docs/extern/bridge_abi.h.md, *Storage layouts* and *Changed columns*. So
@@ -52,5 +94,5 @@ bool rules_written(rules_try_t *t)
         ok = kept_fail(t, "no write through a target, or in a sparse walk");
     plan_close(&s.w);
     plan_close(&s.peer);
-    return (ok);
+    return (ok && judge_idle(&r, t));
 }

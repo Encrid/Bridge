@@ -25,10 +25,11 @@ static bool try_spawn(refused_t *x)
 /* 2 good ids of the range that the steps never take, and then a bad one. */
 static bool try_spawn_at(refused_t *x)
 {
-    uint64_t ids[3] = { 7ull << 32 | 3250, 7ull << 32 | 3251, 0 };
+    constexpr uint32_t AT = REFUSED_HOST + 150;
+    uint64_t ids[3] = { 7ull << 32 | AT, 7ull << 32 | (AT + 1), 0 };
 
-    ids[2] = x->k->arg == FEW_RANGE ? 7ull << 32 | 2900 : x->k->arg
-        == FEW_BORN ? 3252 : ids[0];
+    ids[2] = x->k->arg == FEW_RANGE ? 7ull << 32 | (REFUSED_FEW - 10) : x->k->arg
+        == FEW_BORN ? AT + 2 : ids[0];
     return (bridge_spawn_at(x->s.h.w, x->k->arg == FEW_NONE ? nullptr : ids,
         3));
 }
@@ -37,7 +38,7 @@ static bool try_spawn_in(refused_t *x)
 {
     static uint64_t ids[1024];
 
-    return (bridge_spawn_in(x->s.h.w, x->k->arg == FEW_RANGE ? 9 : 1,
+    return (bridge_spawn_in(x->s.h.w, x->k->arg == FEW_RANGE ? 4 : 1,
         x->k->arg == FEW_NONE ? nullptr : ids, x->k->arg == FEW_MANY ? 201
         : 1));
 }
@@ -84,10 +85,15 @@ static bool try_image(refused_t *x)
     return (got > 0 && none == -1 && told);
 }
 
-/* States more types in the first section: the names of modules lie first. */
-static void add_types(rules_bytes_t b)
+/*
+** States more types in the first section, or a number of the first type that is
+** the first one past them: its id at 1, its place at 2, which has as many as the
+** bits of the words of a set of types. The names of modules lie first.
+*/
+static void add_types(rules_bytes_t b, uint32_t word, uint32_t types)
 {
-    const uint32_t many = UINT32_MAX;
+    const uint32_t many = !word ? UINT32_MAX : word == 1 ? types
+        : (types + 63) / 64 * 64;
     uint64_t at = 0;
     uint32_t count;
     uint32_t len;
@@ -100,7 +106,7 @@ static void add_types(rules_bytes_t b)
         memcpy(&len, b.at + at, 4);
         at += 8 + (len + 3ull) / 4 * 4;
     }
-    memcpy(b.at + at, &many, 4);
+    memcpy(b.at + at + 4ull * word, &many, 4);
 }
 
 /* A cut image after a good one, then the types of a load in a new world. */
@@ -114,7 +120,7 @@ static bool try_seed(refused_t *x)
     h.w = bridge_create(&h.cfg, x->s.h.sink, nullptr);
     if (h.w && !bridge_seed_image(h.w, b.at, (uint64_t)b.len)) {
         if (x->k->arg)
-            add_types(b);
+            add_types(b, x->k->arg - 1u, h.cfg.budget.types);
         refused = x->refuse && bridge_seed_image(h.w, b.at, (uint64_t)b.len
             - (x->k->arg ? 0 : 8)) > 0;
         refused_state(&a, A_ID, "refuser-a", &(refused_given_t){});
@@ -139,7 +145,11 @@ static bool try_seed_late(refused_t *x)
 enum { MATCH_TYPE, MATCH_OPER, MATCH_KEPT, MATCH_SPARSE, MATCH_ALONE,
     MATCH_MANY };
 
-/* A good term, and then the bad one. The last query has too many of them. */
+/*
+** A good term, and then the bad one. The last query has too many of them. A
+** term of BRIDGE_OR lies after the ones that the query counts, so it is in no
+** group.
+*/
 static bool try_match(refused_t *x)
 {
     static const struct { uint32_t type; uint8_t oper; } BAD[] = {
@@ -150,7 +160,7 @@ static bool try_match(refused_t *x)
         [MATCH_ALONE] = { RULES_MARK, BRIDGE_OR },
         [MATCH_MANY] = { RULES_MARK, BRIDGE_AND }
     };
-    static bridge_system_term_t terms[1024];
+    static bridge_system_term_t terms[1024 + 1];
     const uint32_t type = BAD[x->k->arg].type;
     const bridge_match_t q = { terms, x->k->arg == MATCH_MANY ? 1024 : 2 };
 
@@ -159,6 +169,8 @@ static bool try_match(refused_t *x)
             .oper = BRIDGE_AND };
     terms[1].type = type == RULES_TYPES ? 100'000 : x->s.types[type];
     terms[1].oper = BAD[x->k->arg].oper;
+    terms[q.count] = (bridge_system_term_t){ .type = x->s.types[RULES_MARK],
+        .oper = BRIDGE_OR };
     return (bridge_match(x->s.h.w, &q, nullptr, 0) < 0);
 }
 
@@ -248,6 +260,10 @@ static const refused_trial_t HOST[] = {
         REFUSED_BOTH },
     { "seed-types", "bridge_seed_image", "it holds more types than",
         try_seed, 1, REFUSED_BOTH },
+    { "seed-id", "bridge_seed_image", "a type of the image is past", try_seed,
+        2, REFUSED_BOTH },
+    { "seed-place", "bridge_seed_image", "a type of the image is past",
+        try_seed, 3, REFUSED_BOTH },
     { "spawn-list", "bridge_spawn", "it gives no list", try_spawn, FEW_NONE,
         0 },
     { "spawn-many", "bridge_spawn", "and 9 are asked", try_spawn, FEW_MANY,

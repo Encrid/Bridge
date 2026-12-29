@@ -3,6 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bridge_cut.h"
 #include "storage.h"
 #include "storage_reach.h"
 #include "storage_read.h"
@@ -11,12 +12,13 @@ void storage_rebuild_index(storage_t *r)
 {
     const bridge_entity_t *p;
     bridge_entity_t *shown = r->w->index;
+    uint32_t born = 1u - BRIDGE_CUT(unborn_dead);
 
     memset(shown, 0, sizeof(*shown) * r->w->entities);
     for (uint32_t e = 1; e < r->high; e++) {
         p = &r->index[e];
         if (p->table == DEAD || (!p->table && p->row == HELD))
-            shown[e] = (bridge_entity_t){ 0, 0, p->generation > 1u ? DEAD
+            shown[e] = (bridge_entity_t){ 0, 0, p->generation > born ? DEAD
                 : 0 };
         else
             shown[e] = (bridge_entity_t){ p->table, p->row, p->generation };
@@ -42,16 +44,10 @@ void storage_rebuild_directory(storage_t *r)
 {
     uint32_t *rows = (uint32_t *)(void *)(r->w->shared + r->w->directory);
     uint32_t *blocks = rows + r->table_room + 1;
-    table_t *tab;
 
     for (uint32_t t = 0; t <= r->table_room; t++) {
-        tab = &r->tables[t];
-        rows[t] = tab->rows;
-        blocks[t] = tab->block;
-        tab->touched = false;
-        tab->reshaped = false;
-        tab->incoming = 0;
-        tab->sized = false;
+        rows[t] = r->tables[t].rows;
+        blocks[t] = r->tables[t].block;
         storage_note_filled(r, t);
     }
 }

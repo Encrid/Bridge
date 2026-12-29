@@ -34,6 +34,11 @@ void reload_order(bridge_world_t *w, reloading_t *reloads,
 
 void reload_lead(reloading_t *reloads, uint32_t count);
 
+void reload_reach(bridge_world_t *w, uint32_t levels);
+
+[[nodiscard]] int reload_check_left(const reloading_t *reloads,
+    uint32_t count, backend_err_t *err);
+
 [[nodiscard]] int reload_check(reloading_t *r);
 
 [[nodiscard]] int reload_grow_share(reloading_t *r);
@@ -65,7 +70,6 @@ int reload_refuse_move(reloading_t *r, enum storage_moved moved,
 [[nodiscard]] int reload_move_group(reloading_t *reloads, uint32_t count,
     char *why, size_t len);
 
-void reload_commit_group(bridge_world_t *w, reloading_t *reloads,
-    uint32_t count);
+void reload_commit_group(reloading_t *reloads, uint32_t count);
 
 #endif

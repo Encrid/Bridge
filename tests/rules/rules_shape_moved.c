@@ -19,7 +19,7 @@
 */
 constexpr uint32_t MOVED_NAMES = 4;
 constexpr uint32_t MOVED_TYPES = 6;
-constexpr uint32_t MOVED_ROOM = 16;
+constexpr uint32_t MOVED_ROOM = PLAN_FILLS + 16;
 
 static const char *const IDENTITIES[3] = { "pa:one@0.1.0", "pb:two@0.1.0",
     "pc:three@0.1.0" };
@@ -52,7 +52,7 @@ static void place(moved_t *s, uint32_t count, bool filled, moved_type_t *c)
     uint32_t held = 0;
 
     for (uint32_t i = 0; filled && i < s->gone; i++) {
-        ids[i] = true;
+        ids[i + (plan_room.far ? PLAN_FILLS : 0)] = true;
         if (s->gone_kept[i] == c->kept)
             places[held++] = true;
     }
@@ -61,7 +61,7 @@ static void place(moved_t *s, uint32_t count, bool filled, moved_type_t *c)
         if (s->type[i].kept == c->kept)
             places[s->type[i].place] = true;
     }
-    c->id = 0;
+    c->id = plan_room.far ? PLAN_FILLS : 0;
     c->place = 0;
     while (ids[c->id])
         c->id++;

@@ -30,6 +30,7 @@ static void attach_next(const test_api_t *api, uint32_t k,
 /*
 ** Says each trigger: "told <k>" with the events and the index of the id,
 ** then "removed <k>" with the mask and the first 4 bytes of the first value.
+** Only a leave has removed values.
 */
 static void tell_one(const test_api_t *api, uint32_t k,
     const bridge_trigger_t *t)
@@ -41,6 +42,8 @@ static void tell_one(const test_api_t *api, uint32_t k,
     told[5] = (char)('a' + k);
     gone[8] = (char)('a' + k);
     planned_say(api, told, t->events, (uint32_t)t->id);
+    if (t->removed && !(t->events & BRIDGE_ON_LEAVE))
+        planned_say(api, "strange memory", k, t->removed);
     if (t->removed) {
         memcpy(&value[0], api->private_base + t->removed, 4);
         if (planned.valued[k])
@@ -58,6 +61,13 @@ void planned_tell(const test_api_t *api, uint32_t k)
     const bridge_trigger_t *t = (const bridge_trigger_t *)(api->private_base
         + list->at);
 
+    if (planned.leads == 6) {
+        planned_say(api, "ran", 0, 0);
+        return;
+    }
+    planned.noted.told[k] = h->barriers + 1;
+    if (!planned_see_access(api, PLANNED_MOST + k))
+        planned_say(api, "strange memory", k, 2);
     if (planned.hears[k])
         planned_hear(api, k);
     for (uint32_t i = 0; !planned.hears[k] && i < list->count; i++)

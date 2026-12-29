@@ -132,11 +132,18 @@ static inline uint32_t tests_get_left(const backend_instance_t *i)
         ? h->changes_left : 0);
 }
 
+/*
+** The room for the result of an entry has no value before the call:
+** docs/extern/bridge_backend.h.md, *define_func*. So an entry that
+** leaves its result as it is gives this word to the module.
+*/
+constexpr uint64_t TESTS_UNWRITTEN = 0x5a5a'5a5a'5a5a'5a5a;
+
 static inline uint64_t tests_enter(const test_api_t *api,
     enum tests_entry entry, const uint64_t *args)
 {
     backend_instance_t *i = tests_get_instance(api);
-    uint64_t result = 0;
+    uint64_t result = TESTS_UNWRITTEN;
     uint32_t left;
 
     if (!i->calling || (i->refused && !i->m->insists) || !i->fns[entry])

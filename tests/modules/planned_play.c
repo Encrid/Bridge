@@ -35,19 +35,30 @@ static void clone(const test_api_t *api, const uint32_t *w)
     }
 }
 
+/* The holders of an entity in a list with room for most ids, or their count. */
+static uint32_t read_holders(const test_api_t *api, uint32_t slot,
+    uint64_t id, uint32_t out, uint32_t most)
+{
+    return (api->holders(api, TEST_STATE(api, bridge_holders_t, slot, id,
+        out, 8 * most)));
+}
+
 /*
-** Says "holders" with how many there are and a sum of their ids. A later entity
-** of the same index has none, as the ids of the holders name this one.
+** Says "holders" with how many there are and a sum of their ids. The list has
+** room for as many as a list of no room tells, which writes nothing. A later
+** entity of the same index has none, as the ids of the holders name this one.
 */
 static void tell_holders(const test_api_t *api, uint32_t slot, uint64_t id)
 {
     const uint64_t room[2 * PLAYED_MADE] = {};
     const uint32_t out = test_put(api, room, sizeof(room));
-    const bool later = api->holders(api, TEST_STATE(api, bridge_holders_t,
-        slot, id + (1ull << 32), out, sizeof(room))) != 0;
-    const uint32_t n = later ? UINT32_MAX : api->holders(api, TEST_STATE(api,
-        bridge_holders_t, slot, id, out, sizeof(room)));
-    uint32_t sum = 0;
+    const bool later = read_holders(api, slot, id + (1ull << 32), out,
+        2 * PLAYED_MADE) != 0;
+    const uint32_t count = later ? 0 : read_holders(api, slot, id, out, 0);
+    const bool wrote = memcmp(api->private_base + out, room, sizeof(room));
+    const uint32_t n = later || count > 2 * PLAYED_MADE ? UINT32_MAX
+        : read_holders(api, slot, id, out, count);
+    uint32_t sum = wrote;
     uint32_t low;
 
     for (uint32_t i = 0; i < n && i < 2 * PLAYED_MADE; i++) {

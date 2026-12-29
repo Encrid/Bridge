@@ -18,7 +18,7 @@ static bool judge_list(const model_t *m, uint32_t e, uint32_t k,
         (bridge_list_ref_t){ m->made[e], m->types[k].type, l->list - 1u },
         &items, &room) : v->count;
 
-    if (n == v->count && (!l->list || room == v->room)
+    if (n == v->count && (!l->list || (items && room == v->room))
         && (!n || !memcmp(items, v->items, (size_t)n * l->item)))
         return (true);
     return (kept_fail(t, "entity %u, type %u: a list of %d items with room "

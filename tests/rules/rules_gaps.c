@@ -54,6 +54,8 @@ typedef struct {
     int64_t gap;
     int64_t most;
     uint32_t asks[GAPS_FRAMES][GAPS_KINDS];
+    bool idle[GAPS_FRAMES];
+    bool even;
     gaps_gap_t gaps[GAPS_KINDS];
     char said[GAPS_SAID][PLAN_LINE];
     uint32_t said_count;
@@ -93,14 +95,22 @@ static void plan_frame(plan_t *p, const gaps_t *s, uint32_t f)
     plan_add(p, "%s", line);
 }
 
-static bool open_gaps(gaps_t *s, rules_rng_t *r)
+/*
+** In 1 seed of 2, each second frame changes nothing and each other one fails.
+** So the module stops at the frame that the limit gives, and no other. The
+** last fault of each of those frames is of the kind that the seed gives, and it
+** is the reason of the stop: 6 seeds in a row have each of the 3 kinds.
+*/
+static bool open_gaps(gaps_t *s, uint64_t seed, rules_rng_t *r)
 {
+    const uint32_t last = (uint32_t)((seed - 1) % (2 * GAPS_WARNS));
     plan_module_t m = { .identity = ME, .file = "planned" };
     plan_t p = {};
 
     *s = (gaps_t){ .gap = rules_below(r, 4) ? 1 + (int64_t)rules_below(r, 50)
         : BRIDGE_NONE };
-    s->most = rules_below(r, 2) ? 2 + (int64_t)rules_below(r, 6)
+    s->even = last < GAPS_WARNS;
+    s->most = s->even || rules_below(r, 2) ? 2 + (int64_t)rules_below(r, 4)
         : BRIDGE_NO_LIMIT;
     s->w = (plan_world_t){ .clock = answers_clock, .gap = s->gap,
         .set = set_gaps };
@@ -111,10 +121,16 @@ static bool open_gaps(gaps_t *s, rules_rng_t *r)
     plan_add(&p, "o %u 1.1.1 - 2 2", (uint32_t)BRIDGE_ON_ENTER);
     plan_add(&p, "a 1 0,1");
     for (uint32_t f = 0; f < GAPS_FRAMES; f++) {
-        for (uint32_t k = 0; k < GAPS_KINDS; k++)
-            s->asks[f][k] = rules_below(r, 3) ? 0 : 1 + rules_below(r,
-                GAPS_CALLS);
-        plan_frame(&p, s, f);
+        s->idle[f] = s->even ? f % 2 : f && !rules_below(r, 3);
+        for (uint32_t k = 0; k < GAPS_KINDS; k++) {
+            const bool must = s->even && k == last;
+            const bool past = s->even && k > last && k < GAPS_WARNS;
+
+            s->asks[f][k] = s->idle[f] || past || (rules_below(r, 3) && !must)
+                ? 0 : 1 + rules_below(r, GAPS_CALLS);
+        }
+        if (!s->idle[f])
+            plan_frame(&p, s, f);
     }
     return (!plan_open(&s->w) && !plan_load(&s->w, &p, &m)
         && !bridge_spawn(s->w.h.w, ME, &s->id, 1));
@@ -194,7 +210,10 @@ static void flush(gaps_t *s)
     }
 }
 
-/* A barrier counts 1 failure, and tells the last of its faults if it stops. */
+/*
+** A barrier counts 1 failure, and tells the last of its faults if it stops. A
+** frame in which the module changes nothing leaves the count as it was.
+*/
 static void account(gaps_t *s, uint32_t f)
 {
     const char *reason = nullptr;
@@ -206,7 +225,7 @@ static void account(gaps_t *s, uint32_t f)
         reason = k < GAPS_WARNS ? REASONS[k] : reason;
     }
     if (!reason) {
-        s->failures -= s->failures > 0;
+        s->failures -= s->failures > 0 && !s->idle[f];
         return;
     }
     s->failures++;
@@ -239,8 +258,9 @@ static bool judge(const gaps_t *s, uint32_t f, rules_try_t *t)
 /*
 ** With no clock, Bridge reads that of the platform. A gap of an hour holds the
 ** line of a system that fails again. A gap of 1 ms lets it out at some run, and
-** the time of the system comes to more than 0. No line is late by the load of
-** the machine, as each wait has 2^24 runs.
+** the time of the system comes to more than 0. The load of the machine changes no
+** answer: each wait has 2^24 runs, and a slow run can let out each of 3 lines. So
+** 2 runs of 1 seed have other records here, and the same inputs.
 */
 static bool try_platform(bool lengthy, rules_try_t *t)
 {
@@ -263,7 +283,7 @@ static bool try_platform(bool lengthy, rules_try_t *t)
         said += plan_said("system 'sa' failed: it answered 3");
     }
     plan_close(&w);
-    return ((ok && row.nanos && (lengthy ? said == 1 : said == 2))
+    return ((ok && row.nanos && (lengthy ? said == 1 : said >= 2))
         || kept_fail(t, "with the clock of the platform, %u lines come, and "
         "the system takes %llu ns: %s", said, (unsigned long long)row.nanos,
         plan_heard.error));
@@ -277,9 +297,15 @@ bool rules_gaps(rules_try_t *t)
     static uint32_t stops;
     static uint32_t left;
     rules_rng_t r = { t->seed ^ 0xbb67ae8584caa73bull };
-    bool ok = open_gaps(&s, &r) || kept_fail(t, "no world: %s",
+    uint64_t mark;
+    bool ok;
+
+    answers_start();
+    ok = open_gaps(&s, t->seed, &r) || kept_fail(t, "no world: %s",
         plan_heard.error);
 
+    /* A world counts the records that a gap held, also those of a run more. */
+    inputs_run_once(true);
     for (uint32_t f = 0; ok && !s.stopped && f < GAPS_FRAMES; f++) {
         const uint64_t gap = s.gap == BRIDGE_NONE ? 1 : (uint64_t)s.gap
             * 1'000'000u;
@@ -288,13 +314,15 @@ bool rules_gaps(rules_try_t *t)
         answers_advance(by[rules_below(&r, 4)]);
         plan_forget();
         s.said_count = 0;
-        ok = (rules_below(&r, 2) || write_twice(&s, t))
+        ok = (s.even || rules_below(&r, 4) || write_twice(&s, t))
             && (!bridge_run_phase(s.w.h.w, "update") || kept_fail(t,
             "no phase: %s", plan_heard.error));
         account(&s, f);
         ok = ok && judge(&s, f, t);
     }
-    ok = ok && try_platform(t->seed % 2 != 0, t);
+    mark = inputs_mark();
+    ok = ok && try_platform(rules_below(&r, 2), t);
+    inputs_return(mark);
     plan_forget();
     s.said_count = 0;
     flush(&s);

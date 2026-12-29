@@ -160,65 +160,93 @@ static void pass_offset(deployed_t *d)
         "bits can reach", NAMES[k], *at[k]);
 }
 
-/* The sums of the counts of types and of tables, 1 past their limits. */
+/* The most types, whose row of 4 bytes for each has less than 4 GiB. */
+constexpr uint32_t TYPES_MOST = (1u << 30) - 64;
+
+/* The types are past the most by 1 to 64, or as many as 32 bits hold. */
+static void pass_types(deployed_t *d)
+{
+    bridge_budget_t *b = &d->h.cfg.budget;
+
+    b->types = TYPES_MOST + 1 + rules_below(&d->r, 64);
+    b->types = rules_below(&d->r, 2) ? b->types : UINT32_MAX - b->types % 64;
+    deployed_say(d, "[budget] types of %u, rounded up to a multiple of 64, "
+        "with four bytes for each, is more than a count of 32 bits holds",
+        b->types);
+}
+
+/* The counts of types, of references and of tables, 1 past their limits. */
 static void pass_counts(deployed_t *d)
 {
     bridge_budget_t *b = &d->h.cfg.budget;
     const uint64_t fill = d->h.cfg.table_hash_fill;
     const uint64_t most = (UINT64_C(1) << 31) * fill / 100;
-    uint64_t sets;
+    const uint64_t sets = b->sparse_sets == BRIDGE_NONE ? 0
+        : (uint64_t)b->sparse_sets;
+    const uint64_t last = UINT32_MAX - 2ull * b->types;
+    const uint32_t turn = rules_below(&d->r, 5);
 
-    if (b->sparse_sets == BRIDGE_NONE)
-        b->sparse_sets = 7;
-    sets = (uint64_t)b->sparse_sets;
-    if (rules_below(&d->r, 3) == 0) {
-        b->types = UINT32_MAX - 62 + rules_below(&d->r, 63);
-        deployed_say(d, "[budget] types of %u, rounded up to a multiple of "
-            "64, is more than a count of 32 bits holds", b->types);
-    } else if (rules_below(&d->r, 2)) {
-        b->tables = (uint32_t)(UINT32_MAX - sets - b->types);
-        deployed_say(d, "[budget] tables, sparse_sets and types come to "
+    if (turn == 0) {
+        pass_types(d);
+    } else if (turn == 1) {
+        b->references = UINT32_MAX;
+        deployed_say(d, "[budget] references of 4294967295, with the entry 0, "
+            "is more than a count of 32 bits holds");
+    } else if (turn == 2) {
+        b->tables = (uint32_t)(last - sets);
+        deployed_say(d, "[budget] tables, sparse_sets and 2 times types come to "
             "4294967296, which is more than a count of 32 bits holds");
     } else {
-        b->tables = (uint32_t)(most - sets);
+        b->tables = (uint32_t)((turn == 3 ? most : last - 1) - sets);
         deployed_say(d, "[budget] tables and sparse_sets come to %" PRIu64
             " table ids, and a table_hash_fill of %" PRIu64 " holds at most "
-            "%" PRIu64, most + 1, fill, most);
+            "%" PRIu64, turn == 3 ? most + 1 : last, fill, most);
     }
 }
 
 /*
-** The tables or the sparse sets are at their limit, and not past it. So the
-** refusal is that of the memory, which they make too long.
+** The tables or the sparse sets are at their limit, and not past it. With the
+** tables, the types and the references are too. So the refusal is that of the
+** memory, which they make too long.
 */
 static void reach_limits(deployed_t *d)
 {
     bridge_budget_t *b = &d->h.cfg.budget;
 
     d->h.cfg.table_hash_fill = 50 + rules_below(&d->r, 50);
-    b->sparse_sets = 1 + rules_below(&d->r, 9);
-    if (rules_below(&d->r, 2))
+    b->sparse_sets = rules_below(&d->r, 9);
+    if (rules_below(&d->r, 2)) {
         b->sparse_sets = (int64_t)(UINT32_MAX / (4 * b->entities));
-    else
+    } else if (rules_below(&d->r, 2)) {
+        b->direct_indexed = UINT32_MAX / (b->entities / 8 + 8);
+        b->columns = UINT32_MAX;
+    } else {
         b->tables = (uint32_t)((UINT64_C(1) << 31)
             * d->h.cfg.table_hash_fill / 100 - (uint64_t)b->sparse_sets - 1);
+        b->types = TYPES_MOST;
+        b->references = UINT32_MAX - 1;
+    }
+    b->sparse_sets = b->sparse_sets ? b->sparse_sets : BRIDGE_NONE;
     deployed_say(d, "[budget] cannot be satisfied: the shared memory would "
         "be ");
 }
 
+/* The least count that is too many for the ids, or the most that is a count. */
 static void pass_sets(deployed_t *d)
 {
     bridge_budget_t *b = &d->h.cfg.budget;
     const uint64_t n = b->entities;
     const bool sparse = rules_below(&d->r, 2) != 0;
     const uint64_t most = UINT32_MAX / (sparse ? 4 * n : n / 8 + 8);
+    const uint64_t past = !sparse && rules_below(&d->r, 2) ? UINT32_MAX
+        : most + 1;
 
     d->h.cfg.table_hash_fill = 99;
-    *(sparse ? &b->sparse_sets : &b->direct_indexed) = (int64_t)most + 1;
+    *(sparse ? &b->sparse_sets : &b->direct_indexed) = (int64_t)past;
     deployed_say(d, "[budget] cannot be satisfied: %s of %" PRIu64 ", with "
         "%s for each of %" PRIu64 " entities, is more than an offset of 32 "
         "bits can reach", sparse ? "sparse_sets" : "direct_indexed",
-        most + 1, sparse ? "four bytes" : "a bit", n);
+        past, sparse ? "four bytes" : "a bit", n);
 }
 
 /* The columns alone are 1 byte too long, with the parts before them. */

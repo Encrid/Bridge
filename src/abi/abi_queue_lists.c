@@ -72,10 +72,7 @@ int abi_queue_lists(module_t *m, change_t *ch, const uint8_t *value)
         if (check_list(m, c, value, &c->lists[k]))
             return (1);
     }
-    ch->size = (uint32_t)total;
-    if (total > m->queue_room)
-        ch->size = m->queue_room + 8;
-    if (queue_change(m, ch, nullptr))
+    if (queue_change(m, ch, total, nullptr))
         return (1);
     memset(m->queue + at + sizeof(*ch), 0,
         (size_t)ch->size * !BRIDGE_CUT(queue_gaps));

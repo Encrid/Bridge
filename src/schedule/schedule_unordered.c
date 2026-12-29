@@ -53,7 +53,6 @@ bool schedule_find_unordered(const schedule_phase_t *p,
     const bridge_system_t *s;
 
     pair[0] = nullptr;
-    pair[1] = nullptr;
     for (uint32_t i = 0; i < p->n; i++) {
         s = p->in[i];
         for (uint32_t k = 0; s->fresh && k < s->use_count; k++)

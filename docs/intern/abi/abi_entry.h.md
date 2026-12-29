@@ -13,12 +13,14 @@ An offset that a module hands over must lie in the scratch arena: `docs/intern/b
 ## The queue
 
 The queue of a module is as long as the module stated in `changes`, and it is made when the module loads.
-A change on the queue is a `change_t` of 24 bytes, then its value, padded to a multiple of eight bytes. `BRIDGE_CHANGE_BYTES` gives that size.
+A change on the queue is a `change_t` of 24 bytes, then its value, padded to a multiple of eight bytes. `BRIDGE_CHANGE_BYTES` gives that size for a change that is on the queue.
 The value is copied at the call, since the scratch arena that holds it is reset before the barrier applies the change.
 `queue_change` asks for no memory: `docs/intern/inside.h.md`, *Nothing is allocated in a phase*.
 
 A module that stated `BRIDGE_NONE` for `changes` has a queue with no room, and each change it asks for is refused.
 `queue_change` refuses a change when the rest of the queue has no room for it: the changes of the module are used up.
+It takes the size of the value in 64 bits, and compares it before it narrows it.
+Many lists of a value can name the same bytes, so the sum can go past 32 bits.
 After each change, `queue_change` calls `block_write_room`, so the header tells the module what is left: `docs/extern/bridge_abi.h.md`, *bridge_header_t*.
 
 The first change of a turn puts a mark in the queue: where the changes of that turn begin.

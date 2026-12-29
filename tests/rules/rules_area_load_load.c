@@ -158,18 +158,18 @@ static bool judge_refused(ral_load_t *s, const ral_step_t *p,
 
     (void)expect_text(s, p, text, sizeof(text));
     if (!ral_count(nullptr, text))
-        return (ral_why(t, "'%s' was refused without '%s': %s", p->identity,
+        return (kept_fail(t, "'%s' was refused without '%s': %s", p->identity,
             text, ral_find("", "did not load: ")));
     (void)bridge_usage(s->h.w, &now, nullptr);
     if (memcmp(was, &now, sizeof(now)))
-        return (ral_why(t, "the refused '%s' left a usage that is not the "
+        return (kept_fail(t, "the refused '%s' left a usage that is not the "
             "same", p->identity));
     if (stops)
         snprintf(s->stem, sizeof(s->stem), "%.*s",
             (int)(strchr(p->identity, '@') - p->identity), p->identity);
     if (running
         && stops != (ral_count(nullptr, "failed and its on_error is fail") > 0))
-        return (ral_why(t, "the refused '%s' stopped the world: %d, and the "
+        return (kept_fail(t, "the refused '%s' stopped the world: %d, and the "
             "rule says %d", p->identity, !stops, stops));
     return (ral_list(s->h.w, s->loaded, s->count, t));
 }
@@ -182,7 +182,7 @@ static bool judge_loaded(ral_load_t *s, const ral_step_t *p, rules_try_t *t)
     snprintf(text, sizeof(text), "the world runs again: module '%s' is back",
         p->identity);
     if (ral_count(nullptr, text) != (repair ? 1u : 0u))
-        return (ral_why(t, "'%s' loaded, and '%s' was said %u times",
+        return (kept_fail(t, "'%s' loaded, and '%s' was said %u times",
             p->identity, text, ral_count(nullptr, text)));
     snprintf(s->names[s->count], sizeof(s->names[0]), "%s", p->identity);
     s->loaded[s->count] = (ral_module_t){ s->names[s->count],
@@ -191,7 +191,7 @@ static bool judge_loaded(ral_load_t *s, const ral_step_t *p, rules_try_t *t)
     s->reserved += p->spawns > 0 ? (uint64_t)p->spawns : 0;
     s->stem[0] = '\0';
     if (ral_frame(s->h.w))
-        return (ral_why(t, "a frame after '%s' was refused", p->identity));
+        return (kept_fail(t, "a frame after '%s' was refused", p->identity));
     return (ral_list(s->h.w, s->loaded, s->count, t));
 }
 
@@ -208,7 +208,7 @@ static bool step(ral_load_t *s, rules_rng_t *r, uint32_t i, rules_try_t *t)
     did = attempt(s, &p, &was);
     s->seen[p.kind]++;
     if (did != loads)
-        return (ral_why(t, "step %u: '%s' of kind %u loaded: %d, and the "
+        return (kept_fail(t, "step %u: '%s' of kind %u loaded: %d, and the "
             "rule says %d: %s", i, p.identity, p.kind, did, loads,
             ral_last_error()));
     if (!did)

@@ -141,10 +141,7 @@ static void go_on(word_plan_t *q, const word_fault_t *f, rules_rng_t *r)
     }
     if (f->place == WORD_SPAWNS)
         return;
-    if (q->p.spawns == BRIDGE_NONE)
-        q->p.spawns = 1;
-    word_add(q, (uint32_t)q->p.steps[q->p.step_count - 1].words[1],
-        (int64_t[3]){ ABI_SPAWN, 1, 1 }, 3);
+    abi_go_on(&q->p);
 }
 
 /* A bare world keeps the entities of its trials, so each trial has its own. */

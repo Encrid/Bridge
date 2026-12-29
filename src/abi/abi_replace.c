@@ -27,20 +27,20 @@ static bool is_reloaded(const module_t *m, const declared_type_t *c)
     const module_t *o = m->w->modules;
     uint32_t i = 0;
     bool cut = BRIDGE_CUT(declare_twice);
+    bool held = m->reloads && !c->declarers && !BRIDGE_CUT(reload_orphan);
 
     if (abi_declares(m, c) & !cut)
         return (false);
-    while (o) {
+    while (o && !held) {
         if ((o != m->reloads && !o->regrouping) || i == o->declared_count) {
             o = o->next;
             i = 0;
-        } else if (o->declared[i] == c) {
-            return (true);
         } else {
+            held = o->declared[i] == c;
             i++;
         }
     }
-    return (false);
+    return (held);
 }
 
 static int replace_changed(declaring_t *g)
@@ -103,6 +103,5 @@ int abi_replace_type(declaring_t *g)
     g->c = nullptr;
     free(c->runs);
     c->runs = nullptr;
-    c->run_count = 0;
     return (0);
 }

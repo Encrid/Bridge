@@ -28,7 +28,8 @@ static inline void settle_all(storage_t *r)
 {
     module_t *m;
 
-    block_sort_work(r->w);
+    if (!BRIDGE_CUT(settle_unsorted))
+        block_sort_work(r->w);
     m = r->w->work;
     empty_queues(r->w);
     forget_all(r);

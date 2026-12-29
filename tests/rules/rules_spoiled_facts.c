@@ -34,15 +34,11 @@ uint32_t *spoil_region(uint32_t **space, uint32_t region)
 /* The first table with 1 of these flags, and with as many rows. */
 uint32_t *spoil_find_table(rules_bytes_t b, uint32_t flag, uint32_t rows)
 {
-    static uint64_t spots[SPOIL_SPOTS];
-    uint64_t len;
-    uint32_t *tables = spoil_body(b, SPOIL_TABLES, &len);
-    uint32_t count = 0;
+    const spoil_list_t *x = spoil_list_tables(b);
 
-    (void)spoil_tables((uint8_t *)tables, len, spots, &count);
-    for (uint32_t i = 0; i < count; i++)
-        if (tables[spots[i] / 4u] & flag && tables[spots[i] / 4u + 1u] >= rows)
-            return (tables + spots[i] / 4u);
+    for (uint32_t i = 0; i < x->count; i++)
+        if (x->at[i][0] & flag && x->at[i][1] >= rows)
+            return (x->at[i]);
     return (nullptr);
 }
 
@@ -52,7 +48,7 @@ spoil_heap_t spoil_heap(rules_bytes_t b)
     uint64_t len;
     uint32_t *at = spoil_body(b, SPOIL_SPACE, &len);
     spoil_heap_t h = { .gaps = spoil_region(&at, 2)[0] };
-    const uint32_t *block;
+    uint32_t *block;
 
     h.used = at + 1;
     h.gap = at + 2;
@@ -64,30 +60,38 @@ spoil_heap_t spoil_heap(rules_bytes_t b)
         h.base = block[0] + block[1] - *h.used;
         block += 6u + block[1] / 4u;
     }
+    h.end = block;
     return (h);
 }
 
-static uint32_t *pass_text(uint32_t *at)
+uint32_t *spoil_pass_text(uint32_t *at)
 {
     return (at + 1u + (at[0] + 3u) / 4u);
 }
 
-void spoil_read_kinds(rules_bytes_t b, spoil_kinds_t *k)
+/* The count of the types, and then the types: they follow the modules. */
+uint32_t *spoil_find_types(rules_bytes_t b)
 {
     uint64_t len;
     uint32_t *at = spoil_body(b, 0, &len);
-    uint32_t count = *at++;
+
+    for (uint32_t n = *at++; n; n--)
+        at = spoil_pass_text(at) + 1;
+    return (at);
+}
+
+void spoil_read_kinds(rules_bytes_t b, spoil_kinds_t *k)
+{
+    uint32_t *at = spoil_find_types(b);
+    const uint32_t count = *at++;
 
     *k = (spoil_kinds_t){};
-    for (uint32_t i = 0; i < count; i++)
-        at = pass_text(at) + 1;
-    count = *at++;
     for (uint32_t i = 0; i < count; i++) {
         if (at[0] < SPOIL_IDS) {
             k->kept[at[0]] = at[2];
             k->size[at[0]] = at[3];
         }
-        at = pass_text(at + 6);
+        at = spoil_pass_text(at + 6);
     }
     k->systems = at;
 }
@@ -122,19 +126,14 @@ static bool is_named(const uint32_t *index, uint32_t t)
 /* Finds the record of a table with rows, of a sparse set or not. */
 static uint32_t *find_table(rules_bytes_t b, bool sparse, uint32_t *id)
 {
-    static uint64_t spots[SPOIL_SPOTS];
+    const spoil_list_t *x = spoil_list_tables(b);
     uint64_t len;
     const uint32_t *index = spoil_body(b, 2, &len);
-    uint32_t *tables = spoil_body(b, SPOIL_TABLES, &len);
-    uint32_t *p;
-    uint32_t count = 0;
 
-    (void)spoil_tables((uint8_t *)tables, len, spots, &count);
-    for (uint32_t i = 0; i < count; i++) {
-        p = tables + spots[i] / 4u;
+    for (uint32_t i = 0; i < x->count; i++) {
         *id = i + 1u;
-        if (p[1] && is_named(index, i + 1u) != sparse)
-            return (p);
+        if (x->at[i][1] && is_named(index, i + 1u) != sparse)
+            return (x->at[i]);
     }
     return (nullptr);
 }
@@ -146,6 +145,23 @@ static bool spoil_index(rules_bytes_t *b, const spoil_marks_t *m)
     (void)m;
     spoil_body(*b, 2, &len)[0] = 0;
     return (true);
+}
+
+/* The place of an entity is in the table of a sparse set. */
+static bool spoil_seat(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    uint64_t len;
+    uint32_t *index = spoil_body(*b, 2, &len);
+    uint32_t t = 0;
+    const uint32_t *p = find_table(*b, true, &t);
+
+    (void)m;
+    for (uint32_t e = 1; p && e < index[0]; e++)
+        if (index[2 + 3ull * e] && index[2 + 3ull * e] != NONE) {
+            index[2 + 3ull * e] = t;
+            return (true);
+        }
+    return (false);
 }
 
 /* An entity of the index is a husk, and it cannot be one. */
@@ -215,16 +231,12 @@ static bool spoil_row(rules_bytes_t *b, const spoil_marks_t *m)
     const uint64_t id = get_id(index, held);
     uint32_t t = 0;
     const uint32_t *p = find_table(*b, true, &t);
-    uint32_t *rows = spoil_body(*b, 4, &len);
+    uint32_t *rows = p && held ? spoil_find_rows(*b, t) : nullptr;
 
     (void)m;
-    for (uint64_t i = 2; p && held && i + 6 <= len / 4u; i += 2)
-        if (rows[i] == t && rows[i + 1] == p[1] && rows[i + 2] == 1
-            && !rows[i + 3]) {
-            memcpy(rows + i + 4, &id, 8);
-            return (true);
-        }
-    return (false);
+    if (rows)
+        memcpy(rows + 4, &id, 8);
+    return (rows != nullptr);
 }
 
 /* Gives the table of a sparse set the types of another table too. */
@@ -245,39 +257,27 @@ static bool spoil_set(rules_bytes_t *b, const spoil_marks_t *m)
 /* Takes an empty table out of the kept ones. */
 static bool spoil_kept(rules_bytes_t *b, const spoil_marks_t *m)
 {
-    static uint64_t spots[SPOIL_SPOTS];
-    uint64_t len;
-    uint32_t *tables = spoil_body(*b, SPOIL_TABLES, &len);
-    uint32_t *p;
-    uint32_t count = 0;
+    uint32_t *p = spoil_find_table(*b, 4u, 0);
 
     (void)m;
-    (void)spoil_tables((uint8_t *)tables, len, spots, &count);
-    for (uint32_t i = 0; i < count; i++) {
-        p = tables + spots[i] / 4u;
-        if (!(p[0] & 4u))
-            continue;
+    if (p)
         p[0] &= ~4u;
-        return (true);
-    }
-    return (false);
+    return (p != nullptr);
 }
 
-static uint32_t *find_heap(rules_bytes_t b)
+/* The head of the blocks of the heap, after the gaps of the 3 regions. */
+uint32_t *spoil_find_heap(rules_bytes_t b)
 {
     uint64_t len;
     uint32_t *space = spoil_body(b, SPOIL_SPACE, &len);
-    uint64_t at = 0;
 
-    for (uint32_t i = 0; i < 3; i++)
-        at += 2u + 2ull * space[at] + 2u * (i == 1);
-    return (space + at);
+    return (spoil_region(&space, 3));
 }
 
 /* Takes the mark of a dying block away, so no list and no barrier has it. */
 static bool spoil_block(rules_bytes_t *b, const spoil_marks_t *m)
 {
-    uint32_t *head = find_heap(*b);
+    uint32_t *head = spoil_find_heap(*b);
     uint32_t *block = head + 2;
 
     (void)m;
@@ -295,7 +295,7 @@ static bool spoil_block(rules_bytes_t *b, const spoil_marks_t *m)
 static bool spoil_blocks(rules_bytes_t *b, const spoil_marks_t *m)
 {
     (void)m;
-    find_heap(*b)[0] = NONE;
+    spoil_find_heap(*b)[0] = NONE;
     return (true);
 }
 
@@ -428,69 +428,47 @@ void spoil_end(rules_bytes_t *b, uint32_t *at, uint64_t len,
 /* Takes the rows of the last table away. Its table still states them. */
 static bool spoil_rows(rules_bytes_t *b, const spoil_marks_t *m)
 {
-    static uint64_t spots[SPOIL_SPOTS];
+    const spoil_list_t *x = spoil_list_rows(*b);
     uint64_t len;
-    const uint32_t *tables = spoil_body(*b, SPOIL_TABLES, &len);
-    const uint32_t *p = tables;
-    uint32_t count = 0;
-    uint32_t *rows;
-    uint64_t i;
+    uint32_t *rows = spoil_body(*b, 4, &len);
 
     (void)m;
-    (void)spoil_tables((uint8_t *)(uintptr_t)tables, len, spots, &count);
-    while (count && !tables[spots[count - 1u] / 4u + 1u])
-        count--;
-    if (!count)
-        return (false);
-    p += spots[count - 1u] / 4u;
-    rows = spoil_body(*b, 4, &len);
-    i = len / 4u;
-    while (i > 2 && (rows[i - 2] != count || rows[i - 1] != p[1]))
-        i -= 2;
-    if (i <= 2)
+    if (!x->count)
         return (false);
     rows[0]--;
-    spoil_end(b, rows, len, i - 2u);
+    spoil_end(b, rows, len, (uint64_t)(x->at[x->count - 1u] - rows));
     return (true);
 }
 
 /* A kept table names another one before it. */
 static bool spoil_keep(rules_bytes_t *b, const spoil_marks_t *m)
 {
-    static uint64_t spots[SPOIL_SPOTS];
-    uint64_t len;
-    uint32_t *tables = spoil_body(*b, SPOIL_TABLES, &len);
-    uint32_t count = 0;
-    uint32_t *p;
+    const spoil_list_t *x = spoil_list_tables(*b);
+    uint32_t i = 0;
 
     (void)m;
-    (void)spoil_tables((uint8_t *)tables, len, spots, &count);
-    for (uint32_t i = 0; i < count; i++) {
-        p = tables + spots[i] / 4u;
-        if (!(p[0] & 4u))
-            continue;
-        p[5] = p[5] ? 0 : i + 1u;
-        return (true);
-    }
-    return (false);
+    while (i < x->count && !(x->at[i][0] & 4u))
+        i++;
+    if (i < x->count)
+        x->at[i][5] = x->at[i][5] ? 0 : i + 1u;
+    return (i < x->count);
 }
 
 /* The section ends in the set of the last table that has one. */
 static bool spoil_set_end(rules_bytes_t *b, const spoil_marks_t *m)
 {
-    static uint64_t spots[SPOIL_SPOTS];
+    const spoil_list_t *x = spoil_list_tables(*b);
     uint64_t len;
     uint32_t *tables = spoil_body(*b, SPOIL_TABLES, &len);
-    uint32_t count = 0;
+    uint32_t count = x->count;
 
     (void)m;
-    (void)spoil_tables((uint8_t *)tables, len, spots, &count);
-    while (count && !(tables[spots[count - 1u] / 4u] & 1u))
+    while (count && !(x->at[count - 1u][0] & 1u))
         count--;
-    if (!count)
-        return (false);
-    spoil_end(b, tables, len, (spots[count - 1u] / 4u + RECORD) / 2u * 2u);
-    return (true);
+    if (count)
+        spoil_end(b, tables, len, ((uint64_t)(x->at[count - 1u] - tables)
+            + RECORD) / 2u * 2u);
+    return (count != 0);
 }
 
 static bool spoil_change_type(rules_bytes_t *b, const spoil_marks_t *m)
@@ -526,6 +504,7 @@ static bool spoil_items_low(rules_bytes_t *b, const spoil_marks_t *m)
 
 static const spoil_fact_t FACTS[] = {
     { spoil_index, "its entity index is empty or longer than" },
+    { spoil_seat, "an entity of the index is not where its table" },
     { spoil_husk, "an entity of the index is not where its table" },
     { spoil_husk_zero, "an entity of the index is not where its table" },
     { spoil_given_zero, "a direct-indexed cell is given to no live" },
@@ -557,13 +536,13 @@ const char *spoil_fact(uint32_t i, rules_bytes_t good, const spoil_marks_t *m,
     const uint32_t more = spoil_image_facts(&fact);
 
     *bad = (rules_bytes_t){};
-    if (i >= OWN + more)
-        return (nullptr);
-    fact = i < OWN ? &FACTS[i] : &fact[i - OWN];
     *bad = (rules_bytes_t){ calloc(1, (size_t)good.len + 64u), good.len };
     if (!bad->at)
         return (nullptr);
     memcpy(bad->at, good.at, (size_t)good.len);
+    if (i >= OWN + more)
+        return (spoil_limit(i - OWN - more, bad, m));
+    fact = i < OWN ? &FACTS[i] : &fact[i - OWN];
     return (fact->spoil(bad, m) ? fact->text : "");
 }
 

@@ -55,7 +55,6 @@ storage_terms_t *storage_add_system(storage_t *r, const storage_term_t *terms,
         }
         t++;
     }
-    s->changed = true;
     r->systems[r->system_count] = s;
     r->system_count++;
     return (s);

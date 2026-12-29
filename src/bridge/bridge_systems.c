@@ -3,6 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bridge_cut.h"
 #include "bridge_inside.h"
 
 static bridge_system_row_t get_row(const bridge_world_t *w,
@@ -12,23 +13,23 @@ static bridge_system_row_t get_row(const bridge_world_t *w,
         .name = s->name, .events = s->events, .terms = s->terms,
         .phase = s->observer ? nullptr : w->phases[s->phase],
         .level = s->level,
-        .slices = 1u + (uint32_t)s->split * (s->m->split - 1u) });
+        .slices = 1u + (uint32_t)s->split
+            * (s->m->split - 1u + BRIDGE_CUT(systems_slices)) });
 }
 
 int bridge_list_systems(bridge_world_t *w, bridge_system_row_t *out, int max)
 {
-    bool owner;
     int count = 0;
 
-    if (!bridge_enter(w, &owner))
+    if (!bridge_own(w))
         return (-1);
-    while (owner && count < (int)w->system_count) {
+    while (count < (int)w->system_count) {
         if (out && count < max)
             out[count] = get_row(w, w->systems[count]);
         count++;
     }
-    bridge_leave(w, owner);
-    return (owner ? count : -1);
+    bridge_leave(w, true);
+    return (count);
 }
 
 static uint32_t find_index(const bridge_world_t *w, const storage_type_t *t)
@@ -59,13 +60,12 @@ static int list_terms(bridge_world_t *w, const bridge_system_t *s,
 int bridge_system_terms(bridge_world_t *w, uint32_t system,
     bridge_system_term_t *out, int max)
 {
-    bool owner;
     int result = -1;
 
-    if (!bridge_enter(w, &owner))
+    if (!bridge_own(w))
         return (-1);
-    if (owner && system < w->system_count)
+    if (system < w->system_count)
         result = list_terms(w, w->systems[system], out, max);
-    bridge_leave(w, owner);
+    bridge_leave(w, true);
     return (result);
 }

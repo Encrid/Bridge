@@ -39,7 +39,6 @@ void heap_settle(heap_t *h)
 
 void heap_doom_type(heap_t *h, uint32_t type)
 {
-    h->edits++;
     for (uint32_t i = 0; i < h->count; i++) {
         if (h->blocks[i].type == type) {
             h->blocks[i].type |= HEAP_DYING;

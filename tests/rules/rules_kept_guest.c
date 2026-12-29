@@ -147,16 +147,6 @@ static plan_t make_plan(const guest_t *s, uint32_t from)
     return (p);
 }
 
-static void hear_ids(guest_t *s)
-{
-    const plan_record_t *k = plan_heard.r;
-
-    for (uint32_t i = 0; i < plan_heard.count && i < PLAN_HEARD; i++)
-        if (!strcmp(k[i].text, "made") && s->made_count < PLAYED_MADE)
-            s->made[s->made_count++] = (uint64_t)k[i].arg[0] << 32
-                | k[i].arg[1];
-}
-
 /* Runs a frame, and keeps what the world shows after its barrier. */
 static bool run_frame(guest_t *s, uint32_t k, uint32_t frame,
     bridge_world_t *w)
@@ -168,7 +158,7 @@ static bool run_frame(guest_t *s, uint32_t k, uint32_t frame,
     plan_forget();
     ok = !bridge_run_phase(w, "update");
     if (!k && frame < s->joins)
-        hear_ids(s);
+        model_hear_ids(s->made, &s->made_count);
     n->image[frame] = rules_take(w, -1);
     n->delta[frame] = rules_take(w, since);
     return (ok && n->image[frame].len > 0 && n->delta[frame].len > 0
@@ -242,6 +232,8 @@ bool rules_guest(rules_try_t *t)
     rules_rng_t r = { t->seed * 0x9e3779b97f4a7c15ull + 137 };
     bool ok;
 
+    /* It judges the marks of the rows, which an apply drops. */
+    inputs_stay();
     memset(&s, 0, sizeof(s));
     draw_types(&s, &r);
     draw_calls(&s, &r);

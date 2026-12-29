@@ -65,6 +65,17 @@ void word_make_termless(word_plan_t *q, rules_rng_t *r)
     q->p.steps[q->p.step_count - 1].words[8] = 0;
 }
 
+/* A system with no term, no change and no order: only its phase can fail. */
+void word_make_alone(word_plan_t *q, rules_rng_t *r)
+{
+    int64_t *words;
+
+    word_make_termless(q, r);
+    words = q->p.steps[q->p.step_count - 1].words;
+    words[10] = 0;
+    words[12] = 0;
+}
+
 /* A system after the observer hear. */
 void word_make_second(word_plan_t *q, rules_rng_t *r)
 {

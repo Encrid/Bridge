@@ -18,7 +18,7 @@ import build
 import locks
 import scan
 import watch
-from shared import HERE, die, expanded, status
+from shared import HERE, die, expanded, status, zig_only
 
 TOPS = ('src/', 'include/')
 RUNTIME = (HERE / '.toolchain' / 'runtime').as_posix()
@@ -37,6 +37,7 @@ PROBES = ('__has_include', '__has_include_next', 'include_next', '__has_embed')
 UNSCANNED = 'unscanned-'
 UNREAD_DAYS = 14
 SLOTS = [1]
+BOXES = {tuple: 'tuple', list: 'list', set: 'set'}
 OPENS = ('if', 'ifdef', 'ifndef')
 BETWEEN = re.compile(r'[\s,]*')
 DIRECTIVE = re.compile(rb'[ \t]*#[ \t]*(\w+)')
@@ -312,6 +313,76 @@ def read_tree(path, key):
     return stored
 
 
+def read_shared(path, key):
+    try:
+        return read_tree(path, key)
+    except PermissionError:
+        return None
+
+
+def boxed(value):
+    if isinstance(value, dict):
+        return ['dict', [[boxed(key), boxed(one)] for key, one in value.items()]]
+    if type(value) in BOXES:
+        return [BOXES[type(value)], [boxed(one) for one in (sorted(value) if isinstance(value, set) else value)]]
+    return value
+
+
+def unboxed(value):
+    if not isinstance(value, list):
+        return value
+    kind, inner = value
+    if kind == 'dict':
+        return {unboxed(key): unboxed(one) for key, one in inner}
+    return {'tuple': tuple, 'list': list, 'set': set}[kind](unboxed(one) for one in inner)
+
+
+def mark_of(*about):
+    return hashlib.sha256(repr(about).encode()).hexdigest()
+
+
+def keyed(key, compiler):
+    return key if key.startswith(UNSCANNED) else hashlib.sha256((compiler + '\0' + key).encode()).hexdigest()
+
+
+def result_path(folder, key, mark):
+    return folder / 'results' / (hashlib.sha256((key + mark).encode()).hexdigest() + '.json')
+
+
+def tokens(root, command, memo):
+    dirs, flags, forced, embeds = scan.split(root, command[:command.index('-o')])
+    source = scan.full(root / command[-1])
+    files = scan.read_files([source] + forced, dirs, memo, embeds)
+    target = command[command.index('-target') + 1] if '-target' in command else ''
+    return scan.tokens_of(source, files, flags, command[0], target, memo)
+
+
+def nameless(root, key, command, names, memo):
+    return names is not None and not key.startswith(UNSCANNED) \
+        and not scan.can_name({name.encode() for name in names}, tokens(root, command, memo))
+
+
+def result_of(root, folder, key, job, use, mark, bare=False):
+    path = result_path(folder, key, mark)
+    stored = read_shared(path, key)
+    if stored is not None:
+        return unboxed(stored)
+    hits = use(root, job[0], {} if bare else kept_tree(root, folder, key, job[1]))
+    if not key.startswith(UNSCANNED):
+        written(path, boxed(hits))
+    return hits
+
+
+def written(path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile('w', encoding='utf-8', dir=path.parent, suffix='.part', delete=False) as out:
+        out.write(json.dumps(value))
+    try:
+        os.replace(out.name, path)
+    except PermissionError:
+        os.unlink(out.name)
+
+
 def pruned(folder, keys):
     if not folder.is_dir():
         return 0
@@ -326,19 +397,16 @@ def pruned(folder, keys):
 
 def kept_tree(root, folder, key, command):
     path = folder / (key + '.json')
-    stored = read_tree(path, key)
+    stored = read_shared(path, key)
     if stored is not None:
         return stored
     with locks.uses_locked(['trees.' + key[-2:]], 'the trees', folder / 'locks'):
-        stored = read_tree(path, key)
+        stored = read_shared(path, key)
         if stored is not None:
             return stored
         with locks.one_of('dumps', SLOTS[0], 'the trees'):
             hits = dumped(command, root)
-        folder.mkdir(parents=True, exist_ok=True)
-        with tempfile.NamedTemporaryFile('w', encoding='utf-8', dir=folder, suffix='.part', delete=False) as out:
-            json.dump(hits, out)
-        os.replace(out.name, path)
+        written(path, hits)
     return hits
 
 
@@ -357,33 +425,39 @@ def dumping(jobs, told, kept, width):
     print('the trees: waited %.1f s for other runs' % (locks.WAITED[0] - before), flush=True)
 
 
-def dumps(root, jobs, width, folder, use):
+def dumps(root, jobs, width, folder, use, compiler, mark, names=None):
     memo = {}
-    keys = [tree_key(root, command, memo) for _, command in jobs]
+    keys = [keyed(tree_key(root, command, memo), compiler) for _, command in jobs]
     first = dict(reversed(list(zip(keys, jobs))))
-    told = Told(len(first))
+    results = {key: result_path(folder, key, mark) for key in first}
+    kept = {key for key in first if not key.startswith(UNSCANNED)
+            and (results[key].is_file() or (folder / (key + '.json')).is_file())}
+    bare = {key for key in first if key not in kept and nameless(root, key, first[key][1], names, memo)}
+    told = Told(len(first) - len(bare))
 
     def made(key):
-        hits = use(root, first[key][0], kept_tree(root, folder, key, first[key][1]))
-        told.one()
+        hits = result_of(root, folder, key, first[key], use, mark, key in bare)
+        if key not in bare:
+            told.one()
         return key, hits
-    kept = sum((folder / (key + '.json')).is_file() for key in first if not key.startswith(UNSCANNED))
-    with dumping(len(jobs), told, kept, width), concurrent.futures.ThreadPoolExecutor(width) as pool:
+    if bare:
+        print('the trees: %d sources can name no call, and need no tree' % len(bare), flush=True)
+    with zig_only(), dumping(len(jobs), told, len(kept), width), concurrent.futures.ThreadPoolExecutor(width) as pool:
         with watch.starting('a tree'):
             made_now = pool.map(made, first)
-        results = dict(made_now)
-    gone = pruned(folder, set(first))
+        found = dict(made_now)
+    gone = pruned(folder, set(first)) + pruned(folder / 'results', {path.stem for path in results.values()})
     if gone:
         print('the trees: removed %d trees that no run read for %d days' % (gone, UNREAD_DAYS), flush=True)
-    return keys, results
+    return keys, found
 
 
-def each(config, values, use, tests=False, picked=None):
+def each(config, values, use, about, tests=False, picked=None, names=None):
     root = Path(values['root'])
     jobs = [job for job in dump_jobs(config, values, tests).items()
             if picked is None or picked(job[0][0], job[1][0])]
     keys, found = dumps(root, [(source, command) for (source, _), (command, _) in jobs], values['jobs'],
-                        Path(values['build']) / 'trees', use)
+                        Path(values['build']) / 'trees', use, config['zig']['version'], mark_of(*about), names)
     return [(found[key], sorted(parts)) for key, (_, (_, parts)) in zip(keys, jobs)]
 
 

@@ -40,7 +40,7 @@ static inline void image_put(image_out_t *o, const void *bytes, uint64_t n)
 {
     const uint8_t *b = bytes;
 
-    if (o->at)
+    if (o->at && n)
         memcpy(o->at + o->len, b, (size_t)n);
     for (uint64_t i = 0; o->hashing && i < n; i++)
         o->hash = (o->hash ^ b[i]) * IMAGE_PRIME;

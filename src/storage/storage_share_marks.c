@@ -5,6 +5,7 @@
 */
 #include <stdlib.h>
 
+#include "bridge_cut.h"
 #include "storage_marks.h"
 #include "storage_space_marks.h"
 
@@ -18,9 +19,9 @@ static uint64_t get_share_sum(const bridge_world_t *w)
     uint64_t sum = 1469598103934665603ull;
 
     for (const module_t *m = w->modules; m; m = m->next) {
-        sum = mix(sum, (uint64_t)m->own_count << 32 | m->own_next);
         sum = mix(sum, (uint64_t)m->arena_at << 32 | m->arena_left);
-        for (uint32_t i = 0; i < m->own_count; i++)
+        for (uint32_t i = 0; i < m->own_count
+            && !BRIDGE_CUT(share_moved); i++)
             sum = mix(sum, (uint64_t)m->owned[i].at << 32
                 | m->owned[i].len);
     }

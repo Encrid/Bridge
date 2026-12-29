@@ -29,7 +29,7 @@ static uint8_t *take_zeroed(storage_t *r, uint64_t want)
 
     if (want <= INT32_MAX)
         block = block_column_regrow(r->w, nullptr, 0, (uint32_t)want);
-    if (block)
+    if (block && !BRIDGE_CUT(declare_zero))
         memset(block, 0, (size_t)want);
     return (block);
 }
@@ -77,7 +77,7 @@ storage_type_t *storage_declare(storage_t *r, const storage_shape_t *shape)
 {
     enum bridge_storage kept = shape->kept;
     storage_type_t type = { .size = shape->size, .align = shape->align,
-        .kept = kept };
+        .kept = kept, .declared = shape->declared };
     bool blocked = kept == BRIDGE_DIRECT_INDEXED || kept == BRIDGE_SINGLETON;
 
     while (r->types[type.id])

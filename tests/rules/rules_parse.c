@@ -7,90 +7,70 @@
 
 #include "rules.h"
 
-static uint32_t read_u32(rules_bytes_t b, uint64_t at)
-{
-    uint32_t v = 0;
-
-    if (at + 4 <= (uint64_t)b.len)
-        memcpy(&v, b.at + at, 4);
-    return (v);
-}
-
+/* A page has 12 bytes for each of its 64 entities, and 2 words of bits. */
 bool rules_read_index(rules_bytes_t d, rules_index_t *x)
 {
-    uint64_t at;
-    uint64_t len = rules_section(d, 2, &at);
-    uint64_t pos = at + 32;
-    uint32_t high = read_u32(d, at + 16);
+    rules_read_t r = rules_open_section(d, 2);
+    uint32_t high[2];
+    uint32_t v[2];
     uint32_t n;
 
-    *x = (rules_index_t){ .whole = read_u32(d, at + 28),
-        .count = read_u32(d, at + 24) };
-    at += 16;
-    if (at == 16 || len < 16 || x->whole || x->count > RULES_PAGES)
+    (void)rules_read_words(&r, high);
+    (void)rules_read_words(&r, v);
+    *x = (rules_index_t){ .count = v[0], .whole = v[1] };
+    if (r.past || x->whole || x->count > RULES_PAGES)
         return (false);
-    for (uint32_t i = 0; i < x->count && pos + 8 <= at + len; i++) {
-        x->pages[i] = read_u32(d, pos);
-        n = high - x->pages[i] * 64u;
-        n = x->pages[i] * 64u >= high ? 0 : n < 64u ? n : 64u;
-        pos += 8u + (12ull * n + 7u) / 8u * 8u + 16ull * ((n + 63u) / 64u);
+    for (uint32_t i = 0; i < x->count && rules_read_words(&r, v); i++) {
+        x->pages[i] = v[0];
+        n = v[0] < high[0] / 64u ? 64 : v[0] * 64ull < high[0]
+            ? high[0] % 64u : 0;
+        (void)rules_read(&r, 12ull * n);
+        (void)rules_read(&r, n ? 16 : 0);
     }
-    x->rest = pos > at + len ? UINT64_MAX : at + len - pos;
+    x->rest = r.past ? UINT64_MAX : r.left;
     return (true);
 }
 
+/* The heap comes after its gaps, whole, or in parts with a head of 2 words. */
 bool rules_read_space(rules_bytes_t d, rules_space_t *x)
 {
-    uint64_t at;
-    uint64_t len = rules_section(d, 7, &at);
-    uint64_t pos = at + 16;
-    uint32_t gaps;
+    rules_read_t r = rules_open_section(d, 7);
+    const uint64_t len = r.left;
+    uint32_t v[2];
 
     *x = (rules_space_t){};
-    for (uint32_t i = 0; at && i < 3; i++) {
-        gaps = read_u32(d, pos);
-        x->gaps += gaps;
-        pos += 8ull + 8ull * gaps + (i == 1 ? 8u : 0u);
+    for (uint32_t i = 0; i < 3 && rules_read_words(&r, v); i++) {
+        x->gaps += v[0];
+        (void)rules_read(&r, 8ull * v[0] + (i == 1 ? 8 : 0));
     }
-    x->entries = read_u32(d, pos);
-    if (!at || pos + 24 > at + 16 + len)
-        return (false);
-    if (read_u32(d, pos + 8))
-        x->entries = read_u32(d, pos + 16);
+    (void)rules_read_words(&r, v);
+    x->entries = v[0];
+    if (rules_read_words(&r, v) && v[0]) {
+        (void)rules_read_words(&r, v);
+        x->entries = v[0];
+    }
     x->rest = len - 8ull * x->gaps;
-    return (true);
-}
-
-static bool same_word(rules_bytes_t was, rules_bytes_t now, uint64_t a,
-    uint64_t b)
-{
-    return (a + 8 <= (uint64_t)was.len && b + 8 <= (uint64_t)now.len
-        && !memcmp(was.at + a, now.at + b, 8));
+    return (!r.past);
 }
 
 bool rules_page_changed(rules_bytes_t was, rules_bytes_t now, uint32_t page)
 {
-    uint64_t at[2];
-    uint64_t high[2];
-    uint64_t bits[2];
-    uint64_t first = 64ull * page;
-    uint64_t low;
+    const uint32_t *x[2] = { (const void *)rules_open_section(was, 2).at,
+        (const void *)rules_open_section(now, 2).at };
+    const uint32_t *bits[2];
+    const uint32_t first = 64u * page;
+    const uint32_t low = *x[0] < *x[1] ? *x[0] : *x[1];
+    bool changed = first + 64 > low && *x[0] != *x[1];
 
-    (void)rules_section(was, 2, &at[0]);
-    (void)rules_section(now, 2, &at[1]);
-    at[0] += 16;
-    at[1] += 16;
-    high[0] = read_u32(was, at[0]);
-    high[1] = read_u32(now, at[1]);
-    low = high[0] < high[1] ? high[0] : high[1];
-    if (first + 64 > low && high[0] != high[1])
-        return (true);
-    if (first >= low || memcmp(was.at + at[0] + 8 + 12 * first, now.at
-        + at[1] + 8 + 12 * first, 12 * (low - first < 64 ? low - first : 64)))
-        return (first < low);
-    bits[0] = at[0] + 8 + (12 * high[0] + 7) / 8 * 8 + 8ull * page;
-    bits[1] = at[1] + 8 + (12 * high[1] + 7) / 8 * 8 + 8ull * page;
-    return (!same_word(was, now, bits[0], bits[1])
-        || !same_word(was, now, bits[0] + 8 * ((high[0] + 63) / 64),
-            bits[1] + 8 * ((high[1] + 63) / 64)));
+    if (changed || first >= low)
+        return (changed);
+    changed = memcmp(x[0] + 2 + 3ull * first, x[1] + 2 + 3ull * first,
+        12ull * (low - first < 64 ? low - first : 64));
+    for (uint32_t i = 0; i < 2; i++) {
+        for (uint32_t k = 0; k < 2; k++)
+            bits[k] = x[k] + 2 + (3ull * *x[k] + 1u) / 2u * 2u + 2 * page
+                + i * ((*x[k] + 63u) / 64u * 2u);
+        changed |= memcmp(bits[0], bits[1], 8);
+    }
+    return (changed);
 }

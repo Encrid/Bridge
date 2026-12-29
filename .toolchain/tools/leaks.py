@@ -138,8 +138,9 @@ def counted(config, values, phases=None):
                  if any((act, place) == ('give', 'result') or (act == 'take' and place[0].isdigit())
                         for act, _, place, _ in effects)}
     root, where = Path(values['root']), rewrite.new_tree(values, 'leaks')
+    every = {**calls, **names}
     files = rewrite.united(rewrite.each(config, values, lambda top, path, tree: rewrite.found(
-        top, path, tree, {**calls, **names}, callbacks), True))
+        top, path, tree, every, callbacks), ('found', sorted(every), sorted(callbacks)), True, names=every))
     if phases:
         phases.done('the trees')
     rewrite.copy_area(root, where, [path for (path, _, _, _), _ in files])
@@ -172,10 +173,10 @@ def added(path, files, slots):
     return sums
 
 
-def excused(listed, system, case, kind):
+def excused(listed, system, case, kind, count):
     for entry in listed:
         if (entry.get('why') and entry.get('kind') == kind and fnmatch.fnmatch(case, entry.get('case', ''))
-                and (not entry.get('system') or entry['system'] == system)):
+                and (not entry.get('system') or entry['system'] == system) and entry.get('count', count) == count):
             entry['hits'] = entry.get('hits', 0) + 1
             return True
     return False
@@ -186,7 +187,7 @@ def reported(files, kinds, cases, excepted=(), system=None):
     for name, path in cases:
         sums, own, excuses = added(path, files, len(kinds) + 1), [], 0
         for kind, count in zip(kinds, sums):
-            if count > 0 and excused(listed, system, name, kind):
+            if count > 0 and excused(listed, system, name, kind, count):
                 excuses += 1
             elif count > 0:
                 own.append('leaks: %s keeps %d %s' % (name, count, kind))

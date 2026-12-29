@@ -19,7 +19,8 @@ enum raw_entry : uint32_t { RAW_DESCRIBE, RAW_FIND, RAW_QUEUED, RAW_HOLDERS,
 
 constexpr uint8_t RAW_FILL = 0xA5;
 constexpr uint32_t RAW_NAME = 160;
-constexpr uint32_t RAW_MOST = 8;
+constexpr uint32_t RAW_MOST = 10;
+constexpr uint32_t RAW_LATER = 100;
 
 typedef struct {
     uint32_t entry;
@@ -96,6 +97,7 @@ static uint32_t put_name(const test_api_t *api, const raw_call_t *c)
     return (put(api, c->at[0], name, len));
 }
 
+/* In a full scratch arena the lookup lies over the room, so it is no filler. */
 static void look(const test_api_t *api, const raw_call_t *c)
 {
     const uint32_t name = put_name(api, c);
@@ -103,6 +105,9 @@ static void look(const test_api_t *api, const raw_call_t *c)
     const bridge_lookup_t l = { sizeof(l) + c->delta, name, c->name_len,
         c->extra, room, c->len[1] };
     const uint32_t at = put(api, c->stated, &l, sizeof(l));
+    const bool inside = c->len[1] && (c->at[1] <= AT_ODD
+        || c->at[1] == AT_END);
+    const uint8_t was = inside ? api->private_base[room] : 0;
     uint32_t r;
 
     if (c->entry == RAW_FIND) {
@@ -110,8 +115,7 @@ static void look(const test_api_t *api, const raw_call_t *c)
         return;
     }
     r = api->describe(api, at);
-    planned_say(api, "gave", r, c->len[1] && (c->at[1] <= AT_ODD
-        || c->at[1] == AT_END) && api->private_base[room] != RAW_FILL);
+    planned_say(api, "gave", r, inside && api->private_base[room] != was);
 }
 
 static uint32_t put_clone(const test_api_t *api, const raw_call_t *c)
@@ -126,7 +130,10 @@ static uint32_t put_clone(const test_api_t *api, const raw_call_t *c)
     return (put(api, c->stated, &s, sizeof(s)));
 }
 
-/* A value of zeros. A list has extra items, in the place of the second. */
+/*
+** A value of zeros, or 77 as the 4 bytes of a type of that size. A list has
+** extra items, in the place of the second.
+*/
 static uint32_t put_value(const test_api_t *api, const raw_call_t *c)
 {
     uint32_t value[8] = {};
@@ -135,32 +142,39 @@ static uint32_t put_value(const test_api_t *api, const raw_call_t *c)
         value[0] = c->at[1] == AT_ZEROED ? 0 : put(api, c->at[1], nullptr,
             c->len[1]);
         value[1] = c->extra;
-    }
+    } else if (c->len[0] == sizeof(value[0]))
+        value[0] = 77;
     return (put(api, c->at[0], value, c->len[0]));
 }
 
 /*
 ** Says "shown" for each change that the room shows: its kind, its slot + 1,
-** and which id it has, then its size. An odd place or a byte of the padding
-** that is not 0 gives a kind of its own.
+** and which id it has, then its size. A value of 4 bytes that is 77 adds
+** 10000. An odd place, or a byte of another value or of the padding that is not
+** 0, gives a kind of its own.
 */
 static void show(const test_api_t *api, uint32_t room, uint32_t len)
 {
     bridge_change_t s;
     uint32_t who;
     uint32_t end;
+    uint32_t value;
     bool clean;
 
     for (uint32_t at = 0; at < len; at += BRIDGE_CHANGE_BYTES(s.size)) {
         memcpy(&s, api->private_base + room + at, sizeof(s));
         who = !s.id ? 0 : s.id == (77ull << 32 | 5) ? 2 : 1;
         end = at + BRIDGE_CHANGE_BYTES(s.size);
-        clean = end <= len && !s.pad;
+        value = 0;
+        if (s.size == sizeof(value) && end <= len)
+            memcpy(&value, api->private_base + room + at + sizeof(s),
+                sizeof(value));
+        clean = end <= len && !s.pad && value % 77 == 0;
         for (uint32_t i = at + (uint32_t)sizeof(s) + s.size; clean && i < end;
             i++)
             clean = !api->private_base[room + i];
         planned_say(api, "shown", clean ? s.kind + 10 * who + 100 * (s.slot
-            + 1) : UINT32_MAX, s.size);
+            + 1) + 10000 * (value != 0) : UINT32_MAX, s.size);
         if (!clean)
             return;
     }
@@ -242,17 +256,19 @@ void planned_repeat_raw(const test_api_t *api)
 
 /*
 ** e <entry> <delta> <stated> <slot> <id> <at> <len> <at 2> <len 2> <extra>
-** <name>: 1 call. The size of the statement is delta too large. The id is
+** <name>: 1 call. An entry of RAW_LATER more is a call that only the system
+** makes. The size of the statement is delta too large. The id is
 ** 0, a new entity (1) or an id of no entity (2). The name "-" is an empty
 ** one. The module says "gave" with the result, and for a description or a
 ** row of changes with 1 if the room has it, then "shown" for each change.
 */
 void planned_call_raw(const test_api_t *api, planned_line_t *l)
 {
+    const uint32_t entry = planned_read_number(l);
     raw_call_t c = {};
     const char *name;
 
-    c.entry = planned_read_number(l);
+    c.entry = entry % RAW_LATER;
     c.delta = planned_read_number(l);
     c.stated = planned_read_number(l);
     c.slot = planned_read_number(l);
@@ -268,5 +284,6 @@ void planned_call_raw(const test_api_t *api, planned_line_t *l)
     memcpy(c.name, name, c.name_len < RAW_NAME ? c.name_len : RAW_NAME);
     if (planned.raw_count < RAW_MOST)
         raw_kept[planned.raw_count++] = c;
-    make_call(api, &c);
+    if (entry < RAW_LATER)
+        make_call(api, &c);
 }

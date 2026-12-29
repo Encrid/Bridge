@@ -8,7 +8,6 @@
 
 #include "bridge_cut.h"
 #include "schedule.h"
-#include "schedule_share.h"
 
 static void sync_worker(module_t *k)
 {
@@ -17,7 +16,8 @@ static void sync_worker(module_t *k)
     constexpr size_t room = offsetof(bridge_header_t, changes_left);
     constexpr size_t rest = offsetof(bridge_header_t, settings);
 
-    schedule_share_fields(k, m);
+    k->access_at = m->access_at;
+    k->declared_count = m->declared_count;
     if (k->published == m->published)
         return;
     memcpy(k->priv + from, m->priv + from, room - from);
@@ -86,5 +86,6 @@ int schedule_room_slices(bridge_world_t *w)
     if (!handed || !callers || !slices || !pool_make_room(w->pool,
         (uint32_t)jobs))
         return (1);
-    return (storage_hold_runs(w->storage, w->max_modules + w->worker_count));
+    return (storage_hold_runs(w->storage, (size_t)w->max_modules
+        + w->worker_count));
 }

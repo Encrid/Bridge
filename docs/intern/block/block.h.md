@@ -98,7 +98,7 @@ The fields of `block_layout_t`:
 | `block_lay_out` | `src/block/block_layout.c` | Lays out the shared block: `docs/intern/block/block_layout.c.md`, *Functions*. |
 | `block_refill` | `src/block/block_module.c` | Tops up the ids of a module: `docs/intern/block/block_module.c.md`, *The ids set aside*. |
 | `block_write_header` | `src/block/block_module.c` | Writes the header of a module: `docs/intern/block/block_module.c.md`, *Functions*. |
-| `block_hand_out` | `src/block/block_module.c` | For each module of the work list, ends the hold on the ids that it handed out: `docs/intern/block/block_module.c.md`, *Functions*. |
+| `block_hand_out` | `src/block/block_apply.c` | For each module of the work list, ends the hold on the ids that it handed out: `docs/intern/block/block_apply.c.md`, *Functions*. |
 | `block_drain` | `src/block/block_log.c` | Drains the log ring of a module, and gives back its scratch arena: `docs/intern/block/block_log.c.md`, *The log ring*. |
 | `block_send_line` | `src/block/block_log_line.c` | Gives the sink 1 record of a module: `docs/intern/block/block_log_line.c.md`. |
 | `block_apply` | `src/block/block_apply.c` | Applies the queues and writes the views: `docs/intern/block/block_apply.c.md`, *The steps of an apply*. |

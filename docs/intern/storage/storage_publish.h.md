@@ -27,6 +27,12 @@ A span exists for each table that a system reads, also for a kept table with no 
 Storage writes all of it for a new record, since `src/bridge/bridge_load.c` and `src/bridge/bridge_reload.c` set `layout_moved` before its first barrier.
 It writes all of it again for each module when `layout_moved` of the world is set: a module came or went, or a declaration changed.
 
+Each place that makes such a change sets `layout_moved` itself, also where another step of the same call sets it.
+These are the end of a load, a reload and an unload, and the end of a failed load.
+The end of a failed reload sets it only if the old instance stopped: `docs/intern/abi/abi_alloc.c.md` tells of one that goes on.
+Each declaration that a module holds is one more.
+In most calls, the declaration or the release of a type sets it already. A module with no type has neither.
+
 ## Types
 
 ### publish_t
@@ -43,10 +49,17 @@ One module that storage writes for.
 | `access` | After `owned`, the rows of access: the systems, then the observers, each a byte per declared type. |
 | `at`, `end` | Where the next thing goes in its private memory, and where its span region ends. |
 | `all` | A declaration changed, or storage never wrote for the module: storage writes each table, and not only the touched ones. |
-| `again` | Storage writes each span of the module from the start, or the end of the spans moved. Either way it writes each list of an observer again: `docs/intern/storage/storage_spans.c.md`, *Where the spans go*. |
+| `again` | Storage writes each span of the module from the start, and each list of an observer again: `docs/intern/storage/storage_spans.c.md`, *Where the spans go*. |
 | `full` | The name of the observer whose list did not fit, or null. |
 
 `lay_private` places these arrays in the private memory, one after another, and leaves `at` past them for the spans.
+
+`get_slot_bytes`, `get_access_bytes` and `span_bytes` count in 64 bits. 65,536 types and as many systems have 2^32 bytes of access, which 32 bits hold as 0.
+So `check_spans` and `storage_publish` compare the true size with the span region before anything is written.
+
+No claim reaches that size. Bridge compares each new name with all names before it: those of the types of the world, and those of the subscribers of the module.
+This takes about half the square of each count, and the sum of the 2 is never less than their product. So such a load makes at least 2^32 compares of texts.
+The slots need 2^29 systems to pass 32 bits, and no memory holds them.
 
 ## Functions
 
@@ -60,6 +73,7 @@ One module that storage writes for.
 | `storage_write_triggers` | Writes the list of an observer of entity events: `docs/intern/storage/storage_triggers.c.md`. |
 | `storage_pick_lead` | The table of the smallest set that leads a system: `docs/intern/storage/storage_spans.c.md`, *Functions*. |
 | `storage_publish_targets` | Writes the lists of ids: `docs/intern/storage/storage_targets.c.md`, *Functions*. |
+| `get_slot_bytes` | How many bytes the slots of the queries and of the lists of the observers take. |
 | `get_access_bytes` | How many bytes the rows of access of a module take: its systems and observers, times its declared types. |
 | `span_bytes` | How many bytes the slots, the capability table and the rows of access take, rounded up to a multiple of 8. |
 | `lay_private` | Lays the arrays of the capability table and the rows of access in the private memory, keeps `access_at`, and sets `at` past them. |

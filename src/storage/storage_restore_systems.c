@@ -21,8 +21,8 @@ static void read_matched(storage_t *r, image_in_t *in, storage_terms_t *s)
     uint32_t t;
 
     if (!image_check(in, count <= r->table_room + 1u, SYSTEM_TEXTS[1])
-        || !image_check(in, !(flags & ~2u) && (!in->write || s || !count),
-            SYSTEM_TEXTS[cut]))
+        || !image_check(in, !(flags & ~2u) && (!in->write || s
+            || !(count | flags)), SYSTEM_TEXTS[cut]))
         return;
     for (uint32_t i = 0; i < count && !in->why; i++) {
         t = image_u32(in);
@@ -76,8 +76,6 @@ static uint32_t read_message(storage_t *r, image_in_t *in, uint32_t at,
     if (in->write) {
         memcpy(r->w->messages + at, &id, 4);
         memcpy(r->w->messages + at + 4, &size, 4);
-        memset(r->w->messages + at + MESSAGE_HEAD + size, 0, end - at
-            - MESSAGE_HEAD - size);
     }
     image_get(in, r->w->messages + at + MESSAGE_HEAD, size);
     image_pad(in, (8u - size % 8u) % 8u);
@@ -92,7 +90,7 @@ void storage_restore_messages(storage_t *r, image_in_t *in)
     uint32_t at = 0;
     uint32_t size = 1;
 
-    if (!image_check(in, used <= w->messages_len && fresh <= 1u, "its "
+    if (!image_check(in, used <= w->messages_len && fresh == 1u, "its "
         "messages are more than [budget] messages"))
         return;
     while (at < used && size && !in->why) {
@@ -102,6 +100,5 @@ void storage_restore_messages(storage_t *r, image_in_t *in)
     if (!in->write)
         return;
     w->message_used = used;
-    w->messages_fresh = fresh;
     w->message_peak = used > w->message_peak ? used : w->message_peak;
 }

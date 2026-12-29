@@ -12,6 +12,9 @@
 constexpr uint32_t ENTITIES = SWEPT_ENTITIES;
 constexpr uint32_t TYPES = 5;
 
+/* The place of the rows among the sections of an image. */
+constexpr uint32_t SWEPT_ROWS = 4;
+
 static const char *const ID[3] = { "pa:one@0.1.0", "pb:two@0.1.0",
     "pc:three@0.1.0" };
 static const char *const FILES[3] = { "planned", "planned-two",
@@ -61,6 +64,17 @@ static void add_kinds(plan_t *p)
         8 * (p->count + 2), p->count + 2);
 }
 
+/* A type for each storage, new in a reload. No message has a string. */
+static void add_storages(plan_t *p)
+{
+    plan_add(p, "t 1 2 12 4 pa:Aside { uint32_t v; bridge_text_t name; }");
+    plan_add(p, "t 4 3 0 1 pa:Switch ");
+    plan_add(p, "t 1 4 12 4 pa:Direct { uint32_t v; bridge_text_t name; }");
+    plan_add(p, "t 1 5 4 4 pa:Single { uint32_t v; }");
+    plan_add(p, "t 1 6 4 4 pa:Sent { uint32_t v; }");
+    plan_add(p, "t 1 1 12 4 pa:Named { uint32_t v; bridge_text_t name; }");
+}
+
 /*
 ** The first module has a type of each storage, with a reference, a list and
 ** a string. In version 1 of a module, 1 type is wider. In version 2, it has
@@ -94,14 +108,23 @@ static void make_plan(plan_t *p, uint32_t which, uint32_t version)
         plan_add(p, "s update 4.1.1 0 -");
     if (version > 1 && which > 1)
         add_kinds(p);
+    if (version > 1 && !which)
+        add_storages(p);
     plan_add(p, "k present %u 0.1.1 - -", (uint32_t)BRIDGE_RUN_SPLIT);
 }
 
-/* A reload states less room for ids, and 1 more page of its share. */
+/*
+** A reload states less room for ids, and 1 more page of its share. Each module
+** names its phases as the world does.
+*/
 static void set_share(bridge_module_config_t *cfg, void *ud)
 {
+    static const bridge_phase_name_t PHASES[2] = { { "update", "update" },
+        { "present", "present" } };
     const bool *reload = ud;
 
+    cfg->phases = PHASES;
+    cfg->phase_count = 2;
     cfg->persistent = *reload ? 8192 : 4096;
     cfg->spawns = *reload ? 1 : 64;
 }
@@ -287,6 +310,7 @@ static int write_one(swept_t *s)
 /*
 ** Takes the delta since the last image, which holds a string that is new. Taken
 ** again with all the memory, it has the same bytes. Then it takes the image.
+** 2 deltas that differ are no refusal, so no record of the memory stays.
 */
 static int take(const swept_t *s)
 {
@@ -306,6 +330,7 @@ static int take(const swept_t *s)
             sizeof(room[0]) });
         return (image < 0 || image > (int64_t)sizeof(room[0]));
     }
+    plan_forget();
     snprintf(plan_heard.error, sizeof(plan_heard.error), "2 deltas differ");
     return (1);
 }
@@ -326,18 +351,14 @@ static int take_first(const swept_t *s)
 /* Only a group of each declarer changes a layout. */
 static int reload_both(swept_t *s)
 {
-    static plan_stated_t made[2];
-    bridge_artifact_t a[2];
-    plan_module_t m;
+    plan_module_t m[2];
     plan_t p[2];
 
     for (uint32_t i = 0; i < 2; i++) {
         make_plan(&p[i], i, 1);
-        m = make_module(i, true);
-        plan_state(&made[i], &s->w, &p[i], &m);
-        a[i] = made[i].a;
+        m[i] = make_module(i, true);
     }
-    return (bridge_reload(s->w.h.w, a, 2));
+    return (plan_reload(&s->w, p, m, 2));
 }
 
 /* Makes the call of the trial. Gives 0 when it worked. */
@@ -381,6 +402,24 @@ int swept_do(swept_t *s)
         default:
             return (bridge_unload(w, ID[1]));
     }
+}
+
+/*
+** A take that is refused drops the marks of all rows, and the next one makes
+** them: docs/intern/storage/storage_marks.c.md. So its delta holds each row,
+** as a delta since the first tick does.
+*/
+bool swept_marks_anew(swept_t *s, rules_try_t *t)
+{
+    const rules_bytes_t is = rules_take(s->w.h.w, s->tick);
+    const rules_bytes_t all = rules_take(s->w.h.w, 1);
+    uint64_t at;
+    const uint64_t len = rules_section(is, SWEPT_ROWS, &at);
+    const bool ok = at && len == rules_section(all, SWEPT_ROWS, &at);
+
+    free(is.at);
+    free(all.at);
+    return (ok || fail(s, "a delta after a refused take has not each row", t));
 }
 
 /*

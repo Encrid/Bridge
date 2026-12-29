@@ -5,6 +5,7 @@
 */
 #include <string.h>
 
+#include "bridge_cut.h"
 #include "module.h"
 
 static uint32_t find_from(const bridge_phase_name_t *names, uint32_t i,
@@ -36,7 +37,7 @@ static int check_phase(const module_check_t *k, uint32_t i)
     if (!n->from || !*n->from || !n->to || !*n->to)
         return (module_refuse(k->w, k->id, "phase name %u of its config is "
             "unset", i));
-    if (find_from(names, i, n->from) < i)
+    if (find_from(names, i, n->from) < i && !BRIDGE_CUT(phase_from_twice))
         return (module_refuse(k->w, k->id, "its config maps phase '%s' "
             "twice", n->from));
     at = find_to(names, i, n->to);

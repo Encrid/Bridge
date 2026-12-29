@@ -36,10 +36,11 @@ static inline int mark_turn(module_t *m)
     return (0);
 }
 
-static inline int queue_change(module_t *m, const change_t *ch,
+static inline int queue_change(module_t *m, change_t *ch, uint64_t size,
     const void *value)
 {
-    uint32_t need = BRIDGE_CHANGE_BYTES(ch->size);
+    uint64_t len = size & UINT64_MAX >> 32 * BRIDGE_CUT(change_narrow);
+    uint64_t need = BRIDGE_CHANGE_HEAD + ((len + 7u) & ~7ull);
     uint8_t *at = m->queue + m->queue_len;
 
     if (!m->queue_room)
@@ -49,10 +50,11 @@ static inline int queue_change(module_t *m, const change_t *ch,
             m->queue_room));
     if (mark_turn(m))
         return (1);
+    ch->size = (uint32_t)size;
     memcpy(at, ch, sizeof(*ch));
     if (value)
         memcpy(at + sizeof(*ch), value, ch->size);
-    m->queue_len += need;
+    m->queue_len += (uint32_t)need;
     block_write_room(m);
     return (0);
 }

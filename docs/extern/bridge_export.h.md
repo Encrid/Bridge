@@ -14,7 +14,7 @@
 | A host, a backend or a test | Nothing |
 
 Each other name of the library is hidden, and so is each function of `os.a` of mosl.
-`tests/shared/exports.toml` lists the exports. A case reads the built shared library, and claims that its exports are that list.
+A case reads the built shared library, and claims that its exports are the functions that the headers mark.
 
 A Mach-O image binds each of its own calls inside the image, but it still exports each external name. So mosl hides its functions on macOS too.
 Thus no binary of a process binds to the copy of mosl or of Bridge in another binary.

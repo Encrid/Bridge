@@ -16,8 +16,9 @@
 **   and 128 times a layout of tests/modules/played.h.
 ** - s <phase> <terms> <before> <changes>: the system sa, sb, ... in order,
 **   which says "ran" with the rows that its query walks, at its place, and
-**   "strange memory" if the row of its access is not as its terms, or an
-**   entry of the index names no place. With a
+**   "strange memory" if the row of its access is not as its terms, an entry
+**   of the index names no place, a bound of the header is wrong, or the last
+**   barrier did not empty the scratch arena or an observer slot. With a
 **   target term, it says the count of its ids, and the sum of their indices.
 ** - o <events> <terms> <before> <changes> <attach>: the observer oa, ob,
 **   ... in order, which says "told <k>" for each trigger, "removed <k>"
@@ -37,12 +38,14 @@
 ** - g <count> <stem> <kept> <gives>: the system sa finds the types <stem>0,
 **   <stem>1, ... at each run, and says "found" with how many gave a slot. If
 **   gives is 1, each slice of a split system gives the first type of the plan
-**   to a new entity. If it is 2, the observer oa finds them, and not sa.
+**   to a new entity. If it is 2, the observer oa finds them, and not sa. If it
+**   is 3, both are so.
 ** - l 1: each system of the letter s says "led" too, with the first 4
 **   types that have a column in its first span, as bits. With l 2, it says
 **   "carried" with the count of the entities that have the first type. With
 **   l 3, it says "owned" with the owned ranges and the sum of their bytes.
-**   With l 4, init and each system say "head" with the size of the header,
+**   With l 8, it says "seen" with a digest of each value that its query gives.
+**   With l 7, shutdown says that. With l 4, init and each system say "head" with the size of the header,
 **   and the slice and 65536 times the slices that follow it, and "given" with
 **   the place and the count of the settings. Init says "word" with some
 **   places of the header too, and what is there.
@@ -74,14 +77,18 @@
 ** - z <token> <first> <last> <index> <generation>: how init or reload, and
 **   shutdown end: tests/modules/planned_end.c.
 ** - n <skips>: the systems of the letter s after it are skipped while they
-**   are idle, 1, or not, 0, or destroy what they walk, 2.
+**   are idle, 1, or not, 0, or destroy what they walk, 2. With 3, each slice
+**   destroys its part of that.
 ** - m <bytes> <writes>: takes the bytes of the share, and writes 1 in each. If
 **   writes is 1, the system sa writes 4 to 7 of them at each run.
-** - w <at> <count>: at each run, the system sa writes the count of the list
-**   at a byte of its first type, in each row of its first table.
+** - w <at> <count> <flips>: at each run, the system sa writes the count of the
+**   list at a byte of its first type, in each row of its first table. With
+**   flips, it also changes the first item of the list of row 0, or of a
+**   singleton, if it is in a block.
 ** - j <lines>: 5 numbers for each line: an observer or 0, a system, a level,
 **   the place of the text from the start of the scratch arena, and its length.
-**   The system sa writes them in the ring as they are:
+**   The system sa writes them in the ring as they are, and a level of 256
+**   sets the head of the ring to the place:
 **   tests/modules/planned_lines.c.
 ** - h <when> <entry> <words>: 1 late call of alloc or of find, in the system sa
 **   or in shutdown: tests/modules/planned_late.c.
@@ -90,14 +97,19 @@
 **   what a limit can bound: tests/modules/planned_use.c.
 ** A list is "-", or numbers that a comma parts. A term is
 ** <type>.<access>.<operator>, and a target term adds 16 times its field to its
-** operator. A type, a system and an observer are each named by their place in
-** the plan.
+** operator. A term adds 256 times a count to its access: it comes so many times
+** more. A type, a system and an observer are each named by their place in the
+** plan.
 */
 constexpr uint32_t PLAN_LINES = 32;
 constexpr uint32_t PLAN_LINE = 320;
 constexpr uint32_t PLAN_SPAWNS = 128;
 constexpr uint32_t PLAN_HEARD = 512;
 
+/*
+** A record, and in ended the barriers that the trace of this thread saw end
+** before it.
+*/
 typedef struct {
     char text[PLAN_LINE];
     char system[40];
@@ -105,6 +117,7 @@ typedef struct {
     uint32_t arg[2];
     uint32_t place;
     uint32_t barriers;
+    uint32_t ended;
     uint32_t len;
     uint8_t level;
 } plan_record_t;
@@ -152,7 +165,9 @@ typedef struct {
 /*
 ** A wide world has sparse sets, direct-indexed types, references and, if not
 ** untracked, stamps. A roomy one is wide, with room for 8 types of each
-** storage layout. The function set changes the config as the last step.
+** storage layout. The function set changes the config as the last step. From
+** plan_open to plan_close it holds the library of the module planned open, so a
+** load does not read the file again. An aged world passed the tick 2^31.
 */
 typedef struct {
     host_t h;
@@ -169,9 +184,46 @@ typedef struct {
     bool wide;
     bool roomy;
     bool untracked;
+    bool filled;
+    bool aged;
+    void *held;
 } plan_world_t;
 
 extern plan_heard_t plan_heard;
+extern thread_local uint32_t plan_ended;
+
+/*
+** Each world of a vast seed has a budget of far more tables than it uses. It
+** counts the roomy worlds of a part, and those of them that are vast. Each
+** world of a far seed has a module more, whose 62 types come first. So the types
+** of a plan lie in 2 words of each set of types. A part that counts the types or
+** the modules says that it leaves: then this module goes after the first load.
+*/
+constexpr uint32_t PLAN_FILLS = 62;
+
+typedef struct {
+    bool vast;
+    bool far;
+    bool leaves;
+    uint64_t all;
+    uint64_t wide;
+} plan_room_t;
+
+extern plan_room_t plan_room;
+
+/*
+** The libraries that the worlds of a part load stay open from the first world
+** on, as the system needs more time to open them than Bridge to load a module.
+** The end of the part closes them, and so does the start of a vast seed.
+*/
+/*
+** Where the native modules keep their memory: the one of before the first phase
+** of a world, of its end, and of a world while other worlds run beside it.
+*/
+enum plan_slot : uint32_t { PLAN_FIRST, PLAN_LAST, PLAN_BESIDE };
+
+void plan_drop_libraries(void);
+void plan_turn_libraries(enum plan_slot slot, bool back);
 
 /* An artifact with the plan in its settings, which name each other. */
 typedef struct {
@@ -186,13 +238,34 @@ void plan_close(plan_world_t *p);
 void plan_state(plan_stated_t *s, const plan_world_t *p, const plan_t *plan,
     const plan_module_t *m);
 int plan_load(plan_world_t *p, const plan_t *plan, const plan_module_t *m);
+
+int plan_leave(plan_world_t *p);
+
+int plan_open_seeded(plan_world_t *p);
 uint32_t plan_find_type(bridge_world_t *w, const char *name);
+bool plan_is_stopped(bridge_world_t *w, const char *identity);
+
+/*
+** 2 modules, pa and pb. The files of an instance and of the next one differ, so
+** each has its own library.
+*/
+extern const char *const plan_who[2];
+
+plan_module_t plan_pair(uint32_t i, bool next);
+int plan_reload(plan_world_t *p, const plan_t *plan, const plan_module_t *m,
+    uint32_t count);
+bool plan_open_one(plan_world_t *w, uint32_t i, const plan_t *p, uint64_t *ids,
+    uint32_t count);
 
 void plan_add(plan_t *p, const char *format, ...);
 void plan_hear(void *ud, const bridge_record_t *r);
 void plan_trace(void *ud, const bridge_trace_t *t);
 void plan_forget(void);
 bool plan_said(const char *text);
+uint32_t plan_count_text(const char *text);
 uint32_t plan_count_said(const char *text, const char *identity);
+uint32_t plan_find_told(const plan_heard_t *h, const char *told, uint64_t id,
+    uint32_t *name);
+bool plan_read_missing(const char *text, char *name, size_t len);
 
 #endif

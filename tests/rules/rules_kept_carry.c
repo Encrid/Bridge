@@ -7,21 +7,33 @@
 #include <string.h>
 
 #include "rules_kept.h"
+#include "rules_spoiled.h"
+
+/* The ranges of the shares, which section 8 states after its 2 regions. */
+static uint32_t count_ranges(rules_bytes_t whole)
+{
+    uint64_t len;
+    uint32_t *space = spoil_body(whole, SPOIL_SPACE, &len);
+
+    return (spoil_region(&space, 2)[-2]);
+}
 
 /*
 ** The references go in parts only where these are shorter than the whole. The
-** heap and the shares do too, and each has 8 bytes that tell of it.
+** heap and the shares do too, and each has 8 bytes that tell of it. A range of
+** a share has 8 bytes for the count of its runs, and 8 for the first run:
+** docs/intern/storage/storage_image_share_part.c.md, *The form*.
 */
 static bool is_short(rules_bytes_t delta, rules_bytes_t whole, rules_try_t *t)
 {
-    static const uint32_t MORE[2] = { 0, 16 };
+    const uint32_t more[2] = { 0, 16 + 16 * count_ranges(whole) };
     uint64_t part;
     uint64_t most;
     uint64_t at;
 
     for (uint32_t i = 0; i < 2; i++) {
         part = rules_section(delta, 6 + i, &at);
-        most = rules_section(whole, 6 + i, &at) + MORE[i];
+        most = rules_section(whole, 6 + i, &at) + more[i];
         if (part > most)
             return (kept_fail(t, "section %u of the delta has %llu bytes, "
                 "and that of the image %llu", 6 + i, (unsigned long long)part,
@@ -35,10 +47,11 @@ static bool is_short(rules_bytes_t delta, rules_bytes_t whole, rules_try_t *t)
 ** use, and not less than it was. The ones of the ids and of the tables are no
 ** more than the larger one of the two worlds.
 */
+static uint64_t with_messages;
+
 static bool judge_peaks(const bridge_budget_t *was, bridge_world_t *w,
     bridge_world_t *peer, rules_try_t *t)
 {
-    static uint64_t held;
     bridge_budget_t from;
     bridge_budget_t high;
     bridge_budget_t used;
@@ -55,8 +68,7 @@ static bool judge_peaks(const bridge_budget_t *was, bridge_world_t *w,
         || (most.tables > was->tables && most.tables > high.tables))
         return (kept_fail(t, "an apply makes a peak of ids or of tables that "
             "no world had"));
-    if (used.messages)
-        rules_need("messages in an image that a peer takes", ++held);
+    with_messages += used.messages != 0;
     return ((used.messages == from.messages && most.entities >= used.entities
         && most.columns >= used.columns && most.messages >= used.messages
         && most.tables >= used.tables && most.heap >= used.heap
@@ -64,6 +76,15 @@ static bool judge_peaks(const bridge_budget_t *was, bridge_world_t *w,
         "leaves a peak below the use: %llu messages, %llu used, %llu most",
         (unsigned long long)from.messages, (unsigned long long)used.messages,
         (unsigned long long)most.messages));
+}
+
+/*
+** How many images or deltas with messages a peer took, in all parts of this run.
+** A part counts its own ones: those that its seeds add.
+*/
+uint64_t kept_count_messages(void)
+{
+    return (with_messages);
 }
 
 /* The peer takes an image, or what changed since a tick, and is the same. */
@@ -94,20 +115,58 @@ bool kept_carry(plan_world_t *w, plan_world_t *peer, int64_t since,
     return (ok);
 }
 
+/* A world takes the image of another one, or its own. */
+bool kept_give(const plan_world_t *from, const plan_world_t *to,
+    rules_try_t *t)
+{
+    const rules_bytes_t b = rules_take(from->h.w, -1);
+    const bool ok = b.len > 0 && !bridge_apply_image(to->h.w, b.at,
+        (uint64_t)b.len);
+
+    free(b.at);
+    return (ok || kept_fail(t, "a world does not take its own image, or that "
+        "of its peer: %s", plan_heard.error));
+}
+
+/* The least columns with which the world opens, near enough. */
+uint64_t kept_least(bool (*opens)(void *ud, uint64_t columns), void *ud,
+    plan_world_t *w)
+{
+    uint64_t low = 0;
+    uint64_t high = 1 << 20;
+    uint64_t mid;
+
+    while (high - low > 16) {
+        mid = low + (high - low) / 2u;
+        if (opens(ud, mid)) {
+            plan_close(w);
+            high = mid;
+        } else {
+            low = mid;
+        }
+    }
+    return (high);
+}
+
 /*
 ** Nothing changes for almost 2^29 ticks: the world takes its own image, with
-** the tick just before a multiple of 2^29.
+** the tick just before a multiple of 2^29. In seen, the part keeps how often its
+** worlds passed 2^31, and how often their tick wrapped after that.
 */
-bool kept_age(plan_world_t *w, rules_rng_t *r, rules_try_t *t)
+bool kept_age(plan_world_t *w, rules_rng_t *r, uint32_t seen[2],
+    rules_try_t *t)
 {
-    static uint32_t late;
-    static uint32_t wrapped;
     const uint32_t now = (uint32_t)bridge_read_tick(w->h.w);
     const uint32_t next = (now | 0x1fffffffu) - rules_below(r, 4);
     rules_bytes_t image = rules_take(w->h.w, -1);
     uint64_t at;
     bool ok;
 
+    w->aged |= next - now <= 0x1fffffffu && next > 1u << 31;
+    seen[0] += next - now <= 0x1fffffffu && next > 1u << 31;
+    seen[1] += next - now <= 0x1fffffffu && w->aged && next < 1u << 30;
+    rules_need("a tick past 2^31", seen[0]);
+    rules_need("a tick that wrapped", seen[1]);
     if (next - now > 0x1fffffffu)
         return (free(image.at), true);
     (void)rules_section(image, 1, &at);
@@ -116,10 +175,6 @@ bool kept_age(plan_world_t *w, rules_rng_t *r, rules_try_t *t)
     ok = !bridge_apply_image(w->h.w, image.at, (uint64_t)image.len)
         || kept_fail(t, "no jump: %s", plan_heard.error);
     free(image.at);
-    late += next > 1u << 31;
-    wrapped += late && next < 1u << 30;
-    rules_need("a tick past 2^31", late);
-    rules_need("a tick that wrapped", wrapped);
     return (ok);
 }
 

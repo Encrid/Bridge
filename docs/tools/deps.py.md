@@ -4,12 +4,13 @@
 With `--check`, it compares them with the list of `docs/extern/bridge.h.md`, *The imports*.
 
 ```sh
-python tools/deps.py <folder> [--check]
+python tools/deps.py <folder or library> [--check]
 ```
 
-The folder is the first argument that is not `--check`: the output of a build, for example
+The folder or the library is the first argument that is not `--check`: the output of a build, for example
 `build/x86_64-windows-gnu`.
 `deps.py` reads the first of the files `bridge.dll`, `bridge.so` and `bridge.dylib` of that folder, by name.
+If the argument names a file, `deps.py` reads that library, and its folder is the folder of the build.
 
 ## The imports of a library
 
@@ -65,10 +66,7 @@ Then `deps.py` writes `<count> imports: each one in the list is imported, beside
 
 ## Limits
 
-No case runs these branches.
-
-- An import by its number only. The built library of Bridge has none.
-- An address outside each section of a PE file. Only a broken library has one.
+No case runs an address outside each section of a PE file. Only a broken library has one.
 
 ## Functions
 

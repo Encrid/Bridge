@@ -182,6 +182,23 @@ static bool take(model_t *m)
 }
 
 /*
+** The list has 1 place more than the region knows of. Before a give with a full
+** list it holds a gap that ends at the used length: a give that takes it for one
+** of the list loses all that is used.
+*/
+static void add_place(model_t *m)
+{
+    range_t *gaps = calloc((size_t)m->room + 1, sizeof(*gaps));
+
+    if (!gaps)
+        abort();
+    for (uint32_t i = 0; i < m->r.count; i++)
+        gaps[i] = m->r.gaps[i];
+    free(m->r.gaps);
+    m->r.gaps = gaps;
+}
+
+/*
 ** Gives a whole block, or an end of it. A piece that touches no gap before
 ** it needs a place in the list.
 */
@@ -199,6 +216,8 @@ static bool give(model_t *m)
 
     note(m, at, len);
     snprintf(m->what, sizeof(m->what), "a give of %u at %u", len, at);
+    if (full && m->room)
+        m->r.gaps[m->room] = (range_t){ 0, m->used };
     region_give(&m->r, at, len);
     reached[before && after ? JOIN_BOTH : before ? JOIN_BEFORE : JOIN_AFTER]
         += before || after;
@@ -285,8 +304,10 @@ static bool make_room(model_t *m)
     snprintf(m->what, sizeof(m->what), "a room for %u after %u places is %u",
         n, m->room, got);
     reached[ROOMLESS] += !want;
-    if (want && n >= m->room)
+    if (want && n >= m->room) {
         m->room = n + 1;
+        add_place(m);
+    }
     return (got == (want || m->wrong == ROOM));
 }
 

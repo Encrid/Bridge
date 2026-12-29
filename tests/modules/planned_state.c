@@ -8,7 +8,8 @@
 /*
 ** Puts the terms of a list of triples: type, access, operator, which holds the
 ** field of a target term too, times 16. Keeps if there is one, and how
-** many bytes a removed value of them has. A list with no term has a place.
+** many bytes a removed value of them has. A list with no term has a place. A
+** term comes so many times more as its access divided by 256.
 */
 static uint32_t put_terms(const test_api_t *api, planned_line_t *l,
     uint32_t *count)
@@ -16,20 +17,28 @@ static uint32_t put_terms(const test_api_t *api, planned_line_t *l,
     uint32_t raw[3 * 8];
     bridge_term_t terms[8] = {};
     const uint32_t n = planned_read_list(l, raw, 3 * 8) / 3;
+    uint32_t first = n ? 0 : test_put(api, terms, (uint32_t)sizeof(*terms));
+    uint32_t at;
 
+    planned.repeats = 0;
     planned.term_size = 0;
     planned.follows = false;
     for (uint32_t i = 0; i < n; i++) {
         terms[i] = (bridge_term_t){ planned.types[raw[3 * i] % PLANNED_MOST],
-            (enum bridge_access)raw[3 * i + 1],
+            (enum bridge_access)(raw[3 * i + 1] % 256),
             (enum bridge_oper)(raw[3 * i + 2] % 16), raw[3 * i + 2] / 16 };
         planned.follows |= terms[i].oper >= BRIDGE_TARGET_AND;
         if (terms[i].oper != BRIDGE_NOT)
             planned.term_size += planned.sizes[raw[3 * i] % PLANNED_MOST];
+        for (uint32_t k = 0; k <= raw[3 * i + 1] / 256; k++) {
+            at = test_put(api, &terms[i], (uint32_t)sizeof(*terms));
+            first = i + k ? first : at;
+        }
+        planned.repeats += raw[3 * i + 1] / 256;
     }
-    *count = n;
+    *count = planned.repeats + n;
     memcpy(planned.stated, terms, sizeof(terms));
-    return (test_put(api, terms, (n ? n : 1) * (uint32_t)sizeof(*terms)));
+    return (first);
 }
 
 /* Puts the slots that a list of places in from names. */
@@ -49,8 +58,8 @@ static uint32_t put_slots(const test_api_t *api, planned_line_t *l,
 static void keep_statement(uint32_t k, uint32_t terms)
 {
     planned.lists[k] = planned.follows;
-    planned.drops[k] = planned.skips > 1;
-    planned.asked_count[k] = terms;
+    planned.drops[k] = planned.skips > 1 ? planned.skips - 1 : 0;
+    planned.asked_count[k] = terms - planned.repeats;
     memcpy(planned.asked[k], planned.stated, sizeof(planned.stated));
 }
 
@@ -97,6 +106,7 @@ void planned_add_kind(const test_api_t *api, planned_line_t *l)
     st.phase = test_put(api, phase, st.phase_len);
     keep_statement(k, st.term_count);
     planned.sliced[k] = st.run == BRIDGE_RUN_SPLIT;
+    planned.alone[k] = st.run == BRIDGE_RUN_EXCLUSIVE;
     planned.systems[k] = api->add_system(api, test_put(api, &st, sizeof(st)));
 }
 
@@ -113,8 +123,11 @@ void planned_add_alone(const test_api_t *api, planned_line_t *l)
 
     st.phase_len = planned_read_word(l, &phase);
     term.slot = planned.types[planned_read_number(l) % PLANNED_MOST];
+    planned.alone[k] = true;
     planned.drops[k] = planned_read_number(l);
     planned.answers[k] = planned_read_number(l);
+    planned.asked_count[k] = 1;
+    planned.asked[k][0] = term;
     st.terms = test_put(api, &term, sizeof(term));
     st.name = test_put(api, name, 2);
     st.phase = test_put(api, phase, st.phase_len);
@@ -123,8 +136,8 @@ void planned_add_alone(const test_api_t *api, planned_line_t *l)
 }
 
 /*
-** v <phase> <type> <before> <add>: the next system, which runs alone and
-** filters its type.
+** v <phase> <type> <before> <add> <copies>: the next system, which runs alone
+** and filters its type. If copies is not 0, it adds no type, but an entity.
 */
 void planned_add_filter(const test_api_t *api, planned_line_t *l)
 {
@@ -142,6 +155,9 @@ void planned_add_filter(const test_api_t *api, planned_line_t *l)
     st.before = put_slots(api, l, planned.systems, &st.before_count);
     add = planned_read_number(l) % PLANNED_MOST;
     planned.adds[k] = add + 1;
+    planned.asked_count[k] = 1;
+    planned.asked[k][0] = term;
+    planned.copies[k] = planned_read_number(l) != 0;
     st.changes = test_put(api, &planned.types[add], sizeof(uint32_t));
     st.change_count = 1;
     st.terms = test_put(api, &term, sizeof(term));
@@ -164,6 +180,9 @@ void planned_observe(const test_api_t *api, planned_line_t *l)
 
     st.events = (enum bridge_event)planned_read_number(l);
     st.terms = put_terms(api, l, &st.term_count);
+    planned.asked_count[PLANNED_MOST + k] = st.term_count - planned.repeats;
+    memcpy(planned.asked[PLANNED_MOST + k], planned.stated,
+        sizeof(planned.stated));
     st.before = put_slots(api, l, planned.watchers, &st.before_count);
     st.changes = put_slots(api, l, planned.types, &st.change_count);
     planned.attach[k] = planned_read_list(l, attach, 1) ? attach[0]

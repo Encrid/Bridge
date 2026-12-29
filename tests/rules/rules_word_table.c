@@ -153,6 +153,9 @@ static const word_fault_t WORD_FAULTS[] = {
     { "system_phase", word_make_system, WORD_BLOB, B_PHASE,
         WORD_NAMED, 0, 0, "nowhere", "a system names phase 'nowhere', which "
         "the deployment did not declare", false },
+    { "system_phase_alone", word_make_alone, WORD_BLOB, B_PHASE,
+        WORD_NAMED, 0, 0, "nowhere", "a system names phase 'nowhere', which "
+        "the deployment did not declare", false },
     { "system_phase_long", word_make_system, WORD_BLOB, B_PHASE, WORD_NAMED,
         0, 0, "nowhere-nowhere-nowhere-nowhere-nowhere-nowhere", "a system "
         "names phase 'nowhere-nowhere-nowhere-nowhere-nowhere-', which the "

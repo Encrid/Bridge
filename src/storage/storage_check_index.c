@@ -4,6 +4,7 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include "bits.h"
+#include "bridge_cut.h"
 #include "storage.h"
 #include "storage_set.h"
 #include "storage_view.h"
@@ -15,17 +16,17 @@ static bool is_entry_fit(const storage_t *r, uint32_t e)
     bool spare = r->spare && bits_has(r->spare, e);
     const table_t *tab;
 
+    if (!p->generation != !e || p->generation >= DEAD)
+        return (BRIDGE_CUT(spare_unborn));
     if (!e)
-        return (!p->table && !p->row && !p->generation
-            && !set_has(r->husks, 0));
+        return (!p->table && !p->row && !set_has(r->husks, 0));
     if (p->table == DEAD)
         return (!set_has(r->husks, e) && spare == (r->ranged
             && bits_has(r->ranged, e)));
-    if (spare || !p->generation || p->generation >= DEAD)
-        return (false);
     if (!p->table)
-        return (p->row == 0 || (p->row == HELD && !set_has(r->husks, e)));
-    if (p->table >= r->table_high || !r->tables[p->table].live
+        return (!spare && (p->row == 0 || (p->row == HELD
+            && !set_has(r->husks, e))));
+    if (spare || p->table >= r->table_high || !r->tables[p->table].live
         || r->tables[p->table].set)
         return (false);
     tab = &r->tables[p->table];
@@ -79,7 +80,8 @@ bool storage_check_index(const storage_t *r, image_in_t *in)
     while (e < r->high && is_entry_fit(r, e))
         e++;
     if (!image_check(in, e >= r->high, "an entity of the index is not where "
-        "its table holds it"))
+        "its table holds it") || !image_check(in, !storage_skips_free(r),
+        "an id range passes over a free id of its own"))
         return (false);
     return (image_check(in, is_free_fit(r, count_free(r, &seated))
         && seated == count_rows(r), "the free entities do not form one "

@@ -49,6 +49,7 @@ typedef struct {
 /* How often a seed reached a write of each layout with no term. */
 static uint32_t strays[STRAYED_TYPES];
 static uint32_t flips;
+static uint32_t twice;
 static uint32_t granted;
 static uint32_t applied;
 static uint32_t refused;
@@ -163,7 +164,7 @@ static void play(strayed_t *s, uint32_t run, uint32_t system)
         if (p.flips)
             s->m.off[k] = !s->m.off[k];
         else
-            s->m.value[type][k][p.byte] ^= p.mask;
+            strayed_change(s->m.value[type][k], &p);
         if (strayed_access(s->seed, system, type) == STRAYED_WRITES) {
             granted++;
             continue;
@@ -171,6 +172,7 @@ static void play(strayed_t *s, uint32_t run, uint32_t system)
         s->warned[system]++;
         strays[type]++;
         flips += p.flips;
+        twice += p.twice && !p.flips;
     }
 }
 
@@ -253,7 +255,7 @@ static bool end_frame(strayed_t *s, uint32_t run, rules_try_t *t)
     s->late = p.made;
     alone += p.made;
     if (p.made)
-        s->m.value[STRAYED_NEAR][p.entity][p.byte] ^= p.mask;
+        strayed_change(s->m.value[STRAYED_NEAR][p.entity], &p);
     memset(s->m.value[STRAYED_ROW][run % STRAYED_ENTITIES], (int)run,
         STRAYED_BYTES);
     return (!bridge_run_phase(s->w.h.w, "present") || kept_fail(t,
@@ -366,8 +368,11 @@ static bool run_frame(strayed_t *s, bool checks, uint32_t run, rules_rng_t *r,
 bool rules_strayed(rules_try_t *t)
 {
     static strayed_t s;
+    const uint32_t before = granted;
     bool ok = true;
 
+    /* It judges the marks of the rows, which an apply drops. */
+    inputs_stay();
     for (uint32_t i = 0; ok && i < 2; i++) {
         rules_rng_t r = { t->seed ^ 0xd6e8feb86659fd93ull };
         bool checks = !i;
@@ -378,7 +383,7 @@ bool rules_strayed(rules_try_t *t)
         for (uint32_t run = 1; ok && run <= FRAMES; run++) {
             ok = run_frame(&s, checks, run, &r, t);
             if (ok && checks && t->flag && !strcmp(t->flag, "granted"))
-                ok = !granted || kept_fail(t, "a write with its term gave no "
+                ok = granted == before || kept_fail(t, "a write with its term gave no "
                     "warning");
         }
         plan_close(&s.w);
@@ -387,6 +392,7 @@ bool rules_strayed(rules_try_t *t)
     for (uint32_t i = 0; i < STRAYED_TYPES; i++)
         rules_need(TYPES[i], strays[i]);
     rules_need("a toggle that a system turns with no term", flips);
+    rules_need("a write of 2 words with no term", twice);
     rules_need("a write with no term before a barrier of its run", alone);
     rules_need("a write with its term", granted);
     rules_need("a delta that is refused for a write with no term", refused);

@@ -12,7 +12,10 @@
 /*
 ** A reload moves components to other storage layouts, some with a field more.
 ** Each entity keeps its values, or the reload is refused and nothing moved:
-** docs/extern/bridge_abi.h.md, *When a type changes*.
+** docs/extern/bridge_abi.h.md, *When a type changes*. That is also so for a
+** module that stopped, and its reload lets a world that it stopped run again:
+** *bridge_reload* of docs/extern/bridge.h.md. After a refused reload, that module
+** and that world stay stopped, and the next good reload brings them back.
 */
 constexpr uint32_t MOVED_TYPES = 4;
 constexpr uint32_t MOVED_IDS = 6;
@@ -49,6 +52,8 @@ typedef struct {
     bool full;
     bool refs;
     bool bare;
+    bool fatal;
+    uint32_t moves;
 } moved_t;
 
 static bool is_ref(const moved_t *s, uint32_t k)
@@ -63,7 +68,8 @@ static int load(moved_t *s, const moved_type_t *to, const char *const *losses,
         "{ uint32_t a; uint32_t b; }" };
     const plan_module_t m = { .identity = ME, .file = "planned",
         .guarded = true, .reload = reload, .losses = losses,
-        .loss_count = loss_count, .spawns = MOVED_IDS };
+        .loss_count = loss_count, .spawns = MOVED_IDS, .failures = 1,
+        .fails = s->fatal };
     plan_t p = {};
 
     for (uint32_t k = 0; k < MOVED_TYPES; k++)
@@ -73,6 +79,8 @@ static int load(moved_t *s, const moved_type_t *to, const char *const *losses,
             ? "{ bridge_ref_clear_t who; }" : TEXT[to[k].size / 4]);
     plan_add(&p, "y %s", NAMES[0]);
     plan_add(&p, "s update - - -");
+    plan_add(&p, "s present - - -");
+    plan_add(&p, "r 0 1 1");
     return (plan_load(&s->w, &p, &m));
 }
 
@@ -130,6 +138,26 @@ static bool edit(moved_t *s, rules_rng_t *r, uint32_t count)
     return (ok);
 }
 
+/* Gives a component to each entity in 1 barrier, so each of them changes. */
+static bool give_all(moved_t *s)
+{
+    bridge_edit_t x[MOVED_IDS];
+    uint32_t k = 0;
+
+    while (k < MOVED_TYPES && (is_ref(s, k) || s->type[k].storage
+        >= BRIDGE_SINGLETON))
+        k++;
+    if (s->bare || k == MOVED_TYPES)
+        return (true);
+    for (uint32_t i = 0; i < MOVED_IDS; i++) {
+        s->has[i + 1][k] = true;
+        x[i] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, plan_find_type(
+            s->w.h.w, NAMES[k]), s->ids[i + 1], s->type[k].size
+            ? s->value[i + 1][k] : nullptr };
+    }
+    return (!bridge_write(s->w.h.w, ME, x, MOVED_IDS));
+}
+
 /* The first refusal of the reload, or no text. */
 static void judge_move(const moved_t *s, const moved_type_t *to,
     const char *const *losses, uint32_t loss_count, char why[PLAN_LINE])
@@ -185,17 +213,9 @@ static void move(moved_t *s, const moved_type_t *to)
     memcpy(s->type, to, sizeof(s->type));
 }
 
-/*
-** The host reads each value of each entity, and of each singleton. A module
-** then sees each entity at its place.
-*/
-static bool judge(const moved_t *s, const char *when, rules_try_t *t)
+/* The host reads each value of each entity, and of each singleton. */
+static bool judge_values(const moved_t *s, const char *when, rules_try_t *t)
 {
-    plan_forget();
-    if (bridge_run_phase(s->w.h.w, "update")
-        || plan_count_said("strange memory", ME))
-        return (kept_fail(t, "%s: the module sees an entity at a wrong place",
-            when));
     for (uint32_t i = 0; i < MOVED_TYPES * (MOVED_IDS + 1); i++) {
         const uint32_t k = i % MOVED_TYPES;
         const uint32_t e = i / MOVED_TYPES;
@@ -216,6 +236,34 @@ static bool judge(const moved_t *s, const char *when, rules_try_t *t)
                 s->value[e][k][1], LAYOUTS[s->type[k].storage]));
     }
     return (true);
+}
+
+/* The module sees each entity at its place, and then the host reads them. */
+static bool judge(const moved_t *s, const char *when, rules_try_t *t)
+{
+    plan_forget();
+    if (bridge_run_phase(s->w.h.w, "update")
+        || plan_count_said("strange memory", ME))
+        return (kept_fail(t, "%s: the module sees an entity at a wrong place",
+            when));
+    return (judge_values(s, when, t));
+}
+
+/*
+** A refused reload leaves a stopped module as it was, with each value. Its own
+** version brings it back.
+*/
+static bool judge_refused(moved_t *s, bool stops, rules_try_t *t)
+{
+    if (!stops)
+        return (judge(s, "after a refused reload", t));
+    if (!plan_is_stopped(s->w.h.w, ME))
+        return (kept_fail(t, "a refused reload runs a stopped module"));
+    if (!judge_values(s, "after a refused reload of a stopped module", t))
+        return (false);
+    return ((!load(s, s->type, nullptr, 0, true) || kept_fail(t, "no way back "
+        "for a stopped module: %s", plan_heard.error))
+        && judge(s, "after its own version came back", t));
 }
 
 /* A type stays as it is, moves, or gets its second field. */
@@ -307,43 +355,6 @@ static bool says_losses(const moved_t *s, const char *const *losses,
     return (true);
 }
 
-static bool turn(moved_t *s, rules_rng_t *r, uint32_t seen[5], rules_try_t *t)
-{
-    moved_type_t to[MOVED_TYPES];
-    const char *losses[MOVED_TYPES];
-    const uint32_t count = draw_move(s, r, to, losses);
-    char why[PLAN_LINE];
-    uint32_t off;
-    int got;
-
-    judge_move(s, to, losses, count, why);
-    plan_forget();
-    got = load(s, to, losses, count, true);
-    if (!got != !why[0] || (got && !plan_said(why)))
-        return (kept_fail(t, "the reload gives %d and says \"%s\", and the "
-            "model says \"%s\"", got, plan_heard.error, why));
-    if (plan_count_said("acts", ME) != !got)
-        return (kept_fail(t, "the reload gives %d, and the module goes on "
-            "%u times", got, plan_count_said("acts", ME)));
-    for (uint32_t k = 0; k < MOVED_TYPES; k++)
-        seen[3] += !got && s->sent && s->type[k].storage == BRIDGE_MESSAGE
-            && to[k].storage != BRIDGE_MESSAGE;
-    seen[0] += got != 0;
-    seen[1] += !got && count;
-    if (got)
-        return (judge(s, "after a refused reload", t));
-    if (!says_losses(s, losses, count, t))
-        return (false);
-    for (uint32_t k = 0; k < MOVED_TYPES; k++)
-        if (s->type[k].size < to[k].size) {
-            seen[2] += s->has[0][k];
-            seen[4] += count_held(s, k, &off) && off
-                && to[k].storage == BRIDGE_TOGGLE;
-        }
-    move(s, to);
-    return (judge(s, "after a reload", t) && take_own(s, t));
-}
-
 static void set_batch(host_t *h, void *ud)
 {
     const moved_t *s = ud;
@@ -353,18 +364,145 @@ static void set_batch(host_t *h, void *ud)
 }
 
 /*
+** A new world takes the image from before the reload, and makes the same one.
+** It is then the same world: a move depends on nothing that no image has. A
+** type that moved has a new number, so only the first move of a world has a twin.
+*/
+static bool judge_twin(const moved_t *s, const moved_type_t *to,
+    const char *const *losses, uint32_t count, rules_bytes_t was,
+    rules_try_t *t)
+{
+    static moved_t twin;
+    rules_bytes_t is[2] = {};
+    bool ok;
+
+    if (s->moves)
+        return (true);
+    twin = *s;
+    twin.w = (plan_world_t){ .wide = true, .roomy = true, .set = set_batch,
+        .ud = &twin };
+    ok = !plan_open(&twin.w) && !load(&twin, s->type, nullptr, 0, false)
+        && !bridge_apply_image(twin.w.h.w, was.at, (uint64_t)was.len)
+        && !load(&twin, to, losses, count, true);
+    if (ok) {
+        is[0] = rules_take(s->w.h.w, -1);
+        is[1] = rules_take(twin.w.h.w, -1);
+        ok = rules_same(is[0], is[1], t, "a world that makes the same move");
+    } else {
+        kept_fail(t, "no twin: %s", plan_heard.error);
+    }
+    plan_close(&twin.w);
+    free(is[0].at);
+    free(is[1].at);
+    return (ok);
+}
+
+/*
+** The system of the phase present fails, so its module stops, and the world
+** with it if it is fatal. A stopped world runs no phase.
+*/
+static bool stop(const moved_t *s, rules_try_t *t)
+{
+    char text[PLAN_LINE];
+
+    snprintf(text, sizeof(text), "module '%s' is stopped: its system 'sb' "
+        "reached its max_system_failures of 1", ME);
+    plan_forget();
+    return ((!bridge_run_phase(s->w.h.w, "present")
+        && plan_count_said(text, ME) == 1
+        && !bridge_run_phase(s->w.h.w, "update") != s->fatal)
+        || kept_fail(t, "the module does not stop: %s", plan_heard.error));
+}
+
+static bool turn(moved_t *s, rules_rng_t *r, uint32_t seen[9], rules_try_t *t)
+{
+    moved_type_t to[MOVED_TYPES];
+    const char *losses[MOVED_TYPES];
+    const uint32_t count = draw_move(s, r, to, losses);
+    rules_bytes_t was = {};
+    char why[PLAN_LINE];
+    uint32_t off;
+    int got;
+    bool same;
+    bool stops;
+
+    judge_move(s, to, losses, count, why);
+    stops = !rules_below(r, 3);
+    if (stops && !stop(s, t))
+        return (false);
+    if (!stops || !s->fatal)
+        was = rules_take(s->w.h.w, -1);
+    plan_forget();
+    got = load(s, to, losses, count, true);
+    same = (!got == !why[0] && (!got || plan_said(why))) || kept_fail(t, "the "
+        "reload gives %d and says \"%s\", and the model says \"%s\"", got,
+        plan_heard.error, why);
+    same = same && (plan_count_said("acts", ME) == !got || kept_fail(t, "the "
+        "reload gives %d, and the module goes on %u times", got,
+        plan_count_said("acts", ME)));
+    for (uint32_t k = 0; k < MOVED_TYPES; k++)
+        seen[3] += !got && s->sent && s->type[k].storage == BRIDGE_MESSAGE
+            && to[k].storage != BRIDGE_MESSAGE;
+    seen[0] += got != 0;
+    seen[6] += got && stops;
+    seen[7] += !got && stops;
+    seen[8] += !got && stops && s->fatal;
+    seen[1] += !got && count;
+    same = same && (got || (says_losses(s, losses, count, t)
+        && (!was.at || judge_twin(s, to, losses, count, was, t))));
+    free(was.at);
+    if (got || !same)
+        return (same && judge_refused(s, stops, t));
+    for (uint32_t k = 0; k < MOVED_TYPES; k++)
+        if (s->type[k].size < to[k].size) {
+            seen[2] += s->has[0][k];
+            seen[4] += count_held(s, k, &off) && off
+                && to[k].storage == BRIDGE_TOGGLE;
+        }
+    move(s, to);
+    s->moves++;
+    return (judge(s, "after a reload", t) && take_own(s, t));
+}
+
+/*
+** The entity that a reference names goes, right after the reload that moved
+** the reference. The field of its holder is 0 then: *bridge_ref_clear_t*.
+*/
+static bool drop_target(moved_t *s, uint32_t *dropped, rules_try_t *t)
+{
+    const uint32_t k = MOVED_TYPES - 1;
+    const uint32_t e = s->type[k].storage != BRIDGE_SINGLETON;
+    uint32_t to = MOVED_IDS;
+    bridge_edit_t gone = { .kind = BRIDGE_EDIT_DESTROY };
+
+    while (to > e && memcmp(s->value[e][k], &s->ids[to], sizeof(s->ids[to])))
+        to--;
+    if (!s->refs || !s->has[e][k] || to == e)
+        return (true);
+    gone.id = s->ids[to];
+    if (bridge_write(s->w.h.w, ME, &gone, 1) || bridge_spawn(s->w.h.w, ME,
+        &s->ids[to], 1))
+        return (kept_fail(t, "no destroy: %s", plan_heard.error));
+    for (uint32_t i = 0; i < MOVED_TYPES; i++)
+        s->has[to][i] = s->off[to][i] = false;
+    memset(s->value[e][k], 0, sizeof(s->value[e][k]));
+    (*dropped)++;
+    return (judge(s, "after its target went", t));
+}
+
+/*
 ** The world 0 starts with sparse sets only, which take no component away. The
 ** worlds 1 to 3 have a type with a reference. In the last one, a type that no
 ** entity carries becomes a message first.
 */
-static bool try_world(moved_t *s, rules_rng_t *r, uint32_t i, uint32_t seen[5],
+static bool try_world(moved_t *s, rules_rng_t *r, uint32_t i, uint32_t seen[9],
     rules_try_t *t)
 {
     bool ok;
 
     *s = (moved_t){ .w = { .wide = true, .roomy = true, .set = set_batch,
         .ud = s }, .full = !i, .refs = i && i < 4,
-        .bare = i + 1 == MOVED_WORLDS };
+        .bare = i + 1 == MOVED_WORLDS, .fatal = rules_below(r, 2) };
     for (uint32_t k = 0; k < MOVED_TYPES; k++)
         s->type[k] = (moved_type_t){ !i ? BRIDGE_SPARSE_SET
             : 1 + rules_below(r, MOVED_LAYOUTS - is_ref(s, k)),
@@ -374,13 +512,14 @@ static bool try_world(moved_t *s, rules_rng_t *r, uint32_t i, uint32_t seen[5],
     if (s->refs)
         s->type[MOVED_TYPES - 1].size = 8;
     ok = (!plan_open(&s->w) && !load(s, s->type, nullptr, 0, false)
-        && !bridge_spawn(s->w.h.w, ME, s->ids + 1, MOVED_IDS))
+        && !bridge_spawn(s->w.h.w, ME, s->ids + 1, MOVED_IDS) && give_all(s))
         || kept_fail(t, "no world: %s", plan_heard.error);
     for (uint32_t k = 0; ok && k < MOVED_TURNS; k++) {
         ok = edit(s, r, s->bare ? 0 : 8)
             || kept_fail(t, "no write: %s", plan_heard.error);
         ok = ok && judge(s, "after the writes", t)
-            && (s->bare || go_back(s, r, t)) && turn(s, r, seen, t);
+            && (s->bare || go_back(s, r, t)) && turn(s, r, seen, t)
+            && drop_target(s, &seen[5], t);
         s->bare = false;
     }
     plan_close(&s->w);
@@ -390,7 +529,7 @@ static bool try_world(moved_t *s, rules_rng_t *r, uint32_t i, uint32_t seen[5],
 bool rules_moved(rules_try_t *t)
 {
     static moved_t s;
-    static uint32_t seen[5];
+    static uint32_t seen[9];
     rules_rng_t r = { t->seed ^ 0xa54ff53a5f1d36f1ull };
     bool ok = true;
 
@@ -401,5 +540,9 @@ bool rules_moved(rules_try_t *t)
     rules_need("a message that moves", seen[3]);
     rules_need("a toggle with rows off and a field more", seen[4]);
     rules_need("a singleton with a value and a field more", seen[2]);
+    rules_need("a target that goes after a move of its reference", seen[5]);
+    rules_need("a refused reload of a stopped module", seen[6]);
+    rules_need("a stopped module that a reload moves", seen[7]);
+    rules_need("a stopped world that a reload runs again", seen[8]);
     return (ok);
 }

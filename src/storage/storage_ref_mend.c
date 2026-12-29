@@ -3,10 +3,11 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bridge_claim.h"
 #include "bridge_cut.h"
 #include "storage_change.h"
 #include "storage_forget.h"
-#include "storage_ref.h"
+#include "storage_ref_close.h"
 
 static bool is_carried(const storage_t *r, const storage_ref_t *ref)
 {
@@ -30,22 +31,23 @@ static void count_all(storage_t *r)
 
 void storage_mend_refs(storage_t *r)
 {
-    storage_ref_t ref;
+    const uint32_t end = r->high * !BRIDGE_CUT(mend_early);
 
-    for (uint32_t e = 1; r->refs && e < r->ref_high; e++) {
-        ref = r->refs[e];
-        if (ref.type == REF_FREE)
-            continue;
-        if (!is_carried(r, &ref))
-            storage_forget_ref(r, e);
-        else if (!is_alive(r, ref.target)) {
-            storage_forget_ref(r, e);
-            clear_named(r, ref.holder, r->types[ref.type], ref.target);
-        }
-    }
     if (!r->refs)
         return;
+    for (uint32_t e = 1; e < r->ref_high; e++)
+        if (r->refs[e].type != REF_FREE && !is_carried(r, &r->refs[e]))
+            storage_forget_ref(r, e);
+    for (uint32_t index = 1; index < end; index++)
+        if (r->index[index].table == DEAD)
+            storage_doom_holders(r, index);
+    storage_close_doom(r);
+    for (uint32_t index = 1; index < r->high; index++)
+        if (r->index[index].table == DEAD)
+            storage_settle_target(r, index);
     storage_doom(r);
+    for (uint32_t e = 1; e < r->ref_high; e++)
+        BRIDGE_CLAIM(is_settled(r, e));
     count_all(r);
 }
 

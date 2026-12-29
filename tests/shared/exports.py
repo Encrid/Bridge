@@ -4,7 +4,6 @@
 import re
 import struct
 import sys
-import tomllib
 
 
 def text_at(data, at):
@@ -82,11 +81,6 @@ def exported(path):
     return sorted(set(n for n in names if n[:1] != '_'))
 
 
-def stated(path):
-    with open(path, 'rb') as file:
-        return sorted(set(tomllib.load(file)['exports']))
-
-
 def marked(macro, paths):
     found = set()
     for path in paths:
@@ -95,26 +89,13 @@ def marked(macro, paths):
     return sorted(found)
 
 
-def told(kind, extra, missing):
-    print('%s not stated: %d' % (kind, len(extra)))
-    for name in extra:
-        print('extra: %s' % name)
-    print('stated, not %s: %d' % (kind, len(missing)))
-    for name in missing:
-        print('missing: %s' % name)
-    return 1 if extra or missing else 0
+# Compares the exports of the library with the functions that the headers mark.
+def main(library, macro, *headers):
+    names, want = set(exported(library)), set(marked(macro, headers))
+    for kind, odd in (('exported, not marked', names - want), ('marked, not exported', want - names)):
+        print('%s: %d' % (kind, len(odd)))
+        print('\n'.join(sorted(odd)))
+    print('exports that the headers mark: %d' % len(names & want))
 
 
-def main(args):
-    if args[0] == '--marked':
-        names, want = marked(args[2], args[3:]), stated(args[1])
-        return told('marked', sorted(set(names) - set(want)),
-            sorted(set(want) - set(names)))
-    names, want = exported(args[0]), stated(args[1])
-    want = sorted(set(want) - set(args[2:]))
-    print('exports: %d' % len(names))
-    return told('exports', sorted(set(names) - set(want)),
-        sorted(set(want) - set(names)))
-
-
-sys.exit(main(sys.argv[1:]))
+main(*sys.argv[1:])

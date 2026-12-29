@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "rules_kept_exact.h"
 #include "rules_kept_handover.h"
 #include "rules_spoiled.h"
 
@@ -101,7 +102,7 @@ static bool open_world(forged_t *f, rules_rng_t *r)
 }
 
 /*
-** 2 observers of pa:one attach its own type to an entity, and the 2 changes
+** 3 observers of pa:one attach its own type to an entity, and the 3 changes
 ** wait in the image, each with a mark of its run. pa:one also declares the type of the other module, which
 ** it may only read.
 */
@@ -124,6 +125,7 @@ static bool open_reader(plan_world_t *w, uint64_t *id)
     plan_add(&p, "t 1 1 4 4 pa:T1 { uint32_t v; }");
     plan_add(&p, "o %u 1.1.1 - 2 2", (uint32_t)BRIDGE_ON_ENTER);
     plan_add(&p, "o %u 1.1.1 0 2 2", (uint32_t)BRIDGE_ON_ENTER);
+    plan_add(&p, "o %u 1.1.1 1 2 2", (uint32_t)BRIDGE_ON_ENTER);
     ok = ok && !plan_load(w, &p, &one) && !bridge_spawn(w->h.w,
         one.identity, id, 1);
     e.id = *id;
@@ -132,17 +134,36 @@ static bool open_reader(plan_world_t *w, uint64_t *id)
 }
 
 /*
-** A change that waits cannot name a type that its module may only read, and a
-** mark of its queue starts a change. An image counts the types from 0, in the
+** The third mark of the queue is in a change, at the second one, at the first
+** one, or at the end of the queue.
+*/
+static bool move_mark(uint8_t *at, uint64_t len, uint32_t i)
+{
+    uint32_t *queue = spoil_queue(at, len, 3);
+    const uint32_t places[4] = { queue ? queue[12] + 8u : 0,
+        queue ? queue[8] : 0, 0, queue ? queue[0] : 0 };
+
+    if (queue && i > 1)
+        queue[12] = places[i - 2u];
+    return (queue != nullptr);
+}
+
+/*
+** A change that waits cannot name a type that its module may only read, and
+** the marks of its queue start a change each, in their order. An image counts the types from 0, in the
 ** order of their declarations.
 */
 static bool try_reader(rules_try_t *t)
 {
     static plan_world_t w;
-    static const uint32_t TYPES[3] = { 0, 2, 2 };
-    static const char *const TEXTS[3] = {
+    static const uint32_t TYPES[6] = { 0, 2, 2, 2, 2, 2 };
+    const uint32_t first = plan_room.far ? PLAN_FILLS : 0;
+    static const char *const TEXTS[6] = {
         "a queued change breaks a rule of its op", "",
-        "a mark of a queue is not at the start of a change" };
+        "a mark of a queue is not at the start of a change",
+        "a mark of a queue is out of its order",
+        "a mark of a queue is out of its order",
+        "a mark of a queue is out of its order" };
     rules_bytes_t bad;
     uint64_t at = 0;
     uint64_t len;
@@ -150,12 +171,12 @@ static bool try_reader(rules_try_t *t)
     bool ok = open_reader(&w, &id) || kept_fail(t, "no reader: %s",
         plan_heard.error);
 
-    for (uint32_t i = 0; ok && i < 3; i++) {
+    for (uint32_t i = 0; ok && i < 6; i++) {
         bad = rules_take(w.h.w, -1);
         len = rules_section(bad, SPOIL_CHANGES, &at);
-        ok = (spoil_queued_type(bad.at + at + 16, len, TYPES[i]) && (i < 2
-            || spoil_queued_mark(bad.at + at + 16, len)))
-            || kept_fail(t, "no 2 changes wait");
+        ok = (spoil_queued_type(bad.at + at + 16, len, first + TYPES[i])
+            && move_mark(bad.at + at + 16, len, i))
+            || kept_fail(t, "no 3 changes wait");
         plan_forget();
         if (ok && (bridge_apply_image(w.h.w, bad.at, (uint64_t)bad.len) != 0)
             != (i != 1))
@@ -234,5 +255,5 @@ bool rules_forged(rules_try_t *t)
         ok = judge(&f, i % 4, &r, t);
     ok = ok && handover_retake(&f.s, "the good image", t);
     plan_close(&f.s.w);
-    return (ok && try_reader(t) && try_twice(t));
+    return (ok && try_reader(t) && try_twice(t) && kept_misstated(t));
 }

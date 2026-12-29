@@ -70,7 +70,6 @@ static int write_every_span(publish_t *p)
     if (p->at > p->end)
         return (1);
     m->spans_end = (uint32_t)p->at;
-    p->again = true;
     return (0);
 }
 
@@ -91,7 +90,6 @@ static bool move_spans(publish_t *p, uint32_t q)
     m->systems[q]->span_room = count;
     m->spans_end = (uint32_t)end;
     p->at = end;
-    p->again = true;
     return (true);
 }
 

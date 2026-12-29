@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "bridge_claim.h"
 #include "region.h"
 
 bool region_make_room(region_t *r, uint32_t ranges)
@@ -40,6 +41,7 @@ static uint32_t add_gap(region_t *r, uint32_t i, range_t piece)
         gaps[i - 1].len += piece.len;
         return (i - 1);
     }
+    BRIDGE_CLAIM(r->count < r->room);
     if (r->count == r->room)
         return (r->count);
     memmove(&gaps[i + 1], &gaps[i], (r->count - i) * sizeof(*gaps));

@@ -86,3 +86,25 @@ void abi_make_declare_stated(abi_plan_t *p, rules_rng_t *r, uint32_t place,
 {
     make_stated(p, r, (uint32_t[2]){ place, 0 }, bad);
 }
+
+/*
+** A type whose descriptor stops at a name that is no type. Its size and its
+** alignment are 0, as nothing of the descriptor counts: no other field fails.
+*/
+void abi_make_unread(abi_plan_t *p, rules_rng_t *r,
+    [[maybe_unused]] uint32_t place, bool bad)
+{
+    abi_decl_t d;
+
+    abi_name(p, r, "plan", "G");
+    d = abi_pos(p->name);
+    if (bad) {
+        d.size = 0;
+        d.align = 0;
+        d.desc = rules_below(r, 2) ? "{ Gone x; }" : "{ float x; Gone y; }";
+        abi_why(p, ABI_AT_LOAD, "type '%s': its descriptor says 'Gone', "
+            "which is neither a type a field can be nor one its namespace "
+            "has declared", p->name);
+    }
+    (void)abi_declare_plan(p, &d, 0);
+}

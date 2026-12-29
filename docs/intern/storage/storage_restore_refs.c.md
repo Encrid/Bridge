@@ -16,5 +16,5 @@ The head of each list must be below `ref_high`.
 | --- | --- |
 | `read_ref` | Reads one entry of the pool. |
 | `read_heads` | Reads `by_target` and `by_holder` up to `high`. |
-| `clear_past` | Sets the pool and the heads past the image to zero. |
+| `clear_past` | Sets the heads past the image to zero. An entry of the pool past it is written whole before it is read. |
 | `storage_restore_refs` | Reads the section 7. |

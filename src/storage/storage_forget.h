@@ -6,6 +6,7 @@
 #ifndef BRIDGE_SRC_STORAGE_FORGET_H
     #define BRIDGE_SRC_STORAGE_FORGET_H
 
+    #include "bridge_cut.h"
     #include "storage_make.h"
 
 static inline void unsize_table(storage_t *r, uint32_t t)
@@ -24,7 +25,6 @@ static inline void forget_changed(storage_t *r)
         if (r->dest[index])
             unsize_table(r, r->dest[index]);
         r->folded[index] = 0;
-        r->dest[index] = 0;
         i++;
     }
     r->changed_count = 0;
@@ -57,7 +57,8 @@ static inline void forget_all(storage_t *r)
         tab = &r->tables[r->dirty[i]];
         if (!tab->live || tab->rows)
             continue;
-        storage_unkeep_table(r, r->dirty[i]);
+        if (!BRIDGE_CUT(kept_twice))
+            storage_unkeep_table(r, r->dirty[i]);
         if (tab->named)
             keep_table(r, r->dirty[i]);
         else

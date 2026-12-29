@@ -21,7 +21,8 @@ void acc_set_own_32(uint32_t at, uint32_t v)
 
 void acc_copy_to_private(uint32_t to, const void *from, uint32_t len)
 {
-    memcpy(test_get_table()->private_base + to, from, len);
+    if (len)
+        memcpy(test_get_table()->private_base + to, from, len);
 }
 
 uint32_t acc_is_on(uint32_t slot, uint32_t table, uint32_t row)

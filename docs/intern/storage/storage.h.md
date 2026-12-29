@@ -53,6 +53,7 @@ Storage gets the type and the operator, and not the access: read or write is for
 
 What `storage_declare` needs of a type: its `size` and `align`, and `kept`, its storage layout.
 `lists` tells how many lists and strings it holds, and a seed finds the type by its `name`.
+`declared` is the type of the world that storage keeps the values of.
 
 ### storage_list_view_t
 
@@ -220,6 +221,7 @@ How `storage_convert` ended.
 | `storage_note_filled` | Notes whether a table holds a row: `docs/intern/storage/storage_filled.c.md`, *Functions*. |
 | `storage_holds_rows` | Whether the tables of a system hold a row: `docs/intern/storage/storage_filled.c.md`, *Functions*. |
 | `storage_renews` | Whether storage writes the spans or the list of a system at each barrier. |
+| `storage_keep_lead` | Puts `lead_rows` back in the new terms of a system: `docs/intern/abi/abi_alloc.c.md`, *A parked system*. |
 | `storage_count_table` | Writes the count of the rows on of each toggle of a table: `docs/intern/storage/storage_toggle.c.md`. |
 | `storage_count_written` | Writes the count of each toggle that a system writes, in each table of its spans: `docs/intern/storage/storage_toggle.c.md`. |
 | `storage_mark_written` | Marks each column that a system writes, in each table of its spans: `docs/intern/storage/storage_stamp.c.md`. |

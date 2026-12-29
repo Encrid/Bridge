@@ -46,7 +46,7 @@ static inline uint64_t *ref_field(const storage_t *r, uint32_t to,
 static inline uint64_t get_holder_id(const storage_t *r, uint32_t holder)
 {
     if (!holder)
-        return (0);
+        return (BRIDGE_CUT(holder_single));
     return ((uint64_t)r->index[holder].generation << 32 | holder);
 }
 

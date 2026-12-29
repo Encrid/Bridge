@@ -70,7 +70,7 @@ void abi_say_others(const module_t *m, const declared_type_t *c,
     others->text[0] = 0;
     while (o) {
         rival = abi_find_rival(o, m, c);
-        if (used < size && rival)
+        if (used < size && rival && !BRIDGE_CUT(others_none))
             used += (size_t)snprintf(others->text + used, size - used,
                 "%s'%s'", used ? ", " : ". It is also declared by ",
                 rival->identity);

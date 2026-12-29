@@ -19,19 +19,13 @@ static const char FORGED[] = "the free entities do not form one list";
 
 static uint32_t reached[3];
 static uint32_t finds;
+static uint32_t unasked;
 static uint32_t forged;
 
 /* The turns of the refusals are counted in this file: sweep.h. */
 void kept_refuse(const char *call, unsigned at)
 {
     sweep_refuse(call, at);
-}
-
-/* Refuses the next call of each function that gives a block or a thread. */
-void kept_refuse_all(void)
-{
-    sweep_plan("malloc=1 calloc=1 realloc=1 os_reserve=1 os_event_create=1 "
-        "os_thread_start=1");
 }
 
 bool kept_is_refused(void)
@@ -190,8 +184,9 @@ static bool refuse(rules_bytes_t image, bool waits, const char *call,
 }
 
 /*
-** A find in a phase takes memory for its slot. With none, the system fails with
-** a reason that names the memory, and the next phase gives each slot.
+** A phase takes no memory: docs/extern/bridge.h.md, *Out of memory*. So the
+** finds of a phase succeed while each call for memory is refused, and the next
+** phase gives each slot.
 */
 static bool find_later(rules_try_t *t)
 {
@@ -199,34 +194,121 @@ static bool find_later(rules_try_t *t)
         "pa:T3" };
     const plan_module_t a = { .identity = "pa:one@0.1.0", .file = "planned" };
     const plan_module_t b = { .identity = "pb:two@0.1.0",
-        .file = "planned-two", .reads = GRANTS, .read_count = 4,
-        .failures = BRIDGE_NO_LIMIT };
+        .file = "planned-two", .reads = GRANTS, .read_count = 4 };
     plan_world_t w = {};
     plan_t p[2] = {};
-    bool refused = true;
-    bool ok = true;
+    bool refused;
+    bool ok;
 
     for (uint32_t k = 0; k < 4; k++)
         plan_add(&p[0], "t 1 1 4 4 %s { uint32_t v; }", GRANTS[k]);
     plan_add(&p[1], "g 4 pa:T");
     plan_add(&p[1], "s update - - -");
-    for (unsigned at = 1; ok && refused; at++) {
-        ok = !plan_open(&w) && !plan_load(&w, &p[0], &a)
-            && !plan_load(&w, &p[1], &b);
-        plan_forget();
-        sweep_refuse("realloc", at);
-        (void)bridge_run_phase(w.h.w, "update");
+    ok = !plan_open(&w) && !plan_load(&w, &p[0], &a)
+        && !plan_load(&w, &p[1], &b);
+    plan_forget();
+    for (uint32_t i = 0; ok && i < 2; i++) {
+        sweep_plan("malloc=1 calloc=1 realloc=1");
+        ok = !bridge_run_phase(w.h.w, "update");
         refused = sweep_is_refused();
-        sweep_refuse("realloc", 0);
-        finds += refused;
-        ok = ok && plan_said("memory") == refused;
-        ok = ok && !bridge_run_phase(w.h.w, "update")
-            && !bridge_run_phase(w.h.w, "update")
-            && plan_count_said("found", b.identity) >= 2;
+        sweep_refuse("malloc", 0);
+        ok = (ok && !refused) || kept_fail(t, "a find in a phase asks for "
+            "memory: %s", plan_heard.error);
+    }
+    finds += plan_count_said("found", b.identity) == 2;
+    plan_close(&w);
+    return (ok || t->why[0] || kept_fail(t, "no finder: %s",
+        plan_heard.error));
+}
+
+/*
+** Refuses each calloc of the load of a singleton of these numbers in turn.
+** Gives how many of them were for the type.
+*/
+static uint32_t count_asked(uint32_t numbers, rules_try_t *t)
+{
+    const plan_module_t m = { .identity = "pa:one@0.1.0", .file = "planned" };
+    uint32_t asked = 0;
+    bool refused = true;
+
+    for (unsigned at = 1; refused && !t->why[0]; at++) {
+        plan_world_t w = {};
+        plan_t p = {};
+
+        plan_add(&p, "t %u %u %u 4 pa:Row { uint32_t v[%u]; }", BRIDGE_STRUCT,
+            BRIDGE_SINGLETON, 4 * numbers, numbers);
+        if (plan_open(&w))
+            (void)kept_fail(t, "no world: %s", plan_heard.error);
+        plan_forget();
+        sweep_refuse("calloc", at);
+        (void)(!t->why[0] && plan_load(&w, &p, &m));
+        refused = sweep_is_refused();
+        sweep_refuse("calloc", 0);
+        asked += refused && plan_said("there was none for type 'pa:Row'");
         plan_close(&w);
     }
-    return (ok || kept_fail(t, "a find with no memory in a phase: %s",
-        plan_heard.error));
+    return (asked);
+}
+
+/*
+** A type that has no room in the columns is refused before Bridge asks for the
+** memory of its zero value: docs/intern/abi/abi_make.c.md. That is the 1 call
+** that a type with room makes more. So a module that states 2^31 bytes or more
+** does not take them from the machine.
+*/
+static bool ask_less(rules_rng_t *r, rules_try_t *t)
+{
+    const uint32_t numbers = (1u << 29) + rules_below(r, 1 << 20);
+    const uint32_t fits = count_asked(1 + rules_below(r, 64), t);
+    const uint32_t less = count_asked(numbers, t);
+
+    unasked += fits == less + 1;
+    return (!t->why[0] && (fits == less + 1 || kept_fail(t, "a type of %u "
+        "numbers has no room, and asks for %u pieces of memory, and one that "
+        "has room for %u", numbers, less, fits)));
+}
+
+/* The regions of the private memory end at the byte of ud: bridge_abi.h.md. */
+static void end_at(bridge_module_config_t *cfg, void *ud)
+{
+    const uint32_t ring = (BRIDGE_HEADER_SPLIT + cfg->scratch + 7) & ~7u;
+
+    cfg->spans = *(const uint32_t *)ud - ((ring + cfg->log_ring + 7) & ~7u);
+}
+
+/*
+** The private memory is the least whole number of granules that holds its
+** regions: docs/extern/bridge_backend.h.md, *memory_adopt*. A load that does not
+** get it tells its bytes. The regions end with a granule, 1 byte before the end,
+** or 1 byte after it.
+*/
+static bool ask_granules(rules_rng_t *r, rules_try_t *t)
+{
+    const uint32_t granules = 2 + rules_below(r, 6);
+    bool ok = true;
+
+    for (uint32_t i = 0; ok && i < 3; i++) {
+        uint32_t end = granules * (uint32_t)HOST_TESTS_GRANULE + i - 1;
+        const plan_module_t m = { .identity = "pa:one@0.1.0",
+            .file = "planned", .guarded = true, .state = end_at,
+            .ud = &end };
+        plan_world_t w = {};
+        plan_t p = {};
+        char want[96];
+
+        snprintf(want, sizeof(want), "not give its private memory of %llu "
+            "bytes", (unsigned long long)(granules + (i > 1))
+            * HOST_TESTS_GRANULE);
+        ok = !plan_open(&w);
+        plan_forget();
+        sweep_refuse("os_reserve", 1);
+        ok = ok && plan_load(&w, &p, &m) && plan_said(want);
+        sweep_refuse("os_reserve", 0);
+        ok = ok || kept_fail(t, "regions that end at the byte %u: %s, and the "
+            "text is no \"%s\"", end, plan_heard.error, want);
+        plan_close(&w);
+    }
+    return (ok);
 }
 
 /*
@@ -257,6 +339,8 @@ bool rules_memory(rules_try_t *t)
     const int64_t grown = 64 + 16 * rules_below(&r, 8);
     rules_bytes_t image[2] = {};
 
+    /* The gate refuses the memory of each call, also of a take. */
+    inputs_stay();
     if (!open_world(&h, grown) || !leave_gaps(&h, grown))
         (void)kept_fail(t, "no server: %.300s", rules_last_say());
     if (h.w) {
@@ -274,11 +358,11 @@ bool rules_memory(rules_try_t *t)
         free(image[i].at);
     }
     if (!t->why[0])
-        (void)find_later(t);
-    rules_need("a find with no memory in a phase", finds);
+        (void)(find_later(t) && ask_less(&r, t) && ask_granules(&r, t));
+    rules_need("a find in a phase with no memory", finds);
+    rules_need("a type with no room that asks for no value", unasked);
     rules_need("a wrong image that a written world refuses", forged);
-    for (uint32_t i = 0; i < 3 && !t->why[0]; i++)
-        if (!reached[i])
-            (void)kept_fail(t, "no refusal was for %s", ROOMS[i]);
+    for (uint32_t i = 0; i < 3; i++)
+        rules_need(ROOMS[i], reached[i]);
     return (!t->why[0]);
 }

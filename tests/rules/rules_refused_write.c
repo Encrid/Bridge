@@ -47,19 +47,26 @@ static uint32_t find_type(refused_t *x, uint32_t type)
     return (type == UNKNOWN ? 100'000 : x->s.types[type]);
 }
 
-/* 3 good edits, which change, make and clear a row, and then the bad one. */
+/*
+** 3 good edits, which change, make and clear a row, and then the bad one. The
+** good ones before a string that does not fit give empty strings: the scratch
+** then holds a value that Bridge would take for the bad one.
+*/
 static bool try_write(refused_t *x)
 {
     static const int32_t v[3] = { 5, 6, 7 };
+    static const bridge_text_t none = {};
     static bridge_edit_t e[1024];
     const refused_edit_t *bad = &EDITS[x->k->arg > EDIT_BAD ? x->k->arg
         : EDIT_BAD];
     bool seen = bad->type == SEEN;
+    bool text = bad->value && bad->type == RULES_LABEL;
     uint32_t n = seen ? 1 : 4;
 
     for (uint32_t i = 0; i < 1024; i++)
-        e[i] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, x->s.types[RULES_POS],
-            x->s.ids[i % x->s.count], v };
+        e[i] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, x->s.types[text
+            ? RULES_LABEL : RULES_POS], x->s.ids[i % x->s.count], text
+            ? (const void *)&none : v };
     e[1] = (bridge_edit_t){ BRIDGE_EDIT_DESTROY, 0, x->s.ids[0], nullptr };
     e[n - 1] = (bridge_edit_t){ bad->kind, find_type(x, bad->type), bad->id
         ? x->s.ids[1] : 0, bad->value ? (const void *)bad->text : nullptr };

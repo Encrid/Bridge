@@ -26,7 +26,6 @@ static void age_cells(cell_mark_t *m, uint32_t now)
 {
     if (!m)
         return;
-    age_list(&m->born, 1, now);
     age_list(m->ticks, m->holders, now);
 }
 

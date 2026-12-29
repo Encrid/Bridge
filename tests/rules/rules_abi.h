@@ -14,6 +14,7 @@ constexpr uint32_t ABI_BLOBS = 32;
 constexpr uint32_t ABI_BYTES = 64;
 constexpr uint32_t ABI_SCRATCH = 16384;
 constexpr uint32_t ABI_SCRATCH_AT = 152;
+static_assert(ABI_SCRATCH_AT == BRIDGE_HEADER_SPLIT);
 constexpr uint32_t ABI_BLOB = 0x7FFF0000u;
 constexpr uint32_t ABI_LAST_ID = 0x7FFE0000u;
 constexpr uint32_t ABI_LAST_HIGH = 0x7FFD0000u;
@@ -131,6 +132,7 @@ void abi_step(abi_plan_t *p, const abi_step_t *s);
 uint32_t abi_declare_plan(abi_plan_t *p, const abi_decl_t *d, uint32_t when);
 void abi_subscribe_plan(abi_plan_t *p, const abi_sub_t *s, uint32_t when);
 void abi_base(abi_plan_t *p, rules_rng_t *r);
+void abi_go_on(abi_plan_t *p);
 
 abi_decl_t abi_pos(const char *name);
 abi_decl_t abi_tag(const char *name);
@@ -172,6 +174,8 @@ void abi_make_on_unload_unset(abi_plan_t *p, rules_rng_t *r, uint32_t place,
 void abi_make_declare_late(abi_plan_t *p, rules_rng_t *r, uint32_t place,
     bool bad);
 void abi_make_size_other(abi_plan_t *p, rules_rng_t *r, uint32_t place,
+    bool bad);
+void abi_make_unread(abi_plan_t *p, rules_rng_t *r, uint32_t place,
     bool bad);
 void abi_make_declare_stated(abi_plan_t *p, rules_rng_t *r, uint32_t place,
     bool bad);

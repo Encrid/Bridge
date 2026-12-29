@@ -6,6 +6,7 @@
 #include <stdlib.h>
 
 #include "block.h"
+#include "bridge_cut.h"
 
 static void release_shared(bridge_world_t *w)
 {
@@ -16,7 +17,7 @@ static void release_shared(bridge_world_t *w)
             w->backends[i].api.memory_release(w->backends[i].shared);
         i++;
     }
-    if (w->shared)
+    if (w->shared && !BRIDGE_CUT(shared_held))
         os_release(w->shared, w->shared_reserve);
 }
 

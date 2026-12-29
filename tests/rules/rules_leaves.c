@@ -4,6 +4,7 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "rules_kept.h"
@@ -23,6 +24,7 @@ constexpr uint32_t LEAVES_TERMS = 3;
 constexpr uint32_t LEAVES_OWN = 1;
 constexpr uint32_t LEAVES_ALL = 2 * LEAVES_ENTITIES;
 constexpr uint32_t LEAVES_WORDS = 5;
+constexpr uint32_t LEAVES_FULL = 64;
 
 static const char GOES[] = "pa:one@0.1.0";
 static const char STAYS[] = "pb:two@0.1.0";
@@ -121,6 +123,9 @@ static bool load_both(leaves_t *s, rules_rng_t *r)
         plan_add(&q, "f %s 4", NAMES[k + LEAVES_OWN]);
     plan_add(&q, "t 1 %u 20 4 pb:Bag { uint32_t v[5]; }",
         (uint32_t)BRIDGE_TOGGLE);
+    plan_add(&q, "t 1 %u 4 4 pb:Full { uint32_t v; }",
+        (uint32_t)BRIDGE_TOGGLE);
+    plan_add(&q, "s update %u.1.1 - -", LEAVES_TYPES + LEAVES_OWN + 1);
     for (uint32_t i = 0; i < LEAVES_WATCHERS; i++) {
         terms[0] = 0;
         for (uint32_t n = 0; n < s->k[i].terms; n++)
@@ -228,10 +233,59 @@ static void end_kept(leaves_t *s)
     }
 }
 
-/* New entities come after the unload, and each value stays as it was. */
+/*
+** The host takes an image, turns 1 half of the toggles off, and applies the
+** image. The system of the next phase runs before a barrier. It finds as many
+** bits on as the count says: docs/extern/bridge_abi.h.md, *Storage layouts*.
+*/
+static bool judge_applied(const leaves_t *s, bridge_edit_t *e, rules_try_t *t)
+{
+    static const uint32_t OFF = 0;
+    const rules_bytes_t was = rules_take(s->w.h.w, -1);
+    bool ok;
+
+    for (uint32_t i = 0; i < LEAVES_FULL / 2; i++) {
+        e[i].kind = BRIDGE_EDIT_TOGGLE;
+        e[i].value = &OFF;
+    }
+    ok = was.len > 0 && !bridge_write(s->w.h.w, STAYS, e, LEAVES_FULL / 2)
+        && !bridge_run_phase(s->w.h.w, "update")
+        && !bridge_apply_image(s->w.h.w, was.at, (uint64_t)was.len)
+        && !bridge_run_phase(s->w.h.w, "update");
+    free(was.at);
+    return (ok || kept_fail(t, "no phase after the image: %s",
+        plan_heard.error));
+}
+
+/*
+** As many entities as the bits of a word get a toggle that no other has. A
+** system then finds as many bits on as the count says, also after an image.
+*/
+static bool judge_full(const leaves_t *s, rules_try_t *t)
+{
+    static uint64_t ids[LEAVES_FULL];
+    static bridge_edit_t e[LEAVES_FULL];
+    const uint32_t type = plan_find_type(s->w.h.w, "pb:Full");
+
+    if (bridge_spawn(s->w.h.w, STAYS, ids, LEAVES_FULL))
+        return (kept_fail(t, "no ids: %s", plan_heard.error));
+    for (uint32_t i = 0; i < LEAVES_FULL; i++)
+        e[i] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, type, ids[i], ids };
+    if (bridge_write(s->w.h.w, STAYS, e, LEAVES_FULL)
+        || bridge_run_phase(s->w.h.w, "update"))
+        return (kept_fail(t, "no full table: %s", plan_heard.error));
+    return (judge_applied(s, e, t));
+}
+
+/*
+** The systems that stay find each toggle right after the unload. New entities
+** come then, and each value stays as it was.
+*/
 static bool judge_after(leaves_t *s, rules_rng_t *r, rules_try_t *t)
 {
     end_kept(s);
+    if (bridge_run_phase(s->w.h.w, "update"))
+        return (kept_fail(t, "no phase: %s", plan_heard.error));
     if (!judge_kept(s, LEAVES_ENTITIES, t))
         return (false);
     if (bridge_spawn(s->w.h.w, STAYS, s->ids, LEAVES_ENTITIES)
@@ -407,14 +461,15 @@ bool rules_leaves(rules_try_t *t)
     for (uint32_t i = 0; ok && i < 16; i++) {
         s = (leaves_t){ .w = { .wide = true, .set = set_keeps, .ud = &s } };
         draw(&s, &r);
-        ok = (load_both(&s, &r) && fill(&s, &r) && fill_bags(&s, 0, &r)) || kept_fail(t,
-            "no world: %s", plan_heard.error);
+        ok = (load_both(&s, &r) && fill(&s, &r) && fill_bags(&s, 0, &r))
+            || kept_fail(t, "no world: %s", plan_heard.error);
         plan_forget();
         ok = ok && (!bridge_unload(s.w.h.w, GOES) || kept_fail(t,
             "no unload: %s", plan_heard.error));
         for (uint32_t k = 0; ok && k < LEAVES_WATCHERS; k++)
             ok = judge(&s, k, twice, t);
-        ok = ok && judge_rest(&s, t) && judge_after(&s, &r, t);
+        ok = ok && judge_rest(&s, t) && judge_after(&s, &r, t)
+            && (i || judge_full(&s, t));
         plan_close(&s.w);
     }
     rules_need("an entity that an observer hears 2 times", twice[0]);

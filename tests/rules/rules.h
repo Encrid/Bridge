@@ -6,6 +6,8 @@
 #ifndef TEST_RULES_H
     #define TEST_RULES_H
 
+    #include <string.h>
+
     #include "host.h"
     #include "rules_inputs.h"
 
@@ -95,6 +97,12 @@ typedef struct {
 
 void rules_need(const char *what, uint64_t count);
 
+/*
+** A number of a seed for a choice of 2 or 4. The seeds whose worlds go back have
+** 2 as their last 2 bits, so those bits alone would give them 1 choice.
+*/
+uint32_t rules_turn(uint64_t seed);
+
 typedef uint32_t (*rules_area_fn_t)(const rules_entry_t **rules);
 
 uint32_t rules_area_image(const rules_entry_t **rules);
@@ -115,25 +123,61 @@ void rules_hear(void *ud, const bridge_record_t *r);
 int rules_open(rules_world_t *s, uint64_t seed, uint32_t count);
 int rules_open_with(rules_world_t *s, uint64_t seed, uint32_t count,
     void (*set)(host_t *h));
+int rules_load_shown(rules_world_t *s);
 void rules_find_types(rules_world_t *s);
 void rules_close(rules_world_t *s, rules_try_t *t);
 bool rules_took_all(rules_try_t *t, bool ok, bool lists);
 void rules_frame(rules_world_t *s);
+static inline uint32_t rules_u32(const uint8_t *at)
+{
+    uint32_t v;
+
+    memcpy(&v, at, sizeof(v));
+    return (v);
+}
+
 bool rules_join(rules_world_t *s, rules_bytes_t image, rules_try_t *t);
 void rules_advance(rules_world_t *s, rules_rng_t *r, int frames);
 void rules_spawn(rules_world_t *s, rules_rng_t *r);
 void rules_step(rules_world_t *s, rules_rng_t *r, bool each);
 
+bool kept_fail(rules_try_t *t, const char *format, ...);
+bool rules_reached(const rules_try_t *t, const char *part,
+    const char *const *names, const uint32_t *reached, uint32_t n);
 rules_bytes_t rules_take(bridge_world_t *w, int64_t since);
+bool rules_takes_own(bridge_world_t *w);
 bool rules_same(rules_bytes_t a, rules_bytes_t b, rules_try_t *t,
     const char *what);
+bool rules_has(bridge_world_t *w, rules_bytes_t image, uint8_t *room,
+    rules_try_t *t, const char *what);
 uint64_t rules_section(rules_bytes_t b, uint32_t id, uint64_t *at);
 uint32_t rules_find_section(rules_bytes_t b, uint64_t *at);
 uint32_t rules_count_sections(rules_bytes_t b);
+
+/*
+** The rest of a section. Past its end a read gives null, or 2 words of
+** UINT32_MAX, and the reader stays past: then no answer of it counts.
+*/
+typedef struct {
+    uint8_t *at;
+    uint64_t left;
+    bool past;
+} rules_read_t;
+
+rules_read_t rules_open_section(rules_bytes_t b, uint32_t id);
+void *rules_read(rules_read_t *r, uint64_t n);
+bool rules_read_words(rules_read_t *r, uint32_t v[2]);
+
+/* Both images have the section, with the same bytes. */
+bool rules_same_section(rules_bytes_t a, rules_bytes_t b, uint32_t id);
 uint64_t rules_hash(rules_bytes_t b);
 bool rules_read_index(rules_bytes_t d, rules_index_t *x);
 bool rules_read_space(rules_bytes_t d, rules_space_t *x);
 bool rules_page_changed(rules_bytes_t was, rules_bytes_t now, uint32_t page);
+
+/* A claim of each world that goes on by a delta: rules_inputs_delta.c. */
+void inputs_judge_delta(rules_bytes_t before, rules_bytes_t after,
+    rules_bytes_t delta);
 
 rules_bytes_t rules_guard(const uint8_t *at, int64_t len);
 void rules_unguard(rules_bytes_t b);

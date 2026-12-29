@@ -4,6 +4,7 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "rules_area_load.h"
@@ -16,6 +17,8 @@
 ** not fit in the arena is refused. An unload gives its share back, so that
 ** a later load takes those bytes. A refused reload does so too: a module that
 ** states all the rest of the arena loads after it, and 1 byte more is refused.
+** A share can have more ranges than the world has other places, and the world
+** takes its own image back then too.
 */
 
 static const char OLD[] = "game:ticker@0.1.0";
@@ -27,13 +30,16 @@ static const char LAST[] = "test:last@0.1.0";
 constexpr uint32_t RAL_ALLOC = 40;
 constexpr uint32_t RAL_NAMER = 32;
 
+/* 2 modules have more ranges together than a world of 64 types has places. */
+constexpr uint32_t RAL_RANGES = 100;
+
 enum { RAL_IN_PLACE, RAL_PAST, RAL_EXHAUSTED, RAL_SHRUNK, RAL_NO_FIT,
-    RAL_GIVEN, RAL_KINDS };
+    RAL_GIVEN, RAL_PARTED, RAL_KINDS };
 
 static const char *const KINDS[RAL_KINDS] = { "grows in place",
     "grows past a neighbour", "shares exhausted",
     "grows in place given back", "grows that do not fit",
-    "shares given back" };
+    "shares given back", "shares in many ranges" };
 
 typedef struct {
     uint32_t budget;
@@ -92,7 +98,7 @@ static bool check_share(host_t *h, const char *id, uint32_t want,
     for (int i = 0; i < n && i < (int)RAL_MOST; i++)
         if (rows[i].identity && !strcmp(rows[i].identity, id)
             && rows[i].persistent != want)
-            return (ral_why(t, "the share of '%s' is %llu, and the rule says "
+            return (kept_fail(t, "the share of '%s' is %llu, and the rule says "
                 "%u", id, (unsigned long long)rows[i].persistent, want));
     return (true);
 }
@@ -110,14 +116,14 @@ static bool try_rest(host_t *h, const ral_plan_t *p, rules_try_t *t)
 
     state(&a, REST, "chatty", rest + 1);
     if (!bridge_load(h->w, &a))
-        return (ral_why(t, "a share of %u bytes was taken, and %u are free",
+        return (kept_fail(t, "a share of %u bytes was taken, and %u are free",
             rest + 1, rest));
     state(&a, REST, "chatty", rest);
     if (bridge_load(h->w, &a))
-        return (ral_why(t, "a share of the %u free bytes was refused: %s",
+        return (kept_fail(t, "a share of the %u free bytes was refused: %s",
             rest, ral_last_error()));
     state(&a, LAST, "chatty", 0);
-    return ((!bridge_load(h->w, &a) || ral_why(t, "no share was refused: %s",
+    return ((!bridge_load(h->w, &a) || kept_fail(t, "no share was refused: %s",
         ral_last_error())) && check_share(h, LAST, 0, t));
 }
 
@@ -132,29 +138,29 @@ static bool grow(host_t *h, const ral_plan_t *p, rules_try_t *t)
 
     state(&a, OLD, "ticker", p->first);
     if (bridge_load(h->w, &a) || ral_frame(h->w))
-        return (ral_why(t, "the first load was refused: %s",
+        return (kept_fail(t, "the first load was refused: %s",
             ral_last_error()));
     state(&a, NAMER, "namer", RAL_NAMER);
     if (p->neighbour && bridge_load(h->w, &a))
-        return (ral_why(t, "the namer was refused: %s", ral_last_error()));
+        return (kept_fail(t, "the namer was refused: %s", ral_last_error()));
     state(&a, NEW, "ticker-alloc", get_next(p));
     rc = bridge_reload(h->w, &a, 1);
     if (rc != (taken ? 0 : 1))
-        return (ral_why(t, "the reload gave %d: %s", rc, ral_last_error()));
+        return (kept_fail(t, "the reload gave %d: %s", rc, ral_last_error()));
     if ((p->kind == RAL_EXHAUSTED || p->kind == RAL_SHRUNK)
         && !ral_count(nullptr, p->next ? "alloc: its persistent of"
         : "alloc: it stated that it keeps nothing"))
-        return (ral_why(t, "the reload was refused for another reason: %s",
+        return (kept_fail(t, "the reload was refused for another reason: %s",
             ral_last_error()));
     if (p->kind == RAL_NO_FIT && !ral_count(nullptr, "does not fit in the"))
-        return (ral_why(t, "the grow was refused for another reason: %s",
+        return (kept_fail(t, "the grow was refused for another reason: %s",
             ral_last_error()));
     ticks = ral_logs(runs, "tick", 0, nullptr);
     if (ral_frame(h->w) || ral_frame(h->w))
-        return (ral_why(t, "a frame after the reload was refused"));
+        return (kept_fail(t, "a frame after the reload was refused"));
     if (ral_logs(runs, "tick", UINT32_MAX, arg) != ticks + 2
         || arg[1] != (taken ? 10u : 1u))
-        return (ral_why(t, "'%s' did not tick on", runs));
+        return (kept_fail(t, "'%s' did not tick on", runs));
     return (check_share(h, runs, round8(taken ? p->next : p->first), t)
         && try_rest(h, p, t));
 }
@@ -170,18 +176,52 @@ static bool give_back(host_t *h, rules_rng_t *r, rules_try_t *t)
         return (false);
     state(&a, NAMER, "namer", 64);
     if (bridge_load(h->w, &a) || ral_frame(h->w))
-        return (ral_why(t, "the namer was refused: %s", ral_last_error()));
+        return (kept_fail(t, "the namer was refused: %s", ral_last_error()));
     state(&a, OLD, "ticker", want);
     if (early && !bridge_load(h->w, &a))
-        return (ral_why(t, "a share past the arena was taken"));
+        return (kept_fail(t, "a share past the arena was taken"));
     if (bridge_unload(h->w, NAMER))
-        return (ral_why(t, "the unload of the namer was refused"));
+        return (kept_fail(t, "the unload of the namer was refused"));
     if (bridge_load(h->w, &a))
-        return (ral_why(t, "a share of %u bytes was refused after the "
+        return (kept_fail(t, "a share of %u bytes was refused after the "
             "unload: %s", want, ral_last_error()));
     if (ral_frame(h->w))
-        return (ral_why(t, "a frame after the unload was refused"));
+        return (kept_fail(t, "a frame after the unload was refused"));
     return (check_share(h, OLD, want, t));
+}
+
+/*
+** Each of 2 modules grows past the other in turn, so each reload adds a range.
+** A reload of this module adds no system and a load adds 1, so no new world
+** takes the image.
+*/
+static bool part_share(host_t *h, rules_try_t *t)
+{
+    static const char *const ID[2] = { REST, LAST };
+    bridge_artifact_t a;
+    rules_bytes_t image;
+    bool ok = true;
+    int rc;
+
+    h->cfg.budget.persistent = 2 * 8 * RAL_RANGES;
+    inputs_meet(false);
+    if (!ral_create(h, t))
+        return (false);
+    for (uint32_t i = 0; ok && i < 2 * RAL_RANGES; i++) {
+        state(&a, ID[i % 2], "chatty", 8 * (1 + i / 2));
+        rc = i < 2 ? bridge_load(h->w, &a) : bridge_reload(h->w, &a, 1);
+        ok = !rc || kept_fail(t, "the range %u of '%s' was refused: %s", i / 2,
+            ID[i % 2], ral_last_error());
+    }
+    ok = ok && check_share(h, REST, 8 * RAL_RANGES, t)
+        && check_share(h, LAST, 8 * RAL_RANGES, t);
+    if (!ok)
+        return (false);
+    image = rules_take(h->w, -1);
+    ok = image.at && !bridge_apply_image(h->w, image.at, image.len);
+    free(image.at);
+    return (ok || kept_fail(t, "a world with %u ranges refuses its own image: "
+        "%s", 2 * RAL_RANGES, ral_last_error()));
 }
 
 static void plan(ral_plan_t *p, rules_rng_t *r, uint32_t trial)
@@ -226,6 +266,12 @@ bool rules_share(rules_try_t *t)
         ok = give_back(&h, &r, t);
         ral_close(&h);
         seen[RAL_GIVEN] += ok;
+    }
+    if (ok && t->seed == 1) {
+        ral_init(&h);
+        ok = part_share(&h, t);
+        ral_close(&h);
+        seen[RAL_PARTED] += ok;
     }
     if (ok)
         ral_reach("share", t, KINDS, seen, RAL_KINDS);

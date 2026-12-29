@@ -26,7 +26,7 @@
     return (r->index[index].generation == (uint32_t)(ch->id >> 32));
 }
 
-[[gnu::always_inline]] static inline bool count_dropped(storage_t *r,
+[[gnu::always_inline]] static inline void count_dropped(storage_t *r,
     module_t *m, uint64_t id)
 {
     uint32_t index = (uint32_t)id;
@@ -34,9 +34,8 @@
 
     if (!(folded & DROPPED)
         || r->index[index].generation != (uint32_t)(id >> 32))
-        return (false);
+        return;
     m->left[folded & SHORT ? 1 : 2 * ((folded & SHORT_REFS) != 0)]++;
-    return (true);
 }
 
 [[gnu::always_inline]] static inline void write_value(storage_t *r,
@@ -47,7 +46,7 @@
 
     if (ch->op == CHANGE_SKIPPED || ch->op == CHANGE_CLONE)
         return;
-    (void)count_dropped(r, m, ch->id);
+    count_dropped(r, m, ch->id);
     if (ch->op == CHANGE_DETACH && ch->c->type->kept == BRIDGE_TOGGLE
         && is_written(r, ch))
         turn_on(r, index, ch->c->type);
@@ -70,9 +69,10 @@
     bool lone = BRIDGE_CUT(storage_resize_dropped);
     bool live = is_alive(r, ch->id) | (cut & (index < r->high));
 
-    if (ch->c->type->kept != BRIDGE_SINGLETON
-        && !count_dropped(r, m, ch->id * !lone))
+    if (ch->c->type->kept != BRIDGE_SINGLETON) {
+        count_dropped(r, m, ch->id * !lone);
         m->skipped += !live && value >= m->queue + m->list_from + sizeof(*ch);
+    }
     m->left[3] += storage_resize(r, ch, value);
 }
 

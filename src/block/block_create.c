@@ -6,6 +6,7 @@
 #include <stdlib.h>
 
 #include "block.h"
+#include "bridge_cut.h"
 
 static int map_block(bridge_world_t *w, const block_layout_t *layout)
 {
@@ -51,14 +52,14 @@ static void set_limits(bridge_world_t *w, const bridge_budget_t *budget)
 
 static int make_storage(bridge_world_t *w)
 {
-    uint32_t room = w->tables + w->sparse_sets + w->max_types + 1;
+    uint32_t held = BRIDGE_CUT(gaps_of_types) ? 1 : 2;
+    uint32_t blocks = w->tables + w->sparse_sets + held * w->max_types;
 
-    w->column_space = (region_t){ .room = room, .len = w->columns_len };
-    w->column_space.gaps = malloc(room * sizeof(range_t));
+    w->column_space = (region_t){ .len = w->columns_len };
     w->arena_space = (region_t){ .len = w->arena_len };
-    if (bridge_lacks(w, w->column_space.gaps, "the list of what is free in "
-        "[budget] columns"))
-        return (1);
+    if (!region_make_room(&w->column_space, blocks))
+        return (bridge_lacks(w, nullptr, "the list of what is free in "
+            "[budget] columns"));
     if (!heap_make(&w->heap, w->heap_at, w->heap_len))
         return (bridge_lacks(w, nullptr, "the record of [budget] heap"));
     if (w->messages_len) {

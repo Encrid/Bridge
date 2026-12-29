@@ -5,6 +5,7 @@
 */
 #include "block.h"
 #include "bridge_cut.h"
+#include "bridge_ticks.h"
 
 static void stop_full(bridge_world_t *w, module_t *m, const char *list)
 {
@@ -30,13 +31,13 @@ void block_publish_all(bridge_world_t *w)
     module_t *m;
     const char *list;
 
-    block_sort_work(w);
     m = all ? w->modules : w->work;
     while (m) {
         list = nullptr;
         if (!m->stopped && !m->main && storage_publish(w->storage, m, &list))
             stop_full(w, m, list);
-        m->published += !m->main | BRIDGE_CUT(publish_worker);
+        m->published += (!m->main | BRIDGE_CUT(publish_worker))
+            * BRIDGE_PUBLISHES();
         m = all ? m->next : m->next_work;
     }
 }

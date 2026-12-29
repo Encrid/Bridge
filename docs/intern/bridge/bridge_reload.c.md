@@ -42,6 +42,7 @@ What a reload may change is what belongs to the instance.
 The new config brings the work limit, the memory limit, the timeouts, the log level and the three sizes of the private memory.
 It brings `spawns` and the grants too, and `persistent`, which only grows.
 A component that the new instance no longer declares goes as at an unload: `docs/intern/module/module_types.c.md`, *The policies at unload*.
+A type that this reload replaced and that nothing holds goes then: `docs/intern/module/module_replaced.c.md`.
 
 The settings are not seeded again, since after `init` the settings component is the state.
 If the new instance no longer declares the settings component, the record forgets it: its value went by its policy.
@@ -72,6 +73,6 @@ Else an entity that a waiting `clone` makes could die, or get a component, befor
 | --- | --- |
 | `reload_retire` | Takes the systems of the old instance out of storage. Without `BACKEND_SIDE_BY_SIDE`, it also shuts the old instance down and destroys it. |
 | `find_config` | Finds the settings component among the types of the new instance, by its name. Forgets it if the new instance no longer declares it. |
-| `reload_swap` | Puts the new record where the old one was, and notes it on the work list. Releases what the new instance no longer declares, and discards the old record. |
+| `reload_swap` | Puts the new record where the old one was, and notes it and its workers on the work list. Releases what the new instance no longer declares, and discards the old record. |
 | `start_new` | Starts the new instance with `reload`, builds the schedule again, and moves the rows. 1, with why in the reload, if one fails. |
 | `bridge_reload_now` | Reloads a module. 0 if the new instance and the world run, and 1 if not. |

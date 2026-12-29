@@ -357,16 +357,95 @@ static enum failing_step step(failing_t *s, rules_rng_t *r, int *got)
     return (DID_RUN);
 }
 
+/*
+** A system fails until its module stops, and the world takes back its image of
+** before. The module runs again, and no barrier stops it for the old failures.
+*/
+static bool take_back(rules_rng_t *r, rules_try_t *t)
+{
+    static const char *const FAILS[3] = { "r 0 0 1,0", "r 0 0 1,1,0",
+        "r 0 0 1,1,1,0" };
+    const uint32_t most = 1 + rules_below(r, 3);
+    const plan_module_t m = { .identity = IDENTITIES[0], .file = FILES[0][0],
+        .failures = most };
+    plan_world_t w = { .gap = BRIDGE_NONE };
+    rules_bytes_t b = {};
+    plan_t p = {};
+    bool ok;
+
+    plan_add(&p, "t 1 1 4 4 pa:T0 { uint32_t v; }");
+    plan_add(&p, "s update - - -");
+    plan_add(&p, "%s", FAILS[most - 1]);
+    ok = !plan_open(&w) && !plan_load(&w, &p, &m);
+    if (ok)
+        b = rules_take(w.h.w, -1);
+    for (uint32_t i = 0; ok && i < most; i++)
+        ok = !bridge_run_phase(w.h.w, "update");
+    ok = ok && plan_said("' reached its max_system_failures")
+        && !bridge_apply_image(w.h.w, b.at, (uint64_t)b.len);
+    plan_forget();
+    ok = ok && !bridge_run_phase(w.h.w, "update")
+        && plan_count_said("ran", IDENTITIES[0]) == 1
+        && !plan_said("is stopped");
+    plan_close(&w);
+    free(b.at);
+    return (ok || kept_fail(t, "a module that stopped at %u failures does "
+        "not run on after an image of before: %s", most, plan_heard.error));
+}
+
+/* Loads a module whose observer queues a change and then stops it. */
+static bool load_leaver(plan_world_t *w, uint32_t peer)
+{
+    const plan_module_t m = { .identity = IDENTITIES[0],
+        .file = FILES[peer][0], .failures = 1 };
+    plan_t p = {};
+
+    plan_add(&p, "t 1 1 4 4 pa:T0 { uint32_t v; }");
+    plan_add(&p, "o %u 0.1.1 - 0 -", (uint32_t)BRIDGE_ON_ATTACH);
+    plan_add(&p, "c 6 1 %u,0,0,0,%u,1,0,7", PLAYED_SPAWN, PLAYED_ATTACH);
+    plan_add(&p, "c 2 1 %u,1,0,0", PLAYED_DETACH);
+    plan_add(&p, "r 2 2 1");
+    *w = (plan_world_t){};
+    return (!plan_open(w) && !plan_load(w, &p, &m));
+}
+
+/*
+** A module stops while a change waits. A new world takes the image, and the
+** shutdown there finds the room of changes that is left.
+*/
+static bool leave_queue(rules_try_t *t)
+{
+    plan_world_t w[2];
+    rules_bytes_t b = {};
+    const bool opens[2] = { load_leaver(&w[0], 0), load_leaver(&w[1], 1) };
+    bool ok = opens[0] && opens[1]
+        && plan_is_stopped(w[0].h.w, IDENTITIES[0]);
+
+    ok = ok && !bridge_run_phase(w[1].h.w, "update");
+    if (ok)
+        b = rules_take(w[0].h.w, -1);
+    ok = ok && !bridge_apply_image(w[1].h.w, b.at, (uint64_t)b.len);
+    free(b.at);
+    plan_close(&w[0]);
+    plan_close(&w[1]);
+    return (ok || kept_fail(t, "a module does not stop with its queue: %s",
+        plan_heard.error));
+}
+
 bool rules_failing(rules_try_t *t)
 {
     static failing_t s;
+    static uint64_t messages;
     static const char *const NAMES[DID_ALL] = { "phases", "spawns", "writes",
         "loads", "reloads", "unloads" };
     rules_rng_t r = { t->seed * 0x9e3779b97f4a7c15ull + 83 };
     enum failing_step last = DID_ALL;
+    const uint64_t before = kept_count_messages();
     bool ok = open_world(&s, &r, t);
     int got = 0;
 
+    /* A call can write a reference to an entity that went before. */
+    inputs_name_dead();
     for (uint32_t i = 0; ok && i < FAILING_STEPS; i++) {
         plan_forget();
         last = step(&s, &r, &got);
@@ -380,6 +459,9 @@ bool rules_failing(rules_try_t *t)
                 (unsigned long long)t->seed, i, NAMES[last], got);
     }
     plan_close(&s.w);
+    ok = ok && take_back(&r, t) && leave_queue(t);
+    messages += kept_count_messages() - before;
+    rules_need("messages in an image that a peer takes", messages);
     for (uint32_t i = 0; i < DID_ALL; i++)
         printf("failing: seed %llu: %u %s, %u refused\n",
             (unsigned long long)t->seed, s.did[i], NAMES[i], s.failed[i]);
