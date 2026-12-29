@@ -37,11 +37,12 @@ static model_trigger_t read_trigger(const model_t *m, const plan_record_t *k,
     return (one);
 }
 
-/* Tells if the trigger said is the one that the model has. */
+/* Tells if the trigger said is the one that the model has. A name can fade. */
 static bool is_same(const model_trigger_t *has, const model_trigger_t *said)
 {
     return (has->e == said->e && has->events == said->events
-        && has->held == said->held && has->value == said->value);
+        && has->held == said->held && (has->value == said->value
+        || (has->fades && !said->value)));
 }
 
 /* Puts the loose trigger that is one at the place n, if there is one. */
@@ -59,25 +60,49 @@ static void put_loose(model_watcher_t *k, uint32_t n,
     }
 }
 
+/* Whether the world has fewer triggers of an entity from here than the model. */
+static bool is_told_less(const model_t *m, const model_watcher_t *k,
+    uint32_t n, uint32_t at, const char *text)
+{
+    const plan_record_t *said = model_find_record(&at, text);
+    const uint32_t index = (uint32_t)m->made[k->told[n].e];
+    uint32_t told = 0;
+    uint32_t want = 0;
+
+    for (uint32_t i = n + 1; i < k->told_count; i++)
+        want += k->told[i].e == k->told[n].e;
+    while (said) {
+        told += said->arg[1] == index;
+        said = model_find_record(&at, text);
+    }
+    return (told < want);
+}
+
 /*
 ** Bridge makes 1 trigger of 2 that follow one another, of 1 entity. The order
-** of the loose ones is not known before, so they join here.
+** of the loose ones is not known before, so they join here. 2 that are the same
+** join only if the world has fewer: a list can span 2 barriers.
 */
-static void join_next(model_watcher_t *k, uint32_t n,
-    const model_trigger_t *one)
+static void join_next(const model_t *m, model_watcher_t *k, uint32_t n,
+    const model_trigger_t *one, uint32_t at, const char *text)
 {
     model_trigger_t *to = &k->told[n];
     uint32_t i = n + 1;
+    bool next = true;
 
     while (i < k->told_count && (k->told[i].e != to->e
-        || !(to->loose || k->told[i].loose)))
+        || !(to->loose || k->told[i].loose))) {
+        next = next && k->told[i].e != to->e;
         i++;
-    if (i >= k->told_count || to->e != one->e || is_same(to, one)
+    }
+    if (i >= k->told_count || to->e != one->e || (is_same(to, one)
+        && !(next && is_told_less(m, k, n, at, text)))
         || (to->events | k->told[i].events) != one->events)
         return;
     to->events = one->events;
     to->held = k->told[i].held ? k->told[i].held : to->held;
     to->value = k->told[i].held ? k->told[i].value : to->value;
+    to->fades = k->told[i].held ? k->told[i].fades : to->fades;
     k->told_count--;
     memmove(&k->told[i], &k->told[i + 1], (k->told_count - i)
         * sizeof(*k->told));
@@ -100,7 +125,7 @@ bool model_judge_told(model_t *m, uint32_t i, rules_try_t *t)
                 k->told_count));
         one = read_trigger(m, said, text[5]);
         put_loose(k, n, &one);
-        join_next(k, n, &one);
+        join_next(m, k, n, &one, at, text);
         if (!is_same(&k->told[n], &one))
             return (kept_fail(t, "'%s' at %u: entity %u, events %u, held %u, "
                 "value %u, and the model %u, %u, %u, %u", text, n, one.e,

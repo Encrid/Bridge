@@ -90,7 +90,8 @@ static bool is_within(const model_t *m, const model_entity_t *a,
 /*
 ** The first field of the first value clears, and names a dead entity. The
 ** barrier writes 0 to it before the cascades of an entity whose references
-** it changed.
+** it changed. If the change only took references, it writes 0 or not, by the
+** order of those from before.
 */
 static bool is_blank(const model_t *m, const model_watcher_t *k, uint32_t e)
 {
@@ -131,8 +132,10 @@ static void tell_one(model_t *m, model_watcher_t *k, uint32_t n, bool late)
         late ? 0 : m->attached[e]);
     if (one.events & BRIDGE_ON_LEAVE)
         one.value = get_removed(m, k, was, &one.held);
-    if (one.held && late && is_blank(m, k, e))
-        one.value = 0;
+    if (one.held && late && is_blank(m, k, e)) {
+        one.fades = is_within(m, &m->mid[e], &m->was[e]);
+        one.value *= one.fades;
+    }
     if (!one.events)
         return;
     if (last && last->e == e && !late && !last->loose) {
