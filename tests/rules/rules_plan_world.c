@@ -51,7 +51,7 @@ void plan_drop_libraries(void)
 void plan_turn_libraries(enum plan_slot slot, bool back)
 {
     static const char *const FILES[] = { "planned", "planned-two",
-        "planned-three", "planned-four", "sliced-get",
+        "planned-three", "planned-four", "planned-five", "sliced-get",
         "shown", "queued" };
     bridge_artifact_t a;
 
@@ -127,6 +127,7 @@ int plan_open(plan_world_t *p)
     plan_room.all += p->wide && p->roomy;
     plan_room.wide += p->wide && p->roomy && plan_room.vast;
     host_init(&p->h);
+    plan_heard.full[0] = '\0';
     p->h.cfg.order = p->order;
     p->h.cfg.order_count = p->order_count;
     p->h.cfg.observer_passes = p->passes ? p->passes : 1;

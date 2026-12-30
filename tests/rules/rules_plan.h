@@ -45,7 +45,8 @@
 **   "carried" with the count of the entities that have the first type. With
 **   l 3, it says "owned" with the owned ranges and the sum of their bytes.
 **   With l 8, it says "seen" with a digest of each value that its query gives.
-**   With l 7, shutdown says that. With l 4, init and each system say "head" with the size of the header,
+**   With l 7, shutdown says that. With l 9, shutdown says "worth" with how
+**   many rows have a column of the first type, and the sum of their values. With l 4, init and each system say "head" with the size of the header,
 **   and the slice and 65536 times the slices that follow it, and "given" with
 **   the place and the count of the settings. Init says "word" with some
 **   places of the header too, and what is there.
@@ -78,7 +79,9 @@
 **   shutdown end: tests/modules/planned_end.c.
 ** - n <skips>: the systems of the letter s after it are skipped while they
 **   are idle, 1, or not, 0, or destroy what they walk, 2. With 3, each slice
-**   destroys its part of that.
+**   destroys its part of that. With 4 <count> <bytes> <bits>, an exclusive
+**   system makes so many entities, and says "grown":
+**   tests/modules/planned_grow.c.
 ** - m <bytes> <writes>: takes the bytes of the share, and writes 1 in each. If
 **   writes is 1, the system sa writes 4 to 7 of them at each run.
 ** - w <at> <count> <flips>: at each run, the system sa writes the count of the
@@ -127,6 +130,7 @@ typedef struct {
     uint32_t count;
     char error[PLAN_LINE];
     uint32_t strange;
+    char full[64];
 } plan_heard_t;
 
 typedef struct {

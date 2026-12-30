@@ -5,11 +5,30 @@
 */
 #include <stdarg.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "rules_plan.h"
 
 plan_heard_t plan_heard;
+
+/*
+** Whether a record tells of a module that sees no row where rows are. That is
+** right only after the record of a shutdown whose spans have no room.
+*/
+static bool is_blind(const bridge_record_t *r)
+{
+    static const char FULL[] = "for all that its shutdown can read";
+    char *full = plan_heard.full;
+    const char *who = r->identity ? r->identity : "";
+
+    if (strncmp(full, who, sizeof(plan_heard.full) - 1))
+        full[0] = '\0';
+    for (size_t i = 0; i + sizeof(FULL) <= r->len + 1; i++)
+        if (!memcmp(r->text + i, FULL, sizeof(FULL) - 1))
+            snprintf(full, sizeof(plan_heard.full), "%s", who);
+    return (r->len == 6 && !memcmp(r->text, "unseen", 6) && !full[0]);
+}
 
 /* Keeps each record, and the text of the last error, for the rule. */
 void plan_hear([[maybe_unused]] void *ud, const bridge_record_t *r)
@@ -21,6 +40,7 @@ void plan_hear([[maybe_unused]] void *ud, const bridge_record_t *r)
             (int)r->len, r->text);
     plan_heard.strange += r->len == 14 && !memcmp(r->text, "strange memory",
         14);
+    plan_heard.strange += is_blind(r);
     if (plan_heard.count >= PLAN_HEARD)
         return;
     *k = (plan_record_t){ .arg = { r->arg[0], r->arg[1] }, .place = r->place,
@@ -111,11 +131,20 @@ bool plan_read_missing(const char *text, char *name, size_t len)
 void plan_add(plan_t *p, const char *format, ...)
 {
     va_list ap;
+    int len;
 
-    if (p->count >= PLAN_LINES)
-        return;
+    if (p->count >= PLAN_LINES) {
+        printf("a plan has more than %u lines\n", PLAN_LINES);
+        (void)fflush(stdout);
+        abort();
+    }
     va_start(ap, format);
-    vsnprintf(p->lines[p->count], PLAN_LINE, format, ap);
+    len = vsnprintf(p->lines[p->count], PLAN_LINE, format, ap);
     va_end(ap);
+    if (len >= (int)PLAN_LINE) {
+        printf("a line of a plan has more than %u bytes\n", PLAN_LINE);
+        (void)fflush(stdout);
+        abort();
+    }
     p->count++;
 }
