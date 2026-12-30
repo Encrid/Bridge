@@ -137,6 +137,7 @@ bool rules_kept_deleted(uint32_t turn, rules_rng_t *r, uint32_t *left,
 bool rules_strayed(rules_try_t *t);
 bool rules_clone(rules_try_t *t);
 bool rules_guest(rules_try_t *t);
+bool kept_guest_queue(rules_try_t *t);
 bool rules_memory(rules_try_t *t);
 bool rules_ranges(rules_try_t *t);
 bool rules_placed(rules_try_t *t);
