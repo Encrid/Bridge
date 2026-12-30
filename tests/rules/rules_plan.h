@@ -69,12 +69,10 @@
 ** - k <phase> <run> <terms> <before> <changes>: a system in order, of a kind
 **   of enum bridge_run. It says "ran" as the system of the letter s.
 ** - d <kind> <on_unload> <storage> <on_destroy> <on_clone> <size> <align>
-**   <zero> <name> <descriptor>: a type whose numbers go over as they are.
-**   The byte of the name before the place zero is 0, if that is not 0. The
-**   name "-" is an empty one.
-** - e <entry> <delta> <stated> <slot> <id> <at> <len> <at 2> <len 2>
-**   <extra> <name>: 1 call of an entry, with places that can be wrong:
-**   tests/modules/planned_call_raw.c. The first run of ca makes them again.
+**   <name> <descriptor>: a type whose numbers go over as they are.
+** - e <entry> <slot> <id> <len> <extra> <name>: 1 call of an entry:
+**   tests/modules/planned_call_raw.c. The first run of ca makes them again. An
+**   id of 3 or more is one that the letter i kept, from its first one on.
 ** - z <token> <first> <last> <index> <generation>: how init or reload, and
 **   shutdown end: tests/modules/planned_end.c.
 ** - n <skips>: the systems of the letter s after it are skipped while they

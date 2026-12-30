@@ -11,7 +11,7 @@
 constexpr uint32_t ABI_STEPS = 16;
 constexpr uint32_t ABI_WORDS = 16;
 constexpr uint32_t ABI_BLOBS = 32;
-constexpr uint32_t ABI_BYTES = 64;
+constexpr uint32_t ABI_BYTES = 128;
 constexpr uint32_t ABI_SCRATCH = 16384;
 constexpr uint32_t ABI_SCRATCH_AT = 152;
 static_assert(ABI_SCRATCH_AT == BRIDGE_HEADER_SPLIT);
@@ -71,7 +71,7 @@ typedef struct {
     bool kept;
     bool writes;
     bool insists;
-    char name[48];
+    char name[128];
     char why[256];
 } abi_plan_t;
 

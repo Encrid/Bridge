@@ -21,7 +21,7 @@ void abi_make_storage_message(abi_plan_t *p, rules_rng_t *r,
     if (bad) {
         d.storage = BRIDGE_MESSAGE;
         abi_why(p, ABI_AT_LOAD, "type '%s' is stated as a message here, and "
-            "it was declared as a table. It is also declared by "
+            "it was declared as a table. It is also used by "
             "'plan:anchor@0.1.0'", p->name);
     }
     (void)abi_declare_plan(p, &d, 0);

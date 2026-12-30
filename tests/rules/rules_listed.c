@@ -11,6 +11,15 @@
 const char *const LISTED_NAMES[LISTED_MODULES] = { "pa:one@0.1.0",
     "pb:two@0.1.0", "pc:three@0.1.0" };
 
+const listed_stated_t LISTED_TYPE[LISTED_TYPES] = {
+    { BRIDGE_STRUCT, BRIDGE_TABLE, 4, 4, "{ uint32_t v; }", false, true },
+    { BRIDGE_STRUCT, BRIDGE_TABLE, 16, 8,
+        "{ bridge_ref_clear_t a; bridge_ref_cascade_t b; }", true, false },
+    { BRIDGE_STRUCT, BRIDGE_MESSAGE, 2, 2, "{ uint16_t v; }", false, false },
+    { BRIDGE_TAG, BRIDGE_TOGGLE, 0, 1, "", true, true },
+    { BRIDGE_ENUM, BRIDGE_TABLE, 4, 4, "uint32_t { A = 1 }", false, false }
+};
+
 /* 2 modules of 1 file share its statics, so each has a file of its own. */
 static const char *const FILES[LISTED_MODULES] = { "planned", "planned-two",
     "planned-three" };
@@ -105,33 +114,83 @@ static void drop_systems(listed_t *l, uint32_t module)
     l->count = kept;
 }
 
-/* A system or an observer of 1 module: its before names earlier ones. */
+/*
+** The operator of term i: docs/extern/bridge_abi.h.md, *bridge_term_t*. A group of
+** BRIDGE_OR has 2 terms or more, a target term follows a term of references, and
+** only a system with no target term has one of BRIDGE_CHANGED.
+*/
+static uint32_t draw_oper(listed_t *l, const listed_system_t *s, uint32_t i)
+{
+    static const uint32_t FIRST[4] = { BRIDGE_AND, BRIDGE_AND, BRIDGE_OR,
+        BRIDGE_CHANGED };
+    static const uint32_t NEXT[3] = { BRIDGE_AND, BRIDGE_NOT,
+        BRIDGE_OPTIONAL };
+    const listed_term_t *last = i ? &s->term[i - 1] : nullptr;
+    const uint32_t kind = rules_below(&l->r, 4);
+
+    if (!i)
+        return (FIRST[s->observer ? kind % 3 : kind]
+            == BRIDGE_OR && s->terms < 2 ? (uint32_t)BRIDGE_AND
+            : FIRST[s->observer ? kind % 3 : kind]);
+    if (last->oper == BRIDGE_OR && (i == 1 || kind))
+        return (BRIDGE_OR);
+    if (!s->observer && i == 1 && last->oper == BRIDGE_AND
+        && last->type == LISTED_LINK && kind)
+        return (kind % 2 ? BRIDGE_TARGET_AND : BRIDGE_TARGET_NOT);
+    return (NEXT[kind % 3]);
+}
+
+/* An observer of a message hears it alone, with 1 term. */
+static void draw_terms(listed_t *l, listed_system_t *s)
+{
+    static const uint32_t TYPES[3] = { LISTED_VALUE, LISTED_LINK,
+        LISTED_MARK };
+
+    s->events = !s->observer ? 0 : rules_below(&l->r, 4)
+        ? 1 + rules_below(&l->r, 7) : (uint32_t)BRIDGE_ON_MESSAGE;
+    s->terms = s->events == BRIDGE_ON_MESSAGE ? 1 : s->observer
+        + rules_below(&l->r, LISTED_TERMS + 1 - s->observer);
+    for (uint32_t i = 0; i < s->terms; i++) {
+        listed_term_t *m = &s->term[i];
+
+        m->oper = draw_oper(l, s, i);
+        m->type = s->events == BRIDGE_ON_MESSAGE ? (uint32_t)LISTED_NEWS
+            : TYPES[rules_below(&l->r, 3)];
+        m->access = m->type == LISTED_VALUE && l->writes
+            && rules_below(&l->r, 2)
+            ? BRIDGE_WRITE : BRIDGE_READ;
+        m->field = m->oper >= BRIDGE_TARGET_AND ? rules_below(&l->r, 2) : 0;
+    }
+    if (s->events == BRIDGE_ON_MESSAGE)
+        s->term[0].oper = BRIDGE_AND;
+}
+
+/*
+** A system or an observer of 1 module: its before names earlier ones, and each one
+** if the module writes.
+*/
 static void draw_one(listed_t *l, plan_t *p, listed_system_t *s,
     const listed_system_t *own, uint32_t count)
 {
-    static const uint32_t OPERS[3] = { BRIDGE_AND, BRIDGE_NOT,
-        BRIDGE_OPTIONAL };
     char terms[48] = "";
     char before[48] = "";
 
     s->phase = rules_below(&l->r, 2);
-    s->terms = s->observer + rules_below(&l->r, LISTED_TERMS + 1
-        - s->observer);
-    for (uint32_t i = 0; i < s->terms; i++) {
-        s->oper[i] = i ? OPERS[rules_below(&l->r, 3)] : BRIDGE_AND;
+    draw_terms(l, s);
+    for (uint32_t i = 0; i < s->terms; i++)
         snprintf(terms + strlen(terms), sizeof(terms) - strlen(terms),
-            "%s%u.1.%u", i ? "," : "", i, s->oper[i]);
-    }
+            "%s%u.%u.%u", i ? "," : "", s->term[i].type, s->term[i].access,
+            s->term[i].oper + 16 * s->term[i].field);
     for (uint32_t i = 0; i < count; i++)
-        if (own[i].observer == s->observer && rules_below(&l->r, 2)
-            && (s->observer || own[i].phase == s->phase)) {
+        if (own[i].observer == s->observer && (rules_below(&l->r, 2)
+            || l->writes) && (s->observer || own[i].phase == s->phase)) {
             s->before |= 1u << own[i].slot;
             snprintf(before + strlen(before), sizeof(before)
                 - strlen(before), "%s%u", before[0] ? "," : "",
                 own[i].slot);
         }
     if (s->observer)
-        plan_add(p, "o %u %s %s - -", (uint32_t)BRIDGE_ON_ATTACH, terms,
+        plan_add(p, "o %u %s %s - -", s->events, terms,
             before[0] ? before : "-");
     else
         plan_add(p, "s %s %s %s -", PHASES[s->phase], terms[0] ? terms
@@ -148,9 +207,14 @@ static bool load(listed_t *l, uint32_t module, rules_try_t *t)
     uint32_t slots[2] = {};
     plan_t p = {};
 
-    for (uint32_t i = 0; i < LISTED_TERMS; i++)
-        plan_add(&p, "t 1 1 4 4 p%c:T%u { uint32_t v; }",
-            LISTED_NAMES[module][1], i);
+    for (uint32_t i = 0; i < LISTED_TYPES; i++) {
+        const listed_stated_t *c = &LISTED_TYPE[i];
+
+        plan_add(&p, "t %u %u %u %u p%c:T%u %s", (uint32_t)c->kind + 8
+            * c->keeps + 16 * c->skips, (uint32_t)c->storage, c->size,
+            c->align, LISTED_NAMES[module][1], i, c->desc);
+    }
+    l->writes = rules_below(&l->r, 2);
     for (uint32_t i = 0; i < count; i++) {
         listed_system_t *s = &own[i];
 
@@ -289,7 +353,7 @@ bool rules_listed(rules_try_t *t)
     l.r.state = t->seed * 0x9e3779b97f4a7c15ull + 79;
     l.deaf = t->flag && !strcmp(t->flag, "deaf");
     l.still = t->flag && !strcmp(t->flag, "still");
-    l.w = (plan_world_t){ .profile = true };
+    l.w = (plan_world_t){ .profile = true, .wide = true };
     ok = !plan_open(&l.w) || kept_fail(t, "no world: %s", plan_heard.error);
     for (uint32_t i = 0; ok && i < LISTED_STEPS; i++)
         ok = (i ? step(&l, t) : load(&l, rules_below(&l.r, LISTED_MODULES), t))

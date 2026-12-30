@@ -42,6 +42,15 @@ static bool judge_room(const char *what, int got, uint32_t count, int max,
         got, count));
 }
 
+static bool is_listed(const listed_t *l, uint32_t module)
+{
+    uint32_t i = 0;
+
+    while (i < l->module_count && l->modules[i] != module)
+        i++;
+    return (i < l->module_count);
+}
+
 static uint32_t count_own(const listed_t *l, uint32_t module, bool observer)
 {
     uint32_t n = 0;
@@ -89,8 +98,7 @@ static bool is_row(const listed_system_t *s, const bridge_system_row_t *row)
 
     return (!strcmp(row->identity, LISTED_NAMES[s->module])
         && !strcmp(row->name, name) && row->slices == 1
-        && row->terms == s->terms && row->events == (s->observer
-            ? (uint32_t)BRIDGE_ON_ATTACH : 0) && (s->observer ? !row->phase
+        && row->terms == s->terms && row->events == s->events && (s->observer ? !row->phase
             : row->phase && !strcmp(row->phase, PHASES[s->phase])));
 }
 
@@ -181,14 +189,19 @@ static bool judge_system(listed_t *l, uint32_t i, rules_try_t *t)
         sizeof(*room.term), t))
         return (false);
     for (int k = 0; k < max && k < got; k++) {
+        const listed_term_t *m = &s->term[k];
         const char name[6] = { 'p', LISTED_NAMES[s->module][1], ':', 'T',
-            (char)('0' + k) };
+            (char)('0' + m->type) };
+        const bool not = m->oper == BRIDGE_NOT
+            || m->oper == BRIDGE_TARGET_NOT;
 
         if (room.term[k].type != plan_find_type(l->w.h.w, name)
-            || room.term[k].access != BRIDGE_READ || room.term[k].pad
-            || room.term[k].oper != s->oper[k])
-            return (kept_fail(t, "term %d of system %u is of type %u", k, i,
-                room.term[k].type));
+            || room.term[k].access != (not ? BRIDGE_READ : m->access)
+            || room.term[k].pad || room.term[k].oper != m->oper)
+            return (kept_fail(t, "term %d of system %u is %u.%u.%u, and not "
+                "%s.%u.%u", k, i, room.term[k].type,
+                (uint32_t)room.term[k].access, (uint32_t)room.term[k].oper,
+                name, m->access, m->oper));
     }
     if (bridge_system_on(l->w.h.w, i) != !s->off)
         return (kept_fail(t, "system %u is %s", i, s->off ? "on" : "off"));
@@ -230,6 +243,33 @@ static bool names_none(const listed_t *l, uint32_t count, rules_try_t *t)
         "type %u: %s", count, count, plan_heard.error));
 }
 
+/*
+** The types are in the order of the bytes of their names. So the place of one
+** tells its module, and which type of it.
+*/
+static bool is_stated(const listed_t *l, uint32_t place)
+{
+    const bridge_description_t *d = (const void *)room.bytes;
+    const bridge_declared_t *is = &d->declaration;
+    const listed_stated_t *c = &LISTED_TYPE[place % LISTED_TYPES];
+    uint32_t skip = place / LISTED_TYPES;
+    uint32_t module = 0;
+    char name[8];
+
+    while (!is_listed(l, module) || skip--)
+        module++;
+    snprintf(name, sizeof(name), "p%c:T%u", LISTED_NAMES[module][1],
+        place % LISTED_TYPES);
+    return (is->kind == c->kind && is->storage == c->storage
+        && is->size == c->size && is->align == c->align
+        && is->on_destroy == (c->keeps ? BRIDGE_ON_DESTROY_KEEP
+        : BRIDGE_ON_DESTROY_REMOVE) && d->on_clone == (c->skips
+        ? BRIDGE_ON_CLONE_SKIP : BRIDGE_ON_CLONE_COPY)
+        && is->name_len == strlen(name) && !memcmp(room.bytes + is->name,
+        name, is->name_len) && is->desc_len == strlen(c->desc)
+        && !memcmp(room.bytes + is->desc, c->desc, is->desc_len));
+}
+
 /* Each type by its place and by its name, with a room and without one. */
 bool listed_judge_types(listed_t *l, rules_try_t *t)
 {
@@ -238,7 +278,7 @@ bool listed_judge_types(listed_t *l, rules_try_t *t)
     const int count = bridge_count_types(w);
     char name[16];
 
-    for (uint32_t i = 0; i < l->module_count * LISTED_TERMS; i++) {
+    for (uint32_t i = 0; i < l->module_count * LISTED_TYPES; i++) {
         int64_t len = bridge_describe(w, nullptr, i, (bridge_buffer_t){});
         const uint64_t small = rules_below(&l->r, (uint32_t)len);
 
@@ -250,6 +290,9 @@ bool listed_judge_types(listed_t *l, rules_try_t *t)
             room.bytes, (uint64_t)len }) != len || room.bytes[len] != FILL)
             return (kept_fail(t, "type %u has %lld bytes", i,
                 (long long)len));
+        if (!is_stated(l, i))
+            return (kept_fail(t, "type %u of the list is not as its module "
+                "stated it", i));
         snprintf(name, sizeof(name), "%.*s", (int)d->declaration.name_len,
             (const char *)room.bytes + d->declaration.name);
         if (bridge_describe(w, name, UINT32_MAX, (bridge_buffer_t){}) != len

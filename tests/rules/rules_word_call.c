@@ -21,9 +21,11 @@ static int64_t add_value(word_plan_t *q, const void *at, uint32_t len)
     return (abi_blob(&q->p, at, len));
 }
 
+/* The changes have room for this 1. */
 void word_make_attach(word_plan_t *q, rules_rng_t *r)
 {
     spawn(q, r, 1u << WORD_NOTE | 1u << WORD_ONE | 1u << WORD_MUTE);
+    q->p.changes = BRIDGE_CHANGE_BYTES(sizeof(VALUE));
     word_add(q, 1, (int64_t[4]){ ABI_ATTACH, ABI_LAST_ID, q->slot[WORD_POS],
         add_value(q, VALUE, sizeof(VALUE)) }, 4);
 }

@@ -7,11 +7,15 @@
 
 #include "rules_word.h"
 
+/* The name has 9 bytes, or as many as a name can have. */
 static void declare(word_plan_t *q, rules_rng_t *r, abi_decl_t d,
     uint32_t types)
 {
+    const int more = rules_below(r, 4) ? 0 : 118;
+
     word_base(q, r, types);
-    snprintf(q->p.name, sizeof(q->p.name), "plan:New%u", rules_below(r, 4));
+    snprintf(q->p.name, sizeof(q->p.name), "plan:New%0*u", more + 1,
+        rules_below(r, 4));
     d.name = q->p.name;
     (void)abi_declare_plan(&q->p, &d, 0);
     q->blob = q->p.blob_count - 1;
@@ -20,6 +24,17 @@ static void declare(word_plan_t *q, rules_rng_t *r, abi_decl_t d,
 void word_make_struct(word_plan_t *q, rules_rng_t *r)
 {
     declare(q, r, abi_pos(""), 0);
+}
+
+/* As many bytes as a list of 2 of plan:Ref, which holds references. */
+void word_make_nested(word_plan_t *q, rules_rng_t *r)
+{
+    abi_decl_t d = abi_pos("");
+
+    d.size = 40;
+    d.align = 8;
+    d.desc = "{ uint64_t a[5]; }";
+    declare(q, r, d, 1u << WORD_REF);
 }
 
 void word_make_tag(word_plan_t *q, rules_rng_t *r)
@@ -90,13 +105,25 @@ void word_make_text(word_plan_t *q, rules_rng_t *r)
     declare(q, r, d, 0);
 }
 
+void word_make_cascade(word_plan_t *q, rules_rng_t *r)
+{
+    abi_decl_t d = abi_pos("");
+
+    d.align = 8;
+    d.desc = "{ bridge_ref_cascade_t a; }";
+    declare(q, r, d, 0);
+}
+
 /* A type with a reference that clears or cascades. */
 void word_make_link(word_plan_t *q, rules_rng_t *r)
 {
     abi_decl_t d = abi_pos("");
 
+    if (rules_below(r, 2)) {
+        word_make_cascade(q, r);
+        return;
+    }
     d.align = 8;
-    d.desc = rules_below(r, 2) ? "{ bridge_ref_clear_t a; }"
-        : "{ bridge_ref_cascade_t a; }";
+    d.desc = "{ bridge_ref_clear_t a; }";
     declare(q, r, d, 0);
 }
