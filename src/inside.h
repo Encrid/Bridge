@@ -162,6 +162,7 @@ typedef struct bridge_system {
     uint32_t place;
     uint32_t span_at;
     uint32_t span_room;
+    uint32_t shown;
     uint64_t turn;
     int64_t failures;
     say_gap_t gap;
@@ -264,6 +265,8 @@ struct module {
     uint32_t list_from;
     declared_type_t *config;
     int in_init;
+    bool ending;
+    bool unseen;
     int stopped;
     bool deaf;
     const void *running;

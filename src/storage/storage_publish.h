@@ -6,6 +6,8 @@
 #ifndef BRIDGE_SRC_STORAGE_PUBLISH_H
     #define BRIDGE_SRC_STORAGE_PUBLISH_H
 
+    #include <string.h>
+
     #include "bridge_cut.h"
     #include "storage_inside.h"
     #include "storage_sets.h"
@@ -21,6 +23,7 @@ typedef struct {
     uint32_t *lists;
     uint32_t *owned;
     uint8_t *access;
+    uint32_t tables;
     uint64_t at;
     uint64_t start;
     uint64_t end;
@@ -46,24 +49,21 @@ static inline uint64_t get_slot_bytes(const module_t *m)
         + (uint64_t)sizeof(bridge_list_t) * m->observer_count);
 }
 
-static inline uint64_t get_access_bytes(const module_t *m)
+static inline uint64_t count_span_bytes(uint32_t systems, uint32_t observers,
+    uint32_t types, uint32_t tables)
 {
-    return (((uint64_t)m->system_count + m->observer_count)
-        * m->declared_count);
-}
-
-static inline uint64_t span_bytes(const module_t *m, uint32_t tables)
-{
-    uint64_t need = get_slot_bytes(m) + 4ull * m->declared_count * tables
-        + 20ull * m->declared_count + 4ull + 8ull * BRIDGE_OWNED_CAP
-        + get_access_bytes(m);
+    uint64_t need = (uint64_t)sizeof(bridge_query_t) * systems
+        + (uint64_t)sizeof(bridge_list_t) * observers + 4ull * types * tables
+        + 20ull * types + 4ull + 8ull * BRIDGE_OWNED_CAP
+        + ((uint64_t)systems + observers) * types;
 
     return ((need + 7u) & ~7ull);
 }
 
-static inline void lay_private(publish_t *p, uint32_t tables)
+static inline void lay_private(publish_t *p)
 {
     module_t *m = p->m;
+    uint32_t tables = p->tables;
 
     p->cell = (uint32_t *)(m->priv + m->spans + get_slot_bytes(m));
     p->kept = p->cell + (size_t)m->declared_count * tables;
@@ -75,8 +75,19 @@ static inline void lay_private(publish_t *p, uint32_t tables)
     p->access = (uint8_t *)(p->owned + 1 + 2 * BRIDGE_OWNED_CAP
         - BRIDGE_CUT(owned_room));
     m->access_at = (uint32_t)(p->access - m->priv);
-    p->at = m->spans + span_bytes(m, tables);
+    p->at = m->spans + count_span_bytes(m->system_count, m->observer_count,
+        m->declared_count, tables);
     p->start = p->at;
+}
+
+static inline void empty_slots(publish_t *p)
+{
+    module_t *m = p->m;
+
+    p->at = p->start;
+    m->spans_end *= BRIDGE_CUT(end_left);
+    if (!BRIDGE_CUT(spans_left))
+        memset(m->priv + m->spans, 0, (size_t)get_slot_bytes(m));
 }
 
 static inline bool has_declared(const storage_t *r, const module_t *m,
@@ -100,6 +111,9 @@ void storage_publish_access(publish_t *p);
 [[nodiscard]] int storage_publish_spans(publish_t *p);
 
 [[nodiscard]] int storage_publish_lists(publish_t *p);
+
+[[nodiscard]] storage_terms_t *storage_match_aside(storage_t *r,
+    const bridge_system_t *s);
 
 uint32_t storage_pick_lead(const storage_t *r, storage_terms_t *s);
 

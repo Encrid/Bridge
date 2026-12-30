@@ -10,17 +10,23 @@ This file reloads a module: a new instance takes the place of the old one, over 
 3. If changes wait, run their barrier: `docs/intern/reload/reload_waiting.c.md`.
 4. Make the record of the new instance.
 5. If the backend cannot hold two instances, shut the old instance down and destroy it.
-6. Let the new record take over from the old record.
-7. Make the new image, instance and private memory, and call `reload` of the new instance.
-8. Build the schedule again, with the same refusal as a load.
-9. Move the rows of each replaced type to the type that replaces it: `src/reload/reload_rows.c`.
-10. Shut the old instance down, if step 5 did not, and put the new record in its place.
-11. Let the world run again, if it waits for this module, and run a barrier.
+6. Take the systems of the old instance out of storage.
+7. Let the new record take over from the old record.
+8. Make the new image, instance and private memory, and call `reload` of the new instance.
+9. Build the schedule again, with the same refusal as a load.
+10. If step 5 did not end the old instance, try the move of the rows. Then shut the old instance down and destroy it.
+11. Move the rows of each replaced type to the type that replaces it: `src/reload/reload_rows.c`.
+12. Put the new record in the place of the old one.
+13. Let the world run again, if it waits for this module, and run a barrier.
 
-Steps 3 and 6 are in `src/reload/reload_record.c`. A failure in steps 7 to 9 goes to `src/reload/reload_fail.c`.
-A reload is the `reload` of the new instance, and then the `shutdown` of the old one.
-With `BACKEND_SIDE_BY_SIDE`, the old instance is untouched until step 10.
-So a reload that fails before step 10 leaves the module as it ran.
+The config alone can refuse step 2, so it comes before the barrier. A refusal of step 3 or 4 gives the growth back.
+
+Steps 4 and 7 are in `src/reload/reload_record.c`. A failure in steps 8 to 11 goes to `src/reload/reload_fail.c`.
+On each backend, the changes of the `shutdown` apply to the types of before, and the rows move after that.
+With `BACKEND_SIDE_BY_SIDE`, the old instance is untouched until the `shutdown` of step 10.
+So a reload that fails before it leaves the module as it ran.
+
+The try of step 10 takes the memory and the room of the move. So after it, only a change that this `shutdown` queued can refuse step 11.
 Like a load, `bridge_reload` gives 1 if the world has stopped, since a module that nothing will ever run did not reload.
 
 ## Two instances at once
@@ -57,7 +63,7 @@ The new record takes the place of the old one in the list of modules, so the ord
 ## One supply of ids and bytes
 
 The `shutdown` of the old instance can spawn and allocate, and so can the `reload` of the new one.
-Step 6 comes after the shutdown of step 5, so the new record takes the ids and the bytes that the shutdown left.
+Step 7 comes after the shutdown of step 5, so the new record takes the ids and the bytes that the shutdown left.
 In the shutdown of step 10, `lender` of the old record is the new record, and `spawn` and `alloc` take from it.
 So the two instances never get the same id or the same bytes.
 
@@ -71,7 +77,7 @@ Else an entity that a waiting `clone` makes could die, or get a component, befor
 
 | Function | Result |
 | --- | --- |
-| `reload_retire` | Takes the systems of the old instance out of storage. Without `BACKEND_SIDE_BY_SIDE`, it also shuts the old instance down and destroys it. |
+| `reload_retire` | Without `BACKEND_SIDE_BY_SIDE`, shuts the old instance down and destroys it. Then takes its systems out of storage. |
 | `find_config` | Finds the settings component among the types of the new instance, by its name. Forgets it if the new instance no longer declares it. |
 | `reload_swap` | Puts the new record where the old one was, and notes it and its workers on the work list. Releases what the new instance no longer declares, and discards the old record. |
 | `start_new` | Starts the new instance with `reload`, builds the schedule again, and moves the rows. 1, with why in the reload, if one fails. |

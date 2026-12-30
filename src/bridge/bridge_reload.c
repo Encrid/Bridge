@@ -14,6 +14,8 @@ void reload_retire(reloading_t *r)
     module_t *old = r->old;
     uint32_t i = 0;
 
+    if (!(r->on->capabilities & BACKEND_SIDE_BY_SIDE))
+        reload_end_old(r);
     while (i < w->system_count) {
         if (w->systems[i]->m == old)
             abi_park(w, w->systems[i]);

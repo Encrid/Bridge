@@ -105,6 +105,12 @@ uint32_t storage_count_free_direct(const storage_t *r);
 
 void storage_undeclare(storage_t *r, storage_type_t *type);
 
+[[nodiscard]] storage_terms_t *storage_lay_terms(storage_t *r, uint32_t k,
+    const storage_term_t *terms, uint32_t count);
+
+[[nodiscard]] storage_terms_t *storage_take_terms(storage_t *r,
+    const storage_term_t *terms, uint32_t count);
+
 [[nodiscard]] storage_terms_t *storage_add_system(storage_t *r,
     const storage_term_t *terms, uint32_t count);
 

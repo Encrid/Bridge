@@ -22,7 +22,11 @@ At a barrier, storage writes the spans of a system only when the system reads ot
 1. If the new list fits in `span_room`, storage writes it in its place.
 2. Else storage writes it at the end of the spans, and the end moves.
 3. If the end has no room for it, storage writes the spans of each system again, from the start.
-4. If they still do not fit in the span region, storage gives 1.
+4. If those of a system still do not fit, its slot stays empty, and storage gives 1 at the end.
+
+Step 3 first empties each query slot and each observer slot. So after step 4, a slot has all its spans or none, and never those of before.
+It then sets `spans_end` of the module to 0, so the next publish begins at step 3. A place that step 2 took before is no place of now.
+The slot of a system with a target term stays empty until its ids are there: `docs/intern/storage/storage_targets.c.md`.
 
 A system that picks its lead is written at each publish, as *The smallest set* tells.
 The first publish of a module, and a publish after the layout moved, writes each system from the start.
@@ -55,7 +59,7 @@ The walk then reads the fewest rows, and tests each one against each other set.
 | Function | Result |
 | --- | --- |
 | `storage_pick_lead` | The table of the smallest set of system `s`, or 0 when a set has no table. Notes `lead_rows`. |
-| `put_spans` | Copies the table ids of system `q` of a module to `at`, or the one that `storage_pick_lead` gives, and writes where they begin. |
-| `write_every_span` | Writes the spans of each system of a module from the start, and rounds their end up to 8. Gives 1 if they do not fit. |
+| `put_spans` | Copies the table ids that the terms of system `q` match to `at`, or the one that `storage_pick_lead` gives, and writes where they begin. Notes in `shown` how many tables the slot has room for. |
+| `write_every_span` | Writes the spans of each system of a module from the start, and rounds their end up to 8. Passes over a system whose spans do not fit, and then gives 1. |
 | `move_spans` | Writes the spans of system `q` in their place, or at the end. Gives false if the end has no room for them. |
 | `storage_publish_spans` | Writes the spans of each system that reads other tables or picks its lead, by the steps of *Where the spans go*. Gives 1 if they do not fit. |

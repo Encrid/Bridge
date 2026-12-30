@@ -63,7 +63,11 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places.
 | `marks_age` | The ticks of the marks do not move, so a mark older than 2^31 ticks reads as a change. |
 | `marks_drop` | The marks go at each multiple of 2^29 ticks, so the next delta holds each row. |
 | `ids_age` | The ticks of the ids that a module got do not move. |
-| `publish_end` | A barrier writes the cells of a module past its spans, when the types that it found need more. |
+| `find_room` | A phase can ask for a type whose cells do not fit in the spans. |
+| `found_room` | An apply takes the found types of an image, also if the cells do not fit. |
+| `empty_view` | An instance that no barrier saw shuts down with the header of its creation. |
+| `spans_bare` | A module starts with spans that do not hold the ranges that it owns. |
+| `holders_unseen` | In the `shutdown` of an instance that no barrier saw, `holders` answers from the true world. |
 | `publish_packed` | A module stops when its lists do not fit after a place that its spans left. |
 | `tables_over` | An image with more tables than `[budget] tables` is taken. |
 | `table_links` | An image is taken in which a table that is not kept has a link of the kept ones. |
@@ -203,7 +207,6 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places.
 | `declare_rival` | A refused reload does not find the holder of a type if only the module that reloads declares that holder. |
 | `ring_exact` | The log ring of a module has as many lines as its bytes hold, also if that is no power of 2. |
 | `follows_narrow` | The place of the term that a target term follows is kept in 16 bits. |
-| `owned_narrow` | The end of the owned ranges is counted in 32 bits, from the start of the private memory. |
 | `runs_narrow` | The modules and the workers are added in 32 bits, so the order of the queues can have no room. |
 | `slice_alone` | After an image, a slice with changes does not note its module. |
 | `slice_takes` | After an image, each module with slices counts as one with work. |

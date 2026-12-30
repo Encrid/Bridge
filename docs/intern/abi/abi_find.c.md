@@ -23,7 +23,10 @@ A slot changes the span region of the module, and only a barrier lays it out. So
 
 `abi_hold_asked` makes slots of the asked types, and marks the layout as moved, so the barrier lays the region out.
 The barrier calls it for each module with work, before the publish. In `init` and `reload`, `abi_find` calls it at once.
+A new type with no room in the spans is refused, and nothing asks for it: `docs/intern/abi/abi_spans.c.md`.
 `find_slot` meets an earlier ask among the asked types, so a type is asked for once.
+
+In a `shutdown`, `ending` of the module is set, and nothing asks: no barrier comes that makes a slot. So full spans fail no `shutdown`.
 
 ## The room of the slots
 

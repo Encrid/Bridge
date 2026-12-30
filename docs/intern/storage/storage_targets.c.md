@@ -25,5 +25,5 @@ The module of such a system stays on the work list, so each barrier writes the l
 | `follows_to` | Whether the target of target term `i` carries its component, for the row under test. |
 | `passes` | Whether the row under test passes the target terms, and the terms that its table does not answer. |
 | `list_table` | Writes the id of each row of table `t` that passes, and counts them. Gives 1 when the end of the region has no room. |
-| `list_query` | Writes the list of system `q`, from the tables it matches or the set that leads it. Gives 1 when it does not fit. |
-| `storage_publish_targets` | Writes the list of each system of a module that has a target term. Names the system in `full`, and gives 1, when its ids find no room. |
+| `list_query` | Writes the list of system `q`, from the tables it matches or the set that leads it. If it does not fit, gives its place back to the next one, and gives 1. |
+| `storage_publish_targets` | Writes the list of each system of a module that has a target term. A system whose ids find no room does not end the walk. The result is 1 then, and `full` names the first such system. |

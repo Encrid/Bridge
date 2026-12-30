@@ -249,7 +249,7 @@ The budget sizes it when the world is made: `docs/intern/block/block_budget.c.md
 | `who` | Which entity is in which row: a twin of the column region, a cell for each 8 bytes of it. |
 | `dirty`, `dirty_count` | The tables whose `touched` is set: *table_t*. |
 | `types` | The declared types, by id, and `nullptr` where none is declared. |
-| `type_pool`, `terms_pool` | The records of the types, and of the terms of `[budget] systems` systems and observers. |
+| `type_pool`, `terms_pool` | The records of the types, and of the terms of `[budget] systems` systems and observers, with 1 spare record of terms. |
 | `lists` | The `list` and `pos` of each record of terms, one after the other. |
 | `term_types`, `term_opers` | The terms of each record of terms. |
 | `systems`, `system_count` | The terms of each system. |

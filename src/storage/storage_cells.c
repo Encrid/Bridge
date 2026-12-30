@@ -43,7 +43,8 @@ static void write_slots(publish_t *p)
     uint32_t s = 0;
 
     while (s < m->declared_count) {
-        p->kept[s] = get_kept(p->r->w, m->declared[s]->type);
+        p->kept[s] = m->unseen ? 0 : get_kept(p->r->w,
+            m->declared[s]->type);
         p->stride[s] = m->declared[s]->type->size;
         p->write[s] = m->may_write[s] && !m->declared[s]->type->ref_count;
         p->kind[s] = m->declared[s]->type->kept;
@@ -56,12 +57,14 @@ static void write_every_cell(publish_t *p)
 {
     const storage_t *r = p->r;
     module_t *m = p->m;
-    uint32_t tables = r->table_room + 1;
+    uint32_t end = m->unseen ? 1 : r->table_high;
     uint32_t t = 1;
 
     (void)block_write_header(r->w, m);
-    memset(p->cell, 0, 4u * m->declared_count * tables);
-    while (t < r->table_high) {
+    if (BRIDGE_CUT(shutdown_columns) && r->w->layout_moved > 1)
+        return;
+    memset(p->cell, 0, 4u * m->declared_count * p->tables);
+    while (t < end) {
         if (r->tables[t].live)
             write_cells(p, t);
         t++;

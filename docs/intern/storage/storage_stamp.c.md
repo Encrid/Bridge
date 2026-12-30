@@ -29,6 +29,6 @@ A mark on the other tables would show each filter of that type a change that nob
 | --- | --- |
 | `has_changed` | Whether a column of number `number` changed for system `s` at tick `now`. True at its first run. |
 | `is_walked` | Whether one filtered column of table `t` changed for system `s`. True for a system that does not filter. |
-| `storage_filter_spans` | Writes in the query slot of `s` the tables of its match that changed, at `span_at`, and their count. |
+| `storage_filter_spans` | Writes in the query slot of `s` the tables that changed, of those that the slot has room for, at `span_at`, and their count. |
 | `mark_tables` | Gives `ticks` to the column of one write term, in each table that `docs/intern/storage/storage_written.h.md` gives and that `is_walked` takes. |
 | `storage_mark_written` | Calls `mark_tables` for each write term of `s`. It also stamps the cells of each direct-indexed type that a write term names. Does nothing while `track_changes` is off. |

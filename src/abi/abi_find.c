@@ -19,10 +19,14 @@ static uint32_t find_slot(const module_t *m, const declared_type_t *c)
     return (i);
 }
 
-static void ask_found(module_t *m, declared_type_t *c)
+static int ask_found(module_t *m, declared_type_t *c)
 {
     uint32_t i = m->declared_count + m->asked_count;
 
+    if (BRIDGE_CUT(find_takes))
+        free(malloc(1));
+    if (abi_check_spans(m, 1, 0, 0))
+        return (1);
     m->policy[i] = 0;
     m->declared[i] = c;
     m->may_write[i] = abi_may_hold(m, c, true);
@@ -30,6 +34,7 @@ static void ask_found(module_t *m, declared_type_t *c)
     m->asked_count++;
     if (m->in_init)
         abi_hold_asked(m);
+    return (0);
 }
 
 void abi_hold_asked(module_t *m)
@@ -62,11 +67,9 @@ int abi_find(void *ud, const uint64_t *at, uint64_t *r)
     if (!c || !abi_may_hold(d.m, c, false))
         return (0);
     i = find_slot(d.m, c);
-    if (i == d.m->declared_count + d.m->asked_count) {
-        if (BRIDGE_CUT(find_takes))
-            free(malloc(1));
-        ask_found(d.m, c);
-    }
+    if (i == d.m->declared_count + d.m->asked_count && !d.m->ending
+        && ask_found(d.m, c))
+        return (1);
     if (i < d.m->declared_count)
         r[0] = i;
     return (0);
