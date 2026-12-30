@@ -9,6 +9,7 @@
 
 #define INPUTS_OWN
 #include "rules_inputs.h"
+#include "rules_plan.h"
 
 constexpr int LAWS_MODULES = INPUTS_MODULES;
 constexpr uint32_t LAWS_COUNT = 9;
@@ -110,7 +111,7 @@ uint8_t *inputs_take(bridge_world_t *w, int64_t *len)
 }
 
 /* A world takes its own image, and then gives the same bytes. */
-static void judge_image(bridge_world_t *w)
+void inputs_judge_image(bridge_world_t *w)
 {
     int64_t len[2];
     uint8_t *was = inputs_take_due(w, &len[0]);
@@ -170,18 +171,27 @@ void inputs_judge_empty(bridge_world_t *w)
             inputs_break(laws[i].name, laws[i].told, 0);
 }
 
-/* From a sink, a world refuses its end and each image, and it goes on. */
+/*
+** From a sink, a world refuses its end and each image, and it goes on. Its modules
+** get their own memory back after the new world, for the shutdown.
+*/
 int inputs_destroy(bridge_world_t *w)
 {
     if (inputs_hears())
         return (bridge_destroy(w));
+    if (inputs_ends_calm(w) && inputs_reads(w)) {
+        plan_turn_libraries(PLAN_BESIDE, false);
+        inputs_meet_peer(w, INPUTS_NEW);
+        plan_turn_libraries(PLAN_BESIDE, true);
+    }
     if (w && inputs_moves()) {
-        judge_image(w);
+        inputs_judge_image(w);
         inputs_rerun(w);
         inputs_judge_empty(w);
     }
     inputs_drop(w);
     inputs_drop_first(w);
     inputs_drop_story(w);
+    inputs_drop_since(w);
     return (bridge_destroy(w));
 }

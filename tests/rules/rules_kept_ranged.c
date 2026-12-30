@@ -224,7 +224,7 @@ static bool judge_brought(const brought_t *b, rules_try_t *t)
     bool ok = bring(w, b, t);
 
     for (uint32_t i = 0; ok && i < 3; i++) {
-        inputs_meet(!i || b->wants >= b->grown);
+        inputs_be_calm(i && b->wants < b->grown);
         ok = put_taking(&w[i], ME, i ? b->wants : most, rest, true)
             || kept_fail(t, "an image brings %lld bytes to world %u, and a "
                 "reload with %lld is refused: %s", (long long)b->grown, i,
@@ -235,7 +235,7 @@ static bool judge_brought(const brought_t *b, rules_try_t *t)
         own = rules_take(w[i].h.w, -1);
         if (!i)
             image = own;
-        inputs_meet(true);
+        inputs_be_calm(false);
         ok = ok && rules_same(image, own, t, "a world with a share that an "
             "image brought") && (put_taking(&w[i], ME, i ? b->wants : most,
                 0, true) || kept_fail(t, "no next reload: %s",

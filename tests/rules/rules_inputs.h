@@ -28,8 +28,28 @@ enum inputs_way {
     INPUTS_REFUSED, INPUTS_OTHER, INPUTS_WAYS
 };
 
+/* A new world meets one after a reload, a way with orphans or a refused one. */
+enum inputs_met { INPUTS_NEW, INPUTS_ORPHAN, INPUTS_KEPT, INPUTS_METS };
+
 /* The ways that the parts of a rule must reach together. */
 constexpr uint32_t INPUTS_DUE = INPUTS_AGAIN + 1;
+
+/*
+** What the modules of a world state: their names, the terms that the systems and
+** the observers of their plans have, and the spawns of each one. Then their last
+** load.
+*/
+typedef struct {
+    uint32_t names;
+    uint32_t terms;
+    int64_t spawns[INPUTS_MODULES];
+    const void *loads[INPUTS_MODULES];
+} inputs_stated_t;
+
+bool inputs_finds_late(bridge_world_t *w, const void *const *then);
+void inputs_read_stated(bridge_world_t *w, inputs_stated_t *s);
+void inputs_judge_refusal(bridge_world_t *w, const inputs_stated_t *then,
+    const inputs_stated_t *now, const char *refusal);
 
 /*
 ** The digest of the inputs of a seed: docs/contributing/tests.md, *The inputs
@@ -71,6 +91,19 @@ void inputs_judge_tick(bridge_world_t *w);
 void inputs_break(const char *law, uint64_t is, uint64_t due);
 uint8_t *inputs_take(bridge_world_t *w, int64_t *len);
 void inputs_judge_empty(bridge_world_t *w);
+void inputs_judge_image(bridge_world_t *w);
+bool inputs_tracks(const bridge_world_t *w);
+void inputs_drop_since(const bridge_world_t *w);
+void inputs_start_calm(bool pairs);
+void inputs_be_calm(bool is);
+bool inputs_ends_calm(const bridge_world_t *w);
+bool inputs_end_calm(void);
+uint64_t inputs_count_calms(void);
+bool inputs_keep_since(bridge_world_t *w, bool reads);
+void inputs_leave_since(bridge_world_t *w, const void *at, uint64_t len);
+void inputs_judge_since(bridge_world_t *w, bridge_world_t *peer,
+    const uint8_t *at, int64_t len, const char *said);
+void inputs_tell_since(const char *name);
 void inputs_track(const bridge_world_t *w, bool tracks);
 void inputs_note_apply(const bridge_world_t *w);
 void inputs_stay(void);
@@ -88,6 +121,7 @@ bool inputs_stopped(void);
 uint8_t *inputs_take_due(bridge_world_t *w, int64_t *len);
 void inputs_hear_stop(const char *text);
 bool inputs_hears(void);
+bool inputs_reads(const bridge_world_t *w);
 void inputs_keep(bridge_world_t *w);
 void inputs_keep_first(bridge_world_t *w, const char *phase);
 void inputs_keep_end(bridge_world_t *w, int result);
@@ -114,7 +148,7 @@ void inputs_tell_story(const bridge_world_t *w, const bridge_artifact_t *a,
 void inputs_tell_order(const bridge_world_t *w, const bridge_order_t *pairs,
     uint32_t count);
 void inputs_drop_story(const bridge_world_t *w);
-void inputs_meet_peer(bridge_world_t *w, bool orphans);
+void inputs_meet_peer(bridge_world_t *w, enum inputs_met met);
 bool inputs_tell_peers(const char *name, uint64_t same[2]);
 bool inputs_read_config(const bridge_world_t *w, bridge_config_t *cfg);
 const bridge_artifact_t *inputs_find_load(const bridge_world_t *w,
@@ -134,6 +168,7 @@ bool inputs_judge_lone(bridge_world_t *w, const char *name, uint32_t k,
 bool inputs_writes_lone(const bridge_setting_list_t *plan, const char *name,
     uint32_t actors);
 void inputs_meet(bool meets);
+bool inputs_meets(void);
 void inputs_go_back(bridge_world_t *w, bool ran);
 const char *inputs_take_broken(void);
 [[nodiscard]] int inputs_run_phase(bridge_world_t *w, const char *phase);

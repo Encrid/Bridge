@@ -82,8 +82,8 @@ static void set_ids(host_t *h, [[maybe_unused]] void *ud)
 /*
 ** Each cell changes with the reloads, so its runs are longer than all of them.
 ** After the second one the type has its first id again. Its size and storage are
-** as before, and only its lists tell that it is another type. No new world meets
-** this one between the 2: its take would see the type at the other id.
+** as before, and only its lists tell that it is another type. No law takes an
+** image between the 2: that take would see the type at the other id.
 */
 static bool judge_texts(rules_try_t *t)
 {
@@ -104,11 +104,11 @@ static bool judge_texts(rules_try_t *t)
         free(rules_take(w.h.w, -1).at);
         tick = (uint32_t)bridge_read_tick(w.h.w);
     }
-    inputs_meet(false);
+    inputs_be_calm(true);
     ok = (ok && load_texts(&w, 1) && load_texts(&w, 2)) || kept_fail(t, "no "
         "text in place of a number: %s", plan_heard.error);
     ok = ok && judge(&w, tick, true, "after 2 reloads with texts", t);
-    inputs_meet(true);
+    inputs_be_calm(false);
     plan_close(&w);
     return (ok);
 }
