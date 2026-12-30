@@ -475,6 +475,7 @@ static bool try_each(refused_t *x, const rules_bytes_t *b, rules_try_t *t)
     bool ok;
 
     mark(x, &m);
+    m.sliced = unsliced ? 0 : SPLIT_AT;
     ok = spoil_find_work(x->s.h.w, b[2], t)
         && spoil_find_work(x->s.h.w, b[0], t)
         && spoil_find_change(x->s.h.w, b[0], t)

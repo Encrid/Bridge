@@ -631,6 +631,17 @@ void spoil_note_slice(rules_bytes_t b, uint32_t main, uint32_t works)
     }
 }
 
+bool spoil_give_slice(rules_bytes_t b, uint32_t main)
+{
+    spots_t s = { .at = (uint8_t *)spoil_body(b, SPOIL_CHANGES, &s.len) };
+    const uint64_t at = find_module(&s, main + 1);
+
+    if (!get(&s, at + 24))
+        return (false);
+    set(&s, at + 28, 1);
+    return (true);
+}
+
 uint32_t spoil_get_failures(rules_bytes_t b, uint32_t main)
 {
     spots_t s = { .at = (uint8_t *)spoil_body(b, SPOIL_CHANGES, &s.len) };
