@@ -20,6 +20,8 @@ from pathlib import Path
 # A seed draws the event too. A new base starts the gates again. A new title or text starts no job: GitHub then makes no
 # check with a name of a target, so the checks of the last run stay, and that run goes on.
 # Each other line of the input cuts 1 part of ci.yml.
+# GitHub starts no job of a file that is no YAML, and this rule reads it by its lines. So a value with no quotes must have
+# no colon before a space.
 # A pull request into main runs the 4 gates on each target. Any other one runs test there, and leaks on 1 target.
 ENDS = ('success', 'failure', 'cancelled')
 TARGETS = ('x86_64-linux-gnu', 'aarch64-linux-gnu', 'x86_64-windows-gnu', 'aarch64-windows-gnu')
@@ -34,8 +36,9 @@ CUTS = {'events': (', edited]', ']'),
         'group': ("'gates' || github.run_id", "'gates' || 'gates'"),
         'left': ('"break", "branches", "leaks"]', '"break", "branches"]'),
         'fewer': ("'[\"test\", \"leaks\"]'", "'[\"test\"]'"),
-        'excluded': ("'main' && '[]'", "'main' && '[{\"gates\": \"break\"}]'"),
-        'more': ('{"target": "x86_64-windows-gnu", "gates": "leaks"}, ', ''),
+        'excluded': ("'main' && '[]'", "'main' && '[{\"gates\":\"break\"}]'"),
+        'more': ('{"target":"x86_64-windows-gnu", "gates":"leaks"}, ', ''),
+        'spaced': ('{"target":"aarch64-windows-gnu"', '{"target": "aarch64-windows-gnu"'),
         'ran': (RAN % '${{ !cancelled() }}', RAN % 'false'),
         'always': ('    if: always() && ', '    if: '),
         'result': ('test "$RESULT" = success', 'test "$RESULT" != failure')}
@@ -193,6 +196,18 @@ def run_faults(text, draw, kept, reach):
     return faults, repr((event, into, jobs))
 
 
+def value_faults(text):
+    faults, block = [], None
+    for number, line in enumerate(text.split('\n'), 1):
+        depth, pair = len(line) - len(line.lstrip()), re.match(r'\s*(?:- )*[\w.-]+: (.*)$', line)
+        if block is not None and (depth > block or not line.strip()):
+            continue
+        block = depth if pair and re.fullmatch(r'[|>][+-]?', pair[1]) else None
+        if pair and pair[1][:1] not in tuple('\'"[{|>') and ': ' in pair[1]:
+            faults.append('line %d is no YAML: a value with no quotes has a colon and a space' % number)
+    return faults
+
+
 def main():
     root, seeds = Path(sys.argv[1]), [int(one) for one in Path(sys.argv[2]).read_text(encoding='utf-8').split()]
     written, kept = (root / '.github/workflows/ci.yml').read_text(encoding='utf-8'), {}
@@ -202,7 +217,7 @@ def main():
             assert text.count(CUTS[mode][0]) == 1, mode
             text = text.replace(*CUTS[mode])
         reach = dict.fromkeys(('green', 'red') + EVENTS + ENDS + ('skipped', 'a gate that did not run'), 0)
-        faults, digests = [], []
+        faults, digests = value_faults(text), []
         for seed in seeds:
             draw = random.Random(seed)
             made = [run_faults(text, draw, kept, reach) for _ in range(150)]

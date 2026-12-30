@@ -20,7 +20,7 @@ jobs:
       matrix:
         target: [x86_64-linux-gnu, aarch64-linux-gnu, x86_64-windows-gnu, aarch64-windows-gnu]
         gates: ${{ fromJSON(github.base_ref == 'main' && '["test", "break", "branches", "leaks"]' || '["test", "leaks"]') }}
-        exclude: ${{ fromJSON(github.base_ref == 'main' && '[]' || '[{"target": "x86_64-linux-gnu", "gates": "leaks"}, {"target": "x86_64-windows-gnu", "gates": "leaks"}, {"target": "aarch64-windows-gnu", "gates": "leaks"}]') }}
+        exclude: ${{ fromJSON(github.base_ref == 'main' && '[]' || '[{"target":"x86_64-linux-gnu", "gates":"leaks"}, {"target":"x86_64-windows-gnu", "gates":"leaks"}, {"target":"aarch64-windows-gnu", "gates":"leaks"}]') }}
         include:
           - target: x86_64-linux-gnu
             runner: ubuntu-latest
