@@ -91,10 +91,21 @@ static bool has_ends(rules_try_t *t, const char *words)
     return (!t->why[0]);
 }
 
+/* Whether the words have a flag: one that is no option and not its number. */
+static bool has_flag(const char *words)
+{
+    const char *w = strchr(words, ' ');
+
+    while (w && (w[1] == '-' || (w[1] >= '0' && w[1] <= '9')))
+        w = strchr(w + 1, ' ');
+    return (w != nullptr);
+}
+
 /*
 ** Seed n is row n of the share, and a seed past the last starts again at the
 ** first. The rule of the run finds a fault with the cut. That it finds none in
 ** the same build with no cut is the claim of guarded and the 6 rules after it.
+** They run no part with a flag, so a row with one runs here with no cut too.
 ** A crash is no fault that a rule found: it makes the seed fail with the name of
 ** the cut, and the next seeds run. A run that passes its limit ends as a crash does, and
 ** seed 1 of each share makes 1 run pass it. With the flag none, no run has a cut. With patient
@@ -118,8 +129,13 @@ static bool run_share(rules_try_t *t, uint32_t share)
     if (t->seed == 1 && !has_ends(t, c->words))
         return (false);
     got = run_whole(c->words, none ? "none" : c->cut);
-    if (got == 1)
+    if (got == 1 && (!has_flag(c->words) || !run_whole(c->words, "none")))
         return (true);
+    if (got == 1) {
+        snprintf(t->why, sizeof(t->why), "%s finds a fault with no cut too",
+            c->words);
+        return (false);
+    }
     snprintf(t->why, sizeof(t->why), "%s %s the cut %s", c->words, got
         ? "crashes, is late or only reaches less with" : "does not notice",
         c->cut);
