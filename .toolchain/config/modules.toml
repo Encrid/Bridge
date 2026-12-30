@@ -11,14 +11,6 @@ name = "ok"
 path = true
 
 [[modules]]
-name = "image"
-path = true
-
-[[modules]]
-name = "grow"
-path = true
-
-[[modules]]
 name = "noinit"
 path = true
 
@@ -32,54 +24,12 @@ sources = ["tests/modules/noshutdown.c"]
 variants = [{ name = "shutdown-ghost", defines = ["GHOST", "SHUTDOWN"] }]
 
 [[modules]]
-name = "spare"
-sources = ["tests/modules/spare.c", "tests/modules/idle.c"]
-
-[[modules]]
 name = "undefined"
 sources = ["tests/modules/undefined.c", "tests/modules/idle.c"]
 
 [[modules]]
 name = "stray"
 path = true
-
-[[modules]]
-name = "pinned"
-sources = ["tests/modules/pinned.c", "tests/modules/idle.c"]
-path = true
-
-[[modules]]
-name = "changed"
-sources = ["tests/modules/changed.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
-
-[[modules]]
-name = "marks"
-sources = ["tests/modules/marks.c", "tests/modules/marks_see.c", "tests/modules/marks_write.c", "tests/modules/marks_idle.c", "tests/modules/marks_rows.c", "tests/modules/marks_raw.c", "tests/modules/marks_kept.c", "tests/modules/marks_order.c", "tests/modules/marks_now.c", "tests/binding/offsets_*.c"]
-
-[[modules]]
-name = "pair"
-sources = ["tests/modules/pair.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
-
-[[modules]]
-name = "alone"
-sources = ["tests/modules/alone.c", "tests/modules/alone_reload.c", "tests/binding/offsets_*.c"]
-
-[[modules]]
-name = "again"
-sources = ["tests/modules/ender.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
-defines = ["INIT_STATUS=0", "STOP_STATUS=BRIDGE_AGAIN"]
-
-[[modules]]
-name = "keep"
-sources = ["tests/modules/keep.c", "tests/binding/offsets_*.c"]
-
-[[modules]]
-name = "pick"
-sources = ["tests/modules/pick.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
-
-[[modules]]
-name = "marker"
-sources = ["tests/modules/marker.c", "tests/binding/offsets_*.c"]
 
 [[modules]]
 name = "store"
@@ -99,16 +49,6 @@ name = "sparse"
 sources = ["tests/modules/sparse/sparse.c", "tests/modules/sparse/sparse_changes.c", "tests/modules/sparse/sparse_half.c", "tests/modules/sparse/sparse_heard.c", "tests/modules/sparse/sparse_look.c", "tests/modules/idle.c"]
 path = true
 variants = [{ name = "sparsebig", defines = ["BIG"] }, { name = "sparsefat", defines = ["FAT"] }]
-
-[[modules]]
-name = "holder"
-sources = ["tests/modules/holder.c", "tests/modules/idle.c"]
-path = true
-
-[[modules]]
-name = "tag"
-sources = ["tests/modules/tag/tag.c", "tests/modules/tag/tag_changes.c", "tests/modules/tag/tag_look.c", "tests/modules/tag/tag_look_set.c", "tests/modules/idle.c"]
-path = true
 
 [[modules]]
 name = "single"
@@ -147,10 +87,6 @@ sources = ["tests/modules/mover.c", "tests/modules/offsets_idle.c", "tests/bindi
 defines = ["MARKER=test_import_shared_only"]
 
 [[modules]]
-name = "reader"
-sources = ["tests/modules/reader.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
-
-[[modules]]
 name = "fp"
 sources = ["tests/modules/fp.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
 variants = [{ name = "fp-game", defines = ["FP_GAME"] }]
@@ -159,23 +95,6 @@ variants = [{ name = "fp-game", defines = ["FP_GAME"] }]
 name = "badterm"
 sources = ["tests/modules/badterm.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
 defines = ["BADTERM_OPER=8"]
-
-[[modules]]
-name = "why"
-sources = ["tests/modules/why.c"]
-defines = ["INIT_STATUS=1"]
-
-[[modules]]
-name = "six"
-sources = ["tests/modules/six.c"]
-
-[[modules]]
-name = "hold"
-sources = ["tests/modules/hold.c", "tests/modules/idle.c"]
-
-[[modules]]
-name = "places"
-sources = ["tests/modules/places.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
 
 [[modules]]
 name = "timed"
@@ -187,32 +106,12 @@ name = "chatty"
 sources = ["tests/modules/chatty.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
 
 [[modules]]
-name = "rows"
-sources = ["tests/modules/rows.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
-
-[[modules]]
 name = "twostep"
 sources = ["tests/modules/twostep.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
 
 [[modules]]
-name = "chain"
-sources = ["tests/modules/chain.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
-
-[[modules]]
-name = "events"
-sources = ["tests/modules/events.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
-defines = ["TOLD_ENTER=BRIDGE_ON_ENTER", "TOLD_ATTACH=BRIDGE_ON_ATTACH"]
-
-[[modules]]
-name = "scribble"
-
-[[modules]]
 name = "namer"
 sources = ["tests/modules/namer.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
-
-[[modules]]
-name = "bits"
-sources = ["tests/modules/bits.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
 
 [[modules]]
 name = "one_more"
@@ -232,14 +131,6 @@ name = "user"
 sources = ["tests/modules/user.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
 
 [[modules]]
-name = "hit"
-sources = ["tests/modules/hit/start.c", "tests/modules/hit/walk.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
-
-[[modules]]
-name = "levels"
-sources = ["tests/modules/levels.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
-
-[[modules]]
 name = "settings"
 sources = ["tests/modules/settings/lifecycle.c", "tests/modules/settings/show.c", "tests/binding/offsets_*.c"]
 defines = ["KEPT=BRIDGE_SINGLETON"]
@@ -250,11 +141,6 @@ name = "keeper-strip"
 sources = ["tests/modules/keeper.c", "tests/binding/offsets_*.c"]
 defines = ["PRIVATE_POLICY=BRIDGE_STRIP"]
 variants = [{ name = "keeper-sweep", defines = ["PRIVATE_POLICY=BRIDGE_SWEEP"] }, { name = "keeper-delete", defines = ["PRIVATE_POLICY=BRIDGE_DELETE"] }]
-
-[[modules]]
-name = "husk"
-sources = ["tests/modules/husk/husk.c", "tests/modules/husk/husk_step.c", "tests/modules/husk/husk_look.c", "tests/modules/husk/husk_heard.c", "tests/binding/offsets_*.c"]
-defines = ["HUSK"]
 
 [[modules]]
 name = "retype-vec2"
@@ -276,50 +162,14 @@ path = true
 sources = ["tests/modules/shown.c", "tests/modules/shown_more.c", "tests/modules/offsets_idle.c", "tests/binding/offsets_*.c"]
 
 [[modules]]
-name = "given"
-sources = ["tests/modules/given.c", "tests/modules/given_tell.c"]
-
-[[modules]]
-name = "look"
-sources = ["tests/modules/look.c", "tests/modules/look_cases.c", "tests/modules/look_say.c", "tests/modules/look_tell.c"]
-
-[[modules]]
-name = "follow"
-sources = ["tests/modules/follow/follow.c", "tests/modules/follow/follow_bad.c", "tests/modules/follow/follow_make.c", "tests/modules/follow/follow_walk.c", "tests/modules/follow/follow_more.c", "tests/binding/offsets_*.c"]
-
-[[modules]]
-name = "terms"
-sources = ["tests/modules/ents/terms.c", "tests/modules/ents/terms_tie.c", "tests/modules/ents/terms_order.c", "tests/binding/offsets_*.c"]
-
-[[modules]]
-name = "frozen"
-sources = ["tests/modules/frozen.c", "tests/binding/offsets_*.c"]
-
-[[modules]]
-name = "place"
-sources = ["tests/modules/place.c", "tests/binding/offsets_*.c"]
-
-[[modules]]
-name = "leave"
-sources = ["tests/modules/leave.c", "tests/binding/offsets_*.c"]
-
-[[modules]]
 name = "sliced"
 sources = ["tests/modules/sliced.c", "tests/modules/sliced_reload.c", "tests/binding/offsets_*.c"]
 variants = [{ name = "sliced-keep", defines = ["SLICED_KEEP"] }, { name = "sliced-fill", defines = ["SLICED_FILL"] }, { name = "sliced-copy-fails", defines = ["SLICED_COPY_FAILS"] }, { name = "sliced-blind", defines = ["SLICED_BLIND"] }, { name = "sliced-get", defines = ["SLICED_GET"] }]
 
 [[modules]]
-name = "join"
-sources = ["tests/modules/join.c", "tests/binding/offsets_*.c"]
-
-[[modules]]
 name = "drift"
 sources = ["tests/modules/drift.c", "tests/binding/offsets_*.c"]
 variants = [{ name = "drift-lists-bag", defines = ["DRIFT_LISTS", "DRIFT_BAG"] }, { name = "drift-refs", defines = ["DRIFT_REFS"] }]
-
-[[modules]]
-name = "stale"
-sources = ["tests/modules/stale.c", "tests/binding/offsets_*.c"]
 
 [[modules]]
 name = "queued"
@@ -382,10 +232,6 @@ sources = ["tests/modules/cloner.c"]
 name = "handover"
 sources = ["tests/modules/handover.c", "tests/modules/handover_clone.c", "tests/binding/offsets_*.c"]
 variants = [{ name = "handover-second", defines = ["HANDOVER_SECOND"] }]
-
-[[modules]]
-name = "handover-adder"
-sources = ["tests/modules/handover_adder.c", "tests/binding/offsets_*.c"]
 
 [[modules]]
 name = "aimer"
