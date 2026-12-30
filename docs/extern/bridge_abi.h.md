@@ -1384,6 +1384,8 @@ When its last declarer unloads, its `on_unload` applies to its entities, and the
 A finder can attach the type after that. When no module holds the type and no field of another type names it, the type goes. Each entity then loses it, as with `BRIDGE_STRIP`.
 A reload of a declarer that changes the layout of the type is refused while another module holds it: *At a reload*.
 
+In `reload`, a module can find its own type and then declare it another way. It does that before it adds a system or an observer with the type, and before it queues a change of it. Else `declare` is refused: *At a reload*.
+
 `find` runs at any time. In `init` and `reload`, it gives the slot of a new type at once.
 In a phase, it gives `BRIDGE_NO_SLOT` for a type the module does not hold yet, and asks for that type.
 
@@ -1703,7 +1705,8 @@ When other modules declare or find the type, the reason of a layout or of a stor
 `declare` writes one of these reasons at a reload, when a type cannot change as the new instance states it:
 
 - `type '<type>' is declared another way than '<system>' found it`
-- `type '<type>' has another component layout here, and '<component>', which module '<module>' declares, has a field of it`
+- `type '<type>' is declared another way than a change of it that is queued`
+- `type '<type>' has another component layout here, and '<component>', which module '<module>' uses, has a field of it`
 - `type '<type>' is <kind> here and was <kind>: a reload does not change what kind of type one is`
 - `type '<type>' is an integer of <bytes> bytes here and was one of <bytes>: every value kept of it would be read as another`
 - `type '<type>' is of the integer <integer> here and was of <integer>: every value kept of it would be read as another`

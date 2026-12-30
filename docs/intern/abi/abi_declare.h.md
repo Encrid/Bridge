@@ -100,7 +100,7 @@ These files check the type, make it, and lay it out again at a reload.
 | `abi_read_layout` | `src/abi/abi_layout.c` | Reads and checks the descriptor: `docs/intern/abi/abi_layout.c.md`, *Functions*. |
 | `abi_check_message` | `src/abi/abi_message.c` | Checks a message type: `docs/intern/abi/abi_message.c.md`, *Functions*. |
 | `abi_check_size` | `src/abi/abi_layout.c` | Checks the stated size and alignment: `docs/intern/abi/abi_layout.c.md`, *Functions*. 1 with a refusal. |
-| `abi_check_found` | `src/abi/abi_found.c` | Refuses a type that a system of the module found in another layout: `docs/intern/abi/abi_found.c.md`. |
+| `abi_check_found` | `src/abi/abi_found.c` | Refuses a type that the module uses in the layout of before, in a system or in a queued change: `docs/intern/abi/abi_found.c.md`. |
 | `abi_take_found` | `src/abi/abi_found.c` | Gives the slot of a found type to the type that takes its place. |
 | `abi_replace_type` | `src/abi/abi_replace.c` | Decides what becomes of an earlier type: `docs/intern/abi/abi_replace.c.md`, *Functions*. |
 | `abi_make_type` | `src/abi/abi_make.c` | Makes a declared type: `docs/intern/abi/abi_make.c.md`, *Functions*. |
