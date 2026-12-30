@@ -25,5 +25,4 @@ The type in the record is the one right above the change. The developer declares
 | --- | --- |
 | `hold` | Gives level 1 to the types of a module. |
 | `find_held` | Gives a level to each type that stays, and 0 to the others. |
-| `get_relaid` | The type of a field of `c` that this reload laid out again and replaced, if `c` stays. Else nullptr. |
 | `reload_check_left` | 1 with the reason in `err` if a type would keep an old layout, else 0. |

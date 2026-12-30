@@ -43,3 +43,30 @@ int storage_write_triggers(publish_t *p, uint32_t q)
     p->at = rec;
     return (0);
 }
+
+static int write_list(publish_t *p, uint32_t q)
+{
+    if (p->m->observers[q]->events & BRIDGE_ON_MESSAGE)
+        return (storage_write_messages(p, q));
+    return (storage_write_triggers(p, q));
+}
+
+int storage_publish_lists(publish_t *p)
+{
+    module_t *m = p->m;
+    uint32_t pending = 0;
+    int full = storage_publish_targets(p);
+
+    for (uint32_t q = 0; q < m->observer_count; q++)
+        pending |= m->observers[q]->pending_count;
+    if (!pending && !m->had_triggers && !p->again)
+        return (full);
+    for (uint32_t q = 0; q < m->observer_count; q++) {
+        if (!write_list(p, q))
+            continue;
+        p->full = full ? p->full : m->observers[q]->name;
+        full = 1;
+    }
+    m->had_triggers = pending != 0;
+    return (full);
+}

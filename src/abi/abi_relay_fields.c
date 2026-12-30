@@ -79,18 +79,16 @@ static int relay_field(relaying_t *l, const relay_at_t *at,
     bool flat = BRIDGE_CUT(abi_relay_items);
     bool quiet = BRIDGE_CUT(relay_lost_items);
 
-    if (abi_check_relay_list(l, at->path, old, new))
-        return (1);
-    if (!new) {
-        abi_say_lost(l, at->path);
-        return (0);
-    }
-    if (check_type(l, at, old, new))
+    if (!new)
+        return (abi_drop_field(l, at->path, old));
+    if (abi_check_relay_list(l, at->path, old, new)
+        || check_type(l, at, old, new))
         return (1);
     if ((old->kind == SCHEMA_LIST && l->bytes) & !flat)
         return (abi_relay_list(l, at, old, new));
-    if ((new->count < old->count) & !quiet)
-        abi_say_lost(l, at->path);
+    if ((new->count < old->count) & !quiet
+        && abi_drop_field(l, at->path, old))
+        return (1);
     return (abi_relay_cells(l, at, old, new));
 }
 

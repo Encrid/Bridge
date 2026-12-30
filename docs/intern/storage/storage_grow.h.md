@@ -42,8 +42,8 @@ The first block of a table has nothing in it, so nothing moves: `place_columns` 
 
 | Function | Result |
 | --- | --- |
-| `take_longer` | Asks for a block with the room that `table_growth` gives the table, or for `room` rows if that is not more or if it fails. Writes the room it got, and gives the block or `nullptr`. |
 | `move_column` | Moves one column out to its place in the new room, with its bits if it is toggled. Writes the new place of the column. |
 | `move_columns` | Moves `who` to the new block, and each column out to where the new room puts it, the last first. |
 | `place_columns` | Writes where each column of the first block of a table is, and where the bits of a toggled column are. |
-| `grow_table` | Makes room for `room` rows in table `t`, or for the room that `table_growth` gives it, and then ends its wait if it waits empty. Gives true if the table has the room, and false with nothing changed if it cannot have it. |
+| `fill_block` | Moves the columns into the new block, or places them in the first one. In a plan, it does nothing. |
+| `grow_table` | Makes room for `room` rows in table `t`, or for the room that `table_growth` gives it, and then ends its wait if it waits empty. Gives true if the table has the room, and false with nothing changed if it cannot have it. In a plan, no value moves. |

@@ -37,6 +37,16 @@ static inline bool is_same_block(const heap_block_t *a, const heap_block_t *b)
         && a->type == b->type);
 }
 
+static inline bool holds_blocks(const heap_mark_t *c, const storage_t *r)
+{
+    bool same = c->count == r->w->heap.count;
+
+    for (uint32_t i = 0; i < c->count * same; i++)
+        same = !memcmp(&c->blocks[i], &r->w->heap.blocks[i],
+            sizeof(*c->blocks));
+    return (same);
+}
+
 static inline uint32_t share_use(uint32_t i, const uint32_t *head,
     const uint32_t *range)
 {

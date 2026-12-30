@@ -63,7 +63,11 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places.
 | `marks_age` | The ticks of the marks do not move, so a mark older than 2^31 ticks reads as a change. |
 | `marks_drop` | The marks go at each multiple of 2^29 ticks, so the next delta holds each row. |
 | `ids_age` | The ticks of the ids that a module got do not move. |
-| `publish_end` | A barrier writes the cells of a module past its spans, when the types that it found need more. |
+| `find_room` | A phase can ask for a type whose cells do not fit in the spans. |
+| `found_room` | An apply takes the found types of an image, also if the cells do not fit. |
+| `empty_view` | An instance that no barrier saw shuts down with the header of its creation. |
+| `spans_bare` | A module starts with spans that do not hold the ranges that it owns. |
+| `holders_unseen` | In the `shutdown` of an instance that no barrier saw, `holders` answers from the true world. |
 | `publish_packed` | A module stops when its lists do not fit after a place that its spans left. |
 | `tables_over` | An image with more tables than `[budget] tables` is taken. |
 | `table_links` | An image is taken in which a table that is not kept has a link of the kept ones. |
@@ -85,7 +89,6 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places.
 | `mend_early` | The same, when an unload or a release destroys the target. |
 | `clear_unmarked` | Marks no column when an attach gives a reference that a barrier clears. |
 | `changes_taken` | Lists no rows of a table whose id a sparse set took. |
-| `put_rows` | Keeps the stamps of the rows that a refused move wrote. |
 | `written_gone` | Marks no table when a system leaves its walk empty by its own changes, after a write through a target term. |
 | `written_idle` | A write through a target term marks its column in each table also when the terms of the system match no table. |
 | `marks_stamped` | A take holds each row of a column with a stamp as changed, also when its cell has the same bytes. |
@@ -156,6 +159,15 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places.
 | `phase_from_twice` | A config can map 1 name of a phase 2 times, and the first map holds. |
 | `validate_any` | A system with a write term can change each column with no warning. |
 | `convert_cells` | A reload leaves the cells of the lists of a value empty. |
+| `relay_list_moved` | A reload refuses a list when its item type has a new record, also one with the same component layout. |
+| `relay_list_relaid` | A reload keeps a list when its item type is laid out again. |
+| `relay_list_inner` | A reload takes the loss of a struct that holds a list. |
+| `found_queued` | A module can queue a change of a type that it found, and then declare the type another way. |
+| `convert_rooms` | A list that a reload adds to a row has the room 0. |
+| `convert_lone` | An entity whose type becomes a singleton gives it the cells of index 0. |
+| `convert_unmarked` | A reload writes the values of a moved type, and does not mark them as changed. |
+| `rekey_owner` | The blocks of a type that becomes a singleton stay those of the entity. |
+| `relay_lost_twice` | The refusal of a loss names a field for each item of an array. |
 | `gap_sum` | The next line of a fault that a gap held back gives the count of the records and not of the changes. |
 | `phase_takes` | A phase asks for a block and frees it. |
 | `barrier_takes` | A barrier asks for a block and frees it. |
@@ -195,7 +207,52 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places.
 | `declare_rival` | A refused reload does not find the holder of a type if only the module that reloads declares that holder. |
 | `ring_exact` | The log ring of a module has as many lines as its bytes hold, also if that is no power of 2. |
 | `follows_narrow` | The place of the term that a target term follows is kept in 16 bits. |
-| `owned_narrow` | The end of the owned ranges is counted in 32 bits, from the start of the private memory. |
 | `runs_narrow` | The modules and the workers are added in 32 bits, so the order of the queues can have no room. |
 | `slice_alone` | After an image, a slice with changes does not note its module. |
 | `slice_takes` | After an image, each module with slices counts as one with work. |
+| `reload_untried` | A reload does not try the move of the rows before it shuts the old instance down. |
+| `reload_unchecked` | A reload does not check the types again after the shutdown of the old instance. |
+| `reload_shows_new` | A shutdown finds the types of the new instance under the names of its own. |
+| `reload_moves_first` | A reload moves the rows before it shuts the old instance down, so the changes of the shutdown name types that are gone. |
+| `reload_waits` | A reload leaves the changes that wait to its shutdown. |
+| `reload_chains` | A reload goes on while changes of observers still wait. |
+| `shutdown_unshown` | A shutdown sees the places of the rows as they were at the last barrier that showed them to its module. |
+| `shutdown_columns` | A shutdown sees the columns of the last barrier, and its queries see the tables of now. |
+| `shutdown_query` | The queries of a shutdown give no row, and all else that it reads is right. |
+| `spans_left` | A query slot with no room for its spans keeps what it held before. |
+| `now_unread` | A publish passes over a stopped module while its exclusive system runs. |
+| `filter_matched` | The filter of a query walks what the query matches, and not what its slot shows. |
+| `lists_short` | A publish writes no list after a query with no room for its spans. |
+| `end_left` | A publish with no room leaves the end of the spans of the one before it. |
+| `bare_match` | An image can give a table or a row to a system with no terms. |
+| `stake_apart` | A destroy takes an entity that carries nothing the module may write, if it has a type in a sparse set. |
+| `left_fold` | The changes that found no room in a slice after the first one are in no count. |
+| `posts_kept` | A message keeps the id of its type after that type goes. |
+| `holders_bare` | `holders` answers in a world with no `[budget] references`. |
+| `single_cascade` | A singleton can hold a reference that cascades. |
+| `queued_exact` | `queued` writes nothing in a room of exactly its bytes. |
+| `describe_exact` | `describe` writes nothing in a room of exactly its bytes. |
+| `items_nested` | The items of a list can hold a reference. |
+| `changes_exact` | A change that takes the last bytes of the changes is refused. |
+| `pinned_shared` | A worker can run the job of a pinned system. |
+| `validate_beside` | With `validate`, the systems of a level run beside each other. |
+| `seed_taken` | A type gets the seeded place of a sparse set that another type has. |
+| `lone_dropped` | A type that only the field of another type holds loses its values when the last module that found it goes. |
+| `ids_unreturned` | A reload that fails after the old `shutdown` leaves the ids that this `shutdown` took free in the block of the module. |
+| `held_alive` | `bridge_read_value` gives 0 for an id that lies in the block of a module and that nobody got. |
+| `ended_ids` | A reload that fails after the old `shutdown` gives the ids of its new workers back as nobody had them. |
+| `ended_member` | As `ended_ids`, but only for a member of a group that is not the first module that the world loaded. |
+| `names_over` | A reference keeps the name of an id that goes since the new `spawns` are fewer. |
+| `worker_given` | An image can tell that a worker took ids from its block. |
+| `slices_turned` | The changes of the slices of a system come in the opposite order. |
+| `namespace_start` | A module owns the names of each namespace that begins as its own one. |
+| `term_plain` | The list of the terms gives each access as a read. |
+| `described_plain` | The description of a type gives each kind as a struct. |
+| `name_ends` | A name ends at its first zero byte when Bridge looks for its type. |
+| `given_held` | `bridge_read_value` gives `BRIDGE_READ_DEAD` for an id that the host or an observer got since the last barrier. |
+| `shutdown_dooms` | The apply of a shutdown tries the holders again that had no room. |
+| `plan_moves` | A table that grows in a plan moves its values. |
+| `listed_replaced` | The list of the types keeps a type that a reload replaces. |
+| `rows_of_new` | In a reload, `holders` and `clone` look for the rows at the new type. |
+| `reload_hears` | The new instance hears what the shutdown of the old one changes. |
+| `reload_keeps` | The bytes of a refused instance stay used. |

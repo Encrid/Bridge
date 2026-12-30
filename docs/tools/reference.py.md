@@ -154,7 +154,8 @@ No case runs these branches. The step of `docs/contributing/timings.md` runs the
 
 - The download of the pinned files from their addresses. A case does not use the network.
 - The run of the 6 commands of `measured`, with its lines `====`. The controls need the pinned files.
-- The option `--pair`. The controls need the pinned files, and its 14 runs take more than 120 s.
+- The programs that `--pair` starts: git, the 2 builds, the 3 controls and the 14 runs, which take more than 120 s.
+  The rule `paired` of `tests/shared/timed.py` checks the steps, their order, the files and the report, with a function in place of each program.
 
 ## Functions
 

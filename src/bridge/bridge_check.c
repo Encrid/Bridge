@@ -10,11 +10,11 @@
 #include "bridge_inside.h"
 #include "say.h"
 
-static bool is_repair(const bridge_world_t *w, const char *repairing)
+bool bridge_is_repair(const bridge_world_t *w, const char *repairing)
 {
     size_t n = repairing ? bridge_get_stem_length(repairing) : 0;
 
-    if (!repairing || strlen(w->stopped_stem) != n)
+    if (!repairing || !w->stopped_stem || strlen(w->stopped_stem) != n)
         return (false);
     return (!memcmp(w->stopped_stem, repairing, n));
 }
@@ -54,7 +54,7 @@ int bridge_check_call(bridge_world_t *w, const char *repairing)
 
     if (bridge_check_entry(w))
         return (1);
-    if ((!w->stopped_by | taken) || is_repair(w, repairing))
+    if ((!w->stopped_by | taken) || bridge_is_repair(w, repairing))
         return (0);
     say_error(w, "the world has stopped: %s", w->stopped_by);
     return (1);

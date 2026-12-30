@@ -142,7 +142,7 @@ static bool load_round(plan_world_t *w, uint32_t hops, rules_try_t *t)
     uint32_t id = 0;
 
     plan_add(&p, "f %s 4", T[0]);
-    plan_add(&p, "e 7 0 0 0 1 0 4 0 0 0 -");
+    plan_add(&p, "e 7 0 1 4 0 -");
     plan_forget();
     if (plan_load(w, &p, &gives))
         return (kept_fail(t, "no module that gives: %s", plan_heard.error));

@@ -71,10 +71,7 @@ static void take_share(const reloading_t *r, module_t *n, const module_t *old)
 int reload_make_record(reloading_t *r)
 {
     r->n = alloc_record(r);
-    if (r->n)
-        return (0);
-    reload_give_back(r);
-    return (1);
+    return (!r->n);
 }
 
 void reload_take_cursors(reloading_t *r)

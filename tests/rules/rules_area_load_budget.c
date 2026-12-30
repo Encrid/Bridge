@@ -117,8 +117,11 @@ static bool probe(ral_plan_t *p, rules_try_t *t)
 
     if (p->kind == RAL_SPANS) {
         small.spans = 8;
-        (void)try_load(&small, 0, t, nullptr);
-        p->need = parse_after("which with its queries is ");
+        while (try_load(&small, 0, t, nullptr) == 1 && small.spans > p->need) {
+            p->need = small.spans;
+            small.spans = (uint32_t)parse_after("which with its queries is ");
+        }
+        p->need = small.spans;
     } else if (p->kind == RAL_SINGLETON) {
         (void)try_load(&small, 16, t, nullptr);
         p->need = parse_after("has no room for its ");

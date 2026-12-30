@@ -162,7 +162,7 @@ A declared type, `struct storage_type`.
 | `ref_at`, `ref_count` | Its fields of clear and cascade: `docs/intern/storage/storage_ref.h.md`, *A place of a reference*. |
 | `keep_count` | Its fields that keep, listed in `ref_at` after the others. |
 | `lists`, `list_count` | Its list fields and strings: `docs/intern/storage/storage_lists.c.md`. |
-| `list_record`, `list_len` | Where the block of its cells is in the shared memory, and its bytes: `docs/intern/storage/storage_lists.c.md`, *The cells*. 0 for a type with no list. |
+| `list_record`, `list_len` | Where the block of its cells is in the shared memory, and its bytes: `docs/intern/storage/storage_list_cells.c.md`, *The cells*. 0 for a type with no list. |
 | `hearers` | A message type: the first observer that hears it: `docs/intern/storage/storage_message.c.md`. |
 
 ### storage_terms_t
@@ -238,6 +238,7 @@ The budget sizes it when the world is made: `docs/intern/block/block_budget.c.md
 | `delta_sum`, `delta_summed` | The checksum that the last delta stated, and whether it applied. The follow then keeps it: `docs/intern/storage/storage_delta.c.md`. |
 | `row_marks`, `marked` | The mark of the rows of each table, and the tick of their last refresh: `docs/intern/storage/storage_marks.h.md`. Null until the first take with `track_changes`. |
 | `cell_marks`, `type_sum`, `typed` | The marks of the section 6, the sum of the layout of the types, and the tick of its last change: `docs/intern/storage/storage_cell_marks.h.md`. |
+| `plans` | Whether the arrays of the tables are the copies of a plan: `docs/intern/storage/storage_plan.h.md`. |
 | `item_stamps` | For each type with lists, the tick of the last write term on it, and at `type_room` the last of all: `docs/intern/storage/storage_heap_marks.c.md`. Null while `track_changes` is off. |
 | `heap_mark`, `heap_copy`, `share_mark` | The marks of the section 8: `docs/intern/storage/storage_space_marks.h.md`. |
 | `cell_stamps` | The tick of the last write of each slot of cells: `docs/intern/storage/storage_page.h.md`. Null while `track_changes` is off. |
@@ -248,7 +249,7 @@ The budget sizes it when the world is made: `docs/intern/block/block_budget.c.md
 | `who` | Which entity is in which row: a twin of the column region, a cell for each 8 bytes of it. |
 | `dirty`, `dirty_count` | The tables whose `touched` is set: *table_t*. |
 | `types` | The declared types, by id, and `nullptr` where none is declared. |
-| `type_pool`, `terms_pool` | The records of the types, and of the terms of `[budget] systems` systems and observers. |
+| `type_pool`, `terms_pool` | The records of the types, and of the terms of `[budget] systems` systems and observers, with 1 spare record of terms. |
 | `lists` | The `list` and `pos` of each record of terms, one after the other. |
 | `term_types`, `term_opers` | The terms of each record of terms. |
 | `systems`, `system_count` | The terms of each system. |
@@ -299,3 +300,5 @@ The rows of components that storage writes again as other types: the storage `r`
 ## Functions
 
 The header declares `storage_seat_seed` and `storage_drop_seeds`: `docs/intern/storage/storage_seeded.c.md`.
+`id_of` gives the id of an index, with its generation now.
+`carrier_of` gives the index that holds the value and the list cells of a type: 0 for a singleton, else that of the entity.

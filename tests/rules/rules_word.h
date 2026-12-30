@@ -86,6 +86,7 @@ void word_add(word_plan_t *q, uint32_t when, const int64_t *words,
     uint32_t count);
 
 void word_make_struct(word_plan_t *q, rules_rng_t *r);
+void word_make_nested(word_plan_t *q, rules_rng_t *r);
 void word_make_tag(word_plan_t *q, rules_rng_t *r);
 void word_make_kinds(word_plan_t *q, rules_rng_t *r);
 void word_make_again(word_plan_t *q, rules_rng_t *r);
@@ -93,6 +94,7 @@ void word_make_message(word_plan_t *q, rules_rng_t *r);
 void word_make_set(word_plan_t *q, rules_rng_t *r);
 void word_make_direct(word_plan_t *q, rules_rng_t *r);
 void word_make_text(word_plan_t *q, rules_rng_t *r);
+void word_make_cascade(word_plan_t *q, rules_rng_t *r);
 void word_make_link(word_plan_t *q, rules_rng_t *r);
 void word_make_system(word_plan_t *q, rules_rng_t *r);
 void word_make_alone(word_plan_t *q, rules_rng_t *r);
@@ -118,6 +120,7 @@ void word_make_spawns(word_plan_t *q, rules_rng_t *r);
 void word_make_copy(word_plan_t *q, rules_rng_t *r);
 void word_make_resize(word_plan_t *q, rules_rng_t *r);
 void word_make_holders(word_plan_t *q, rules_rng_t *r);
+void word_make_unheld(word_plan_t *q, rules_rng_t *r);
 void word_make_queued(word_plan_t *q, rules_rng_t *r);
 void word_make_describe(word_plan_t *q, rules_rng_t *r);
 void word_make_find(word_plan_t *q, rules_rng_t *r);

@@ -5,6 +5,7 @@
 */
 #include <stdlib.h>
 
+#include "bridge_claim.h"
 #include "storage_marks.h"
 #include "storage_space_marks.h"
 
@@ -55,6 +56,7 @@ static void compare_items(const storage_t *r, heap_mark_t *c, uint32_t tick)
     uint8_t *copy;
     uint32_t type;
 
+    BRIDGE_CLAIM(holds_blocks(c, r));
     if (!is_since(r->item_stamps[r->type_room], r->marked))
         return;
     for (uint32_t i = 0; i < c->count; i++) {

@@ -256,6 +256,45 @@ static bool is_slice(const test_api_t *api)
 }
 
 /*
+** Whether the index of the entities and of each sparse set is whole, and so are
+** the columns and the regions, and each way to read gives the same rows.
+*/
+bool planned_see_whole(const test_api_t *api)
+{
+    for (uint32_t i = 0; i < planned.type_count && i < PLANNED_MOST; i++)
+        if (!sees_set(api, i) || !sees_columns(api, i)
+            || !planned_see_kept(api, i))
+            return (false);
+    for (uint32_t k = 0; k < planned.system_count && k < PLANNED_MOST; k++)
+        if (!planned_see_ways(api, k))
+            return (false);
+    return (sees_index(api) && sees_regions(api)
+        && (test_get_header(api)->entities || planned_see_share(api,
+            planned.share[0], planned.share_len)));
+}
+
+/*
+** Whether a shutdown has a whole view: planned_see_whole. One that no barrier
+** saw has the view of an empty world, and its own share. After an image, the
+** share can be at another place. A new instance of the same file has its plan in
+** the place of the plan of this one, which comes back for the time of this call.
+*/
+bool planned_see_rows(const test_api_t *api)
+{
+    const uint8_t *home = planned.home;
+    bool ok;
+
+    if (home != api->private_base && !planned_swap_plan(api->private_base))
+        return (false);
+    ok = planned_see_whole(api) && (!planned.grows[1]
+        || planned_see_lists(api));
+    if (home != api->private_base)
+        (void)planned_swap_plan(home);
+    planned_drop_plan(api->private_base);
+    return (ok);
+}
+
+/*
 ** Whether the row of access of system k says what its terms say, also in each
 ** slice, since each slice has its own header and its own spans. And whether the
 ** index of the entities and of each sparse set is whole, and so are the
@@ -272,6 +311,8 @@ bool planned_see(const test_api_t *api, uint32_t k)
     for (uint32_t i = 0; mine && planned.asked_count[k] && i < places; i++)
         if (!sees_set(api, i) || !sees_columns(api, i))
             return (false);
+    if (mine)
+        planned_note_ids(api);
     return (sees_index(api) && sees_room(api) && planned_see_room(api)
         && sees_lists(api) && sees_bounds(api) && sees_regions(api));
 }

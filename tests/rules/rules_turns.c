@@ -70,7 +70,8 @@ static uint32_t name_of(const bridge_trace_t *t)
 
 /*
 ** A begin takes some time, so that a call that comes too early shows. The 2
-** systems that must run at the same time wait for each other in it.
+** systems that must run at the same time wait for each other in it. A begin is
+** in the list before the other thread can see it, so no end comes before it.
 */
 static void hear_step([[maybe_unused]] void *ud, const bridge_trace_t *t)
 {
@@ -79,19 +80,19 @@ static void hear_step([[maybe_unused]] void *ud, const bridge_trace_t *t)
     uint32_t other = UINT32_MAX;
     uint32_t at = 0;
 
-    if (begin)
-        begun[name]++;
     at = atomic_fetch_add(&step_count, 1);
     if (at < TURNS_STEPS)
         steps[at] = (turns_step_t){ name, host_get_thread_id(), begin };
+    if (begin)
+        begun[name]++;
     if (!begin || name == TURNS_BARRIER)
         return;
     if (plan->meet && (name == plan->met[0] || name == plan->met[1]))
         other = plan->met[name == plan->met[0]];
-    for (volatile uint32_t i = 0; i < 2000 + (other != UINT32_MAX)
-        * 400'000'000u; i++)
-        if (other != UINT32_MAX && begun[other])
-            break;
+    if (other != UINT32_MAX)
+        (void)rules_turns_wait(&begun[other], 1);
+    for (volatile uint32_t i = 0; i < 2000; i++)
+        continue;
 }
 
 static void set_threads(host_t *h, void *ud)
@@ -414,7 +415,8 @@ bool rules_turns(rules_try_t *t)
     if (ok && memcmp(sums[0], sums[1], sizeof(sums[0])))
         ok = kept_fail(t, "%u threads give other lines or bytes than 1",
             p.threads);
-    ok = ok && rules_turns_watch(2 + (uint32_t)(t->seed % 3),
+    ok = ok && rules_turns_held(2 + (uint32_t)(t->seed % 3), t)
+        && rules_turns_watch(2 + (uint32_t)(t->seed % 3),
         (uint32_t)(t->seed % 5), t);
     printf("turns: seed %llu: %u threads%s%s\n",
         (unsigned long long)t->seed, p.threads, alone ? ", 1 order" : "",

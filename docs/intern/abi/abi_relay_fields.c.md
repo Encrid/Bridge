@@ -9,12 +9,12 @@ For each field of the struct as it was, in order:
 
 1. Name the field by its path: the type, then each field, joined by dots, for example `game:Body.at.z`.
 2. Find the field of that name in what the struct becomes, else the one stating it as an old name.
-3. Refuse a list or a string that goes or changes: `docs/intern/abi/abi_relay_lists.c.md`.
-4. Else, for a field that goes, record a loss.
+3. For a field that goes, record a loss or refuse it: `docs/intern/abi/abi_relay_lists.c.md`.
+4. Else refuse a list that changes: the same page.
 5. Refuse a field of another type: `docs/extern/bridge_abi.h.md`, *At a reload*. A list of other items is of another type.
 6. Check an enum or a bitmask, alone or as the items of a list: `docs/intern/abi/abi_relay_held.c.md`.
 7. For a list of an old value, carry its head and its items: `docs/intern/abi/abi_relay_lists.c.md`.
-8. If the array is now shorter, record its end as a loss.
+8. If the array is now shorter, its end goes as a field does in step 3.
 9. If the field is a struct that this reload changed, match its fields, element by element.
 10. Else record a run: the elements that both have, from the old offset to the new one. An element takes `size` of the new field, as the schema laid it out.
 

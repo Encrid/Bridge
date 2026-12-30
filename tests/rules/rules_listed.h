@@ -17,6 +17,7 @@
 ** the whole count, the first items and no byte after them, and a frame calls
 ** exactly the systems that are on. The name that a trace gives of a system
 ** stays at its place until its module unloads or reloads: *bridge_trace_t*.
+** Each type has the declaration that its module stated, at its place by name.
 */
 constexpr uint32_t LISTED_MODULES = 3;
 constexpr uint32_t LISTED_SYSTEMS = 3;
@@ -24,14 +25,37 @@ constexpr uint32_t LISTED_OWN = 2 * LISTED_SYSTEMS;
 constexpr uint32_t LISTED_MOST = LISTED_MODULES * LISTED_OWN;
 constexpr uint32_t LISTED_STEPS = 24;
 constexpr uint32_t LISTED_TERMS = 3;
+constexpr uint32_t LISTED_TYPES = 5;
+
+/* The types of each module: a value, 2 references, a message, a tag, an enum. */
+enum listed_type { LISTED_VALUE, LISTED_LINK, LISTED_NEWS, LISTED_MARK,
+    LISTED_ENUM };
+
+typedef struct {
+    enum bridge_kind kind;
+    enum bridge_storage storage;
+    uint32_t size;
+    uint32_t align;
+    const char *desc;
+    bool keeps;
+    bool skips;
+} listed_stated_t;
+
+typedef struct {
+    uint32_t type;
+    uint32_t access;
+    uint32_t oper;
+    uint32_t field;
+} listed_term_t;
 
 typedef struct {
     uint32_t module;
     uint32_t slot;
     uint32_t phase;
     uint32_t before;
+    uint32_t events;
     uint32_t terms;
-    uint32_t oper[LISTED_TERMS];
+    listed_term_t term[LISTED_TERMS];
     uint64_t calls;
     bool observer;
     bool off;
@@ -60,9 +84,11 @@ typedef struct {
     bool stopped;
     bool deaf;
     bool still;
+    bool writes;
 } listed_t;
 
 extern const char *const LISTED_NAMES[LISTED_MODULES];
+extern const listed_stated_t LISTED_TYPE[LISTED_TYPES];
 
 bool listed_judge(listed_t *l, rules_try_t *t);
 bool listed_judge_types(listed_t *l, rules_try_t *t);

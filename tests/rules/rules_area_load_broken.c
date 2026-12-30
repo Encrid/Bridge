@@ -120,6 +120,8 @@ static bool check_line(broken_t *b, uint32_t i, rules_try_t *t)
     const plan_record_t *h = &plan_heard.r[b->heard++];
     char text[PLAN_LINE];
 
+    if (b->heard > plan_heard.count)
+        return (kept_fail(t, "the line %u has no record", i));
     state_text(b, l, text);
     if (h->len != (is_inside(b, l) ? l->len : strlen(BROKEN_OUTSIDE))
         || strcmp(h->text, text) || strcmp(h->system, get_system(l))
@@ -156,6 +158,8 @@ static bool check_run(broken_t *b, uint32_t run, rules_try_t *t)
     snprintf(text, sizeof(text), "%u log lines had a level above 7, the "
         "first was %u, and %u had text outside the scratch arena", loud,
         first, outside);
+    if (loud + outside && b->heard >= plan_heard.count)
+        return (kept_fail(t, "no record says \"%s\"", text));
     if (loud + outside)
         return ((!strcmp(plan_heard.r[b->heard].text, text)
             && plan_heard.r[b->heard].level == BRIDGE_WARN) || kept_fail(t,

@@ -28,10 +28,10 @@ typedef struct {
 } declaring_t;
 
 typedef struct {
-    uint32_t *out;
-    uint32_t n;
-    bool keeps;
-} lister_t;
+    uint32_t kinds;
+    void (*found)(const schema_field_t *f, uint32_t at, void *ctx);
+    void *ctx;
+} field_walk_t;
 
 typedef struct {
     storage_list_t *out;
@@ -41,6 +41,7 @@ typedef struct {
 
 typedef struct {
     module_t *m;
+    const declared_type_t *type;
     uint32_t rows;
     storage_run_t *runs;
     uint32_t run_count;
@@ -80,8 +81,12 @@ const module_t *abi_find_rival(const module_t *o, const module_t *m,
 void abi_say_others(const module_t *m, const declared_type_t *c,
     abi_others_t *others);
 
-bool abi_accepts(module_t *m, const char *name, uint32_t rows);
+bool abi_accepts(module_t *m, const declared_type_t *type, const char *name,
+    uint32_t rows);
 
+
+uint32_t abi_walk_fields(const schema_t *s, uint32_t base,
+    const field_walk_t *v);
 
 uint32_t abi_count_in(const schema_t *s, uint32_t kinds);
 
@@ -92,15 +97,19 @@ void abi_add_run(relaying_t *l, uint32_t from, uint32_t to, uint32_t len);
 
 void abi_say_lost(relaying_t *l, const char *name);
 
+int abi_drop_field(relaying_t *l, const char *path, const schema_field_t *old);
 int abi_check_relay_list(relaying_t *l, const char *path,
     const schema_field_t *old, const schema_field_t *new);
 int abi_relay_list(relaying_t *l, const relay_at_t *at,
     const schema_field_t *old, const schema_field_t *new);
 
-bool abi_names_relaid(const declared_type_t *c);
 
 const declared_type_t *abi_find_holder(const module_t *m,
     const declared_type_t *c, const module_t **by);
+
+void abi_forget_runs(declared_type_t *c);
+
+int abi_refuse_lost(module_t *m, const declared_type_t *was, uint32_t rows);
 
 int abi_check_move(module_t *m, const declared_type_t *c,
     enum bridge_storage kept);

@@ -137,6 +137,10 @@ The signature of an `abi_entry_t` is `params` and `param_count`, and `results` a
 | `abi_queued` | `src/abi/abi_queued.c` | `queued(out, len) -> size`: `docs/intern/abi/abi_queued.c.md`, *Functions*. |
 | `abi_holders` | `src/abi/abi_holders.c` | `holders(at) -> count`: `docs/intern/abi/abi_holders.c.md`, *Functions*. |
 | `abi_clone` | `src/abi/abi_clone.c` | `clone(at) -> count`: `docs/intern/abi/abi_clone.c.md`, *Functions*. |
+| `abi_get_relaid` | `src/abi/abi_moved.c` | The type of a field that the reload laid out again: `docs/intern/abi/abi_moved.c.md`, *Functions*. |
+| `abi_rows_of` | `src/abi/abi.h` | The type in storage that has the rows of a declared type. |
+| `abi_check_rows` | `src/abi/abi_move.c` | Checks a type that replaces another on the rows of now: `docs/intern/abi/abi_move.c.md`, *The rows that count*. |
+| `abi_count_losses` | `src/abi/abi_move.c` | Counts the rows of each accepted loss again: `docs/intern/abi/abi_move.c.md`, *Functions*. |
 | `abi_check_clone` | `src/abi/abi_clone_check.c` | Checks a clone before it is queued: `docs/intern/abi/abi_clone_check.c.md`, *Functions*. |
 | `abi_get_stated` | `src/abi/abi_struct.c` | Finds the struct of an entry, and checks its size: `docs/intern/abi/abi_struct.c.md`, *Functions*. |
 | `abi_list_types` | `src/abi/abi_listed.c` | Makes the list of `describe` again: `docs/intern/abi/abi_listed.c.md`, *Functions*. |

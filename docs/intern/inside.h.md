@@ -84,10 +84,20 @@ Storage holds the rows of a component, and this record is what a load checks.
 | `superseded` | That another type of this name will take the place of this type. |
 | `level` | How many fields are between this type and the one of a look through the fields: `docs/intern/abi/abi_moved.c.md` and `docs/intern/reload/reload_lead.c.md`. |
 | `runs`, `run_count` | On the type that is superseded, which bytes of its value are which bytes of the value of its successor. |
+| `lost` | On that type, the text of what its values lose and the config does not accept, or null: `docs/intern/abi/abi_move.c.md`, *The rows that count*. |
 | `uses` | The first use of it by a system, or `nullptr`: `docs/intern/schedule/schedule_uses.c.md`, *The index*. |
 | `lists`, `list_count` | Its list fields and strings, as storage keeps them: `docs/intern/storage/storage_lists.c.md`. |
 
 `runs` is null if the bytes are the same: `docs/intern/abi/abi_relay_run.c.md`, *A run*.
+
+### A loss that a reload accepts
+
+`module_loss_t` tells what 1 name of `losses` costs.
+
+| Field | Content |
+| --- | --- |
+| `rows` | How many rows lose something under that name, plus one. 0 if none did when the type was declared. |
+| `type` | The type that is superseded, or null if no type loses that name. |
 
 ### A system
 
@@ -128,6 +138,7 @@ A system and an observer are a query and a function either way, so one record se
 | `next_triggered` | The next observer of the list `triggered` of the world: `docs/intern/schedule/schedule_triggered.c.md`, *The list*. |
 | `place` | Its place in its phase, from 0, at its dispatch: `docs/intern/schedule/schedule_jobs.c.md`, *The turn of a system*. |
 | `span_at`, `span_room` | Where storage last wrote its spans in the span region, and how many spans that place holds: `docs/intern/storage/storage_spans.c.md`. |
+| `shown` | How many ids of the list of `matched` its query slot had room for at the last publish. `matched` is what the query matches, and `shown` is what the module sees of it. Only `put_spans` writes it, and only `storage_filter_spans` reads it. |
 | `turn` | Where it comes among all that ran before the barrier. |
 | `failed`, `why` | How its dispatch ended, said after the join. |
 | `ended` | Whether its dispatch gave `BRIDGE_END`, noted after the join. |
@@ -187,6 +198,9 @@ A system and an observer are a query and a function either way, so one record se
 | `list_from` | Where the list of the last `bridge_write` begins in its queue. A change before it does not count in `skipped`. Each barrier sets it to 0 when it empties the queue. |
 | `config` | The component that its settings seeded. |
 | `in_init`, `stopped` | It is in its first call, and it is stopped. |
+| `ending` | It is in its `shutdown`, so it gets no slot any more. |
+| `unseen` | Its load or its reload failed after its first call. So no barrier saw it, and its view is that of a world with no entity. |
+| `deaf` | It is the new instance of a reload while an old one ends, so its observers hear nothing. |
 | `running`, `turn` | What runs in it now, or null for a lifecycle call, and the turn of that call. |
 | `marks`, `mark_count`, `mark_room`, `mark_at` | Where the changes of each turn begin in its queue, and the next mark that the barrier takes. |
 | `reloads` | The instance that this one is to take the place of. |
@@ -196,7 +210,7 @@ A system and an observer are a query and a function either way, so one record se
 | `lent` | How many ids the new record had taken when that `shutdown` began. |
 | `range` | The sorted place of the range that its block fills from, plus 1. 0 is the common space. |
 | `losses`, `loss_count` | What a reload accepts to lose. |
-| `loss_rows` | By loss: how many rows lost something under that name, plus one. Zero if none did. |
+| `loss_rows` | By loss, a `module_loss_t`. |
 | `refused`, `why` | An entry refused during the call in progress, and why. |
 | `next` | The next loaded module. |
 | `next_work`, `working` | The next module of the work list, and whether the module is on it: `docs/intern/block/block_work.c.md`. |

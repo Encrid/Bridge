@@ -592,6 +592,12 @@ static bool spoil_ids_next(rules_bytes_t *b, const spoil_marks_t *m)
     return (true);
 }
 
+/* Only a phase takes an id from the block of a slice, and its barrier fills it. */
+static bool spoil_slice_next(rules_bytes_t *b, const spoil_marks_t *m)
+{
+    return (m->sliced && spoil_give_slice(*b, m->sliced));
+}
+
 /* The last id that a module holds for its spawns is that of a live entity. */
 static bool spoil_ids_live(rules_bytes_t *b, const spoil_marks_t *m)
 {
@@ -1204,6 +1210,7 @@ static const spoil_fact_t FACTS[] = {
     { spoil_turned, "the systems of a module do not follow each other" },
     { spoil_failures, "a module breaks a rule of the modules" },
     { spoil_ids_next, "a module breaks a rule of the modules" },
+    { spoil_slice_next, "a module breaks a rule of the modules" },
     { spoil_ids_live, "a spawn block or a clone holds an id that its module" },
     { spoil_range_low, "an id range takes from outside its range" },
     { spoil_range_high, "an id range takes from outside its range" },

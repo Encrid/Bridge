@@ -15,7 +15,8 @@ static void keep_id(const test_api_t *api, uint64_t id)
 
 /*
 ** Clones the w[2] entities from the turn w[1], in 1 call, or the last ones
-** if there are fewer from there on.
+** if there are fewer from there on. A call gives their count, or 0 if it is
+** refused.
 */
 static void clone(const test_api_t *api, const uint32_t *w)
 {
@@ -24,11 +25,14 @@ static void clone(const test_api_t *api, const uint32_t *w)
     const uint32_t from = test_put(api, &planned.made[w[1] < last ? w[1]
         : last], 8 * count);
     const uint32_t out = test_put(api, &planned.made[0], 8 * count);
+    uint32_t got;
     uint64_t id;
 
     if (planned.made_count <= count)
         return;
-    (void)api->clone(api, TEST_STATE(api, bridge_clone_t, count, from, out));
+    got = api->clone(api, TEST_STATE(api, bridge_clone_t, count, from, out));
+    if (got && got != count)
+        planned_say(api, "strange memory", got, 8);
     for (uint32_t i = 0; i < count; i++) {
         memcpy(&id, api->private_base + out + 8 * i, sizeof(id));
         keep_id(api, id);
@@ -68,6 +72,22 @@ static void tell_holders(const test_api_t *api, uint32_t slot, uint64_t id)
     planned_say(api, "holders", n, sum);
 }
 
+/*
+** Finds the type p?:T? by its name, with the letter w[3] and the digit w[1], and
+** says "found" with 1 if that is the slot of the type w[2] of the module.
+*/
+static void find(const test_api_t *api, const uint32_t *w)
+{
+    char name[] = "pa:T0";
+    uint32_t slot;
+
+    name[1] = (char)(name[1] + w[3]);
+    name[4] = (char)(name[4] + w[1]);
+    slot = api->find(api, TEST_STATE(api, bridge_lookup_t, test_put(api, name,
+        sizeof(name) - 1), sizeof(name) - 1, UINT32_MAX, 0, 0));
+    planned_say(api, "found", slot == planned.types[w[2] % PLANNED_MOST], 0);
+}
+
 static void change(const test_api_t *api, const uint32_t *w, uint64_t id)
 {
     const uint32_t slot = planned.types[w[2] % PLANNED_MOST];
@@ -98,6 +118,8 @@ void planned_play(const test_api_t *api, const uint32_t *w)
         clone(api, w);
     else if (w[0] == PLAYED_DESTROY)
         api->destroy(api, id);
+    else if (w[0] == PLAYED_FIND)
+        find(api, w);
     else
         change(api, w, id);
 }

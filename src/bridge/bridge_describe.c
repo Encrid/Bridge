@@ -3,6 +3,8 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include <string.h>
+
 #include "abi_describe.h"
 #include "bridge_inside.h"
 
@@ -11,7 +13,7 @@ static const declared_type_t *find_type(const bridge_world_t *w,
 {
     if (!name)
         return (index < w->listed_count ? w->listed[index] : nullptr);
-    return (abi_find_listed(w, name));
+    return (abi_find_listed(w, name, strlen(name)));
 }
 
 static int64_t describe_now(bridge_world_t *w, const char *name,

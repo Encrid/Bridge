@@ -36,4 +36,3 @@ A dying block keeps its bytes, so no reader of the phase meets a freed one.
 | `heap_doom` | `src/region/heap_doom.c` | Marks a block to free: `docs/intern/region/heap_doom.c.md`, *Functions*. |
 | `heap_settle` | `src/region/heap_doom.c` | Frees each marked block: `docs/intern/region/heap_doom.c.md`, *Functions*. |
 | `heap_doom_type` | `src/region/heap_doom.c` | Marks each block of a type: `docs/intern/region/heap_doom.c.md`, *Functions*. |
-| `heap_rekey` | `src/region/heap_doom.c` | Gives the blocks of a type to another type: `docs/intern/region/heap_doom.c.md`, *Functions*. |

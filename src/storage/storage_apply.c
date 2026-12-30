@@ -45,7 +45,7 @@ static void write_all(storage_t *r)
     }
 }
 
-void storage_apply(storage_t *r)
+void storage_apply(storage_t *r, bool left)
 {
     if (r->w->messages_fresh)
         r->w->message_used = 0;
@@ -58,7 +58,7 @@ void storage_apply(storage_t *r)
     storage_doom_changed(r);
     place_all(r);
     write_all(r);
-    storage_settle_refs(r, true);
+    storage_settle_refs(r, left);
     settle_all(r);
     storage_doom(r);
 }

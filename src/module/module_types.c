@@ -36,6 +36,8 @@ void module_delete_type(bridge_world_t *w, declared_type_t *c, bool drops)
     drops &= !BRIDGE_CUT(strip_deleted);
     drop_rows(w, c, drops ? BRIDGE_STRIP : 0);
     storage_undeclare(w->storage, c->type);
+    if (c->replaces)
+        c->replaces->superseded = false;
     unlist_type(w, c);
     while (k < c->dep_count) {
         named = c->deps[k];
@@ -58,6 +60,8 @@ static void release_type(bridge_world_t *w, declared_type_t *c,
         c->declarers--;
     if (c->declarers)
         return;
+    if (BRIDGE_CUT(lone_dropped) && found && c->users)
+        drop_rows(w, c, BRIDGE_STRIP);
     drop_rows(w, c, found ? 0 : policy);
     if (!c->users & !kept)
         module_delete_type(w, c, policy != 0);

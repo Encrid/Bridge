@@ -175,7 +175,7 @@ What `storage_give_single` did: `docs/intern/storage/storage_single.c.md`.
 
 ### enum storage_moved
 
-How `storage_convert` ended.
+How `storage_convert` or `storage_try_moves` ended.
 
 | Value | Content |
 | --- | --- |
@@ -200,7 +200,8 @@ How `storage_convert` ended.
 | `storage_count_free_sets` | Counts the free slots of sparse sets: `docs/intern/storage/storage_slots.c.md`, *Functions*. |
 | `storage_count_free_direct` | Counts the free direct-indexed slots: `docs/intern/storage/storage_slots.c.md`, *Functions*. |
 | `storage_undeclare` | Forgets a type: `docs/intern/storage/storage_slots.c.md`, *Functions*. |
-| `storage_add_system` | Takes the terms of a system: `docs/intern/storage/storage_terms.c.md`, *Functions*. |
+| `storage_lay_terms`, `storage_take_terms` | Lay terms into a record, or into a free one: `docs/intern/storage/storage_terms.c.md`, *Functions*. |
+| `storage_add_system` | Takes the terms of a system: `docs/intern/storage/storage_matched.c.md`, *Functions*. |
 | `storage_add_observer` | Takes the terms of an observer: `docs/intern/storage/storage_terms.c.md`, *Functions*. |
 | `storage_forget` | Forgets a record of terms: `docs/intern/storage/storage_terms.c.md`, *Functions*. |
 | `storage_hear_messages` | Lets an observer hear its message type: `docs/intern/storage/storage_message.c.md`, *Functions*. |
@@ -248,7 +249,10 @@ How `storage_convert` ended.
 | `storage_count_carriers` | Counts the entities that carry a type: `docs/intern/storage/storage_carriers.c.md`, *Functions*. |
 | `storage_count_off` | Counts the toggled rows that are off: `docs/intern/storage/storage_values.c.md`, *Functions*. |
 | `storage_visit_carriers` | Visits each entity that carries a type: `docs/intern/storage/storage_carriers.c.md`, *Functions*. |
+| `storage_open_moves` | Takes the memory of the moves of a reload: `docs/intern/storage/storage_moving.c.md`, *Functions*. |
+| `storage_try_moves` | Tells whether the moves have room: `docs/intern/storage/storage_moving.c.md`, *Functions*. |
 | `storage_convert` | Moves components to their new types: `docs/intern/storage/storage_convert.c.md`, *Functions*. |
+| `storage_close_moves` | Frees the memory of the moves: `docs/intern/storage/storage_moving.c.md`, *Functions*. |
 | `storage_drop` | Drops a component that nobody declares any more: `docs/intern/storage/storage_drop.c.md`, *Functions*. |
 | `storage_release` | Destroys the ids not handed out: `docs/intern/storage/storage_ids.c.md`, *Functions*. |
 | `storage_count_free` | Counts the free ids of a range or of the common space, up to a limit: `docs/intern/storage/storage_free_count.c.md`. |
@@ -261,7 +265,8 @@ How `storage_convert` ended.
 | `storage_set_refs` | Gives a type its list of references: `docs/intern/storage/storage_holders.c.md`, *Functions*. |
 | `storage_set_lists` | Gives a type its list fields: `docs/intern/storage/storage_lists.c.md`, *Functions*. |
 | `storage_find_list` | Finds the list field of a type at an offset: `docs/intern/storage/storage_lists.c.md`, *Functions*. |
-| `storage_take_list_cells` | Takes the cells of a type at its declaration: `docs/intern/storage/storage_lists.c.md`, *The cells*. |
+| `storage_take_list_cells` | Takes the cells of a type at its declaration: `docs/intern/storage/storage_list_cells.c.md`, *The cells*. |
+| `storage_put_record` | Writes what the block of the cells says about the fields: `docs/intern/storage/storage_list_cells.c.md`. |
 | `storage_read_list` | Answers `bridge_read_list`: `docs/intern/storage/storage_list_read.c.md`. It fills a `storage_list_view_t`: `items` and `room`. |
 | `storage_forget_fields` | Frees the references and lists of a type that goes: `docs/intern/storage/storage_lists.c.md`, *Functions*. |
 | `storage_room_refs` | Counts the room of references at a barrier: `docs/intern/storage/storage_refs.c.md`, *Functions*. |

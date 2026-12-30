@@ -43,6 +43,11 @@ typedef struct {
 } say_gap_t;
 
 typedef struct {
+    uint32_t rows;
+    const declared_type_t *type;
+} module_loss_t;
+
+typedef struct {
     char *name;
     char *path;
     void *lib;
@@ -81,6 +86,7 @@ struct declared_type {
     uint32_t level;
     storage_run_t *runs;
     uint32_t run_count;
+    char *lost;
     system_use_t *uses;
 };
 
@@ -156,6 +162,7 @@ typedef struct bridge_system {
     uint32_t place;
     uint32_t span_at;
     uint32_t span_room;
+    uint32_t shown;
     uint64_t turn;
     int64_t failures;
     say_gap_t gap;
@@ -258,7 +265,10 @@ struct module {
     uint32_t list_from;
     declared_type_t *config;
     int in_init;
+    bool ending;
+    bool unseen;
     int stopped;
+    bool deaf;
     const void *running;
     uint64_t turn;
     module_mark_t *marks;
@@ -273,7 +283,7 @@ struct module {
     uint32_t range;
     const char *const *losses;
     uint32_t loss_count;
-    uint32_t *loss_rows;
+    module_loss_t *loss_rows;
     int refused;
     char why[256];
     module_t *next;

@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "abi_describe.h"
+#include "bridge_cut.h"
 
 static int compare_names(const void *a, const void *b)
 {
@@ -22,15 +23,27 @@ void abi_list_types(bridge_world_t *w)
 
     w->listed_count = 0;
     while (i < w->type_count) {
-        if (!w->types[i]->superseded)
+        if (!w->types[i]->superseded || BRIDGE_CUT(listed_replaced))
             w->listed[w->listed_count++] = w->types[i];
         i++;
     }
     qsort(w->listed, w->listed_count, sizeof(*w->listed), compare_names);
 }
 
-const declared_type_t *abi_find_listed(const bridge_world_t *w,
-    const char *name)
+static int compare_name(const char *name, size_t len,
+    const declared_type_t *c)
+{
+    size_t size = strlen(c->name);
+    int order;
+
+    if (BRIDGE_CUT(name_ends))
+        len = strnlen(name, len);
+    order = memcmp(name, c->name, len < size ? len : size);
+    return (order ? order : (len > size) - (len < size));
+}
+
+declared_type_t *abi_find_listed(const bridge_world_t *w, const char *name,
+    size_t len)
 {
     uint32_t low = 0;
     uint32_t high = w->listed_count;
@@ -39,7 +52,7 @@ const declared_type_t *abi_find_listed(const bridge_world_t *w,
 
     while (low < high) {
         mid = low + (high - low) / 2;
-        order = strcmp(name, w->listed[mid]->name);
+        order = compare_name(name, len, w->listed[mid]);
         if (!order)
             return (w->listed[mid]);
         if (order < 0)

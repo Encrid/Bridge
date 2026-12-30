@@ -41,7 +41,8 @@ static void set_policy([[maybe_unused]] const test_api_t *api,
 ** l 1: each system says "led" with the types of its first span. l 2: it says
 ** "carried" with the entities of the first type. l 6: each system and each
 ** observer says "ran" alone, for a file that many modules share: they have
-** 1 plan in its memory. l 7: shutdown says "owned". l 8: each system says "seen"
+** 1 plan in its memory. l 7: shutdown says "owned", and
+** with l 9 "worth". l 8: each system says "seen"
 ** with a digest of what its query gives.
 */
 static void set_leads([[maybe_unused]] const test_api_t *api,
@@ -52,11 +53,18 @@ static void set_leads([[maybe_unused]] const test_api_t *api,
         planned_say_head(api, true);
 }
 
-/* n 1: each system of the letter s after it is skipped while it is idle. */
+/*
+** n 1: each system of the letter s after it is skipped while it is idle.
+** n 4 <count> <bytes> <bits>: an exclusive system makes so many entities at its
+** first run, whose types begin at bits. Its module has so many bytes of spans.
+*/
 static void set_skips([[maybe_unused]] const test_api_t *api,
     planned_line_t *l)
 {
     planned.skips = planned_read_number(l);
+    planned.grows[0] = planned.skips == 4 ? planned_read_number(l) : 0;
+    planned.grows[1] = planned.skips == 4 ? planned_read_number(l) : 0;
+    planned.grows[2] = planned.skips == 4 ? planned_read_number(l) : 0;
 }
 
 /*
@@ -74,6 +82,7 @@ static void take_share(const test_api_t *api, planned_line_t *l)
     if (at && !planned_see_share(api, at, len))
         planned_say(api, "strange memory", at, len);
     planned.share[0] = at;
+    planned.share_len = at ? len : 0;
     planned.share[1] = planned_read_number(l) ? len : 0;
 }
 
@@ -155,9 +164,12 @@ static void follow_plan(const test_api_t *api)
         + h->settings);
     const bridge_given_value_t *items;
     uint32_t count = h->setting_count;
+    const uint32_t turn = planned.turn + 1;
 
+    planned_keep_plan(api);
     memset(&planned, 0, sizeof(planned));
     planned.home = api->private_base;
+    planned.turn = turn;
     planned.room = h->changes_left;
     planned.policy = BRIDGE_STRIP;
     planned.made_count = 1;
@@ -195,9 +207,13 @@ TEST(shutdown)
 {
     int answer;
 
+    if (!planned_see_rows(api))
+        planned_say(api, "strange memory", PLANNED_ENDS, 4);
     planned_tell_end(api);
     if (planned.leads == 7)
         planned_say_owned(api);
+    if (planned.leads == 9)
+        planned_say_worth(api);
     planned_rest(api);
     planned_call_late(api, 1);
     answer = planned_act(api, PLANNED_ENDS);

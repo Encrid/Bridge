@@ -8,8 +8,8 @@ It may not change a type that the rows of another module hold.
 
 A type with a field of another type holds values of that type in its rows.
 If another loaded module declares such a type, no reload of somebody else may change the type of the field.
-`abi_find_holder` finds such a type, and the module that declares it, for the refusal.
-It skips the instance that the reload replaces. For a module that a group reload is replacing, it takes the new instance, if that one started: `docs/intern/abi/abi_names.c.md`, *Who else declares a type*.
+`abi_find_holder` finds such a type, and the module that holds it, for the refusal. That module declares it or found it.
+It skips the instance that the reload replaces. For a module that a group reload is replacing, it takes the new instance, if that one started: `docs/intern/abi/abi_names.c.md`, *Who else uses a type*.
 
 The look goes to each depth: a struct holds the values of each struct below it. The type in between can be one that no module declares.
 `level` of a type tells its distance from `c`, and the look takes the types level by level. So the nearest holder is in the refusal.
@@ -30,7 +30,7 @@ So such a type stays, and names the new type at the end of the reload: `docs/int
 
 | Function | Result |
 | --- | --- |
-| `abi_names_relaid` | Whether a field of a type names a type that this reload laid out again: one with `runs`. |
+| `abi_get_relaid` | The first field type of a type that this reload laid out again: one with `runs`. Null if there is none. |
 | `has_field_at` | Whether a type has a field of a type of one level. |
 | `find_declarer` | The module that reloads if it declared the type already, else the first one that `abi_find_rival` gives. nullptr if none. |
 | `find_at` | Gives the next level to each type with a field of the level before. Its result is the first one that another module declares. |

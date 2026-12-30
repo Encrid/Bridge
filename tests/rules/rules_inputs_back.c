@@ -66,6 +66,7 @@ void inputs_track(const bridge_world_t *w, bool tracks)
     for (uint32_t i = 0; i < 8; i++)
         tracked[i] = tracked[i] == w ? nullptr : tracked[i];
     inputs_note_apply(w);
+    inputs_drop_since(w);
     if (!tracks)
         return;
     tracked[made % 8] = w;
@@ -234,6 +235,11 @@ static bool holds(const void *const *list, const bridge_world_t *w)
     for (uint32_t i = 0; i < 8; i++)
         found |= list[i] == w;
     return (found && !before.stopped);
+}
+
+bool inputs_tracks(const bridge_world_t *w)
+{
+    return (holds(tracked, w));
 }
 
 /*

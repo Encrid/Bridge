@@ -204,6 +204,7 @@ struct storage {
     struct share_mark *share_mark;
     uint64_t type_sum;
     uint32_t typed;
+    bool plans;
 };
 
 typedef struct {
@@ -228,6 +229,16 @@ typedef struct {
     uint8_t *was;
     uint32_t *had;
 } convert_t;
+
+static inline uint64_t id_of(const storage_t *r, uint32_t index)
+{
+    return ((uint64_t)r->index[index].generation << 32 | index);
+}
+
+static inline uint32_t carrier_of(const storage_type_t *type, uint32_t index)
+{
+    return (type->kept == BRIDGE_SINGLETON ? 0 : index);
+}
 
 void storage_seat_seed(const storage_t *r, const char *name,
     storage_type_t *type);

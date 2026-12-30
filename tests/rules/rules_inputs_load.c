@@ -64,26 +64,48 @@ int inputs_load(bridge_world_t *w, const bridge_artifact_t *a)
     return (got);
 }
 
+/*
+** After each reload, taken with so many modules or refused with 0. A new world
+** takes the image of the world, and a delta: inputs_meet_peer. In the seeds that
+** move their worlds, the world then takes its own image. It does so last, as an
+** apply marks each row as changed, and the delta would hide a mark that is not
+** there.
+*/
+static void judge_reload(bridge_world_t *w, const bridge_artifact_t *a,
+    uint32_t count, uint32_t dropped)
+{
+    plan_turn_libraries(PLAN_BESIDE, false);
+    if (count) {
+        inputs_leave_orphans(w, a, count, dropped);
+        plan_turn_libraries(PLAN_BESIDE, true);
+    }
+    inputs_meet_peer(w, count ? INPUTS_NEW : INPUTS_KEPT);
+    plan_turn_libraries(PLAN_BESIDE, true);
+    if (inputs_moves() && inputs_reads(w))
+        inputs_judge_image(w);
+}
+
 int inputs_reload(bridge_world_t *w, const bridge_artifact_t *a,
     uint32_t count)
 {
     inputs_block_t *copies = nullptr;
     const uint32_t dropped = inputs_find_dropped(w, a, count);
+    const bool reads = inputs_reads(w);
+    bool calm;
     int got;
 
     for (uint32_t i = 0; a && i < count && i < MOST; i++)
         note_artifact(&a[i]);
     inputs_drop(w);
     inputs_note_reload(w);
+    calm = inputs_keep_since(w, reads);
     got = bridge_reload(w, inputs_copy_artifacts(&copies, a, count), count);
-    if (!got) {
+    if (!got)
         inputs_tell_story(w, a, count, true);
-        plan_turn_libraries(PLAN_BESIDE, false);
-        inputs_leave_orphans(w, a, count, dropped);
-        plan_turn_libraries(PLAN_BESIDE, true);
-        inputs_meet_peer(w, false);
-        plan_turn_libraries(PLAN_BESIDE, true);
-    }
+    else if (calm)
+        calm = inputs_end_calm();
+    if (!calm && (!got || inputs_reads(w)))
+        judge_reload(w, a, got ? 0 : count, dropped);
     inputs_spoil(&copies);
     return (got);
 }

@@ -17,7 +17,10 @@ constexpr int CUTS_WORDS = 15;
 /* The first part of each range but the first one. */
 constexpr uint32_t FENCED_FROM = GUARDED_PARTS;
 constexpr uint32_t HEDGED_FROM = FENCED_FROM + FENCED_PARTS;
-constexpr uint32_t WALLED_FROM = HEDGED_FROM + HEDGED_PARTS;
+constexpr uint32_t RAILED_FROM = HEDGED_FROM + HEDGED_PARTS;
+constexpr uint32_t FRONTED_FROM = RAILED_FROM + RAILED_PARTS;
+constexpr uint32_t BANKED_FROM = FRONTED_FROM + FRONTED_PARTS;
+constexpr uint32_t WALLED_FROM = BANKED_FROM + BANKED_PARTS;
 constexpr uint32_t MOATED_FROM = WALLED_FROM + WALLED_PARTS;
 constexpr uint32_t GATED_FROM = MOATED_FROM + MOATED_PARTS;
 
@@ -90,13 +93,24 @@ static bool has_ends(rules_try_t *t, const char *words)
     return (!t->why[0]);
 }
 
+/* Whether the words have a flag: one that is no option and not its number. */
+static bool has_flag(const char *words)
+{
+    const char *w = strchr(words, ' ');
+
+    while (w && (w[1] == '-' || (w[1] >= '0' && w[1] <= '9')))
+        w = strchr(w + 1, ' ');
+    return (w != nullptr);
+}
+
 /*
 ** Seed n is row n of the share, and a seed past the last starts again at the
 ** first. The rule of the run finds a fault with the cut. That it finds none in
-** the same build with no cut is the claim of guarded and the 5 rules after it.
+** the same build with no cut is the claim of guarded and the 8 rules after it.
+** They run no part with a flag, so a row with one runs here with no cut too.
 ** A crash is no fault that a rule found: it makes the seed fail with the name of
 ** the cut, and the next seeds run. A run that passes its limit ends as a crash does, and
-** seed 1 of the first share makes 1 run pass it. With the flag none, no run has a cut. With patient
+** seed 1 of each share makes 1 run pass it. With the flag none, no run has a cut. With patient
 ** that run has its whole limit, with known each name is a cut, and with reached
 ** each run reaches what it says.
 */
@@ -114,11 +128,16 @@ static bool run_share(rules_try_t *t, uint32_t share)
     inputs_note_text(c->cut);
     last += t->seed == count;
     rules_need("the last cut of the share", last);
-    if (t->seed == 1 && !share && !has_ends(t, c->words))
+    if (t->seed == 1 && !has_ends(t, c->words))
         return (false);
     got = run_whole(c->words, none ? "none" : c->cut);
-    if (got == 1)
+    if (got == 1 && (!has_flag(c->words) || !run_whole(c->words, "none")))
         return (true);
+    if (got == 1) {
+        snprintf(t->why, sizeof(t->why), "%s finds a fault with no cut too",
+            c->words);
+        return (false);
+    }
     snprintf(t->why, sizeof(t->why), "%s %s the cut %s", c->words, got
         ? "crashes, is late or only reaches less with" : "does not notice",
         c->cut);
@@ -213,7 +232,25 @@ bool rules_hedged(rules_try_t *t)
     return (run_part(t, HEDGED_FROM, HEDGED_PARTS));
 }
 
-/* The same claim for the rules of the world. */
+/* The same claim for the first parts of a type that changes. */
+bool rules_railed(rules_try_t *t)
+{
+    return (run_part(t, RAILED_FROM, RAILED_PARTS));
+}
+
+/* The same claim for the last parts of a type that changes. */
+bool rules_fronted(rules_try_t *t)
+{
+    return (run_part(t, FRONTED_FROM, FRONTED_PARTS));
+}
+
+/* The same claim for the rules of a reload and of the world. */
+bool rules_banked(rules_try_t *t)
+{
+    return (run_part(t, BANKED_FROM, BANKED_PARTS));
+}
+
+/* The same claim for the parts from the filters to a doom. */
 bool rules_walled(rules_try_t *t)
 {
     return (run_part(t, WALLED_FROM, WALLED_PARTS));

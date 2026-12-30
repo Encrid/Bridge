@@ -7,18 +7,18 @@
 #include "bridge_cut.h"
 #include "storage_clone.h"
 #include "storage_list.h"
+#include "storage_open.h"
 #include "storage_place.h"
 
 static void copy_value(storage_t *r, uint32_t from, uint32_t to,
     const storage_type_t *type)
 {
     uint32_t at = get_value(r, from, type);
-    uint32_t into = get_value(r, to, type);
+    uint32_t into = open_value(r, to, type);
 
     memcpy(r->w->shared + into, r->w->shared + at, type->size);
     if (type->kept == BRIDGE_TOGGLE)
         copy_bit(r, from, to, type);
-    stamp_type(r, r->index[to].table, type, r->w->ticks);
 }
 
 static void remap_value(storage_t *r, uint32_t to, const storage_type_t *type,

@@ -282,7 +282,7 @@ static bool try_list(const deep_t *d, plan_world_t *w, bool full,
     }
     if (holder)
         (void)snprintf(want, sizeof(want), "and '%s', which module '%s' "
-            "declares, has a field of it", d->near ? "pb:Near"
+            "uses, has a field of it", d->near ? "pb:Near"
             : NAMES[holder], d->near ? NEAR : ID[get_owner(d, holder)]);
     else if (d->lacks && d->change != DEEP_MOVED)
         (void)snprintf(want, sizeof(want), "type '%s' has a field of '%s', "

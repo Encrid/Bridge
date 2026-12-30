@@ -16,28 +16,43 @@ Storage writes into the span region of the private memory of the module, from `s
 6. The ids of each system with a target term: `docs/intern/storage/storage_targets.c.md`.
 7. The records of the lists of the observers.
 
-At a load, `check_spans` checks that items 1 to 4 fit. The count of the types can grow after it: a `find` in a phase adds a type at the next barrier.
-So `storage_publish` tests them again. If items 1 to 4 pass `spans_len`, it writes nothing and gives 1.
+Items 1 to 4 always fit, since no slot is given without its room: `docs/intern/abi/abi_spans.c.md`.
+So `storage_publish` writes them in each case, and only claims in the test build that they fit.
 
 A place that moved spans left is no room for the lists. If they do not fit, storage packs the spans, then writes the lists after them.
 Thus a module stops only for what it reads now, and not for what it read before.
 
-If the spans or the lists still do not fit in `spans_len` bytes, `storage_publish` gives 1, and `src/block/block_barrier.c` stops the module.
+If the spans or the lists still do not fit in `spans_len` bytes, `storage_publish` gives 1, and `src/block/block_publish.c` stops the module.
+Then each of them alone is whole or empty. One with no room leaves its bytes to those after it.
+The first one with no room gives the text of the record.
 Else `storage_publish` keeps in `spans_peak` the most bytes that a barrier wrote, from the start of the region to the end of what it wrote.
 
-## The lists of the observers
+## The view of an instance that no barrier saw
 
-The list of an observer holds a `bridge_trigger_t` for each entity that triggered it since the last barrier: its id and its events.
-Storage writes the lists when an observer has an entity, and when one had an entity at the last barrier.
-Then a list with no entity gets a count of 0.
-A list whose count is 0 has no record, so it needs no new place when the end of the spans moves.
+A new instance can be dropped after its first call gave 0. Then its `shutdown` runs, and it can read by each slot that it got.
+It must find no row of the world. What it queued never applied, so no row is its own.
+At a failed reload the rows are those of the old instance, which can go on. A `shutdown` that releases what its rows hold would break it.
+
+`unseen` of the module marks such an instance. `storage_publish` writes its view too, but as in a world with no entity:
+
+- `tables` is 1, for id 0, and `entities` is 0.
+- The counts of the slots are 0, and so are the cells of `column_base` and of `kept`.
+- All else is as after a barrier: the owned ranges, the size, the write flag, the layout and the rows of access.
+
+It is the same function for both, so what a later change adds to a view comes to both.
+This view has 1 table id, so it needs no more room than the one of a barrier.
+
+| Not used | Why | The condition that brings it back |
+| --- | --- | --- |
+| A function of its own that writes this view | It forgets what the other one writes, as the owned ranges. | None. |
+| The rows of the world at that moment | A `shutdown` cannot tell them from rows of its own. | None. |
+| No view, and a page that says so | Each binding needs a test for it before each query. | None. |
 
 ## Functions
 
 | Function | Result |
 | --- | --- |
-| `write_list` | Writes the list of observer `q`: its messages with `storage_write_messages`, else its triggers with `storage_write_triggers`. Gives 1 if it does not fit. |
-| `storage_publish_lists` | Writes the lists of ids of the systems first, then the list of each observer of a module, when the rule above asks for it. Gives 1, with the observer in `full`, if a list does not fit. |
+| `write_once` | Writes the spans, and then the lists, also if a query had no room. Gives 1 if one of them does not fit, and `full` then names the first list, or is null for the spans. |
 | `write_all` | Writes the spans and the lists. If they do not fit, writes them all again from the start. Gives 1 if they do not fit then. |
-| `storage_publish` | Writes what a module reads: its `column_base`, its rows of access, its spans, its lists of ids and the lists of its observers. Gives 1 if they do not fit; `list` is the system or observer with no room, or null for the cells and the spans. |
+| `storage_publish` | Writes what a module reads: its `column_base`, its rows of access, its spans, its lists of ids and the lists of its observers. Gives 1 if the spans or the lists do not fit; `list` is the system or observer with no room, or null for the spans. |
 | `storage_end_publish` | Copies the rows and the block of each touched table into the table directory, once, and notes whether it holds a row. Then it forgets which tables were touched, and counts the toggles of each live table. |

@@ -48,8 +48,8 @@ int bridge_unload_now(bridge_world_t *w, const char *identity)
         return (1);
     }
     bridge_give_up(w, m);
-    module_drop_systems(w, m);
     module_shut_down(w, m);
+    module_drop_systems(w, m);
     take_out(w, m);
     (void)schedule_build(w, why, sizeof(why));
     w->layout_moved = 1;

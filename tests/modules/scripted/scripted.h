@@ -11,7 +11,7 @@
 constexpr uint32_t SCRIPTED_STEPS = 16;
 constexpr uint32_t SCRIPTED_WORDS = 16;
 constexpr uint32_t SCRIPTED_BLOBS = 32;
-constexpr uint32_t SCRIPTED_BYTES = 64;
+constexpr uint32_t SCRIPTED_BYTES = 128;
 constexpr uint32_t SCRIPTED_ALLOCS = 8;
 constexpr uint32_t SCRIPTED_HELD = 4;
 constexpr uint32_t SCRIPTED_BLOB = 0x7FFF0000u;

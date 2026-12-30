@@ -12,7 +12,8 @@ import checks
 KINDS = ('environment', 'strays', 'refusals', 'cuts', 'needs')
 RUNS = {'strays': 'stray', 'refusals': 'refused'}
 C_FORMS = ('getenv("%s")', 'secure_getenv( "%s" )', '_wgetenv("%s")', 'GetEnvironmentVariableA("%s", 0, 0)', '_dupenv_s("%s")')
-PY_FORMS = ("os.environ.get('%s')", 'os.getenv("%s", 1)', "os.environ['%s'] == 1", "C = 'getenv(\"%s\")'")
+PY_FORMS = ("os.environ.get('%s')", 'os.getenv("%s", 1)', "os.environ['%s'] == 1", "C = 'getenv(\"%s\")'",
+            "os.environ.pop('%s', 1)", "os.environ.setdefault('%s' , 1)", "a = '%s' in os.environ", "if '%s' not in os.environ:")
 CASE = '[[case]]\nname = "planted"\n'
 CASE_FORMS = (
     '[test]\nenv = { %s = "1" }\n', CASE + 'env = { %s = "1" }\n', CASE + 'false = { env = { %s = "1" } }\n',
@@ -20,6 +21,7 @@ CASE_FORMS = (
     CASE + 'rows = [{ name = "a", in = "+env %s=1 run" }]\n', CASE + 'rows = [{ name = "a", in = "b", false = "+env %s=1" }]\n',
     CASE + 'script = [{ type = "+env %s=1 run" }]\n', CASE + 'helper = { stdin = "+env %s=1 run" }\n')
 ID_FORMS = ('uint64_t id', 'const uint64_t *ids, uint32_t count', 'const planted_t *given', 'bridge_world_t *w, planted_t given')
+RANGES = ('guarded', 'fenced', 'hedged', 'railed', 'fronted', 'banked', 'walled', 'moated', 'gated')
 NEED_FORMS = {
     'in a branch': ('    if (seen)\n        rules_need("a", 1);\n', '    for (;;) {\n        if (seen\n            && 1) {\n            rules_need("a", 1);\n',
                     '    if (seen)\n        return (false);\n    else\n        rules_need("a",\n            seen);\n'),
@@ -37,6 +39,15 @@ CUTS = {
     'changed': (("if re.search(r'\\+\\+|--'", "if False and re.search(r'\\+\\+|--'"),),
     'loop': (("[line.strip()] * (not line.strip().startswith('for '))", '[line.strip()]'),),
     'exempt': (("if one[1] not in reads_ok]", 'if False]'),),
+    'computed': (('            if name in left.get(path, []):\n', '            if path in left:\n                left[path].append(name)\n'),),
+    'message': (("for row in case.get('rows', []))]", "for row in case.get('rows', []) if row.get('kind') != 'message')]"),),
+    'range': (('|railed|', '|'),),
+    'first range': (('(?:guarded|', '(?:'),),
+    'popped': (('get|pop|', 'get|'),),
+    'asked': ((r"|\w)\s+(?:not\s+)?in\s", r"|\w)\s+in\s"),),
+    'expanded': ((r'|\bos\.path\.expandvars\s*\(', ''),),
+    'joined': ((r'\s*(?=[,)])', ''),),
+    'stale': (("faults = stale + ['%s: a test", "faults = ['%s: a test"),),
     'sources': (('for one in reads_in(sources, (C_READS, C_MAIN_ENV))]', 'for one in reads_in(sources, (C_READS,))]'),),
     'python': (('reads_in(tools, (C_IN_PY, PY_READS))', 'reads_in(tools, (PY_READS,))'),),
     'sets': (('if one[1] not in sets_ok]', 'if False]'),),
@@ -73,7 +84,7 @@ def prepared(root, program):
 
 
 def drawn(draw):
-    return draw.choice((*KINDS, 'refusals')), [(draw.random(), draw.random(), draw.random()) for _ in range(draw.choice((0, 1, 1, 2, 3)))]
+    return draw.choice((*KINDS, 'refusals', 'cuts', 'cuts')), [(draw.random(), draw.random(), draw.random()) for _ in range(draw.choice((0, 1, 1, 2, 3)))]
 
 
 def of(many, part):
@@ -81,10 +92,20 @@ def of(many, part):
 
 
 def plant_environment(files, said, at, kind, one, two):
-    name, place = 'PLANTED_%d' % at, of(('source', 'runtime', 'python', 'case', 'unused', 'main', 'harmless'), kind)
+    name, place = 'PLANTED_%d' % at, of(('source', 'runtime', 'python', 'case', 'unused', 'main', 'harmless', 'computed', 'stale'), kind)
     if place == 'unused':
         files['tests/shared/env_exempt.toml'] += '\n[[%s]]\nname = "%s"\nwhy = "a"\n' % (of(('read', 'set'), one), name)
         return ['exempt %s: nothing uses it' % name], said
+    if place == 'stale':
+        exempt = 'tests/shared/env_exempt.toml'
+        files[exempt] = files[exempt].replace('lines = [', 'lines = ["%s",' % name, 1)
+        return ['exempt .toolchain/tools/build.py: no read has the line: ' + name], said
+    if place == 'computed':
+        path = of(('.toolchain/tools/build.py', '.toolchain/tools/planted_%d.py' % at), one)
+        line = of(('a = os.environ[%s]', 'os.getenv(%s)', 'b = os.environ.get(%s, 1)', 'os.environ.pop(%s)', "c = os.environ.get('A' + %s)",
+                   'if %s in os.environ:', "os.path.expandvars('$%s')", "os.environ['A' + %s]"), two) % name
+        files[path] = files.get(path, '') + '    ' + line + '\n'
+        return ['%s:%d: the toolchain reads a variable that is not exempt: %s' % (path, files[path].count('\n'), line)], said
     path, forms, text = {
         'source': ('tests/planted_%d.c' % at, C_FORMS, 'a test source reads the environment'),
         'runtime': ('.toolchain/runtime/planted_%d.h' % at, C_FORMS, 'the toolchain reads a variable that is not exempt'),
@@ -160,12 +181,12 @@ def plant_refusals(files, said, at, kind, one, two):
 
 def plant_cuts(files, said, at, kind, one, two):
     table, listed = 'tests/rules/rules_cuts_table.c', 'src/bridge/bridge_cuts.def'
-    name, place = 'planted_%d' % at, of(('cut', 'source', 'row', 'false', 'none', 'rule', 'dropped', 'dropped'), kind)
+    name, place = 'planted_%d' % at, of(('cut', 'source', 'row', 'false', 'false', 'false', 'none', 'rule', 'dropped', 'dropped'), kind)
     if place == 'cut':
         files[listed] = files[listed].replace('_ABI(X) X(', '_ABI(X) X(%s) X(' % name, 1)
         return ['the cut %s is selected by no run' % name, 'the cut %s is in the sources or in the list, and not in both' % name], said
     if place == 'source':
-        files['src/planted_%d.c' % at] = of(('int a = BRIDGE_CUT(%s);\n', '#define A !BRIDGE_CUT(%s)\n'), one) % name
+        files['src/planted_%d.c' % at] = of(('int a = BRIDGE_CUT(%s);\n', '#define A !BRIDGE_CUT(%s)\n', 'int a = BRIDGE_CUT( %s );\n'), one) % name
         return ['the cut %s is in the sources or in the list, and not in both' % name], said
     if place in ('row', 'none'):
         files[table] += '\n    { "%s", "world --seeds 1" },\n' % ('none' if place == 'none' else name)
@@ -176,10 +197,13 @@ def plant_cuts(files, said, at, kind, one, two):
         files[path] = files[path].replace('"rule", "%s"' % rule, '"rule", ""')
         return ['no case runs the rule %s' % rule], said
     if place == 'false':
-        files[path] += '\n[[case]]\nname = "a"\n' + of((
+        ranged = 'false = [%s]\n' % ', '.join('{ run = ["rules", "%s", "--seeds", "1", "%%s"] }' % one for one in RANGES)
+        form = of((
             'false = { run = ["rules", "--cut", "%s"] }\n', 'false = [{ run = ["rules", "--cut", "%s"] }]\n',
-            'rows = [{ name = "b", in = "c", false = "world --cut %s" }]\n'), one) % name
-        return ['a run selects %s, which is no cut' % name], said
+            'rows = [{ name = "b", in = "c", false = "world --cut %s" }]\n',
+            'rows = [{ name = "b", kind = "message", in = "c", false = "world --cut %s" }]\n', *2 * (ranged,)), one)
+        files[path] += '\n[[case]]\nname = "a"\n' + form.replace('%s', name)
+        return ['a run selects %s, which is no cut' % name] * form.count('%s'), said
     cut = of(re.findall(r'X\((\w+)\)', files[listed])[at::3], one)
     had = re.search(r'(?m)^    \{ "%s",.*\n' % cut, files[table])
     files[table] = re.sub(r'(?m)^    \{ "%s",.*\n' % cut, '', files[table])

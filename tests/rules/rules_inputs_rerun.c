@@ -17,26 +17,24 @@ constexpr int MODULES = INPUTS_MODULES;
 /*
 ** The words with the terms, in each line of a plan that states a system or an
 ** observer with terms: rules_plan.h. No other word gives a reason to refuse an
-** image. A term names a type by its place in the plan: no part whose worlds run
-** again from before a reload gives its types another order there.
+** image. A term of a typed line names a type by its place in the plan, and the
+** digest has the name of the type.
 */
 static const struct {
     char letter;
     uint8_t at;
     uint8_t words;
-} TERMS[] = { { 's', 2, 1 }, { 'o', 2, 1 }, { 'x', 2, 1 }, { 'v', 2, 1 },
-    { 'k', 3, 1 }, { 'q', 4, 2 }, { 'b', 4, 1 } };
-constexpr char REFUSED[] = "the image is refused: ";
+    bool typed;
+} TERMS[] = { { 's', 2, 1, true }, { 'o', 2, 1, true }, { 'x', 2, 1, true },
+    { 'v', 2, 1, true }, { 'k', 3, 1, true }, { 'q', 4, 2, false },
+    { 'b', 4, 1, false } };
 
-/*
-** What the modules of a world state: their names, the terms that the systems and
-** the observers of their plans have, and the spawns of each one.
-*/
-typedef struct {
-    uint32_t names;
-    uint32_t terms;
-    int64_t spawns[MODULES];
-} stated_t;
+/* The word with the name, in each line of a plan that has a type at a place. */
+static const struct {
+    char letter;
+    uint8_t at;
+} NAMED[] = { { 't', 5 }, { 'f', 1 }, { 'd', 8 } };
+constexpr char REFUSED[] = "the image is refused: ";
 
 /*
 ** The first image of a world with its modules, a phase of it, and the image and
@@ -50,7 +48,7 @@ typedef struct {
     int64_t end_len;
     int result;
     char phase[PHASE];
-    stated_t modules;
+    inputs_stated_t modules;
     bool ran;
 } first_t;
 
@@ -63,7 +61,7 @@ static bool strange;
 static bool once;
 
 /* What the modules state at the end of the world. */
-static stated_t last;
+static inputs_stated_t last;
 
 /* What the part told of the leads of a world: inputs_tell_leads. */
 constexpr uint32_t LEADS = 8;
@@ -128,7 +126,42 @@ static uint32_t add_text(uint32_t sum, const char *at)
     return (sum * 31);
 }
 
-static uint32_t add_line(uint32_t sum, const char *line)
+/* The name of a type of a plan, or "" if the line gives a type no place. */
+static const char *find_name(const char *line)
+{
+    const char *at = line;
+    uint32_t i = 0;
+
+    while (i < sizeof(NAMED) / sizeof(*NAMED) && NAMED[i].letter != line[0])
+        i++;
+    if (i == sizeof(NAMED) / sizeof(*NAMED))
+        return ("");
+    for (uint32_t k = 0; at && k < NAMED[i].at; k++)
+        at = strchr(at, ' ') ? strchr(at, ' ') + 1 : nullptr;
+    if (!at || (line[0] == 'f' && !strcmp(at + strcspn(at, " "), " 0")))
+        return ("");
+    return (at);
+}
+
+/* Adds the name of the type at a place of the plan. */
+static uint32_t add_name(uint32_t sum, const bridge_setting_list_t *l,
+    uint32_t place)
+{
+    const char *at = "";
+
+    for (uint32_t k = 0; k < l->count; k++) {
+        at = find_name(l->items[k].s);
+        if (*at && !place--)
+            break;
+        at = "";
+    }
+    for (; *at && *at != ' '; at++)
+        sum = sum * 31 + (uint8_t)*at;
+    return (sum);
+}
+
+static uint32_t add_line(uint32_t sum, const bridge_setting_list_t *l,
+    const char *line)
 {
     uint32_t i = 0;
     uint32_t word = 0;
@@ -140,8 +173,12 @@ static uint32_t add_line(uint32_t sum, const char *line)
     sum = sum * 31 + (uint8_t)line[0];
     for (const char *c = line; *c; c++) {
         word += *c == ' ';
-        if (word >= TERMS[i].at && word < TERMS[i].at + TERMS[i].words)
-            sum = sum * 31 + (uint8_t)*c;
+        if (word < TERMS[i].at || word >= TERMS[i].at + TERMS[i].words)
+            continue;
+        if (TERMS[i].typed && *c >= '0' && *c <= '9' && (c[-1] == ' '
+            || c[-1] == ','))
+            sum = add_name(sum, l, (uint32_t)strtoul(c, nullptr, 10));
+        sum = sum * 31 + (uint8_t)*c;
     }
     return (sum);
 }
@@ -156,23 +193,24 @@ static uint32_t add_terms(uint32_t sum, const bridge_module_config_t *cfg)
             : nullptr;
         for (uint32_t k = 0; l && l->item == BRIDGE_STRING && k < l->count;
             k++)
-            sum = add_line(sum, l->items[k].s);
+            sum = add_line(sum, l, l->items[k].s);
     }
     return (sum);
 }
 
 /* A policy of the host can unload a module in a phase. */
-static void read_modules(bridge_world_t *w, stated_t *s)
+void inputs_read_stated(bridge_world_t *w, inputs_stated_t *s)
 {
     static bridge_module_info_t list[MODULES];
     const int n = bridge_list_modules(w, list, MODULES);
     const bridge_artifact_t *a;
 
-    *s = (stated_t){};
+    *s = (inputs_stated_t){};
     for (int i = 0; i < n && i < MODULES; i++) {
         s->names = add_text(s->names, list[i].identity);
         a = inputs_find_load(w, list[i].identity, 0);
         s->spawns[i] = a ? a->cfg.spawns : 0;
+        s->loads[i] = a;
         s->terms = a ? add_terms(s->terms, &a->cfg) : s->terms;
     }
 }
@@ -196,7 +234,7 @@ void inputs_keep_first(bridge_world_t *w, const char *phase)
     plan_turn_libraries(PLAN_FIRST, false);
     first.at = inputs_take(w, &first.len);
     first.w = w;
-    read_modules(w, &first.modules);
+    inputs_read_stated(w, &first.modules);
     (void)snprintf(first.phase, PHASE, "%s", phase);
 }
 
@@ -234,6 +272,8 @@ bool inputs_hear_again(const char *text)
 **   system matches other ones.
 ** - The image has the count of the systems of a module that take a new lead or
 **   list ids at each barrier. Their terms say so too.
+** - The image has a type that a module found in a phase, as it came after the
+**   `init` of it. Its `reload` finds or declares that type, and has it already.
 ** Each other text fails the part, and so does one of these if no module states
 ** such another thing. The page has 4 more examples: a smaller queue, a grant that
 ** is gone, a system with no term now, and a type that a husk carries and that no
@@ -241,22 +281,24 @@ bool inputs_hear_again(const char *text)
 ** change of a type that a reload takes away and no entity is a husk, and no part
 ** reloads a module with 1 of the first 3. So each of their texts is a fault here.
 */
-static void judge_refusal(const stated_t *then)
+void inputs_judge_refusal(bridge_world_t *w, const inputs_stated_t *then,
+    const inputs_stated_t *now, const char *refusal)
 {
-    const bool terms = last.terms != then->terms;
+    const bool terms = now->terms != then->terms;
     bool fewer = false;
 
     for (int i = 0; i < MODULES; i++)
-        fewer |= last.spawns[i] < then->spawns[i];
-    if ((terms && !strcmp(refusal, "two tables hold one set, or a system does "
-        "not list the tables it matches")) || ((terms || fewer)
+        fewer |= now->spawns[i] < then->spawns[i];
+    if ((!strcmp(refusal, "a module found a type that it cannot find here")
+        && inputs_finds_late(w, then->loads)) || (terms && !strcmp(refusal, "two tables hold one set, "
+        "or a system does not list the tables it matches")) || ((terms || fewer)
         && !strcmp(refusal, "a module breaks a rule of the modules")))
         return;
     printf("with %s terms and %s spawns, an image from before the reloads is "
         "refused: %s\n", terms ? "other" : "the same", fewer ? "fewer"
         : "no fewer", refusal);
-    inputs_break("refuses its image from before its reloads for no reason of "
-        "its modules", 1, 0);
+    inputs_break("or a new one refuses an image from before its reloads for no "
+        "reason of its modules", 1, 0);
 }
 
 /*
@@ -326,7 +368,7 @@ static uint8_t *run_again(bridge_world_t *w, const first_t *f, int64_t *len,
         if (f == &first)
             inputs_break("refuses its first image at its end", 1, 0);
         else
-            judge_refusal(&f->modules);
+            inputs_judge_refusal(w, &f->modules, &last, refusal);
         *refused = true;
         return (nullptr);
     }
@@ -418,7 +460,7 @@ void inputs_rerun(bridge_world_t *w)
 
     runs = end != nullptr;
     if (end) {
-        read_modules(w, &last);
+        inputs_read_stated(w, &last);
         plan_turn_libraries(PLAN_LAST, false);
     }
     if (end && fits(w, &first, end))

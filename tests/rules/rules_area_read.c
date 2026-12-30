@@ -11,10 +11,8 @@
 
 static const rules_entry_t KEPT[] = {
     { "clone", rules_clone },
-    { "remains", rules_remains },
     { "guest", rules_guest },
     { "memory", rules_memory },
-    { "systems", rules_systems },
     { "ranges", rules_ranges },
     { "placed", rules_placed },
     { "emptied", rules_emptied },
@@ -28,7 +26,6 @@ static const rules_entry_t KEPT[] = {
     { "cells", rules_cells },
     { "forged", rules_forged },
     { "reclone", rules_reclone },
-    { "refail", rules_refail },
     { "failing", rules_failing },
     { "turned", rules_turned },
     { "world", rules_model }

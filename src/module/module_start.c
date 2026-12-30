@@ -7,7 +7,6 @@
 
 #include "bridge_cut.h"
 #include "module.h"
-#include "storage_publish.h"
 
 static int call_first(module_t *m, const module_start_t *st,
     backend_err_t *err)
@@ -32,7 +31,7 @@ static int check_losses(const module_t *m, backend_err_t *err)
 {
     uint32_t i = 0;
 
-    while (i < m->loss_count && m->loss_rows[i])
+    while (i < m->loss_count && m->loss_rows[i].rows)
         i++;
     if (i == m->loss_count)
         return (0);
@@ -60,28 +59,16 @@ static int find_exports(module_t *m, backend_err_t *err)
     return (!api->instance_get_func(m->instance, "reload", err));
 }
 
-static int check_spans(const module_t *m, backend_err_t *err)
-{
-    uint32_t tables = storage_count_tables(m->w->storage);
-    uint64_t need = span_bytes(m, tables);
-    uint32_t more = 8u * BRIDGE_CUT(spans_need);
-
-    if (need + more <= m->spans_len)
-        return (0);
-    return (module_fail(err, "its spans of %u bytes do not hold a "
-        "column_base of %u types by %u tables, which with its queries "
-        "is %llu bytes", m->spans_len, m->declared_count, tables,
-        (unsigned long long)need));
-}
-
 int module_start(module_t *m, const module_start_t *st, backend_err_t *err)
 {
     if (module_make_instance(m, st, err))
         return (1);
+    if (abi_check_spans(m, 0, 0, 0) && !BRIDGE_CUT(spans_bare))
+        return (module_fail(err, "%s", m->why));
     module_give_settings(m, &st->a->cfg);
     if (call_first(m, st, err) || find_exports(m, err))
         return (1);
     if (module_make_workers(m, &st->a->cfg, err))
         return (1);
-    return (check_losses(m, err) || check_spans(m, err));
+    return (check_losses(m, err));
 }

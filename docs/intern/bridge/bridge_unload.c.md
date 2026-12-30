@@ -8,15 +8,16 @@ This file unloads a module.
 1. Refuse what `bridge_check_call` refuses: `docs/intern/bridge/bridge_check.c.md`, *A call that runs the code of a module*.
 2. Refuse an identity that no loaded module has, by the name that was asked for.
 3. If this module stopped the world, let the world run again without it.
-4. Take its systems and observers out of the schedule, before its last call.
-5. Call its `shutdown` under its timeout, apply what it queued, and drain its log ring.
+4. Call its `shutdown` under its timeout, apply what it queued, and drain its log ring.
+5. Drop its systems and observers: `docs/intern/module/module_discard.c.md`.
 6. Release each type that it declared. A component that no other module declares goes by its policy.
 7. Destroy the ids held ready for it, since nobody will ever spawn them.
 8. Give its share of the persistent arena back, or keep it.
 9. Take it out of the list of modules, and discard its record, its instance and its image.
 10. Build the schedule again, and run a barrier.
 
-Step 5 applies what the module asked and was not given yet, what `shutdown` asked included.
+Step 4 applies what the module asked and was not given yet, what `shutdown` asked included.
+`docs/intern/module/module_shutdown.c.md`, *The order at the end of a module*, tells why step 5 comes after it.
 Step 6 follows `docs/intern/module/module_types.c.md`, *The policies at unload*.
 Step 8 follows `docs/intern/module/module_share.c.md`, *When a share goes back*.
 In step 9, to discard the image of a module of the native backend closes its library.

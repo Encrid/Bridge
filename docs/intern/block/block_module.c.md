@@ -65,17 +65,18 @@ So `spans` is a key whose value an author can only estimate, and a deployment co
 
 `write_caps` writes `abi` and `size`. It lays `kept` after `column_base`, and the stride, write and kind of each type after `kept`.
 It points `rows` and `blocks` at the table directory.
+
 It also sets `arena_lo` and `arena_hi` to the bounds of the shared arena that a module may read. `heap_lo` and `heap_hi` get those of the heap.
-It writes `entities` too, the value of `[budget] entities`.
+`block_write_header` writes `entities` after it, the value of `[budget] entities`.
+For an instance with `unseen`, `tables` is 1 and `entities` is 0: `docs/intern/storage/storage_publish.c.md`. `blocks` stays where it is in each other header.
 
 `write_owned` writes the module's owned ranges after the table, up to `BRIDGE_OWNED_CAP` of them.
 It writes the count first, then a pair of an offset and a length for each range.
 It writes nothing if the ranges do not fit in the span region.
 
-It counts the end of the ranges in 64 bits. The header of a worker is written before `check_spans`, so its arrays can end past the private memory, and past 32 bits.
-Then the load is refused, and nobody reads the header.
+It counts the end of the ranges in 64 bits. No header gets there, since each slot had its room first: `docs/intern/abi/abi_spans.c.md`.
 
-`write_caps` keeps its sums in 32 bits. They only go in the fields of the header, and no write uses them as a place. If `check_spans` passes, each is below the end of the spans, so it fits.
+`write_caps` keeps its sums in 32 bits. They only go in the fields of the header, and no write uses them as a place. Each is below the end of the spans, so it fits.
 
 ## Functions
 

@@ -17,6 +17,8 @@
 ** or a write past it ends the program. Up to 7 bytes can lie between the two,
 ** and none after an array that calloc gives. A write there also ends the
 ** program. A block that is freed loses its pages.
+** So this heap does not see 3 kinds of reads: one of those 7 bytes, one before a
+** block, and one past an array into the next array of the same block.
 ** The bytes of malloc hold a pattern, so a read of a byte that nobody wrote
 ** gives a wrong value and not a 0. A reservation has 1 page more, which no
 ** write commits.

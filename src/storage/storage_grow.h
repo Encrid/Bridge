@@ -17,23 +17,6 @@
     #include "storage_view.h"
     #include "storage_walk.h"
 
-static inline uint8_t *take_longer(storage_t *r, uint32_t t, uint32_t *room,
-    uint64_t *len)
-{
-    const table_t *tab = &r->tables[t];
-    uint64_t longer = (uint64_t)tab->room * r->w->table_growth / 100;
-    uint32_t asked = *room;
-    uint8_t *block;
-
-    if (asked < longer && !BRIDGE_CUT(grow_exact))
-        *room = longer < UINT32_MAX ? (uint32_t)longer : UINT32_MAX;
-    block = take_block(r, t, *room, len);
-    if (block || *room == asked)
-        return (block);
-    *room = asked;
-    return (take_block(r, t, asked, len));
-}
-
 static inline void move_column(storage_t *r, uint32_t t, uint32_t id,
     const table_t *old)
 {
@@ -82,6 +65,17 @@ static inline void place_columns(storage_t *r, uint32_t t)
     }
 }
 
+static inline void fill_block(storage_t *r, uint32_t t, const table_t *old)
+{
+    if (r->plans & !BRIDGE_CUT(plan_moves))
+        return;
+    if (old->block)
+        move_columns(r, t, old);
+    else
+        place_columns(r, t);
+    touch(r, t, true);
+}
+
 static inline bool grow_table(storage_t *r, uint32_t t, uint32_t room)
 {
     table_t *tab = &r->tables[t];
@@ -97,11 +91,7 @@ static inline bool grow_table(storage_t *r, uint32_t t, uint32_t room)
     tab->block = (uint32_t)(block - r->w->shared);
     tab->block_len = (uint32_t)len;
     tab->room = room;
-    if (old.block)
-        move_columns(r, t, &old);
-    else
-        place_columns(r, t);
-    touch(r, t, true);
+    fill_block(r, t, &old);
     return (true);
 }
 

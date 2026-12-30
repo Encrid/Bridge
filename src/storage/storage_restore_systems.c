@@ -22,7 +22,7 @@ static void read_matched(storage_t *r, image_in_t *in, storage_terms_t *s)
 
     if (!image_check(in, count <= r->table_room + 1u, SYSTEM_TEXTS[1])
         || !image_check(in, !(flags & ~2u) && (!in->write || s
-            || !(count | flags)), SYSTEM_TEXTS[cut]))
+            || !(count | flags) | BRIDGE_CUT(bare_match)), SYSTEM_TEXTS[cut]))
         return;
     for (uint32_t i = 0; i < count && !in->why; i++) {
         t = image_u32(in);

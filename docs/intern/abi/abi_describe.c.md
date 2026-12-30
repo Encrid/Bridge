@@ -21,7 +21,7 @@ A room of 0 bytes is in the scratch arena when its offset is. Thus a module asks
 The list is sorted by name: `docs/intern/abi/abi_listed.c.md`.
 An index below the length of the list gives one type. Each other index gives none.
 `declare` refuses a name with a zero byte, so such a name finds no type: `docs/intern/abi/abi_stated.c.md`.
-Else the name is copied with a zero at its end, and found by a binary search.
+Another name is found by `abi_find_listed`.
 
 ## The size
 

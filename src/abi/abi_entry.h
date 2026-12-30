@@ -45,7 +45,7 @@ static inline int queue_change(module_t *m, change_t *ch, uint64_t size,
 
     if (!m->queue_room)
         return (abi_refuse(m, "it stated that it queues no change"));
-    if (need > m->queue_room - m->queue_len)
+    if (need + BRIDGE_CUT(changes_exact) > m->queue_room - m->queue_len)
         return (abi_refuse(m, "its changes of %u bytes are used up",
             m->queue_room));
     if (mark_turn(m))

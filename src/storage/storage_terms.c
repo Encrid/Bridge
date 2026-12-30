@@ -20,17 +20,13 @@ static void copy_terms(storage_terms_t *t, const storage_term_t *terms,
     }
 }
 
-static storage_terms_t *take_terms(storage_t *r, const storage_term_t *terms,
-    uint32_t count)
+storage_terms_t *storage_lay_terms(storage_t *r, uint32_t k,
+    const storage_term_t *terms, uint32_t count)
 {
     uint32_t room = r->table_room + 2;
-    uint32_t k = 0;
-    storage_terms_t *t;
+    storage_terms_t *t = &r->terms_pool[k];
 
-    while (r->terms_pool[k].used)
-        k++;
-    t = &r->terms_pool[k];
-    *t = (storage_terms_t){ .count = count, .used = true };
+    *t = (storage_terms_t){ .count = count, .used = k < r->terms_room };
     t->type = r->term_types + (size_t)k * r->w->max_terms;
     t->oper = r->term_opers + (size_t)k * r->w->max_terms;
     t->list = r->lists + (size_t)k * 2 * room;
@@ -40,31 +36,21 @@ static storage_terms_t *take_terms(storage_t *r, const storage_term_t *terms,
     return (t);
 }
 
-storage_terms_t *storage_add_system(storage_t *r, const storage_term_t *terms,
-    uint32_t count)
+storage_terms_t *storage_take_terms(storage_t *r,
+    const storage_term_t *terms, uint32_t count)
 {
-    storage_terms_t *s = take_terms(r, terms, count);
-    uint32_t t = 1;
+    uint32_t k = 0;
 
-    while (t < r->table_high) {
-        if (r->tables[t].live && terms_read(r, s, t)) {
-            s->filled += r->tables[t].filled;
-            s->list[s->matched] = t;
-            s->matched++;
-            s->pos[t] = s->matched;
-        }
-        t++;
-    }
-    r->systems[r->system_count] = s;
-    r->system_count++;
-    return (s);
+    while (r->terms_pool[k].used)
+        k++;
+    return (storage_lay_terms(r, k, terms, count));
 }
 
 storage_terms_t *storage_add_observer(storage_t *r,
     const storage_term_t *terms, uint32_t count,
     const storage_listener_t *listener)
 {
-    storage_terms_t *o = take_terms(r, terms, count);
+    storage_terms_t *o = storage_take_terms(r, terms, count);
 
     o->events = listener->events;
     o->heard = listener->heard;

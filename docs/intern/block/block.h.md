@@ -104,6 +104,7 @@ The fields of `block_layout_t`:
 | `block_apply` | `src/block/block_apply.c` | Applies the queues and writes the views: `docs/intern/block/block_apply.c.md`, *The steps of an apply*. |
 | `block_barrier` | `src/block/block_barrier.c` | Runs the barrier: `docs/intern/block/block_barrier.c.md`, *The steps of a barrier*. |
 | `block_publish_all` | `src/block/block_publish.c` | Publishes the spans of the running modules: `docs/intern/block/block_publish.c.md`, *Functions*. |
+| `block_show_last` | `src/block/block_publish.c` | Writes the view of a module before its `shutdown`: `docs/intern/block/block_publish.c.md`, *A module that no longer fits*. |
 | `block_note_work` | `src/block/block_work.c` | Puts a module on the work list: `docs/intern/block/block_work.c.md`, *Functions*. |
 | `block_keep_work` | `src/block/block_work.c` | Takes off the modules with no work left: `docs/intern/block/block_work.c.md`, *Functions*. |
 | `block_drop_work` | `src/block/block_work.c` | Takes a module off the work list: `docs/intern/block/block_work.c.md`, *Functions*. |
@@ -111,5 +112,6 @@ The fields of `block_layout_t`:
 | `block_take_place` | `src/block/block_work.c` | Puts a reloaded module in the place of the old one: `docs/intern/block/block_work.c.md`, *Functions*. |
 | `block_sort_list` | `src/block/block_sort.c` | Sorts a list of modules by place: `docs/intern/block/block_sort.c.md`, *Functions*. |
 | `block_sort_work` | `src/block/block_sort.c` | Sorts the work list: `docs/intern/block/block_sort.c.md`, *Functions*. |
+| `block_column_fit` | `src/block/block_column.c` | Finds the place of such a piece, and copies nothing. |
 | `block_column_regrow` | `src/block/block_column.c` | Gives a piece of the column region a new length: `docs/intern/block/block_column.c.md`, *Functions*. |
 | `block_column_free` | `src/block/block_column.c` | Frees a piece of the column region: `docs/intern/block/block_column.c.md`, *Functions*. |

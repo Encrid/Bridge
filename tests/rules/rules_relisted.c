@@ -6,341 +6,464 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "rules_kept.h"
+#include "rules_inputs.h"
+#include "rules_relisted.h"
+
+constexpr uint32_t BAG_BYTES = 1 << 14;
+constexpr uint32_t BAG_HEAP = 1 << 14;
+constexpr char BAG_ME[] = "pa:one@0.1.0";
+
+/* What a draw can reach. The storage layouts of a new list come first. */
+enum bag_way : uint32_t { W_TABLE, W_SPARSE, W_TOGGLE, W_DIRECT, W_SINGLE,
+    W_HUSK, W_FULL, W_OFF, W_COLUMNS, W_LOST, W_OTHER, W_DEEP, W_LOSES,
+    W_ACCEPTS, W_ITEM, W_BACK, W_ARRAY, W_BOTH, W_WAYS };
+
+static uint32_t get_size(uint32_t of)
+{
+    return (of == BAG_WIDE ? 8 : 4);
+}
+
+static void state_field(const bag_field_t *f, char *text, size_t room)
+{
+    static const char *const OF[BAG_ALL] = { "T0", "T1", "T2", "T3",
+        "uint32_t", "uint64_t", "E" };
+
+    if (f->form == B_LIST)
+        (void)snprintf(text, room, " struct { bridge_items_t head; %s "
+            "items[%u]; } f%u;", OF[f->of], f->count, f->name);
+    else if (f->form == B_ONE)
+        (void)snprintf(text, room, " %s f%u;", OF[f->of], f->name);
+    else
+        (void)snprintf(text, room, " %s f%u[%u];", f->form == B_TEXTS
+            ? "bridge_text_t" : OF[f->of], f->name, f->count);
+}
+
+static void state(const bags_t *x, const bag_version_t *v, plan_t *p)
+{
+    static const char *const MORE[4] = { "", ", B = 2", ", B = 2, C = 4",
+        ", B = 2, C = 4, D = 8" };
+
+    plan_add(p, "t %u %u 4 4 pa:E uint32_t { A = 1%s }", BRIDGE_ENUM,
+        v->storage[BAG_TYPES], MORE[v->constants - 1]);
+    for (uint32_t k = 0; k < BAG_TYPES; k++) {
+        char text[PLAN_LINE] = "";
+        uint32_t align;
+        const uint32_t size = bag_measure(v, k, &align);
+
+        for (uint32_t i = 0; i < v->t[k].count; i++)
+            state_field(&v->t[k].f[i], text + strlen(text), sizeof(text)
+                - strlen(text));
+        plan_add(p, "t %u %u %u %u %s {%s }", x->keeps[k] ? 9 : 1,
+            v->storage[k], size, align, BAG_NAMES[k], text);
+    }
+    plan_add(p, "t 1 1 12 4 pa:Fill { struct { bridge_items_t head; "
+        "uint32_t items[1]; } v; }");
+    plan_add(p, "s update - - -");
+}
+
+static int load(bags_t *x, const bag_version_t *v, bool reload)
+{
+    static const char *lost[BAG_LOSSES];
+    const plan_module_t m = { .identity = BAG_ME, .file = "planned",
+        .guarded = true, .reload = reload, .spawns = 32, .failures = 64,
+        .losses = lost, .loss_count = reload ? x->loss_count : 0 };
+    plan_t p = {};
+
+    for (uint32_t i = 0; i < x->loss_count; i++)
+        lost[i] = x->losses[i];
+    state(x, v, &p);
+    return (plan_load(&x->w, &p, &m));
+}
+
+static uint64_t get_id(const bags_t *x, uint32_t k, uint32_t e)
+{
+    return (x->v[x->now].storage[k] == BRIDGE_SINGLETON ? 0 : x->ids[e]);
+}
 
 /*
-** A module holds a component with a number, a list and a string, and rows of
-** it whose items lie in the row or in a block. A reload then changes 1 thing
-** of the component. It is refused if a list or a string would go or change,
-** and the rows are as they were. Else each row keeps its number, its items
-** and its string: docs/extern/bridge_schema.h.md. The unload after it leaves
-** no block in the heap.
+** Whether a read of row e of type k may answer so. All rows of a singleton are
+** the one that is there. An entity with no row at all can be dead.
 */
-constexpr uint32_t RELISTED_TRIES = 8;
-constexpr uint32_t RELISTED_IDS = 3;
-constexpr uint32_t RELISTED_ITEMS = 5;
-constexpr uint32_t RELISTED_FIELDS = 5;
-constexpr uint32_t RELISTED_BYTES = 256;
-constexpr char RELISTED_ME[] = "pa:one@0.1.0";
-constexpr char RELISTED_TYPE[] = "pa:Bag";
-
-enum relisted_field : uint32_t { R_NUMBER, R_ITEMS, R_NAME, R_PLAIN,
-    R_ADDED, R_NONE };
-enum relisted_change : uint32_t { C_SAME, C_ADD, C_ORDER, C_ROOM, C_ITEM,
-    C_NO_ITEMS, C_NO_NAME, C_FLAT, C_CHANGES };
-
-typedef struct {
-    const char *name;
-    uint32_t size;
-} relisted_item_t;
-
-static const relisted_item_t ITEMS[RELISTED_ITEMS] = { { "uint32_t", 4 },
-    { "int32_t", 4 }, { "double", 8 }, { "P", 4 }, { "Q", 4 } };
-
-typedef struct {
-    enum relisted_field f[RELISTED_FIELDS];
-    uint32_t n;
-    uint32_t item;
-    uint32_t room;
-    uint32_t at[R_NONE];
-    uint32_t size;
-    uint32_t align;
-    char desc[200];
-} relisted_bag_t;
-
-typedef struct {
-    relisted_bag_t old;
-    relisted_bag_t now;
-    enum relisted_change change;
-    uint64_t ids[RELISTED_IDS];
-    uint32_t number[RELISTED_IDS];
-    uint32_t count[RELISTED_IDS];
-    uint8_t items[RELISTED_IDS][RELISTED_BYTES];
-    uint32_t len[RELISTED_IDS];
-    char name[RELISTED_IDS][16];
-    char refusal[160];
-} relisted_t;
-
-static void lay_field(relisted_bag_t *b, enum relisted_field f, char *text,
-    size_t room)
+static bool is_answer(const bags_t *x, uint32_t k, uint32_t e, int answer)
 {
-    static const char *const NAMES[R_NONE] = { "n", "items", "name", "items",
-        "z" };
-    const relisted_item_t *i = &ITEMS[b->item];
-    uint32_t size = f == R_NAME ? 8 : 4;
-    uint32_t align = 4;
+    bool there = x->has[k][e];
 
-    if (f == R_ITEMS) {
-        size = (8 + b->room * i->size + i->size - 1) / i->size * i->size;
-        align = i->size;
-        snprintf(text, room, "struct { bridge_items_t head; %s items[%u]; } "
-            "items; ", i->name, b->room);
-    } else
-        snprintf(text, room, "%s %s; ", f == R_NAME ? "bridge_text_t"
-            : "uint32_t", NAMES[f]);
-    b->size = (b->size + align - 1) / align * align;
-    b->at[f] = b->size;
-    b->size += size;
-    b->align = align > b->align ? align : b->align;
+    for (uint32_t i = 0; i < BAG_IDS && !get_id(x, k, e); i++)
+        there |= x->has[k][i];
+    if (there)
+        return (answer == (x->off[k][e] ? BRIDGE_READ_OFF : 1));
+    return (!answer || answer == BRIDGE_READ_DEAD);
 }
 
-static void lay(relisted_bag_t *b)
+/* A leaf that 1 version since the write did not have is 0 or empty. */
+static bool is_known(const bags_t *x, uint32_t k, uint32_t e,
+    const bag_leaf_t *leaf)
 {
-    size_t used = (size_t)snprintf(b->desc, sizeof(b->desc), "{ ");
+    static bag_leaves_t l;
 
-    b->size = 0;
-    b->align = 1;
-    for (uint32_t i = 0; i < b->n; i++) {
-        lay_field(b, b->f[i], b->desc + used, sizeof(b->desc) - used);
-        used += strlen(b->desc + used);
-    }
-    snprintf(b->desc + used, sizeof(b->desc) - used, "}");
-    b->size = (b->size + b->align - 1) / b->align * b->align;
-}
-
-static void shuffle(relisted_bag_t *b, rules_rng_t *r)
-{
-    enum relisted_field keep;
-    uint32_t k;
-
-    for (uint32_t i = b->n; i > 1; i--) {
-        k = rules_below(r, i);
-        keep = b->f[i - 1];
-        b->f[i - 1] = b->f[k];
-        b->f[k] = keep;
-    }
-}
-
-/* Takes the field f away, or puts another one in its place. */
-static void replace(relisted_bag_t *b, enum relisted_field f,
-    enum relisted_field with)
-{
-    uint32_t n = 0;
-
-    for (uint32_t i = 0; i < b->n; i++) {
-        if (b->f[i] == f && with == R_NONE)
-            continue;
-        b->f[n++] = b->f[i] == f ? with : b->f[i];
-    }
-    b->n = n;
-}
-
-static void change(relisted_t *x, rules_rng_t *r)
-{
-    relisted_bag_t *b = &x->now;
-    const char *lost = "is a list or a string, and a reload keeps each one "
-        "that a type had";
-    const char *other = "is a list whose items or room are not as they were";
-
-    *b = x->old;
-    x->refusal[0] = '\0';
-    if (x->change == C_ADD)
-        b->f[b->n++] = R_ADDED;
-    if (x->change == C_ADD || x->change == C_ORDER)
-        shuffle(b, r);
-    if (x->change == C_ROOM)
-        b->room = 1 + (b->room + rules_below(r, 3)) % 4;
-    if (x->change == C_ITEM)
-        b->item = (b->item + 1 + rules_below(r, RELISTED_ITEMS - 1))
-            % RELISTED_ITEMS;
-    if (x->change == C_NO_ITEMS || x->change == C_FLAT)
-        replace(b, R_ITEMS, x->change == C_FLAT ? R_PLAIN : R_NONE);
-    if (x->change == C_NO_NAME)
-        replace(b, R_NAME, R_NONE);
-    lay(b);
-    if (x->change >= C_ROOM)
-        snprintf(x->refusal, sizeof(x->refusal), "field '%s.%s' %s",
-            RELISTED_TYPE, x->change == C_NO_NAME ? "name" : "items",
-            x->change == C_NO_ITEMS || x->change == C_NO_NAME ? lost
-            : other);
-}
-
-static void draw(relisted_t *x, rules_rng_t *r)
-{
-    relisted_bag_t *b = &x->old;
-
-    *x = (relisted_t){ .old = { .f = { R_NUMBER, R_ITEMS, R_NAME }, .n = 3 },
-        .change = rules_below(r, C_CHANGES) };
-    b->item = rules_below(r, RELISTED_ITEMS);
-    b->room = 1 + rules_below(r, 4);
-    shuffle(b, r);
-    lay(b);
-    change(x, r);
-    for (uint32_t i = 0; i < RELISTED_IDS; i++) {
-        x->number[i] = rules_below(r, UINT32_MAX);
-        x->count[i] = rules_below(r, b->room + 4);
-        x->len[i] = x->count[i] * ITEMS[b->item].size;
-        for (uint32_t k = 0; k < x->len[i]; k++)
-            x->items[i][k] = (uint8_t)rules_below(r, 256);
-        snprintf(x->name[i], sizeof(x->name[i]), "%.*s", (int)rules_below(r,
-            15), "abcdefghijklmno");
-    }
-}
-
-static bool put(plan_world_t *w, relisted_t *x)
-{
-    alignas(8) uint8_t v[RELISTED_IDS][RELISTED_BYTES] = {};
-    const relisted_bag_t *b = &x->old;
-    const uint32_t end = (b->size + 7u) & ~7u;
-    const uint32_t type = plan_find_type(w->h.w, RELISTED_TYPE);
-    bridge_edit_t e[RELISTED_IDS];
-    bridge_items_t head;
-
-    if (bridge_spawn(w->h.w, RELISTED_ME, x->ids, RELISTED_IDS))
-        return (false);
-    for (uint32_t i = 0; i < RELISTED_IDS; i++) {
-        memcpy(v[i] + b->at[R_NUMBER], &x->number[i], 4);
-        head = (bridge_items_t){ x->count[i] ? end : 0, x->count[i] };
-        memcpy(v[i] + b->at[R_ITEMS], &head, sizeof(head));
-        memcpy(v[i] + end, x->items[i], x->len[i]);
-        head.at = x->name[i][0] ? end + ((x->len[i] + 7u) & ~7u) : 0;
-        head.count = (uint32_t)strlen(x->name[i]);
-        memcpy(v[i] + b->at[R_NAME], &head, sizeof(head));
-        memcpy(v[i] + end + ((x->len[i] + 7u) & ~7u), x->name[i],
-            head.count);
-        e[i] = (bridge_edit_t){ BRIDGE_EDIT_ATTACH, type, x->ids[i], v[i] };
-    }
-    return (!bridge_write(w->h.w, RELISTED_ME, e, RELISTED_IDS));
-}
-
-static bool has_list(plan_world_t *w, uint64_t id, uint32_t at,
-    const void *is, uint32_t len, uint32_t count)
-{
-    const void *got = nullptr;
-    const int64_t n = bridge_read_list(w->h.w, (bridge_list_ref_t){ id,
-        plan_find_type(w->h.w, RELISTED_TYPE), at }, &got, nullptr);
-
-    return ((n > 0 ? n : 0) == (int64_t)count && (!count || !memcmp(got, is,
-        len)));
-}
-
-/* Each row has its number, its items and its string at the places of b. */
-static bool judge_rows(plan_world_t *w, const relisted_t *x,
-    const relisted_bag_t *b, rules_try_t *t)
-{
-    alignas(8) uint8_t row[RELISTED_BYTES];
-    const uint32_t type = plan_find_type(w->h.w, RELISTED_TYPE);
-
-    for (uint32_t i = 0; i < RELISTED_IDS; i++) {
-        if (bridge_read_value(w->h.w, x->ids[i], type, (bridge_buffer_t){
-            row, sizeof(row) }) != 1 || memcmp(row + b->at[R_NUMBER],
-                &x->number[i], 4))
-            return (kept_fail(t, "'%s' to '%s': row %u lost its number",
-                x->old.desc, x->now.desc, i));
-        if (!has_list(w, x->ids[i], b->at[R_ITEMS], x->items[i], x->len[i],
-            x->count[i]))
-            return (kept_fail(t, "'%s' to '%s': row %u lost its %u items",
-                x->old.desc, x->now.desc, i, x->count[i]));
-        if (!has_list(w, x->ids[i], b->at[R_NAME], x->name[i], (uint32_t)
-            strlen(x->name[i]), (uint32_t)strlen(x->name[i])))
-            return (kept_fail(t, "'%s' to '%s': row %u lost its string '%s'",
-                x->old.desc, x->now.desc, i, x->name[i]));
+    for (uint32_t i = x->since[k][e]; i < x->now; i++) {
+        bag_walk(&x->v[i], k, &l);
+        if (!bag_find(&l, leaf))
+            return (false);
     }
     return (true);
 }
 
-static int load(plan_world_t *w, const relisted_bag_t *b, bool reload)
+/* Writes a word, or the words of 1 item, whose padding stays 0. */
+static void put_words(const bags_t *x, const bag_leaf_t *leaf, uint32_t seed,
+    uint8_t *out)
 {
-    const plan_module_t m = { .identity = RELISTED_ME, .file = "planned",
-        .guarded = true, .reload = reload };
-    plan_t p = {};
+    static bag_leaves_t l;
 
-    plan_add(&p, "t 1 1 4 4 pa:P { uint32_t x; }");
-    plan_add(&p, "t 1 1 4 4 pa:Q { uint32_t x; }");
-    plan_add(&p, "t 1 1 %u %u %s %s", b->size, b->align, RELISTED_TYPE,
-        b->desc);
-    plan_add(&p, "y pa:P");
-    return (plan_load(w, &p, &m));
+    bag_walk(&x->v[x->now], leaf->of, &l);
+    for (uint32_t i = 0; i < l.count; i++) {
+        const uint64_t word = bag_mix(seed, l.l[i].path ^ leaf->path)
+            | (uint64_t)leaf->of << 32;
+
+        memcpy(out + l.l[i].at, l.l[i].of == BAG_ENUM ? (uint64_t[]){ 1 }
+            : &word, get_size(l.l[i].of));
+    }
 }
 
-/* An entity comes with a row of pa:P and goes, so its table is empty. */
-static bool leave_empty(const plan_world_t *w)
+/* The items of a list leaf of a row, and how many bytes they are. */
+static uint32_t put_items(const bags_t *x, const bag_leaf_t *leaf,
+    uint32_t seed, uint8_t *out, uint32_t *count)
 {
-    static const uint32_t zero;
-    bridge_edit_t e = { BRIDGE_EDIT_ATTACH, plan_find_type(w->h.w, "pa:P"),
-        0, &zero };
+    uint32_t align;
+    const uint32_t size = leaf->form == B_TEXTS ? 1 : bag_measure(
+        &x->v[x->now], leaf->of, &align);
 
-    if (bridge_spawn(w->h.w, RELISTED_ME, &e.id, 1)
-        || bridge_write(w->h.w, RELISTED_ME, &e, 1))
-        return (false);
-    e = (bridge_edit_t){ BRIDGE_EDIT_DESTROY, 0, e.id, nullptr };
-    return (!bridge_write(w->h.w, RELISTED_ME, &e, 1));
+    *count = bag_mix(seed, leaf->path) % (leaf->form == B_TEXTS ? 12
+        : leaf->count + 3);
+    memset(out, 0, (size_t)*count * size);
+    for (uint32_t i = 0; i < *count; i++)
+        if (leaf->form == B_TEXTS)
+            out[i] = (uint8_t)('a' + bag_mix(seed + i, leaf->path) % 26);
+        else
+            put_words(x, leaf, seed + i, out + i * size);
+    return (*count * size);
+}
+
+/* Writes a whole row of the version of now. */
+static bool put_row(bags_t *x, uint32_t k, uint32_t e, rules_rng_t *r)
+{
+    alignas(8) static uint8_t v[BAG_BYTES];
+    static bag_leaves_t l;
+    const bridge_edit_t edit = { BRIDGE_EDIT_ATTACH, plan_find_type(x->w.h.w,
+        BAG_NAMES[k]), get_id(x, k, e), v };
+    const uint32_t seed = rules_below(r, UINT32_MAX);
+    uint32_t align;
+    uint32_t end = (bag_measure(&x->v[x->now], k, &align) + 7) & ~7u;
+
+    memset(v, 0, end);
+    bag_walk(&x->v[x->now], k, &l);
+    for (uint32_t i = 0; i < l.count; i++) {
+        const bag_leaf_t *leaf = &l.l[i];
+        bridge_items_t head = {};
+        uint32_t len;
+
+        if (leaf->form < B_LIST) {
+            put_words(x, leaf, seed, v + leaf->at);
+            continue;
+        }
+        len = put_items(x, leaf, seed, v + end, &head.count);
+        head.at = head.count ? end : 0;
+        memcpy(v + leaf->at, &head, sizeof(head));
+        end = (end + len + 7) & ~7u;
+    }
+    x->seeds[k][e] = seed;
+    x->since[k][e] = x->now;
+    return (!bridge_write(x->w.h.w, BAG_ME, &edit, 1));
 }
 
 /*
-** A reload that removes a type frees each empty table, and a refused one
-** frees none: docs/extern/bridge.h.md, *The empty tables*.
+** The rows of the start. The entity 1 goes, and leaves a husk if a type of it
+** stays. The entity 2 can be off. With few columns, a row can find no place.
 */
-static bool judge_empty(const plan_world_t *w, const relisted_t *x,
+static bool give(bags_t *x, rules_rng_t *r)
+{
+    static const uint32_t off;
+    bridge_edit_t edit = { BRIDGE_EDIT_DESTROY, 0, 0, &off };
+    const bool goes = rules_below(r, 2);
+    bool ok = !bridge_spawn(x->w.h.w, BAG_ME, x->ids, BAG_IDS);
+
+    for (uint32_t i = 0; ok && i < BAG_TYPES * BAG_IDS; i++) {
+        const uint32_t k = i / BAG_IDS;
+        const uint32_t e = i % BAG_IDS;
+
+        x->has[k][e] = !e || (!x->lone[k] && rules_below(r, 4));
+        x->off[k][e] = e == 2 && x->has[k][e] && x->v[0].storage[k]
+            == BRIDGE_TOGGLE;
+        ok = !x->has[k][e] || (put_row(x, k, e, r) && bridge_read_value(
+            x->w.h.w, x->ids[e], plan_find_type(x->w.h.w, BAG_NAMES[k]),
+            (bridge_buffer_t){}) == 1);
+        if (!ok || !x->off[k][e])
+            continue;
+        edit = (bridge_edit_t){ BRIDGE_EDIT_TOGGLE, plan_find_type(x->w.h.w,
+            BAG_NAMES[k]), x->ids[e], &off };
+        ok = !bridge_write(x->w.h.w, BAG_ME, &edit, 1);
+    }
+    edit = (bridge_edit_t){ BRIDGE_EDIT_DESTROY, 0, x->ids[1], nullptr };
+    if (ok && goes)
+        ok = !bridge_write(x->w.h.w, BAG_ME, &edit, 1);
+    for (uint32_t k = 0; ok && goes && k < BAG_TYPES; k++)
+        x->has[k][1] = x->has[k][1] && x->keeps[k];
+
+    return (ok);
+}
+
+/* Lists of ever fewer items take the heap, until not even 2 items fit. */
+static bool fill(bags_t *x)
+{
+    static uint32_t v[4 + BAG_HEAP / 4];
+    bridge_edit_t e = { BRIDGE_EDIT_ATTACH, plan_find_type(x->w.h.w,
+        "pa:Fill"), 0, v };
+    uint32_t n = BAG_HEAP / 8;
+    bool ok = true;
+
+    while (ok && n >= 2) {
+        bridge_budget_t was = {};
+        bridge_budget_t is = {};
+
+        v[0] = 16;
+        v[1] = n;
+        ok = !bridge_usage(x->w.h.w, &was, nullptr)
+            && !bridge_spawn(x->w.h.w, BAG_ME, &e.id, 1)
+            && !bridge_write(x->w.h.w, BAG_ME, &e, 1)
+            && !bridge_usage(x->w.h.w, &is, nullptr);
+        n = was.heap == is.heap ? n / 2 : n;
+    }
+    return (ok);
+}
+
+/* A list has its items, and room for as many as its field has or as it holds. */
+static bool judge_list(const bags_t *x, uint32_t k, uint32_t e,
+    const bag_leaf_t *leaf)
+{
+    alignas(8) static uint8_t want[BAG_BYTES];
+    const uint32_t least = leaf->form == B_LIST ? leaf->count : 0;
+    const void *got = nullptr;
+    uint32_t room = 0;
+    uint32_t count = 0;
+    uint32_t len = 0;
+    int64_t n;
+
+    if (is_known(x, k, e, leaf))
+        len = put_items(x, leaf, x->seeds[k][e], want, &count);
+    n = bridge_read_list(x->w.h.w, (bridge_list_ref_t){ get_id(x, k, e),
+        plan_find_type(x->w.h.w, BAG_NAMES[k]), leaf->at }, &got, &room);
+    return (n == count && room == (count > least ? count : least)
+        && (!count || !memcmp(got, want, len)));
+}
+
+/* No entity but those of the model has a type of a table or of a set. */
+static bool judge_count(const bags_t *x, uint32_t k)
+{
+    const bridge_system_term_t term = { .type = plan_find_type(x->w.h.w,
+        BAG_NAMES[k]), .access = BRIDGE_READ, .oper = BRIDGE_AND };
+    const bridge_match_t query = { &term, 1, 0 };
+    uint64_t ids[BAG_IDS + 1];
+    int64_t count = 0;
+
+    if (x->v[x->now].storage[k] > BRIDGE_TOGGLE)
+        return (true);
+    for (uint32_t e = 0; e < BAG_IDS; e++)
+        count += x->has[k][e];
+    return (bridge_match(x->w.h.w, &query, ids, BAG_IDS + 1) == count);
+}
+
+/* Each leaf of each row has its value at its place of the version of now. */
+static bool judge(const bags_t *x, const char *when, rules_try_t *t)
+{
+    static bag_leaves_t l;
+    alignas(8) uint8_t v[BAG_SIZE];
+
+    for (uint32_t i = 0; i < BAG_TYPES * BAG_IDS; i++) {
+        const uint32_t k = i / BAG_IDS;
+        const uint32_t e = i % BAG_IDS;
+        bool ok = is_answer(x, k, e, bridge_read_value(x->w.h.w, get_id(x, k,
+            e), plan_find_type(x->w.h.w, BAG_NAMES[k]), (bridge_buffer_t){ v,
+            sizeof(v) }));
+
+        ok = ok && judge_count(x, k);
+        bag_walk(&x->v[x->now], k, &l);
+        for (uint32_t n = 0; ok && x->has[k][e] && n < l.count; n++) {
+            const bag_leaf_t *leaf = &l.l[n];
+            uint8_t want[8] = {};
+
+            if (leaf->form < B_LIST && is_known(x, k, e, leaf))
+                put_words(x, leaf, x->seeds[k][e], want);
+            ok = leaf->form < B_LIST ? !memcmp(v + leaf->at, want,
+                get_size(leaf->of)) : judge_list(x, k, e, leaf);
+        }
+        if (!ok)
+            return (kept_fail(t, "%s %u, row %u of %s has another leaf", when,
+                x->now, e, BAG_NAMES[k]));
+    }
+    return (true);
+}
+
+/* Whether a struct or the enum is another type now, with the same values. */
+static bool has_moved(const bag_version_t *was, const bag_version_t *is,
+    uint32_t of)
+{
+    const uint32_t k = of < BAG_TYPES ? of : BAG_TYPES;
+
+    return (was->storage[k] != is->storage[k] || (of == BAG_ENUM
+        && was->constants != is->constants));
+}
+
+/* The new lists of a reload that is taken, and the lists whose items move. */
+static void count_lists(const bags_t *x, uint32_t ways[W_WAYS])
+{
+    static bag_leaves_t l[2];
+    const bag_version_t *was = &x->v[x->now - 1];
+    const bag_version_t *is = &x->v[x->now];
+
+    for (uint32_t k = 0; k < BAG_TYPES; k++) {
+        bag_walk(was, k, &l[0]);
+        bag_walk(is, k, &l[1]);
+        for (uint32_t i = 0; i < l[1].count; i++) {
+            const bag_leaf_t *leaf = &l[1].l[i];
+            const bool fresh = !bag_find(&l[0], leaf);
+
+            if (leaf->form < B_LIST)
+                continue;
+            ways[W_ITEM] += !fresh && leaf->of != BAG_WORD
+                && leaf->of != BAG_WIDE && has_moved(was, is, leaf->of);
+            ways[is->storage[k] - 1] += fresh;
+            ways[W_HUSK] += fresh && x->has[k][1] && x->keeps[k];
+            ways[W_FULL] += fresh && x->full;
+            ways[W_OFF] += fresh && x->off[k][2];
+        }
+    }
+}
+
+/* Whether the record gives a cause of the draw, or lacks columns for a list. */
+static bool is_said(const bags_t *x, uint32_t ways[W_WAYS])
+{
+    const char *const WHY[4] = { "a reload keeps each one that a type had",
+        "is a list whose items or room are not as they were",
+        "holds a list whose items hold a string, a list or a reference",
+        x->lacks };
+    bool said = false;
+
+    for (uint32_t i = 0; i < 4; i++)
+        if (x->why >> i & 1 && plan_said(WHY[i])) {
+            ways[W_LOST + i]++;
+            ways[W_ARRAY] += i == 1 && x->arrayed;
+            ways[W_BOTH] += i == 3 && strstr(x->lacks, "', '");
+            said = true;
+        }
+    if (said || !x->columns || !plan_said("[budget] columns of "))
+        return (said);
+    ways[W_COLUMNS]++;
+    return (true);
+}
+
+static bool reload(bags_t *x, bool calm, uint32_t ways[W_WAYS],
     rules_try_t *t)
 {
-    bridge_table_row_t rows[8];
-    const int n = bridge_list_tables(w->h.w, rows, 8);
-    int empty = 0;
+    int got;
 
-    for (int i = 0; i < n && i < 8; i++)
-        empty += !rows[i].rows;
-    if (x->change == C_SAME || x->change == C_ORDER)
-        return (true);
-    return (empty == (x->change != C_ADD) || kept_fail(t, "'%s' to '%s': %d "
-        "empty tables after the reload", x->old.desc, x->now.desc, empty));
-}
-
-static bool run_trial(plan_world_t *w, relisted_t *x, rules_try_t *t)
-{
-    bridge_budget_t now = {};
-    int refused;
-
-    if (load(w, &x->old, false) || !put(w, x) || !leave_empty(w))
-        return (kept_fail(t, "'%s': no rows: %s", x->old.desc,
-            plan_heard.error));
-    if (!judge_rows(w, x, &x->old, t))
-        return (false);
     plan_forget();
-    refused = load(w, &x->now, true);
-    if (!refused != !x->refusal[0] || (refused && !plan_said(x->refusal)))
-        return (kept_fail(t, "'%s' to '%s': the reload gives %d and says "
-            "'%s', and the rule says '%s'", x->old.desc, x->now.desc,
-            refused, plan_heard.error, x->refusal));
-    if (plan_count_said("acts", RELISTED_ME) != !refused)
-        return (kept_fail(t, "'%s' to '%s': the reload gives %d, and the "
-            "module acts %u times after the type", x->old.desc, x->now.desc,
-            refused, plan_count_said("acts", RELISTED_ME)));
-    /* Each block is one of the type that the rows have now, or no apply. */
-    if (!judge_rows(w, x, refused ? &x->old : &x->now, t) || !judge_empty(w, x, t)
-        || !kept_give(w, w, t))
-        return (false);
-    if (bridge_unload(w->h.w, RELISTED_ME))
-        return (kept_fail(t, "the unload: %s", plan_heard.error));
-    bridge_usage(w->h.w, &now, nullptr);
-    return (!now.heap || kept_fail(t, "'%s' to '%s': the heap ends at %lld "
-        "after the unload", x->old.desc, x->now.desc, (long long)now.heap));
+    inputs_be_calm(calm);
+    got = load(x, &x->v[x->now + 1], true);
+    inputs_be_calm(false);
+    if (got ? !is_said(x, ways) : x->why != 0)
+        return (kept_fail(t, "a reload whose causes of a refusal are %u gives "
+            "%d: %s", x->why, got, plan_heard.error));
+    x->now += !got;
+    if (!got)
+        count_lists(x, ways);
+    ways[W_ACCEPTS] += !got && x->loss_count;
+    return (judge(x, got ? "after a refusal at version" : "at version", t)
+        && (calm || kept_carry(&x->w, &x->w, -1, t)));
 }
 
-static void keep_empty(host_t *h, void *ud)
+/* A new row in the place of each one that is not off and no husk. */
+static bool renew(bags_t *x, rules_rng_t *r, rules_try_t *t)
 {
-    (void)ud;
-    h->cfg.table_keep = 1000;
+    for (uint32_t k = 0; k < BAG_TYPES; k++)
+        for (uint32_t e = 0; e < BAG_IDS; e += 2)
+            if (x->has[k][e] && !x->off[k][e] && !put_row(x, k, e, r))
+                return (kept_fail(t, "no row at version %u: %s", x->now,
+                    plan_heard.error));
+    return (judge(x, "after a write at version", t));
 }
 
-/* The flag lossy claims that a reload may lose or change a list. */
+static void set(host_t *h, void *ud)
+{
+    const bags_t *x = ud;
+
+    h->cfg.budget.heap = BAG_HEAP;
+    h->cfg.budget.columns = x->columns ? x->columns : BAG_COLUMNS;
+}
+
+static bool run(bags_t *x, rules_rng_t *r, uint32_t ways[W_WAYS],
+    rules_try_t *t)
+{
+    bridge_budget_t used = {};
+    const bool roomy = !x->full && !x->columns;
+    uint32_t from = 0;
+
+    if (load(x, &x->v[0], false) || !give(x, r) || (x->full && !fill(x)))
+        return (!roomy || kept_fail(t, "no rows: %s", plan_heard.error));
+    for (uint32_t i = 0; i < BAG_STEPS; i++) {
+        const bool calm = x->pairs && i % 4 == 0;
+        const bool back = x->pairs && i % 2 && x->now > from;
+
+        from = x->now;
+        bag_change(x, back, calm, r);
+        ways[W_BACK] += back;
+        if (t->flag && !strcmp(t->flag, "lossy"))
+            x->why = 0;
+        if (!reload(x, calm, ways, t)
+            || (roomy && rules_below(r, 2) && !renew(x, r, t)))
+            return (false);
+    }
+    if (bridge_unload(x->w.h.w, BAG_ME))
+        return (kept_fail(t, "the unload: %s", plan_heard.error));
+    (void)bridge_usage(x->w.h.w, &used, nullptr);
+    return ((!used.heap && !used.types) || kept_fail(t, "%u types and %lld "
+        "bytes of the heap stay with no module", used.types,
+        (long long)used.heap));
+}
+
+/* The flag lossy claims that a reload may lose or change each leaf. */
 bool rules_relisted(rules_try_t *t)
 {
-    static relisted_t x;
-    static plan_world_t w;
+    static const char *const WAYS[W_WAYS] = { "a new list in a table",
+        "a new list in a sparse set", "a new list in a toggle",
+        "a new list in a direct-indexed type", "a new list in a singleton",
+        "a new list in a husk", "a new list with a full heap",
+        "a new list in a row that is off", "lists that have no columns",
+        "a list that goes", "a list with another room or other items",
+        "a list whose items get a list", "a loss that the config lacks",
+        "a loss that the config accepts", "a list whose items move",
+        "a reload to the version before", "a list that becomes an array",
+        "2 fields lost at once" };
+    static uint32_t ways[W_WAYS];
+    static bags_t x;
     rules_rng_t r = { t->seed * 0x9e3779b97f4a7c15ull + 101 };
     bool ok;
 
-    w = (plan_world_t){ .set = keep_empty, .wide = true };
-    ok = !plan_open(&w) || kept_fail(t, "no world: %s", plan_heard.error);
-    for (uint32_t i = 0; ok && i < RELISTED_TRIES; i++) {
-        draw(&x, &r);
-        if (t->flag && !strcmp(t->flag, "lossy"))
-            x.refusal[0] = '\0';
-        ok = run_trial(&w, &x, t);
+    x = (bags_t){ .w = { .set = set, .ud = &x, .wide = true, .roomy = true },
+        .pairs = t->seed % 2, .full = !rules_below(&r, 4) };
+    if (!x.full && !rules_below(&r, 3))
+        x.columns = (1 << 13) + rules_below(&r, 1 << 12);
+    for (uint32_t k = 0; k < BAG_TYPES; k++) {
+        x.lone[k] = !rules_below(&r, 3);
+        x.keeps[k] = !x.lone[k] && rules_below(&r, 2);
     }
-    plan_close(&w);
-    printf("relisted: seed %llu: %u reloads\n", (unsigned long long)t->seed,
-        RELISTED_TRIES);
+    plan_room.leaves = true;
+    bag_start(&x, &r);
+    ok = plan_open(&x.w) ? kept_fail(t, "no world: %s", plan_heard.error)
+        : run(&x, &r, ways, t);
+    plan_close(&x.w);
+    for (uint32_t i = 0; i < W_WAYS; i++)
+        rules_need(WAYS[i], ways[i]);
+    rules_need("a delta over 2 reloads with no take between them",
+        inputs_count_calms());
     return (ok);
 }

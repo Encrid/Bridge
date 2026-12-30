@@ -30,23 +30,24 @@ uint32_t storage_pick_lead(const storage_t *r, storage_terms_t *s)
     return (best);
 }
 
-static void put_spans(publish_t *p, uint32_t q, uint64_t at)
+static void put_spans(publish_t *p, uint32_t q, storage_terms_t *s,
+    uint64_t at)
 {
     module_t *m = p->m;
-    storage_terms_t *s = m->systems[q]->matched;
     bridge_query_t *slot = (bridge_query_t *)(m->priv + m->spans) + q;
     uint32_t lead[1];
     const uint32_t *list;
 
-    slot->spans = 0;
     slot->at = (uint32_t)at;
     m->systems[q]->span_at = (uint32_t)at;
+    m->systems[q]->shown = s ? s->matched : 0;
     if (!s)
         return;
     list = s->picks ? lead : s->list;
     lead[0] = s->picks ? storage_pick_lead(p->r, s) : 0;
     slot->spans = s->picks ? lead[0] != 0 : s->matched;
     memcpy(m->priv + at, list, (size_t)slot->spans * BRIDGE_SPAN_SIZE);
+    slot->spans *= !s->follows;
     s->changed = false;
 }
 
@@ -54,20 +55,21 @@ static int write_every_span(publish_t *p)
 {
     module_t *m = p->m;
     storage_terms_t *s;
-    uint32_t q = 0;
+    bool full = false;
 
-    p->at = p->start;
-    while (q < m->system_count) {
-        s = m->systems[q]->matched;
+    empty_slots(p);
+    for (uint32_t q = 0; q < m->system_count; q++) {
+        s = m->unseen ? nullptr : storage_match_aside(p->r, m->systems[q]);
+        if (s && p->at + 4ull * (s->matched | s->picks) > p->end) {
+            s = nullptr;
+            full = true;
+        }
         m->systems[q]->span_room = s ? s->matched | s->picks : 0;
-        if (p->at + 4ull * m->systems[q]->span_room > p->end)
-            return (1);
-        put_spans(p, q, p->at);
+        put_spans(p, q, s, p->at);
         p->at += 4ull * m->systems[q]->span_room;
-        q++;
     }
     p->at = (p->at + 7u) & ~7ull;
-    if (p->at > p->end)
+    if (full || p->at > p->end)
         return (1);
     m->spans_end = (uint32_t)p->at;
     return (0);
@@ -76,17 +78,17 @@ static int write_every_span(publish_t *p)
 static bool move_spans(publish_t *p, uint32_t q)
 {
     module_t *m = p->m;
-    const storage_terms_t *s = m->systems[q]->matched;
+    storage_terms_t *s = m->systems[q]->matched;
     uint32_t count = s->matched | s->picks;
     uint64_t end = (p->at + 4ull * count + 7u) & ~7ull;
 
     if (count <= m->systems[q]->span_room) {
-        put_spans(p, q, m->systems[q]->span_at);
+        put_spans(p, q, s, m->systems[q]->span_at);
         return (true);
     }
     if (end > p->end)
         return (false);
-    put_spans(p, q, p->at);
+    put_spans(p, q, s, p->at);
     m->systems[q]->span_room = count;
     m->spans_end = (uint32_t)end;
     p->at = end;

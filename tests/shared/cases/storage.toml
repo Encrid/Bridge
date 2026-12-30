@@ -17,6 +17,16 @@ rows = [
     { name = "storage-guards-that-no-call-reaches-refuse", kind = "message", in = "guards", claims = { matches = ["offset null 0 below 0 above 0 inside 50\\s+queued 0: out of memory: there was none for the mark of its queue\\s.*the entity index is outside the block .*loaded 0\\s+(read 0: says 'T', a type of 0 bytes, at field 'f'\\s+){2}(read 0: says 'T', a type whose alignment 16 is no power of 2 from 1 to 8, at field 'f'\\s+){2}(read 0: says 'T', a type of 6 bytes, which is no multiple of its alignment 4, at field 'f'\\s+){2}(read 0: says 'T', a type whose alignment 0 is no power of 2 from 1 to 8, at field 'f'\\s+){2}(read 0: says 'T', a type whose alignment 3 is no power of 2 from 1 to 8, at field 'f'\\s+){2}described 1: 0 bytes\\s+alive"] }, false = "baseline brief" },
 ]
 
+# 2000 small worlds: 1 type takes the place of another one. A try changes nothing
+# and tells the end of the move, and no value is lost.
+[[case]]
+name = "storage-moves"
+run = ["{out}/storage{exe}"]
+claims = { status = 0 }
+rows = [
+    { name = "a-try-of-a-move-changes-nothing-and-a-move-loses-no-value", in = "moves --seeds 2000", claims = { inputs = true, line = ["alive"], matches = ["2000 seeds: moves [1-9][0-9]{2}, refused [1-9][0-9]+, after a change [1-9][0-9]{2,3}, no type 0"], lacks = ["FAIL"] }, false = "guards" },
+]
+
 # A type for each storage layout, with no bytes, with bytes and with a string.
 # Each calloc of its making is refused in turn. The last call that is refused
 # comes after storage has the type: docs/intern/abi/abi_make.c.md.

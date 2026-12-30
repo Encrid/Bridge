@@ -446,16 +446,21 @@ static int load_spans(uint32_t *need, rules_try_t *)
 
 /*
 ** The spans of a module have exactly the bytes that it needs, and they end at
-** the end of its private memory. Its last system has a term of BRIDGE_NOT.
+** the end of its private memory. Its last system has a term of BRIDGE_NOT. A
+** refusal has the bytes of the slots until its call, so a load with them comes to
+** a later call.
 */
 static bool try_spans(rules_try_t *t)
 {
     uint32_t need = 0;
+    uint32_t was;
+    int rc;
 
-    if (load_spans(&need, t) != 1 || !need || need % 8)
-        return (refuse(t, "no count of the bytes of the spans, in steps of "
-            "8"));
-    return (!load_spans(&need, t) || refuse(t, "spans with no byte to spare"));
+    do {
+        was = need;
+        rc = load_spans(&need, t);
+    } while (rc == 1 && need > was && need % 8 == 0);
+    return ((!rc && was) || refuse(t, "spans with no byte to spare"));
 }
 
 bool kept_exact(rules_rng_t *r, rules_try_t *t)

@@ -7,20 +7,8 @@
 #include <string.h>
 
 #include "abi_declare.h"
+#include "abi_describe.h"
 #include "bridge_cut.h"
-
-static declared_type_t *find_named(const bridge_world_t *w, const char *name)
-{
-    declared_type_t *c = nullptr;
-    uint32_t i = 0;
-
-    while (i < w->type_count) {
-        if (!strcmp(w->types[i]->name, name) && !w->types[i]->superseded)
-            c = w->types[i];
-        i++;
-    }
-    return (c);
-}
 
 static bool is_reloaded(const module_t *m, const declared_type_t *c)
 {
@@ -62,7 +50,7 @@ static int replace_changed(declaring_t *g)
     holder = abi_find_holder(m, c, &by);
     if ((holder != nullptr) & !held)
         return (abi_refuse(m, "type '%s' has another component layout here, "
-            "and '%s', which module '%s' declares, has a field of it", g->name,
+            "and '%s', which module '%s' uses, has a field of it", g->name,
             holder->name, by->identity));
     return (c->storage != g->d.storage && abi_check_move(m, c, g->d.storage));
 }
@@ -85,12 +73,13 @@ static int replace_moved(declaring_t *g)
 
 int abi_replace_type(declaring_t *g)
 {
-    declared_type_t *c = find_named(g->m->w, g->name);
+    declared_type_t *c = abi_find_listed(g->m->w, g->name,
+        strlen(g->name));
     bool changed = c && !abi_is_same_layout(c, g);
     bool moves = BRIDGE_CUT(abi_declare_same_layout);
 
     g->c = c;
-    changed = changed || (c && abi_names_relaid(c));
+    changed = changed || (c && abi_get_relaid(c));
     if (!c)
         return (0);
     if (abi_check_same_on_destroy(g) || abi_check_same_on_clone(g))
@@ -101,7 +90,6 @@ int abi_replace_type(declaring_t *g)
         return (1);
     g->was = c;
     g->c = nullptr;
-    free(c->runs);
-    c->runs = nullptr;
+    abi_forget_runs(c);
     return (0);
 }

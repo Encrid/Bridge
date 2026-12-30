@@ -53,7 +53,7 @@ int abi_queued(void *ud, const uint64_t *a, uint64_t *r)
             "arena"));
     if (a[0] % 8)
         return (abi_refuse(m, "queued: its room is not at a multiple of 8"));
-    if (m->queue_len > a[1])
+    if (m->queue_len + BRIDGE_CUT(queued_exact) > a[1])
         return (0);
     while (at < m->queue_len)
         at = copy_change(m, out, at);

@@ -7,9 +7,10 @@
 #include <string.h>
 
 #include "bridge_cut.h"
-#include "storage_convert.h"
 #include "storage_forget.h"
 #include "storage_list.h"
+#include "storage_moving.h"
+#include "storage_open.h"
 #include "storage_place.h"
 #include "storage_toggled.h"
 
@@ -37,9 +38,12 @@ static void take_values(const convert_t *c, uint32_t index, uint32_t *had)
 }
 
 static void write_runs(const convert_t *c, uint32_t k, const uint8_t *was,
-    uint32_t to)
+    uint32_t owner)
 {
     const storage_move_t *move = &c->moves[k];
+    uint32_t to = BRIDGE_CUT(convert_unmarked)
+        ? get_value(c->r, owner, move->to)
+        : open_value(c->r, owner, move->to);
     uint8_t *value = c->r->w->shared + to;
     uint32_t run = 0;
 
@@ -60,11 +64,11 @@ static void write_values(const convert_t *c, uint32_t index,
 
     while (k < c->count) {
         move = &c->moves[k];
-        owner = move->to->kept == BRIDGE_SINGLETON ? 0 : index;
+        owner = carrier_of(move->to, index);
         if (had[k])
-            write_runs(c, k, c->was + at, get_value(c->r, owner, move->to));
-        if (had[k] && move->from->list_count)
-            storage_carry_cells(c->r, move, owner);
+            write_runs(c, k, c->was + at, owner);
+        if (had[k] && move->to->list_count)
+            storage_carry_cells(c->r, move, index);
         if (had[k] == HAD_OFF && !BRIDGE_CUT(convert_off))
             turn_off(c->r, owner, move->to);
         at += move->from->size;
@@ -83,28 +87,16 @@ static void convert_all(const convert_t *c)
         write_values(c, r->changed[i], c->had);
     }
     for (uint32_t k = 0; k < c->count; k++)
-        heap_rekey(&r->w->heap, c->moves[k].from->id, c->moves[k].to->id);
+        storage_carry_blocks(r, &c->moves[k]);
     storage_settle_refs(r, false);
     forget_all(r);
     storage_doom(r);
 }
 
-enum storage_moved storage_convert(storage_t *r, const storage_move_t *moves,
-    uint32_t count)
+enum storage_moved storage_convert(storage_moving_t *v)
 {
-    convert_t c = { r, moves, count, nullptr, nullptr };
-    enum storage_moved moved;
-    size_t total = 0;
-
-    for (uint32_t k = 0; k < count; k++)
-        total += moves[k].from->size;
-    c.had = malloc(count * sizeof(*c.had) + total);
-    if (!c.had)
-        return (STORAGE_NO_MEMORY);
-    c.was = (uint8_t *)(c.had + count);
-    moved = storage_fold_moves(&c);
-    if (moved == STORAGE_MOVED)
-        convert_all(&c);
-    free(c.had);
-    return (moved);
+    if (!storage_fold_moves(v, false))
+        return (STORAGE_NO_ROOM);
+    convert_all(&v->c);
+    return (STORAGE_MOVED);
 }

@@ -4,18 +4,27 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "host.h"
 
+/* An artifact keeps the place of its path, so each path stays, at 1 place. */
 static const char *keep_path(const char *file)
 {
-    static char paths[32][512];
-    static uint32_t next;
-    char *path = paths[next++ % 32];
+    static char paths[256][512];
+    static uint32_t count;
+    char path[512];
+    uint32_t i = 0;
 
-    snprintf(path, sizeof(paths[0]), "%s/%s%s", BUILT_DIR, file, BUILT_SUFFIX);
-    return (path);
+    snprintf(path, sizeof(path), "%s/%s%s", BUILT_DIR, file, BUILT_SUFFIX);
+    while (i < count && strcmp(paths[i], path))
+        i++;
+    if (i == 256)
+        abort();
+    if (i == count)
+        strcpy(paths[count++], path);
+    return (paths[i]);
 }
 
 void host_name_module(bridge_artifact_t *a, const char *file)

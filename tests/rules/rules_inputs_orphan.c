@@ -19,6 +19,7 @@ constexpr int SYSTEMS = 1024;
 constexpr uint32_t GROUP = 8;
 constexpr uint32_t LOSSES = 32;
 constexpr uint32_t REFERENCES = LINES * BYTES / 8;
+constexpr uint32_t COLUMNS = 1 << 16;
 
 /*
 ** A world whose module lets some of its types go. The lines of its plan that
@@ -182,12 +183,14 @@ static bool has_ended(const orphans_t *o)
 /*
 ** The first world took each step. One with orphans can refuse a step for these
 ** reasons only: a field needs a type that ended, a type that has rows only here
-** moves to a message, or a module that waits for the type of an orphan starts at
-** another place of the group: docs/extern/bridge.h.md, *bridge_reload*.
+** moves to a message, a module that waits for the type of an orphan starts at
+** another place of the group, or observers that never end their chain leave
+** changes that wait: docs/extern/bridge.h.md, *bridge_reload*.
 */
 static bool refuse(const orphans_t *o, const char *law)
 {
     if (has_ended(o) || strstr(heard, ", and is not moved to a message: ")
+        || strstr(heard, "the observers of its barrier queued changes again")
         || (o->modules > 1 && (strstr(heard, " has another component layout "
             "here") || strstr(heard, " in the module and "))))
         return (false);
@@ -309,7 +312,8 @@ static bool hold(const orphans_t *o, uint32_t i, char *line, size_t len)
 /*
 ** Reloads the module with only its types. It finds those that go, or it does
 ** not name them, so they have no module. A reload writes no setting, so the type
-** of the settings can go too.
+** of the settings can go too. No field goes, so it states no loss, also if the
+** reload to this version stated some.
 */
 static bool leave(const orphans_t *o, bool finds)
 {
@@ -340,6 +344,8 @@ static bool leave(const orphans_t *o, bool finds)
             settings[i].v.l = &plan;
     a.cfg.settings = settings;
     a.cfg.config = BRIDGE_NO_CONFIG;
+    a.cfg.losses = nullptr;
+    a.cfg.loss_count = BRIDGE_NONE;
     return (!bridge_reload(o->w, &a, 1));
 }
 
@@ -536,7 +542,7 @@ static void judge(const orphans_t *o)
         "with no module");
     ways.judged += filled;
     ways.bare += !filled;
-    inputs_meet_peer(o->w, true);
+    inputs_meet_peer(o->w, INPUTS_ORPHAN);
 }
 
 /* Whether a module beside that of the way declares a type that goes. */
@@ -644,8 +650,8 @@ static bool can_walk(bridge_world_t *w, orphans_t *o)
 ** module. Then it is the new version, which declares them again or lets them
 ** end. The world is then as each other one after a reload: it takes its own
 ** image, and a new world takes it too. An empty table stays for 1 to 4 barriers.
-** The entity can need references that the first world does not have, so this
-** world has room for them. A singleton that goes is a field of a type that only
+** The entity can need references or columns that the first world does not have,
+** so this world has room for them. A singleton that goes is a field of a type that only
 ** the version in between declares, so it stays with its value until then.
 **
 ** The rows that only this world has can lose fields. The text of the refusal
@@ -687,6 +693,8 @@ void inputs_leave_orphans(bridge_world_t *w, const bridge_artifact_t *a,
     cfg.table_keep = 1 + (way & 3);
     cfg.budget.types += LINES;
     cfg.budget.references += cfg.budget.references > 0 ? REFERENCES : 0;
+    if (cfg.budget.columns > 0 && cfg.budget.columns < COLUMNS)
+        cfg.budget.columns += COLUMNS;
     l = (orphans_losses_t){};
     do {
         heard[0] = lost[0] = '\0';

@@ -58,7 +58,7 @@ bool reload_hold(reload_world_t *s, rules_try_t *t, rules_rng_t *r)
 {
     relay_types_t next = s->x.now;
     const char *want = "type 'pl:N' has another component layout here, and "
-        "'pl:Y', which module 'pl:b@0.1.0' declares, has a field of it";
+        "'pl:Y', which module 'pl:b@0.1.0' uses, has a field of it";
 
     if (!load_holder(s, t))
         return (false);

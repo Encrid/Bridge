@@ -236,7 +236,7 @@ A module reads the list, and does not write it.
 | `key` | Where the key is, in the private memory. |
 | `key_len` | How many bytes the key has. |
 | `kind` | The item of `enum bridge_given_kind` that tells the field of `v`. |
-| `item` | For a list, the kind of each item. 0 for a list of no item, and for a value that is no list. |
+| `item` | For a list, the kind of each item, as the host stated it. It can be 0 for a list of no item. It is 0 for a value that is no list. |
 | `v` | The value: a `bridge_given_value_t`. |
 
 `bridge_given_value_t` is a union of 8 bytes. `kind` tells which field holds the value:
@@ -470,6 +470,7 @@ The author states it, since the code that reads the component depends on it.
 | `BRIDGE_MESSAGE` | A value that a barrier hands to observers, on no entity and in no table. | An event, with no entity for each: *send*. |
 
 In this section, `e` is the low 32 bits of the id of an entity. Each offset is an offset into the shared memory.
+Test an id that did not come from this view first, for each layout: *bridge_entity_t*.
 
 - A table: `column_base` gives where the column is.
 - A sparse set: the kept cell holds where its index is: a `uint32_t` for each `e`, that holds where the value is, or 0.
@@ -630,6 +631,9 @@ A change moves rows, and a table fills each hole with its last row.
 So after each change, the module reads `at` of each query, the row counts and each cell again.
 A walk of a table that a change moves reads that table again, or walks a list of ids that it kept.
 A list block that a change freed is free at the next apply. Read the list again after each change.
+
+If the spans have no room for what the queries match after a change, Bridge stops the module. The call goes on to its end.
+Until then, each query with no room gives a `spans` of 0. The cells, the rows and the entity index stay right after each later change too.
 
 An apply runs no observer, so no module code runs during the call.
 The observers hear each change of the call at the barrier after the system, in the order of the changes.
@@ -947,6 +951,16 @@ An observer slot is good while its end is at most `column_base`.
 The row of access of system `s` begins at `owned` + 4 + 8 times `BRIDGE_OWNED_CAP` + `s` times `types`. The rows of the observers follow those of the systems.
 A load and a reload lay the region again, so the offsets hold from one barrier to the next.
 
+Bridge also writes the region just before each `shutdown` of a module that saw a barrier, so the module reads the offsets again there.
+Then the queries, the columns and the entity index give the rows of that moment, and `holders` counts them.
+
+The `shutdown` of a new instance runs too if its load or its reload fails later. The `shutdown` of that instance finds the view of a world with no entity.
+`tables` is 1 and `entities` is 0. Each query has 0 spans, each list of an observer has the count 0, and each cell of `column_base` and of `kept` is 0.
+
+`owned` holds the ranges of the instance, as after a barrier.
+Each slot is inside its region, so a module reads it as in each other `shutdown`, and finds 0 rows.
+An id that the module kept from before names nothing there, since no index is below `entities`. `holders` gives 0.
+
 ## Spans
 
 At each barrier, Bridge writes into the private memory a span for each table that a query matches.
@@ -1021,8 +1035,11 @@ This function finds the value of a component of an entity, or 0:
 FUNCTION find_value(id : U64, slot : U32) RETURNS U32
    DECLARE record : bridge_entity_t
    DECLARE base : U32
+   IF id MOD 4294967296 >= entities THEN
+      RETURN 0
+   ENDIF
    record <- entity_index[id MOD 4294967296]
-   IF record.generation <> id DIV 4294967296 THEN
+   IF record.generation <> id DIV 4294967296 OR record.table >= tables THEN
       RETURN 0
    ENDIF
    base <- column_base[record.table * types + slot]
@@ -1033,7 +1050,11 @@ FUNCTION find_value(id : U64, slot : U32) RETURNS U32
 ENDFUNCTION
 ```
 
+A module can hold any id: from a save, from another module, or from the instance before it. So the test of the index comes first.
+
 A generation that is different tells that the entity is dead. A base of 0 tells that the entity does not carry the component.
+For a sparse set and a direct-indexed type, make the same 2 tests of the id, and then read its cell: *Storage layouts*.
+
 To follow a reference costs two loads. For a relation that a system walks in each phase, use a query.
 The entity index is a copy that Bridge writes and does not read.
 A module that writes over it misleads the modules that read it, and changes nothing else.
@@ -1139,7 +1160,13 @@ Each list owns its items, so no two rows share them. Bridge places, moves, copie
 A system that writes the type changes the items and `count` in place, up to the room of the cell. For more room, it calls `resize`.
 With the heap full, an attach or a clone gets an empty list, and a `resize` changes nothing.
 Then the module fails at that barrier, and the record names `[budget] heap`: `docs/extern/bridge.h.md`, *Running out*.
+
 At a reload, each list field of the type must stay, with its item type and `N`. New list fields and moved ones are fine.
+The item type must keep its component layout. It can move to another storage layout, and an enum or a bitmask can get a constant more.
+
+An array of strings, or of structs that hold a list or a string at any depth, must not get shorter. A field whose type is such a struct must stay. `losses` cannot accept the loss of a list.
+
+A new list is empty in each row, and has the room `N` at once. It takes no room of the heap.
 
 | Not used | Why | The condition that brings it back |
 | --- | --- | --- |
@@ -1384,12 +1411,17 @@ When its last declarer unloads, its `on_unload` applies to its entities, and the
 A finder can attach the type after that. When no module holds the type and no field of another type names it, the type goes. Each entity then loses it, as with `BRIDGE_STRIP`.
 A reload of a declarer that changes the layout of the type is refused while another module holds it: *At a reload*.
 
+In `reload`, a module can find its own type and then declare it another way. It does that before it adds a system or an observer with the type, and before it queues a change of it. Else `declare` is refused: *At a reload*.
+
 `find` runs at any time. In `init` and `reload`, it gives the slot of a new type at once.
 In a phase, it gives `BRIDGE_NO_SLOT` for a type the module does not hold yet, and asks for that type.
+In `shutdown`, it gives `BRIDGE_NO_SLOT` for such a type and asks for nothing, since no barrier comes for the module.
 
 The next barrier turns each asked type into a slot, and lays the span region out for it. Each `find` after it gives that slot.
 A slot never appears in a call: the span region keeps the layout of the last barrier, also after an apply.
 A second ask of a type before the barrier asks for nothing more, so the type gets one slot.
+`find` refuses the call if the `spans` of the module have no room for the cells of one type more: `docs/extern/bridge.h.md`, *The private memory*.
+This holds in `init` and `reload` too, and not in `shutdown`.
 
 An image holds which types each module found in a phase, and their slots. So after an apply, each `find` gives the same as in the world of the image.
 A slot that the module found here and not there is gone: `find` gives `BRIDGE_NO_SLOT` for its type until the module asks again.
@@ -1447,10 +1479,17 @@ Bridge sees a new id only through an attach. So `add_system` and `observe` refus
 The `write` cell of such a type is 0.
 
 An attach whose id is already dead clears its field at the barrier, or destroys its holder before the barrier ends.
+An id that `spawn` has not handed out yet is no entity yet, and it is not dead. The field keeps it, and the holder stays.
 A cascade asks no grant, as its declarer chose it. A component of `BRIDGE_ON_DESTROY_KEEP` turns the holder into a husk: *A husk*.
 A holder that keeps a component needs room for its husk: without it, the holder stays, and goes at the first barrier that has room.
 
 A holder that gets a live name or loses the component before that barrier does not go. The same is true if a spawn gives the id that it names.
+
+An id that is no entity yet goes when the block that holds it goes. Then the field becomes 0, or the holder goes, as for an entity that goes:
+
+- An unload gives back all ids of the module.
+- A reload that is taken gives back the ids of the old workers, and those over the new `spawns`.
+- A reload that fails once the old instance is shut down gives back the ids of the new workers. The old ones stay held.
 
 No observer hears a clear. With `track_changes`, the column counts as changed.
 
@@ -1567,6 +1606,7 @@ Bridge matches the fields by their names, and by the old names that the descript
 | A field removed | A loss: its values go. |
 | A toggle with another layout | A row that is off stays off. |
 | An array made shorter | A loss: its end goes. |
+| A list or a string gone, also with the struct or the end of an array that holds it | The reload fails: *Lists*. |
 | A field renamed, its descriptor stating the old name | It keeps its values. |
 | A field renamed, no old name stated | A field removed, which is a loss, and a field added. |
 | A field of another type | The reload fails. |
@@ -1677,7 +1717,7 @@ When a singleton or a direct-indexed type holds lists, its reason ends with `, a
 
 `declare is called outside init` also tells a call outside `reload`.
 `<item>` is the name of an item of `enum bridge_on_destroy` or `enum bridge_on_clone`, for example `BRIDGE_ON_DESTROY_KEEP`.
-When other modules declare the type, the reason of a layout ends with `. It is also declared by '<module>'`, and the other modules.
+When other modules declare or find the type, the reason of a layout or of a storage layout ends with `. It is also used by '<module>'`, and the other modules.
 `docs/extern/bridge_schema.h.md`, *Messages* gives the reasons of a descriptor.
 
 ### A description
@@ -1693,6 +1733,10 @@ When other modules declare the type, the reason of a layout ends with `. It is a
 
 `find` writes the first four reasons of `describe` with `find:` in place of `describe:`.
 
+`declare`, `find`, `add_system` and `observe` write this reason when the module has no room for one slot more:
+
+- `its spans of <bytes> bytes do not hold a column_base of <count> types by <count> tables, which with its queries is <bytes> bytes at this call, and a later one can need more: load it once with large spans, and read spans_peak`
+
 `queued` writes one of these reasons when it refuses a call:
 
 - `queued: its room lies outside the scratch arena`
@@ -1703,7 +1747,8 @@ When other modules declare the type, the reason of a layout ends with `. It is a
 `declare` writes one of these reasons at a reload, when a type cannot change as the new instance states it:
 
 - `type '<type>' is declared another way than '<system>' found it`
-- `type '<type>' has another component layout here, and '<component>', which module '<module>' declares, has a field of it`
+- `type '<type>' is declared another way than a change of it that is queued`
+- `type '<type>' has another component layout here, and '<component>', which module '<module>' uses, has a field of it`
 - `type '<type>' is <kind> here and was <kind>: a reload does not change what kind of type one is`
 - `type '<type>' is an integer of <bytes> bytes here and was one of <bytes>: every value kept of it would be read as another`
 - `type '<type>' is of the integer <integer> here and was of <integer>: every value kept of it would be read as another`
@@ -1717,6 +1762,7 @@ When other modules declare the type, the reason of a layout ends with `. It is a
 - `type '<type>' is a toggle that is off for <count> rows, and as <layout> they are carried like the rest. That is a loss this reload does not accept: '<type>'`
 - `out of memory: there was none to work out how '<type>' is laid out again`
 - `field '<path>' is a list or a string, and a reload keeps each one that a type had`
+- `field '<path>' holds a list or a string, and a reload keeps each one that a type had`
 - `field '<path>' is a list whose items or room are not as they were, and a reload keeps the items of a list as they are`
 
 ### add_system and observe

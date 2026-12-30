@@ -5,7 +5,7 @@
 */
 #include "bridge_cut.h"
 #include "storage_list.h"
-#include "storage_stamp.h"
+#include "storage_open.h"
 #include "storage_tell.h"
 #include "storage_value.h"
 
@@ -21,11 +21,11 @@ bool storage_resize_gone(const storage_t *r, uint64_t id,
     return ((kept != BRIDGE_SINGLETON && !is_alive(r, id)) & !cut);
 }
 
-static uint32_t find_resized(const storage_t *r, const change_t *ch)
+static uint32_t open_resized(storage_t *r, const change_t *ch)
 {
     if (storage_resize_gone(r, ch->id, ch->c->type->kept))
         return (0);
-    return (get_value(r, (uint32_t)ch->id, ch->c->type));
+    return (open_value(r, (uint32_t)ch->id, ch->c->type));
 }
 
 static uint32_t count_held(const storage_t *r, const storage_list_t *l,
@@ -59,7 +59,7 @@ static uint32_t move_items(const list_at_t *at, const storage_list_t *l,
         storage_clear_rest(at, block, keep * l->item, room * l->item);
     if (head.at)
         heap_doom(&r->w->heap, head.at);
-    write_head(at, l, (list_head_t){ block, keep, block ? room : l->room });
+    write_head(at, l, (list_head_t){ block, keep, room });
     return (0);
 }
 
@@ -67,7 +67,7 @@ uint32_t storage_resize(storage_t *r, const change_t *ch,
     const uint8_t *asked)
 {
     const storage_type_t *type = ch->c->type;
-    list_at_t at = { r, find_resized(r, ch), owner_of(ch->id, type) };
+    list_at_t at = { r, open_resized(r, ch), owner_of(ch->id, type) };
     uint32_t pair[2];
     const storage_list_t *l;
 
@@ -75,6 +75,5 @@ uint32_t storage_resize(storage_t *r, const change_t *ch,
     l = storage_find_list(type, pair[0]);
     if (!at.value)
         return (0);
-    stamp_type(r, r->index[(uint32_t)ch->id].table, type, r->w->ticks);
     return (move_items(&at, l, read_head(&at, l), pair[1]));
 }

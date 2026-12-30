@@ -19,8 +19,8 @@
 ** 1 of 4. A part whose worlds reload says so, and also if one of them goes a way
 ** with orphans: rules_inputs_orphan.c. A part whose world runs again from an
 ** image of before its reloads says so too: rules_inputs_rerun.c. So does one with
-** ways where a number of a singleton that goes is compared after the reload. The
-** reloads hold a bit for each of these.
+** ways where a number of a singleton that goes is compared after the reload, and
+** one that compares the items of lists. The reloads hold a bit for each of these.
 */
 enum rules_reloads : uint32_t {
     RULES_RELOADS = 1, RULES_ORPHANS = 2, RULES_OLDER = 4,

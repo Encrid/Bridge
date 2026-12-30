@@ -14,21 +14,13 @@ void reload_retire(reloading_t *r)
     module_t *old = r->old;
     uint32_t i = 0;
 
+    if (!(r->on->capabilities & BACKEND_SIDE_BY_SIDE))
+        reload_end_old(r);
     while (i < w->system_count) {
         if (w->systems[i]->m == old)
             abi_park(w, w->systems[i]);
         i++;
     }
-    r->side_by_side = (r->on->capabilities & BACKEND_SIDE_BY_SIDE) != 0;
-    if (r->side_by_side)
-        return;
-    module_shut_down(w, old);
-    if (old->instance)
-        r->on->api.instance_destroy(old->instance);
-    if (old->image)
-        r->on->api.module_destroy(old->image);
-    old->instance = nullptr;
-    old->image = nullptr;
 }
 
 static void find_config(module_t *n)
@@ -48,10 +40,6 @@ void reload_swap(reloading_t *r)
     module_t *old = r->old;
     module_t *n = r->n;
 
-    old->lender = n;
-    old->lent = n->id_next;
-    if (r->side_by_side)
-        module_shut_down(w, old);
     module_drop_systems(w, old);
     find_config(n);
     module_release_types(w, old, true);
@@ -73,17 +61,23 @@ static int start_new(reloading_t *r)
         return (1);
     if (schedule_build(w, err->text, sizeof(err->text)))
         return (1);
-    return (reload_move_rows(r));
+    return (reload_move_rows(r, 1));
 }
 
 int bridge_reload_now(bridge_world_t *w, const bridge_artifact_t *a)
 {
     reloading_t r = { .w = w, .a = a };
 
-    if (reload_check(&r) || reload_grow_share(&r) || reload_make_record(&r))
+    if (reload_check_stop(&r, 1) || reload_check(&r)
+        || reload_grow_shares(&r, 1))
         return (1);
+    if (reload_apply_waiting(&r, 1) || reload_make_record(&r)) {
+        reload_give_back(&r);
+        return (1);
+    }
     reload_retire(&r);
     reload_take_cursors(&r);
+    reload_note_types(&r);
     if (start_new(&r))
         return (reload_fail(&r));
     reload_swap(&r);

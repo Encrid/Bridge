@@ -75,6 +75,10 @@ static const word_fault_t WORD_FAULTS[] = {
     { "message_text", word_make_message, WORD_BLOB, 0, WORD_NAMED, 0, 0,
         "{ bridge_text_t t; }", "type '$n' is a message, and holds a list, "
         "a string or a reference that clears or cascades", false },
+    { "nested_ref", word_make_nested, WORD_BLOB, 0, WORD_NAMED, 0, 0,
+        "{ struct { bridge_items_t head; Ref items[2]; } l; }", "type '$n' "
+        "holds a list whose items hold a string, a list or a reference",
+        false },
     { "unknown_field", word_make_struct, WORD_BLOB, 0, WORD_NAMED, 0, 0,
         "{ Gone x; }", "type '$n': its descriptor says 'Gone', "
         "which is neither a type a field can be nor one its namespace has "
@@ -98,6 +102,9 @@ static const word_fault_t WORD_FAULTS[] = {
     { "bare_link", word_make_link, WORD_CALL, 0, WORD_SAME, 0, 0, nullptr,
         "type '$n' holds a reference that clears or cascades, and [budget] "
         "references is none", true },
+    { "single_cascade", word_make_cascade, WORD_CALL, D_STORAGE, WORD_IS,
+        BRIDGE_SINGLETON, 0, nullptr, "type '$n' is a singleton, which is "
+        "never destroyed, so it holds no reference that cascades", false },
     { "system_size", word_make_system, WORD_CALL, S_SIZE, WORD_FROM, 0, 52,
         nullptr, "add_system: its statement has $v bytes, and this Bridge "
         "reads 52", false },

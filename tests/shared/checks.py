@@ -11,8 +11,9 @@ C_CALLS = r'\b(?:secure_getenv|_?w?getenv(?:_s)?|_w?dupenv_s|GetEnvironment(?:Va
 C_READS = re.compile(r'(?:%s|\b_{0,2}environ)\b(?:\s*\(\s*"([^"]*)")?' % C_CALLS)
 C_IN_PY = re.compile(r'(?<!os\.)' + C_CALLS + r'\s*\(\s*"([^"]*)"')
 C_MAIN_ENV = re.compile(r'\bmain\s*\([^)]*,[^)]*,([^)]*)\)')
-PY_READS = re.compile(r'\bos\.(?:environ\.get|getenv)\s*\(\s*(?:[\'"]([^\'"]*)[\'"])?'
-                      r'|\bos\.environ\s*\[\s*(?:[\'"]([^\'"]*)[\'"]|[^\]]*)\s*\](?!\s*=(?!=))')
+PY_READS = re.compile(r'\bos\.(?:environ\.(?:get|pop|setdefault)|getenv)\s*\(\s*(?:[\'"]([^\'"]*)[\'"]\s*(?=[,)]))?'
+                      r'|\bos\.environ\s*\[\s*(?:[\'"]([^\'"]*)[\'"]|[^\]]*)\s*\](?!\s*=(?!=))'
+                      r'|(?:[\'"]([^\'"]*)[\'"]|\w)\s+(?:not\s+)?in\s+os\.environ\b(?!\s*[.\[])|\bos\.path\.expandvars\s*\(')
 ID = re.compile(r'\buint64_t (\w*id|target|source|holder|entity);|\buint32_t from;')
 STRUCT = re.compile(r'typedef struct \{([^}]*)\} (bridge_\w+_t);')
 GIVEN = re.compile(r'\buint64_t id\b|const uint64_t \*ids\b')
@@ -57,6 +58,21 @@ def sets_in(name, text):
     return found
 
 
+# A read whose name the code computes is exempt only if the entry of its file states its line. An entry states each such
+# line 1 time for each read. named gets the reads, and gives each one a name and the lines that no read has.
+def named(files, reads, entries):
+    left, found = {one['file']: list(one['lines']) for one in entries if 'file' in one}, []
+    for at, name in reads:
+        path, _, number = at.rpartition(':')
+        if name is None:
+            name = files[path].split('\n')[int(number) - 1].strip()
+            if name in left.get(path, []):
+                left[path].remove(name)
+                name = path
+        found.append((at, name))
+    return found, ['exempt %s: no read has the line: %s' % (path, line) for path, lines in left.items() for line in lines]
+
+
 # A test source reads no variable. The toolchain reads, and a case sets, only those of env_exempt.toml.
 def environment(files, _):
     exempt = tomllib.loads(files['tests/shared/env_exempt.toml'])
@@ -65,11 +81,9 @@ def environment(files, _):
     names = {place: [one for one in files.items() if re.fullmatch(place, one[0])] for place in (
         r'tests/.*\.[ch]', r'\.toolchain/runtime/.*', r'\.toolchain/tools/.*\.py', r'(?:%s|\.toolchain/).*\.toml' % CASES)}
     sources, runtime, tools, configs = names.values()
-    channels = reads_in(runtime, (C_READS, C_MAIN_ENV)) + reads_in(tools, (C_IN_PY, PY_READS))
-    channels = [(at, at.rsplit(':', 1)[0] if name is None and at.rsplit(':', 1)[0] in reads_ok else name)
-                for at, name in channels]
+    channels, stale = named(files, reads_in(runtime, (C_READS, C_MAIN_ENV)) + reads_in(tools, (C_IN_PY, PY_READS)), exempt.get('read', []))
     sets = [one for name, text in configs for one in sets_in(name, text)]
-    faults = ['%s: a test source reads the environment: %s' % one for one in reads_in(sources, (C_READS, C_MAIN_ENV))]
+    faults = stale + ['%s: a test source reads the environment: %s' % one for one in reads_in(sources, (C_READS, C_MAIN_ENV))]
     faults += ['%s: the toolchain reads a variable that is not exempt: %s' % one for one in channels if one[1] not in reads_ok]
     faults += ['%s: a case sets a variable that is not exempt: %s' % one for one in sets if one[1] not in sets_ok]
     for exempted, used in ((reads_ok, channels), (sets_ok, sets)):
@@ -142,13 +156,12 @@ def cuts(files, _):
               for name in re.findall(r'\bX\((\w+)\)', line.split(')', 1)[1])]
     picks = re.findall(r'^    \{ "(\w+)",', files['tests/rules/rules_cuts_table.c'], re.M)
     for case in tomllib.loads(files[CASES + 'rules.toml'])['case']:
-        rows = [row for row in case.get('rows', []) if row.get('kind') != 'message']
-        falses = [case.get('false', []), *(row.get('false', []) for row in rows)]
+        falses = [case.get('false', []), *(row.get('false', []) for row in case.get('rows', []))]
         for one in [one for each in falses for one in (each if isinstance(each, list) else [each])]:
             text = ' '.join(one.get('run', [])) if isinstance(one, dict) else one
-            picks += re.findall(r' --cut (\w+)', text) + re.findall(r' (?:guarded|fenced|hedged|walled|moated|gated) .* (\w+)$', text)
+            picks += re.findall(r' --cut (\w+)', text) + re.findall(r' (?:guarded|fenced|hedged|railed|fronted|banked|walled|moated|gated) .* (\w+)$', text)
     used = {name for path, text in files.items() if path.startswith('src/') and path != 'src/bridge/bridge_cut.h'
-            for name in re.findall(r'\bBRIDGE_CUT\((\w+)\)', text)}
+            for name in re.findall(r'\bBRIDGE_CUT\(\s*(\w+)\s*\)', text)}
     faults = ['the cut %s is selected by no run' % name for name in listed if name not in picks]
     faults += ['the cut %s is in the sources or in the list, and not in both' % name for name in used ^ set(listed)]
     ruled = re.findall(r'"rule", "([\w-]+)"', files[CASES + 'rules.toml'])

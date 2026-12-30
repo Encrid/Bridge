@@ -30,6 +30,7 @@ Each `_now` function does the work of its public function, once the call has the
 | `bridge_own` | `src/bridge/bridge_inside.h` | Claims the world with `bridge_enter`, for a call that needs it alone. Gives whether this call took it. |
 | `bridge_leave` | `src/bridge/bridge_check.c` | Gives the world back: `docs/intern/bridge/bridge_check.c.md`, *Functions*. |
 | `bridge_check_entry` | `src/bridge/bridge_check.c` | Checks the thread of a call: `docs/intern/bridge/bridge_check.c.md`, *Functions*. |
+| `bridge_is_repair` | `src/bridge/bridge_check.c` | Whether a name is that of the module that stopped the world: `docs/intern/bridge/bridge_check.c.md`, *Functions*. |
 | `bridge_check_call` | `src/bridge/bridge_check.c` | Checks a call before it runs: `docs/intern/bridge/bridge_check.c.md`, *Functions*. |
 | `bridge_find_writer` | `src/bridge/bridge_spawn.c` | Finds the running module of an identity: `docs/intern/bridge/bridge_spawn.c.md`, *Functions*. |
 | `bridge_stage_value` | `src/bridge/bridge_stage.c` | Stages the value of a host edit, with its items: `docs/intern/bridge/bridge_stage.c.md`, *Functions*. |

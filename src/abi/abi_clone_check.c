@@ -27,7 +27,7 @@ static int check_grants(module_t *m, uint64_t id)
         c = w->listed[i];
         if (c->on_destroy == BRIDGE_ON_DESTROY_KEEP
             || c->on_clone == BRIDGE_ON_CLONE_SKIP
-            || !storage_has_type(w->storage, id, c->type))
+            || !storage_has_type(w->storage, id, abi_rows_of(c)))
             continue;
         if (!abi_may_hold(m, c, true))
             return (abi_refuse(m, "clone: it copies '%s', which it may not "

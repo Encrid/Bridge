@@ -19,11 +19,14 @@ constexpr uint32_t NEEDS = 128;
 ** rules_plan.h, plan_room_t, and whether they go back: rules_inputs_back.c. The
 ** seeds 1 and 2 have each of the 3 in 1 of them, as many parts run no more. The
 ** world of seed 2 goes back with its types in 2 words, and that of 6 with a vast
-** budget. Those of 4, 5 and 8 are plain.
+** budget. Those of 4, 5 and 8 are plain. In
+** seed 5, no law takes an image between 2 reloads of a pair:
+** rules_inputs_since.c.
 */
 constexpr uint32_t VAST = 1u << 1 | 1u << 6 | 1u << 7;
 constexpr uint32_t FAR = 1u << 2 | 1u << 3 | 1u << 7;
 constexpr uint32_t BACK = 1u << 2 | 1u << 6;
+constexpr uint32_t CALM = 1u << 5;
 
 static struct {
     const char *what;
@@ -128,6 +131,7 @@ static bool run_seed(const char *name, rules_rule_fn_t run, rules_try_t *t,
     inputs_start();
     inputs_start_orphans();
     inputs_go_on(BACK & kind);
+    inputs_start_calm(CALM & kind);
     begun++;
     running = true;
     good = run(t) && !t->why[0];

@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "../modules/played.h"
 #include "rules_swept.h"
 
 constexpr uint32_t ENTITIES = SWEPT_ENTITIES;
@@ -17,8 +18,8 @@ constexpr uint32_t SWEPT_ROWS = 4;
 
 static const char *const ID[3] = { "pa:one@0.1.0", "pb:two@0.1.0",
     "pc:three@0.1.0" };
-static const char *const FILES[3] = { "planned", "planned-two",
-    "planned-three" };
+static const char *const FILES[5] = { "planned", "planned-two",
+    "planned-three", "planned-four", "planned-five" };
 static const char *const GRANTS[TYPES] = { "pa:T0", "pa:T1", "pa:T2",
     "pa:T3", "pa:T4" };
 
@@ -80,6 +81,9 @@ static void add_storages(plan_t *p)
 ** a string. In version 1 of a module, 1 type is wider. In version 2, it has
 ** 1 more system, and its own type has 1 more field. The last system runs in
 ** slices. An observer of the second module finds a type of the first one.
+** The shutdown of version 0 gives a new entity the type that is wider later. So
+** a reload needs its memory for the move before that shutdown. The new instance
+** is of another file: 2 of 1 file share the plan, and the old one plays nothing.
 */
 static void make_plan(plan_t *p, uint32_t which, uint32_t version)
 {
@@ -111,6 +115,9 @@ static void make_plan(plan_t *p, uint32_t which, uint32_t version)
     if (version > 1 && !which)
         add_storages(p);
     plan_add(p, "k present %u 0.1.1 - -", (uint32_t)BRIDGE_RUN_SPLIT);
+    if (!version)
+        plan_add(p, "c 7 1 %u,0,0,0,%u,1,4,%u", PLAYED_SPAWN, PLAYED_ATTACH,
+            which + 5);
 }
 
 /*
@@ -134,8 +141,8 @@ static plan_module_t make_module(uint32_t which, bool reload)
     static bool AS[2] = { false, true };
     static const char *const READS[1] = { "pa:N0" };
 
-    return ((plan_module_t){ .identity = ID[which], .file = FILES[which],
-        .grants = GRANTS, .grant_count = which ? TYPES : 0, .reads = READS,
+    return ((plan_module_t){ .identity = ID[which], .file = FILES[which
+        + 3 * reload], .grants = GRANTS, .grant_count = which ? TYPES : 0, .reads = READS,
         .read_count = which == 1,
         .split = 1 + (which > 0), .guarded = true, .reload = reload,
         .state = set_share, .ud = &AS[reload] });

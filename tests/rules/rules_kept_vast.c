@@ -170,7 +170,7 @@ static bool try_owned(rules_try_t *t)
     plan_add(&p, "k update %u 0.%u.%u - -", (uint32_t)BRIDGE_RUN_SPLIT,
         (uint32_t)BRIDGE_READ, (uint32_t)BRIDGE_AND);
     (void)snprintf(want, sizeof(want), "its spans of %u bytes do not hold a "
-        "column_base of 1 types by %u tables", OWNED_SPANS, OWNED_TABLES);
+        "column_base of 0 types by %u tables", OWNED_SPANS, OWNED_TABLES);
     ok = !plan_open(&w);
     plan_forget();
     (void)cut_hollow(true);

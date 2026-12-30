@@ -43,11 +43,11 @@ void reload_settle(bridge_world_t *w, module_t *n)
         n->declared[i]->replaces = nullptr;
         i++;
     }
-    i = 0;
-    while (i < n->loss_count) {
+    for (i = 0; i < n->loss_count; i++) {
+        if (n->loss_rows[i].rows < 2)
+            continue;
         say_about(w, &about, "module '%s' is reloaded, and '%s' is lost from "
             "%u rows, as it accepted", n->identity, n->losses[i],
-            n->loss_rows[i] - 1);
-        i++;
+            n->loss_rows[i].rows - 1);
     }
 }

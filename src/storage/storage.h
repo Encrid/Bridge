@@ -17,6 +17,7 @@ typedef struct module module_t;
 typedef struct bridge_system bridge_system_t;
 typedef struct storage storage_t;
 typedef struct storage_type storage_type_t;
+typedef struct storage_moving storage_moving_t;
 typedef struct storage_terms storage_terms_t;
 typedef struct declared_type declared_type_t;
 
@@ -104,6 +105,12 @@ uint32_t storage_count_free_direct(const storage_t *r);
 
 void storage_undeclare(storage_t *r, storage_type_t *type);
 
+[[nodiscard]] storage_terms_t *storage_lay_terms(storage_t *r, uint32_t k,
+    const storage_term_t *terms, uint32_t count);
+
+[[nodiscard]] storage_terms_t *storage_take_terms(storage_t *r,
+    const storage_term_t *terms, uint32_t count);
+
 [[nodiscard]] storage_terms_t *storage_add_system(storage_t *r,
     const storage_term_t *terms, uint32_t count);
 
@@ -117,7 +124,7 @@ void storage_unhear_messages(storage_t *r, const storage_terms_t *o);
 int storage_read_messages(const storage_t *r, const storage_type_t *type,
     uint8_t *out, uint32_t len);
 
-void storage_apply(storage_t *r);
+void storage_apply(storage_t *r, bool left);
 
 void storage_validate_scan(storage_t *r, storage_changed_fn_t fn, void *ctx);
 
@@ -171,6 +178,8 @@ void storage_seek_left(storage_t *r);
 
 [[nodiscard]] bool storage_take_list_cells(storage_t *r,
     storage_type_t *type, uint32_t count);
+
+void storage_put_record(storage_t *r, const storage_type_t *type);
 
 void storage_set_lists(storage_t *r, storage_type_t *type,
     const storage_lists_t *lists);
@@ -312,8 +321,11 @@ enum storage_moved : uint8_t {
     STORAGE_NO_MEMORY = 3
 };
 
-[[nodiscard]] enum storage_moved storage_convert(storage_t *r,
+[[nodiscard]] storage_moving_t *storage_open_moves(storage_t *r,
     const storage_move_t *moves, uint32_t count);
+[[nodiscard]] enum storage_moved storage_try_moves(storage_moving_t *v);
+[[nodiscard]] enum storage_moved storage_convert(storage_moving_t *v);
+void storage_close_moves(storage_moving_t *v);
 
 void storage_drop(storage_t *r, storage_type_t *type,
     enum bridge_on_unload policy);

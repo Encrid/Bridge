@@ -39,5 +39,6 @@ It keeps the slot, whose policy was 0. If the declaration makes a new type, the 
 | --- | --- |
 | `read_stated` | Copies the declaration and its name out of the scratch arena. 1 with a refusal, also outside the first call. |
 | `abi_may_hold` | Whether a module may write a type, or only hold it to read. It may do both in its own namespace and by a grant of `write`. A grant of `read` lets it read. |
+| `holds_name` | Whether a slot of the module has a type of this name. Such a declare takes no more room: `docs/intern/abi/abi_spans.c.md`. |
 | `take_slot` | The slot of the module for the type: the slot that it had, or a new one. A slot of `find` becomes a declared one. A new declared slot also calls `storage_let_keep`, with `keep` true for a type of `BRIDGE_ON_DESTROY_KEEP`, and `copied` true for one of `BRIDGE_ON_CLONE_COPY`. |
 | `abi_declare` | `declare(at) -> slot`. |

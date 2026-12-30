@@ -31,7 +31,7 @@ static inline bool has_apart_stake(const storage_t *r, const module_t *m,
         written |= carried[w] & m->writable[w];
         w++;
     }
-    return (written || !any);
+    return (written || !any || BRIDGE_CUT(stake_apart));
 }
 
 static inline bool is_held(const storage_t *r, uint32_t index)

@@ -3,7 +3,10 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include <string.h>
+
 #include "abi_declare.h"
+#include "bridge_cut.h"
 
 static bool is_user(const bridge_system_t *s, const declared_type_t *c)
 {
@@ -25,6 +28,20 @@ bool abi_declares(const module_t *m, const declared_type_t *c)
     return (i < m->declared_count);
 }
 
+static bool is_queued(const module_t *m, const declared_type_t *c)
+{
+    bool names = false;
+    uint32_t at = 0;
+    change_t ch;
+
+    while (at < m->queue_len && !names) {
+        memcpy(&ch, m->queue + at, sizeof(ch));
+        names = ch.c == c;
+        at += BRIDGE_CHANGE_BYTES(ch.size);
+    }
+    return (names && !BRIDGE_CUT(found_queued));
+}
+
 int abi_check_found(const declaring_t *g)
 {
     const bridge_world_t *w = g->m->w;
@@ -36,6 +53,9 @@ int abi_check_found(const declaring_t *g)
             return (abi_refuse(g->m, "type '%s' is declared another way than "
                 "'%s' found it", g->name, s->name));
     }
+    if (is_queued(g->m, g->c))
+        return (abi_refuse(g->m, "type '%s' is declared another way than a "
+            "change of it that is queued", g->name));
     return (0);
 }
 

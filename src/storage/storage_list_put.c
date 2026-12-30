@@ -21,14 +21,12 @@ uint32_t storage_place_items(const list_at_t *at, const storage_list_t *l,
 {
     uint8_t *shared = at->r->w->shared;
     uint32_t bytes = count * l->item;
-    list_head_t head = { 0, count, l->room };
+    list_head_t head = { 0, count, count };
 
-    if (count > l->room) {
+    if (count > l->room)
         head.at = heap_take(&at->r->w->heap, bytes, at->who);
-        head.room = count;
-    }
     if (count > l->room && !head.at)
-        head = (list_head_t){ 0, 0, l->room };
+        head.count = 0;
     if (head.count && head.at)
         memmove(shared + head.at, from, bytes);
     else if (head.count)

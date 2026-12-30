@@ -11,7 +11,8 @@ So `copy_change` writes a `bridge_change_t` in its place, with the slot of the t
 Both heads take `BRIDGE_CHANGE_HEAD` bytes, so the copy takes as many bytes as the queue: `queue_len`.
 
 The bytes after a value, up to a multiple of 8, are 0 in the copy. The queue never wrote them, and they go to no module.
-A queued type always has a slot, since `attach`, `detach` and `resize` take one, so the search needs no bound. A `destroy` names no type, and gets `BRIDGE_NO_SLOT`.
+
+A queued type always has a slot, since `attach`, `detach` and `resize` take one. No declaration takes the slot from a type with a queued change: `docs/intern/abi/abi_found.c.md`. So the search needs no bound. `destroy` and `clone` have no type, and get `BRIDGE_NO_SLOT`.
 The items of `enum change_op` and of `enum bridge_change_kind` match, as the asserts at the top check.
 
 The copy is all or nothing: a room smaller than the queue gets no byte, and the result tells the room to ask for.

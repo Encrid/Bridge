@@ -401,6 +401,50 @@ static bool spoil_system(rules_bytes_t *b, uint32_t where, uint32_t word,
     return (len != 0);
 }
 
+/* A word of the first system with no terms, which matches no table. */
+static bool spoil_bare_system(rules_bytes_t *b, uint32_t where, uint32_t word,
+    uint32_t more)
+{
+    uint64_t len;
+    uint32_t *at = spoil_body(*b, SPOIL_SYSTEMS, &len);
+    const uint32_t *end = at + len / 4u;
+
+    (void)where;
+    while (at < end && (at[4] || at[5]))
+        at += 6u + (at[4] + 1u) / 2u * 2u;
+    if (at < end)
+        at[word] = more;
+    return (at < end);
+}
+
+/*
+** The first system with no terms has a table in its list, and the lengths of the
+** section and of the image are right.
+*/
+static bool spoil_bare_table(rules_bytes_t *b, uint32_t where, uint32_t word,
+    uint32_t more)
+{
+    uint64_t len;
+    uint32_t *body = spoil_body(*b, SPOIL_SYSTEMS, &len);
+    uint32_t *at = body;
+
+    (void)where;
+    while (at < body + len / 4u && (at[4] || at[5]))
+        at += 6u + (at[4] + 1u) / 2u * 2u;
+    if (at >= body + len / 4u)
+        return (false);
+    memmove(at + 8, at + 6, (size_t)(b->at + b->len - (uint8_t *)(at + 6)));
+    at[word] = 1;
+    at[6] = more;
+    at[7] = 0;
+    b->len += 8;
+    len += 8;
+    memcpy(body - 2, &len, 8);
+    len = (uint64_t)b->len;
+    memcpy(b->at + 24, &len, 8);
+    return (true);
+}
+
 /* A word of the first change of an operation. */
 static bool spoil_change(rules_bytes_t *b, uint32_t where, uint32_t word,
     uint32_t more)
@@ -698,6 +742,8 @@ static const link_t LINKS[] = {
     { spoil_system, 0, 0, 4, "a system breaks a rule of the systems" },
     { spoil_system, 0, 3, 1u << 31, "a system breaks a rule of the systems" },
     { spoil_system, 0, 5, 1, "a system breaks a rule of the systems" },
+    { spoil_bare_system, 0, 5, 2, "a system breaks a rule of the systems" },
+    { spoil_bare_table, 0, 4, 1, "a system breaks a rule of the systems" },
     { spoil_system, 0, 4, 1u << 30, "a system matches more tables than" },
     { spoil_system, REFUSED_TABLES + 17, 4, 0, "a system matches a table" },
     { spoil_system_list, 0, 0, 0, "two tables hold one set, or a system" },

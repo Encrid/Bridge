@@ -50,7 +50,8 @@ static int list_terms(bridge_world_t *w, const bridge_system_t *s,
         if (out && count < max)
             out[count] = (bridge_system_term_t){
                 .type = find_index(w, s->asked[count].type),
-                .access = s->term[count].writes ? BRIDGE_WRITE : BRIDGE_READ,
+                .access = s->term[count].writes
+                    && !BRIDGE_CUT(term_plain) ? BRIDGE_WRITE : BRIDGE_READ,
                 .oper = s->term[count].stated };
         count++;
     }
