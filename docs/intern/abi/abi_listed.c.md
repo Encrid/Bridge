@@ -27,7 +27,9 @@ It is made again at once, since the `realloc` can move the block.
 
 The list is sorted with `qsort` and `strcmp`. `strcmp` compares the bytes as unsigned, so the order does not depend on the machine.
 Thus the loads, in any order, give the same list. No two types of the list have one name.
-A name is found by a binary search. An index is a place of the list.
+
+A name is found by a binary search, and nothing else looks for one: a declaration, a field, `find`, `describe` and an image use it. So a replaced type is hidden from all of them at once.
+The name comes with its length, and no copy is made. One with a zero byte is no name of the list. An index is a place of the list.
 
 ## Functions
 
@@ -35,5 +37,6 @@ A name is found by a binary search. An index is a place of the list.
 | --- | --- |
 | `compare_names` | The order of two types by the bytes of their names. |
 | `abi_list_types` | Makes the list again from the types of the world, and sorts it. |
-| `abi_find_listed` | The type of the list that has a name, by a binary search. Null if there is none. |
+| `compare_name` | The order of a name of `len` bytes and the name of a type. |
+| `abi_find_listed` | The type of the list that has a name of `len` bytes, by a binary search. Null if there is none. |
 | `abi_grow_types` | Grows the block of the types by 1 place, then makes the list again. Null when there is no memory. |

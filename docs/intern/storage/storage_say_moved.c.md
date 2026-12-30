@@ -24,7 +24,6 @@ The first of these that is true gives the text:
 
 | Function | Result |
 | --- | --- |
-| `find_named` | Gives the type of the world of a name, or null. |
 | `say_fields` | Puts into `line` which of the size, the fields and the slot differs. |
 | `say_place` | Puts into `line` that the world has no such type, that its id differs, or the text of `say_fields`. |
 | `say_type` | Reads one record. Refuses the image with the reason if it is not a type of the world. False if it is. |

@@ -17,8 +17,8 @@ typedef struct {
     uint32_t text;
 } describing_t;
 
-const declared_type_t *abi_find_listed(const bridge_world_t *w,
-    const char *name);
+declared_type_t *abi_find_listed(const bridge_world_t *w, const char *name,
+    size_t len);
 
 int abi_read_lookup(describing_t *d, uint64_t at, const char *entry);
 

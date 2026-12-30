@@ -7,20 +7,8 @@
 #include <string.h>
 
 #include "abi_declare.h"
+#include "abi_describe.h"
 #include "bridge_cut.h"
-
-static declared_type_t *find_named(const bridge_world_t *w, const char *name)
-{
-    declared_type_t *c = nullptr;
-    uint32_t i = 0;
-
-    while (i < w->type_count) {
-        if (!strcmp(w->types[i]->name, name) && !w->types[i]->superseded)
-            c = w->types[i];
-        i++;
-    }
-    return (c);
-}
 
 static bool is_reloaded(const module_t *m, const declared_type_t *c)
 {
@@ -85,7 +73,8 @@ static int replace_moved(declaring_t *g)
 
 int abi_replace_type(declaring_t *g)
 {
-    declared_type_t *c = find_named(g->m->w, g->name);
+    declared_type_t *c = abi_find_listed(g->m->w, g->name,
+        strlen(g->name));
     bool changed = c && !abi_is_same_layout(c, g);
     bool moves = BRIDGE_CUT(abi_declare_same_layout);
 
