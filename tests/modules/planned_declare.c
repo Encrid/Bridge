@@ -85,8 +85,6 @@ void planned_declare_raw(const test_api_t *api, planned_line_t *l)
 {
     const uint32_t k = planned.type_count % PLANNED_MOST;
     bridge_declaration_t d = { .struct_size = sizeof(d) };
-    uint32_t zero;
-    char kept[256];
     const char *name;
 
     d.kind = (enum bridge_kind)planned_read_number(l);
@@ -96,14 +94,8 @@ void planned_declare_raw(const test_api_t *api, planned_line_t *l)
     d.on_clone = (enum bridge_on_clone)planned_read_number(l);
     d.size = planned_read_number(l);
     d.align = planned_read_number(l);
-    zero = planned_read_number(l);
-    d.name_len = planned_read_word(l, &name) % 256u;
-    memcpy(kept, name, d.name_len);
-    if (d.name_len == 1 && kept[0] == '-')
-        d.name_len = 0;
-    if (zero && zero <= d.name_len)
-        kept[zero - 1] = '\0';
-    d.name = test_put(api, kept, d.name_len ? d.name_len : 1);
+    d.name_len = planned_read_word(l, &name);
+    d.name = test_put(api, name, d.name_len);
     d.desc_len = l->end > l->at ? (uint32_t)(l->end - l->at) : 0;
     d.desc = d.desc_len ? test_put(api, l->at, d.desc_len) : 0;
     declare(api, k, &d);

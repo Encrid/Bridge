@@ -250,6 +250,8 @@ static int say_rows(const test_api_t *api, uint32_t k)
     uint64_t id;
 
     give_first(api, k);
+    if (planned.grows[0] && planned.alone[k])
+        planned_grow(api, k);
     if (planned.adds[k] && q->spans) {
         memcpy(&id, api->shared_base + get_blocks(api)[test_get_span(api, q,
             0, 1)[0]], sizeof(id));

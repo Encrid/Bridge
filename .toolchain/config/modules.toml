@@ -222,7 +222,7 @@ sources = ["tests/modules/finds_row.c"]
 [[modules]]
 name = "planned"
 sources = ["tests/modules/planned*.c"]
-variants = [{ name = "planned-two", defines = ["PLANNED_TWO"] }, { name = "planned-three", defines = ["PLANNED_THREE"] }, { name = "planned-four", defines = ["PLANNED_FOUR"] }]
+variants = [{ name = "planned-two", defines = ["PLANNED_TWO"] }, { name = "planned-three", defines = ["PLANNED_THREE"] }, { name = "planned-four", defines = ["PLANNED_FOUR"] }, { name = "planned-five", defines = ["PLANNED_FIVE"] }]
 
 [[modules]]
 name = "cloner"
