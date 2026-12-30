@@ -63,6 +63,7 @@ linux            snprintf
 linux            vsnprintf
 linux            memset
 linux            bcmp
+linux            memcmp
 linux            __errno_location
 windows          _errno
 windows          __stdio_common_vsprintf
@@ -161,6 +162,7 @@ They are in the list because they are imports all the same: a new one is a depen
 | `RtlMoveMemory`, `RtlFillMemory` | On Windows for x86-64, the library calls them for a long block. `memcpy` and `memset` do that from 512 bytes, and `memmove` from 65. |
 | `qsort` | The library puts the types in the order of their names, and the ranges of the shares in the order of their first index. It also sorts the blocks of an image to find 2 that overlap. |
 | `bcmp` | The compiler makes it of a compare of bytes for equality on Linux. |
+| `memcmp` | The library finds the type of a name in the list of the types, which has the order of the names. On Windows, the library holds this function itself. |
 | `VirtualAlloc`, `VirtualFree`, `mmap`, `mprotect`, `munmap` | The os layer reserves, commits and releases memory. |
 | `LoadLibraryW`, `LoadLibraryExW`, `GetFullPathNameW`, `MultiByteToWideChar`, `wcschr`, `wcscpy`, `GetModuleHandleExW`, `GetProcAddress`, `FreeLibrary`, `dlopen`, `dlsym`, `dlclose` | The os layer opens the library of a backend or of a native module, finds a symbol in it, pins it, and closes it. On Windows it makes the path a wide string and finds a folder in it. |
 | `CreateThread`, `WaitForSingleObject`, `CloseHandle`, `pthread_create`, `pthread_join` | The os layer starts and joins a worker thread. On Windows, `WaitForSingleObject` also waits for an event, and `CloseHandle` also closes one. |
