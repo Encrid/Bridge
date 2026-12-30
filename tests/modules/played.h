@@ -25,7 +25,8 @@ enum played_call : uint32_t {
     PLAYED_RESIZE,
     PLAYED_SEND,
     PLAYED_HOLDERS,
-    PLAYED_CALLS
+    PLAYED_CALLS,
+    PLAYED_FIND
 };
 
 constexpr uint32_t PLAYED_WORDS = 4;

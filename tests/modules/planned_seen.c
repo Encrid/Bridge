@@ -85,3 +85,27 @@ void planned_say_seen(const test_api_t *api, uint32_t k)
     }
     planned_say(api, "seen", (uint32_t)h, (uint32_t)(h >> 32));
 }
+
+/*
+** Says "worth" with how many rows have a column of the first type of the plan,
+** and the sum of the first 4 bytes of its value in them.
+*/
+void planned_say_worth(const test_api_t *api)
+{
+    const bridge_header_t *h = test_get_header(api);
+    uint32_t count = 0;
+    uint32_t sum = 0;
+    uint32_t base;
+    uint32_t value;
+
+    for (uint32_t t = 1; t < h->tables; t++) {
+        base = get_column_bases(api)[t * h->types + planned.types[0]];
+        for (uint32_t i = 0; base && i < test_get_rows(api, &t); i++) {
+            memcpy(&value, api->shared_base + base + (uint64_t)i
+                * planned.sizes[0], sizeof(value));
+            sum += value;
+            count++;
+        }
+    }
+    planned_say(api, "worth", count, sum);
+}

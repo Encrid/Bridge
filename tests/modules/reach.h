@@ -29,4 +29,10 @@ static inline const uint32_t *get_blocks(const test_api_t *api)
     return ((const uint32_t *)(api->shared_base + h->blocks));
 }
 
+static inline uint32_t get_kind(const test_api_t *api, uint32_t slot)
+{
+    return (((const uint32_t *)(api->private_base
+        + test_get_header(api)->kind))[slot]);
+}
+
 #endif
