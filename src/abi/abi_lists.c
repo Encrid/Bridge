@@ -11,9 +11,10 @@ constexpr uint32_t LISTS = 1u << SCHEMA_TEXT | 1u << SCHEMA_LIST;
 constexpr uint32_t BARRED = LISTS | 1u << SCHEMA_REF_KEEP
     | 1u << SCHEMA_REF_CLEAR | 1u << SCHEMA_REF_CASCADE;
 
-static void list_one(const schema_field_t *f, uint32_t at, list_lister_t *l)
+static void list_one(const schema_field_t *f, uint32_t at, void *ctx)
 {
     const declared_type_t *item = f->type;
+    list_lister_t *l = ctx;
 
     if (f->kind == SCHEMA_TEXT) {
         l->out[l->n++] = (storage_list_t){ at, 1, 0 };
@@ -24,26 +25,11 @@ static void list_one(const schema_field_t *f, uint32_t at, list_lister_t *l)
         l->nested = true;
 }
 
-static void list_field(const schema_field_t *f, uint32_t base,
-    list_lister_t *l)
-{
-    const declared_type_t *held = f->type;
-    uint32_t inner = f->kind == SCHEMA_STRUCT ? held->s.field_count : 0;
-    uint32_t at = base + f->offset;
-
-    for (uint32_t i = 0; i < f->count * inner; i++)
-        list_field(&held->s.fields[i % inner], at + i / inner * held->size,
-            l);
-    for (uint32_t j = 0; !inner && LISTS >> f->kind & 1 && j < f->count; j++)
-        list_one(f, at + j * (uint32_t)sizeof(bridge_text_t), l);
-}
-
 static bool is_nested(declaring_t *g)
 {
     list_lister_t l = { .out = g->lists.at };
 
-    for (uint32_t k = 0; k < g->s.field_count; k++)
-        list_field(&g->s.fields[k], 0, &l);
+    (void)abi_walk_fields(&g->s, 0, &(field_walk_t){ LISTS, list_one, &l });
     return (l.nested);
 }
 

@@ -11,7 +11,7 @@ These files check the type, make it, and lay it out again at a reload.
 | `declaring_t` | A type being declared. |
 | `relaying_t` | A struct being laid out again at a reload. |
 | `relay_at_t` | Where in a value a struct is being matched. |
-| `lister_t` | Where `list_field` writes the offsets of references, and whether it lists those that keep: `docs/intern/abi/abi_refs.c.md`. |
+| `field_walk_t` | A walk of the fields of a layout: the mask `kinds`, the function `found`, or none to count, and its `ctx`: `docs/intern/abi/abi_fields.c.md`. |
 | `list_lister_t` | Where the walk of lists writes each `storage_list_t` in `out`, how many `n` it wrote, and `nested`: an item holds what a list may not. `docs/intern/abi/abi_lists.c.md`. |
 
 `abi_others_t` names the modules because a host needs to know them: to unload them is what lets the layout of a component change.
@@ -74,7 +74,8 @@ These files check the type, make it, and lay it out again at a reload.
 | `abi_find_type` | `src/abi/abi_names.c` | Finds a type that a field names: `docs/intern/abi/abi_names.c.md`, *Functions*. |
 | `abi_say_others` | `src/abi/abi_names.c` | Names the other declarers: `docs/intern/abi/abi_names.c.md`, *Functions*. |
 | `abi_accepts` | `src/abi/abi_relay_run.c` | Whether a reload accepts a loss: `docs/intern/abi/abi_relay_run.c.md`, *Functions*. |
-| `abi_count_in` | `src/abi/abi_refs.c` | How many fields of some kinds a layout holds: `docs/intern/abi/abi_refs.c.md`, *Functions*. |
+| `abi_walk_fields` | `src/abi/abi_fields.c` | Finds each field of some kinds: `docs/intern/abi/abi_fields.c.md`, *Functions*. |
+| `abi_count_in` | `src/abi/abi_fields.c` | How many fields of some kinds a layout holds: `docs/intern/abi/abi_fields.c.md`, *Functions*. |
 | `abi_check_lists` | `src/abi/abi_lists.c` | Finds the list fields of a declaration: `docs/intern/abi/abi_lists.c.md`, *Functions*. |
 | `abi_add_run` | `src/abi/abi_relay_run.c` | Records a run: `docs/intern/abi/abi_relay_run.c.md`, *Functions*. |
 | `abi_say_lost` | `src/abi/abi_relay_run.c` | Records a loss by name: `docs/intern/abi/abi_relay_run.c.md`, *Functions*. |
