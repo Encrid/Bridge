@@ -115,6 +115,9 @@ void spoil_note_slice(rules_bytes_t b, uint32_t main, uint32_t works);
 
 uint32_t spoil_get_failures(rules_bytes_t b, uint32_t main);
 
+/* The first slice of a module gave the first id of its block, or false. */
+bool spoil_give_slice(rules_bytes_t b, uint32_t main);
+
 /*
 ** The records of a section in their order, and the words before the first:
 ** the tables of an image, or the tables of the rows of an image or a delta.
@@ -147,12 +150,13 @@ constexpr uint32_t SPOIL_TYPES = 48;
 
 /*
 ** The word of the cells where the bits of shown:Cell start, or none, and 2
-** numbers of the budget.
+** numbers of the budget. Then the place of the module with slices, or 0.
 */
 typedef struct {
     uint64_t given;
     uint32_t columns;
     uint32_t types;
+    uint32_t sliced;
 } spoil_marks_t;
 
 /*
