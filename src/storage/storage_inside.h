@@ -204,6 +204,7 @@ struct storage {
     struct share_mark *share_mark;
     uint64_t type_sum;
     uint32_t typed;
+    bool plans;
 };
 
 typedef struct {

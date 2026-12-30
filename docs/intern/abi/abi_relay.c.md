@@ -50,7 +50,7 @@ A system reads the old component and writes the new one, and then the module sto
 2. For an enum or a bitmask, refuse another integer, and each constant that is gone or has another value.
 3. For a struct, count the rows that carry the type, and match its fields: `docs/intern/abi/abi_relay_fields.c.md`.
 4. Refuse the struct if a run had no memory, or if a loss is not accepted.
-5. Keep the runs on the old type, in `runs` and `run_count`, for the reload to use if it holds.
+5. Keep the runs on the old type, in `runs` and `run_count`, for the reload to use if it holds. Keep the text of the losses in `lost` too: `docs/intern/abi/abi_move.c.md`, *The rows that count*.
 
 The refusal of a loss names every field that goes, and how many rows hold the type.
 A struct that keeps no bytes still gets a list of runs, so that `runs` is not nullptr once the relay is worked out.
@@ -67,6 +67,6 @@ A struct that keeps no bytes still gets a list of runs, so that `runs` is not nu
 | --- | --- |
 | `check_constant` | Refuses a constant that is gone from an enum or a bitmask, or that has another value. A value that a row holds must keep its meaning. The refusal names the type, or the field and its type. |
 | `abi_check_constants` | Refuses an enum or a bitmask whose integer, or one of whose constants, changed. `abi_relay_fields` also calls it for an enum or bitmask field, or for a list of such items. |
-| `keep_runs` | Keeps on a type how its values are carried over, or refuses for want of memory or for a loss that is not accepted. |
+| `keep_runs` | Keeps on a type how its values are carried over, and what they lose. Or refuses for want of memory or for a loss that is not accepted. |
 | `relay_struct` | Works out how the values of a struct are carried over to what it becomes. 1 with a refusal. |
 | `abi_relay` | Works out how the values of a type are carried over to what it becomes, and keeps that on the type. 1 with a refusal. |

@@ -7,8 +7,8 @@ This file reloads a module: a new instance takes the place of the old one, over 
 
 1. Refuse what a load refuses from the config, and what a reload alone is refused for: `src/reload/reload_check.c`.
 2. Grow the share of the persistent arena to what the reload states: `src/reload/reload_share.c`.
-3. Make the record of the new instance.
-4. Take the systems of the old instance out of storage.
+3. If changes wait, run their barrier: `docs/intern/reload/reload_waiting.c.md`.
+4. Make the record of the new instance.
 5. If the backend cannot hold two instances, shut the old instance down and destroy it.
 6. Let the new record take over from the old record.
 7. Make the new image, instance and private memory, and call `reload` of the new instance.
@@ -61,7 +61,7 @@ Step 6 comes after the shutdown of step 5, so the new record takes the ids and t
 In the shutdown of step 10, `lender` of the old record is the new record, and `spawn` and `alloc` take from it.
 So the two instances never get the same id or the same bytes.
 
-The changes that the `shutdown` queues apply at once, but the queue of the new instance waits for the barrier of step 11.
+The changes that the `shutdown` queues apply at once, but the queue of the new instance waits for the barrier of step 13.
 So the apply of the `shutdown` ends the hold only on the ids that the old instance took, which follow `lent` in the block.
 An id that the `reload` of the new instance took stays held.
 The old instance can guess it, but a `destroy` of a held id is barred, and an `attach` is not applied.

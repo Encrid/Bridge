@@ -18,7 +18,7 @@ So each piece of the region is rounded up to `GRAIN`, which is 16, and each piec
 2. If there is a piece, try to change its length where it is.
 3. If it cannot stay, take a new piece from the region.
 4. If the region cannot give the piece, give null, with no change.
-5. Copy the old piece into the new piece, and give the old piece back.
+5. Give the old piece back, and copy it into the new piece. Nobody can take the old bytes in between.
 
 A shorter piece stays where it is, and gives back the bytes that it no longer needs.
 A longer piece stays where it is if the bytes after it are free, which is usually so.
@@ -31,4 +31,5 @@ Nothing comes from outside the region.
 | `round_up` | Gives a size rounded up to a multiple of sixteen bytes. |
 | `block_column_free` | Gives `size` bytes of the column region back, rounded up to sixteen bytes. |
 | `resize_in_place` | Makes a piece `want` bytes long where it is. False if the piece must move. |
+| `block_column_fit` | Does steps 1 to 5 without the copy, for a plan: `docs/intern/storage/storage_plan.h.md`. |
 | `block_column_regrow` | Gives `new_size` bytes of the column region that hold what the `old_size` bytes at `ptr` held, or fresh bytes if `ptr` is null. Null, with no change, if the region cannot give them. |

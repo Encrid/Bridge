@@ -114,7 +114,11 @@ Each capability is a promise. State only what the backend keeps.
 | `BACKEND_COPY` | The library exports `instance_copy`. | A `split` above 1 |
 
 If the backend does not state a capability that the config of a module demands, a load refuses the module: `docs/extern/bridge.h.md`, *The limits*.
-`BACKEND_SIDE_BY_SIDE` decides the order of a reload: `docs/extern/bridge.h.md`, *bridge_reload*.
+`BACKEND_SIDE_BY_SIDE` decides the order of the calls in a reload: `docs/extern/bridge.h.md`, *bridge_reload*.
+With it, the new instance runs its `reload` first. Then the old instance runs its `shutdown`, and Bridge destroys it and its image.
+In a list, each new instance starts before the first old one ends.
+Without it, the old instance ends before Bridge makes the new image.
+
 A backend that brought a runtime with threads of its own into the process does not state `BACKEND_UNLOAD`.
 Bridge reads the capabilities and the shape of a backend once, after `backend_create`.
 

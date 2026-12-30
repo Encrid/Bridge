@@ -59,13 +59,14 @@ static int keep_runs(relaying_t *l, declared_type_t *was)
 {
     bool cut = BRIDGE_CUT(reload_lost);
 
+    if (l->lost_len)
+        was->lost = copy_text(l->lost, l->lost_len);
+    l->short_of |= l->lost_len && !was->lost;
     if (l->short_of)
         return (abi_refuse(l->m, "out of memory: there was none to work out "
             "how '%s' is laid out again", was->name));
-    if ((l->lost_len != 0) & !cut)
-        return (abi_refuse(l->m, "type '%s' has another component layout "
-            "here, and %u rows would lose %s. A reload that accepts that "
-            "states each among its losses", was->name, l->rows, l->lost));
+    if (abi_refuse_lost(l->m, was, l->rows * !cut))
+        return (1);
     was->runs = l->runs ? l->runs : calloc(1, sizeof(*was->runs));
     was->run_count = l->run_count;
     l->runs = nullptr;
@@ -78,7 +79,7 @@ static int keep_runs(relaying_t *l, declared_type_t *was)
 static int relay_struct(module_t *m, declared_type_t *was, const schema_t *is)
 {
     storage_t *storage = m->w->storage;
-    relaying_t l = { .m = m, .live = true };
+    relaying_t l = { .m = m, .type = was, .live = true };
     relay_at_t at = { &was->s, is, 0, 0, was->name };
     int refused;
 

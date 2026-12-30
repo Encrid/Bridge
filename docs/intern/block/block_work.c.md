@@ -22,7 +22,7 @@ These callers note a module, each on the thread that calls the world:
 | `queue_all` of `src/bridge/bridge_write.c` | The host queued changes for the module. |
 | `refill_short` of `src/bridge/bridge_spawn.c` | The host took ids of the module, so its ids must be topped up. |
 | `note_work` of `src/bridge/bridge_apply.c` | An image tells that the module has work. |
-| `note_due`, `note_told` of `src/block/block_apply.c` | The module has work that the image did not tell of: `docs/intern/block/block_apply.c.md`, *The first apply after an image*. |
+| `note_due`, `block_note_told` of `src/block/block_apply.c` | The module has work that the image did not tell of: `docs/intern/block/block_apply.c.md`, *The first apply after an image*. |
 
 ## A module that comes or goes
 

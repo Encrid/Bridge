@@ -9,13 +9,18 @@
 #include "abi_subscribe.h"
 #include "bridge_cut.h"
 
+static bool is_deaf(const bridge_system_t *s)
+{
+    return ((s->off && !BRIDGE_CUT(off_hears)) || s->m->deaf);
+}
+
 void abi_hear(void *ctx, uint64_t id, enum bridge_event event,
     const uint32_t *olds)
 {
     bridge_system_t *s = ctx;
     uint32_t n = s->pending_count;
 
-    if (n > s->pending_room || (s->off && !BRIDGE_CUT(off_hears)))
+    if (n > s->pending_room || is_deaf(s))
         return;
     if (n && s->pending[n - 1].id == id && !BRIDGE_CUT(told_apart)) {
         s->pending[n - 1].events |= event;

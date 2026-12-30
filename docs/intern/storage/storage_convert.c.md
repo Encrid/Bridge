@@ -2,13 +2,12 @@
 
 This file does the second half of a move.
 It places each entity once, takes its values before it leaves where they were, and writes them where it is now.
-The move is in `docs/intern/storage/storage_convert.h.md`, *A move*.
+The move is in `docs/intern/storage/storage_moving.h.md`, *A move*.
 
 ## The values
 
-`storage_convert` allocates `was`, with room for one value of each moved type, one after the other.
-If there is no memory for it, it gives `STORAGE_NO_MEMORY`, and changes nothing.
-It then folds the move with `storage_fold_moves`.
+`was` has room for one value of each moved type, one after the other. `storage_open_moves` took it: `docs/intern/storage/storage_moving.c.md`, *The memory*.
+`storage_convert` folds the move with `storage_fold_moves`.
 If that finds no room, it gives `STORAGE_NO_ROOM`, and nothing changed.
 
 Otherwise, for each changed entity, in the order of the fold:
@@ -26,12 +25,6 @@ The value of a singleton is on index 0.
 At the end, storage settles the index of references, and forgets the fold with `forget_all`: `docs/intern/storage/storage_forget.h.md`.
 Then it destroys the holders that a cascade doomed: `docs/intern/storage/storage_refs.c.md`, *The doom*.
 The release or the delete of each old type then frees each empty table: `docs/intern/module/module_types.c.md` and `docs/intern/module/module_replaced.c.md`.
-
-## The room of a conversion
-
-`storage_convert` takes one block before it folds anything: a place for each move in `had`, and then the bytes of each old value in `was`.
-`storage_fold_moves` takes the other memory, for the copy of the tables: `docs/intern/storage/storage_saved.h.md`.
-So a conversion that has no memory changes nothing, and any number of moves fits.
 
 ## Functions
 

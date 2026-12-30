@@ -54,7 +54,7 @@ For each type:
 
 1. Lower the count of its declarers by one, or of its users for a slot of `find`. If others still declare it, stop.
 2. Drop its rows by the policy of the module, if a policy applies. Then free each empty table: `docs/extern/bridge.h.md`, *The empty tables*.
-3. If no field of another type names it, delete its record.
+3. If no field of another type names it, delete its record. If it replaced a type in a reload that failed, that type has its name again.
 4. Mark that the layout of the world moved.
 
 No policy applies after a load that failed: nothing can carry a component that was never applied.

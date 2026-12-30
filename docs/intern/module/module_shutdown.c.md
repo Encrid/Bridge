@@ -6,7 +6,8 @@ This file runs the `shutdown` of a module: of a loaded module, and of a new inst
 
 `module_shut_down` runs the `shutdown` of a module under its `shutdown_timeout`.
 A `shutdown` that fails is said as an error, and the teardown continues.
-Then storage applies what the module asked for, and the log ring of the module is drained, since the ring goes with the module.
+Then storage applies what the module asked for, and nothing else: a holder that waits for room goes on to wait for a barrier.
+After that, the log ring of the module is drained, since the ring goes with the module.
 A module whose reload failed after its old instance went has no code left, so Bridge does not call it.
 
 ## A new instance that fails

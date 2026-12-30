@@ -3,6 +3,8 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include <string.h>
+
 #include "abi_declare.h"
 #include "bridge_cut.h"
 
@@ -35,10 +37,46 @@ int abi_check_move(module_t *m, const declared_type_t *c,
             ABI_STORAGE_NAMES[kept]));
     if (refuse_carried(m, c, kept, carriers))
         return (1);
-    if (!off || abi_accepts(m, c->name, off))
+    if (!off || abi_accepts(m, c, c->name, off))
         return (0);
     return (abi_refuse(m, "type '%s' is a toggle that is off for %u rows, and "
         "as %s they are carried like the rest. That is a loss this reload "
         "does not accept: '%s'", c->name, off, ABI_STORAGE_NAMES[kept],
         c->name));
+}
+
+int abi_refuse_lost(module_t *m, const declared_type_t *was, uint32_t rows)
+{
+    if (!was->lost || !rows)
+        return (0);
+    return (abi_refuse(m, "type '%s' has another component layout here, and "
+        "%u rows would lose %s. A reload that accepts that states each among "
+        "its losses", was->name, rows, was->lost));
+}
+
+int abi_check_rows(module_t *m, const declared_type_t *c)
+{
+    const declared_type_t *was = c->replaces;
+    uint32_t rows = storage_count_carriers(m->w->storage, abi_rows_of(c));
+
+    if (abi_refuse_lost(m, was, rows))
+        return (1);
+    return (was->storage != c->storage
+        && abi_check_move(m, was, c->storage));
+}
+
+void abi_count_losses(module_t *m)
+{
+    storage_t *storage = m->w->storage;
+    module_loss_t *loss;
+    bool off;
+
+    for (uint32_t i = 0; i < m->loss_count; i++) {
+        loss = &m->loss_rows[i];
+        if (!loss->type)
+            continue;
+        off = !strcmp(m->losses[i], loss->type->name);
+        loss->rows = 1 + (off ? storage_count_off(storage, loss->type->type)
+            : storage_count_carriers(storage, loss->type->type));
+    }
 }

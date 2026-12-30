@@ -6,7 +6,7 @@ This file checks the ids that the modules hold, after an apply wrote them, for `
 
 Each id of a spawn block must be held in the index with its generation, and no two spawn blocks may hold the same id.
 Each id that a queued clone makes must be free for its copy: `docs/intern/storage/storage_check_made.c.md`.
-Only the old instance of a reload has a `lender`, and it leaves the list of modules before the reload returns.
+Only the old instance of a reload has a `lender`, and it has none any more when the reload returns.
 So between two phases, each clone makes ids from its own module.
 
 Each held entry of the index is in 1 of these blocks. Else no module could spawn it or give it back, and the id would be lost.

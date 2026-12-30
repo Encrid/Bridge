@@ -26,6 +26,7 @@ It keeps the `on_destroy` of the declaration: `docs/intern/abi/abi_on_destroy.c.
 It keeps its `on_clone` too: `docs/intern/abi/abi_on_clone.c.md`, *One on_clone for each type*.
 
 If the type replaces a type at a reload, the old type is marked `superseded`, and the new type keeps it in `replaces`.
+It stays so until the new type goes: `docs/intern/module/module_types.c.md`, *The steps*. 2 members of a group can declare the new type, so the end of 1 member does not decide it.
 The type keeps the list of its lists and strings in `lists` and `list_count`, and frees it: `docs/intern/abi/abi_lists.c.md`.
 The new type holds each declared type that one of its fields names.
 It counts as a user of each such type, for as long as it is there.

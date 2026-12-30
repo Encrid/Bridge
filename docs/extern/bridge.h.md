@@ -49,6 +49,7 @@ every            free
 every            strcmp
 every            strncmp
 every            strchr
+every            strstr
 every            strpbrk
 every            strcspn
 every            memchr
@@ -150,7 +151,7 @@ They are in the list because they are imports all the same: a new one is a depen
 | Imports | Why |
 | --- | --- |
 | `malloc`, `calloc`, `realloc`, `free` | The library allocates records, their tables and copies of names outside a phase. It allocates nothing in a phase. |
-| `strcmp`, `strncmp`, `strchr`, `strpbrk`, `memchr` | The library compares names of modules, phases, components and settings, and a name up to its namespace. `strchr` finds where a namespace or a version ends. `strpbrk` finds an `@` or a `:` in the name of a system. `memchr` finds a zero byte in a name. |
+| `strcmp`, `strncmp`, `strchr`, `strstr`, `strpbrk`, `memchr` | The library compares names of modules, phases, components and settings, and a name up to its namespace. `strchr` finds where a namespace or a version ends. `strstr` finds a field that a refusal already names. `strpbrk` finds an `@` or a `:` in the name of a system. `memchr` finds a zero byte in a name. |
 | `strtoll`, `strtoull` | The schema reads the constants of a descriptor with them. |
 | `strcspn` | The schema measures each word of the form of a field, to name the field of a refusal. |
 | `__errno_location`, `_errno` | They give `errno` on Linux and Windows. `strtoll` and `strtoull` set it. |
@@ -579,7 +580,9 @@ Each key takes one of the two. A load refuses the other one, and each other numb
 
 A config that Bridge refuses before the module exists stops nothing: `on_error` does not apply to it.
 A stopped world refuses `bridge_run_phase`, and each load, unload and reload of a module other than the one that stopped it.
-A load or a reload of that module that succeeds lets the world run again.
+It takes a list of `bridge_reload` that has that module, with the other modules of the list.
+
+A load or a reload of that module lets the world run again, if it succeeds.
 An unload of that module lets the world run again, without it.
 If another module of `BRIDGE_FAIL` stopped in the meantime, the world stays stopped for that one, with a record that names it.
 `bridge_list_modules` and `bridge_destroy` work on a stopped world.
@@ -1026,11 +1029,19 @@ From the sink, the result is 1, with no record.
 
 1. Bridge checks each config as a load does. Each module must allow `hot_reload`, and stay on its backend.
 2. The share of the arena of each module grows to the new `persistent`, if it is smaller. An image can bring a share that is larger, and that share stays.
-3. The systems of each old instance stand aside.
-4. The backend makes a new image, a new instance and a new private memory for each.
-5. Bridge calls `reload` of each new instance under `reload_timeout`. It declares and registers as `init` did.
-6. Bridge checks the schedule once, then moves the rows of each changed component, all of them or none.
-7. Bridge shuts each old instance down, and the new instances take their place at one barrier.
+3. If changes wait, Bridge runs a barrier for them: *Changes that wait at a reload*.
+4. The systems of each old instance stand aside.
+5. The backend makes a new image, a new instance and a new private memory for each.
+6. Bridge calls `reload` of each new instance under `reload_timeout`. It declares and registers as `init` did.
+7. Bridge checks the schedule once. Then it tries to move the rows of each changed component, all or none. The try changes nothing.
+8. Bridge calls `shutdown` of each old instance, applies what it queued to the components of before, and destroys the instance.
+9. Bridge moves the rows, and the new instances take their place at one barrier.
+
+Without `BACKEND_SIDE_BY_SIDE`, step 8 comes before step 5. The result is the same on each backend.
+What a `shutdown` queues always names the components of before, and its values move with the rows.
+
+The observers of the modules outside the list hear each change of a `shutdown`, at the barrier of step 9.
+No new instance hears one, neither then nor later. It finds what the shutdown left by its queries, and not by an event.
 
 A type that only modules of the list declare may change, and its rows move once.
 A type that another loaded module declares may not change, and the record names that module.
@@ -1046,6 +1057,7 @@ A list of more than one needs every module on a backend with `BACKEND_SIDE_BY_SI
 Bridge refuses such a list, and names the module: `a group needs every module on a backend that reloads side by side`.
 It refuses a list that names one module twice: `the group names it twice`.
 A single module without `BACKEND_SIDE_BY_SIDE` reloads alone: Bridge shuts its old instance down before the new one starts.
+A failure before step 8 costs no old instance. So only with `BACKEND_SIDE_BY_SIDE` can a refused reload keep it.
 
 The old and the new instance take entity ids and bytes of the persistent arena from one supply.
 Each id and each byte goes to one instance only.
@@ -1054,10 +1066,10 @@ An id that the new instance took is held until then, so the old instance cannot 
 
 The result is 0 if every new instance is in place. A stop at the last barrier does not change it: *How a host learns of a stop*.
 
-Else the result is 1, and nothing of the list changes. The free ids stay too.
+Else the result is 1, and nothing of the list changes but what step 3 applied. The free ids stay too.
 An id that a refused `reload` spawned names no entity, and the old instance can spawn the same id. Do not keep it.
 What a refused `reload` wrote over bytes that the old instance had allocated stays written, as the two share them.
-If the old instances stay, `bridge_checksum` is the same as before the call, but for those bytes.
+If the old instances stay and no change waited, `bridge_checksum` is the same as before the call, but for those bytes.
 
 A refused rebuild records `no module of the group is reloaded: <reason>`. For a list of no module, the reason is `the group is empty`.
 From the sink, the result is 1, with no record.
@@ -1070,11 +1082,43 @@ A new instance runs under the new config, but `persistent` can grow and not shri
 If a new config states fewer `spawns`, the module keeps that many ready ids. Bridge takes the others back at the next barrier.
 
 When a reload fails, Bridge calls `shutdown` of each new instance whose `reload` gave 0, before it destroys that instance.
-With `BACKEND_SIDE_BY_SIDE`, a reload that fails keeps the old instance running, as it was.
+With `BACKEND_SIDE_BY_SIDE`, a reload that fails keeps the old instance running, as it was. There is 1 exception, and it follows.
 Without it, a single reload that fails stops the module, and keeps what it declared. A later reload brings it back.
 
-What the `shutdown` of its old instance changed stays. A barrier follows, so the observers of the other modules hear those changes.
+The exception is a change that the `shutdown` itself queues, and that makes the move of the rows impossible:
+
+- It gives a second entity a component that becomes a singleton, or it gives any entity one that becomes a message.
+- It gives the first row to a component that loses a field, and the config does not accept that loss.
+- It takes the last room that the move needs.
+
+The old instance is gone then. So each module of the list stops, as without `BACKEND_SIDE_BY_SIDE`.
+No row and no value is lost: each component of before stays, with its rows as they are after the `shutdown`. The world goes on.
+What the failed `reload` took with `alloc` goes back, unless the `shutdown` took bytes too. Those lie after it, so then both stay used.
+
+The record begins its reason with `after the changes of its shutdown`, and it names the component or the budget.
+A later reload with a layout that fits brings the modules back.
+To prevent this, do not change a component in the `shutdown` if a later version can lay it out in another way.
+
+Bridge finds each other cause before the `shutdown`, and then the old instance runs on.
+
+What the `shutdown` of a stopped module changed stays. A barrier follows, so the observers of the other modules hear those changes.
 They run also if this failure just stopped the world. One that fails can stop its module, or the world.
+
+### Changes that wait at a reload
+
+Between 2 phases, only a change that an observer queued at the last barrier waits: *Observer passes*.
+A reload runs the barrier of such changes first, as `bridge_run_phase` does after the systems of a phase.
+The observers hear them, also those of the old instances. So no event is lost at a reload.
+
+If the reload is then refused, these changes stay done. The world is as after a phase with no system.
+A list that names no loaded module, or a config that Bridge refuses, is refused before that. Then nothing changes.
+Such a config also states less `persistent` than before, or more than there is room for.
+
+The observers of this barrier can queue changes again, and use up its `observer_passes`. Then the reload is refused, and the old instances run on.
+Reload again: each call runs the next barrier of the chain. A chain that ends lets the reload in.
+Observers that queue at each barrier for ever keep it out. Stop them with a setting or with an unload.
+
+An observer that fails in this barrier can stop the world. Then the reload is refused as each call on a stopped world.
 
 ## bridge_list_modules
 
@@ -2558,6 +2602,7 @@ A list fills no field that is not an array, and no array of `char`. For an item 
 The reason is one of these:
 
 - `its hot_reload is false`
+- `the observers of its barrier queued changes again, past the <count> passes of observer_passes, and these wait for the next barrier`
 - `it runs on backend '<backend>' and a reload does not move it to '<backend>'`
 - `its persistent is <bytes> and a reload states less, which a loaded module's share cannot become`
 - `its persistent of <bytes> bytes does not fit in the <bytes> left of [budget] persistent`
@@ -2572,6 +2617,7 @@ The reason is a reason of `did not load`, or one of these:
 - `type '<type>' has a field of '<field type>', which has another component layout here, and no module of the reload declares '<type>' again`
 - `what it keeps another way, <count> of its components, could not be moved: [budget] tables of <count>, [budget] columns of <bytes> bytes or [budget] references of <count> has no room for the rows where they are to go, while they are still where they were`
 - `out of memory: there was none to carry across the values of what it keeps another way, <count> of its components`
+- `after the changes of its shutdown, <reason>`
 
 `bridge_reload` writes this record, at the level `BRIDGE_WARN`, for each loss that the reload made:
 

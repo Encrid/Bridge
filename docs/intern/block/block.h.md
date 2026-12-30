@@ -111,5 +111,6 @@ The fields of `block_layout_t`:
 | `block_take_place` | `src/block/block_work.c` | Puts a reloaded module in the place of the old one: `docs/intern/block/block_work.c.md`, *Functions*. |
 | `block_sort_list` | `src/block/block_sort.c` | Sorts a list of modules by place: `docs/intern/block/block_sort.c.md`, *Functions*. |
 | `block_sort_work` | `src/block/block_sort.c` | Sorts the work list: `docs/intern/block/block_sort.c.md`, *Functions*. |
+| `block_column_fit` | `src/block/block_column.c` | Finds the place of such a piece, and copies nothing. |
 | `block_column_regrow` | `src/block/block_column.c` | Gives a piece of the column region a new length: `docs/intern/block/block_column.c.md`, *Functions*. |
 | `block_column_free` | `src/block/block_column.c` | Frees a piece of the column region: `docs/intern/block/block_column.c.md`, *Functions*. |

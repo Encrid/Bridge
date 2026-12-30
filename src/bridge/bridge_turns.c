@@ -10,6 +10,6 @@ void bridge_give_turns(bridge_world_t *w, uint32_t turns, uint32_t barriers)
 {
     bool cut = BRIDGE_CUT(refused_turns);
 
-    if ((w->barriers == barriers) & !cut)
-        w->turns = turns;
+    if (!cut)
+        w->turns = w->barriers == barriers ? turns : 0;
 }

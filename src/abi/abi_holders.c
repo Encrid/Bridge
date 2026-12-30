@@ -36,6 +36,6 @@ int abi_holders(void *ud, const uint64_t *a, uint64_t *r)
         return (1);
     out = (uint64_t *)get_scratch(m, h.out, h.out_len);
     r[0] = storage_list_holders(m->w->storage, &(storage_holders_t){
-        h.target, m->declared[h.slot]->type, out, h.out_len / 8 });
+        h.target, abi_rows_of(m->declared[h.slot]), out, h.out_len / 8 });
     return (0);
 }

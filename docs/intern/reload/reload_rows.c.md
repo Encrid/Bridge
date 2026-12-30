@@ -7,8 +7,8 @@ This file moves the rows of each type that a reload made in the place of another
 A reload makes a new type for a component whose component layout or storage layout changes.
 `docs/intern/abi/abi_move.c.md`, *A move to another storage layout*, and `docs/intern/abi/abi_relay.c.md`, *What each change does*, tell when.
 The new type takes all the rows of the type that it replaces, or none of them.
-The move comes after the `reload` of the new instance has returned, and after the schedule is built again.
-`src/storage/storage_convert.c` first gets each table and each row that the new types need, while each value is still where it was.
+The move comes after the `reload` of each new instance has returned, and after the schedule is built again.
+Storage first gets each table and each row that the new types need, while each value is still where it was.
 Then it places each entity once, writes its value across, and the old type is gone.
 
 If the room cannot be had, nothing has moved, and the reload fails and says why.
@@ -18,11 +18,21 @@ It counts twice against `[budget] sparse_sets` or `[budget] direct_indexed` too,
 Its rows need room where they go, before they leave where they are: `docs/extern/bridge.h.md`, *A reload*.
 The observers hear nothing, because no entity gains or loses a component.
 
-## The move of a type
+## The order around the shutdown
 
-A move copies each value whole: as many bytes as the shorter of the two types has.
-Where the component layout changed, it copies the value field by field, in the runs that `declare` worked out: `src/abi/abi_relay.c`.
-`move_all` takes room for a move of each type that replaces another, however many there are.
+The changes of the `shutdown` name the types of before, so the rows move after it, on each backend.
+If the old instances still run, `move_rows` does this:
+
+1. Open the moves, with all the memory that they need: `docs/intern/reload/reload_moves.c.md`.
+2. Try the moves: `docs/intern/storage/storage_moving.h.md`, *The try of a move*. A refusal keeps the old instances.
+3. End each old instance: `docs/intern/reload/reload_end.c.md`.
+4. Check the types again, on the rows of now: `docs/intern/reload/reload_recheck.c.md`.
+5. Move the rows.
+
+After step 3, only a change that a `shutdown` queued can refuse the reload. The record then begins with `after the changes of its shutdown`.
+Such a refusal stops the modules, as nothing can run the old instances again: `docs/intern/reload/reload_fail.c.md`, *The module stopped*.
+
+If the old instance is gone already, the changes of its `shutdown` were applied before the new one started. Then steps 2 to 4 have nothing to do.
 
 ## A move refused
 
@@ -38,7 +48,7 @@ Where the component layout changed, it copies the value field by field, in the r
 
 | Function | Result |
 | --- | --- |
-| `reload_set_move` | Writes the move of the rows of a type to the type made in its place: the whole value, or the runs of `declare`. |
-| `move_all` | Takes room for the moves, writes the move of each type that replaces another, and hands them to `storage_convert`. Gives `STORAGE_NO_MEMORY` if there is no room. |
-| `reload_refuse_move` | Writes why the rows of `count` components did not move: no memory to carry the values, or no room where they go. Gives 1. |
-| `reload_move_rows` | Moves the rows of each type that the reload made in the place of another, all of them or none. 1 and why if not. |
+| `try_rows` | Tries the moves, if there are any. 1 and why if they have no room. |
+| `make_rows` | Moves the rows. 1 and why if not, with the shutdown as the cause if the old instances ended here. |
+| `move_rows` | Does the steps of *The order around the shutdown*. |
+| `reload_move_rows` | Checks the types that would stay with an old field, moves the rows of the list, all of them or none, and settles each module. 1 and why if not. |

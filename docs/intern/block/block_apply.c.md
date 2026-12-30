@@ -42,6 +42,6 @@ The flag of the image itself stays until then, because the checksum of the world
 | --- | --- |
 | `refill_all` | Tops up the ids of each module on the work list, and first holds its asked types when `hold` is set. |
 | `note_due` | Notes a module or a worker that has work, whatever the image told of it. |
-| `note_told` | Runs `note_due` for each module and each worker, notes the module of each worker with changes, and clears `work_told`. |
+| `block_note_told` | Does nothing if `work_told` is false. Else it runs `note_due` for each module and each worker, notes the module of each worker with changes, and clears `work_told`. |
 | `block_hand_out` | Ends the hold on the ids that each module of the work list handed out. It also ends the hold on those that it took from its `lender`, from `lent` on. The first call after an image notes the modules that have work before. |
 | `block_apply` | Runs the steps of *The steps of an apply*. `hold` is true at a barrier and false in a call. |

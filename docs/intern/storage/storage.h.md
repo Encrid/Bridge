@@ -175,7 +175,7 @@ What `storage_give_single` did: `docs/intern/storage/storage_single.c.md`.
 
 ### enum storage_moved
 
-How `storage_convert` ended.
+How `storage_convert` or `storage_try_moves` ended.
 
 | Value | Content |
 | --- | --- |
@@ -248,7 +248,10 @@ How `storage_convert` ended.
 | `storage_count_carriers` | Counts the entities that carry a type: `docs/intern/storage/storage_carriers.c.md`, *Functions*. |
 | `storage_count_off` | Counts the toggled rows that are off: `docs/intern/storage/storage_values.c.md`, *Functions*. |
 | `storage_visit_carriers` | Visits each entity that carries a type: `docs/intern/storage/storage_carriers.c.md`, *Functions*. |
+| `storage_open_moves` | Takes the memory of the moves of a reload: `docs/intern/storage/storage_moving.c.md`, *Functions*. |
+| `storage_try_moves` | Tells whether the moves have room: `docs/intern/storage/storage_moving.c.md`, *Functions*. |
 | `storage_convert` | Moves components to their new types: `docs/intern/storage/storage_convert.c.md`, *Functions*. |
+| `storage_close_moves` | Frees the memory of the moves: `docs/intern/storage/storage_moving.c.md`, *Functions*. |
 | `storage_drop` | Drops a component that nobody declares any more: `docs/intern/storage/storage_drop.c.md`, *Functions*. |
 | `storage_release` | Destroys the ids not handed out: `docs/intern/storage/storage_ids.c.md`, *Functions*. |
 | `storage_count_free` | Counts the free ids of a range or of the common space, up to a limit: `docs/intern/storage/storage_free_count.c.md`. |

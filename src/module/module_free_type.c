@@ -13,6 +13,7 @@ void module_free_type(declared_type_t *c)
         return;
     schema_free(&c->s);
     free(c->runs);
+    free(c->lost);
     free(c->deps);
     free(c->name);
     free(c->zero);
