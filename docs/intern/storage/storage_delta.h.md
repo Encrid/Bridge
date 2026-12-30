@@ -8,8 +8,9 @@ A `delta_merge_t` reads two streams and writes one.
 `d` reads the delta, which Bridge cannot trust. `b` reads the image that the world takes of itself, the base.
 `o` writes the whole image that the join gives. It counts with no `at`, and copies with one.
 
-A section of the base never refuses, since the world wrote it. So each check of the join refuses only in `d`.
-A position in `b` comes from the base or from a check against it. So no part of the delta moves a read of the base past its end.
+The world wrote the base, so the join refuses only for a fault of `d`.
+A position in `b` comes from the base or from a check against it. So no position moves a read of the base past its end.
+A count of `d` can: when `d` has more shares than the base, that read gives null, and the join refuses `d`.
 
 | Field | Content |
 | --- | --- |
