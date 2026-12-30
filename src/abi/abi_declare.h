@@ -28,10 +28,10 @@ typedef struct {
 } declaring_t;
 
 typedef struct {
-    uint32_t *out;
-    uint32_t n;
-    bool keeps;
-} lister_t;
+    uint32_t kinds;
+    void (*found)(const schema_field_t *f, uint32_t at, void *ctx);
+    void *ctx;
+} field_walk_t;
 
 typedef struct {
     storage_list_t *out;
@@ -82,6 +82,8 @@ void abi_say_others(const module_t *m, const declared_type_t *c,
 
 bool abi_accepts(module_t *m, const char *name, uint32_t rows);
 
+uint32_t abi_walk_fields(const schema_t *s, uint32_t base,
+    const field_walk_t *v);
 
 uint32_t abi_count_in(const schema_t *s, uint32_t kinds);
 
