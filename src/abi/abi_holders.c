@@ -4,6 +4,14 @@
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
 #include "abi_entry.h"
+#include "bridge_cut.h"
+
+static int refuse_bare(module_t *m)
+{
+    if (BRIDGE_CUT(holders_bare))
+        return (0);
+    return (abi_refuse(m, "holders: [budget] references is none"));
+}
 
 static int check_room(module_t *m, const bridge_holders_t *h)
 {
@@ -31,7 +39,7 @@ int abi_holders(void *ud, const uint64_t *a, uint64_t *r)
         return (1);
     memcpy(&h, at, sizeof(h));
     if (!m->w->references)
-        return (abi_refuse(m, "holders: [budget] references is none"));
+        return (refuse_bare(m));
     if (check_room(m, &h))
         return (1);
     if (m->unseen && !BRIDGE_CUT(holders_unseen))

@@ -60,6 +60,8 @@ static void release_type(bridge_world_t *w, declared_type_t *c,
         c->declarers--;
     if (c->declarers)
         return;
+    if (BRIDGE_CUT(lone_dropped) && found && c->users)
+        drop_rows(w, c, BRIDGE_STRIP);
     drop_rows(w, c, found ? 0 : policy);
     if (!c->users & !kept)
         module_delete_type(w, c, policy != 0);

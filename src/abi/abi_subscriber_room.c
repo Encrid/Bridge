@@ -65,7 +65,7 @@ static bool name_system(subscribing_t *g)
     s->named = schedule_find_name(&m->w->order, full);
     if (g->events) {
         s->pending_room = room;
-        s->pending = calloc(room ? room : 1, sizeof(*s->pending));
+        s->pending = calloc(room, sizeof(*s->pending));
     }
     return (s->name && s->full && (!g->events || s->pending));
 }

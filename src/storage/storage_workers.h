@@ -14,7 +14,7 @@
 static inline void fold_worker(module_t *m, module_t *k)
 {
     for (size_t i = 0; i < sizeof(m->left) / sizeof(m->left[0]); i++)
-        m->left[i] += k->left[i];
+        m->left[i] += k->left[i] * !BRIDGE_CUT(left_fold);
     memset(k->left, 0, sizeof(k->left));
     m->barred += k->barred;
     m->unhanded += k->unhanded;

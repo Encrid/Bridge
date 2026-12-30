@@ -43,7 +43,6 @@ static int fail_load(bridge_world_t *w, module_t *m, backend_err_t *err,
     say_error(w, "module '%s' did not load: %s", m->identity, err->text);
     if (((m->on_error == BRIDGE_FAIL) | !skip) & !cut)
         bridge_stop(w, m->identity, "failed");
-    module_drop_systems(w, m);
     module_shut_down_new(w, m);
     module_drop_systems(w, m);
     storage_give_ids(w->storage, m);

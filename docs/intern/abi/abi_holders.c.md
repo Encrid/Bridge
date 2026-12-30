@@ -13,5 +13,6 @@ The result is the count of holders. The room gets them only when they all fit: `
 
 | Function | Result |
 | --- | --- |
+| `refuse_bare` | Refuses the call of a world with no `[budget] references`. |
 | `check_room` | Checks the slot and the room. 1 with a refusal. |
 | `abi_holders` | The count of holders. Writes them when they fit. 1 with a refusal. |

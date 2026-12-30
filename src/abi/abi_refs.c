@@ -47,7 +47,8 @@ int abi_check_refs(declaring_t *g)
     if (g->refs.count && !w->references)
         return (abi_refuse(g->m, "type '%s' holds a reference that clears "
             "or cascades, and [budget] references is none", g->name));
-    if (g->d.storage == BRIDGE_SINGLETON && abi_count_in(&g->s, CASCADES))
+    if (g->d.storage == BRIDGE_SINGLETON && abi_count_in(&g->s, CASCADES)
+        && !BRIDGE_CUT(single_cascade))
         return (abi_refuse(g->m, "type '%s' is a singleton, which is never "
             "destroyed, so it holds no reference that cascades", g->name));
     return (list_refs(g));
