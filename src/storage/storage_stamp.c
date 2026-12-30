@@ -5,6 +5,7 @@
 */
 #include <string.h>
 
+#include "bridge_cut.h"
 #include "storage.h"
 #include "storage_stamp.h"
 #include "storage_reach.h"
@@ -40,9 +41,10 @@ void storage_filter_spans(const storage_t *r, const bridge_system_t *s)
     module_t *m = s->m;
     const storage_terms_t *q = s->matched;
     bridge_query_t slot = { 0, s->span_at };
+    uint32_t count = BRIDGE_CUT(filter_matched) ? q->matched : s->shown;
     uint32_t t;
 
-    for (uint32_t i = 0; i < q->matched; i++) {
+    for (uint32_t i = 0; i < count; i++) {
         t = q->list[i];
         if (!is_walked(r, s, t))
             continue;

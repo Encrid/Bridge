@@ -138,6 +138,7 @@ A system and an observer are a query and a function either way, so one record se
 | `next_triggered` | The next observer of the list `triggered` of the world: `docs/intern/schedule/schedule_triggered.c.md`, *The list*. |
 | `place` | Its place in its phase, from 0, at its dispatch: `docs/intern/schedule/schedule_jobs.c.md`, *The turn of a system*. |
 | `span_at`, `span_room` | Where storage last wrote its spans in the span region, and how many spans that place holds: `docs/intern/storage/storage_spans.c.md`. |
+| `shown` | How many ids of the list of `matched` its query slot had room for at the last publish. `matched` is what the query matches, and `shown` is what the module sees of it. Only `put_spans` writes it, and only `storage_filter_spans` reads it. |
 | `turn` | Where it comes among all that ran before the barrier. |
 | `failed`, `why` | How its dispatch ended, said after the join. |
 | `ended` | Whether its dispatch gave `BRIDGE_END`, noted after the join. |
@@ -197,6 +198,9 @@ A system and an observer are a query and a function either way, so one record se
 | `list_from` | Where the list of the last `bridge_write` begins in its queue. A change before it does not count in `skipped`. Each barrier sets it to 0 when it empties the queue. |
 | `config` | The component that its settings seeded. |
 | `in_init`, `stopped` | It is in its first call, and it is stopped. |
+| `ending` | It is in its `shutdown`, so it gets no slot any more. |
+| `unseen` | Its load or its reload failed after its first call. So no barrier saw it, and its view is that of a world with no entity. |
+| `deaf` | It is the new instance of a reload while an old one ends, so its observers hear nothing. |
 | `running`, `turn` | What runs in it now, or null for a lifecycle call, and the turn of that call. |
 | `marks`, `mark_count`, `mark_room`, `mark_at` | Where the changes of each turn begin in its queue, and the next mark that the barrier takes. |
 | `reloads` | The instance that this one is to take the place of. |

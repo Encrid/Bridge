@@ -97,6 +97,9 @@ const void *abi_get_stated(module_t *m, uint64_t at, uint32_t len,
     const char *entry);
 bool abi_declares(const module_t *m, const declared_type_t *c);
 void abi_hold_asked(module_t *m);
+bool abi_has_spans(const module_t *m, uint32_t types);
+int abi_check_spans(module_t *m, uint32_t types, uint32_t systems,
+    uint32_t observers);
 bool abi_make_slots(module_t *m);
 bool abi_may_hold(const module_t *m, const declared_type_t *c, bool write);
 const declared_type_t *abi_get_relaid(const declared_type_t *c);

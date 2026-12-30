@@ -349,8 +349,8 @@ This table tells what happens when a budget runs out:
 | `types`, `systems`, `terms`, `sparse_sets`, `direct_indexed` | `declare`, `add_system`, `observe` | The init of the module fails. |
 | `columns`, for a singleton or a direct-indexed component | `declare` | The init of the module fails. |
 | `modules`, `persistent` | `bridge_load` | Bridge refuses the module. |
-| The `spans` of a module | `bridge_load` | The load fails. |
-| The `spans` of a module | A barrier | Bridge stops the module. |
+| The `spans` of a module | `declare`, `find`, `add_system`, `observe` | The init of the module fails. In a phase, the invocation that calls `find` fails. |
+| The `spans` of a module, for its queries and its lists | A barrier | Bridge stops the module. |
 | `tables`, `columns`, `references` | A barrier | Bridge does not apply the changes to an entity, and each module that asked one fails at that barrier. |
 | `heap` | A barrier | The list of an attach or a clone is empty, and a `resize` keeps the old room. Each module that asked one fails at that barrier. |
 | `messages` | A barrier | A send past the batch is not applied, and no observer hears it. Each module that asked one fails at that barrier. |
@@ -714,10 +714,23 @@ Together they are at most 4 GiB, since an offset into the private memory has 32 
 `spans` holds what each barrier writes for the module.
 That is a cell for each type it declared in each table id, the spans of its queries, and the lists of its observers.
 
-A load fails if `spans` cannot hold the slots of the module and a cell for each type in each table id.
+Each module needs 72 bytes for the ranges that it owns, also with no type and no system.
+A load and a reload with fewer bytes are refused before the first call of the module.
+A module takes the other room at the call that gives it a slot:
+
+- For a type, a cell in each table id, 20 bytes more, and a byte for each system and each observer.
+- For a system or an observer, 8 bytes, and a byte for each type.
+
+`declare`, `find`, `add_system` and `observe` refuse a slot that has no room.
+The reason gives the bytes for the slots until that call, so a later call can need more.
+To find the bytes for all, load the module once with large `spans`, and read `spans_peak`: *bridge_module_usage*.
+
 The row counts and the blocks of the tables are in the shared memory, so `spans` needs no room for them.
 The count of table ids is `[budget] tables` plus `[budget] sparse_sets` plus 1, and `BRIDGE_NONE` counts as 0.
+
 Bridge stops a module whose spans no longer hold what its queries match.
+In a `shutdown`, a query or a list of an observer that finds no room is empty. A record says so first.
+The columns and the entity index still give each row.
 
 A list of an observer holds one entry of 16 bytes for each entity that it hears at a barrier.
 Each entry comes from a change that the barrier applies, or from an entity that an unload, a reload or a release changed.
@@ -989,6 +1002,7 @@ An id that the failed `init` spawned names no entity, and a later spawn can give
 
 If the load fails after `init` gave 0, Bridge calls `shutdown` under `shutdown_timeout` before it destroys the instance.
 Thus the module stops what its `init` started. A load that fails because `shutdown` is missing calls none.
+That `shutdown` sees a world with no entity: `docs/extern/bridge_abi.h.md`, *The span region*.
 
 The module comes after the modules that loaded before it. A barrier applies what was queued in the order the calls ran.
 When two modules conflict, the order of the loads decides which load fails. The record names the two systems.
@@ -1002,13 +1016,14 @@ When two modules conflict, the order of the loads decides which load fails. The 
 | `w` | The world. |
 | `identity` | The identity of a loaded module, with its version. |
 
-1. The systems and the observers of the module leave the schedule.
-2. Bridge calls `shutdown` under `shutdown_timeout`, and applies what the module queued.
+1. Bridge calls `shutdown` under `shutdown_timeout`, and applies what the module queued.
+2. The systems and the observers of the module leave. They hear nothing of what the `shutdown` changed.
 3. Each component that no other loaded module declares goes, by its `on_unload`.
 4. Bridge releases the ids that it held ready for the module.
 5. The share of the module goes back to the arena.
 6. The backend destroys the instance and the image, and a barrier follows.
 
+In step 1, each query gives the rows of that time, also if Bridge stopped it before.
 Step 3 removes each component of `BRIDGE_ON_DESTROY_KEEP` that no other loaded module declares, also from each husk.
 Thus `shutdown` releases what the module keeps in them: `docs/extern/bridge_abi.h.md`, *bridge_on_destroy*.
 
@@ -1258,6 +1273,7 @@ A tier that is off reads 0. `terms` is the most terms that one system has, since
 The high-water holds for the entities, tables, arena bytes, column bytes, heap and messages, which rise and fall while a world runs.
 With ranges, the high-water of the entities starts at the end of the last range, less 1.
 The high-water of the arena bytes is the end of the highest share, with the gaps before it: `[budget] persistent` must be at least that.
+It is the most that was taken, also by a load or a reload that was then refused and gave it back.
 
 `columns` and `heap` are ends too, in both structs: the end of the last block, with the free ranges before it. So neither is the sum of the blocks, and a host cannot take the free bytes from it.
 For the other keys `most` equals `used`: a host adds and drops them itself, and Bridge keeps no mark of its own.
@@ -2273,6 +2289,7 @@ The world of the host can differ from the world of the image:
 - `it holds another count of types`
 - `it names a system that this world does not have`
 - `a module found a type that it cannot find here`
+- `a module found types that its spans have no room for here`
 - `it holds another count of systems`
 - `it leaves out a system of this world`
 - `the systems of a module do not follow each other in their order`
@@ -2543,7 +2560,6 @@ The reason is a text of the backend, a refusal of an entry of the module, or one
 - `its spawns of <count> for each of its <count> slices do not fit in the free ids of [ranges] range <index>`
 - `the entity index is outside the block`
 - `it accepts the loss of '<name>', and loses nothing of that name`
-- `its spans of <bytes> bytes do not hold a column_base of <count> types by <count> tables, which with its queries is <bytes> bytes`
 - `'<system>' and '<system>' both touch '<component>' in phase '<phase>', one of them writing it, and no pair orders them`
 - `'<system>' and '<system>' both attach or detach '<component>' in phase '<phase>', and no pair orders them`
 - `'<observer>' and '<observer>' both touch '<component>' at the barrier, one of them writing it, and no pair orders them`
@@ -2651,6 +2667,7 @@ When records were held back, the record of a failure ends with a count of them: 
 - `module '<module>' is stopped: it reached its max_system_failures of <count>, by destroys of entities that carry nothing it may write`
 - `module '<module>' is stopped: it reached its max_system_failures of <count>, by attaches or detaches of an id that spawn never handed it`
 - `module '<module>' is stopped: what its queries match no longer fits in its spans of <bytes> bytes`
+- `module '<module>': its spans of <bytes> bytes have no room for all that its shutdown can read, so what has no room is empty`
 - `module '<module>' is stopped: the list of its system or observer '<name>' no longer fits in its spans of <bytes> bytes`
 - `module '<module>': [budget] tables of <count> is used up. Not applied, of the changes it asked: <count>`
 - `module '<module>': [budget] columns of <bytes> bytes is used up. Not applied, of the changes it asked: <count>`

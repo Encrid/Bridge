@@ -62,9 +62,9 @@ static int list_table(publish_t *p, row_test_t *x, uint32_t t,
     return (0);
 }
 
-static int list_query(publish_t *p, bridge_system_t *sys, uint32_t q)
+static int list_query(publish_t *p, storage_terms_t *s, uint32_t q)
 {
-    storage_terms_t *s = sys->matched;
+    const bridge_system_t *sys = p->m->systems[q];
     bridge_query_t *slot = (bridge_query_t *)(p->m->priv + p->m->spans) + q;
     row_test_t x = { p->r, sys, s, 0, false };
     uint32_t lead = s->picks ? storage_pick_lead(p->r, s) : 0;
@@ -74,8 +74,10 @@ static int list_query(publish_t *p, bridge_system_t *sys, uint32_t q)
 
     slot->at = (uint32_t)p->at;
     for (uint32_t k = 0; k < tables; k++)
-        if (list_table(p, &x, list[k], &count))
+        if (list_table(p, &x, list[k], &count)) {
+            p->at = slot->at;
             return (1);
+        }
     slot->spans = count;
     s->lead_rows = count > 0;
     return (0);
@@ -83,16 +85,15 @@ static int list_query(publish_t *p, bridge_system_t *sys, uint32_t q)
 
 int storage_publish_targets(publish_t *p)
 {
-    bridge_system_t *sys;
+    storage_terms_t *s;
+    int full = 0;
 
     for (uint32_t q = 0; q < p->m->system_count; q++) {
-        sys = p->m->systems[q];
-        if (!sys->matched || !sys->matched->follows)
+        s = storage_match_aside(p->r, p->m->systems[q]);
+        if (!s || !s->follows || !list_query(p, s, q))
             continue;
-        if (list_query(p, sys, q)) {
-            p->full = sys->name;
-            return (1);
-        }
+        p->full = full ? p->full : p->m->systems[q]->name;
+        full = 1;
     }
-    return (0);
+    return (full);
 }

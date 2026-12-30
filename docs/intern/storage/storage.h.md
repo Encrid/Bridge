@@ -200,7 +200,8 @@ How `storage_convert` or `storage_try_moves` ended.
 | `storage_count_free_sets` | Counts the free slots of sparse sets: `docs/intern/storage/storage_slots.c.md`, *Functions*. |
 | `storage_count_free_direct` | Counts the free direct-indexed slots: `docs/intern/storage/storage_slots.c.md`, *Functions*. |
 | `storage_undeclare` | Forgets a type: `docs/intern/storage/storage_slots.c.md`, *Functions*. |
-| `storage_add_system` | Takes the terms of a system: `docs/intern/storage/storage_terms.c.md`, *Functions*. |
+| `storage_lay_terms`, `storage_take_terms` | Lay terms into a record, or into a free one: `docs/intern/storage/storage_terms.c.md`, *Functions*. |
+| `storage_add_system` | Takes the terms of a system: `docs/intern/storage/storage_matched.c.md`, *Functions*. |
 | `storage_add_observer` | Takes the terms of an observer: `docs/intern/storage/storage_terms.c.md`, *Functions*. |
 | `storage_forget` | Forgets a record of terms: `docs/intern/storage/storage_terms.c.md`, *Functions*. |
 | `storage_hear_messages` | Lets an observer hear its message type: `docs/intern/storage/storage_message.c.md`, *Functions*. |

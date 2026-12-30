@@ -14,6 +14,7 @@ This file checks what a system or an observer states, before anything is made of
 8. Refuse a name that the module registered already, as a system or as an observer.
 9. Refuse an observer with no term.
 10. Refuse a list of `before` outside the scratch arena, or with more slots than the module has earlier systems.
+11. Refuse one whose slot and row of access have no room in the spans: `docs/intern/abi/abi_spans.c.md`.
 
 Systems and observers are exports of the module, and an export has one name.
 So a system and an observer of one module do not share a name.
@@ -23,7 +24,7 @@ An observer with no term has no change to subscribe to.
 `docs/intern/abi/abi_subscribe.c.md` refuses a change whose slot the module did not declare.
 
 `get_slots` of `src/abi/abi_slots.h` finds the changes in the scratch arena. A list of no change needs no place there.
-`abi_check_before` of `src/abi/abi_before.c` checks the list of `before` last: `docs/intern/abi/abi_before.c.md`.
+`abi_check_before` of `src/abi/abi_before.c` checks the list of `before`: `docs/intern/abi/abi_before.c.md`.
 
 ## Functions
 

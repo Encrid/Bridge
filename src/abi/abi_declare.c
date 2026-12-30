@@ -64,11 +64,22 @@ static uint32_t take_slot(const declaring_t *g)
     return (i);
 }
 
+static bool holds_name(const module_t *m, const char *name)
+{
+    uint32_t i = 0;
+
+    while (i < m->declared_count && strcmp(m->declared[i]->name, name))
+        i++;
+    return (i < m->declared_count);
+}
+
 int abi_declare(void *ud, const uint64_t *at, uint64_t *r)
 {
     declaring_t g = { .m = ud };
 
     if (read_stated(&g, at[0]) || abi_check_stated(&g))
+        return (1);
+    if (!holds_name(g.m, g.name) && abi_check_spans(g.m, 1, 0, 0))
         return (1);
     if (abi_replace_type(&g))
         return (1);

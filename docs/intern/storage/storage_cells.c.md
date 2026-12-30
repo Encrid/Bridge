@@ -29,6 +29,7 @@ The write flag is 0 for a type that holds references, since only an attach may c
 
 When `all` of the publish is set, storage writes the header of the module with `block_write_header` of `src/block/block_module.c`.
 It then zeroes the cells, writes each live table, and fills the per-type cells.
+With `unseen` of the module, it leaves out the tables, and `kept` holds 0.
 
 Otherwise it writes the row of each touched table that has `reshaped` set, and only for a module that declares a type of the table.
 `has_declared` of `src/storage/storage_publish.h` tells it, with the set of the table and the second set of `writable`.

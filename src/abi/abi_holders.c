@@ -34,6 +34,8 @@ int abi_holders(void *ud, const uint64_t *a, uint64_t *r)
         return (abi_refuse(m, "holders: [budget] references is none"));
     if (check_room(m, &h))
         return (1);
+    if (m->unseen && !BRIDGE_CUT(holders_unseen))
+        return (0);
     out = (uint64_t *)get_scratch(m, h.out, h.out_len);
     r[0] = storage_list_holders(m->w->storage, &(storage_holders_t){
         h.target, abi_rows_of(m->declared[h.slot]), out, h.out_len / 8 });

@@ -470,6 +470,7 @@ The author states it, since the code that reads the component depends on it.
 | `BRIDGE_MESSAGE` | A value that a barrier hands to observers, on no entity and in no table. | An event, with no entity for each: *send*. |
 
 In this section, `e` is the low 32 bits of the id of an entity. Each offset is an offset into the shared memory.
+Test an id that did not come from this view first, for each layout: *bridge_entity_t*.
 
 - A table: `column_base` gives where the column is.
 - A sparse set: the kept cell holds where its index is: a `uint32_t` for each `e`, that holds where the value is, or 0.
@@ -630,6 +631,9 @@ A change moves rows, and a table fills each hole with its last row.
 So after each change, the module reads `at` of each query, the row counts and each cell again.
 A walk of a table that a change moves reads that table again, or walks a list of ids that it kept.
 A list block that a change freed is free at the next apply. Read the list again after each change.
+
+If the spans have no room for what the queries match after a change, Bridge stops the module. The call goes on to its end.
+Until then, each query with no room gives a `spans` of 0. The cells, the rows and the entity index stay right after each later change too.
 
 An apply runs no observer, so no module code runs during the call.
 The observers hear each change of the call at the barrier after the system, in the order of the changes.
@@ -947,6 +951,16 @@ An observer slot is good while its end is at most `column_base`.
 The row of access of system `s` begins at `owned` + 4 + 8 times `BRIDGE_OWNED_CAP` + `s` times `types`. The rows of the observers follow those of the systems.
 A load and a reload lay the region again, so the offsets hold from one barrier to the next.
 
+Bridge also writes the region just before each `shutdown` of a module that saw a barrier, so the module reads the offsets again there.
+Then the queries, the columns and the entity index give the rows of that moment, and `holders` counts them.
+
+The `shutdown` of a new instance runs too if its load or its reload fails later. The `shutdown` of that instance finds the view of a world with no entity.
+`tables` is 1 and `entities` is 0. Each query has 0 spans, each list of an observer has the count 0, and each cell of `column_base` and of `kept` is 0.
+
+`owned` holds the ranges of the instance, as after a barrier.
+Each slot is inside its region, so a module reads it as in each other `shutdown`, and finds 0 rows.
+An id that the module kept from before names nothing there, since no index is below `entities`. `holders` gives 0.
+
 ## Spans
 
 At each barrier, Bridge writes into the private memory a span for each table that a query matches.
@@ -1021,8 +1035,11 @@ This function finds the value of a component of an entity, or 0:
 FUNCTION find_value(id : U64, slot : U32) RETURNS U32
    DECLARE record : bridge_entity_t
    DECLARE base : U32
+   IF id MOD 4294967296 >= entities THEN
+      RETURN 0
+   ENDIF
    record <- entity_index[id MOD 4294967296]
-   IF record.generation <> id DIV 4294967296 THEN
+   IF record.generation <> id DIV 4294967296 OR record.table >= tables THEN
       RETURN 0
    ENDIF
    base <- column_base[record.table * types + slot]
@@ -1033,7 +1050,11 @@ FUNCTION find_value(id : U64, slot : U32) RETURNS U32
 ENDFUNCTION
 ```
 
+A module can hold any id: from a save, from another module, or from the instance before it. So the test of the index comes first.
+
 A generation that is different tells that the entity is dead. A base of 0 tells that the entity does not carry the component.
+For a sparse set and a direct-indexed type, make the same 2 tests of the id, and then read its cell: *Storage layouts*.
+
 To follow a reference costs two loads. For a relation that a system walks in each phase, use a query.
 The entity index is a copy that Bridge writes and does not read.
 A module that writes over it misleads the modules that read it, and changes nothing else.
@@ -1394,10 +1415,13 @@ In `reload`, a module can find its own type and then declare it another way. It 
 
 `find` runs at any time. In `init` and `reload`, it gives the slot of a new type at once.
 In a phase, it gives `BRIDGE_NO_SLOT` for a type the module does not hold yet, and asks for that type.
+In `shutdown`, it gives `BRIDGE_NO_SLOT` for such a type and asks for nothing, since no barrier comes for the module.
 
 The next barrier turns each asked type into a slot, and lays the span region out for it. Each `find` after it gives that slot.
 A slot never appears in a call: the span region keeps the layout of the last barrier, also after an apply.
 A second ask of a type before the barrier asks for nothing more, so the type gets one slot.
+`find` refuses the call if the `spans` of the module have no room for the cells of one type more: `docs/extern/bridge.h.md`, *The private memory*.
+This holds in `init` and `reload` too, and not in `shutdown`.
 
 An image holds which types each module found in a phase, and their slots. So after an apply, each `find` gives the same as in the world of the image.
 A slot that the module found here and not there is gone: `find` gives `BRIDGE_NO_SLOT` for its type until the module asks again.
@@ -1701,6 +1725,10 @@ When other modules declare or find the type, the reason of a layout or of a stor
 - `describe: its room is not at a multiple of 8`
 
 `find` writes the first four reasons of `describe` with `find:` in place of `describe:`.
+
+`declare`, `find`, `add_system` and `observe` write this reason when the module has no room for one slot more:
+
+- `its spans of <bytes> bytes do not hold a column_base of <count> types by <count> tables, which with its queries is <bytes> bytes at this call, and a later one can need more: load it once with large spans, and read spans_peak`
 
 `queued` writes one of these reasons when it refuses a call:
 

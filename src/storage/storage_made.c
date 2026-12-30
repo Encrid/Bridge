@@ -90,12 +90,12 @@ bool storage_make_apart(storage_t *r)
 
 bool storage_make_terms(storage_t *r)
 {
-    size_t room = r->terms_room;
+    size_t room = (size_t)r->terms_room + 1;
     size_t terms = room * r->w->max_terms;
 
     r->types = calloc((size_t)r->type_room + 1, sizeof(*r->types));
     r->type_pool = calloc(r->type_room, sizeof(*r->type_pool));
-    r->terms_pool = calloc(room + 1, sizeof(*r->terms_pool));
+    r->terms_pool = calloc(room, sizeof(*r->terms_pool));
     r->lists = calloc(room * 2,
         ((size_t)r->table_room + 2) * sizeof(*r->lists));
     r->term_types = calloc(terms, sizeof(*r->term_types));

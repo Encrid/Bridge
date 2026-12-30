@@ -78,6 +78,8 @@ bool block_has_queued(const bridge_world_t *w);
 
 void block_publish_all(bridge_world_t *w);
 
+void block_show_last(bridge_world_t *w, module_t *m);
+
 void block_note_work(bridge_world_t *w, module_t *m);
 
 void block_keep_work(bridge_world_t *w);

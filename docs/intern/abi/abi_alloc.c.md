@@ -56,6 +56,8 @@ The work list is in the image, so a refused reload leaves it as it was: `docs/ex
 New terms do not know `lead_rows`, which only a barrier sets. `abi_park` keeps it in `led` of the system, and `abi_unpark` puts it back.
 Else the phase after a refused reload skips such a system, if it states `BRIDGE_IDLE_SKIP`, with rows to walk.
 
+The `shutdown` of the old instance can come after that. Its queries still give rows then: `docs/intern/storage/storage_matched.c.md`.
+
 Each reload ends with `swap` or with `src/reload/reload_fail.c`, and neither leaves a system parked.
 So no system is parked when `abi_park` parks it, and `abi_park` does not test it.
 The places it had are free again, since whatever took them was dropped.

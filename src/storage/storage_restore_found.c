@@ -76,6 +76,11 @@ static void read_found(storage_t *r, image_in_t *in, module_t *m)
             "a module found a type that it cannot find here");
     if (in->why)
         return;
+    all += m->declared_count - m->found_count;
+    if (!image_check(in, abi_has_spans(m, (uint32_t)all)
+        || BRIDGE_CUT(found_room), "a module found types that its spans have "
+        "no room for here"))
+        return;
     if (in->write)
         put_found(r, m, &f);
 }

@@ -40,7 +40,7 @@ static void write_caps(bridge_header_t *h, const bridge_world_t *w,
     ((bridge_slice_t *)(m->priv + BRIDGE_SLICE_AT))->slices = m->split > 1;
     h->kept = h->column_base + 4u * h->types * h->tables;
     h->rows = w->directory;
-    h->blocks = w->directory + 4u * h->tables;
+    h->blocks = w->directory + 4u * storage_count_tables(w->storage);
     h->stride = h->kept + 4u * h->types;
     h->write = h->stride + 4u * h->types;
     h->kind = h->write + 4u * h->types;
@@ -50,7 +50,6 @@ static void write_caps(bridge_header_t *h, const bridge_world_t *w,
     h->arena_hi = w->arena + w->arena_len;
     h->heap_lo = w->heap_at;
     h->heap_hi = w->heap_at + w->heap_len;
-    h->entities = w->entities;
 }
 
 static void write_owned(bridge_header_t *h, const module_t *m)
@@ -63,7 +62,6 @@ static void write_owned(bridge_header_t *h, const module_t *m)
         + 4ull * h->types * h->tables + 20ull * h->types + 4u + 8u * count;
     uint32_t i = 0;
 
-    end *= !(BRIDGE_CUT(owned_narrow) & (m->spans + end > UINT32_MAX));
     if (end > m->spans_len)
         return;
     owned[0] = count;
@@ -88,9 +86,10 @@ int block_write_header(bridge_world_t *w, module_t *m)
     h->observers = m->spans + queries;
     h->column_base = h->observers + lists;
     h->types = m->declared_count;
-    h->tables = storage_count_tables(w->storage);
+    h->tables = m->unseen ? 1 : storage_count_tables(w->storage);
     h->entity_index = block_get_offset(w, w->index);
     write_caps(h, w, m);
+    h->entities = m->unseen ? 0 : w->entities;
     write_owned(h, m);
     block_write_room(m);
     return (h->entity_index == 0);
