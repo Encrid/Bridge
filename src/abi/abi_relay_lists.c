@@ -6,25 +6,46 @@
 #include <string.h>
 
 #include "abi_declare.h"
+#include "bridge_cut.h"
 
 constexpr uint32_t LISTS = 1u << SCHEMA_TEXT | 1u << SCHEMA_LIST;
 constexpr uint32_t HEAD = sizeof(bridge_items_t);
 
+static bool is_same_item(const declared_type_t *was, const declared_type_t *is)
+{
+    bool moved = BRIDGE_CUT(relay_list_moved);
+    bool relaid = BRIDGE_CUT(relay_list_relaid);
+
+    if (was == is)
+        return (true);
+    return (is->replaces == was && ((!was->runs | relaid) & !moved));
+}
+
 static bool is_same_list(const schema_field_t *old, const schema_field_t *new)
 {
     return (new->kind == SCHEMA_LIST && new->item == old->item
-        && new->room == old->room && new->type == old->type);
+        && new->room == old->room && is_same_item(old->type, new->type));
+}
+
+int abi_drop_field(relaying_t *l, const char *path, const schema_field_t *old)
+{
+    const declared_type_t *held = old->type;
+    bool is = LISTS >> old->kind & 1;
+    bool holds = old->kind == SCHEMA_STRUCT && held->list_count
+        && !BRIDGE_CUT(relay_list_inner);
+
+    if (l->live && (is | holds))
+        return (abi_refuse(l->m, "field '%s' %s a list or a string, and a "
+            "reload keeps each one that a type had", path, is ? "is"
+            : "holds"));
+    abi_say_lost(l, path);
+    return (0);
 }
 
 int abi_check_relay_list(relaying_t *l, const char *path,
     const schema_field_t *old, const schema_field_t *new)
 {
-    if (!l->live || !(LISTS >> old->kind & 1))
-        return (0);
-    if (!new)
-        return (abi_refuse(l->m, "field '%s' is a list or a string, and a "
-            "reload keeps each one that a type had", path));
-    if (old->kind == SCHEMA_TEXT || is_same_list(old, new))
+    if (!l->live || old->kind != SCHEMA_LIST || is_same_list(old, new))
         return (0);
     return (abi_refuse(l->m, "field '%s' is a list whose items or room are "
         "not as they were, and a reload keeps the items of a list as they "

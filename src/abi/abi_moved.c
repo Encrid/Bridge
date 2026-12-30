@@ -16,7 +16,7 @@ const char *const ABI_STORAGE_NAMES[ABI_STORAGE_COUNT] = {
     "a message"
 };
 
-bool abi_names_relaid(const declared_type_t *c)
+const declared_type_t *abi_get_relaid(const declared_type_t *c)
 {
     bool cut = BRIDGE_CUT(moved_names_moved);
     uint32_t k = 0;
@@ -24,7 +24,7 @@ bool abi_names_relaid(const declared_type_t *c)
     while (k < c->dep_count && (!c->deps[k]->superseded
         || (!c->deps[k]->runs && !cut)))
         k++;
-    return (k < c->dep_count);
+    return (k < c->dep_count ? c->deps[k] : nullptr);
 }
 
 static bool has_field_at(const declared_type_t *c, uint32_t level)

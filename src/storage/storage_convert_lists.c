@@ -3,6 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bridge_claim.h"
 #include "bridge_cut.h"
 #include "storage_list.h"
 
@@ -12,6 +13,7 @@ static uint32_t map_offset(const storage_move_t *move, uint32_t at)
 
     while (at - run->from >= run->len)
         run++;
+    BRIDGE_CLAIM(run < move->runs + move->run_count);
     return (run->to + (at - run->from));
 }
 

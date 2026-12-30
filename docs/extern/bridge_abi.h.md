@@ -1139,6 +1139,7 @@ Each list owns its items, so no two rows share them. Bridge places, moves, copie
 A system that writes the type changes the items and `count` in place, up to the room of the cell. For more room, it calls `resize`.
 With the heap full, an attach or a clone gets an empty list, and a `resize` changes nothing.
 Then the module fails at that barrier, and the record names `[budget] heap`: `docs/extern/bridge.h.md`, *Running out*.
+
 At a reload, each list field of the type must stay, with its item type and `N`. New list fields and moved ones are fine.
 
 | Not used | Why | The condition that brings it back |
@@ -1569,6 +1570,7 @@ Bridge matches the fields by their names, and by the old names that the descript
 | A field removed | A loss: its values go. |
 | A toggle with another layout | A row that is off stays off. |
 | An array made shorter | A loss: its end goes. |
+| A list or a string gone, also with the struct or the end of an array that holds it | The reload fails: *Lists*. |
 | A field renamed, its descriptor stating the old name | It keeps its values. |
 | A field renamed, no old name stated | A field removed, which is a loss, and a field added. |
 | A field of another type | The reload fails. |
@@ -1720,6 +1722,7 @@ When other modules declare or find the type, the reason of a layout or of a stor
 - `type '<type>' is a toggle that is off for <count> rows, and as <layout> they are carried like the rest. That is a loss this reload does not accept: '<type>'`
 - `out of memory: there was none to work out how '<type>' is laid out again`
 - `field '<path>' is a list or a string, and a reload keeps each one that a type had`
+- `field '<path>' holds a list or a string, and a reload keeps each one that a type had`
 - `field '<path>' is a list whose items or room are not as they were, and a reload keeps the items of a list as they are`
 
 ### add_system and observe

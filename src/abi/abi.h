@@ -89,6 +89,7 @@ bool abi_declares(const module_t *m, const declared_type_t *c);
 void abi_hold_asked(module_t *m);
 bool abi_make_slots(module_t *m);
 bool abi_may_hold(const module_t *m, const declared_type_t *c, bool write);
+const declared_type_t *abi_get_relaid(const declared_type_t *c);
 
 void abi_list_types(bridge_world_t *w);
 void *abi_grow_types(bridge_world_t *w);

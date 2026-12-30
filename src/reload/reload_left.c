@@ -3,6 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "abi.h"
 #include "bridge_cut.h"
 #include "reload.h"
 
@@ -23,18 +24,6 @@ static void find_held(const reloading_t *reloads, uint32_t count)
     reload_reach(w, UINT32_MAX);
 }
 
-static const declared_type_t *get_relaid(const declared_type_t *c)
-{
-    const declared_type_t *relaid = nullptr;
-
-    if (!c->level || c->superseded || BRIDGE_CUT(reload_left))
-        return (nullptr);
-    for (uint32_t k = 0; k < c->dep_count && !relaid; k++)
-        relaid = c->deps[k]->superseded && c->deps[k]->runs ? c->deps[k]
-            : nullptr;
-    return (relaid);
-}
-
 int reload_check_left(const reloading_t *reloads, uint32_t count,
     backend_err_t *err)
 {
@@ -43,9 +32,12 @@ int reload_check_left(const reloading_t *reloads, uint32_t count,
     uint32_t i = 0;
 
     find_held(reloads, count);
-    while (i < w->type_count && !relaid)
-        relaid = get_relaid(w->types[i++]);
-    if (!relaid)
+    while (i < w->type_count && !relaid) {
+        if (w->types[i]->level && !w->types[i]->superseded)
+            relaid = abi_get_relaid(w->types[i]);
+        i++;
+    }
+    if (!relaid || BRIDGE_CUT(reload_left))
         return (0);
     i--;
     return (module_fail(err, "type '%s' has a field of '%s', which has "
