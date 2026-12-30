@@ -20,8 +20,11 @@ from pathlib import Path
 # A seed draws the event too. A new base starts the gates again. A new title or text starts no job: GitHub then makes no
 # check with a name of a target, so the checks of the last run stay, and that run goes on.
 # Each other line of the input cuts 1 part of ci.yml.
+# A pull request into main runs the 4 gates on each target. Any other one runs test there, and leaks on 1 target.
 ENDS = ('success', 'failure', 'cancelled')
-TARGETS = 5
+TARGETS = ('x86_64-linux-gnu', 'aarch64-linux-gnu', 'x86_64-windows-gnu', 'aarch64-windows-gnu')
+GATES = ('test', 'break', 'branches', 'leaks')
+FEWER = [('test', target) for target in TARGETS] + [('leaks', 'aarch64-linux-gnu')]
 RAN = '        if: %s\n        env:\n          SCOPE'
 EVENTS = ('opened', 'synchronize', 'reopened', 'a new base', 'a new text')
 CUTS = {'events': (', edited]', ']'),
@@ -29,6 +32,10 @@ CUTS = {'events': (', edited]', ']'),
         'base': ("    if: github.event.action != 'edited' || github.event.changes.base.ref.from\n",
                  "    if: github.event.action != 'edited'\n"),
         'group': ("'gates' || github.run_id", "'gates' || 'gates'"),
+        'left': ('"break", "branches", "leaks"]', '"break", "branches"]'),
+        'fewer': ("'[\"test\", \"leaks\"]'", "'[\"test\"]'"),
+        'excluded': ("'main' && '[]'", "'main' && '[{\"gates\": \"break\"}]'"),
+        'more': ('{"target": "x86_64-windows-gnu", "gates": "leaks"}, ', ''),
         'ran': (RAN % '${{ !cancelled() }}', RAN % 'false'),
         'always': ('    if: always() && ', '    if: '),
         'result': ('test "$RESULT" = success', 'test "$RESULT" != failure')}
@@ -149,14 +156,22 @@ def event_of(text, draw, gate, check, reach):
     return known, faults, runs and not faults
 
 
+# The jobs of the matrix: each gate of each target, less each one that a row of exclude names by all its keys.
+def jobs_of(gate, known):
+    targets = re.search(r'^        target: \[(.*)\]$', gate, re.M)[1].split(', ')
+    gates, less = (value_of(re.search(r'^        %s: (.*)$' % key, gate, re.M)[1], known) for key in ('gates', 'exclude'))
+    every = [{'gates': one, 'target': target} for target in targets for one in gates]
+    return [(job['gates'], job['target']) for job in every if not any(row.items() <= job.items() for row in less)]
+
+
 def run_faults(text, draw, kept, reach):
     into = draw.choice(('dev', 'main', 'main'))
     gate, check = block(text, 'gate', '  '), block(text, 'check', '  ')
     event, faults, runs = event_of(text, draw, gate, check, reach)
     if not runs:
         return faults, repr(event)
-    gates = value_of(re.search(r'^        gates: (.*)$', gate, re.M)[1], {'github.base_ref': into})
-    groups, faults, names = draw.random() < 0.9, draw.choice(('none', 'one', 'one', 'many')), gates * TARGETS
+    made = jobs_of(gate, {'github.base_ref': into})
+    groups, faults, names = draw.random() < 0.9, draw.choice(('none', 'one', 'one', 'many')), [name for name, _ in made]
     alone, part = draw.randrange(len(names)), draw.choice(('fetch', 'scope', 'gate', 'whole', 'lost'))
     jobs = [(name, drawn_job(draw, name, groups, None if faults == 'many' else
                              part if faults == 'one' and at == alone else 'none')) for at, name in enumerate(names)]
@@ -173,8 +188,8 @@ def run_faults(text, draw, kept, reach):
     reach['a gate that did not run'] += any(drawn['lost'] is not None for _, drawn in jobs)
     faults = [] if green == want else ['into %s: check is %s, and the gates end with %s'
                                        % (into, 'green' if green else 'red', result)]
-    if set(gates) != ({'test', 'break', 'branches', 'leaks'} if into == 'main' else {'test'}):
-        faults.append('into %s: the gates are %s' % (into, gates))
+    if sorted(made) != sorted([(name, target) for name in GATES for target in TARGETS] if into == 'main' else FEWER):
+        faults.append('into %s: the jobs are %s' % (into, made))
     return faults, repr((event, into, jobs))
 
 
