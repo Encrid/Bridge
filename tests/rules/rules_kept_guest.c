@@ -238,8 +238,8 @@ bool rules_guest(rules_try_t *t)
     draw_types(&s, &r);
     draw_calls(&s, &r);
     s.joins = 1 + rules_below(&r, GUEST_FRAMES - 1);
-    ok = run_world(&s, 0, t) && run_world(&s, 1, t) && judge(&s, t)
-        && carry(&s, t);
+    ok = kept_guest_queue(t) && run_world(&s, 0, t) && run_world(&s, 1, t)
+        && judge(&s, t) && carry(&s, t);
     for (uint32_t i = 0; i < 2 * GUEST_FRAMES; i++) {
         free(s.shown[i / GUEST_FRAMES].image[i % GUEST_FRAMES].at);
         free(s.shown[i / GUEST_FRAMES].delta[i % GUEST_FRAMES].at);
