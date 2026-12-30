@@ -1677,7 +1677,7 @@ When a singleton or a direct-indexed type holds lists, its reason ends with `, a
 
 `declare is called outside init` also tells a call outside `reload`.
 `<item>` is the name of an item of `enum bridge_on_destroy` or `enum bridge_on_clone`, for example `BRIDGE_ON_DESTROY_KEEP`.
-When other modules declare the type, the reason of a layout ends with `. It is also declared by '<module>'`, and the other modules.
+When other modules declare or find the type, the reason of a layout or of a storage layout ends with `. It is also used by '<module>'`, and the other modules.
 `docs/extern/bridge_schema.h.md`, *Messages* gives the reasons of a descriptor.
 
 ### A description

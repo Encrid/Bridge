@@ -50,7 +50,7 @@ static int replace_changed(declaring_t *g)
     holder = abi_find_holder(m, c, &by);
     if ((holder != nullptr) & !held)
         return (abi_refuse(m, "type '%s' has another component layout here, "
-            "and '%s', which module '%s' declares, has a field of it", g->name,
+            "and '%s', which module '%s' uses, has a field of it", g->name,
             holder->name, by->identity));
     return (c->storage != g->d.storage && abi_check_move(m, c, g->d.storage));
 }
