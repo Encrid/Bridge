@@ -1479,10 +1479,17 @@ Bridge sees a new id only through an attach. So `add_system` and `observe` refus
 The `write` cell of such a type is 0.
 
 An attach whose id is already dead clears its field at the barrier, or destroys its holder before the barrier ends.
+An id that `spawn` has not handed out yet is no entity yet, and it is not dead. The field keeps it, and the holder stays.
 A cascade asks no grant, as its declarer chose it. A component of `BRIDGE_ON_DESTROY_KEEP` turns the holder into a husk: *A husk*.
 A holder that keeps a component needs room for its husk: without it, the holder stays, and goes at the first barrier that has room.
 
 A holder that gets a live name or loses the component before that barrier does not go. The same is true if a spawn gives the id that it names.
+
+An id that is no entity yet goes when the block that holds it goes. Then the field becomes 0, or the holder goes, as for an entity that goes:
+
+- An unload gives back all ids of the module.
+- A reload that is taken gives back the ids of the old workers, and those over the new `spawns`.
+- A reload that fails once the old instance is shut down gives back the ids of the new workers. The old ones stay held.
 
 No observer hears a clear. With `track_changes`, the column counts as changed.
 

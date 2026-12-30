@@ -3,6 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bridge_cut.h"
 #include "storage.h"
 #include "storage_read.h"
 
@@ -14,7 +15,8 @@ static void read_module(storage_t *r, image_in_t *in, module_t *m)
     for (uint32_t i = 0; i < 6; i++)
         v[i] = WIDE[i] ? image_u64(in) : image_u32(in);
     if (!image_check(in, !(v[0] & ~29u) && v[1] == m->renewed
-        && v[3] <= INT64_MAX && v[4] <= m->id_room && v[5] <= v[4],
+        && v[3] <= INT64_MAX && v[4] <= m->id_room && v[5] <= v[4]
+        && (!v[5] || !m->main || BRIDGE_CUT(worker_given)),
         "a module breaks a rule of the modules"))
         return;
     storage_restore_ids(r, in, m, v);
