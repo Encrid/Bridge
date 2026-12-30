@@ -1,16 +1,19 @@
 # Copyright (C) 2026 Enkrid
 #
 # Under the GNU Affero General Public License, version 3 only: see license.
+import collections
 import hashlib
 import random
 from pathlib import Path
 
-# The 2 rules of tools/reference.py: docs/tools/reference.py.md.
+# The 3 rules of tools/reference.py: docs/tools/reference.py.md.
 # compared: each seed draws rows of words, numbers and units, and the files of runs that hold them, for 1 or 2 pairs.
 # The model knows of each number whether it is a time, since it wrote the row. It gives the whole report: each slower
 # time, each row that only 1 tree has, and the 2 counts, in the order of the first file.
 # prepared: each seed draws the files that the folder of the controls holds, those that a server gives, the flags of the
 # build, and a target. The model gives the files that stay, the lines, and the commands of zig.
+# paired: each seed draws 2 commits, which of them have a worktree, the numbers of the 12 runs, and a step that fails.
+# The model gives each step in its order, the files of the runs, and the report. It runs no git, no build and no program.
 UNITS = ('ns', 'us', 'ms')
 CONTROLS = ('flecs_ref', 'entt_ref', 'floor')
 COMMANDS = ('storage measure', 'storage weigh', *CONTROLS[1:])
@@ -44,6 +47,21 @@ PREPARED = {
     'tree': (('built(prepared(ROOT, args.target)[0], out)', 'built(values, out)'),),
     'target': (('values, ours = prepared(args.root, args.target)', 'values, ours = prepared(args.root, None)'),),
     'here': (('tree_of(root, target), here=True)', 'tree_of(root, target), here=False)'),),
+}
+RUN_OLD = "        texts['old2'].append(measured(number, ours['old'], out, values['exe']))\n"
+RUN_NEW = RUN_OLD.replace('old', 'new')
+PAIRED = {
+    'prune': (("    run(['git', '-C', ROOT, 'worktree', 'prune'])\n", ''),),
+    'worktree': (("if (tree / '.git').is_file():", 'if tree.is_file():'),),
+    'commit': (("'checkout', '--quiet', '--detach', commit]", "'checkout', '--quiet', '--detach', old]"),),
+    'fetch': (("'--root', tree]", "'--root', ROOT]"),),
+    'build': (('build.build(tree_of(tree, target)', 'build.build(tree_of(ROOT, target)'),),
+    'side': (('ours[side] = prepared(tree, target)', 'ours[side] = prepared(ROOT, target)'),),
+    'controls': (('built(prepared(ROOT, target)[0], out)', 'built(values, out)'),),
+    'first': (("        measured(0, ours[side], out, values['exe'])\n", '        pass\n'),),
+    'turn': ((RUN_NEW + RUN_OLD, RUN_OLD + RUN_NEW),),
+    'pair': (("(folder / 'old2.txt', folder / 'new2.txt')", "(folder / 'new2.txt', folder / 'old2.txt')"),),
+    'report': (("write_text('\\n'.join(lines) + '\\n', encoding", "write_text('', encoding"),),
 }
 MACHINE = []
 
@@ -96,23 +114,25 @@ def drawn_files(draw):
     return rows, files, draw.choice(('', '', '', '', '', 'there', 'empty')), draw.randrange(1 << 30)
 
 
+# The lines of 1 run. The first row stands before each command, so it is no row of the run.
+def lines_of(draw, rows, run, number, at):
+    lines, command = ['==== run %d' % (number + 1), written(draw, ['x', ('', '', True, True), 'ns'], [str(number + at)])], None
+    for (mine, row), values in zip(rows, run):
+        if mine != command:
+            command = mine
+            lines.append('==== ' + command)
+        if values is not None:
+            lines.append(written(draw, row, values))
+    return lines
+
+
 def put_files(folder, given):
     rows, files, wrong, seed = given
     draw, paths = random.Random(seed), []
     for at, runs in enumerate(files):
         path = folder / ('%d.txt' % at)
         paths.append(path)
-        lines = []
-        for number, run in enumerate(runs):
-            first = written(draw, ['x', ('', '', True, True), 'ns'], [str(number + at)])
-            lines += ['==== run %d' % (number + 1), first]
-            command = None
-            for (mine, row), values in zip(rows, run):
-                if mine != command:
-                    command = mine
-                    lines.append('==== ' + command)
-                if values is not None:
-                    lines.append(written(draw, row, values))
+        lines = [line for number, run in enumerate(runs) for line in lines_of(draw, rows, run, number, at)]
         if wrong == 'empty' and at == len(files) - 1:
             lines = [line for line in lines if not line.startswith('==== run')]
         path.write_text('\n'.join(lines) + '\n', encoding='utf-8')
@@ -301,9 +321,89 @@ def prepared(reference, tell, folder, given, reach):
     return faults
 
 
+def drawn_pair(draw):
+    rows = [(command, drawn_row(draw)) for command in draw.sample(COMMANDS, 2)]
+    bases = [[draw.choice((3, 95, 640)) for _ in row] for _, row in rows]
+    moves = [[draw.choice((0, 2, 4, 9)) for _ in row] for _, row in rows]
+    # The files of the runs are old1, new1, old2 and new2, with 3 runs each.
+    files = [[[['%d' % value if one[2] else '%d.%d' % divmod(value, 10) for one, base, move in zip(
+        [one for one in row if not isinstance(one, str)], bases[at], moves[at])
+        for value in [base + side * move + draw.choice((0, 0, 1, 3))]] for at, (_, row) in enumerate(rows)]
+        for _ in range(3)] for side in (0, 1, 0, 1)]
+    commits = ['%07x' % draw.randrange(1 << 28) for _ in 'ab']
+    return rows, files, commits, [draw.random() < 0.5 for _ in 'ab'], draw.choice(('none',) * 4 + ('git', 'fetch', 'build')), \
+        draw.choice(('here', None)), draw.randrange(1 << 30)
+
+
+def steps_of(root, given):
+    _, _, commits, held, _, target, _ = given
+    steps = [('git', '-C', root, 'worktree', 'prune')]
+    trees = [root / 'build' / 'timing' / side for side in ('old', 'new')]
+    for tree, commit, has in zip(trees, commits, held):
+        steps += [('git', '-C', tree, 'checkout', '--quiet', '--detach', commit) if has else
+                  ('git', '-C', root, 'worktree', 'add', '--quiet', '--detach', tree, commit),
+                  ('fetch', root / '.toolchain' / 'tools' / 'fetch.py', '--root', tree), ('build', tree, target)]
+    turns = [0, 1] * 4 + [1, 0] * 3
+    return steps + [('pinned files',), ('controls', root)] + [('run', trees[turn]) for turn in turns]
+
+
+# Each step of the tool that starts a program is a function here, which notes it. A step that fails ends the tool.
+def paired(reference, tell, folder, given, reach):
+    rows, files, commits, held, stop, target, seed = given
+    draw, steps, want = random.Random(seed), [], steps_of(folder, given)
+    texts = [['\n'.join(lines_of(draw, rows, run, number, at)) + '\n' for number, run in enumerate(runs)]
+             for at, runs in enumerate(files)]
+    left = {'old': ['==== run 0\n', *texts[0], *texts[2]], 'new': ['==== run 0\n', *texts[1], *texts[3]]}
+    for side, has in zip(('old', 'new'), held):
+        if has:
+            (folder / 'build' / 'timing' / side).mkdir(parents=True)
+            (folder / 'build' / 'timing' / side / '.git').write_text('a worktree', encoding='utf-8')
+
+    def noted(*step):
+        steps.append(step)
+        if step[0] == stop:
+            raise SystemExit('stopped at ' + stop)
+
+    def measured(number, ours, out, exe):
+        noted('run', ours)
+        return left[ours.name].pop(0)
+    kept = {name: getattr(reference, name) for name in ('ROOT', 'run', 'prepared', 'fetched', 'built', 'measured', 'ORDER')}
+    build = reference.build.build
+    reference.ROOT, reference.ORDER, reference.measured = folder, {}, measured
+    reference.run = lambda command: noted('git' if command[0] == 'git' else 'fetch', *command[1:])
+    reference.prepared = lambda root, target: ({'exe': '', 'tree': root}, root)
+    reference.fetched = lambda out: noted('pinned files')
+    reference.built = lambda values, out: noted('controls', values['tree'])
+    reference.build.build = lambda args, here: noted('build', args.root, args.target)
+    got = tell(reference.main, ['--pair', *commits, *(['--target', target] if target else [])])
+    for name, value in kept.items():
+        setattr(reference, name, value)
+    reference.build.build = build
+    runs = folder / 'build' / 'timing' / 'runs' / '-'.join(commits)
+    have = {path.name: path.read_text(encoding='utf-8') for path in runs.glob('*')}
+    lines, made = ['status 1: stopped at ' + stop], {}
+    if stop == 'none':
+        seen = collections.Counter()
+        lines = report_of((rows, files, '', 0), seen)
+        for kind in ('slower', '1 pair of 2'):
+            reach[kind] += seen[kind]
+        made = {'report.txt': '\n'.join(lines) + '\n'}
+        made.update({name + '.txt': ''.join(text) for name, text in zip(('old1', 'new1', 'old2', 'new2'), texts)})
+    else:
+        want = want[:[step[0] for step in want].index(stop) + 1]
+        reach['a step that fails'] += 1
+    reach['a new worktree'] += not all(held)
+    reach['a kept worktree'] += any(held)
+    faults = [] if steps == want else ['the steps are %s, and the model has %s' % (steps, want)]
+    faults += [] if got == lines else ['it says %s, and the model has %s' % (got, lines)]
+    return faults + ([] if have == made else ['the files are %s, and the model has %s' % (have, made)])
+
+
 RULES = {
     'compared': ('tools/reference.py', drawn_files, compared, 60, (
         'by the spread', '1 pair of 2', 'slower', 'a lone row', 'a wrong file'), COMPARED),
     'prepared': ('tools/reference.py', drawn_tree, prepared, 16, (
         'no download', 'a wrong download', 'a stale file', 'a build again', 'the target none', 'the target mine',
-        'the target stranger', 'the target elsewhere'), PREPARED)}
+        'the target stranger', 'the target elsewhere'), PREPARED),
+    'paired': ('tools/reference.py', drawn_pair, paired, 24, (
+        '1 pair of 2', 'slower', 'a step that fails', 'a new worktree', 'a kept worktree'), PAIRED)}
