@@ -236,7 +236,7 @@ A module reads the list, and does not write it.
 | `key` | Where the key is, in the private memory. |
 | `key_len` | How many bytes the key has. |
 | `kind` | The item of `enum bridge_given_kind` that tells the field of `v`. |
-| `item` | For a list, the kind of each item. 0 for a list of no item, and for a value that is no list. |
+| `item` | For a list, the kind of each item, as the host stated it. It can be 0 for a list of no item. It is 0 for a value that is no list. |
 | `v` | The value: a `bridge_given_value_t`. |
 
 `bridge_given_value_t` is a union of 8 bytes. `kind` tells which field holds the value:

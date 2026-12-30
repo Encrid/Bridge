@@ -1,7 +1,7 @@
 # src/abi/abi_names.c
 
 This file gives what the declaring files need of names.
-It tells whose a name is, where a bare type name is found, and who else declares a type.
+It tells whose a name is, where a bare type name is found, and who else uses a type.
 
 ## Whose a component is
 
@@ -31,7 +31,7 @@ A type that a reload replaced is not found, so the type that the reload made ane
 The descriptor reader, `src/schema/schema.c`, calls `abi_find_type` with the `declaring_t` as `ctx`.
 It gets the kind, the size, the alignment and the declared type in `named`.
 
-## Who else declares a type
+## Who else uses a type
 
 `abi_say_others` writes the end of a refusal: ". It is also used by", then the identity of each module.
 It names the loaded modules that hold the type. It passes over the module that the declaring module reloads, and every module that is regrouping.
@@ -49,4 +49,4 @@ A host needs these names to change the layout: it reloads every declarer as one 
 | `abi_is_foreign` | Whether a name is of another namespace than the module's. |
 | `abi_find_type` | Finds the type that a field names bare, and writes what the descriptor reader needs of it in `named`. False if there is none. |
 | `abi_find_rival` | Gives the module that holds a type in a slot or has asked for it. That can be the new instance of a module that is regrouping. It is nullptr for the module that the declaring module reloads. |
-| `abi_say_others` | Writes who else declares a type, as the end of a refusal. Nothing if nobody does. |
+| `abi_say_others` | Writes who else declares or finds a type, as the end of a refusal. Nothing if nobody does. |

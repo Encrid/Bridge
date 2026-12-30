@@ -155,9 +155,11 @@ They are in the list because they are imports all the same: a new one is a depen
 | `strtoll`, `strtoull` | The schema reads the constants of a descriptor with them. |
 | `strcspn` | The schema measures each word of the form of a field, to name the field of a refusal. |
 | `__errno_location`, `_errno` | They give `errno` on Linux and Windows. `strtoll` and `strtoull` set it. |
-| `strlen`, `memcpy`, `memmove` | The library measures names, copies values and names, and closes up a run of a table. The compiler makes them inline on Windows. |
+| `strlen`, `memcpy`, `memmove` | The library measures names, copies values and names, and closes up a run of a table. On Windows, the library holds these functions itself. |
 | `snprintf`, `vsnprintf`, `__stdio_common_vsprintf` | The library writes the text of a record. On Windows, the C runtime gives both functions as `__stdio_common_vsprintf`. |
-| `memset` | The library makes a block zero on Linux. The compiler makes it inline on Windows. |
+| `memset` | The library makes a block zero. On Windows, the library holds this function itself. |
+| `RtlMoveMemory`, `RtlFillMemory` | On Windows for x86-64, the library calls them for a long block. `memcpy` and `memset` do that from 512 bytes, and `memmove` from 65. |
+| `qsort` | The library puts the types in the order of their names, and the ranges of the shares in the order of their first index. It also sorts the blocks of an image to find 2 that overlap. |
 | `bcmp` | The compiler makes it of a compare of bytes for equality on Linux. |
 | `VirtualAlloc`, `VirtualFree`, `mmap`, `mprotect`, `munmap` | The os layer reserves, commits and releases memory. |
 | `LoadLibraryW`, `LoadLibraryExW`, `GetFullPathNameW`, `MultiByteToWideChar`, `wcschr`, `wcscpy`, `GetModuleHandleExW`, `GetProcAddress`, `FreeLibrary`, `dlopen`, `dlsym`, `dlclose` | The os layer opens the library of a backend or of a native module, finds a symbol in it, pins it, and closes it. On Windows it makes the path a wide string and finds a folder in it. |
@@ -1529,7 +1531,7 @@ A tool reads one entity with it, as an inspector reads its selection.
 The result is 1 when the entity holds the type, with the value copied, and 0 when the live entity lacks it.
 It is `BRIDGE_READ_OFF`, 2, with the value copied, for a toggle that is off.
 A tag copies no byte, and gives 1 or 0 as a value does. A singleton gives 1 once a module set it, and 0 before.
-It is `BRIDGE_READ_DEAD`, 3, with no byte copied, for a dead id other than 0.
+It is `BRIDGE_READ_DEAD`, 3, with no byte copied, for an id other than 0 that no entity has.
 Such an id was destroyed, is of an old generation, or was never handed out.
 
 The result is -1 only for a wrong call: an index past the list, or a type of `BRIDGE_MESSAGE`.
@@ -1736,6 +1738,9 @@ With other terms, for example after a reload: *Other terms*.
 
 A module of this world must declare each type that a husk of the image carries, with `BRIDGE_ON_DESTROY_KEEP`.
 Else Bridge refuses the image, for example after a reload or a load of other code under the same identity.
+
+A module can find a type in a phase, and then again in its `reload`. That `reload` gives the type a slot of its own.
+So Bridge refuses an image from before that reload: the module cannot find the type 2 times.
 
 An image does not hold the config of a module. If a module of this world states more `spawns`, the next barrier gives it the ids that lack.
 If it states fewer, or a smaller `changes`, the image can have more ids or changes than the module has room for. Then Bridge refuses it.
