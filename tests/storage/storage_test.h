@@ -119,6 +119,7 @@ int storage_test_weigh_switch(storage_test_t *t);
 
 enum storage_test_end storage_test_call_guards(storage_test_t *t);
 enum storage_test_end storage_test_undo(storage_test_t *t);
+enum storage_test_end storage_test_move(storage_test_t *t);
 enum storage_test_end storage_test_go_deep(storage_test_t *t);
 enum storage_test_end storage_test_measure(storage_test_t *t);
 enum storage_test_end storage_test_weigh(storage_test_t *t);
