@@ -17,24 +17,14 @@ static bool is_place_fit(const storage_t *r, uint32_t place, uint32_t len)
         && (uint64_t)place + len <= (uint64_t)w->columns + w->columns_len);
 }
 
-static void put_record(storage_t *r, const storage_type_t *type)
+static void put_heads(storage_t *r, const storage_type_t *type)
 {
-    bridge_list_record_t *record = (void *)(r->w->shared
-        + type->list_record);
-    bridge_list_field_t *field = (bridge_list_field_t *)(record + 1);
     uint32_t bits = r->w->direct + (uint32_t)(8ull * type->slot
         * r->bit_words);
 
     if (type->kept == BRIDGE_DIRECT_INDEXED)
         memcpy(r->w->shared + type->cells, &bits, 4);
-    if (!type->list_count)
-        return;
-    record->count = type->list_count;
-    record->cells = type->list_record + (uint32_t)sizeof(*record)
-        + type->list_count * (uint32_t)sizeof(*field);
-    for (uint32_t k = 0; k < type->list_count; k++)
-        field[k] = (bridge_list_field_t){ type->lists[k].at,
-            type->lists[k].item, type->lists[k].room, 0 };
+    storage_put_record(r, type);
 }
 
 static void read_direct(storage_t *r, image_in_t *in,
@@ -65,7 +55,7 @@ static void read_type(storage_t *r, image_in_t *in, storage_type_t *type)
     if (in->write) {
         type->cells = cells;
         type->list_record = record;
-        put_record(r, type);
+        put_heads(r, type);
     }
     if (type->kept == BRIDGE_DIRECT_INDEXED)
         read_direct(r, in, type);

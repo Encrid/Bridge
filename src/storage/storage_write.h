@@ -8,7 +8,7 @@
 
     #include "bridge_cut.h"
     #include "storage_list.h"
-    #include "storage_stamp.h"
+    #include "storage_open.h"
     #include "storage_tell.h"
     #include "storage_toggled.h"
     #include "storage_value.h"
@@ -51,14 +51,13 @@
         && is_written(r, ch))
         turn_on(r, index, ch->c->type);
     if (ch->op == CHANGE_ATTACH && is_written(r, ch))
-        to = get_value(r, index, ch->c->type);
+        to = open_value(r, index, ch->c->type);
     if (!to)
         return;
     if (ch->c->type->list_count)
         m->left[3] += storage_put_value(r, ch, value, to);
     else
         copy_bytes(r->w->shared + to, value, ch->size);
-    stamp_type(r, r->index[index].table, ch->c->type, r->w->ticks);
 }
 
 [[gnu::always_inline]] static inline void apply_resize(storage_t *r,

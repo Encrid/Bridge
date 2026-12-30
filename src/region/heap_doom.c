@@ -46,12 +46,3 @@ void heap_doom_type(heap_t *h, uint32_t type)
         }
     }
 }
-
-void heap_rekey(heap_t *h, uint32_t from, uint32_t to)
-{
-    h->edits++;
-    for (uint32_t i = 0; i < h->count; i++) {
-        if (h->blocks[i].type == from)
-            h->blocks[i].type = to;
-    }
-}

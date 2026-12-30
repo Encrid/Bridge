@@ -156,6 +156,15 @@ Each area has its own list, so the rules of 2 areas add their cuts in 2 places.
 | `phase_from_twice` | A config can map 1 name of a phase 2 times, and the first map holds. |
 | `validate_any` | A system with a write term can change each column with no warning. |
 | `convert_cells` | A reload leaves the cells of the lists of a value empty. |
+| `relay_list_moved` | A reload refuses a list when its item type has a new record, also one with the same component layout. |
+| `relay_list_relaid` | A reload keeps a list when its item type is laid out again. |
+| `relay_list_inner` | A reload takes the loss of a struct that holds a list. |
+| `found_queued` | A module can queue a change of a type that it found, and then declare the type another way. |
+| `convert_rooms` | A list that a reload adds to a row has the room 0. |
+| `convert_lone` | An entity whose type becomes a singleton gives it the cells of index 0. |
+| `convert_unmarked` | A reload writes the values of a moved type, and does not mark them as changed. |
+| `rekey_owner` | The blocks of a type that becomes a singleton stay those of the entity. |
+| `relay_lost_twice` | The refusal of a loss names a field for each item of an array. |
 | `gap_sum` | The next line of a fault that a gap held back gives the count of the records and not of the changes. |
 | `phase_takes` | A phase asks for a block and frees it. |
 | `barrier_takes` | A barrier asks for a block and frees it. |

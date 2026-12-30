@@ -172,6 +172,8 @@ void storage_seek_left(storage_t *r);
 [[nodiscard]] bool storage_take_list_cells(storage_t *r,
     storage_type_t *type, uint32_t count);
 
+void storage_put_record(storage_t *r, const storage_type_t *type);
+
 void storage_set_lists(storage_t *r, storage_type_t *type,
     const storage_lists_t *lists);
 
