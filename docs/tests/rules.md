@@ -19,7 +19,7 @@ So a run reaches each branch every time, and not by chance.
 Each seed of the part must tell each count, or the part fails. A count inside the branch that it asks for is silent when no seed reaches that branch.
 So `tests/shared/checks.py` fails for a count in a branch, and for one after a return that is no failure. It also fails for one that adds 1 to itself.
 
-The line `inputs: ` has 1 digest for each seed of the case. Each part whose seeds all give the same inputs also fails.
+The line `inputs: ` has 1 digest for each seed of the case, or for each fixed seed if the case gives none. Each part whose seeds all give the same inputs also fails.
 The digest holds no seed, no path and no time.
 
 Each fault of the list `false` runs 1 part, with a cut of the test build or with a false word. It must break the part.
@@ -51,8 +51,10 @@ Each fault of the list `false` runs 1 part, with a cut of the test build or with
 | `guarded` | The test build with no cut holds the parts of `refused`. It reads or writes no byte past a block of its heap, and no phase takes memory. | `guarded` |
 | `fenced` | The same claim, for the parts of `turned` and `stated`. Those of `memory` need calls of the system that fail, so they do not run there. | `fenced` |
 | `hedged` | The same claim, for the parts of `descriptor` and `statements`. | `hedged` |
-| `railed` | The same claim, for the parts of `retype` and `swaps`. | `railed` |
-| `walled` | The same claim, for the parts from `world` to `doom`. | `walled` |
+| `railed` | The same claim, for the first 5 parts of `retype`: from `reload` to `relisted`. | `railed` |
+| `fronted` | The same claim, for the last 2 parts of `retype`: `orders` and `olds`. | `fronted` |
+| `banked` | The same claim, for the parts of `swaps` and `world`. | `banked` |
+| `walled` | The same claim, for the parts from `filtered` to `doom`. | `walled` |
 | `moated` | The same claim, for the parts of `modules`, `phase` and `settings`. | `moated` |
 | `gated` | The same claim, for the parts of `peers` and `spoiled`. | `gated` |
 
@@ -118,7 +120,7 @@ A reservation of 1 GiB or more has memory only at its 2 ends, while a part asks 
 The part `workers` loads and unloads a split module 4 times. From the second time on, the blocks of the world have the same bytes after each unload.
 
 While a phase runs, that build counts each call of Bridge that takes a block, pages or a thread. A seed with such a call fails.
-So `guarded` and the 6 rules after it hold this claim for each part: a phase and its barriers take no memory. The program `rules` cannot count these calls.
+So `guarded` and the 8 rules after it hold this claim for each part: a phase and its barriers take no memory. The program `rules` cannot count these calls.
 
 Each part also holds the claims of the world. `tests/rules/rules_inputs_laws.c` and `tests/rules/rules_inputs_back.c` judge them in 1 place:
 

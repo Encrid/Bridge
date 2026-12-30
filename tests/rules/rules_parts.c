@@ -135,14 +135,16 @@ static const rules_part_t PARTS[] = {
     { "fenced", "fenced", FENCED_PARTS, .idle = true },
     { "hedged", "hedged", HEDGED_PARTS, .idle = true },
     { "railed", "railed", RAILED_PARTS, .idle = true },
+    { "fronted", "fronted", FRONTED_PARTS, .idle = true },
+    { "banked", "banked", BANKED_PARTS, .idle = true },
     { "walled", "walled", WALLED_PARTS, .idle = true },
     { "moated", "moated", MOATED_PARTS, .idle = true },
     { "gated", "gated", GATED_PARTS, .idle = true }
 };
 
 static_assert(sizeof(PARTS) / sizeof(*PARTS) == GUARDED_PARTS + FENCED_PARTS
-    + HEDGED_PARTS + RAILED_PARTS + WALLED_PARTS + MOATED_PARTS + GATED_PARTS
-    + CUTS_SHARES + RANGES);
+    + HEDGED_PARTS + RAILED_PARTS + FRONTED_PARTS + BANKED_PARTS + WALLED_PARTS
+    + MOATED_PARTS + GATED_PARTS + CUTS_SHARES + RANGES);
 
 uint32_t rules_list_parts(const rules_part_t **parts)
 {

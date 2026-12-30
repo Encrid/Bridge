@@ -18,7 +18,9 @@ constexpr int CUTS_WORDS = 15;
 constexpr uint32_t FENCED_FROM = GUARDED_PARTS;
 constexpr uint32_t HEDGED_FROM = FENCED_FROM + FENCED_PARTS;
 constexpr uint32_t RAILED_FROM = HEDGED_FROM + HEDGED_PARTS;
-constexpr uint32_t WALLED_FROM = RAILED_FROM + RAILED_PARTS;
+constexpr uint32_t FRONTED_FROM = RAILED_FROM + RAILED_PARTS;
+constexpr uint32_t BANKED_FROM = FRONTED_FROM + FRONTED_PARTS;
+constexpr uint32_t WALLED_FROM = BANKED_FROM + BANKED_PARTS;
 constexpr uint32_t MOATED_FROM = WALLED_FROM + WALLED_PARTS;
 constexpr uint32_t GATED_FROM = MOATED_FROM + MOATED_PARTS;
 
@@ -104,7 +106,7 @@ static bool has_flag(const char *words)
 /*
 ** Seed n is row n of the share, and a seed past the last starts again at the
 ** first. The rule of the run finds a fault with the cut. That it finds none in
-** the same build with no cut is the claim of guarded and the 6 rules after it.
+** the same build with no cut is the claim of guarded and the 8 rules after it.
 ** They run no part with a flag, so a row with one runs here with no cut too.
 ** A crash is no fault that a rule found: it makes the seed fail with the name of
 ** the cut, and the next seeds run. A run that passes its limit ends as a crash does, and
@@ -230,13 +232,25 @@ bool rules_hedged(rules_try_t *t)
     return (run_part(t, HEDGED_FROM, HEDGED_PARTS));
 }
 
-/* The same claim for the rules of a type that changes and of a reload. */
+/* The same claim for the first parts of a type that changes. */
 bool rules_railed(rules_try_t *t)
 {
     return (run_part(t, RAILED_FROM, RAILED_PARTS));
 }
 
-/* The same claim for the rules of the world. */
+/* The same claim for the last parts of a type that changes. */
+bool rules_fronted(rules_try_t *t)
+{
+    return (run_part(t, FRONTED_FROM, FRONTED_PARTS));
+}
+
+/* The same claim for the rules of a reload and of the world. */
+bool rules_banked(rules_try_t *t)
+{
+    return (run_part(t, BANKED_FROM, BANKED_PARTS));
+}
+
+/* The same claim for the parts from the filters to a doom. */
 bool rules_walled(rules_try_t *t)
 {
     return (run_part(t, WALLED_FROM, WALLED_PARTS));

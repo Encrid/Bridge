@@ -21,7 +21,7 @@ CASE_FORMS = (
     CASE + 'rows = [{ name = "a", in = "+env %s=1 run" }]\n', CASE + 'rows = [{ name = "a", in = "b", false = "+env %s=1" }]\n',
     CASE + 'script = [{ type = "+env %s=1 run" }]\n', CASE + 'helper = { stdin = "+env %s=1 run" }\n')
 ID_FORMS = ('uint64_t id', 'const uint64_t *ids, uint32_t count', 'const planted_t *given', 'bridge_world_t *w, planted_t given')
-RANGES = ('guarded', 'fenced', 'hedged', 'railed', 'walled', 'moated', 'gated')
+RANGES = ('guarded', 'fenced', 'hedged', 'railed', 'fronted', 'banked', 'walled', 'moated', 'gated')
 NEED_FORMS = {
     'in a branch': ('    if (seen)\n        rules_need("a", 1);\n', '    for (;;) {\n        if (seen\n            && 1) {\n            rules_need("a", 1);\n',
                     '    if (seen)\n        return (false);\n    else\n        rules_need("a",\n            seen);\n'),
