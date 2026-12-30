@@ -34,6 +34,7 @@ static const rules_entry_t WORLD_RULES[] = {
     { "guarded", rules_guarded },
     { "fenced", rules_fenced },
     { "hedged", rules_hedged },
+    { "railed", rules_railed },
     { "walled", rules_walled },
     { "moated", rules_moated },
     { "gated", rules_gated }

@@ -17,7 +17,8 @@ constexpr int CUTS_WORDS = 15;
 /* The first part of each range but the first one. */
 constexpr uint32_t FENCED_FROM = GUARDED_PARTS;
 constexpr uint32_t HEDGED_FROM = FENCED_FROM + FENCED_PARTS;
-constexpr uint32_t WALLED_FROM = HEDGED_FROM + HEDGED_PARTS;
+constexpr uint32_t RAILED_FROM = HEDGED_FROM + HEDGED_PARTS;
+constexpr uint32_t WALLED_FROM = RAILED_FROM + RAILED_PARTS;
 constexpr uint32_t MOATED_FROM = WALLED_FROM + WALLED_PARTS;
 constexpr uint32_t GATED_FROM = MOATED_FROM + MOATED_PARTS;
 
@@ -93,10 +94,10 @@ static bool has_ends(rules_try_t *t, const char *words)
 /*
 ** Seed n is row n of the share, and a seed past the last starts again at the
 ** first. The rule of the run finds a fault with the cut. That it finds none in
-** the same build with no cut is the claim of guarded and the 5 rules after it.
+** the same build with no cut is the claim of guarded and the 6 rules after it.
 ** A crash is no fault that a rule found: it makes the seed fail with the name of
 ** the cut, and the next seeds run. A run that passes its limit ends as a crash does, and
-** seed 1 of the first share makes 1 run pass it. With the flag none, no run has a cut. With patient
+** seed 1 of each share makes 1 run pass it. With the flag none, no run has a cut. With patient
 ** that run has its whole limit, with known each name is a cut, and with reached
 ** each run reaches what it says.
 */
@@ -114,7 +115,7 @@ static bool run_share(rules_try_t *t, uint32_t share)
     inputs_note_text(c->cut);
     last += t->seed == count;
     rules_need("the last cut of the share", last);
-    if (t->seed == 1 && !share && !has_ends(t, c->words))
+    if (t->seed == 1 && !has_ends(t, c->words))
         return (false);
     got = run_whole(c->words, none ? "none" : c->cut);
     if (got == 1)
@@ -211,6 +212,12 @@ bool rules_fenced(rules_try_t *t)
 bool rules_hedged(rules_try_t *t)
 {
     return (run_part(t, HEDGED_FROM, HEDGED_PARTS));
+}
+
+/* The same claim for the rules of a type that changes and of a reload. */
+bool rules_railed(rules_try_t *t)
+{
+    return (run_part(t, RAILED_FROM, RAILED_PARTS));
 }
 
 /* The same claim for the rules of the world. */

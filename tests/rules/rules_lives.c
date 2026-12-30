@@ -252,7 +252,8 @@ static bool judge_end(const lives_t *s, rules_try_t *t)
 /*
 ** Two more modules load last, and one of them can go before the world does. The
 ** end of the world shuts each module that is loaded down 1 time, and none that
-** went before: *bridge_destroy* of docs/extern/bridge.h.md.
+** went before: *bridge_destroy* of docs/extern/bridge.h.md. The module tells what
+** it kept in its memory, so no other world loads it here.
 */
 static bool end_world(lives_t *s, rules_rng_t *r, rules_try_t *t)
 {
@@ -262,6 +263,7 @@ static bool end_world(lives_t *s, rules_rng_t *r, rules_try_t *t)
     uint64_t doomed;
     bool ok = true;
 
+    inputs_meet(false);
     for (uint32_t i = 0; ok && i < 2; i++) {
         const plan_module_t m = { .identity = LAST[i], .file = FILES[i] };
         plan_t p = {};

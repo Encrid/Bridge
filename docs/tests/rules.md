@@ -34,23 +34,24 @@ Each fault of the list `false` runs 1 part, with a cut of the test build or with
 | `memory` | A call of the system that fails at any place is told, and the world stays as it was. | `swept`, `memory` |
 | `stated` | A config of the host is taken, or its first fault is told and there is no world. | `deployed`, `backed`, `ranges`, `budget`, `posed`, `unfit` |
 | `descriptor` | The descriptor of a type gives the layout that C gives, or it is refused. | `declare`, `worded` |
-| `statements` | A wrong word of a call of a module is refused, and its twin with no fault is taken. | `abi-fault`, `word`, `named`, `stated`, `terms`, `found` |
-| `retype` | A type that changes keeps each value that fits its new layout. | `reload`, `relay`, `relisted`, `moved`, `versions` |
+| `statements` | A wrong word of a call of a module is refused, and its twin with no fault is taken. | `abi-fault`, `word`, `stated`, `found` |
+| `retype` | A type that changes keeps each value that fits its new layout. | `reload`, `relay`, `relisted`, `moved`, `versions`, `orders`, `olds` |
 | `swaps` | A reload of a module or of a list is taken or refused as the model states. Each value that fits its new layout stays. | `swaps` |
-| `world` | After each barrier, the world, its lists and its records are those of a model of the calls. Only a write in place with no write term is told, with its system. | `world`, `called`, `stray`, `strayed`, `clone`, `alloc`, `cells`, `late`, `gaps` |
+| `world` | After each barrier, the world, its lists and its records are those of a model of the calls. Only a write in place with no write term is told, with its system. | `world`, `stray`, `strayed`, `clone`, `alloc`, `cells`, `late`, `gaps` |
 | `filtered` | A system walks the rows that its terms select. What it and the host read as changed is what changed. | `filtered`, `leads`, `match`, `aging`, `written`, `changes`, `counted` |
-| `room` | A change that finds no room, or that the module may not make, leaves its entity as it was. Each index, table and byte is free, held or in use as the docs state. | `room`, `full`, `grown`, `placed`, `emptied`, `tight`, `outgrown`, `staked` |
-| `unload` | An unload does with each type of its module what the policy states. The values, lists and references that stay are those of before. | `given`, `heir`, `leaves`, `posts`, `orphans`, `strips`, `unload-held`, `unload-policy` |
+| `room` | A change that finds no room, or that the module may not make, leaves its entity as it was. Each index, table and byte is free, held or in use as the docs state. | `room`, `full`, `grown`, `placed`, `emptied`, `tight`, `outgrown` |
+| `unload` | An unload does with each type of its module what the policy states. The values, lists and references that stay are those of before. | `given`, `heir`, `leaves`, `posts`, `strips`, `unload-held`, `unload-policy` |
 | `doom` | A barrier ends whatever the entities name. After it, no field of clear names a dead entity. A field of cascade names one only in a husk, or in an entity whose husk found no table. | `doom` |
-| `modules` | A module that loads, reloads, fails or goes leaves the modules, the ids and the memory of the model. | `load`, `lives`, `refail`, `reclone`, `churn`, `share`, `ranged`, `workers`, `usage`, `listed` |
-| `phase` | A phase runs each system 1 time, in the order of the pairs, of the accesses and of the registration. The answers give the records and the counts of the model. | `levels`, `answers`, `turns`, `slices`, `gone`, `chain`, `log`, `ring`, `mapped`, `barred` |
+| `modules` | A module that loads, reloads, fails or goes leaves the modules, the ids and the memory of the model. The lists give each term and each type as its module stated it. | `load`, `lives`, `reclone`, `churn`, `share`, `ranged`, `workers`, `usage`, `listed` |
+| `phase` | A phase runs each system 1 time, in the order of the pairs, of the accesses and of the registration. The answers give the records and the counts of the model. The change of a later slice comes after that of an earlier one. | `levels`, `answers`, `turns`, `slices`, `gone`, `chain`, `log`, `ring`, `mapped`, `barred` |
 | `settings` | A setting gives the bytes of the model, or 1 refusal. | `settings`, `filled` |
-| `peers` | A world that takes the images and the deltas of another is equal to it. | `delta`, `size`, `determinism`, `joined`, `failing`, `retyped`, `guest`, `remains`, `halted`, `brim`, `returned`, `shares`, `dropped`, `traces`, `sought` |
-| `spoiled` | An image or a delta with a wrong part, or of a world of another shape, is refused. Any other gives a valid world. | `spoiled`, `forged`, `crowded`, `older`, `systems`, `shape` |
+| `peers` | A world that takes the images and the deltas of another is equal to it. | `delta`, `size`, `determinism`, `joined`, `failing`, `retyped`, `guest`, `halted`, `brim`, `returned`, `dropped`, `sought` |
+| `spoiled` | An image or a delta with a wrong part, or of a world of another shape, is refused. Any other gives a valid world. | `spoiled`, `forged`, `crowded`, `older`, `shape` |
 | `cuts-first` to `cuts-sixth` | Each cut of `src/bridge/bridge_cuts.def` breaks the run of its rule. Row n of the table of the cuts is in 1 of the 6 rules, by n modulo 6, so no case is long. | The rule is its part. |
 | `guarded` | The test build with no cut holds the parts of `refused`. It reads or writes no byte past a block of its heap, and no phase takes memory. | `guarded` |
 | `fenced` | The same claim, for the parts of `turned` and `stated`. Those of `memory` need calls of the system that fail, so they do not run there. | `fenced` |
-| `hedged` | The same claim, for the parts from `declare` to `swaps`. | `hedged` |
+| `hedged` | The same claim, for the parts of `descriptor` and `statements`. | `hedged` |
+| `railed` | The same claim, for the parts of `retype` and `swaps`. | `railed` |
 | `walled` | The same claim, for the parts from `world` to `doom`. | `walled` |
 | `moated` | The same claim, for the parts of `modules`, `phase` and `settings`. | `moated` |
 | `gated` | The same claim, for the parts of `peers` and `spoiled`. | `gated` |
@@ -74,7 +75,7 @@ A run prints the first record of each text after `says: `. So the check of the m
 
 The part `relay` also gives old descriptions that no Bridge wrote: many types, many old names, and types that hold one another too deep.
 It compares the steps of the relay with the bytes of the set, and it measures no time. `docs/intern/bridge/bridge_work.c.md` tells what a step is.
-Only the test build counts steps, so the program `rules` always reads 0. The rule `hedged` runs `relay` in the test build with no cut, and holds this claim there.
+Only the test build counts steps, so the program `rules` always reads 0. The rule `railed` runs `relay` in the test build with no cut, and holds this claim there.
 
 The part `aging` needs a world that is older than 2^31 ticks. The test build moves the tick by 2^26 at each step: `docs/intern/bridge/bridge_ticks.c.md`.
 In the program `rules`, the tick passes one multiple of 2^29. The rule `walled` runs `aging` in the test build with all its seeds, and holds this claim there.
@@ -117,7 +118,7 @@ A reservation of 1 GiB or more has memory only at its 2 ends, while a part asks 
 The part `workers` loads and unloads a split module 4 times. From the second time on, the blocks of the world have the same bytes after each unload.
 
 While a phase runs, that build counts each call of Bridge that takes a block, pages or a thread. A seed with such a call fails.
-So `guarded` and the 5 rules after it hold this claim for each part: a phase and its barriers take no memory. The program `rules` cannot count these calls.
+So `guarded` and the 6 rules after it hold this claim for each part: a phase and its barriers take no memory. The program `rules` cannot count these calls.
 
 Each part also holds the claims of the world. `tests/rules/rules_inputs_laws.c` and `tests/rules/rules_inputs_back.c` judge them in 1 place:
 
@@ -129,10 +130,12 @@ Each part also holds the claims of the world. `tests/rules/rules_inputs_laws.c` 
 - A world also goes back to its first image before it ends. It runs its first phase 2 times from there. Both runs give the bytes and the answer of the first one. A reload starts this again: the first phase after the last reload runs again too. From the image before all reloads, both runs only give the same as each other, since the modules are others.
 - Right after each such way back, the world gives the image that it took. If its systems have other terms than there, 1 fact follows them: whether the set that leads has a row. The part `leads` computes it.
 - After each reload, a new world loads the last version of each module and takes the image of the world. It gives the same bytes and uses as much of each key of the budget. So nothing of an older version stays. `tests/rules/rules_inputs_peer.c` judges it.
+- After a refused reload that stops no module, that holds too. After each reload that a new world meets, the world then takes its own image, in the seeds that move their worlds.
+- With `track_changes`, a world takes an image before a reload. With the same types again, it gives a delta since that image, and a new world that takes both has the state of now. It refuses that image only if its modules state other terms or fewer spawns. A take between 2 reloads can hide a fault of the marks. So `inputs_be_calm` and seed 5 of each 8 make pairs of reloads with no take between them, and judge a single one at the end. `tests/rules/rules_inputs_since.c` judges it.
 - After such a reload, another world goes from the version before to this one, by a way where no module declares some of the types. The module finds them and gives them to an entity, or a value to a singleton, and then it does not name them. The world takes its own image, and a new world takes it too. `tests/rules/rules_inputs_orphan.c` judges it, for each module of the letter `t`: `tests/rules/rules_plan.h`.
 - In such a world, a singleton keeps each number of its value: before the reload, after it, and after its own image. After its type ended, one of the same name has no value. `tests/rules/rules_inputs_lone.c` judges it. The claim reads no value that a module can write itself: by a call of its init, its reload or an observer.
 
-The first 2 claims and the last 3 hold in each seed, and the others in 1 seed of 4. The other seeds run a world as a host does.
+The first 2 claims and the last 5 hold in each seed, and the others in 1 seed of 4. So does the own image after a reload. The other seeds run a world as a host does.
 The part goes on after that as if nothing had happened, so its own claims hold for a world that an image made.
 A part needs no such claim of its own.
 
@@ -153,7 +156,7 @@ A part that calls `inputs_stay` has no world that goes back. One that calls `inp
 
 | Parts | Call | Reason |
 | --- | --- | --- |
-| `aging`, `joined`, `guest`, `remains`, `size`, `spoiled`, `strayed` | `inputs_stay` | They judge the length or the bytes of a delta. An apply drops the marks of the rows, so the next delta is another one. |
+| `aging`, `joined`, `guest`, `size`, `spoiled`, `strayed` | `inputs_stay` | They judge the length or the bytes of a delta. An apply drops the marks of the rows, so the next delta is another one. |
 | The last world of `placed` | `inputs_stay` | It judges the bytes of the ids of a module in a delta. An apply makes each of these ids a new one. |
 | The second world of `refused` | `inputs_stay` | It is the twin of the first one, which does go back. So the twin shows that no step depends on that. |
 | `entered` | `inputs_stay` | It calls from other threads, which may not take an image. |
@@ -188,7 +191,9 @@ A part whose worlds reload states `RULES_RELOADS` in `tests/rules/rules_parts.c`
 
 A part that does more than its row states fails too. Only the seeds of the row decide that. More that comes from the seeds of a file, or from seeds past those of the row, is printed and fails nothing.
 
-Each part prints what became of its new worlds. They take the image, have a stopped module, cannot load a module so early, or lack a type. The worlds with orphans have a line of their own. Another line tells how many of these ways began, were judged, were refused as the page says, and had no rows. Then a line tells in how many of them a number of a singleton was compared, with no module or with a finder only. The next one gives the reason of each reload that began none.
+Each part prints what became of its new worlds. They take the image, have a stopped module, cannot load a module so early, or lack a type. The worlds with orphans and the refused reloads have a line of their own. A line tells how many deltas over reloads were judged.
+
+Another line tells how many of these ways began, were judged, were refused as the page says, and had no rows. Then a line tells in how many of them a number of a singleton was compared, with no module or with a finder only. The next one gives the reason of each reload that began none.
 
 Any other part that runs a phase must have a world that goes back, or it fails. It needs none only if each of its seeds that can go back calls `inputs_stay` before its first phase. Each part prints how often its worlds went back, went on by a delta, waited and ran again.
 The rules `world`, `filtered`, `room`, `unload`, `modules`, `phase` and `peers` fail if the worlds of all their parts together never did 1 of these 4.
@@ -199,6 +204,23 @@ Each part also prints how many worlds ran again from before their reloads, and h
 It prints too how many had other modules or types at their end than in their first image.
 
 Each part tells how many phases it ran. A part that runs none states `idle` in `tests/rules/rules_parts.c`, and any other part must run 1 or more.
+
+## A reload that is compared
+
+`olds` has a model of a part of a reload, and not of all of it. It runs a draw in 2 or 4 worlds and compares them: `tests/rules/rules_kept_olds.c` and `tests/rules/rules_olds_waits.c`.
+
+- The changes of a `shutdown` do what the same changes in a phase do.
+- A reload while changes wait does what a phase with no system and then the same reload do. A chain of observers that still waits after that refuses it.
+- A reload that its config alone refuses changes nothing, also while changes wait, and also for the last module of a list.
+- A `shutdown` that queues nothing never stops its module, also with few tables.
+- Refused reloads leave the use of the persistent arena as it was: `tests/rules/rules_olds_share.c`.
+- The world takes its own image after each reload, also when a `shutdown` named ids that nobody got.
+
+A model gives these results: `tests/rules/rules_olds_share.c` and `tests/rules/rules_kept_olds.c`.
+
+- Each entity that a `shutdown` let hold a reference lives with the names of the model, or goes.
+- After a reload that is taken, a module and each of its workers hold the ids of their `spawns`.
+- A config that accepts a loss which no row makes is refused.
 
 ## What a module sees
 
@@ -212,6 +234,11 @@ A part with such a record fails. `tests/modules/planned_see.c` and `tests/module
 - Each region of the spans begins where the one before it ends. The arena and the heap lie past the index, and apart.
 - After a barrier, the scratch arena is empty and all the room of changes is left.
 - After a barrier, the slot of an observer with no trigger is empty.
+- In a `shutdown`, the query of each system, the columns and the index of the entities give the same ids: `tests/modules/planned_ways.c`. A query can give none only after the record that its slot found no room.
+- The same holds after each change of an exclusive system that makes entities, also after a query found no room: `tests/modules/planned_grow.c`. There, each value is the one of its entity too.
+- An id that a system saw before gives the same row as a walk of all tables, or none. A `shutdown` after a load or a reload that failed asks it too. `tests/modules/planned_kept.c` keeps such ids.
+- `holders` gives no more entities than have a row. An instance that no barrier saw finds its share in the ranges that it owns.
+- 2 instances of 1 file share its memory. The older one gets its own plan back for its `shutdown`, and a `shutdown` with no plan fails its part.
 - The header tells the size and the storage of each type, and which types the module writes in place.
 - The settings are there in the first call, and gone after the first barrier.
 
