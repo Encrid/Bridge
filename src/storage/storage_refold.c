@@ -22,7 +22,7 @@ static void fold_in(storage_t *r, uint32_t index)
 static void retype(storage_t *r, uint32_t index, void *ctx)
 {
     const storage_move_t *move = ctx;
-    uint32_t to = move->to->kept == BRIDGE_SINGLETON ? 0 : index;
+    uint32_t to = carrier_of(move->to, index);
 
     fold_in(r, index);
     set_take(get_work(r, index), move->from->id);

@@ -1141,6 +1141,11 @@ With the heap full, an attach or a clone gets an empty list, and a `resize` chan
 Then the module fails at that barrier, and the record names `[budget] heap`: `docs/extern/bridge.h.md`, *Running out*.
 
 At a reload, each list field of the type must stay, with its item type and `N`. New list fields and moved ones are fine.
+The item type must keep its component layout. It can move to another storage layout, and an enum or a bitmask can get a constant more.
+
+An array of strings, or of structs that hold a list or a string at any depth, must not get shorter. A field whose type is such a struct must stay. `losses` cannot accept the loss of a list.
+
+A new list is empty in each row, and has the room `N` at once. It takes no room of the heap.
 
 | Not used | Why | The condition that brings it back |
 | --- | --- | --- |

@@ -14,7 +14,7 @@ It sets the cells past `high` to zero.
 | Function | Result |
 | --- | --- |
 | `is_place_fit` | Tells if a place of `len` bytes is inside the columns. |
-| `put_record` | Writes the head of the cells of a direct type and the list record of a type. |
+| `put_heads` | Writes the head of the cells of a direct type and the list record of a type. |
 | `read_direct` | Reads the bits and the cells of a direct type up to `high`. |
 | `read_type` | Reads the places and the cells of one type. |
 | `storage_restore_cells` | Reads the section 6. |

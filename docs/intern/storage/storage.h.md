@@ -261,7 +261,8 @@ How `storage_convert` ended.
 | `storage_set_refs` | Gives a type its list of references: `docs/intern/storage/storage_holders.c.md`, *Functions*. |
 | `storage_set_lists` | Gives a type its list fields: `docs/intern/storage/storage_lists.c.md`, *Functions*. |
 | `storage_find_list` | Finds the list field of a type at an offset: `docs/intern/storage/storage_lists.c.md`, *Functions*. |
-| `storage_take_list_cells` | Takes the cells of a type at its declaration: `docs/intern/storage/storage_lists.c.md`, *The cells*. |
+| `storage_take_list_cells` | Takes the cells of a type at its declaration: `docs/intern/storage/storage_list_cells.c.md`, *The cells*. |
+| `storage_put_record` | Writes what the block of the cells says about the fields: `docs/intern/storage/storage_list_cells.c.md`. |
 | `storage_read_list` | Answers `bridge_read_list`: `docs/intern/storage/storage_list_read.c.md`. It fills a `storage_list_view_t`: `items` and `room`. |
 | `storage_forget_fields` | Frees the references and lists of a type that goes: `docs/intern/storage/storage_lists.c.md`, *Functions*. |
 | `storage_room_refs` | Counts the room of references at a barrier: `docs/intern/storage/storage_refs.c.md`, *Functions*. |

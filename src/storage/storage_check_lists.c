@@ -8,14 +8,6 @@
 #include "storage_read.h"
 #include "storage_value.h"
 
-static uint64_t owner_at(const storage_t *r, const storage_type_t *type,
-    uint32_t e)
-{
-    if (type->kept == BRIDGE_SINGLETON)
-        return (0);
-    return ((uint64_t)r->index[e].generation << 32 | e);
-}
-
 static bool is_block_fit(storage_t *r, const storage_type_t *type,
     uint32_t e, uint32_t k)
 {
@@ -25,7 +17,7 @@ static bool is_block_fit(storage_t *r, const storage_type_t *type,
     heap_block_t *b = &h->blocks[i];
 
     if (i == h->count || b->at != cell->at || b->type != type->id
-        || b->owner != owner_at(r, type, e) || b->pad
+        || b->owner != id_of(r, carrier_of(type, e)) || b->pad
         || (uint64_t)cell->room * type->lists[k].item > b->len)
         return (false);
     b->pad = 1;
@@ -41,7 +33,7 @@ static bool is_cell_fit(storage_t *r, const storage_type_t *type,
     if (!value)
         return (!cell->at && !cell->room);
     if (!cell->at)
-        return (cell->room == type->lists[k].room);
+        return (cell->room == cell_of(&type->lists[k], 0, 0).room);
     return (is_block_fit(r, type, e, k));
 }
 

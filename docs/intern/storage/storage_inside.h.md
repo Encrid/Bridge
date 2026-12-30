@@ -162,7 +162,7 @@ A declared type, `struct storage_type`.
 | `ref_at`, `ref_count` | Its fields of clear and cascade: `docs/intern/storage/storage_ref.h.md`, *A place of a reference*. |
 | `keep_count` | Its fields that keep, listed in `ref_at` after the others. |
 | `lists`, `list_count` | Its list fields and strings: `docs/intern/storage/storage_lists.c.md`. |
-| `list_record`, `list_len` | Where the block of its cells is in the shared memory, and its bytes: `docs/intern/storage/storage_lists.c.md`, *The cells*. 0 for a type with no list. |
+| `list_record`, `list_len` | Where the block of its cells is in the shared memory, and its bytes: `docs/intern/storage/storage_list_cells.c.md`, *The cells*. 0 for a type with no list. |
 | `hearers` | A message type: the first observer that hears it: `docs/intern/storage/storage_message.c.md`. |
 
 ### storage_terms_t
@@ -299,3 +299,5 @@ The rows of components that storage writes again as other types: the storage `r`
 ## Functions
 
 The header declares `storage_seat_seed` and `storage_drop_seeds`: `docs/intern/storage/storage_seeded.c.md`.
+`id_of` gives the id of an index, with its generation now.
+`carrier_of` gives the index that holds the value and the list cells of a type: 0 for a singleton, else that of the entity.

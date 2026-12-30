@@ -21,7 +21,7 @@ The new block holds 0 after the items that move: `docs/intern/storage/storage_li
 | Function | Result |
 | --- | --- |
 | `storage_resize_gone` | Gives whether the entity of a resize is gone. It is gone when this barrier destroyed it or left it as it was. Else it is gone when `is_alive` of `src/storage/storage_tell.h` says dead, except for a singleton. A freed index has `DEAD` for its table, so an id of its next generation is dead too. |
-| `find_resized` | The offset of the value that the change names, or 0 when `storage_resize_gone` says it is gone. `apply_resize` of `src/storage/storage_write.h` already counted such a resize. This check keeps the read off a freed index, whatever that count says. |
+| `open_resized` | The offset of the value that the change names, marked as changed, or 0 when `storage_resize_gone` says it is gone. `apply_resize` of `src/storage/storage_write.h` already counted such a resize. This check keeps the read off a freed index, whatever that count says. |
 | `count_held` | How many items the old room really holds. |
 | `move_items` | Moves the items into the new room, and writes the head. 1 when no block was found. |
 | `storage_resize` | Applies one `resize`, and stamps the column of the list. 1 when no block was found. |

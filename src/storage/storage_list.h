@@ -38,6 +38,12 @@ static inline bridge_list_cell_t *get_list_cell(const storage_t *r,
         + at);
 }
 
+static inline bridge_list_cell_t cell_of(const storage_list_t *l,
+    uint32_t block, uint32_t room)
+{
+    return ((bridge_list_cell_t){ block, block ? room : l->room });
+}
+
 static inline list_head_t read_head(const list_at_t *at,
     const storage_list_t *l)
 {
@@ -61,17 +67,12 @@ static inline void write_head(const list_at_t *at, const storage_list_t *l,
     memcpy(at->r->w->shared + at->value + l->at, &row, sizeof(row));
     stamp_cells(at->r, type->id, 1);
     *get_list_cell(at->r, type, at->who.owner, (uint32_t)(l - type->lists))
-        = (bridge_list_cell_t){ head.at, head.room };
+        = cell_of(l, head.at, head.room);
 }
 
 static inline heap_owner_t owner_of(uint64_t id, const storage_type_t *type)
 {
     return ((heap_owner_t){ id, type->id });
-}
-
-static inline uint64_t id_of(const storage_t *r, uint32_t index)
-{
-    return ((uint64_t)r->index[index].generation << 32 | index);
 }
 
 void storage_clear_rest(const list_at_t *at, uint32_t block, uint32_t used,
@@ -87,7 +88,9 @@ void storage_doom_lists(storage_t *r, uint64_t id,
     const storage_type_t *type);
 
 void storage_carry_cells(storage_t *r, const storage_move_t *move,
-    uint32_t owner);
+    uint32_t index);
+
+void storage_carry_blocks(storage_t *r, const storage_move_t *move);
 
 void storage_doom_gone(storage_t *r, uint32_t index, const uint64_t *before,
     const uint64_t *after);
