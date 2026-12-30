@@ -18,7 +18,7 @@ why = "no world is there yet, and bridge_set_order has its own trials"
 [[group]]
 doc = "docs/extern/bridge.h.md"
 heading = "An image refused"
-count = 116
+count = 117
 why = "the rule spoiled gives each wrong image, and checks that the world stays as it was"
 
 [[group]]
@@ -54,7 +54,7 @@ why = "each one tells what an unload lost, and refuses nothing"
 [[group]]
 doc = "docs/extern/bridge.h.md"
 heading = "A phase"
-count = 20
+count = 21
 trial = "act-attach-slot"
 
 [[group]]
@@ -78,13 +78,13 @@ trial = "init-declare-grant"
 [[group]]
 doc = "docs/extern/bridge_abi.h.md"
 heading = "A description"
-count = 8
+count = 9
 trial = "act-describe"
 
 [[group]]
 doc = "docs/extern/bridge_abi.h.md"
 heading = "At a reload"
-count = 16
+count = 18
 trial = "again-status"
 
 [[group]]
@@ -128,9 +128,9 @@ why = "each goes the way back of a load; the rule memory refuses the memory"
 [[group]]
 doc = "docs/extern/bridge.h.md"
 heading = "A reload"
-rest = 4
+rest = 6
 trial = "again-status"
-why = "2 of them tell what a reload did, and refuse nothing; the rule memory refuses the memory; the parts deep and laid refuse the type with the old layout of a field"
+why = "2 of them tell what a reload did, and refuse nothing; the rule memory refuses the memory; the parts deep and laid refuse the type with the old layout of a field; the part olds judges the 2 of the changes that wait"
 
 [[group]]
 doc = "docs/extern/bridge_abi.h.md"
