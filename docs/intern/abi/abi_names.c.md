@@ -33,7 +33,7 @@ It gets the kind, the size, the alignment and the declared type in `named`.
 
 ## Who else declares a type
 
-`abi_say_others` writes the end of a refusal: ". It is also declared by", then the identity of each module.
+`abi_say_others` writes the end of a refusal: ". It is also used by", then the identity of each module.
 It names the loaded modules that hold the type. It passes over the module that the declaring module reloads, and every module that is regrouping.
 A new instance of the group that started before counts in place of its old one. It runs with the layout that it found or declared, so nobody changes that type after it.
 
