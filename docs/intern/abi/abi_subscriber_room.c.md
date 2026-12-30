@@ -18,6 +18,7 @@ The stem is the identity of the module with no version.
 The system also gets `named`, the index of its full name among the names of `[order]`: `docs/intern/schedule/schedule_names.c.md`.
 The list of an observer has a place for as many `bridge_trigger_t` as the spans of its module can hold.
 That is what the spans could publish of it: `docs/intern/abi/abi_system.c.md`, *The list of an observer*.
+It has 1 place or more: `abi_check_subscriber` comes first, and asks spans that hold the 8 owned ranges, which have 64 bytes.
 
 `abi_alloc_subscriber` points `stated_before` of the system to its bits, and `use` to its uses.
 The bits start on a word of 8 bytes, since a term and a pointer each take a multiple of 8 bytes. Two static assertions say so.

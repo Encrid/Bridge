@@ -21,6 +21,7 @@ This file states the marks of the section 8, the heap and the shares of the modu
 | Function | Result |
 | --- | --- |
 | `is_same_block` | Whether two blocks have the same place, length, owner and type. |
+| `holds_blocks` | Whether a mark and the heap have equal blocks, for the claim of a test build. |
 | `share_use` | Gives the bytes in use of the range `i` of a share, from its head and the place and length of the range. |
 | `module_use` | Gives the bytes in use of the range `i` of a module. |
 

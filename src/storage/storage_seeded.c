@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "bridge_cut.h"
 #include "storage_inside.h"
 
 static bool is_seat_free(const storage_t *r, const storage_type_t *type,
@@ -14,7 +15,8 @@ static bool is_seat_free(const storage_t *r, const storage_type_t *type,
     if (s->id >= r->type_room || r->types[s->id])
         return (false);
     if (type->kept == BRIDGE_SPARSE_SET)
-        return (s->slot < r->set_room && !r->set_type[s->slot]);
+        return (s->slot < r->set_room
+            && (!r->set_type[s->slot] || BRIDGE_CUT(seed_taken)));
     if (type->kept == BRIDGE_DIRECT_INDEXED)
         return (s->slot < r->direct_room && !r->direct_type[s->slot]);
     return (s->slot == type->slot);

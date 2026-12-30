@@ -23,7 +23,8 @@ bool abi_is_foreign(const module_t *m, const char *name)
 {
     size_t n = strlen(m->ns);
 
-    return (strncmp(name, m->ns, n) || name[n] != ':');
+    return (strncmp(name, m->ns, n) || (name[n] != ':'
+        && !BRIDGE_CUT(namespace_start)));
 }
 
 bool abi_find_type(void *ctx, const char *bare, schema_named_t *named)

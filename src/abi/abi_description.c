@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "abi_describe.h"
+#include "bridge_cut.h"
 
 static uint32_t put_text(describing_t *d, const char *text, uint32_t len)
 {
@@ -68,7 +69,8 @@ void abi_write_description(describing_t *d)
         + c->s.constant_count * (uint32_t)sizeof(bridge_constant_t);
     *dc = (bridge_declared_t){ .struct_size = sizeof(h),
         .name_len = (uint32_t)strlen(c->name),
-        .kind = c->kind, .size = c->size, .align = c->align,
+        .kind = BRIDGE_CUT(described_plain) ? BRIDGE_STRUCT : c->kind,
+        .size = c->size, .align = c->align,
         .desc_len = c->desc_len, .storage = c->storage,
         .on_destroy = c->on_destroy };
     dc->name = put_text(d, c->name, dc->name_len);

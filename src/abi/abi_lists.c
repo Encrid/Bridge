@@ -21,7 +21,8 @@ static void list_one(const schema_field_t *f, uint32_t at, void *ctx)
         return;
     }
     l->out[l->n++] = (storage_list_t){ at, f->item_size, f->room };
-    if (f->item == SCHEMA_STRUCT && abi_count_in(&item->s, BARRED))
+    if (f->item == SCHEMA_STRUCT && abi_count_in(&item->s, BARRED)
+        && !BRIDGE_CUT(items_nested))
         l->nested = true;
 }
 

@@ -17,6 +17,9 @@ Only a write term lets a system write items. Such a term on a type with lists st
 When a type has such a stamp since the last refresh, the refresh compares each of its blocks with the copy. A block that differs takes the new tick.
 When no type has such a stamp, the refresh reads no block.
 
+After each refresh, a test build claims that the list of the mark is the list of the heap. So no change of a block can miss `edits`.
+`heap_give_back` counts none, as the take of that block counted in the same call. `heap_doom_type` counts none, as the barrier that follows it counts 1 for each settle.
+
 ## Functions
 
 | Function | Result |

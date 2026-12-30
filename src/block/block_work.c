@@ -53,7 +53,8 @@ void block_join_work(bridge_world_t *w, module_t *m)
     m->linked = true;
     block_note_work(w, m);
     for (uint32_t i = 0; m->workers && i + 1u < m->split; i++) {
-        m->workers[i]->place = m->place + i + 1u;
+        m->workers[i]->place = m->place + (BRIDGE_CUT(slices_turned)
+            ? m->split - 1u - i : i + 1u);
         m->workers[i]->linked = true;
     }
 }
@@ -70,7 +71,8 @@ void block_take_place(bridge_world_t *w, module_t *n, const module_t *old)
     n->linked = true;
     block_note_work(w, n);
     for (uint32_t i = 0; n->workers && i + 1u < n->split; i++) {
-        n->workers[i]->place = n->place + i + 1u;
+        n->workers[i]->place = n->place + (BRIDGE_CUT(slices_turned)
+            ? n->split - 1u - i : i + 1u);
         n->workers[i]->linked = true;
         if (!BRIDGE_CUT(worker_short))
             block_note_work(w, n->workers[i]);

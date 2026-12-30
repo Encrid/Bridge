@@ -3,6 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bridge_cut.h"
 #include "schedule.h"
 
 static void list_due(schedule_pass_t *pass, const schedule_job_t *job)
@@ -52,7 +53,8 @@ void schedule_hand_job(schedule_pass_t *pass, schedule_job_t *job)
         return;
     list_due(pass, job);
     w->run_handed[pass->count] = job;
-    w->run_callers[pass->count] = job->m->pinned || job->pinned
+    w->run_callers[pass->count] = job->m->pinned
+        || (job->pinned && !BRIDGE_CUT(pinned_shared))
         || job->list[0]->exclusive;
     pass->count++;
     if (job->m->workers)

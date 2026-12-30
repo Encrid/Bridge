@@ -62,7 +62,7 @@ int abi_describe(void *ud, const uint64_t *at, uint64_t *r)
         return (0);
     size = abi_measure_description(d.c);
     r[0] = size < UINT32_MAX ? size : UINT32_MAX;
-    if (size > d.l.out_len)
+    if (size + BRIDGE_CUT(describe_exact) > d.l.out_len)
         return (0);
     d.base = d.m->priv;
     d.constants = d.l.out + (uint32_t)abi_get_constants_at(&d.c->s);

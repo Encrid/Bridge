@@ -52,7 +52,7 @@ void schedule_run_batch(schedule_pass_t *pass)
     pool_batch_t batch = { schedule_run_job, w->run_handed, w->run_callers,
         pass->count };
 
-    if (w->validate)
+    if (w->validate && !BRIDGE_CUT(validate_beside))
         pool_run_alone(&batch);
     else
         pool_run(w->pool, &batch);
