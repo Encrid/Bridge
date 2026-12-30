@@ -32,7 +32,7 @@ static int check_losses(const module_t *m, backend_err_t *err)
 {
     uint32_t i = 0;
 
-    while (i < m->loss_count && m->loss_rows[i])
+    while (i < m->loss_count && m->loss_rows[i].rows)
         i++;
     if (i == m->loss_count)
         return (0);

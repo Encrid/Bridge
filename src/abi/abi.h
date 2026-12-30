@@ -6,6 +6,7 @@
 #ifndef BRIDGE_SRC_ABI_H
     #define BRIDGE_SRC_ABI_H
 
+    #include "bridge_cut.h"
     #include "inside.h"
 
 typedef struct {
@@ -16,6 +17,12 @@ typedef struct {
     enum backend_type results[1];
     uint32_t result_count;
 } abi_entry_t;
+
+static inline storage_type_t *abi_rows_of(const declared_type_t *c)
+{
+    return (c->replaces && !BRIDGE_CUT(rows_of_new) ? c->replaces->type
+        : c->type);
+}
 
 int abi_check_name(module_t *m, const char *what, const char *name,
     uint32_t len);
@@ -72,6 +79,9 @@ int abi_queued(void *ud, const uint64_t *a, uint64_t *r);
 int abi_holders(void *ud, const uint64_t *a, uint64_t *r);
 
 int abi_clone(void *ud, const uint64_t *a, uint64_t *r);
+
+int abi_check_rows(module_t *m, const declared_type_t *c);
+void abi_count_losses(module_t *m);
 
 int abi_check_clone(module_t *m, const bridge_clone_t *c);
 

@@ -15,11 +15,13 @@ static void note_due(bridge_world_t *w, module_t *m)
         block_note_work(w, m);
 }
 
-static void note_told(bridge_world_t *w)
+void block_note_told(bridge_world_t *w)
 {
     module_t *k;
     bool due;
 
+    if (!w->work_told)
+        return;
     for (module_t *m = w->modules; m; m = m->next) {
         note_due(w, m);
         due = m->workers && BRIDGE_CUT(slice_takes);
@@ -39,8 +41,7 @@ void block_hand_out(bridge_world_t *w)
     module_t *m;
     uint32_t from;
 
-    if (w->work_told)
-        note_told(w);
+    block_note_told(w);
     m = w->work;
     while (m) {
         storage_hand_out(w->storage, m->ids, m->id_next);
@@ -67,7 +68,7 @@ static void refill_all(bridge_world_t *w, bool hold)
 void block_apply(bridge_world_t *w, bool hold)
 {
     block_hand_out(w);
-    storage_apply(w->storage);
+    storage_apply(w->storage, true);
     refill_all(w, hold);
     block_publish_all(w);
     storage_end_publish(w->storage);

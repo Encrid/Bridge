@@ -9,7 +9,7 @@ This file takes ids for the host as a module: `bridge_spawn`.
 It clears the refusal of the module, so a refusal of this call does not stay for its next call.
 Then `spawn_now` calls the entry of the module, `abi_spawn`, for each id.
 So the host uses the reserve of ids of the module, with the same checks.
-A module that a host names never has a lender: a reload discards the old instance, which alone borrows, before it returns.
+A module that a host names never has a lender: only the old instance borrows, and a reload ends that before it returns.
 `bridge_alloc` finds its module the same way: `docs/intern/bridge/bridge_alloc.c.md`.
 
 ## The refill

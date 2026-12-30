@@ -36,27 +36,34 @@ static int take_range(reloading_t *r, int64_t wants, uint64_t extra)
     return (0);
 }
 
-int reload_grow_share(reloading_t *r)
+static int grow_share(reloading_t *r)
 {
     const module_t *old = r->old;
-    int64_t had = old->persistent > 0 ? old->persistent : 0;
     int64_t wants = r->a->cfg.persistent > 0 ? r->a->cfg.persistent : 0;
     uint64_t share = module_round_share(wants);
     uint64_t extra = share > old->arena_share || BRIDGE_CUT(share_brought)
         ? share - old->arena_share : 0;
     bool same = BRIDGE_CUT(grow_share);
 
-    if (wants < had)
-        return (reload_refuse(r, "its persistent is %lld and a reload states "
-            "less, which a loaded module's share cannot become",
-            (long long)had));
     if (!extra | same)
         return (0);
     if (extra <= UINT32_MAX) {
         r->extra = (uint32_t)extra;
         grow_in_place(r);
     }
-    return (r->in_place ? 0 : take_range(r, wants, extra));
+    if (r->in_place || !take_range(r, wants, extra))
+        return (0);
+    r->extra = 0;
+    return (1);
+}
+
+int reload_grow_shares(reloading_t *reloads, uint32_t count)
+{
+    uint32_t i = 0;
+
+    while (i < count && !grow_share(&reloads[i]))
+        i++;
+    return (i < count);
 }
 
 void reload_give_back(reloading_t *r)
@@ -64,12 +71,12 @@ void reload_give_back(reloading_t *r)
     bridge_world_t *w = r->w;
     uint32_t end = r->last.at - w->arena + r->last.len;
 
-    if (r->in_place) {
+    if (r->in_place)
         region_give(&w->arena_space, end, r->extra);
-        return;
+    if (r->extra && !r->in_place) {
+        region_give(&w->arena_space, r->extra_at, r->extra);
+        w->arena_ranges--;
     }
-    if (!r->extra)
-        return;
-    region_give(&w->arena_space, r->extra_at, r->extra);
-    w->arena_ranges--;
+    r->extra = 0;
+    r->in_place = false;
 }

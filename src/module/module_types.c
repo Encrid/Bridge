@@ -36,6 +36,8 @@ void module_delete_type(bridge_world_t *w, declared_type_t *c, bool drops)
     drops &= !BRIDGE_CUT(strip_deleted);
     drop_rows(w, c, drops ? BRIDGE_STRIP : 0);
     storage_undeclare(w->storage, c->type);
+    if (c->replaces)
+        c->replaces->superseded = false;
     unlist_type(w, c);
     while (k < c->dep_count) {
         named = c->deps[k];

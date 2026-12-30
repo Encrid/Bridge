@@ -41,6 +41,7 @@ typedef struct {
 
 typedef struct {
     module_t *m;
+    const declared_type_t *type;
     uint32_t rows;
     storage_run_t *runs;
     uint32_t run_count;
@@ -80,7 +81,9 @@ const module_t *abi_find_rival(const module_t *o, const module_t *m,
 void abi_say_others(const module_t *m, const declared_type_t *c,
     abi_others_t *others);
 
-bool abi_accepts(module_t *m, const char *name, uint32_t rows);
+bool abi_accepts(module_t *m, const declared_type_t *type, const char *name,
+    uint32_t rows);
+
 
 uint32_t abi_walk_fields(const schema_t *s, uint32_t base,
     const field_walk_t *v);
@@ -103,6 +106,10 @@ int abi_relay_list(relaying_t *l, const relay_at_t *at,
 
 const declared_type_t *abi_find_holder(const module_t *m,
     const declared_type_t *c, const module_t **by);
+
+void abi_forget_runs(declared_type_t *c);
+
+int abi_refuse_lost(module_t *m, const declared_type_t *was, uint32_t rows);
 
 int abi_check_move(module_t *m, const declared_type_t *c,
     enum bridge_storage kept);

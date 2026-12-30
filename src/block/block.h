@@ -66,6 +66,7 @@ void block_drain(bridge_world_t *w, module_t *m);
 void block_send_line(bridge_world_t *w, const module_t *m, uint32_t at,
     log_fault_t *f);
 
+void block_note_told(bridge_world_t *w);
 void block_hand_out(bridge_world_t *w);
 
 void block_apply(bridge_world_t *w, bool hold);
@@ -73,6 +74,7 @@ void block_apply(bridge_world_t *w, bool hold);
 void block_barrier(bridge_world_t *w);
 void block_barrier_once(bridge_world_t *w);
 void block_barrier_passes(bridge_world_t *w);
+bool block_has_queued(const bridge_world_t *w);
 
 void block_publish_all(bridge_world_t *w);
 
@@ -89,6 +91,9 @@ void block_take_place(bridge_world_t *w, module_t *n, const module_t *old);
 module_t *block_sort_list(module_t *list);
 
 void block_sort_work(bridge_world_t *w);
+
+[[nodiscard]] void *block_column_fit(bridge_world_t *w, void *ptr,
+    uint32_t old_size, uint32_t new_size);
 
 [[nodiscard]] void *block_column_regrow(bridge_world_t *w, void *ptr,
     uint32_t old_size, uint32_t new_size);

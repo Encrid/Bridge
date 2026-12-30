@@ -69,7 +69,7 @@ A destroy that the module may not do counts the same way: `src/storage/storage_s
 | Function | Result |
 | --- | --- |
 | `finish_barrier` | Ends a barrier once its observers ran: no observer pending, the failure budgets settled, each log drained, the work list kept, and the barrier counted. |
-| `has_queued` | Gives whether a module on the work list has a change in its queue. |
+| `block_has_queued` | Gives whether a module on the work list has a change in its queue. |
 | `block_barrier_once` | Runs one pass of a barrier, with the steps of *The steps of a barrier*. While a host listens, a trace begin comes before them and a trace end after. |
 | `block_barrier_passes` | Runs the passes after the first one, by the rules of *Passes*. |
 | `block_barrier` | Runs a barrier, and runs it again by the rules of *Passes*. |

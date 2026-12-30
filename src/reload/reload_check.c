@@ -6,6 +6,7 @@
 #include <stdarg.h>
 #include <stdio.h>
 
+#include "bridge_inside.h"
 #include "reload.h"
 
 int reload_refuse(const reloading_t *r, const char *format, ...)
@@ -20,12 +21,32 @@ int reload_refuse(const reloading_t *r, const char *format, ...)
     return (1);
 }
 
+int reload_check_stop(const reloading_t *reloads, uint32_t count)
+{
+    bridge_world_t *w = reloads->w;
+    uint32_t i = 0;
+
+    while (i + 1 < count && !bridge_is_repair(w, reloads[i].a->cfg.identity))
+        i++;
+    return (bridge_check_call(w, reloads[i].a->cfg.identity));
+}
+
+static int check_share(const reloading_t *r)
+{
+    const int64_t had = r->old->persistent;
+
+    if (had <= 0 || r->a->cfg.persistent >= had)
+        return (0);
+    return (reload_refuse(r, "its persistent is %lld and a reload states "
+        "less, which a loaded module's share cannot become", (long long)had));
+}
+
 int reload_check(reloading_t *r)
 {
     module_check_t k = { r->w, r->a };
     const char *id = r->a->cfg.identity;
 
-    if (bridge_check_call(r->w, id) || module_check(&k))
+    if (module_check(&k))
         return (1);
     r->on = k.on;
     r->demands = k.demands;
@@ -40,5 +61,5 @@ int reload_check(reloading_t *r)
     if (r->on != r->old->on)
         return (reload_refuse(r, "it runs on backend '%s' and a reload does "
             "not move it to '%s'", r->old->on->name, r->on->name));
-    return (0);
+    return (check_share(r));
 }

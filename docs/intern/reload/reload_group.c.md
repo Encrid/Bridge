@@ -18,12 +18,17 @@ A member that started keeps the types that it declared or found. Its old names i
 ## The order of the steps
 
 1. It puts the members in the order of their load, validates each one and marks each old as regrouping. Then it puts the finders last.
-2. It grows, records and starts each new instance beside its old.
-3. It checks the schedule once, for the whole list.
-4. It moves the rows once, for every changed type of the list.
-5. It ends each old instance, and each new one takes over, at a single barrier.
+2. It grows the share of each member. Then it applies what waits: `docs/intern/reload/reload_waiting.c.md`.
+3. It records and starts each new instance beside its old.
+4. It checks the schedule once, for the whole list.
+5. It tries the move of the rows once, for every changed type of the list.
+6. It ends each old instance, and then moves the rows: `docs/intern/reload/reload_rows.c.md`, *The order around the shutdown*.
+7. Each new instance takes the place of its old one, at a single barrier.
 
-A failure before the barrier undoes every new instance, clears the marks, and keeps every old.
+A failure before step 6 undoes every new instance, gives the growth of each share back, clears the marks, and keeps every old.
+A failure in step 6 undoes them too, and stops every module of the list. A barrier follows, as after such a reload of 1 module.
+A stopped world takes the list if it has the module that stopped it. Then step 7 lets the world run again, before the barrier.
+
 Then `group_fail` builds the schedule again, so each level is the level of the last schedule without the new instances.
 A refused build, or a move of rows that failed after a build, leaves other levels, and the next phase would run them.
 
@@ -37,8 +42,8 @@ A member whose `reload` failed gets no `shutdown`, so only this step gives its l
 
 | Function | Result |
 | --- | --- |
-| `undo_member` | Drops one member's new instance with `reload_undo`, and unparks the systems of its old. |
 | `validate_group` | Checks each member. Refuses a non-side-by-side module, or a module that 2 members name. Marks each old as regrouping, and gives the members their last order. |
-| `start_members` | Grows, records and starts each new instance beside its old. At the first start that fails, it gives the lines of that instance to the sink, refuses the member and undoes it. Gives how many started. |
-| `group_fail` | Undoes the started members, clears every mark, builds the schedule again, frees the list, and gives 1. |
-| `bridge_reload_group_now` | Validates, starts, checks the schedule, moves the rows, then commits at one barrier. |
+| `start_members` | Records and starts each new instance beside its old. At the first start that fails, it gives the lines of that instance to the sink, refuses the member and undoes it. Gives how many started. |
+| `group_fail` | Undoes the started members, clears every mark, builds the schedule again, frees the list, and gives 1. If the old instances ended, it runs a barrier. |
+| `commit` | Checks the schedule, moves the rows, and puts each new instance in its place. 1, with a record, if one of these fails. |
+| `bridge_reload_group_now` | Validates, starts and commits the list, at one barrier. |

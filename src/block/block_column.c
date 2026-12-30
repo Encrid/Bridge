@@ -33,7 +33,7 @@ static bool resize_in_place(bridge_world_t *w, void *ptr, uint32_t had,
     return (region_grow(&w->column_space, at, had, want));
 }
 
-void *block_column_regrow(bridge_world_t *w, void *ptr, uint32_t old_size,
+void *block_column_fit(bridge_world_t *w, void *ptr, uint32_t old_size,
     uint32_t new_size)
 {
     uint8_t *base = w->shared + w->columns;
@@ -45,9 +45,17 @@ void *block_column_regrow(bridge_world_t *w, void *ptr, uint32_t old_size,
         return (ptr);
     if (!region_take(&w->column_space, want, &to))
         return (nullptr);
-    if (ptr) {
-        memcpy(base + to, ptr, had);
+    if (ptr)
         region_give(&w->column_space, (uint32_t)((uint8_t *)ptr - base), had);
-    }
     return (base + to);
+}
+
+void *block_column_regrow(bridge_world_t *w, void *ptr, uint32_t old_size,
+    uint32_t new_size)
+{
+    void *to = block_column_fit(w, ptr, old_size, new_size);
+
+    if (to && ptr && to != ptr)
+        memcpy(to, ptr, round_up(old_size));
+    return (to);
 }

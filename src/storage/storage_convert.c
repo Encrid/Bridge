@@ -7,9 +7,9 @@
 #include <string.h>
 
 #include "bridge_cut.h"
-#include "storage_convert.h"
 #include "storage_forget.h"
 #include "storage_list.h"
+#include "storage_moving.h"
 #include "storage_open.h"
 #include "storage_place.h"
 #include "storage_toggled.h"
@@ -93,22 +93,10 @@ static void convert_all(const convert_t *c)
     storage_doom(r);
 }
 
-enum storage_moved storage_convert(storage_t *r, const storage_move_t *moves,
-    uint32_t count)
+enum storage_moved storage_convert(storage_moving_t *v)
 {
-    convert_t c = { r, moves, count, nullptr, nullptr };
-    enum storage_moved moved;
-    size_t total = 0;
-
-    for (uint32_t k = 0; k < count; k++)
-        total += moves[k].from->size;
-    c.had = malloc(count * sizeof(*c.had) + total);
-    if (!c.had)
-        return (STORAGE_NO_MEMORY);
-    c.was = (uint8_t *)(c.had + count);
-    moved = storage_fold_moves(&c);
-    if (moved == STORAGE_MOVED)
-        convert_all(&c);
-    free(c.had);
-    return (moved);
+    if (!storage_fold_moves(v, false))
+        return (STORAGE_NO_ROOM);
+    convert_all(&v->c);
+    return (STORAGE_MOVED);
 }

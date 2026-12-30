@@ -5,72 +5,55 @@
 */
 #include <stdlib.h>
 
+#include "bridge_cut.h"
 #include "reload.h"
 
-void reload_set_move(const declared_type_t *c, storage_move_t *move,
-    storage_run_t *whole)
+static int try_rows(reloading_t *reloads, const reload_rows_t *v)
 {
-    const declared_type_t *was = c->replaces;
-    uint32_t size = c->size < was->size ? c->size : was->size;
-
-    *whole = (storage_run_t){ 0, 0, size };
-    *move = (storage_move_t){ was->type, c->type, whole, 1 };
-    if (!was->runs)
-        return;
-    move->runs = was->runs;
-    move->run_count = was->run_count;
+    if (!v->total || BRIDGE_CUT(reload_untried))
+        return (0);
+    return (reload_refuse_move(reloads, storage_try_moves(v->moving),
+        v->total));
 }
 
-static enum storage_moved move_all(reloading_t *r, uint32_t count)
+static int make_rows(reloading_t *reloads, const reload_rows_t *v, bool beside)
 {
-    const module_t *n = r->n;
-    storage_move_t *moves = calloc(count, sizeof(*moves));
-    storage_run_t *whole = calloc(count, sizeof(*whole));
-    enum storage_moved moved = STORAGE_NO_MEMORY;
-    uint32_t k = 0;
+    backend_err_t err;
 
-    for (uint32_t i = 0; moves && whole && i < n->declared_count; i++) {
-        if (n->declared[i]->replaces)
-            reload_set_move(n->declared[i], &moves[k], &whole[k]);
-        k += n->declared[i]->replaces != nullptr;
-    }
-    if (moves && whole)
-        moved = storage_convert(r->w->storage, moves, count);
-    free(moves);
-    free(whole);
-    return (moved);
-}
-
-int reload_refuse_move(reloading_t *r, enum storage_moved moved,
-    uint32_t count)
-{
-    const bridge_world_t *w = r->w;
-
-    if (moved == STORAGE_NO_MEMORY)
-        return (module_fail(&r->err, "out of memory: there was none to "
-            "carry across the values of what it keeps another way, %u of "
-            "its components", count));
-    return (module_fail(&r->err, "what it keeps another way, %u of its "
-        "components, could not be moved: [budget] tables of %u, [budget] "
-        "columns of %u bytes or [budget] references of %u has no room for "
-        "the rows where they are to go, while they are still where they were",
-        count, w->tables, w->columns_len, w->references));
-}
-
-int reload_move_rows(reloading_t *r)
-{
-    module_t *n = r->n;
-    enum storage_moved moved = STORAGE_MOVED;
-    uint32_t count = 0;
-
-    if (reload_check_left(r, 1, &r->err))
+    if (!v->total || !reload_refuse_move(reloads, storage_convert(v->moving),
+        v->total))
+        return (0);
+    if (!beside)
         return (1);
-    for (uint32_t i = 0; i < n->declared_count; i++)
-        count += n->declared[i]->replaces != nullptr;
-    if (count)
-        moved = move_all(r, count);
-    if (moved != STORAGE_MOVED)
-        return (reload_refuse_move(r, moved, count));
-    reload_settle(r->w, n);
-    return (0);
+    err = reloads->err;
+    return (reload_blame_end(reloads, err.text));
+}
+
+static int move_rows(reloading_t *reloads, uint32_t count, reload_rows_t *v)
+{
+    bool beside = !reloads->ended;
+
+    if (reload_open_rows(reloads, count, v))
+        return (1);
+    if (beside && BRIDGE_CUT(reload_moves_first))
+        return (make_rows(reloads, v, false)
+            || reload_end_olds(reloads, count));
+    if (beside && (try_rows(reloads, v) || reload_end_olds(reloads, count)))
+        return (1);
+    return (make_rows(reloads, v, beside));
+}
+
+int reload_move_rows(reloading_t *reloads, uint32_t count)
+{
+    reload_rows_t v = {};
+    int failed = reload_check_left(reloads, count, &reloads->err);
+
+    if (!failed)
+        failed = move_rows(reloads, count, &v);
+    storage_close_moves(v.moving);
+    free(v.moves);
+    free(v.whole);
+    for (uint32_t i = 0; !failed && i < count; i++)
+        reload_settle(reloads[i].w, reloads[i].n);
+    return (failed);
 }

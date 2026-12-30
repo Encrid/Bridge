@@ -5,7 +5,7 @@ This file grows the persistent share of a module at a reload, and gives the grow
 ## A share that a reload grows
 
 A reload can change a budget of a module, and `persistent` only upwards.
-A reload that states less is refused: what the module allocated is in its share, and stays there while the module is loaded.
+`src/reload/reload_check.c` refuses a reload that states less: what the module allocated is in its share, and stays there while the module is loaded.
 A reload whose `persistent` rounds up to the same share changes nothing: the same `persistent`, or one more within the same 8 bytes.
 A reload that states more adds bytes, so that the share becomes the new `persistent` rounded up to a multiple of 8.
 
@@ -23,6 +23,8 @@ Before `take_range` takes a range, it gets room in the list of gaps, as a load d
 So to give a range back never asks for memory.
 
 If no free piece of the arena holds the added bytes, the reload is refused, and the record tells what is left.
+Each member of a list grows before the barrier of the changes that wait, so this refusal changes nothing.
+The barrier can move `alloc` of the module to its last range, but it takes no range. So the growth is right after it too.
 The added bytes are computed in 64 bits, so a `persistent` past 32 bits is refused this way, and is never cut.
 
 ## Functions
@@ -31,5 +33,6 @@ The added bytes are computed in 64 bits, so a `persistent` past 32 bits is refus
 | --- | --- |
 | `grow_in_place` | Grows the last range of the module where it is, if the module allocates from it and the bytes after it are free. |
 | `take_range` | Takes one more range of the persistent arena for the added bytes. 1, with a record, if it gets no memory, or the arena has no room. |
-| `reload_grow_share` | Grows the share of the module to what the reload states: the last range where it is, or a range more. 1, with a record, if refused. |
-| `reload_give_back` | Gives back what `reload_grow_share` added, if it added anything. |
+| `grow_share` | Grows the share of the module to what the reload states: the last range where it is, or a range more. 1, with a record, if refused. |
+| `reload_grow_shares` | Grows the share of each member of a list. 1 at the first one that is refused, and the caller gives the others back. |
+| `reload_give_back` | Gives back what `reload_grow_shares` added to 1 member. A second call finds nothing to give. |

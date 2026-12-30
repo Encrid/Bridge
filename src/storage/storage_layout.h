@@ -9,6 +9,7 @@
     #include <string.h>
 
     #include "bits.h"
+    #include "bridge_cut.h"
     #include "storage_bytes.h"
     #include "storage_reach.h"
     #include "storage_table.h"
@@ -74,7 +75,26 @@ static inline uint8_t *take_block(storage_t *r, uint32_t t, uint32_t room,
     *len = lay_out(r, get_set(r, t), room);
     if (*len > INT32_MAX)
         return (nullptr);
+    if (r->plans)
+        return (block_column_fit(w, was, tab->block_len, (uint32_t)*len));
     return (block_column_regrow(w, was, tab->block_len, (uint32_t)*len));
+}
+
+static inline uint8_t *take_longer(storage_t *r, uint32_t t, uint32_t *room,
+    uint64_t *len)
+{
+    const table_t *tab = &r->tables[t];
+    uint64_t longer = (uint64_t)tab->room * r->w->table_growth / 100;
+    uint32_t asked = *room;
+    uint8_t *block;
+
+    if (asked < longer && !BRIDGE_CUT(grow_exact))
+        *room = longer < UINT32_MAX ? (uint32_t)longer : UINT32_MAX;
+    block = take_block(r, t, *room, len);
+    if (block || *room == asked)
+        return (block);
+    *room = asked;
+    return (take_block(r, t, asked, len));
 }
 
 #endif

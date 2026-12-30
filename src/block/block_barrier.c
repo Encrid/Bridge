@@ -39,7 +39,7 @@ void block_barrier_once(bridge_world_t *w)
         schedule_trace_barrier(w, BRIDGE_TRACE_END);
 }
 
-static bool has_queued(const bridge_world_t *w)
+bool block_has_queued(const bridge_world_t *w)
 {
     const module_t *m = w->work;
 
@@ -53,7 +53,7 @@ void block_barrier_passes(bridge_world_t *w)
     bool short_ = BRIDGE_CUT(chain_passes);
     uint32_t passes = 1 + short_;
 
-    while (passes < w->observer_passes && has_queued(w)) {
+    while (passes < w->observer_passes && block_has_queued(w)) {
         block_barrier_once(w);
         passes++;
     }

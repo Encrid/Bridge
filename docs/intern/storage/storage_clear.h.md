@@ -5,7 +5,7 @@ This header clears the tables that an image does not hold, for `docs/intern/stor
 ## The tables that were never used
 
 The time of an apply follows the tables that the world used, and not `[budget] tables`.
-`table_high` falls only in an apply and in `storage_put_back`, and both clear each table that they give up. So a table at or past `table_high` is clear.
+`table_high` falls only in an apply, which clears each table that it gives up. So a table at or past `table_high` is clear.
 The test build claims it at the end of a clear, and when `take_table_id` gives such a table. A table that is still `touched` would not come into `dirty`.
 
 An apply can fail after it wrote some tables. So `storage_restore_tables` raises `table_high` before it writes. The apply that puts the world back then clears them all.

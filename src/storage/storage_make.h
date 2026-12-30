@@ -45,7 +45,8 @@ static inline uint32_t take_table_id(storage_t *r)
 static inline void open_table(storage_t *r, uint32_t t, uint32_t slot,
     const uint64_t *set)
 {
-    r->w->layout_moved |= r->tables[t].touched;
+    if (!r->plans)
+        r->w->layout_moved |= r->tables[t].touched;
     r->tables[t] = (table_t){ .live = true, .touched = r->tables[t].touched };
     if (slot < r->set_room) {
         r->tables[t].set = slot + 1;
@@ -70,7 +71,8 @@ static inline void free_table(storage_t *r, uint32_t t)
     if (tab->named)
         unname_table(r, t);
     unlist_table(r, t);
-    memset(get_columns(r, t), 0, 4u * r->type_room);
+    if (!r->plans)
+        memset(get_columns(r, t), 0, 4u * r->type_room);
     forget_marks(r, t);
     touch(r, t, true);
     if (tab->set)

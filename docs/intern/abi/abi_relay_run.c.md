@@ -28,7 +28,8 @@ Bridge does not drop data on its own account in a reload.
 A field that the new struct does not have was removed by whoever edited the struct, and the record tells what went.
 
 A loss counts only if a row holds the type.
-`abi_accepts` records each accepted loss that the reload makes, in `loss_rows`: the rows plus one.
+`abi_accepts` records each accepted loss that the reload makes, in `loss_rows`: its type, and the rows plus one.
+A loss that no row makes yet is in `lost` too, because the `shutdown` of the old instance can still give the type a row.
 `src/module/module_start.c` refuses a loss that is accepted and not made, so that a list does not stay from one reload to the next.
 `abi_say_lost` writes each loss that is not accepted into `lost`, until `lost` is full.
 
@@ -39,6 +40,8 @@ Each item of an array of structs loses the same field, so a name that `lost` hol
 
 | Function | Result |
 | --- | --- |
-| `abi_accepts` | Whether the reload accepts the loss named `name`. If it does, records how many rows lose something under that name. |
+| `abi_accepts` | Whether the reload accepts the loss named `name`. If it does, records the type and its rows in `loss_rows`. |
+| `abi_forget_runs` | Frees the runs and the text of the losses of a type. |
 | `abi_add_run` | Records a run of bytes carried over, or marks the relay short of memory. |
-| `abi_say_lost` | Records by name what has no place in what the type becomes, unless no row holds the type or the reload accepts the loss. |
+| `is_said` | Whether `lost` holds a name, up to its last quote. Each name begins with the type and its colon, which no field has, so each hit starts at a first quote. |
+| `abi_say_lost` | Records by name what has no place in what the type becomes, unless the reload accepts the loss. |

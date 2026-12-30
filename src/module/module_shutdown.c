@@ -3,6 +3,7 @@
 **
 ** Under the GNU Affero General Public License, version 3 only: see license.
 */
+#include "bridge_cut.h"
 #include "module.h"
 
 static void call_shutdown(bridge_world_t *w, module_t *m)
@@ -21,7 +22,7 @@ void module_shut_down(bridge_world_t *w, module_t *m)
     if (m->instance)
         call_shutdown(w, m);
     block_hand_out(w);
-    storage_apply(w->storage);
+    storage_apply(w->storage, BRIDGE_CUT(shutdown_dooms));
     block_drain(w, m);
 }
 
