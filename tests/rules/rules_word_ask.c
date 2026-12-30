@@ -59,21 +59,33 @@ void word_make_copy(word_plan_t *q, rules_rng_t *r)
         abi_blob(&q->p, &id, sizeof(id)), ROOM }, 5);
 }
 
+/* 2048 items of 2 bytes have the room of the whole heap. */
 void word_make_resize(word_plan_t *q, rules_rng_t *r)
 {
-    spawn(q, r, 1u << WORD_LIST | 1u << WORD_MUTE);
+    spawn(q, r, 1u << WORD_LIST | 1u << WORD_MUTE | 1u << WORD_NOTE);
     word_add(q, 1, (int64_t[4]){ ABI_ATTACH, ABI_LAST_ID, q->slot[WORD_LIST],
         (int64_t)BRIDGE_ZEROED }, 4);
     word_add(q, 1, (int64_t[7]){ ABI_RESIZE, sizeof(bridge_resize_t),
         q->slot[WORD_LIST], ABI_LAST_ID, ABI_LAST_HIGH, 0,
-        1 + rules_below(r, 64) }, 7);
+        rules_below(r, 2) ? 2048 : 1 + rules_below(r, 64) }, 7);
+}
+
+/* The holders by a type with a reference, or by one that has none. */
+static void hold(word_plan_t *q, rules_rng_t *r, enum word_type type)
+{
+    spawn(q, r, 1u << type);
+    word_add(q, 1, (int64_t[7]){ ABI_HOLDERS, sizeof(bridge_holders_t),
+        q->slot[type], ABI_LAST_ID, ABI_LAST_HIGH, ROOM, ROOM_LEN }, 7);
 }
 
 void word_make_holders(word_plan_t *q, rules_rng_t *r)
 {
-    spawn(q, r, 1u << WORD_REF);
-    word_add(q, 1, (int64_t[7]){ ABI_HOLDERS, sizeof(bridge_holders_t),
-        q->slot[WORD_REF], ABI_LAST_ID, ABI_LAST_HIGH, ROOM, ROOM_LEN }, 7);
+    hold(q, r, WORD_REF);
+}
+
+void word_make_unheld(word_plan_t *q, rules_rng_t *r)
+{
+    hold(q, r, WORD_POS);
 }
 
 void word_make_queued(word_plan_t *q, rules_rng_t *r)

@@ -7,7 +7,7 @@
 
 #include "rules_abi.h"
 
-static const char ABI_ALSO[] = ". It is also declared by 'plan:anchor@0.1.0'";
+static const char ABI_ALSO[] = ". It is also used by 'plan:anchor@0.1.0'";
 
 /* A type of the anchor, with another layout: 3 floats or 1 integer. */
 void abi_make_other_layout(abi_plan_t *p, rules_rng_t *r,
@@ -57,13 +57,17 @@ void abi_make_storage(abi_plan_t *p, rules_rng_t *r, uint32_t place,
     (void)abi_declare_plan(p, &d, 0);
 }
 
-/* A type of another namespace, which no grant names. */
+/*
+** A type of another namespace, which no grant names. It can begin as the namespace
+** of the module, or be the start of it.
+*/
 void abi_make_ungranted(abi_plan_t *p, rules_rng_t *r,
     [[maybe_unused]] uint32_t place, bool bad)
 {
+    static const char *const OTHERS[3] = { "else", "planet", "pla" };
     abi_decl_t d;
 
-    abi_name(p, r, bad ? "else" : "plan", "U");
+    abi_name(p, r, bad ? OTHERS[rules_below(r, 3)] : "plan", "U");
     d = abi_pos(p->name);
     if (bad)
         abi_why(p, ABI_AT_LOAD, "it may not declare '%s': that is another "

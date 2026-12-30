@@ -35,7 +35,7 @@ static bool open_world(plan_world_t *w, bool twice, rules_try_t *t)
         if (i == 1)
             plan_add(&p, "f pa:T 4");
         else
-            plan_add(&p, "d %u %u %u %u %u 4 4 0 pa:T { uint32_t v; }",
+            plan_add(&p, "d %u %u %u %u %u 4 4 pa:T { uint32_t v; }",
                 BRIDGE_STRUCT, BRIDGE_STRIP, BRIDGE_TABLE,
                 BRIDGE_ON_DESTROY_KEEP, BRIDGE_ON_CLONE_SKIP);
         ok = !plan_load(w, &p, &m);

@@ -120,6 +120,8 @@ static bool check_line(broken_t *b, uint32_t i, rules_try_t *t)
     const plan_record_t *h = &plan_heard.r[b->heard++];
     char text[PLAN_LINE];
 
+    if (b->heard > plan_heard.count)
+        return (kept_fail(t, "the line %u has no record", i));
     state_text(b, l, text);
     if (h->len != (is_inside(b, l) ? l->len : strlen(BROKEN_OUTSIDE))
         || strcmp(h->text, text) || strcmp(h->system, get_system(l))

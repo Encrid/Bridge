@@ -111,6 +111,9 @@ static const word_fault_t CALL_FAULTS[] = {
     { "resize_no_list", word_make_resize, WORD_CALL, R_SLOT, WORD_SLOT,
         WORD_POS, 0, nullptr, "resize: 'plan:Pos' has no list at byte 0",
         false },
+    { "resize_message", word_make_resize, WORD_CALL, R_SLOT, WORD_SLOT,
+        WORD_NOTE, 0, nullptr, "resize: 'plan:Note' is a message, which no "
+        "entity carries", false },
     { "resize_field", word_make_resize, WORD_CALL, R_FIELD, WORD_FROM, 1,
         900, nullptr, "resize: 'plan:List' has no list at byte $v", false },
     { "resize_room", word_make_resize, WORD_CALL, R_ROOM, WORD_FROM, 2049,
@@ -130,6 +133,8 @@ static const word_fault_t CALL_FAULTS[] = {
     { "holders_outside", word_make_holders, WORD_CALL, H_OUT, WORD_OUT, 0,
         0, nullptr, "holders: its room lies outside the scratch arena",
         false },
+    { "bare_holders", word_make_unheld, WORD_CALL, 0, WORD_SAME, 0, 0,
+        nullptr, "holders: [budget] references is none", true },
     { "queued_odd", word_make_queued, WORD_CALL, Q_AT, WORD_ODD, 0, 0,
         nullptr, "queued: its room is not at a multiple of 8", false },
     { "queued_outside", word_make_queued, WORD_CALL, Q_AT, WORD_OUT, 0, 0,

@@ -76,7 +76,7 @@ static bool judge_holder(const versions_t *s, uint32_t module, uint32_t k,
     for (uint32_t i = k + 1; i < VERSIONS_TYPES; i++)
         *said |= level[i] == near && has_other(s, module, i)
             && is_said("type '%s' has another component layout here, and "
-                "'%s', which module '%s' declares, has a field of it",
+                "'%s', which module '%s' uses, has a field of it",
                 VERSIONS_NAMES[k], VERSIONS_NAMES[i], VERSIONS_ID[!module]);
     return (near != UINT32_MAX);
 }
@@ -92,7 +92,7 @@ static bool judge_type(const versions_t *s, uint32_t module, uint32_t k,
     if (has_other(s, module, k)) {
         *said = is_said(c->relaid[k] ? "type '%s' has another component "
             "layout here: fingerprint " : "type '%s' is stated as ",
-            VERSIONS_NAMES[k], "", "") && is_said(". It is also declared by "
+            VERSIONS_NAMES[k], "", "") && is_said(". It is also used by "
             "'%s'", VERSIONS_ID[!module], "", "");
         return (true);
     }

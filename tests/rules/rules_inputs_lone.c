@@ -161,7 +161,7 @@ static bool read_type(const char *line, char name[128])
     if (sscanf(line, "f %127s %u", name, &size) == 2)
         return (size != 0);
     return (sscanf(line, "t %*u %*u %*u %*u %127s", name) == 1
-        || sscanf(line, "d %*u %*u %*u %*u %*u %*u %*u %*u %127s", name) == 1);
+        || sscanf(line, "d %*u %*u %*u %*u %*u %*u %*u %127s", name) == 1);
 }
 
 /* The places that the type of this name has in a plan, as bits. */

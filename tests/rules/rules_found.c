@@ -242,7 +242,7 @@ static bool load_others(plan_world_t *w, const plan_t *p, rules_rng_t *r,
     const uint32_t count = lengthy ? FOUND_MORE
         : 1 + rules_below(r, FOUND_MORE);
     size_t len = (size_t)snprintf(text, FOUND_ROOM,
-        ". It is also declared by ");
+        ". It is also used by ");
     char name[FOUND_NAME];
     bool ok = true;
     size_t at;
@@ -300,7 +300,7 @@ static bool try_storage(rules_rng_t *r, bool stays, bool lengthy,
     (void)snprintf(text, sizeof(text), "type 'pa:T0' is stated as %s here, "
         "and it was declared as a table%s", IS[to], others);
     ok = ok && plan_load(&w, &p, &new) && said_last(text)
-        && (stays || !plan_said("It is also declared by"));
+        && (stays || !plan_said("It is also used by"));
     if (!ok)
         snprintf(t->why, sizeof(t->why), "no refusal \"%s\": %s", text,
             plan_heard.error);

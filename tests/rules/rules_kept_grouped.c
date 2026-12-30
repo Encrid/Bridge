@@ -150,7 +150,7 @@ static bool try_other(grouped_t *s, uint32_t i, rules_try_t *t)
     char says[PLAN_LINE];
     plan_t p = {};
 
-    (void)snprintf(says, sizeof(says), "It is also declared by '%s'",
+    (void)snprintf(says, sizeof(says), "It is also used by '%s'",
         IDENTITIES[i]);
     plan_add(&p, "t 1 1 4 4 %s { uint32_t c; }", NAMES[i]);
     return ((plan_load(&s->w, &p, &m) == 1 && plan_said(says)) || kept_fail(t,

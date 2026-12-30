@@ -41,7 +41,7 @@ static int load_me(plan_world_t *w, uint32_t i, bool reload, bool acts)
 
     plan_add(&p, "f pa:T 4");
     if (acts)
-        plan_add(&p, "e 7 0 0 0 1 0 4 0 0 0 -");
+        plan_add(&p, "e 7 0 1 4 0 -");
     return (plan_load(w, &p, &m));
 }
 
@@ -52,7 +52,7 @@ static int reload_both(plan_world_t *w)
 
     for (uint32_t i = 0; i < 2; i++) {
         plan_add(&p[i], "f pa:T 4");
-        plan_add(&p[i], "e 7 0 0 0 1 0 4 0 0 0 -");
+        plan_add(&p[i], "e 7 0 1 4 0 -");
         m[i] = (plan_module_t){ .identity = ME[i], .file = FILES[i],
             .grants = TYPE, .grant_count = 1, .guarded = true,
             .reload = true };
