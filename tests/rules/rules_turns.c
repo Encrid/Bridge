@@ -88,10 +88,10 @@ static void hear_step([[maybe_unused]] void *ud, const bridge_trace_t *t)
         return;
     if (plan->meet && (name == plan->met[0] || name == plan->met[1]))
         other = plan->met[name == plan->met[0]];
-    for (volatile uint32_t i = 0; i < 2000 + (other != UINT32_MAX)
-        * 400'000'000u; i++)
-        if (other != UINT32_MAX && begun[other])
-            break;
+    if (other != UINT32_MAX)
+        (void)rules_turns_wait(&begun[other], 1);
+    for (volatile uint32_t i = 0; i < 2000; i++)
+        continue;
 }
 
 static void set_threads(host_t *h, void *ud)
@@ -414,7 +414,8 @@ bool rules_turns(rules_try_t *t)
     if (ok && memcmp(sums[0], sums[1], sizeof(sums[0])))
         ok = kept_fail(t, "%u threads give other lines or bytes than 1",
             p.threads);
-    ok = ok && rules_turns_watch(2 + (uint32_t)(t->seed % 3),
+    ok = ok && rules_turns_held(2 + (uint32_t)(t->seed % 3), t)
+        && rules_turns_watch(2 + (uint32_t)(t->seed % 3),
         (uint32_t)(t->seed % 5), t);
     printf("turns: seed %llu: %u threads%s%s\n",
         (unsigned long long)t->seed, p.threads, alone ? ", 1 order" : "",
