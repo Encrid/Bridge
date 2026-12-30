@@ -157,6 +157,8 @@ bool rules_deployed(rules_try_t *t);
 bool rules_turns(rules_try_t *t);
 bool rules_shown(rules_rng_t *r, rules_try_t *t);
 
+bool rules_turns_wait(const _Atomic uint32_t *count, uint32_t least);
+bool rules_turns_held(uint32_t threads, rules_try_t *t);
 bool rules_turns_watch(uint32_t threads, uint32_t split, rules_try_t *t);
 bool rules_joined(rules_try_t *t);
 bool rules_entered(rules_try_t *t);

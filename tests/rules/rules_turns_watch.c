@@ -16,7 +16,6 @@
 constexpr uint32_t WATCH_MODULES = 3;
 constexpr uint32_t WATCH_TURNS = 4;
 constexpr uint32_t WATCH_WAIT = 400'000;
-constexpr uint32_t WATCH_LONG = 400'000'000;
 
 static const char *const ID[WATCH_MODULES] = { "pa:one@0.1.0",
     "pb:two@0.1.0", "pc:three@0.1.0" };
@@ -27,7 +26,7 @@ static _Atomic uint32_t open[2];
 static _Atomic uint32_t calls;
 static _Atomic uint32_t met;
 static _Atomic uint32_t named;
-static uint32_t most;
+static bool meets;
 
 static void hear_step([[maybe_unused]] void *ud, const bridge_trace_t *t)
 {
@@ -79,9 +78,7 @@ static void hear_slice([[maybe_unused]] void *ud, const bridge_trace_t *t)
     if (t->barrier || t->step != BRIDGE_TRACE_BEGIN)
         return;
     calls++;
-    for (volatile uint32_t i = 0; calls < 2 && i < most; i++)
-        continue;
-    met += calls >= 2;
+    met += meets && rules_turns_wait(&calls, 2);
 }
 
 /*
@@ -170,7 +167,7 @@ static bool overlap_slices(uint32_t threads, uint32_t split, rules_try_t *t)
         "no world: %s", plan_heard.error);
     calls = 0;
     met = 0;
-    most = split > 1 ? WATCH_LONG : 0;
+    meets = split > 1;
     ok = ok && !bridge_run_phase(w.h.w, "update");
     plan_close(&w);
     if (!ok || !judge_words(t) || !judge_given(t) || !judge_heads(split, t))
