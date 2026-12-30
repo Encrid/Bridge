@@ -70,7 +70,8 @@ static uint32_t name_of(const bridge_trace_t *t)
 
 /*
 ** A begin takes some time, so that a call that comes too early shows. The 2
-** systems that must run at the same time wait for each other in it.
+** systems that must run at the same time wait for each other in it. A begin is
+** in the list before the other thread can see it, so no end comes before it.
 */
 static void hear_step([[maybe_unused]] void *ud, const bridge_trace_t *t)
 {
@@ -79,11 +80,11 @@ static void hear_step([[maybe_unused]] void *ud, const bridge_trace_t *t)
     uint32_t other = UINT32_MAX;
     uint32_t at = 0;
 
-    if (begin)
-        begun[name]++;
     at = atomic_fetch_add(&step_count, 1);
     if (at < TURNS_STEPS)
         steps[at] = (turns_step_t){ name, host_get_thread_id(), begin };
+    if (begin)
+        begun[name]++;
     if (!begin || name == TURNS_BARRIER)
         return;
     if (plan->meet && (name == plan->met[0] || name == plan->met[1]))
