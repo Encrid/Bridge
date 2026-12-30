@@ -22,6 +22,7 @@ constexpr uint32_t GAPS_FRAMES = 14;
 constexpr uint32_t GAPS_CALLS = 3;
 constexpr uint32_t GAPS_SAID = 16;
 constexpr uint32_t GAPS_WARNS = 3;
+constexpr uint32_t GAPS_LEFT = 4;
 
 static const char ME[] = "pa:one@0.1.0";
 
@@ -118,8 +119,12 @@ static bool open_gaps(gaps_t *s, uint64_t seed, rules_rng_t *r)
     plan_add(&p, "t 1 %u 4 4 pa:Sent { uint32_t v; }", BRIDGE_MESSAGE);
     plan_add(&p, "t 1 %u 4 4 pa:Row { uint32_t v; }", BRIDGE_TABLE);
     plan_add(&p, "t 1 %u 4 4 pa:Echo { uint32_t v; }", BRIDGE_TABLE);
-    plan_add(&p, "o %u 1.1.1 - 2 2", (uint32_t)BRIDGE_ON_ENTER);
+    plan_add(&p, "t 513 %u %u %u pa:List %s", BRIDGE_TABLE, PLAYED[4].size,
+        PLAYED[4].align, PLAYED[4].desc);
+    plan_add(&p, "o %u 1.1.1 - 2,3 2", (uint32_t)BRIDGE_ON_ENTER);
     plan_add(&p, "a 1 0,1");
+    for (uint32_t k = 1; k <= GAPS_LEFT; k++)
+        plan_add(&p, "c 2 %u %u,%u,3,1", k, PLAYED_RESIZE, PLAYED_PAST);
     for (uint32_t f = 0; f < GAPS_FRAMES; f++) {
         s->idle[f] = s->even ? f % 2 : f && !rules_below(r, 3);
         for (uint32_t k = 0; k < GAPS_KINDS; k++) {
@@ -138,9 +143,10 @@ static bool open_gaps(gaps_t *s, uint64_t seed, rules_rng_t *r)
 
 /*
 ** The host writes 2 times before a frame. After the first write, the observer
-** leaves its change in the queue, before the list of the second write. The
-** next frame still counts each of its own edits. A barrier with a change of
-** the module and no fault takes 1 failure away.
+** leaves its changes in the queue, before the list of the second write. One is
+** of an id that no entity has, and the write does not count it as its own. The
+** next frame still counts each of its own edits. A barrier with a change of the
+** module and no fault takes 1 failure away.
 */
 static bool write_twice(gaps_t *s, rules_try_t *t)
 {
