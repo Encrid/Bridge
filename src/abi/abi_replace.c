@@ -79,7 +79,7 @@ int abi_replace_type(declaring_t *g)
     bool moves = BRIDGE_CUT(abi_declare_same_layout);
 
     g->c = c;
-    changed = changed || (c && abi_names_relaid(c));
+    changed = changed || (c && abi_get_relaid(c));
     if (!c)
         return (0);
     if (abi_check_same_on_destroy(g) || abi_check_same_on_clone(g))

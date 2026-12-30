@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "bridge_claim.h"
 #include "bridge_cut.h"
 #include "storage_bytes.h"
 #include "storage_list.h"
@@ -57,6 +58,7 @@ const storage_list_t *storage_find_list(const storage_type_t *type,
 
     while (type->lists[k].at != at)
         k++;
+    BRIDGE_CLAIM(k < type->list_count);
     return (&type->lists[k]);
 }
 

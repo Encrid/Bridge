@@ -30,7 +30,7 @@ So such a type stays, and names the new type at the end of the reload: `docs/int
 
 | Function | Result |
 | --- | --- |
-| `abi_names_relaid` | Whether a field of a type names a type that this reload laid out again: one with `runs`. |
+| `abi_get_relaid` | The first field type of a type that this reload laid out again: one with `runs`. Null if there is none. |
 | `has_field_at` | Whether a type has a field of a type of one level. |
 | `find_declarer` | The module that reloads if it declared the type already, else the first one that `abi_find_rival` gives. nullptr if none. |
 | `find_at` | Gives the next level to each type with a field of the level before. Its result is the first one that another module declares. |

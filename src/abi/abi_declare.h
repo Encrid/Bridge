@@ -94,12 +94,12 @@ void abi_add_run(relaying_t *l, uint32_t from, uint32_t to, uint32_t len);
 
 void abi_say_lost(relaying_t *l, const char *name);
 
+int abi_drop_field(relaying_t *l, const char *path, const schema_field_t *old);
 int abi_check_relay_list(relaying_t *l, const char *path,
     const schema_field_t *old, const schema_field_t *new);
 int abi_relay_list(relaying_t *l, const relay_at_t *at,
     const schema_field_t *old, const schema_field_t *new);
 
-bool abi_names_relaid(const declared_type_t *c);
 
 const declared_type_t *abi_find_holder(const module_t *m,
     const declared_type_t *c, const module_t **by);
