@@ -12,10 +12,17 @@ plugins = "modules"
 
 [[branches.exception]]
 path = "src/abi/abi_describe.c"
-line = 70
+line = 64
 col = 12
 side = "false"
 why = "A description of more than 4 GiB needs a descriptor of more than 128 MiB, for which Bridge keeps more than 10,000,000 fields: docs/intern/abi/abi_describe.c.md. The check guards the length, which has 32 bits."
+
+[[branches.exception]]
+path = "src/abi/abi_move.c"
+line = 76
+col = 13
+side = "true"
+why = "An accepted loss with no type is refused at the start of the module, before the rows move: docs/intern/abi/abi_move.c.md. The check guards a read of the type."
 
 [[branches.exception]]
 path = "src/abi/abi_make.c"
@@ -33,7 +40,7 @@ why = "Only the cut shared_held makes it false: docs/intern/bridge/bridge_cuts.d
 
 [[branches.exception]]
 path = "src/bridge/bridge_describe.c"
-line = 27
+line = 29
 col = 9
 side = "true"
 why = "A description of more than 4 GiB needs a descriptor of more than 128 MiB, for which Bridge keeps more than 10,000,000 fields: docs/intern/abi/abi_describe.c.md. The check guards the length, which has 32 bits."
@@ -75,7 +82,7 @@ why = "A table needs an id only below [budget] tables, and the room of the ids i
 
 [[branches.exception]]
 path = "src/storage/storage_make.h"
-line = 103
+line = 105
 col = 9
 side = "false"
 why = "The id is 0 only if take_table_id has none left, which no world reaches: the exception for line 37 of this file. The check guards the table with the id 0."
@@ -89,31 +96,24 @@ why = "No holder has 2 entries with one type and one target: storage_add_ref add
 
 [[branches.exception]]
 path = "src/storage/storage_seeded.c"
-line = 14
+line = 15
 col = 9
 side = "true"
 why = "A seeded id is below [budget] types, since src/storage/storage_seed.c refuses a larger one, and the room of the types is not smaller. The check guards the array of the types."
 
 [[branches.exception]]
 path = "src/storage/storage_seeded.c"
-line = 26
+line = 28
 col = 18
 side = "false"
 why = "Each type that Bridge declares has a name. The check guards a read of the name."
 
 [[branches.exception]]
 path = "src/storage/storage_seeded.c"
-line = 29
+line = 31
 col = 26
 side = "false"
 why = "Each type that Bridge declares has a name. The check guards the comparison with the name of a seed."
-
-[[branches.exception]]
-path = "src/storage/storage_spans.c"
-line = 102
-col = 21
-side = "true"
-why = "The first publish of a module comes with its load, which moves the layout, and that publish writes each span and sets the end. The check guards the place where a later publish begins."
 
 [[dup.exception]]
 paths = ["docs/contributing/coding_style.md", "docs/contributing/coding_style_cxx.md"]
