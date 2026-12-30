@@ -38,6 +38,7 @@ static const storage_test_case_t CASES[] = {
     { "deep", storage_test_go_deep, &FOUR_THREADS },
     { "guards", storage_test_call_guards, &PLAIN },
     { "undo", storage_test_undo, &PLAIN },
+    { "moves", storage_test_move, &PLAIN },
     { "weigh", storage_test_weigh, &ONE_OF_EACH },
     { "baseline", storage_test_take_baseline, &PLAIN },
     { "measure", storage_test_measure, &PLAIN }
@@ -84,7 +85,7 @@ static int run(int argc, char **argv)
         printf("FAIL: no case '%s'\n", t.what);
         return (1);
     }
-    t.more = argc > 2 ? argv[2] : nullptr;
+    t.more = argc > 2 ? argv[argc - 1] : nullptr;
     make_bridge(&t, c->room);
     if (!t.w) {
         printf("FAIL: bridge_create\n");
