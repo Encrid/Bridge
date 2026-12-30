@@ -3,10 +3,11 @@ code = ["include/**", "docs/extern/**", "src/bridge/bridge_image.c", "src/bridge
 # 1 rule is 1 case: docs/contributing/tests.md. Only spoiled has 2. A run of a rule has the fixed
 # seeds of each of its parts, tests/rules/rules_parts.c, and then the seeds of
 # the case for each part. With --more, it has only those of the case. Each fault runs the 1 part that must find it.
-# The rules of the cuts, and guarded, fenced, hedged, railed, walled, moated and gated, run parts of the other rules,
+# The rules of the cuts, and guarded, fenced, hedged, railed, fronted, banked, walled, moated and gated, run parts of the other rules,
 # whose cases have the copies, so each of them is alone. No case takes more than half of its time limit on the
 # slowest target: docs/tests/rules.md.
-# A seed of the 7 rules after the cuts is a part, by its number modulo their count. So the seeds of railed take short parts.
+# A seed of the 9 rules after the cuts is a part, by its number modulo their count. So railed, fronted, banked and walled have
+# only their fixed seeds, 1 for each part: one more seed would run the same words again.
 
 [[case]]
 name = "rule: a refused call of the host or of a module changes nothing, and says 1 text of the docs"
@@ -386,26 +387,43 @@ false = [
 ]
 
 [[case]]
-name = "rule: the parts of the types that change and of the reloads also hold in the test build with no cut, and stay in the blocks of the heap"
+name = "rule: the first parts of the types that change also hold in the test build with no cut, and stay in the blocks of the heap"
 process = "command"
 alone = true
-run = ["{out}/rules{exe}", "rule", "railed", "--docs", "{root}/docs/extern", "--build", "{out}/rules-cut{exe}", "--file", "{seeds}"]
-seeds = [1002, 1003]
-claims = { status = 0, inputs = true, line = ["the rule railed holds"], lacks = ["FAIL"] }
+run = ["{out}/rules{exe}", "rule", "railed", "--seeds", "5", "--docs", "{root}/docs/extern", "--build", "{out}/rules-cut{exe}"]
+claims = { status = 0, inputs = true, line = ["railed: seeds 1 to 5 and 0 more: 0 failed", "the rule railed holds"], lacks = ["FAIL"] }
 false = [
     { name = "the part railed relay_levels", run = ["{out}/rules{exe}", "railed", "--seeds", "1", "--from", "2", "--build", "{out}/rules-cut{exe}", "relay_levels"] },
 ]
 
 [[case]]
-name = "rule: the parts of the world, of the filters, of the room, of an unload and of a doom also hold in the test build with no cut, and stay in the blocks of the heap"
+name = "rule: the last parts of the types that change also hold in the test build with no cut, and stay in the blocks of the heap"
 process = "command"
 alone = true
-run = ["{out}/rules{exe}", "rule", "walled", "--docs", "{root}/docs/extern", "--build", "{out}/rules-cut{exe}", "--file", "{seeds}"]
-seeds = [1001, 1002]
-claims = { status = 0, inputs = true, line = ["the rule walled holds"], lacks = ["FAIL"] }
+run = ["{out}/rules{exe}", "rule", "fronted", "--seeds", "2", "--docs", "{root}/docs/extern", "--build", "{out}/rules-cut{exe}"]
+claims = { status = 0, inputs = true, line = ["fronted: seeds 1 to 2 and 0 more: 0 failed", "the rule fronted holds"], lacks = ["FAIL"] }
 false = [
-    { name = "the part walled storage_clone_stray", run = ["{out}/rules{exe}", "walled", "--seeds", "1", "--from", "3", "--build", "{out}/rules-cut{exe}", "storage_clone_stray"] },
-    { name = "the part walled runs_narrow", run = ["{out}/rules{exe}", "walled", "--seeds", "1", "--from", "10", "--build", "{out}/rules-cut{exe}", "runs_narrow"] },
+    { name = "the part fronted found_queued", run = ["{out}/rules{exe}", "fronted", "--seeds", "1", "--from", "1", "--build", "{out}/rules-cut{exe}", "found_queued"] },
+]
+
+[[case]]
+name = "rule: the parts of the reloads and of the world also hold in the test build with no cut, and stay in the blocks of the heap"
+process = "command"
+alone = true
+run = ["{out}/rules{exe}", "rule", "banked", "--seeds", "9", "--docs", "{root}/docs/extern", "--build", "{out}/rules-cut{exe}"]
+claims = { status = 0, inputs = true, line = ["banked: seeds 1 to 9 and 0 more: 0 failed", "the rule banked holds"], lacks = ["FAIL"] }
+false = [
+    { name = "the part banked storage_clone_stray", run = ["{out}/rules{exe}", "banked", "--seeds", "1", "--from", "4", "--build", "{out}/rules-cut{exe}", "storage_clone_stray"] },
+]
+
+[[case]]
+name = "rule: the parts of the filters, of the room, of an unload and of a doom also hold in the test build with no cut, and stay in the blocks of the heap"
+process = "command"
+alone = true
+run = ["{out}/rules{exe}", "rule", "walled", "--seeds", "22", "--docs", "{root}/docs/extern", "--build", "{out}/rules-cut{exe}"]
+claims = { status = 0, inputs = true, line = ["walled: seeds 1 to 22 and 0 more: 0 failed", "the rule walled holds"], lacks = ["FAIL"] }
+false = [
+    { name = "the part walled runs_narrow", run = ["{out}/rules{exe}", "walled", "--seeds", "1", "--from", "2", "--build", "{out}/rules-cut{exe}", "runs_narrow"] },
 ]
 
 [[case]]
