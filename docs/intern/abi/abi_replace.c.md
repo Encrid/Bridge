@@ -51,7 +51,6 @@ The runs that an earlier reload that failed worked out for the old type are not 
 
 | Function | Result |
 | --- | --- |
-| `find_named` | The type of a name that no reload made anew, or nullptr. |
 | `is_reloaded` | Whether the module that is reloaded, or a regrouping one, declares a type, or no module does at a reload. False if the new instance declared it already. |
 | `replace_changed` | Refuses a type with another component layout, unless only modules of the reload declare it and no rows of another module hold it. Then checks a move. |
 | `replace_moved` | Refuses a type stated in another storage layout, unless only modules of the reload declare it. Then checks the move. |

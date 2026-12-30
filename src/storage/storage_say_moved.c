@@ -5,22 +5,10 @@
 */
 #include <stdio.h>
 
+#include "abi_describe.h"
 #include "bridge_cut.h"
 #include "storage.h"
 #include "storage_read.h"
-
-static const declared_type_t *find_named(const bridge_world_t *w,
-    const uint8_t *name, uint32_t len)
-{
-    const declared_type_t *c;
-
-    for (uint32_t i = 0; i < w->listed_count; i++) {
-        c = w->listed[i];
-        if (strlen(c->name) == len && !memcmp(c->name, name, len))
-            return (c);
-    }
-    return (nullptr);
-}
 
 static void say_fields(const declared_type_t *c, image_in_t *in,
     const uint32_t v[7], const char *name)
@@ -67,7 +55,7 @@ static bool say_type(const bridge_world_t *w, image_in_t *in)
     image_pad(in, (4u - v[6] % 4u) % 4u);
     if (in->why)
         return (true);
-    c = find_named(w, name, v[6]);
+    c = abi_find_listed(w, (const char *)name, v[6]);
     v[6] = v[6] > NAME_MOST ? NAME_MOST : v[6];
     if (c && storage_is_kind(c, &whole) && !BRIDGE_CUT(image_say_first))
         return (false);

@@ -70,7 +70,8 @@ static int relay_struct(relaying_t *l, const bridge_relay_t *r,
 int64_t abi_relay_value(relay_olds_t *o, const bridge_relay_t *r)
 {
     declared_type_t *was = &o->olds[0];
-    const declared_type_t *c = abi_find_listed(o->m->w, was->name);
+    const declared_type_t *c = abi_find_listed(o->m->w, was->name,
+        strlen(was->name));
     relaying_t l = { .m = o->m, .rows = 1, .bytes = r->bytes };
     int refused = check_value(o, r, c);
 

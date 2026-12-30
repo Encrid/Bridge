@@ -42,17 +42,11 @@ const declared_type_t *abi_find_described(const describing_t *d)
 {
     const bridge_world_t *w = d->m->w;
     const bridge_lookup_t *l = &d->l;
-    const char *text;
-    char name[NAME_MOST + 1];
 
     if (!l->name_len)
         return (l->index < w->listed_count ? w->listed[l->index] : nullptr);
-    text = (const char *)d->m->priv + l->name;
-    if (memchr(text, 0, l->name_len))
-        return (nullptr);
-    memcpy(name, text, l->name_len);
-    name[l->name_len] = 0;
-    return (abi_find_listed(w, name));
+    return (abi_find_listed(w, (const char *)d->m->priv + l->name,
+        l->name_len));
 }
 
 int abi_describe(void *ud, const uint64_t *at, uint64_t *r)
