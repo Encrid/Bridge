@@ -603,7 +603,7 @@ Thus the pull request of a release finds no new fault. `workflows.py` checks tha
 | `python project.py test` | On each target, on each pull request. |
 | `python project.py test --break --masks all` | On each target, only on a pull request into `main`. |
 | `python project.py test --branches` | On each target, only on a pull request into `main`. |
-| `python project.py test --leaks` | On each target, only on a pull request into `main`. |
+| `python project.py test --leaks` | On each target on a pull request into `main`. On `aarch64-linux-gnu` also on each other pull request. |
 | `python project.py pack --target <target>` | On each target, after `test`. |
 | `python project.py test --build --target <target>` | On each target, in `warm.yml`. |
 | `python project.py test --build --branches --leaks --target <target>` | On each target, in `warm.yml`. It makes the results of the trees for the gates `--branches` and `--leaks`. |
