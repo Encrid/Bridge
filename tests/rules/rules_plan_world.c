@@ -52,7 +52,7 @@ void plan_turn_libraries(enum plan_slot slot, bool back)
 {
     static const char *const FILES[] = { "planned", "planned-two",
         "planned-three", "planned-four", "planned-five", "sliced-get",
-        "shown", "queued" };
+        "sliced-keep", "shown", "queued" };
     bridge_artifact_t a;
 
     for (size_t i = 0; i < sizeof(FILES) / sizeof(*FILES); i++) {
