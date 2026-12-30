@@ -9,7 +9,11 @@ A failed load that destroyed its ids would raise their generations and change th
 Then two peers, one of which tried that load, would have two checksums, and their next spawns would give two ids.
 `storage_release` destroys ids in that way, so it serves an id of a module that ran.
 
-No barrier runs between the start of a module and its failure, so no entity table holds one of these ids.
+This file serves a load that fails, and a reload that fails while its old instance still runs.
+No change is applied between the start of such a module and its failure.
+So no entity table holds one of its ids, and no reference names one.
+After a `shutdown`, a reference can name one: `docs/intern/reload/reload_fail.c.md`.
+
 No reader of the shared index ever saw one, since only a barrier hands an id out.
 So Bridge can write each entry back as it was, and no observer hears of it.
 The take of the ids stamped their pages at the tick of now, so to give them back stamps nothing.

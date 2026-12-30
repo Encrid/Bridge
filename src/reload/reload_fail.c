@@ -17,7 +17,9 @@ void reload_undo(reloading_t *r)
     reload_return_cursors(r, &taken);
     module_release_types(w, n, false);
     n->id_count = 0;
-    storage_give_ids(w->storage, n);
+    if (!r->ended || BRIDGE_CUT(ended_ids) || (BRIDGE_CUT(ended_member)
+        && r->old->regrouping && r->old->place))
+        storage_give_ids(w->storage, n);
     reload_give_back(r);
     module_discard(w, n);
 }

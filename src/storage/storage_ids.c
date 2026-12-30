@@ -46,6 +46,16 @@ uint32_t storage_reserve(storage_t *r, uint32_t range, uint64_t *ids,
     return (count);
 }
 
+static bool is_over(const storage_t *r, const uint64_t *ids)
+{
+    const module_t *m = r->w->modules;
+
+    while (m && (uintptr_t)(m->ids + m->id_next) + 8ull * (uint64_t)m->spawns
+        != (uintptr_t)ids)
+        m = m->next;
+    return (m != nullptr);
+}
+
 void storage_release(storage_t *r, const uint64_t *ids, uint32_t count)
 {
     uint32_t i = 0;
@@ -54,6 +64,7 @@ void storage_release(storage_t *r, const uint64_t *ids, uint32_t count)
         destroy_entity(r, (uint32_t)ids[i]);
         i++;
     }
-    if (!BRIDGE_CUT(given_names))
+    if (!(BRIDGE_CUT(given_names) || (BRIDGE_CUT(names_over)
+        && is_over(r, ids))))
         storage_mend_refs(r);
 }
