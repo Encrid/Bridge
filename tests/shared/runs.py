@@ -96,6 +96,7 @@ def late_told(test, tell, late, wrote):
 
 def unclaimed_told(test, tell):
     # A case that passes has 2 equal lines and 1 other line for a claim that it cannot make. The log has each line 1 time.
+    # The fault states no such line as it is, or the log of --break would have it as a claim of this case.
     said = 'one: not claimed: a\ntwo\none: not claimed: a\nthree: not claimed: b\n'
     got = tell(lambda: test.told([('a case', True, 'as written')], [(0, said)], False), [])
     return got, ['a case: as written', '  one: not claimed: a', '  three: not claimed: b']
@@ -133,7 +134,8 @@ def trees(test, tell, folder, given, reach):
     faults = [] if made == want and said == (', and the trees ' + ', '.join(want) if want else '') else [
         '--build makes %s and says %s, and the model has %s' % (made, said, want)]
     told, claims = unclaimed_told(test, tell)
-    faults += [] if told == claims else ['a claim that is not made gives the log %s' % told]
+    faults += [] if told == claims else [
+        'a claim that is not made gives the log %s' % str(told).replace('not claimed: ', 'no claim of ')]
     faults += [] if late == want_late else ['the cases that a limit ended are %s, and not %s' % (late, want_late)]
     got = pass_told(test, tell, folder, stop, late)
     ended = PHASES[:5] if ends else PHASES[:PHASES.index(stop)] if stop not in (None, PHASES[5]) else PHASES

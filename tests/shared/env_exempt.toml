@@ -4,7 +4,8 @@
 # each Python file of .toolchain/tools, which may read only a [[read]] here; and each case file and
 # .toolchain/*.toml, which may set only a [[set]] here. The Python drivers of tests/shared are out of
 # scope: they run the toolchain as a child and give it its variables, as the case of that driver states.
-# A [[read]] with `file` instead of `name` allows the reads in that file whose name the code computes.
+# A [[read]] with `file` instead of `name` allows the reads in that file whose name the code computes. `lines` holds the
+# line of each such read, without its indent. Another read, or a line that no read has, fails.
 
 [[read]]
 name = "C23_FAIL"
@@ -60,7 +61,20 @@ why = "the agreement check reads its event on GitHub Actions; no test runs it"
 
 [[read]]
 file = ".toolchain/tools/build.py"
-why = "build gives zig the cache folders ZIG_GLOBAL_CACHE_DIR and ZIG_LOCAL_CACHE_DIR, which it set itself before"
+lines = [
+    "caches = {name: str(root / os.environ[name]) for name in CACHES}",
+    "caches = {name: str(root / os.environ[name]) for name in CACHES}",
+    "os.environ['PATH'] = os.environ.pop(shared.WHOLE_PATH, os.environ.get('PATH', ''))",
+]
+why = "build gives zig the cache folders ZIG_GLOBAL_CACHE_DIR and ZIG_LOCAL_CACHE_DIR, which it set itself before. A step gets the whole PATH back from the name of shared.WHOLE_PATH, and it takes that name away"
+
+[[read]]
+file = ".toolchain/tools/locks.py"
+lines = [
+    "stated = os.path.expandvars(winreg.QueryValueEx(key, 'TEMP')[0])",
+    "return os.path.expandvars(winreg.QueryValueEx(key, 'TEMP')[0])",
+]
+why = "the locks of the machine stand in the temp folder that Windows states for each program, and that text can name variables"
 
 [[read]]
 name = "PATH"
