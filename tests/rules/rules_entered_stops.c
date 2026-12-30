@@ -100,10 +100,11 @@ static int make_call(plan_world_t *w, enum stops_call call)
 }
 
 /*
-** A stopped world refuses each group: it has at least 1 module that did not
-** stop the world. The module that did can come first or last.
+** A stopped world refuses a group without the module that stopped it. It takes one
+** that has it, first or last, and then runs on. The type is gone after an unload.
 */
-static bool try_group(plan_world_t *w, uint32_t first, rules_try_t *t)
+static bool try_group(plan_world_t *w, enum stops_call call, uint32_t first,
+    rules_try_t *t)
 {
     plan_module_t m[2];
     plan_t p[2] = {};
@@ -111,16 +112,22 @@ static bool try_group(plan_world_t *w, uint32_t first, rules_try_t *t)
     for (uint32_t i = 0; i < 2; i++) {
         const bool bad = i == first;
 
-        plan_add(&p[i], "f pa:T 4");
+        if (call != BY_UNLOAD)
+            plan_add(&p[i], "f pa:T 4");
         m[i] = (plan_module_t){ .identity = bad ? BAD : ME[0],
             .file = bad ? "planned-four" : FILES[0], .grants = TYPE,
             .grant_count = !bad, .reads = TYPE, .read_count = bad,
             .failures = bad, .guarded = true, .fails = bad, .reload = true };
     }
     plan_forget();
-    return ((plan_reload(w, p, m, 2) == 1 && !strcmp(plan_heard.error,
-        STOPPED)) || kept_fail(t, "a stopped world does not refuse a group: "
-        "\"%s\"", plan_heard.error));
+    if (call != BY_LOAD && (reload_both(w) != 1
+        || strcmp(plan_heard.error, STOPPED)))
+        return (kept_fail(t, "a stopped world does not refuse a group: \"%s\"",
+            plan_heard.error));
+    plan_forget();
+    return ((!plan_reload(w, p, m, 2) && !bridge_run_phase(w->h.w, "update"))
+        || kept_fail(t, "a group with the module that stopped the world is "
+        "refused, or the world does not go on: \"%s\"", plan_heard.error));
 }
 
 bool entered_try_stops(uint64_t seed, rules_try_t *t)
@@ -136,14 +143,13 @@ bool entered_try_stops(uint64_t seed, rules_try_t *t)
     if (ok)
         got = make_call(&w, call);
     said = plan_count_said(STOPPED, "") == 1;
-    ok = ok && (!said || try_group(&w, (uint32_t)(seed / STOPS_CALLS % 2),
-        t));
     plan_forget();
     if (ok && (got || !said || bridge_run_phase(w.h.w, "update") != 1
         || strcmp(plan_heard.error, STOPPED)))
         ok = kept_fail(t, "call %u whose barrier stops the world gives %d, "
             "%s the stop, and the next phase says \"%s\"", (uint32_t)call,
             got, said ? "says" : "does not say", plan_heard.error);
+    ok = ok && try_group(&w, call, (uint32_t)(seed / STOPS_CALLS % 2), t);
     plan_close(&w);
     return (ok);
 }

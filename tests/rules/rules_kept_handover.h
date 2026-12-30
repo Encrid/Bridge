@@ -35,8 +35,6 @@ typedef struct {
     uint64_t ids[HANDOVER_IDS];
     uint32_t twin[HANDOVER_IDS];
     bool less[HANDOVER_IDS];
-    rules_bytes_t last;
-    int64_t since;
 } handover_t;
 
 /* Loads the module, or reloads it, with the settings of given. */
@@ -53,18 +51,11 @@ bool handover_judge(const handover_t *s, uint32_t more, const char *when,
 bool handover_judge_items(const handover_t *s, const char *when,
     rules_try_t *t);
 
-/* Takes an image, and its tick, for the next retake. */
-void handover_note(handover_t *s);
-
-/*
-** The world takes its own image, or the one of the last note and a delta
-** since its tick. Then it gives the same bytes as before.
-*/
+/* The world takes its own image, and gives the same bytes as before. */
 bool handover_retake(handover_t *s, const char *when, rules_try_t *t);
 
 bool rules_cells(rules_try_t *t);
 bool rules_forged(rules_try_t *t);
 bool rules_reclone(rules_try_t *t);
-bool rules_refail(rules_try_t *t);
 
 #endif

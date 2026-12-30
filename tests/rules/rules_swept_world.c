@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "../modules/played.h"
 #include "rules_swept.h"
 
 constexpr uint32_t ENTITIES = SWEPT_ENTITIES;
@@ -114,6 +115,9 @@ static void make_plan(plan_t *p, uint32_t which, uint32_t version)
     if (version > 1 && !which)
         add_storages(p);
     plan_add(p, "k present %u 0.1.1 - -", (uint32_t)BRIDGE_RUN_SPLIT);
+    if (!version)
+        plan_add(p, "c 7 1 %u,0,0,0,%u,1,4,%u", PLAYED_SPAWN, PLAYED_ATTACH,
+            which + 5);
 }
 
 /*

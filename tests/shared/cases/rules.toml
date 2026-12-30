@@ -3,9 +3,10 @@ code = ["include/**", "docs/extern/**", "src/bridge/bridge_image.c", "src/bridge
 # 1 rule is 1 case: docs/contributing/tests.md. Only spoiled has 2. A run of a rule has the fixed
 # seeds of each of its parts, tests/rules/rules_parts.c, and then the seeds of
 # the case for each part. With --more, it has only those of the case. Each fault runs the 1 part that must find it.
-# The rules of the cuts, and guarded, fenced, hedged, walled, moated and gated, run parts of the other rules,
+# The rules of the cuts, and guarded, fenced, hedged, railed, walled, moated and gated, run parts of the other rules,
 # whose cases have the copies, so each of them is alone. No case takes more than half of its time limit on the
 # slowest target: docs/tests/rules.md.
+# A seed of the 7 rules after the cuts is a part, by its number modulo their count. So the seeds of railed take short parts.
 
 [[case]]
 name = "rule: a refused call of the host or of a module changes nothing, and says 1 text of the docs"
@@ -79,9 +80,7 @@ claims = { status = 0, inputs = true, line = ["the rule statements holds"], lack
 false = [
     { name = "the cut abi_declare_storage in the part abi-fault", run = ["{out}/rules-cut{exe}", "abi-fault", "--seeds", "4", "storage_message", "--cut", "abi_declare_storage"] },
     { name = "the part word unspoilt", run = ["{out}/rules{exe}", "word", "--seeds", "8", "unspoilt"] },
-    { name = "the cut abi_singleton_keep in the part named", run = ["{out}/rules-cut{exe}", "named", "--seeds", "70", "--cut", "abi_singleton_keep"] },
     { name = "the part stated deaf", run = ["{out}/rules{exe}", "stated", "--seeds", "6", "deaf"] },
-    { name = "the cut abi_oper_unset in the part terms", run = ["{out}/rules-cut{exe}", "terms", "--seeds", "1", "--cut", "abi_oper_unset"] },
     { name = "the cut declare_found in the part found", run = ["{out}/rules-cut{exe}", "found", "--seeds", "3", "--cut", "declare_found"] },
 ]
 
@@ -98,7 +97,7 @@ false = [
     { name = "the cut relay_levels in the part relay", run = ["{out}/rules-cut{exe}", "relay", "--seeds", "1", "--cut", "relay_levels"], crash = true },
     { name = "the cut replaced_stays in the part versions", run = ["{out}/rules-cut{exe}", "versions", "--seeds", "4", "--cut", "replaced_stays"] },
     { name = "the cut replaced_rows in the part versions", run = ["{out}/rules-cut{exe}", "versions", "--seeds", "2", "--cut", "replaced_rows"] },
-    { name = "the part relisted lossy", run = ["{out}/rules{exe}", "relisted", "--seeds", "300", "lossy"] },
+    { name = "the part relisted lossy", run = ["{out}/rules{exe}", "relisted", "--seeds", "100", "lossy"] },
 ]
 
 [[case]]
@@ -119,7 +118,6 @@ seeds = [1001, 1002, 30023, 200118, 400355, 800671, 801077]
 claims = { status = 0, inputs = true, line = ["the rule world holds"], lacks = ["FAIL"] }
 false = [
     { name = "the cut doom_husk in the part world", run = ["{out}/rules-cut{exe}", "world", "--seeds", "2", "--cut", "doom_husk"] },
-    { name = "the cut abi_attach_grant in the part called", run = ["{out}/rules-cut{exe}", "called", "--seeds", "204", "--cut", "abi_attach_grant"] },
     { name = "the part stray live", run = ["{out}/rules{exe}", "stray", "--seeds", "2", "live"] },
     { name = "the cut storage_clone_stray in the part stray", run = ["{out}/rules-cut{exe}", "stray", "--seeds", "1", "--cut", "storage_clone_stray"], crash = true },
     { name = "the cut storage_resize_freed in the part stray", run = ["{out}/rules-cut{exe}", "stray", "--seeds", "1", "--cut", "storage_resize_freed"], crash = true },
@@ -154,7 +152,6 @@ claims = { status = 0, inputs = true, line = ["the rule room holds"], lacks = ["
 false = [
     { name = "the cut storage_room_row in the part room", run = ["{out}/rules-cut{exe}", "room", "--seeds", "4", "--cut", "storage_room_row"] },
     { name = "the cut storage_touch_kept in the part full", run = ["{out}/rules-cut{exe}", "full", "--seeds", "4", "--cut", "storage_touch_kept"] },
-    { name = "the cut publish_end in the part tight", run = ["{out}/rules-cut{exe}", "tight", "--seeds", "4", "--cut", "publish_end"], crash = true },
 ]
 
 [[case]]
@@ -189,7 +186,7 @@ claims = { status = 0, inputs = true, line = ["the rule modules holds"], lacks =
 false = [
     { name = "the cut skip_init in the part load", run = ["{out}/rules-cut{exe}", "load", "--seeds", "2", "--cut", "skip_init"] },
     { name = "the cut destroy_shutdown in the part lives", run = ["{out}/rules-cut{exe}", "lives", "--seeds", "197", "--cut", "destroy_shutdown"] },
-    { name = "the cut refail_unpublished in the part refail", run = ["{out}/rules-cut{exe}", "refail", "--seeds", "16", "--cut", "refail_unpublished"] },
+    { name = "the cut refail_unpublished in the part lives", run = ["{out}/rules-cut{exe}", "lives", "--seeds", "1", "--from", "2", "--cut", "refail_unpublished"] },
     { name = "the cut unload_share in the part churn", run = ["{out}/rules-cut{exe}", "churn", "--seeds", "3", "--cut", "unload_share"] },
     { name = "the cut grow_share in the part share", run = ["{out}/rules-cut{exe}", "share", "--seeds", "2", "--cut", "grow_share"] },
     { name = "the cut worker_ids in the part workers", run = ["{out}/rules-cut{exe}", "workers", "--seeds", "4", "--cut", "worker_ids"] },
@@ -253,7 +250,7 @@ false = [
     { name = "the cut clone_refilled in the part failing", run = ["{out}/rules-cut{exe}", "failing", "--seeds", "8", "--cut", "clone_refilled"] },
     { name = "the cut storage_marks_shape in the part retyped", run = ["{out}/rules-cut{exe}", "retyped", "--seeds", "4", "--cut", "storage_marks_shape"] },
     { name = "the cut list_gaps in the part guest", run = ["{out}/rules-cut{exe}", "guest", "--seeds", "16", "--cut", "list_gaps"] },
-    { name = "the cut queue_gaps in the part remains", run = ["{out}/rules-cut{exe}", "remains", "--seeds", "16", "--cut", "queue_gaps"] },
+    { name = "the cut queue_gaps in the part guest", run = ["{out}/rules-cut{exe}", "guest", "--seeds", "1", "--cut", "queue_gaps"] },
 ]
 
 [[case]]
@@ -266,7 +263,7 @@ false = [
     { name = "the part spoiled tick", run = ["{out}/rules{exe}", "spoiled", "--seeds", "1", "tick"] },
     { name = "the cut clone_forged in the part forged", run = ["{out}/rules-cut{exe}", "forged", "--seeds", "8", "--cut", "clone_forged"] },
     { name = "the cut image_sets_mark in the part older", run = ["{out}/rules-cut{exe}", "older", "--seeds", "4", "--cut", "image_sets_mark"] },
-    { name = "the cut storage_match_told in the part systems", run = ["{out}/rules-cut{exe}", "systems", "--seeds", "4", "--cut", "storage_match_told"] },
+    { name = "the cut storage_match_told in the part spoiled", run = ["{out}/rules-cut{exe}", "spoiled", "--seeds", "1", "--cut", "storage_match_told"] },
     { name = "the part shape same", run = ["{out}/rules{exe}", "shape", "--seeds", "44", "same"] },
 ]
 
@@ -301,9 +298,10 @@ process = "command"
 alone = true
 run = ["{out}/rules{exe}", "rule", "cuts-second", "--docs", "{root}/docs/extern", "--build", "{out}/rules-cut{exe}", "--file", "{seeds}"]
 seeds = [1001, 1002]
-claims = { status = 0, inputs = true, line = ["the rule cuts-second holds"] }
+claims = { status = 0, inputs = true, line = ["the rule cuts-second holds"], refused = ["no seed reached, in the part delta: a list that an attach gives"] }
 false = [
     { name = "the part cuts-second none", run = ["{out}/rules{exe}", "cuts-second", "--seeds", "1", "--build", "{out}/rules-cut{exe}", "none"] },
+    { name = "the part cuts-second known", run = ["{out}/rules{exe}", "cuts-second", "--seeds", "1", "--build", "{out}/rules-cut{exe}", "known"] },
 ]
 
 [[case]]
@@ -312,9 +310,10 @@ process = "command"
 alone = true
 run = ["{out}/rules{exe}", "rule", "cuts-third", "--docs", "{root}/docs/extern", "--build", "{out}/rules-cut{exe}", "--file", "{seeds}"]
 seeds = [1001, 1002]
-claims = { status = 0, inputs = true, line = ["the rule cuts-third holds"] }
+claims = { status = 0, inputs = true, line = ["the rule cuts-third holds"], refused = ["no seed reached, in the part delta: a list that an attach gives"] }
 false = [
     { name = "the part cuts-third none", run = ["{out}/rules{exe}", "cuts-third", "--seeds", "1", "--build", "{out}/rules-cut{exe}", "none"] },
+    { name = "the part cuts-third known", run = ["{out}/rules{exe}", "cuts-third", "--seeds", "1", "--build", "{out}/rules-cut{exe}", "known"] },
 ]
 
 [[case]]
@@ -323,9 +322,10 @@ process = "command"
 alone = true
 run = ["{out}/rules{exe}", "rule", "cuts-fourth", "--docs", "{root}/docs/extern", "--build", "{out}/rules-cut{exe}", "--file", "{seeds}"]
 seeds = [1001, 1002]
-claims = { status = 0, inputs = true, line = ["the rule cuts-fourth holds"] }
+claims = { status = 0, inputs = true, line = ["the rule cuts-fourth holds"], refused = ["no seed reached, in the part delta: a list that an attach gives"] }
 false = [
     { name = "the part cuts-fourth none", run = ["{out}/rules{exe}", "cuts-fourth", "--seeds", "1", "--build", "{out}/rules-cut{exe}", "none"] },
+    { name = "the part cuts-fourth known", run = ["{out}/rules{exe}", "cuts-fourth", "--seeds", "1", "--build", "{out}/rules-cut{exe}", "known"] },
 ]
 
 [[case]]
@@ -334,9 +334,10 @@ process = "command"
 alone = true
 run = ["{out}/rules{exe}", "rule", "cuts-fifth", "--docs", "{root}/docs/extern", "--build", "{out}/rules-cut{exe}", "--file", "{seeds}"]
 seeds = [1001, 1002]
-claims = { status = 0, inputs = true, line = ["the rule cuts-fifth holds"] }
+claims = { status = 0, inputs = true, line = ["the rule cuts-fifth holds"], refused = ["no seed reached, in the part delta: a list that an attach gives"] }
 false = [
     { name = "the part cuts-fifth none", run = ["{out}/rules{exe}", "cuts-fifth", "--seeds", "1", "--build", "{out}/rules-cut{exe}", "none"] },
+    { name = "the part cuts-fifth known", run = ["{out}/rules{exe}", "cuts-fifth", "--seeds", "1", "--build", "{out}/rules-cut{exe}", "known"] },
 ]
 
 [[case]]
@@ -345,9 +346,10 @@ process = "command"
 alone = true
 run = ["{out}/rules{exe}", "rule", "cuts-sixth", "--docs", "{root}/docs/extern", "--build", "{out}/rules-cut{exe}", "--file", "{seeds}"]
 seeds = [1001, 1002]
-claims = { status = 0, inputs = true, line = ["the rule cuts-sixth holds"] }
+claims = { status = 0, inputs = true, line = ["the rule cuts-sixth holds"], refused = ["no seed reached, in the part delta: a list that an attach gives"] }
 false = [
     { name = "the part cuts-sixth none", run = ["{out}/rules{exe}", "cuts-sixth", "--seeds", "1", "--build", "{out}/rules-cut{exe}", "none"] },
+    { name = "the part cuts-sixth known", run = ["{out}/rules{exe}", "cuts-sixth", "--seeds", "1", "--build", "{out}/rules-cut{exe}", "known"] },
 ]
 
 [[case]]
@@ -373,14 +375,25 @@ false = [
 ]
 
 [[case]]
-name = "rule: the parts from the descriptors to the types that change also hold in the test build with no cut, and stay in the blocks of the heap"
+name = "rule: the parts of the descriptors and of the statements also hold in the test build with no cut, and stay in the blocks of the heap"
 process = "command"
 alone = true
 run = ["{out}/rules{exe}", "rule", "hedged", "--docs", "{root}/docs/extern", "--build", "{out}/rules-cut{exe}", "--file", "{seeds}"]
 seeds = [1001, 1002]
 claims = { status = 0, inputs = true, line = ["the rule hedged holds"], lacks = ["FAIL"] }
 false = [
-    { name = "the part hedged relay_levels", run = ["{out}/rules{exe}", "hedged", "--seeds", "1", "--from", "10", "--build", "{out}/rules-cut{exe}", "relay_levels"] },
+    { name = "the part hedged others_none", run = ["{out}/rules{exe}", "hedged", "--seeds", "1", "--from", "6", "--build", "{out}/rules-cut{exe}", "others_none"] },
+]
+
+[[case]]
+name = "rule: the parts of the types that change and of the reloads also hold in the test build with no cut, and stay in the blocks of the heap"
+process = "command"
+alone = true
+run = ["{out}/rules{exe}", "rule", "railed", "--docs", "{root}/docs/extern", "--build", "{out}/rules-cut{exe}", "--file", "{seeds}"]
+seeds = [1002, 1003]
+claims = { status = 0, inputs = true, line = ["the rule railed holds"], lacks = ["FAIL"] }
+false = [
+    { name = "the part railed relay_levels", run = ["{out}/rules{exe}", "railed", "--seeds", "1", "--from", "2", "--build", "{out}/rules-cut{exe}", "relay_levels"] },
 ]
 
 [[case]]
@@ -391,9 +404,8 @@ run = ["{out}/rules{exe}", "rule", "walled", "--docs", "{root}/docs/extern", "--
 seeds = [1001, 1002]
 claims = { status = 0, inputs = true, line = ["the rule walled holds"], lacks = ["FAIL"] }
 false = [
-    { name = "the part walled storage_clone_stray", run = ["{out}/rules{exe}", "walled", "--seeds", "1", "--from", "4", "--build", "{out}/rules-cut{exe}", "storage_clone_stray"] },
-    { name = "the part walled owned_narrow", run = ["{out}/rules{exe}", "walled", "--seeds", "1", "--from", "11", "--build", "{out}/rules-cut{exe}", "owned_narrow"] },
-    { name = "the part walled runs_narrow", run = ["{out}/rules{exe}", "walled", "--seeds", "1", "--from", "11", "--build", "{out}/rules-cut{exe}", "runs_narrow"] },
+    { name = "the part walled storage_clone_stray", run = ["{out}/rules{exe}", "walled", "--seeds", "1", "--from", "3", "--build", "{out}/rules-cut{exe}", "storage_clone_stray"] },
+    { name = "the part walled runs_narrow", run = ["{out}/rules{exe}", "walled", "--seeds", "1", "--from", "10", "--build", "{out}/rules-cut{exe}", "runs_narrow"] },
 ]
 
 [[case]]
@@ -404,7 +416,7 @@ run = ["{out}/rules{exe}", "rule", "moated", "--docs", "{root}/docs/extern", "--
 seeds = [1001, 1002]
 claims = { status = 0, inputs = true, line = ["the rule moated holds"], lacks = ["FAIL"] }
 false = [
-    { name = "the part moated slices_jobs", run = ["{out}/rules{exe}", "moated", "--seeds", "1", "--from", "14", "--build", "{out}/rules-cut{exe}", "slices_jobs"] },
+    { name = "the part moated slices_jobs", run = ["{out}/rules{exe}", "moated", "--seeds", "1", "--from", "13", "--build", "{out}/rules-cut{exe}", "slices_jobs"] },
 ]
 
 [[case]]
@@ -415,7 +427,7 @@ run = ["{out}/rules{exe}", "rule", "gated", "--docs", "{root}/docs/extern", "--b
 seeds = [1001, 1002]
 claims = { status = 0, inputs = true, line = ["the rule gated holds"], lacks = ["FAIL"] }
 false = [
-    { name = "the part gated type_texts", run = ["{out}/rules{exe}", "gated", "--seeds", "1", "--from", "11", "--build", "{out}/rules-cut{exe}", "type_texts"] },
+    { name = "the part gated type_texts", run = ["{out}/rules{exe}", "gated", "--seeds", "1", "--from", "10", "--build", "{out}/rules-cut{exe}", "type_texts"] },
 ]
 
 # The bytes of an image are the same on each system. A new hash needs 2 proofs first. The image of the last

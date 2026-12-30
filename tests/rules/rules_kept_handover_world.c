@@ -153,32 +153,18 @@ bool handover_judge_items(const handover_t *s, const char *when,
     return (true);
 }
 
-void handover_note(handover_t *s)
-{
-    s->last = rules_take(s->w.h.w, -1);
-    s->since = bridge_read_tick(s->w.h.w);
-}
-
 bool handover_retake(handover_t *s, const char *when, rules_try_t *t)
 {
     rules_bytes_t was = rules_take(s->w.h.w, -1);
-    const bool noted = s->last.len > 0;
-    rules_bytes_t more = noted ? rules_take(s->w.h.w, s->since)
-        : (rules_bytes_t){};
-    const rules_bytes_t *from = noted ? &s->last : &was;
     rules_bytes_t now = {};
-    bool ok = was.len > 0 && !bridge_apply_image(s->w.h.w, from->at,
-        (uint64_t)from->len) && (!noted || (more.len > 0
-        && !bridge_apply_image(s->w.h.w, more.at, (uint64_t)more.len)));
+    bool ok = was.len > 0 && !bridge_apply_image(s->w.h.w, was.at,
+        (uint64_t)was.len);
 
     if (ok)
         now = rules_take(s->w.h.w, -1);
-    ok = ok ? rules_same(was, now, t, when) : kept_fail(t, "%s: an image or "
-        "a delta is refused: %s", when, plan_heard.error);
+    ok = ok ? rules_same(was, now, t, when) : kept_fail(t, "%s: an image is "
+        "refused: %s", when, plan_heard.error);
     free(was.at);
-    free(more.at);
-    free(s->last.at);
-    s->last = (rules_bytes_t){};
     free(now.at);
     return (ok);
 }

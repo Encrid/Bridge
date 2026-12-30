@@ -19,7 +19,6 @@ constexpr uint32_t RULES_GAPS = 16;
 constexpr uint32_t RULES_ROOM = RULES_LARGE + 512;
 constexpr uint32_t RULES_TYPES = 8;
 constexpr uint32_t RULES_STEPS = 12;
-constexpr uint32_t RULES_TRIALS = 48;
 constexpr uint32_t RULES_SECTIONS = 11;
 
 enum rules_type : uint32_t {

@@ -158,6 +158,8 @@ static bool check_run(broken_t *b, uint32_t run, rules_try_t *t)
     snprintf(text, sizeof(text), "%u log lines had a level above 7, the "
         "first was %u, and %u had text outside the scratch arena", loud,
         first, outside);
+    if (loud + outside && b->heard >= plan_heard.count)
+        return (kept_fail(t, "no record says \"%s\"", text));
     if (loud + outside)
         return ((!strcmp(plan_heard.r[b->heard].text, text)
             && plan_heard.r[b->heard].level == BRIDGE_WARN) || kept_fail(t,

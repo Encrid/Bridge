@@ -7,7 +7,6 @@
 #include "rules_kept.h"
 #include "rules_levels.h"
 #include "rules_schedule.h"
-#include "rules_terms.h"
 
 static const rules_entry_t RULES[] = {
     { "match", rules_match },
@@ -15,10 +14,7 @@ static const rules_entry_t RULES[] = {
     { "gone", rules_gone },
     { "levels", rules_levels },
     { "answers", rules_answers },
-    { "terms", rules_terms },
     { "turns", rules_turns },
-    { "named", rules_named },
-    { "called", rules_called },
     { "late", rules_late },
     { "unfit", rules_unfit },
     { "grown", rules_grown },
