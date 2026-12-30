@@ -141,8 +141,9 @@ bool rules_swept(rules_try_t *t)
         .draw = t->seed * 0x9e3779b97f4a7c15ull };
     /* A refused load of the module of no use is no refused create. */
     plan_room.far &= peer.call != SWEPT_SEED && peer.call != SWEPT_CREATE;
-    /* A new world would take the refusal that is for the reload. */
+    /* A law of the reload would take the refusal that is for the reload. */
     inputs_meet(false);
+    inputs_be_calm(true);
     refusals = 0;
     ok = swept_peer(&peer, t) && twin(&peer, lies, &want[0], t)
         && twin(&peer, true, &want[1], t);

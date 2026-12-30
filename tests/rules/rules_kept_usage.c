@@ -276,7 +276,8 @@ static bool pack(spans_t *s, const host_t *h, enum packs how)
 /*
 ** The world loads or unloads a module with no type, or refuses a reload of the
 ** first module, whose plan is p, after it declared its types again. Or it stops
-** a module with no type, as the reload that shut it down has no init.
+** a module with no type, as the reload that shut it down has no init. An apply
+** of an image packs the spans too, so no law of the reload takes one here.
 */
 static bool pack_more(spans_t *s, plan_world_t *w, const plan_t *p,
     enum mores how)
@@ -294,7 +295,8 @@ static bool pack_more(spans_t *s, plan_world_t *w, const plan_t *p,
         ok = !bridge_load(w->h.w, &a);
     else if (how == MORES_UNLOAD)
         ok = !bridge_unload(w->h.w, NAMES[2]);
-    else if (how == MORES_BACK)
+    inputs_be_calm(true);
+    if (how == MORES_BACK)
         ok = plan_load(w, &bad, &m) != 0;
     if (how == MORES_STOP) {
         host_state_plain(&a, NAMES[2], nullptr);
@@ -303,6 +305,7 @@ static bool pack_more(spans_t *s, plan_world_t *w, const plan_t *p,
         a.cfg.hot_reload = BRIDGE_TRUE;
         ok = bridge_reload(w->h.w, &a, 1) != 0;
     }
+    inputs_be_calm(false);
     s->again = true;
     if (how != MORES_BACK)
         follow_spans(s, false);

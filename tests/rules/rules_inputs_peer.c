@@ -32,7 +32,7 @@ static struct {
 } stories[WORLDS];
 
 static bridge_module_info_t list[INPUTS_MODULES];
-static uint32_t ends[2][PEER_ENDS];
+static uint32_t ends[INPUTS_METS][PEER_ENDS];
 static char said[512];
 static bool off;
 
@@ -40,6 +40,7 @@ static bool off;
 void inputs_open_peers(void)
 {
     memset(ends, 0, sizeof(ends));
+    inputs_tell_since(nullptr);
     inputs_open_orphans();
 }
 
@@ -52,18 +53,21 @@ void inputs_open_peers(void)
 */
 bool inputs_tell_peers(const char *name, uint64_t same[2])
 {
-    static const char *const OF[2] = { "a reload", "a way with orphans" };
+    static const char *const OF[INPUTS_METS] = { "a reload",
+        "a way with orphans", "a refused reload" };
     uint32_t all = 0;
 
-    for (uint32_t i = 0; name && i < 2; i++)
+    for (uint32_t i = 0; name && i < INPUTS_METS; i++)
         printf("%s: new worlds after %s: %u take the image, %u have a stopped "
             "module, %u cannot load one so early, %u lack a type\n", name,
             OF[i], ends[i][PEER_SAME], ends[i][PEER_STOPPED],
             ends[i][PEER_EARLY], ends[i][PEER_MORE]);
+    if (name)
+        inputs_tell_since(name);
     for (uint32_t k = 0; k < PEER_ENDS; k++)
-        all += ends[0][k];
-    same[0] = ends[0][PEER_SAME];
-    same[1] = ends[1][PEER_SAME];
+        all += ends[INPUTS_NEW][k];
+    same[0] = ends[INPUTS_NEW][PEER_SAME];
+    same[1] = ends[INPUTS_ORPHAN][PEER_SAME];
     return (all != 0);
 }
 
@@ -116,6 +120,37 @@ void inputs_tell_order(const bridge_world_t *w, const bridge_order_t *pairs,
     stories[i].order_count = count;
 }
 
+/* A reload can change the version of an identity: the text after its @. */
+static bool is_same_module(const char *a, const char *b)
+{
+    const size_t len = strcspn(a, "@");
+
+    return (len == strcspn(b, "@") && !memcmp(a, b, len));
+}
+
+/*
+** Takes the first load out of a full story that has 2 later loads of its module:
+** inputs_find_load is asked for the last 2 only.
+*/
+static void forget_load(uint32_t i)
+{
+    const bridge_artifact_t **loads = stories[i].loads;
+    uint32_t later = 0;
+    uint32_t k = 0;
+
+    for (; k < stories[i].count && later < 2; k += later < 2) {
+        later = 0;
+        for (uint32_t n = k + 1; n < stories[i].count; n++)
+            later += is_same_module(loads[n]->cfg.identity,
+                loads[k]->cfg.identity);
+    }
+    if (later < 2)
+        return;
+    stories[i].count--;
+    memmove(loads + k, loads + k + 1, (stories[i].count - k)
+        * sizeof(*loads));
+}
+
 /*
 ** A module that no copy holds ends the story of its world. A first load loses
 ** nothing, so it accepts no loss. A reload writes no setting into a component:
@@ -128,6 +163,8 @@ void inputs_tell_story(const bridge_world_t *w, const bridge_artifact_t *a,
     bridge_artifact_t one;
 
     for (uint32_t k = 0; i < WORLDS && k < count; k++) {
+        if (stories[i].count == LOADS)
+            forget_load(i);
         if (stories[i].count == LOADS || (a[k].bytes
             && a[k].len > KEPT_BYTES) || a[k].cfg.setting_count > LOADS
             || a[k].cfg.phase_count > LOADS) {
@@ -153,14 +190,6 @@ bool inputs_read_config(const bridge_world_t *w, bridge_config_t *cfg)
     cfg->order = stories[i].order;
     cfg->order_count = stories[i].order_count;
     return (true);
-}
-
-/* A reload can change the version of an identity: the text after its @. */
-static bool is_same_module(const char *a, const char *b)
-{
-    const size_t len = strcspn(a, "@");
-
-    return (len == strcspn(b, "@") && !memcmp(a, b, len));
 }
 
 /* A version of a module: the last one, or the one that is so far back. */
@@ -229,27 +258,36 @@ static bool is_named(bridge_world_t *w, const char *name)
     return (false);
 }
 
-/* A line f of a plan finds a type, and a line g the types of a stem. */
-static bool finds(const char *line, const char *name)
+/*
+** A line f of a plan finds a type, a line g finds the types of a stem, and a line t
+** declares a type, after 4 numbers.
+*/
+static bool names(const char *line, const char *name)
 {
     const size_t len = strlen(name);
+    const bool states = line[0] == 't';
     char stem[24];
     unsigned count;
 
-    if (line[0] == 'f' && !strncmp(line + 2, name, len))
+    for (uint32_t i = 0; states && i < 4 && line[1]; i++)
+        line += strcspn(line + 2, " ") + 1;
+    if ((states || line[0] == 'f') && !strncmp(line + 2, name, len))
         return (!line[2 + len] || line[2 + len] == ' ');
     return (sscanf(line, "g %u %23s", &count, stem) == 2 && !strncmp(name,
         stem, strlen(stem)) && (unsigned)atoi(name + strlen(stem)) < count);
 }
 
-static bool plan_finds(const bridge_artifact_t *a, const char *name)
+/* Whether a line of this letter names the type. The letter 0 is each that finds. */
+static bool plan_finds(const bridge_artifact_t *a, const char *name,
+    char letter)
 {
     for (uint32_t k = 0; a && k < a->cfg.setting_count; k++) {
         const bridge_setting_t *s = &a->cfg.settings[k];
 
         for (uint32_t x = 0; s->kind == BRIDGE_LIST && s->v.l->item
             == BRIDGE_STRING && x < s->v.l->count; x++)
-            if (finds(s->v.l->items[x].s, name))
+            if ((letter ? s->v.l->items[x].s[0] == letter
+                : s->v.l->items[x].s[0] != 't') && names(s->v.l->items[x].s, name))
                 return (true);
     }
     return (false);
@@ -262,6 +300,46 @@ static bool has_type(bridge_world_t *w, const char *name)
     for (int k = 0; k < n; k++)
         if (!strcmp(name_type(w, k), name))
             return (true);
+    return (false);
+}
+
+/* Whether the module of a type comes after place m of the list of modules. */
+static bool is_after(const bridge_module_info_t *is, int n, int m,
+    const char *name)
+{
+    const size_t len = strcspn(name, ":") + 1;
+
+    for (int i = m + 1; i < n && i < INPUTS_MODULES; i++)
+        if (!strncmp(name, is[i].identity, len))
+            return (true);
+    return (false);
+}
+
+/*
+** Whether a module found a type in a phase then, and its instance of now finds or
+** declares that type as it starts. A system of the module found it, or the type is of a module
+** that comes after it in the list, so `init` can have been too early.
+*/
+bool inputs_finds_late(bridge_world_t *w, const void *const *then)
+{
+    static bridge_module_info_t is[INPUTS_MODULES];
+    const int n = bridge_list_modules(w, is, INPUTS_MODULES);
+    const int types = bridge_count_types(w);
+    const bridge_artifact_t *now;
+    char name[256];
+
+    for (int k = 0; k < types; k++) {
+        (void)snprintf(name, sizeof(name), "%s", name_type(w, k));
+        for (int m = 0; m < n && m < INPUTS_MODULES; m++) {
+            now = inputs_find_load(w, is[m].identity, 0);
+            if (now != then[m] && (plan_finds(now, name, 'f')
+                || plan_finds(now, name, 't'))
+                && (plan_finds(then[m], name, 'g')
+                || (plan_finds(then[m], name, 'f') && is_after(is, n, m,
+                name))))
+                return (true);
+        }
+    }
     return (false);
 }
 
@@ -282,7 +360,7 @@ static bool is_early(bridge_world_t *w, bridge_world_t *peer,
     for (int k = 0; strstr(said, ", which it never declared") && k < types;
         k++) {
         (void)snprintf(name, sizeof(name), "%s", name_type(w, k));
-        if (!has_type(peer, name) && plan_finds(a, name))
+        if (!has_type(peer, name) && plan_finds(a, name, 0))
             return (true);
     }
     return (false);
@@ -339,7 +417,8 @@ static bool judge_types(bridge_world_t *w, bridge_world_t *peer, int n)
         more++;
         held = is_named(w, name);
         for (int m = 0; m < n && !held; m++)
-            held = plan_finds(inputs_find_load(w, list[m].identity, 0), name);
+            held = plan_finds(inputs_find_load(w, list[m].identity, 0), name,
+                0);
         if (held)
             continue;
         printf("nothing holds the type '%s'\n", name);
@@ -381,6 +460,11 @@ void inputs_meet(bool meets)
     off = !meets;
 }
 
+bool inputs_meets(void)
+{
+    return (!off);
+}
+
 static enum peer_end meet(bridge_world_t *w, bridge_world_t *peer,
     const uint8_t *image, int64_t len)
 {
@@ -392,20 +476,25 @@ static enum peer_end meet(bridge_world_t *w, bridge_world_t *peer,
     if (!judge_types(w, peer, n))
         return (PEER_MORE);
     judge_peer(w, peer, image, len);
+    said[0] = '\0';
+    inputs_judge_since(w, peer, image, len, said);
+    if (said[0])
+        printf("a new world says: %s\n", said);
     inputs_judge_empty(peer);
     return (PEER_SAME);
 }
 
 /*
-** After a reload, a new world loads only the last version of each module. It
-** takes the image of the world, gives the same bytes, and uses as much of each
-** key of the budget: nothing of the older versions stays. Then it unloads each
+** After a reload, taken or refused, a new world loads only the last version of
+** each module. It takes the image of the world, gives the same bytes, and uses as
+** much of each key of the budget: nothing of the older versions stays. It also
+** takes an image from before the reloads and the delta since. Then it unloads each
 ** module, and uses no byte of the arena, the columns or the heap. A world can
 ** have a type that only a finder holds, or that only a field of another type
 ** names. No new world has that type, so it takes no image of such a one. The
 ** world can be one that had a way with orphans.
 */
-void inputs_meet_peer(bridge_world_t *w, bool orphans)
+void inputs_meet_peer(bridge_world_t *w, enum inputs_met met)
 {
     bridge_config_t cfg;
     const bool told = inputs_read_config(w, &cfg);
@@ -413,13 +502,13 @@ void inputs_meet_peer(bridge_world_t *w, bool orphans)
     uint8_t *image = told ? inputs_take_due(w, &len) : nullptr;
     bridge_world_t *peer;
 
-    if (!off && !told)
+    if (!off && !told && met != INPUTS_KEPT)
         inputs_break("reloads, and no story of it is there", 1, 0);
     peer = image ? bridge_create(&cfg, hear_peer, nullptr) : nullptr;
     if (image && (!peer || bridge_seed_image(peer, image, (uint64_t)len)))
         inputs_break("reloads, and a new world refuses its seed", 1, 0);
     else if (peer)
-        ends[orphans][meet(w, peer, image, len)]++;
+        ends[met][meet(w, peer, image, len)]++;
     if (peer)
         (void)bridge_destroy(peer);
     free(image);
